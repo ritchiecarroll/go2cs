@@ -3733,7 +3733,12 @@ $LinuxRidEvidenceDirectory = 'docs/phase4/rebank-1.26.10.4/linux-arm64/evidence'
 # (crypto/internal/fips140test, net, net/http) were re-read in ONE arch-both dispatch (43588190175), collected by
 # collect.py into h10-go1.26.11/H10-L1.tsv. Their originals sit in three different W2 files, so a stem extension cannot
 # supersede them; a later declared wave is the row's reading of record, as for darwin's waves.
-$LinuxRidEvidenceWaves = @('', 'h10-go1.26.11')
+# The go1.26.12 patch hop's H10 (2026-12-09) is its own wave: the twelve rows whose tests changed at go1.26.12 (crypto/tls,
+# crypto/cipher, net/http, crypto/sha1, mime, net, the cryptotest importers crypto/hmac, md5, sha256, sha3 and sha512, and
+# internal/mediatype, new) were re-read in ONE arch-both dispatch at 40e1022b87 (48297473413), every row validated on both
+# RIDs, collected by collect.py into h10-go1.26.12/H10-L1.tsv. An earlier linux-arm64-only read (48278078083) could not
+# bank: a linux-arm64 reading banks only beside the same dispatch's linux-x64 line.
+$LinuxRidEvidenceWaves = @('', 'h10-go1.26.11', 'h10-go1.26.12')
 
 # RULED ARCH-COUNTS (Get-LinuxRuledArchCountReading): row -> '<verdict names, ;-separated> -- <citations>'. A row here
 # banks linux-arm64 at the roster's linux-x64 reading less exactly these verdicts, beside a hosted linux-x64 line that is
