@@ -542,24 +542,40 @@ at the same level as the converted project's `global using System;` and `global 
 type named like one of their types (`Decimal`, `Complex`, `Attribute`, `Stack`) would be ambiguous at every
 mention. The generator looks each bare, non-generic name up at the type's declaration and, when it resolves to a
 type nested in another package class, spells that type in full: `global::go.convertedtestharness_package.Decimal`,
-the type the bare name meant in the declaring file. Builtins (`@string`, `nint`), aliases and type parameters are
-nested in no package class and keep their spelling. A generic name from another class (`Box<T>`) is not
-respelled.
+the type the bare name meant in the declaring file. Builtins (`@string`, `nint`) and aliases are nested in no
+package class and keep their spelling, and so does the declaration's own type parameter (`Stack<T> /*[]T*/` over a
+package that declares a type `T`): the lookup runs at the declaration's first token, where the type parameters are
+not in scope yet, so they are skipped by name. A plain defined type (`partial struct myDecimal /*Decimal*/;`) and the
+named base of a type defined over a named slice or map take the same spelling. The converter already writes a
+production type named from a test class in full in a plain definition comment
+(`/*global::go.index.suffixarray_package.Index*/`), so for converted code the plain arm's spelling is unchanged.
+
+A generic name from another class (`Box<T>`) is not respelled, and one named like a generic type of
+System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) still ties with it
+as an element (CS0104); only its type arguments are spelled in full. See the Known issue
+[a generic element named like a .NET generic type is ambiguous](../KnownIssues.md#generic-element-named-like-a-net-generic-type).
 
 The rule keys on where a name binds, not on a list of System names, so a type a later .NET release adds to one of
 those namespaces is covered without a change.
 
 Guarded by: GenTests `TestClassSystemNameElementTests` (a slice, an array, a channel, a map and a pointer over
-production types named `Decimal` and `Complex`, compiled in a test assembly that carries both global usings; the
-controls keep a test-local element and `@string` bare), and the ConvertedTestHarness fixture's `systemname_test.go`
-(`TestSystemNamedElement`, compared against `go test`).
+production types named `Decimal` and `Complex`, compiled in a test assembly that carries both global usings; plain
+wrappers over `Decimal`, a named slice `Index` and a named map `Range`; a generic `Stack<T>` beside a production `T`;
+the controls keep a test-local element and `@string` bare), and the ConvertedTestHarness fixture's
+`systemname_test.go` (`TestSystemNamedElement` and `TestSystemNamedPlainWrapper`, compared against `go test`).
 <!-- P4 seat 5 (P4-GEN-SYSTEM-NAME-CLASH), 2026-12-08: shopspring/decimal v1.6.0's decimal_bench_test.go
      `type DecimalSlice []Decimal` was CS0104 x30 in its test project; the fixture's decimalSlice read the same 30
      at the base generator and the GenTests vehicle 190 across its five arms. Census at Go 1.26.11 (internal
      _test.go named composite types naming a production type bare): std 2 (internal/routebsd, BSD-only), 0 named
      like a type of System, System.Numerics, System.Collections, System.Collections.Generic or
      System.CodeDom.Compiler; module cache 36, 4 clashing (shopspring/decimal, goleak's []Stack, x/net html's
-     []Attribute at two versions). -->
+     []Attribute at two versions).
+     Fold 2026-12-09 (G MUST, P3 SHOULD-FIX 1 and 2): the plain defined-type arm and the defined-over-defined named
+     base named the type bare; hand-declared plain wrappers read 15 CS0104 at d1f47994175 (5 per wrapper: the value
+     field, the constructor, Value, both conversions), and Stack<T> /*[]T*/ beside a production T respelled T
+     (CS0019 in the probe). Widened census (plain `type X Y` too): std 1 plain clash, index/suffixarray's `type index
+     Index`, which the converter already writes in full (suffixarray_test.cs) and which is banked 12/12; module
+     cache 0 plain outside the toolchain copies. -->
 
 ---
 
