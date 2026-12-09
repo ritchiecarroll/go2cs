@@ -2116,6 +2116,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedTypeOverStruct() => CheckTarget("NamedTypeOverStruct");
 
     [TestMethod]
+    public void CheckNamedUnsafePointerArrayView() => CheckTarget("NamedUnsafePointerArrayView");
+
+    [TestMethod]
     public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
 
     [TestMethod]
