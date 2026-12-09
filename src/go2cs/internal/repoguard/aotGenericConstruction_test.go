@@ -68,8 +68,8 @@ var aotConstructionPending = map[string]string{
 	"reflect/deepequal_impl.cs: .MakeGenericMethod(elemType, spanEquality).CreateDelegate<Func<object, object, bool>>();":        "P5 AOT-DEEPEQUAL (claude/p5-aot-deepequal) removes it",
 	"reflect/value_impl.cs: .MakeGenericMethod(et).CreateDelegate<System.Func<uintptr, nint, object>>())(addr, n);":              "P5 AOT-SLICEAT (claude/p5-aot-sliceat): reflect.SliceAt",
 	"reflect/value_impl.cs: return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir);":                "P6 AOT-TYPEOPS (claude/p6-aot-typeops) and P5's KnownIssues line: reflect.New",
-	"reflect/value_impl.cs: System.Array tail = System.Array.CreateInstance(tailElem, (int)(len(@in) - fixedCount));":            "FINDING H 2026-12-09, awaiting COORD's ruling: callVariadic's tail array over a T[] nothing compiled",
-	"runtime/arena_impl.cs: .MakeGenericMethod(elem).CreateDelegate<Func<object, object?>>())(value);":                           "FINDING H 2026-12-09, awaiting COORD's ruling: userArenaSliceReferentOf<T> over a value-type element",
+	"reflect/value_impl.cs: System.Array tail = System.Array.CreateInstance(tailElem, (int)(len(@in) - fixedCount));":            "FINDING H 2026-12-09, awaiting AOT measurement (i9, win-x64 Native AOT, H's repro): a crash makes it a reflect fix in P5's SliceAt seat; a pass marks it with the class the measurement supports",
+	"runtime/arena_impl.cs: .MakeGenericMethod(elem).CreateDelegate<Func<object, object?>>())(value);":                           "unreachable in shipped builds (arena experiment off: GOEXPERIMENT=arenas; no `arena` package ships). COORD ruling 2026-12-09: no fix and no KnownIssues line; if arenas ever ship, this row names the site",
 }
 
 // aotConstructionFindings scans files (path under src/core -> text) against the KnownIssues anchors and the pending
