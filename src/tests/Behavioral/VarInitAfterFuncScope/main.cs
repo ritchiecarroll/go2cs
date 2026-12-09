@@ -5,14 +5,14 @@ using fmt = fmt_package;
 partial class main_package {
 
 internal static nint lenBefore = func([GoFunc("init.func1")] nint () => {
-    nint len = len("abcd");
-    return len;
+    nint lenΔ1 = len("abcd");
+    return lenΔ1;
 })();
 
 internal static nint helperBefore = func([GoFunc("init.func2")] nint () => {
     nint x = helper();
-    nint helper = 5;
-    return x + helper;
+    nint helperΔ1 = 5;
+    return x + helperΔ1;
 })();
 
 internal static nint helper() { return 7; }
@@ -27,7 +27,7 @@ internal static nint add(this ref box s, nint by) {
 }
 
 internal static nint reassigned = func([GoFunc("init.func3")] nint () => {
-    [GoFunc("init.func3.1")] nint f() => 1;
+    var f = [GoFunc("init.func3.1")] nint () => 1;
     var g = f;
     f = [GoFunc("init.func3.2")] nint () => 2;
     return f() * 10 + g();
@@ -38,18 +38,18 @@ internal static bool elemCompare = func([GoFunc("init.func4")] bool () => {
     ref var elem = ref heap<nint>(0, out var Ꮡelem);
     var q = Ꮡelem;
     q.Value = 1;
-    return Ꮡelem(xs, elem) == Ꮡelem(xs, 1);
+    return Ꮡ(xs, elem) == Ꮡ(xs, 1);
 })();
 
 internal static nint lenAfter = func([GoFunc("init.func5")] nint () => {
-    nint len = len("abc");
-    return len;
+    nint lenΔ1 = len("abc");
+    return lenΔ1;
 })();
 
 internal static nint helperAfter = func([GoFunc("init.func6")] nint () => {
     nint x = helper();
-    nint helper = 6;
-    return x + helper;
+    nint helperΔ1 = 6;
+    return x + helperΔ1;
 })();
 
 internal static nint receiverName = func([GoFunc("init.func7")] nint () => {

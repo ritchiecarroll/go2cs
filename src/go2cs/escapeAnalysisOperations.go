@@ -2247,9 +2247,9 @@ func (v *Visitor) identAddressTaken(obj types.Object) bool {
 // addressTakenScope answers the node identAddressTaken walks for obj: the top-level declaration of the file that
 // declares obj. For a local of the function declaration being emitted that is v.currentFuncDecl; for a local of a
 // package-level var initializer's function literal (`var fs = []func() string{func() string { var v any; set(&v);
-// … }}`) it is the var's declaration. v.currentFuncDecl cannot answer the second: visitFuncDecl sets it and nothing
-// clears it, so while a var initializer converts it is nil (no function before it in the file) or the LAST function
-// declaration converted, which never contains obj. Before 2026-12-09 identAddressTaken walked v.currentFuncDecl
+// … }}`) it is the var's declaration (localFunctionDefine's proof walks the same node). v.currentFuncDecl cannot
+// answer the second: while an initializer converts it is nil (visitFuncDecl clears it at the function's end; until
+// 2026-12-09 it held the LAST function converted, which never contains obj). Before then identAddressTaken walked it
 // regardless, so a pointer or interface local of such a literal (a slice, map, chan or func local too) never took
 // its box: `&v` rendered the `Ꮡ(v)` copy box and the callee's write through it was lost (Go 42, the conversion
 // <nil>; a `*int` local panicked on a nil dereference). A value local was unaffected, since identHasHeapBox boxes an

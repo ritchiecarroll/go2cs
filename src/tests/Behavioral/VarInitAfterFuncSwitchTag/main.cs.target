@@ -18,19 +18,20 @@ internal static @string viaPointer = func([GoFunc("init.func1")] @string () => {
     ref var tag = ref heap<nint>(1, out var Ꮡtag);
     var p = Ꮡtag;
 
+    var tagᴛ1 = tag;
     var matchᴛ1 = false;
-    if (tag is 1) { matchᴛ1 = true;
+    if (tagᴛ1 is 1) { matchᴛ1 = true;
         p.Value = 2;
         r += "one "u8;
     }
-    else if (tag is 4) { matchᴛ1 = true;
+    else if (tagᴛ1 is 4) { matchᴛ1 = true;
         r += "four "u8;
         fallthrough = true;
     }
-    if (fallthrough || !matchᴛ1 && tag is 5) {
+    if (fallthrough || !matchᴛ1 && tagᴛ1 is 5) {
         r += "five "u8;
     }
-    else if (tag is 2) { matchᴛ1 = true;
+    else if (tagᴛ1 is 2) { matchᴛ1 = true;
         r += "two "u8;
     }
 
@@ -44,19 +45,20 @@ internal static @string viaClosure = func([GoFunc("init.func2")] @string () => {
         tag = v;
     }
 
+    var tagᴛ2 = tag;
     var matchᴛ2 = false;
-    if (tag is 1) { matchᴛ2 = true;
+    if (tagᴛ2 is 1) { matchᴛ2 = true;
         set(2);
         r += "one "u8;
     }
-    else if (tag is 4) { matchᴛ2 = true;
+    else if (tagᴛ2 is 4) { matchᴛ2 = true;
         r += "four "u8;
         fallthrough = true;
     }
-    if (fallthrough || !matchᴛ2 && tag is 5) {
+    if (fallthrough || !matchᴛ2 && tagᴛ2 is 5) {
         r += "five "u8;
     }
-    else if (tag is 2) { matchᴛ2 = true;
+    else if (tagᴛ2 is 2) { matchᴛ2 = true;
         r += "two "u8;
     }
 
