@@ -50,8 +50,10 @@ public class SliceArrayPointerDimsTests
     }
 
     /// <summary>
-    /// PINNED, out of scope (E2, the next step of this seat): a NIL slice of array pointers, <c>var sp []*[4]int</c>,
-    /// has no backing to record on, so <c>reflect.TypeOf(sp).Elem().Elem().Len()</c> refuses by name where Go reads 4.
+    /// PINNED, E2's limit: a NIL slice of array pointers, <c>var sp []*[4]int</c>, has no backing to record on. E2 carries
+    /// the length where the converter writes the conversion into an interface (ReflectNilSliceDims line c4); built and
+    /// boxed in C# as here, with no such conversion, <c>reflect.TypeOf(sp).Elem().Elem().Len()</c> still refuses by name
+    /// where Go reads 4, as a nil reaching an interface through a type parameter does.
     /// </summary>
     [TestMethod]
     public void PinnedANilSliceOfArrayPointersRefusesThePointeeLengthByName()

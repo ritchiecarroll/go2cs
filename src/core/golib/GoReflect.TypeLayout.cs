@@ -881,9 +881,61 @@ public static partial class GoReflect
         return s;
     }
 
+    // ==== a NIL slice or map in an interface (P2-DIMS-FOLLOWON E2) ===================================
+    //
+    // A nil slice<T> or map<K, V> has no backing or store to record its lengths against (the boundary the two tables
+    // above state), so reflect.TypeOf of a nil [][2]byte read [][?]uint8. Every such nil reaches an interface at a
+    // conversion the converter writes, where its static type still names the lengths, so the converter passes them
+    // there (NilContainerExtensions.OrTypedNil) and the nil crosses as ONE interned box per (CLR type, lengths). The
+    // box IS a boxed default slice<T> or map<K, V>: a type assertion, a type switch and `x == nil` read it exactly as
+    // before, and nothing in golib unboxes in place, so sharing it is safe. The lengths are recorded against the box
+    // object, and only a nil slice or map ever looks them up, so a non-nil value pays nothing on TypeOf.
+    private sealed record NilContainerDims(nint[]? Elem, nint[]? Key);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, NilContainerDims> s_nilContainerDims = new();
+    private static readonly ConcurrentDictionary<(Type, string), object> s_nilContainerBoxes = new();
+
+    /// <summary>
+    /// The interned box of a NIL slice or map that carries array lengths into an interface: <paramref name="nilBox"/>
+    /// itself the first time a (type, lengths) pair is seen, the box interned then every time after.
+    /// </summary>
+    /// <param name="nilBox">A boxed nil <c>slice&lt;T&gt;</c> or <c>map&lt;K, V&gt;</c>.</param>
+    /// <param name="elemDims">The element's (a map's value's) array lengths, outermost first, or <c>null</c>.</param>
+    /// <param name="keyDims">A map key's array lengths, outermost first, or <c>null</c>.</param>
+    public static object NilContainerBoxOfDims(object nilBox, nint[]? elemDims, nint[]? keyDims)
+    {
+        if (elemDims is not { Length: > 0 } && keyDims is not { Length: > 0 })
+            return nilBox;
+
+        string key = (elemDims is null ? "" : string.Join(",", elemDims)) + "|" + (keyDims is null ? "" : string.Join(",", keyDims));
+
+        return s_nilContainerBoxes.GetOrAdd((nilBox.GetType(), key), static (_, arg) =>
+        {
+            s_nilContainerDims.AddOrUpdate(arg.box, new NilContainerDims(arg.elem, arg.key));
+            return arg.box;
+        }, (box: nilBox, elem: elemDims is { Length: > 0 } ? elemDims : null, key: keyDims is { Length: > 0 } ? keyDims : null));
+    }
+
+    // The lengths an interned nil container box carries, or null: asked only for a NIL slice or map.
+    private static NilContainerDims? nilContainerDims(object? box)
+    {
+        bool isNil = box switch
+        {
+            ISlice slice => slice.IsNil,
+            IMap map => map.IsNil,
+            _ => false
+        };
+
+        return isNil && s_nilContainerDims.TryGetValue(box!, out NilContainerDims? recorded) ? recorded : null;
+    }
+
     public static nint[]? SliceElemArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        // A nil slice crossing into an interface carries its lengths on its interned box (NilContainerBoxOfDims).
+        if (nilContainerDims(box)?.Elem is { } nilRecorded)
+            return nilRecorded;
 
         // The recorded length first, observation as the fallback: a slice that HAS an element still
         // answers from it, so nothing that was already right becomes wrong.
@@ -1000,6 +1052,9 @@ public static partial class GoReflect
     {
         object? box = unwrapAdapters(value);
 
+        if (nilContainerDims(box)?.Key is { } nilRecorded)
+            return nilRecorded;
+
         if (recordedMapDims(box, KeyType(box?.GetType()), s_mapKeyDims) is { } recordedKey)
             return recordedKey;
 
@@ -1012,6 +1067,9 @@ public static partial class GoReflect
     public static nint[]? MapElemArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        if (nilContainerDims(box)?.Elem is { } nilRecorded)
+            return nilRecorded;
 
         // The recorded lengths first, observation as the fallback, as SliceElemArrayDims orders them.
         if (recordedMapDims(box, ElementType(box?.GetType()), s_mapElemDims) is { } recordedElem)

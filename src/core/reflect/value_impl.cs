@@ -331,6 +331,13 @@ internal static any /*i*/ packInterfaceValue(Value v) {
             // it and testing.AllocsPerRun reported 24 BYTES against Go's count of 1. It is charged here, once.
             AllocationCounter.Count();
         }
+        // A NIL slice or map whose type carries array lengths packs as the interned box that carries them, the one a
+        // converted conversion of the same nil into an interface yields (GoReflect.NilContainerBoxOfDims): a fresh box
+        // of a nil slice<T> or map<K, V> has no backing or store to measure, so the interface value read [][?]uint8.
+        if (v.typ_ != nil && (v.typ_.Value.arrayDims is { Length: > 0 } || v.typ_.Value.keyDims is { Length: > 0 }) &&
+            cur is ISlice { IsNil: true } or IMap { IsNil: true }) {
+            return GoReflect.NilContainerBoxOfDims(cur, v.typ_.Value.arrayDims, v.typ_.Value.keyDims);
+        }
         return cur;
     }
     Kind k = v.kind();

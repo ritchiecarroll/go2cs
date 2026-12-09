@@ -5,11 +5,12 @@ using reflect = go.reflect_package;
 namespace GolibTests;
 
 /// <summary>
-/// PINNED, out of scope until E2 (P2-DIMS-FOLLOWON; COORD rulings 2026-12-08T08:55Z item 3 and 2026-12-09T03:06Z): a NIL
-/// slice or map whose element or key is an unnamed array has no backing or store to record its lengths on, so the
-/// type taken from its value has none. These are the lines that left ReflectNilSliceDims' compared output (1c, 1d,
-/// 14, b3, b4, b7; c4 is pinned in SliceArrayPointerDimsTests). KnownIssues names them ("Reflection refuses the length
-/// of an unnamed array type built without a value"). E2 cures them; each pin then flips and goes with it.
+/// PINNED, E2's limit (P2-DIMS-FOLLOWON; COORD rulings 2026-12-08T08:55Z item 3 and 2026-12-09T03:06Z): a NIL slice or map
+/// whose element or key is an unnamed array has no backing or store to record its lengths on, so the type taken from
+/// its value has none. E2 carries them where the converter writes the conversion into an interface
+/// (NilContainerBoxTests; ReflectNilSliceDims lines 1c, 1d, 14, b3, b4, b7, c4). A nil that reaches an interface with
+/// no such conversion -- through a type parameter, or built and boxed in C# as here -- keeps the floor, and KnownIssues
+/// names it ("Reflection refuses the length of an unnamed array type built without a value").
 /// </summary>
 /// <remarks>
 /// Each pin reads golib's spelling of the converter's emission (<c>slice&lt;array&lt;byte&gt;&gt; sn = default;</c>) and
