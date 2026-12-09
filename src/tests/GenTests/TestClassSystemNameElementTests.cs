@@ -40,7 +40,8 @@ public class TestClassSystemNameElementTests
         """;
 
     // The production package: a struct named like System.Decimal, one named like System.Numerics.Complex, and one
-    // whose name nothing in System declares.
+    // whose name nothing in System declares; a named slice and a named map named like System.Index and System.Range;
+    // a struct named T, like a type parameter; and a generic struct named like System.Collections.Generic.List<T>.
     private const string Production =
         """
         namespace go;
@@ -61,6 +62,20 @@ public class TestClassSystemNameElementTests
             [GoType] public partial struct Amount
             {
                 public nint n;
+            }
+
+            public partial struct Index /*[]nint*/;
+
+            public partial struct Range /*map[nint, nint]*/;
+
+            [GoType] public partial struct T
+            {
+                public nint t;
+            }
+
+            [GoType] public partial struct List<E>
+            {
+                public E head;
             }
         }
         """;
@@ -177,8 +192,8 @@ public class TestClassSystemNameElementTests
     public void ATestClassOwnElementAndABuiltinElementStayBare()
     {
         // Controls, green at the base as at the fix: a test-local element binds by nesting in the test class and a
-        // builtin through `using go;`, so neither is respelled; a production type whose name System does not declare
-        // compiles either way.
+        // builtin through `using go;`, so neither is respelled. A production type whose name System does not declare
+        // is spelled in full like any other package class's type, which cannot tie either.
         (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
             """
                 public partial struct item
@@ -199,5 +214,65 @@ public class TestClassSystemNameElementTests
 
         StringAssert.Contains(Part(generated, "items"), "ISlice<item>,", "the test-local element changed");
         StringAssert.Contains(Part(generated, "words"), "ISlice<@string>,", "the builtin element changed");
+    }
+
+    [TestMethod]
+    public void ATestClassPlainWrapperOverAProductionTypeNamedLikeASystemTypeCompiles()
+    {
+        // `type myDecimal Decimal` and its kin, declared as the plain defined-type arm reads them. The converter writes a
+        // production type named from the test class in full already (`/*global::go.dec_package.Decimal*/`), so this
+        // bare spelling is the generator's own contract rather than converter output; the arm names the wrapped type
+        // in the value field, the constructor, Value and both conversions, and each tied with System.
+        (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
+            """
+                public partial struct myDecimal /*Decimal*/;
+
+                public partial struct myIndex /*Index*/;
+
+                public partial struct myRange /*Range*/;
+
+                internal static nint Probe(myDecimal d, myIndex i, myRange r) =>
+                    ((Decimal)d).v + len((Index)i) + len((Range)r) + ((myDecimal)default(Decimal)).Value.v;
+            """);
+
+        Assert.AreEqual(0, errors.Length, "the plain wrappers over production types named like System types do not compile:\n" +
+            string.Join("\n", errors.Select(error => error.ToString())));
+
+        StringAssert.Contains(Part(generated, "myDecimal"), "global::go.dec_package.Decimal", "the wrapped struct is not spelled in full");
+        StringAssert.Contains(Part(generated, "myIndex"), "global::go.dec_package.Index", "the wrapped named slice is not spelled in full");
+        StringAssert.Contains(Part(generated, "myRange"), "global::go.dec_package.Range", "the wrapped named map is not spelled in full");
+    }
+
+    [TestMethod]
+    public void ATestClassGenericWrapperKeepsItsTypeParameter()
+    {
+        // A generic named slice in the test class over a production package that declares a type named T: the element
+        // names the declaration's own type parameter, which must stay bare and not become global::go.dec_package.T.
+        (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
+            """
+                public partial struct Stack<T> /*[]T*/;
+
+                internal static nint Probe(Stack<nint> s) => len(s) + s[0];
+            """);
+
+        Assert.AreEqual(0, errors.Length, "the generic wrapper does not compile:\n" + string.Join("\n", errors.Select(error => error.ToString())));
+
+        StringAssert.Contains(Part(generated, "Stack"), "ISlice<T>,", "the type parameter was respelled");
+    }
+
+    [TestMethod]
+    public void KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous()
+    {
+        // Known issue pin (docs/KnownIssues.md, "A generic element named like a .NET generic type is ambiguous"): a
+        // name followed by `<` is not looked up, so `List<nint>` stays bare and ties with System.Collections.Generic's
+        // List<T>, which the generated part imports. A cure turns this red and retires the entry.
+        (Diagnostic[] errors, _) = Run(
+            """
+                public partial struct lists /*[]List<nint>*/;
+            """);
+
+        Assert.IsTrue(errors.Any(error => error.Id == "CS0104" && error.GetMessage().Contains("'List<>'", StringComparison.Ordinal)),
+            "premise moved: the generic element no longer ties with System.Collections.Generic.List<T>:\n" +
+            string.Join("\n", errors.Select(error => error.ToString())));
     }
 }

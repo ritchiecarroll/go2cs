@@ -12,3 +12,9 @@ type Decimal struct {
 func (d Decimal) Units() int {
 	return d.units
 }
+
+// Index and Range share their names with System.Index and System.Range: a named slice and a named map that the
+// white-box test wraps in plain defined types.
+type Index []int
+
+type Range map[int]int
