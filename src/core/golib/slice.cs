@@ -165,6 +165,10 @@ internal interface ISliceBacking
         return this;
     }
 
+    // The key-dims twin of ReflectWithElemDims above, behind reflect.MakeSlice of a slice whose element chain reaches an
+    // array-keyed map. Only an unnamed slice<T> carries such a record (a named one answers its key off its stamp).
+    object IGoReflectSlice.ReflectWithElemKeyDims(nint[] dims) => this is slice<T> raw ? GoReflect.WithElemKeyDims(raw, dims) : this;
+
     object IGoReflectSlice.ReflectAliasAsArray(nint length) => array<T>.Alias(this is slice<T> raw ? raw : new slice<T>(this), length);
 
     // reflect.Value.SetBytes's re-spelling (GoReflect.TryByteSliceAs; trim stage 3c-2a): `bytes` as a slice of this slice
@@ -264,6 +268,11 @@ public interface IGoReflectSlice
     // ReflectOverNativeMemory's four-argument form: a published go.lib carries this interface without it, and the default is
     // what an implementer compiled before it existed does: it records nothing. ISlice<T> implements it.
     object ReflectWithElemDims(nint[] dims) => this;
+
+    /// <summary>This slice with its element chain's map-key dims recorded (<c>GoReflect.WithElemKeyDims</c>); this value where no record can be made.</summary>
+    // reflect.MakeSlice's record of the key length of the map its element chain reaches (P1-FIELD-ELEM-MAPKEY-DIMS), the
+    // ReflectWithElemDims twin, with the same default body for an implementer compiled before it existed.
+    object ReflectWithElemKeyDims(nint[] dims) => this;
 }
 
 // A ref struct option exists for slices that would be restricted to stack-only usage, however, this prevents
