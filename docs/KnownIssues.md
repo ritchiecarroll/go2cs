@@ -1484,6 +1484,10 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      boundary) and an array of array pointers with no live element; a NIL slice of array pointers joins the nil-slice
      bullet (E2). Guard: ReflectSliceArrayPtrDims, 22 lines output-compared, 16 red at 914ef0eabc. Each shape still
      refused is pinned (COORD 2026-12-08T20:14Z): GolibTests SliceArrayPointerDimsTests, three Pinned arms. -->
+<!-- 2026-12-09 (COORD 2026-12-09T03:06Z): the nil slice and nil map lines a red ReflectNilSliceDims carried (1c, 1d,
+     14, b3, b4, b7, c4) left its compared output until E2 lands, so the row is green; each shape is pinned instead,
+     GolibTests NilSliceAndMapDimsPinTests (a nil slice of arrays, a nil map with an array key) and
+     SliceArrayPointerDimsTests (a nil slice of array pointers). -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
