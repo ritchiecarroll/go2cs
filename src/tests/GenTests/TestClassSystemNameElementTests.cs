@@ -275,4 +275,52 @@ public class TestClassSystemNameElementTests
             "premise moved: the generic element no longer ties with System.Collections.Generic.List<T>:\n" +
             string.Join("\n", errors.Select(error => error.ToString())));
     }
+
+    [TestMethod]
+    public void ATestClassPlainWrapperOverAProductionNamedCompositeIsSliceAndMapLike()
+    {
+        // `type myIndex Index` and its kin as the converter writes them: an internal test project references production
+        // as an assembly, so the wrapped named slice, map and struct arrive as metadata, and the fully qualified
+        // definition comment is what lets the generator resolve them. The wrappers are slice-like and map-like and
+        // forward the struct's fields. A bare comment (`/*Index*/`) takes the plain arm instead (len CS0315, a field
+        // read CS1061); the converter does not write one, so this pins the spelling it does write.
+        (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
+            """
+                public partial struct metaIndex /*global::go.dec_package.Index*/;
+
+                public partial struct metaRange /*global::go.dec_package.Range*/;
+
+                public partial struct metaDecimal /*global::go.dec_package.Decimal*/;
+
+                internal static nint Probe(metaIndex i, metaRange r, metaDecimal d) => len(i) + i[0] + len(r) + r[1] + d.v;
+            """);
+
+        Assert.AreEqual(0, errors.Length, "the wrappers over metadata named composites do not compile:\n" +
+            string.Join("\n", errors.Select(error => error.ToString())));
+
+        StringAssert.Contains(Part(generated, "metaIndex"), "ISlice<nint>,", "the wrapper over a named slice is not slice-like");
+        StringAssert.Contains(Part(generated, "metaRange"), "IMap<nint, nint>,", "the wrapper over a named map is not map-like");
+    }
+
+    [TestMethod]
+    public void ATestClassGenericPlainWrapperKeepsItsTypeParameter()
+    {
+        // The plain defined-type arm over a generic struct of the test class, in a production package that declares a
+        // type named T: the definition's T names the wrapper's own type parameter and must stay bare.
+        (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
+            """
+                [GoType] public partial struct pair<T>
+                {
+                    public T a;
+                }
+
+                public partial struct myPair<T> /*pair<T>*/;
+
+                internal static nint Probe(myPair<nint> p) => ((pair<nint>)p).a;
+            """);
+
+        Assert.AreEqual(0, errors.Length, "the generic plain wrapper does not compile:\n" + string.Join("\n", errors.Select(error => error.ToString())));
+
+        Assert.IsFalse(Part(generated, "myPair").Contains("dec_package.T", StringComparison.Ordinal), "the type parameter was respelled");
+    }
 }

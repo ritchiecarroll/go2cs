@@ -549,6 +549,10 @@ not in scope yet, so they are skipped by name. A plain defined type (`partial st
 named base of a type defined over a named slice or map take the same spelling. The converter already writes a
 production type named from a test class in full in a plain definition comment
 (`/*global::go.index.suffixarray_package.Index*/`), so for converted code the plain arm's spelling is unchanged.
+That full spelling is also what lets the generator resolve a production named slice, map or struct that an internal
+test project reaches as an assembly: `partial struct myIndex /*global::go.dec_package.Index*/;` is slice-like, and a
+wrapper over a production struct forwards its fields. A hand-written bare comment (`/*Index*/`) over such a type
+takes the plain arm instead and is neither.
 
 A generic name from another class (`Box<T>`) is not respelled, and one named like a generic type of
 System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) still ties with it
@@ -560,8 +564,9 @@ those namespaces is covered without a change.
 
 Guarded by: GenTests `TestClassSystemNameElementTests` (a slice, an array, a channel, a map and a pointer over
 production types named `Decimal` and `Complex`, compiled in a test assembly that carries both global usings; plain
-wrappers over `Decimal`, a named slice `Index` and a named map `Range`; a generic `Stack<T>` beside a production `T`;
-the controls keep a test-local element and `@string` bare), and the ConvertedTestHarness fixture's
+wrappers over `Decimal`, a named slice `Index` and a named map `Range`; the same three in the converter's full
+spelling over the production assembly, used as a slice, a map and a struct; a generic `Stack<T>` and a generic plain
+wrapper `myPair<T>` beside a production `T`; the controls keep a test-local element and `@string` bare), and the ConvertedTestHarness fixture's
 `systemname_test.go` (`TestSystemNamedElement` and `TestSystemNamedPlainWrapper`, compared against `go test`).
 <!-- P4 seat 5 (P4-GEN-SYSTEM-NAME-CLASH), 2026-12-08: shopspring/decimal v1.6.0's decimal_bench_test.go
      `type DecimalSlice []Decimal` was CS0104 x30 in its test project; the fixture's decimalSlice read the same 30
@@ -575,7 +580,14 @@ the controls keep a test-local element and `@string` bare), and the ConvertedTes
      field, the constructor, Value, both conversions), and Stack<T> /*[]T*/ beside a production T respelled T
      (CS0019 in the probe). Widened census (plain `type X Y` too): std 1 plain clash, index/suffixarray's `type index
      Index`, which the converter already writes in full (suffixarray_test.cs) and which is banked 12/12; module
-     cache 0 plain outside the toolchain copies. -->
+     cache 0 plain outside the toolchain copies.
+     2026-12-09 (P4-GEN-METADATA-NAMED-COMPOSITE, G's note in the fold re-read): with production compiled to an image,
+     the full spelling reads 0 errors for len and index over a named slice, len and index over a named map and a
+     field read over a struct, and the parts implement ISlice<nint> / IMap<nint, nint>; the bare spelling reads
+     CS0315 (len), CS0021 (index) and CS1061 (field). Census (internal _test.go `type X Y` over a production named
+     slice, array, map, chan or pointer): std 3, every one written in full in the committed corpus
+     (cookie_test.cs, testfs_test.cs, export_test.cs), module cache 0. P3's NIT on the fold: the type-parameter
+     guard's plain-arm reach is pinned by the myPair<T> arm, which reads CS8151 x2 + CS0030 with the guard disabled. -->
 
 ---
 
