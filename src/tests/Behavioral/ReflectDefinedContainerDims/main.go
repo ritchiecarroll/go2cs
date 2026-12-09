@@ -25,6 +25,8 @@ type SM []map[[2]int]bool
 type SA [][2]map[[3]int]bool
 type AM [2]map[[3]int]bool
 type CK chan []*map[[2]int]bool
+type AM2 [2][3]map[[4]int]bool
+type CR <-chan map[[2]int]bool
 
 func l(t reflect.Type) (s string) {
 	defer func() {
@@ -68,6 +70,8 @@ func main() {
 	row("SA", reflect.TypeOf(SA{{}}), reflect.TypeFor[SA](), func(t reflect.Type) reflect.Type { return t.Elem().Elem().Key() })
 	row("AM", reflect.TypeOf(AM{}), reflect.TypeFor[AM](), elemKey)
 	row("CK", reflect.TypeOf(make(CK)), reflect.TypeFor[CK](), func(t reflect.Type) reflect.Type { return t.Elem().Elem().Elem().Key() })
+	row("AM2", reflect.TypeOf(AM2{}), reflect.TypeFor[AM2](), func(t reflect.Type) reflect.Type { return t.Elem().Elem().Key() })
+	row("CR", reflect.TypeOf(CR(nil)), reflect.TypeFor[CR](), elemKey)
 
 	// Values built from the type alone.
 	fmt.Println("New(S elem)", reflect.New(reflect.TypeFor[S]().Elem()).Elem().Len())

@@ -23,6 +23,8 @@ partial struct SQ /*[]quad*/;
 /*key[3]*/ /*[2]*/ partial struct SA /*[]array<map<array<nint>, bool>>*/;
 /*key[3]*/ partial struct AM /*[2]map<array<nint>, bool>*/;
 /*key[2]*/ partial struct CK /*chan slice<ж<map<array<nint>, bool>>>*/;
+/*key[4]*/ /*[2][3]*/ partial struct AM2 /*[2]array<map<array<nint>, bool>>*/;
+/*key[2]*/ partial struct CR /*<-chan map<array<nint>, bool>*/;
 
 internal static @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("l.func1")] () => {
@@ -66,6 +68,8 @@ internal static void main() {
     row("SA", reflect.TypeOf(new SA(GoReflect.WithElemDims(new array<map<array<nint>, bool>>[]{new map<array<nint>, bool>[]{}.array(2)}.slice(), 2))), reflect.TypeFor<SA>(), [GoFunc("main.func10")] (reflect.Type t) => t.Elem().Elem().Key());
     row("AM", reflect.TypeOf(new AM(new map<array<nint>, bool>[2].array())), reflect.TypeFor<AM>(), elemKey);
     row("CK", reflect.TypeOf(new CK(0)), reflect.TypeFor<CK>(), [GoFunc("main.func11")] (reflect.Type t) => t.Elem().Elem().Elem().Key());
+    row("AM2", reflect.TypeOf(new AM2(new array<array<map<array<nint>, bool>>>(2, () => new(3)))), reflect.TypeFor<AM2>(), [GoFunc("main.func12")] (reflect.Type t) => t.Elem().Elem().Key());
+    row("CR", reflect.TypeOf((CR)default), reflect.TypeFor<CR>(), elemKey);
 
     fmt.Println("New(S elem)", reflect.New(reflect.TypeFor<S>().Elem()).Elem().Len());
     var s = reflect.MakeSlice(reflect.TypeFor<S>(), 2, 2);
