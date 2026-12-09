@@ -16,6 +16,18 @@ partial struct Q {
     public uint32 Tail;
 }
 
+public partial struct inner {
+    public uint32 U, V;
+}
+
+partial struct outer {
+    public inner In;
+    public nint W;
+}
+
+internal static readonly ж<P> Ꮡshared = new StaticBox<P>(default(P));
+internal static ref P shared => ref ((StaticBox<P>)Ꮡshared).ValueSlot;
+
 partial struct j {
     public nint Ifindex;
     public uint64 Name;
@@ -57,6 +69,16 @@ internal static void main() {
         sum += (i + 1) * x;
     }
     fmt.Println("8 range over the view:", sum);
+
+    var deep = Ꮡ(new outer(In: new inner(U: 1, V: 2)));
+    var uv = @unsafe.ArrayPointer<uint32>.Of(deep.ᏑIn.ᏑU, 2);
+    uv.ElementRef(1) = 8;
+    fmt.Println("9 two selections deep:", uv.ElementRef(0), deep.In.V);
+
+    shared.B = 3;
+    var sh = @unsafe.ArrayPointer<nint>.Of(Ꮡshared.ᏑA, 2);
+    sh.ElementRef(0) = 4;
+    fmt.Println("10 a package variable:", shared.A, sh.ElementRef(1));
 }
 
 } // end main_package

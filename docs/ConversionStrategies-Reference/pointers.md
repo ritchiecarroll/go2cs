@@ -4163,7 +4163,7 @@ selections off a variable, the converter emits the same field view as for a view
 read, a write through to the next field, a range and the whole-array forms all work, and a view that would pass
 the end of the struct is refused by name:
 
-<!-- source: src/tests/Behavioral/ArrayAliasScalarField/main.go:29-36 -->
+<!-- source: src/tests/Behavioral/ArrayAliasScalarField/main.go:38-45 -->
 ```go
 	p := &P{1, 2}
 	ar := (*[2]int)(unsafe.Pointer(&p.A))
@@ -4174,7 +4174,7 @@ the end of the struct is refused by name:
 
 	fmt.Println("3 same address as the struct read as [2]int:", ar == (*[2]int)(unsafe.Pointer(p)))
 ```
-<!-- source: src/tests/Behavioral/ArrayAliasScalarField/main.cs.target:27-34 -->
+<!-- source: src/tests/Behavioral/ArrayAliasScalarField/main.cs.target:39-46 -->
 ```csharp
     var p = Ꮡ(new P(1, 2));
     var ar = @unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2);
@@ -4194,17 +4194,19 @@ predicate, so the two cannot both claim one conversion. An element address, `&xs
 
 **Limits.** An element's address is not the field's pointer (`&ar[1] == &p.B` is false where Go answers true,
 though both name one word); over a struct that holds a reference the view ends at the field, as for every field
-view; and a non-numeric element, a promoted field, or a field of a slice element or of a call's result keeps the
-alias route, whose index panics. All three are in [Known issues](../KnownIssues.md#a-same-type-array-view-of-a-struct-field-has-three-limits).
+view; and a non-numeric element, a promoted field, a field of a slice or array element or of a call's result, or
+a named array type keeps its old route, which does not read the fields after it. All three are in [Known issues](../KnownIssues.md#a-same-type-array-view-of-a-struct-field-has-three-limits).
 <!-- 2026-12-09, P5 ARRAY-ALIAS-SCALAR-FIELD (COORD 012941Z, from i9's probe): the field view's predicate dropped its
      "element type differs" exclusion and array<T>.AliasPointer's source predicate declines a shape the field view
      admits. Census before the cut: std 0 on four flavours, golang.org/x/sys 1, behavioral goldens 0. Scope probe with
      the base and cut converters: only same-type numeric field sites moved; element, non-numeric, promoted,
-     slice-element-field, named-array-target and unsafe.Pointer-operand controls byte-identical. -->
+     slice-element-field, named-array-target and unsafe.Pointer-operand controls byte-identical. The named array
+     target is a limit, not only a control (P3 072507Z): `(*A2)(unsafe.Pointer(&p.A))` emits
+     @unsafe.Pointer.To<A2>(...) and refuses by name at run time. -->
 
 Guarded by: the behavioral program `ArrayAliasScalarField` (first and later fields, a write through to the next
 field, the equality with the struct read as the array, a one-element view of a byte field, a struct variable and
-a range, against Go); `FieldArrayViewOverGoStructTests` in GolibTests (`ASameTypeViewReadsTheFieldAndTheFieldAfterIt`,
+a range, a field two selections deep and a package variable, against Go); `FieldArrayViewOverGoStructTests` in GolibTests (`ASameTypeViewReadsTheFieldAndTheFieldAfterIt`,
 `ASameTypeViewPastTheStructsEndIsRefusedByName`, and the two pins of the limits); and the converter's
 `TestNativeFieldArrayViewTakesASameTypeField`, whose controls are the shapes that keep the alias.
 

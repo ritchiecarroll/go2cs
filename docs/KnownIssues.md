@@ -1442,11 +1442,14 @@ work, and a view that would pass the end of the struct panics by name. Three thi
   through the other.
 - **A struct that holds a reference ends the view at the field.** For `struct{ A, B int; Name string }`,
   `(*[2]int)(unsafe.Pointer(&s.A))` panics ("the view is 16 bytes and the field holds 8"), where Go reads `A` and
-  `B`. A one-element view of the field works.
-- **A non-numeric element, a promoted field, or a field of a slice element or of a call's result keeps the old
-  route**, `(*[2]bool)(unsafe.Pointer(&f.A))`, `(*[2]int)(unsafe.Pointer(&e.Promoted))` or
-  `(*[2]int)(unsafe.Pointer(&ps[0].A))`, and an index of it panics (`index out of range [1] with length 0`, or
-  a nil dereference for the `bool` element).
+  `B`. A one-element view of the field can be indexed, and read or written whole; a slice of it, a range over its
+  values and the address of an element panic by name.
+- **A non-numeric element, a promoted field, a field of a slice or array element or of a call's result, or a
+  named array type keeps the old route.** For `(*[2]bool)(unsafe.Pointer(&f.A))`,
+  `(*[2]int)(unsafe.Pointer(&e.Promoted))` or `(*[2]int)(unsafe.Pointer(&ps[0].A))` an index panics
+  (`index out of range [1] with length 0`, or a nil dereference for the `bool` element); for
+  `(*A2)(unsafe.Pointer(&p.A))` with `type A2 [2]int` the conversion panics by name ("cannot view native memory
+  as A2"). Go reads the fields in each case.
 
 **Workaround.** Read and write the fields by name, or keep the struct free of references and take the view from
 the struct itself, `(*[2]int)(unsafe.Pointer(p))`.
@@ -1457,10 +1460,13 @@ The rule and its guards are in
      dispatch 012941Z, from i9's probe. The same-type numeric field view moved from array<T>.AliasPointer (no window
      over a field: length 0) to the field-view door, @unsafe.ArrayPointer<T>.Of. Census before the cut: std 0 on
      windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, golang.org/x/sys 1 (linux), the rest of the atlas 0,
-     behavioral goldens 0. Guards: behavioral ArrayAliasScalarField (8 lines output-compared, red at 919b6afe6a);
+     behavioral goldens 0. Guards: behavioral ArrayAliasScalarField (10 lines output-compared, red at 919b6afe6a);
      converter TestNativeFieldArrayViewTakesASameTypeField (its controls are the third bullet's shapes); GolibTests
      FieldArrayViewOverGoStructTests ASameTypeViewPastTheStructsEndIsRefusedByName and the two pins
-     PinAnElementOfTheViewIsNotTheFieldsPointer and PinASameTypeViewOfAStructThatHoldsAReferenceEndsWithTheField. -->
+     PinAnElementOfTheViewIsNotTheFieldsPointer and PinASameTypeViewOfAStructThatHoldsAReferenceEndsWithTheField.
+     P3 072507Z (CLEAR WITH NITS) folded: the named array target and an array element's field joined the third bullet
+     (measured with the cut converter: the named target refuses by name, the array element's field panics on index),
+     and the one-element view's served forms are named. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

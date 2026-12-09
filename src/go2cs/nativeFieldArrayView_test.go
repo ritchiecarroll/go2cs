@@ -429,9 +429,9 @@ func TestNativeFieldArrayViewTakesAChainOfFieldSelections(t *testing.T) {
 // A same-type view of a field, `(*[2]int)(unsafe.Pointer(&p.A))` over `struct{ A, B int }`, takes the helper as a
 // view of another element type does (the ARRAY-ALIAS-SCALAR-FIELD seat). It took array<T>.AliasPointer, whose
 // window opens only over element storage; a field is none, so the raw route answered and the first index panicked
-// with length 0 where Go reads A and B. The controls hold the scope: an array element keeps AliasPointer, and so do a
-// non-numeric element type, a promoted field and a field of an element (KnownIssues, "A same-type array view of a
-// struct field ..."). The behavioral row is ArrayAliasScalarField; the run-time arms are GolibTests
+// with length 0 where Go reads A and B. The controls hold the scope: an array element keeps AliasPointer, and the
+// disclosed limits keep their old routes: a non-numeric element type, a promoted field, a field of a slice or array
+// element, and a named array target (KnownIssues, "A same-type array view of a struct field ..."). The behavioral row is ArrayAliasScalarField; the run-time arms are GolibTests
 // FieldArrayViewOverGoStructTests.
 func TestNativeFieldArrayViewTakesASameTypeField(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -477,6 +477,8 @@ type embeds struct {
 	base
 	Z int
 }
+
+type a2 [2]int
 
 var shared pair
 
@@ -539,9 +541,20 @@ func elementField(ps []pair) int {
 	return v[1]
 }
 
+func arrayElementField(xs *[2]pair) int {
+	v := (*[2]int)(unsafe.Pointer(&xs[0].A))
+	return v[1]
+}
+
+func namedTarget(p *pair) int {
+	v := (*a2)(unsafe.Pointer(&p.A))
+	return v[1]
+}
+
 func main() {
 	fmt.Println(first(&pair{}), later(&quad{}), twoDeep(&outer{}), namedElem(&named{}), local(), whole(&pair{}))
 	fmt.Println(element(&[4]int{}), structElem(&pts{}), boolElem(&flags{}), promotedSame(&embeds{}), elementField(make([]pair, 1)))
+	fmt.Println(arrayElementField(&[2]pair{}), namedTarget(&pair{}))
 }
 `)
 
@@ -569,8 +582,9 @@ func main() {
 		}
 	}
 
-	// CONTROLS — each keeps array<T>.AliasPointer and takes no helper: an array element (the window exists), a
-	// non-numeric element type, a promoted field and a field of an element (the last three disclosed).
+	// CONTROLS — each keeps its old route and takes no helper: an array element (the window exists), then the disclosed
+	// limits, a non-numeric element type, a promoted field, a field of a slice or array element, and a named array
+	// target, whose route is the typed pointer door. A cure of any limit flips its control.
 	for _, control := range []struct {
 		function string
 		expected string
@@ -580,6 +594,8 @@ func main() {
 		{"boolElem", "array<bool>.AliasPointer(f.ᏑA, 2)"},
 		{"promotedSame", "array<nint>.AliasPointer(e.of(embeds.ᏑE), 2)"},
 		{"elementField", "array<nint>.AliasPointer(Ꮡ(ps, 0).ᏑA, 2)"},
+		{"arrayElementField", "array<nint>.AliasPointer(xs.at<pair>(0).ᏑA, 2)"},
+		{"namedTarget", "@unsafe.Pointer.To<a2>(@unsafe.Pointer.FromPinnedBox(p.ᏑA))"},
 	} {
 		body := emittedFunctionBody(t, mainCs, control.function)
 

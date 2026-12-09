@@ -17,6 +17,15 @@ type Q struct {
 	Tail uint32
 }
 
+type inner struct{ U, V uint32 }
+
+type outer struct {
+	In inner
+	W  int
+}
+
+var shared P
+
 // j is the shape golang.org/x/sys writes in its J1939 sockaddr: a one-element view of a byte field.
 type j struct {
 	Ifindex int
@@ -59,4 +68,14 @@ func main() {
 		sum += (i + 1) * x
 	}
 	fmt.Println("8 range over the view:", sum)
+
+	deep := &outer{In: inner{U: 1, V: 2}}
+	uv := (*[2]uint32)(unsafe.Pointer(&deep.In.U))
+	uv[1] = 8
+	fmt.Println("9 two selections deep:", uv[0], deep.In.V)
+
+	shared.B = 3
+	sh := (*[2]int)(unsafe.Pointer(&shared.A))
+	sh[0] = 4
+	fmt.Println("10 a package variable:", shared.A, sh[1])
 }

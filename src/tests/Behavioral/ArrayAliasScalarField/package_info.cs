@@ -45,7 +45,9 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(P))]
 [assembly: GoFieldAccess(typeof(Q))]
+[assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(j))]
+[assembly: GoFieldAccess(typeof(outer))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -55,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABk4goKClIKUlIKCgpSCgpSCgoKUgoKClIKClA==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACVKgoKClIKUlIKCgpSCgpSCgoKUgoKClIKClJSCgoKUgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,8 +74,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct j {}
+    internal partial struct outer {}
     public partial struct P {}
     public partial struct Q {}
+    public partial struct inner {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
