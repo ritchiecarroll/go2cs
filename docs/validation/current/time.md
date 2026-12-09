@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `time` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `b5fc1294d`*
+*Validated 2026-12-09 · converter `cad88751a`*
 
-**178 matched · 0 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**178 matched · 0 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/time`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/time).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 2 of the matched tests identically.
 

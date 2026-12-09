@@ -83,7 +83,7 @@ public static partial void TestFinalizerType(ж<testing.T> t) {
         // If the spill slot was not counted for the frame size, it will (incorrectly) choose
         // call32 as the result has (exactly) 32 bytes. When the argument actually spills,
         // it clobbers the caller's frame (likely the return PC).
-        new([GoFunc("TestFinalizerType.func12")] (ж<nint> x) => x.OrTypedNil(), [GoFunc("TestFinalizerType.func13")] array<int64> (any v) => {
+        new([GoFunc("TestFinalizerType.func12")] (ж<nint> x) => x.OrTypedNil(), [GoFunc("TestFinalizerType.func13")] [return: GoSigDims("func()([4])")] array<int64> (any v) => {
             print(); // force spill
             finalizeʗ6(v._<ж<nint>>());
             return new int64[]{}.array(4);
@@ -227,7 +227,7 @@ public static void TestEmptySlice(ж<testing.T> t) {
 
     var fin = new channel<bool>(1);
     var finʗ1 = fin;
-    Δruntime.SetFinalizer(y.OrTypedNil(), [GoFunc("TestEmptySlice.func1")] (ж<objtype> z) => {
+    Δruntime.SetFinalizer(y.OrTypedNil(320L), [GoFunc("TestEmptySlice.func1")] (ж<objtype> z) => {
         finʗ1.ᐸꟷ(true);
     });
     Δruntime.GC();
@@ -261,7 +261,7 @@ public static void TestEmptyString(ж<testing.T> t) {
     var fin = new channel<bool>(1);
     // set finalizer on string contents of y
     var finʗ1 = fin;
-    Δruntime.SetFinalizer(y.OrTypedNil(), [GoFunc("TestEmptyString.func1")] (ж<objtype> z) => {
+    Δruntime.SetFinalizer(y.OrTypedNil(320L), [GoFunc("TestEmptyString.func1")] (ж<objtype> z) => {
         finʗ1.ᐸꟷ(true);
     });
     Δruntime.GC();

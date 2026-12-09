@@ -1036,7 +1036,7 @@ internal static partial void testResumption(ж<testing.T> t, uint16 version) {
     [GoFunc("testResumption.func4")] void corruptTicket() {
         (~clientConfigʗ4.ClientSessionCache._<ж<global::go.crypto.tls_package.lruSessionCache>>().q.Front()).Value._<ж<global::go.crypto.tls_package.lruSessionCacheEntry>>().state.session.secret[0] ^= (byte)(0xff);
     }
-    [GoFunc("testResumption.func5")] array<byte> randomKey() {
+    [GoFunc("testResumption.func5")] [return: GoSigDims("func()([32])")] array<byte> randomKey() {
         array<byte> k = new(32);
         var (_, errΔ2) = io.ReadFull(ᏑserverConfig.ValueSlot.rand(), k[..]); if (errΔ2 != nil) {
             t.Fatalf("Failed to read new SessionTicketKey: %s", errΔ2);
@@ -1459,7 +1459,7 @@ public static partial void TestServerSelectingUnconfiguredApplicationProtocol(ж
 
     array<byte> header = new(5);
     {
-        var (_, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(s), header[..]); if (err != nil) {
+        var (_, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(s), header[..]); if (err != nil) {
             t.Fatal(err);
         }
     }
@@ -1467,7 +1467,7 @@ public static partial void TestServerSelectingUnconfiguredApplicationProtocol(ж
 
     var record = new slice<byte>(recordLen);
     {
-        var (_, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(s), record); if (err != nil) {
+        var (_, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(s), record); if (err != nil) {
             t.Fatal(err);
         }
     }
@@ -1681,7 +1681,7 @@ public static partial void TestHostnameInSNI(ж<testing.T> t) {
 
         array<byte> header = new(5);
         {
-            var (_, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(s), header[..]); if (err != nil) {
+            var (_, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(s), header[..]); if (err != nil) {
                 t.Fatal(err);
             }
         }
@@ -1689,7 +1689,7 @@ public static partial void TestHostnameInSNI(ж<testing.T> t) {
 
         var record = new slice<byte>(recordLen);
         {
-            var (_, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(s), record[..]); if (err != nil) {
+            var (_, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(s), record[..]); if (err != nil) {
                 t.Fatal(err);
             }
         }
@@ -1735,7 +1735,7 @@ public static partial void TestServerSelectingUnconfiguredCipherSuite(ж<testing
 
     array<byte> header = new(5);
     {
-        var (_, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(s), header[..]); if (err != nil) {
+        var (_, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(s), header[..]); if (err != nil) {
             t.Fatal(err);
         }
     }
@@ -1743,7 +1743,7 @@ public static partial void TestServerSelectingUnconfiguredCipherSuite(ж<testing
 
     var record = new slice<byte>(recordLen);
     {
-        var (_, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(s), record); if (err != nil) {
+        var (_, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(s), record); if (err != nil) {
             t.Fatal(err);
         }
     }
@@ -3312,6 +3312,8 @@ internal partial struct TestTLS13ECHRejectionCallbacks_type /*dyn*/ {
 }
 
 public static void TestTLS13ECHRejectionCallbacks(ж<testing.T> t) {
+    // The ECH configuration uses X25519.
+    setPolicy(t, allˢ, allˢ);
     var (k, err) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
     if (err != nil) {
         t.Fatal(err);
@@ -3416,6 +3418,8 @@ internal static ref readonly @string serverTlsClientOfferedˢ => ref serverTlsCl
 private static readonly @string serverTlsClientOfferedˢᵇ = "server: tls: client offered only unsupported versions: [304]\nclient: remote error: tls: protocol version not supported"u8;
 
 public static void TestECHTLS12Server(ж<testing.T> t) {
+    // The ECH configuration uses X25519.
+    setPolicy(t, allˢ, allˢ);
     var (clientConfig, serverConfig) = (testConfig.Clone(), testConfig.Clone());
 
     serverConfig.MaxVersion = VersionTLS12;

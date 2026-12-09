@@ -336,7 +336,7 @@ public static UntypedInt PtrSize => /* goarch.PtrSize */ 8;
 public static uintptr ClobberdeadPtr => /* clobberdeadPtr */ unchecked((uintptr)16045725885737590445);
 
 public static bool Clobberfree() {
-    return debug.clobberfree != 0;
+    return runtime_package.debug.clobberfree != 0;
 }
 
 public static ж<int64> ForceGCPeriod;
@@ -848,6 +848,42 @@ public static @string StringifyPallocBits(ж<PallocBits> b, BitRange r) {
 
 // Expose pallocData for testing.
 public partial struct PallocData /*global::go.runtime_package.pallocData*/;
+
+// Go method set entry for 'PallocData.allocAll()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static void allocAll⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).allocAll();
+
+// Go method set entry for 'PallocData.allocPages64()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static void allocPages64⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, nuint i, uint64 alloc) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).allocPages64(i, alloc);
+
+// Go method set entry for 'PallocData.allocRange()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static void allocRange⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, nuint i, nuint n) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).allocRange(i, n);
+
+// Go method set entry for 'PallocData.find()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static (nuint, nuint) find⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, uintptr npages, nuint searchIdx) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).find(npages, searchIdx);
+
+// Go method set entry for 'PallocData.find1()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static nuint find1⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, nuint searchIdx) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).find1(searchIdx);
+
+// Go method set entry for 'PallocData.findLargeN()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static (nuint, nuint) findLargeN⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, uintptr npages, nuint searchIdx) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).findLargeN(npages, searchIdx);
+
+// Go method set entry for 'PallocData.findSmallN()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static (nuint, nuint) findSmallN⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, uintptr npages, nuint searchIdx) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).findSmallN(npages, searchIdx);
+
+// Go method set entry for 'PallocData.free()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static void free⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, nuint i, nuint n) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).free(i, n);
+
+// Go method set entry for 'PallocData.free1()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static void free1⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, nuint i) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).free1(i);
+
+// Go method set entry for 'PallocData.freeAll()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static void freeAll⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).freeAll();
+
+// Go method set entry for 'PallocData.pages64()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static uint64 pages64⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ, nuint i) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).pages64(i);
+
+// Go method set entry for 'PallocData.summarize()', which pallocData promotes from an embedded field; PallocData is defined over it.
+internal static global::go.runtime_package.pallocSum summarize⁔(/*this*/ ж<PallocData> Ꮡrecvᴛ) => Ꮡrecvᴛ.Reinterpret<PallocData, global::go.runtime_package.pallocData>().of(global::go.runtime_package.pallocData.ᏑpallocBits).summarize();
 
 internal static (nuint, nuint) FindScavengeCandidate⁔(/*this*/ ж<PallocData> Ꮡd, nuint searchIdx, uintptr min, uintptr max) {
     return (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).findScavengeCandidate(searchIdx, min, max);

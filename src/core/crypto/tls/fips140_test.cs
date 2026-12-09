@@ -264,7 +264,7 @@ public static void TestFIPSServerCipherSuites(ж<testing.T> t) {
         t.Run(fmt.Sprintf("suite=%s"u8, CipherSuiteName(id)), [GoFunc("TestFIPSServerCipherSuites.func1")] (ж<testing.T> tΔ1) => {
             var evalᴛ1 = new slice<byte>(32);
             var evalᴛ2 = defaultCurvePreferences();
-            var evalᴛ3 = generateKeyShare(CurveP256);
+            var evalᴛ3 = generateKeyShare(CurveP384);
             var clientHello = Ꮡ(new clientHelloMsg(
                 vers: VersionTLS12,
                 random: evalᴛ1,
@@ -303,7 +303,13 @@ public static void TestFIPSServerCipherSuites(ж<testing.T> t) {
     }
 }
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static ref readonly @string allˢ => ref allˢᵇ;
+private static readonly @string allˢᵇ = "all"u8;
+
 public static void TestFIPSServerCurves(ж<testing.T> t) {
+    // Test the FIPS restrictions independently of tlskex.
+    setPolicy(t, allˢ, allˢ);
     var serverConfig = testConfigFIPS140.Clone();
     serverConfig.CurvePreferences = default;
     serverConfig.BuildNameToCertificate();

@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `net/http` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-11-14 · converter `5bdf0a90b`*
+*Validated 2026-12-09 · converter `cad88751a`*
 
-**1538 matched · 0 disclosed** — Go 1.26.11, `windows/amd64`, converted package
+**1539 matched · 0 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/net/http`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/net/http).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.11 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 22 of the matched tests identically.
 
@@ -1327,6 +1327,7 @@ Both runtimes skip 22 of the matched tests identically.
 | `TestTransportGzipShort` | pass | pass |
 | `TestTransportGzipShort/h1` | pass | pass |
 | `TestTransportGzipShort/h2` | pass | pass |
+| `TestTransportHTTPSProxyHTTP2PoolPoisoning` | pass | pass |
 | `TestTransportHeadChunkedResponse` | pass | pass |
 | `TestTransportHeadChunkedResponse/h1` | pass | pass |
 | `TestTransportHeadResponses` | pass | pass |

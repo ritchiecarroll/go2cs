@@ -1832,35 +1832,35 @@ public static void TestClientHelloInfo_SupportsCertificate(ж<testing.T> t) {
 
         new(ecdsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256],
+            SupportedCurves: [CurveP384, CurveP256],
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: [ECDSAWithP256AndSHA256],
             SupportedVersions: [VersionTLS12]
         )), ""),
         new(ecdsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256],
+            SupportedCurves: [CurveP384, CurveP256],
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: [ECDSAWithP384AndSHA384],
             SupportedVersions: [VersionTLS12]
         )), ""), // TLS 1.2 does not restrict curves based on the SignatureScheme.
         new(ecdsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256],
+            SupportedCurves: [CurveP384, CurveP256],
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: default,
             SupportedVersions: [VersionTLS12]
         )), ""), // TLS 1.2 comes with default signature schemes.
         new(ecdsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_RSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256],
+            SupportedCurves: [CurveP384, CurveP256],
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: [ECDSAWithP256AndSHA256],
             SupportedVersions: [VersionTLS12]
         )), "cipher suite"),
         new(ecdsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256],
+            SupportedCurves: [CurveP384, CurveP256],
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: [ECDSAWithP256AndSHA256],
             SupportedVersions: [VersionTLS12],
@@ -1877,14 +1877,14 @@ public static void TestClientHelloInfo_SupportsCertificate(ж<testing.T> t) {
         )), "certificate curve"),
         new(ecdsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256],
+            SupportedCurves: [CurveP384, CurveP256],
             SupportedPoints: [1],
             SignatureSchemes: [ECDSAWithP256AndSHA256],
             SupportedVersions: [VersionTLS12]
         )), "only incompatible point formats"),
         new(ecdsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256],
+            SupportedCurves: [CurveP384, CurveP256],
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: [PSSWithSHA256],
             SupportedVersions: [VersionTLS12]
@@ -1892,14 +1892,14 @@ public static void TestClientHelloInfo_SupportsCertificate(ж<testing.T> t) {
 
         new(ed25519Cert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256], // only relevant for ECDHE support
+            SupportedCurves: [CurveP384, CurveP256], // only relevant for ECDHE support
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: [Ed25519],
             SupportedVersions: [VersionTLS12]
         )), ""),
         new(ed25519Cert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256],
-            SupportedCurves: [CurveP256], // only relevant for ECDHE support
+            SupportedCurves: [CurveP384, CurveP256], // only relevant for ECDHE support
             SupportedPoints: [pointFormatUncompressed],
             SignatureSchemes: [Ed25519],
             SupportedVersions: [VersionTLS10],
@@ -1915,7 +1915,7 @@ public static void TestClientHelloInfo_SupportsCertificate(ж<testing.T> t) {
 
         new(rsaCert, Ꮡ(new ClientHelloInfo(
             CipherSuites: [TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA],
-            SupportedCurves: [CurveP256], // only relevant for ECDHE support
+            SupportedCurves: [CurveP384, CurveP256], // only relevant for ECDHE support
             SupportedPoints: [pointFormatUncompressed],
             SupportedVersions: [VersionTLS10],
             config: Ꮡ(new Config(MinVersion: VersionTLS10))
@@ -2404,8 +2404,12 @@ internal static void testVerifyCertificates(ж<testing.T> t, uint16 version) {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object mlKemNotSupportedInˢ = (@string)"ML-KEM not supported in BoringCrypto FIPS mode"u8;
+internal static ref readonly @string tlsdemote256ecc0ˢ => ref tlsdemote256ecc0ˢᵇ;
+private static readonly @string tlsdemote256ecc0ˢᵇ = "tlsdemote256ecc=0"u8;
 internal static ref readonly @string tlsmlkem0ˢ => ref tlsmlkem0ˢᵇ;
 private static readonly @string tlsmlkem0ˢᵇ = "tlsmlkem=0"u8;
+internal static ref readonly @string tlsmlkem0Tlsdemote256eccˢ => ref tlsmlkem0Tlsdemote256eccˢᵇ;
+private static readonly @string tlsmlkem0Tlsdemote256eccˢᵇ = "tlsmlkem=0,tlsdemote256ecc=0"u8;
 internal static ref readonly @string tlssecpmlkem0ˢ => ref tlssecpmlkem0ˢᵇ;
 private static readonly @string tlssecpmlkem0ˢᵇ = "tlssecpmlkem=0"u8;
 internal static readonly object x25519NotSupportedInFipsˢ = (@string)"X25519 not supported in FIPS mode"u8;
@@ -2425,12 +2429,14 @@ internal partial struct TestHandshakeMLKEM_type /*dyn*/ {
 }
 
 public static void TestHandshakeMLKEM(ж<testing.T> t) {
+    // Exercise the full group list, independently of tlskex.
+    setPolicy(t, allˢ, allˢ);
     if (boring.Enabled && fips140tls.Required()) {
         t.Skip(mlKemNotSupportedInˢ);
     }
     var defaultWithPQ = slice<global::go.crypto.tls_package.CurveID>([X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024,
-        X25519, CurveP256, CurveP384, CurveP521]);
-    var defaultWithoutPQ = slice<global::go.crypto.tls_package.CurveID>([X25519, CurveP256, CurveP384, CurveP521]);
+        CurveP384, CurveP521, X25519, CurveP256]);
+    var defaultWithoutPQ = slice<global::go.crypto.tls_package.CurveID>([CurveP384, CurveP521, X25519, CurveP256]);
     slice<TestHandshakeMLKEM_type> tests = new TestHandshakeMLKEM_type[]{
         new(
             name: "Default",
@@ -2451,11 +2457,57 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
                 config.CurvePreferences = [X25519];
             },
             expectClient: defaultWithPQ,
+            expectSelected: X25519,
+            expectHRR: true
+        ),
+        new(
+            name: "ServerCurvePreferencesP384",
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func3")] (ж<global::go.crypto.tls_package.Config> config) => {
+                config.CurvePreferences = [CurveP384];
+            },
+            expectClient: defaultWithPQ,
+            expectSelected: CurveP384
+        ),
+        new(
+            name: "ServerPrefersP521OverP256",
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func4")] (ж<global::go.crypto.tls_package.Config> config) => {
+                config.CurvePreferences = [CurveP256, CurveP521];
+            },
+            expectClient: defaultWithPQ,
+            expectSelected: CurveP521,
+            expectHRR: true
+        ),
+        new(
+            name: "ServerWithoutPQ",
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func5")] (ж<global::go.crypto.tls_package.Config> config) => {
+                config.CurvePreferences = [X25519, CurveP256, CurveP384, CurveP521];
+            },
+            expectClient: defaultWithPQ,
+            expectSelected: CurveP384
+        ),
+        new(
+            name: "ClientClassicalCurvePreferences",
+            clientConfig: [GoFunc("TestHandshakeMLKEM.func6")] (ж<global::go.crypto.tls_package.Config> config) => {
+                config.CurvePreferences = [X25519, CurveP256, CurveP384];
+            },
+            expectClient: [CurveP384, X25519, CurveP256],
+            expectSelected: CurveP384
+        ),
+        new(
+            name: "GODEBUG tlsdemote256ecc=0",
+            preparation: [GoFunc("TestHandshakeMLKEM.func7")] (ж<testing.T> tΔ1) => {
+                tΔ1.Setenv(godebugˢ, tlsdemote256ecc0ˢ);
+            },
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func8")] (ж<global::go.crypto.tls_package.Config> config) => {
+                config.CurvePreferences = [X25519];
+            },
+            expectClient: [X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024,
+                X25519, CurveP256, CurveP384, CurveP521],
             expectSelected: X25519
         ),
         new(
             name: "ServerCurvePreferencesHRR",
-            serverConfig: [GoFunc("TestHandshakeMLKEM.func3")] (ж<global::go.crypto.tls_package.Config> config) => {
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func9")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [CurveP256];
             },
             expectClient: defaultWithPQ,
@@ -2464,7 +2516,7 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
         ),
         new(
             name: "SecP256r1MLKEM768-Only",
-            clientConfig: [GoFunc("TestHandshakeMLKEM.func4")] (ж<global::go.crypto.tls_package.Config> config) => {
+            clientConfig: [GoFunc("TestHandshakeMLKEM.func10")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [SecP256r1MLKEM768];
             },
             expectClient: [SecP256r1MLKEM768],
@@ -2472,7 +2524,7 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
         ),
         new(
             name: "SecP256r1MLKEM768-HRR",
-            serverConfig: [GoFunc("TestHandshakeMLKEM.func5")] (ж<global::go.crypto.tls_package.Config> config) => {
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func11")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [SecP256r1MLKEM768, CurveP256];
             },
             expectClient: defaultWithPQ,
@@ -2481,7 +2533,7 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
         ),
         new(
             name: "SecP384r1MLKEM1024",
-            clientConfig: [GoFunc("TestHandshakeMLKEM.func6")] (ж<global::go.crypto.tls_package.Config> config) => {
+            clientConfig: [GoFunc("TestHandshakeMLKEM.func12")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [SecP384r1MLKEM1024, CurveP384];
             },
             expectClient: [SecP384r1MLKEM1024, CurveP384],
@@ -2489,10 +2541,10 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
         ),
         new(
             name: "CurveP256NoHRR",
-            clientConfig: [GoFunc("TestHandshakeMLKEM.func7")] (ж<global::go.crypto.tls_package.Config> config) => {
+            clientConfig: [GoFunc("TestHandshakeMLKEM.func13")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [SecP256r1MLKEM768, CurveP256];
             },
-            serverConfig: [GoFunc("TestHandshakeMLKEM.func8")] (ж<global::go.crypto.tls_package.Config> config) => {
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func14")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [CurveP256];
             },
             expectClient: [SecP256r1MLKEM768, CurveP256],
@@ -2500,7 +2552,7 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
         ),
         new(
             name: "ClientMLKEMOnly",
-            clientConfig: [GoFunc("TestHandshakeMLKEM.func9")] (ж<global::go.crypto.tls_package.Config> config) => {
+            clientConfig: [GoFunc("TestHandshakeMLKEM.func15")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [X25519MLKEM768];
             },
             expectClient: [X25519MLKEM768],
@@ -2508,7 +2560,7 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
         ),
         new(
             name: "ClientSortedCurvePreferences",
-            clientConfig: [GoFunc("TestHandshakeMLKEM.func10")] (ж<global::go.crypto.tls_package.Config> config) => {
+            clientConfig: [GoFunc("TestHandshakeMLKEM.func16")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.CurvePreferences = [CurveP256, X25519MLKEM768];
             },
             expectClient: [X25519MLKEM768, CurveP256],
@@ -2516,34 +2568,42 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
         ),
         new(
             name: "ClientTLSv12",
-            clientConfig: [GoFunc("TestHandshakeMLKEM.func11")] (ж<global::go.crypto.tls_package.Config> config) => {
+            clientConfig: [GoFunc("TestHandshakeMLKEM.func17")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.MaxVersion = VersionTLS12;
             },
             expectClient: defaultWithoutPQ,
-            expectSelected: X25519
+            expectSelected: CurveP384
         ),
         new(
             name: "ServerTLSv12",
-            serverConfig: [GoFunc("TestHandshakeMLKEM.func12")] (ж<global::go.crypto.tls_package.Config> config) => {
+            serverConfig: [GoFunc("TestHandshakeMLKEM.func18")] (ж<global::go.crypto.tls_package.Config> config) => {
                 config.MaxVersion = VersionTLS12;
             },
             expectClient: defaultWithPQ,
-            expectSelected: X25519
+            expectSelected: CurveP384
         ),
         new(
             name: "GODEBUG tlsmlkem=0",
-            preparation: [GoFunc("TestHandshakeMLKEM.func13")] (ж<testing.T> tΔ1) => {
-                tΔ1.Setenv(godebugˢ, tlsmlkem0ˢ);
+            preparation: [GoFunc("TestHandshakeMLKEM.func19")] (ж<testing.T> tΔ2) => {
+                tΔ2.Setenv(godebugˢ, tlsmlkem0ˢ);
             },
             expectClient: defaultWithoutPQ,
+            expectSelected: CurveP384
+        ),
+        new(
+            name: "GODEBUG tlsmlkem=0 tlsdemote256ecc=0",
+            preparation: [GoFunc("TestHandshakeMLKEM.func20")] (ж<testing.T> tΔ3) => {
+                tΔ3.Setenv(godebugˢ, tlsmlkem0Tlsdemote256eccˢ);
+            },
+            expectClient: [X25519, CurveP256, CurveP384, CurveP521],
             expectSelected: X25519
         ),
         new(
             name: "GODEBUG tlssecpmlkem=0",
-            preparation: [GoFunc("TestHandshakeMLKEM.func14")] (ж<testing.T> tΔ2) => {
-                tΔ2.Setenv(godebugˢ, tlssecpmlkem0ˢ);
+            preparation: [GoFunc("TestHandshakeMLKEM.func21")] (ж<testing.T> tΔ4) => {
+                tΔ4.Setenv(godebugˢ, tlssecpmlkem0ˢ);
             },
-            expectClient: [X25519MLKEM768, X25519, CurveP256, CurveP384, CurveP521],
+            expectClient: [X25519MLKEM768, CurveP384, CurveP521, X25519, CurveP256],
             expectSelected: X25519MLKEM768
         )
     }.slice();
@@ -2556,25 +2616,25 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
 
         var baseConfigʗ1 = baseConfig;
         var testʗ1 = test;
-        t.Run(test.name, [GoFunc("TestHandshakeMLKEM.func15")] (ж<testing.T> tΔ3) => {
+        t.Run(test.name, [GoFunc("TestHandshakeMLKEM.func22")] (ж<testing.T> tΔ5) => {
             if (fips140tls.Required() && testʗ1.expectSelected == X25519) {
-                tΔ3.Skip(x25519NotSupportedInFipsˢ);
+                tΔ5.Skip(x25519NotSupportedInFipsˢ);
             }
             if (testʗ1.preparation != nil) {
-                testʗ1.preparation(tΔ3);
+                testʗ1.preparation(tΔ5);
             } else {
-                tΔ3.Parallel();
+                tΔ5.Parallel();
             }
             var serverConfig = baseConfigʗ1.Clone();
             if (testʗ1.serverConfig != nil) {
                 testʗ1.serverConfig(serverConfig);
             }
             var testʗ2 = testʗ1;
-            serverConfig.GetConfigForClient = [GoFunc("TestHandshakeMLKEM.func15.1")] (ж<global::go.crypto.tls_package.Config>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> hello) => {
+            serverConfig.GetConfigForClient = [GoFunc("TestHandshakeMLKEM.func22.1")] (ж<global::go.crypto.tls_package.Config>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> hello) => {
                 var expectClient = slices.Clone<slice<global::go.crypto.tls_package.CurveID>, global::go.crypto.tls_package.CurveID>(testʗ2.expectClient);
-                expectClient = slices.DeleteFunc(expectClient, [GoFunc("TestHandshakeMLKEM.func15.1.1")] (global::go.crypto.tls_package.CurveID c) => fips140tls.Required() && c == X25519);
+                expectClient = slices.DeleteFunc(expectClient, [GoFunc("TestHandshakeMLKEM.func22.1.1")] (global::go.crypto.tls_package.CurveID c) => fips140tls.Required() && c == X25519);
                 if (!slices.Equal<slice<global::go.crypto.tls_package.CurveID>, global::go.crypto.tls_package.CurveID>(hello.SupportedCurves, expectClient)) {
-                    tΔ3.Errorf("got client curves %v, expected %v", hello.SupportedCurves, expectClient);
+                    tΔ5.Errorf("got client curves %v, expected %v", hello.SupportedCurves, expectClient);
                 }
                 return (default, default);
             };
@@ -2582,29 +2642,29 @@ public static void TestHandshakeMLKEM(ж<testing.T> t) {
             if (testʗ1.clientConfig != nil) {
                 testʗ1.clientConfig(clientConfig);
             }
-            var (ss, cs, err) = testHandshake(tΔ3, clientConfig, serverConfig);
+            var (ss, cs, err) = testHandshake(tΔ5, clientConfig, serverConfig);
             if (err != nil) {
-                tΔ3.Fatal(err);
+                tΔ5.Fatal(err);
             }
             if (ss.CurveID != testʗ1.expectSelected) {
-                tΔ3.Errorf("server selected curve %v, expected %v", ss.CurveID, testʗ1.expectSelected);
+                tΔ5.Errorf("server selected curve %v, expected %v", ss.CurveID, testʗ1.expectSelected);
             }
             if (cs.CurveID != testʗ1.expectSelected) {
-                tΔ3.Errorf("client selected curve %v, expected %v", cs.CurveID, testʗ1.expectSelected);
+                tΔ5.Errorf("client selected curve %v, expected %v", cs.CurveID, testʗ1.expectSelected);
             }
             if (testʗ1.expectHRR) {
                 if (!ss.HelloRetryRequest) {
-                    tΔ3.Error(serverDidNotUseHrrˢ);
+                    tΔ5.Error(serverDidNotUseHrrˢ);
                 }
                 if (!cs.HelloRetryRequest) {
-                    tΔ3.Error(clientDidNotUseHrrˢ);
+                    tΔ5.Error(clientDidNotUseHrrˢ);
                 }
             } else {
                 if (ss.HelloRetryRequest) {
-                    tΔ3.Error(serverUsedHrrˢ);
+                    tΔ5.Error(serverUsedHrrˢ);
                 }
                 if (cs.HelloRetryRequest) {
-                    tΔ3.Error(clientUsedHrrˢ);
+                    tΔ5.Error(clientUsedHrrˢ);
                 }
             }
         });
@@ -2753,6 +2813,8 @@ internal static ref readonly @string randomExampleˢ => ref randomExampleˢᵇ;
 private static readonly @string randomExampleˢᵇ = "random.example"u8;
 
 public static void TestECH(ж<testing.T> t) {
+    // The ECH configurations use X25519.
+    setPolicy(t, allˢ, allˢ);
     var (k, err) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
     if (err != nil) {
         t.Fatal(err);

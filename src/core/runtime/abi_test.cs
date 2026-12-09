@@ -26,7 +26,7 @@ internal static readonly ж<atomic.Int32> ᏑregConfirmRun = new StaticBox<atomi
 internal static ref atomic.Int32 regConfirmRun => ref ((StaticBox<atomic.Int32>)ᏑregConfirmRun).ValueSlot;
 
 //go:registerparams
-internal static (nint, float32, array<byte>) regFinalizerPointer(ж<TintPointer> Ꮡv) {
+internal static (nint, float32, /*[10]*/ array<byte>) regFinalizerPointer(ж<TintPointer> Ꮡv) {
     ref var v = ref Ꮡv.DerefOrNull();
 
     ᏑregConfirmRun.Store((int32)(~v.p.Reinterpret<Tint, nint>()));
@@ -34,7 +34,7 @@ internal static (nint, float32, array<byte>) regFinalizerPointer(ж<TintPointer>
 }
 
 //go:registerparams
-internal static (nint, float32, array<byte>) regFinalizerIface(Tinter v) {
+internal static (nint, float32, /*[10]*/ array<byte>) regFinalizerIface(Tinter v) {
     ᏑregConfirmRun.Store((int32)(~v._<ж<TintPointer>>().p.Reinterpret<Tint, nint>()));
     return (5151, 4.0F, array<byte>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
 }
