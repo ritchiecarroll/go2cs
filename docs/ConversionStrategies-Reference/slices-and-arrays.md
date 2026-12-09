@@ -2023,7 +2023,7 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 element dims from the slice descriptor, and records those dims on the new backing so a `TypeOf` with no element in
 hand still reads them. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:1981-1982, 1986-1990 -->
+<!-- source: src/core/reflect/value_impl.cs:1985-1994 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
