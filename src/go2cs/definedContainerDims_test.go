@@ -70,6 +70,10 @@ type PF struct {
 func main() {
 	fmt.Println(len(S{}), len(SP{}), len(MS{}), len(MK{}), len(MKS{}), cap(make(C)), len(SQ2{}), len(GL[int]{}))
 	fmt.Println(len(S2{}), len(SQ{}), len(GS[int]{}), len(Plain{}), FR(nil) == nil, len(SM{}), len(SF{}), len(SA{}), len(AM{}), cap(make(CK)), len(MV{}), PF{}.M == nil)
+	fs := []map[[2]int]bool{}
+	fm := make([][]map[[5]int]bool, 1)
+	fc := make(chan map[[7]int]bool)
+	fmt.Println(len(fs), len(fm), cap(fc))
 }
 `)
 
@@ -158,6 +162,18 @@ func main() {
 		"public map</*[3]*/ array<nint>, bool> M;",
 		"public slice<map</*[2]*/ array<nint>, bool>> F;",
 		"public array<map</*[4]*/ array<nint>, bool>> A = new(2);",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	// An UNNAMED slice's creation records the key dims of the map its element chain reaches, and a channel's cargo
+	// carries them, so a value with no map in hand names the descriptor the field names (P3's CHANGES item 1).
+	for _, want := range []string{
+		"var fs = GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2);",
+		"var fm = GoReflect.WithElemKeyDims(new slice<slice<map<array<nint>, bool>>>(1), 5);",
+		"var fc = new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }));",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
