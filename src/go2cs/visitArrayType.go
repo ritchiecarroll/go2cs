@@ -313,21 +313,8 @@ func definedContainerKeyDims(namedType types.Type) []int64 {
 		return nil
 	}
 
-	for range 64 {
-		switch e := types.Unalias(t).(type) {
-		case *types.Array:
-			t = e.Elem()
-		case *types.Slice:
-			t = e.Elem()
-		case *types.Pointer:
-			t = e.Elem()
-		case *types.Chan:
-			t = e.Elem()
-		case *types.Map:
-			return elementChainArrayDims(e.Key())
-		default:
-			return nil
-		}
+	if key := elementChainMapKey(t); key != nil {
+		return elementChainArrayDims(key)
 	}
 
 	return nil

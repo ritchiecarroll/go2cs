@@ -151,18 +151,16 @@ func main() {
 		}
 	}
 
-	// PINS, known issue "A struct field's map key panics through reflect when the field's slice or array holds the
-	// map" (docs/KnownIssues.md). A map FIELD carries its key dims as a comment before the key
-	// type argument (M, the control), but a map reached through the field's slice or array element gets none, so
-	// TypeFor[PF]().Field(1).Type.Elem().Key().Len() panics where Go reads 2 (and Field(2)'s, Go 4). A cure writes
-	// the key comment inside the element type argument and turns the matching line red.
+	// A struct FIELD's slice or array of maps carries the key dims of the map its element holds, written before that
+	// map's key type argument where a map field's own are (M), so TypeFor[PF]().Field(1).Type.Elem().Key().Len()
+	// reads 2 and Field(2)'s 4, as Go does (P1-FIELD-ELEM-MAPKEY-DIMS; the row ReflectFieldElemMapKeyDims).
 	for _, want := range []string{
 		"public map</*[3]*/ array<nint>, bool> M;",
-		"public slice<map<array<nint>, bool>> F;",
-		"public array<map<array<nint>, bool>> A = new(2);",
+		"public slice<map</*[2]*/ array<nint>, bool>> F;",
+		"public array<map</*[4]*/ array<nint>, bool>> A = new(2);",
 	} {
 		if !strings.Contains(mainCs, want) {
-			t.Errorf("pin: want %q (M: the control; F, A: no key dims, see the KnownIssues entry):\n%s", want, mainCs)
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
 		}
 	}
 

@@ -311,21 +311,25 @@ public static class MemberMarkers
 
     /// <summary>
     /// The map KEY dims comment of <paramref name="field"/>: the dims comment directly before the key type argument of
-    /// the field's map type, reached through any pointers (<c>ж&lt;map&lt;/*[2]*/ array&lt;@string&gt;, nint&gt;&gt;</c>), or
-    /// null when there is none. That is the one position the converter writes it in (docs/PLAN-marker-comment-parity.md,
-    /// section 11).
+    /// the first map the field's type reaches through pointers, slices, arrays and channels
+    /// (<c>ж&lt;map&lt;/*[2]*/ array&lt;@string&gt;, nint&gt;&gt;</c>, <c>slice&lt;map&lt;/*[2]*/ array&lt;nint&gt;, bool&gt;&gt;</c>), or null when
+    /// there is none. That is the one position the converter writes it in (docs/PLAN-marker-comment-parity.md,
+    /// section 11); a container has no key of its own, so the map below it lends it its key's (fieldDimsCargo.go).
     /// </summary>
     public static long[]? KeyDimsOf(FieldDeclarationSyntax field)
     {
         TypeSyntax type = field.Declaration.Type;
 
-        while (type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } pointer && pointer.Identifier.ValueText == "ж")
-            type = pointer.TypeArgumentList.Arguments[0];
+        while (type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } hop && s_keyDimsHops.Contains(hop.Identifier.ValueText))
+            type = hop.TypeArgumentList.Arguments[0];
 
         return type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 2 } map && map.Identifier.ValueText == "map"
             ? DimsBefore(map.TypeArgumentList.Arguments[0].GetFirstToken())
             : null;
     }
+
+    // The one-argument types a field's map key dims comment is read through: a pointer, a slice, an array and a channel.
+    private static readonly string[] s_keyDimsHops = ["ж", "slice", "array", "channel"];
 
     /// <summary>The dims comment before a type declaration's first modifier (or its keyword).</summary>
     public static long[]? DimsOf(BaseTypeDeclarationSyntax declaration) =>

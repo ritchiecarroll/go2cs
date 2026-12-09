@@ -3739,7 +3739,10 @@ private static ж<abi.Type> structFieldDescriptor(GoReflect.GoFieldInfo f) {
     nint[]? dims = kind == GoReflect.Array || GoReflect.KindCarriesElementCargo((int)kind)
         ? f.ArrayDims
         : null;
-    nint[]? keyDims = kind == GoReflect.Map || kind == GoReflect.Pointer ? f.KeyDims : null;
+    // A map's KEY dims are its own; a pointer's, a slice's, an array's and a channel's are the key of the first map their
+    // element chain reaches, handed down by Elem() (the converter's field stamp; abi's synthesizeStructType twin).
+    nint[]? keyDims = kind == GoReflect.Map || kind == GoReflect.Pointer || kind == GoReflect.Slice || kind == GoReflect.Array ||
+        kind == GoReflect.Chan ? f.KeyDims : null;
     // A channel field carries its DIRECTION the same way an array field carries its length: off
     // the initializer the converter emitted, read from the declaring struct's zero instance.
     // Increment D: the cargo's CHAIN, not the scalar head, or a nested field type's inner

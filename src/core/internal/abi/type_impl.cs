@@ -671,7 +671,11 @@ internal static ж<StructType> synthesizeStructType(ж<Type> Ꮡt) {
         // down, carried on the same slot and stamped by the converter because no zero instance can
         // measure a nil pointee or an absent map entry.
         nint[]? dims = fieldKind == GoReflect.Array || fieldKind == GoReflect.Pointer || fieldKind == GoReflect.Map ? info.ArrayDims : null;
-        nint[]? fieldKeyDims = fieldKind == GoReflect.Map || fieldKind == GoReflect.Pointer ? info.KeyDims : null;
+        // A map's KEY dims are its own; a pointer's, a slice's, an array's and a channel's are the key of the first map
+        // their element chain reaches, which Elem() hands down until that map consumes them (the converter stamps them
+        // because no zero instance holds such a map to measure).
+        nint[]? fieldKeyDims = fieldKind == GoReflect.Map || fieldKind == GoReflect.Pointer || fieldKind == GoReflect.Slice ||
+            fieldKind == GoReflect.Array || fieldKind == GoReflect.Chan ? info.KeyDims : null;
         // Increment D: a channel field's cargo carries its chain and its element dims; the scalar
         // direction is that chain's head and stays for every reader that asks for it.
         GoChanDir[]? fieldChain = fieldKind == GoReflect.Chan ? info.ChanCargo?.DirChain : null;

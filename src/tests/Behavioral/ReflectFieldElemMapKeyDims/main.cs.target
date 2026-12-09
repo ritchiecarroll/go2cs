@@ -7,12 +7,12 @@ partial class main_package {
 
 partial struct PF {
     public map</*[3]*/ array<nint>, bool> M;
-    public slice<map<array<nint>, bool>> F;
-    public array<map<array<nint>, bool>> A = new(2);
-    public slice<slice<map<array<nint>, bool>>> N;
-    public ж<slice<map<array<nint>, bool>>> P;
-    public channel<map<array<nint>, bool>> C;
-    public /*[2][3]*/ slice<array<array<map<array<array<nint>>, @string>>>> Q;
+    public slice<map</*[2]*/ array<nint>, bool>> F;
+    public array<map</*[4]*/ array<nint>, bool>> A = new(2);
+    public slice<slice<map</*[5]*/ array<nint>, bool>>> N;
+    public ж<slice<map</*[6]*/ array<nint>, bool>>> P;
+    public channel<map</*[7]*/ array<nint>, bool>> C;
+    public /*[2][3]*/ slice<array<array<map</*[2][5]*/ array<array<nint>>, @string>>>> Q;
     public map<@string, slice<map<array<nint>, bool>>> V;
     public slice<map<pair, bool>> K;
 }

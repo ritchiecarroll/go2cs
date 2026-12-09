@@ -401,6 +401,47 @@ public class MemberRecordGeneratorTests
     }
 
     [TestMethod]
+    public void AFieldsKeyDimsCommentIsReadThroughSlicesArraysChannelsAndPointers()
+    {
+        // A slice, array or channel field has no key of its own, so the converter writes the key dims of the first map
+        // its element chain reaches before that map's key type argument (P1-FIELD-ELEM-MAPKEY-DIMS), and golib hands
+        // them down through each Elem(). The record is the field's KeyDims, as a map field's is. A map field keeps its
+        // own key (v), and a type that is none of the four hops (other) is not read through.
+        const string source = """
+            namespace go;
+
+            public sealed class slice<T> { }
+            public sealed class map<K, V> { }
+            public sealed class channel<T> { }
+            public sealed class ж<T> { }
+
+            public partial class lib_package {
+                public partial struct holder {
+                    internal slice<map</*[2]*/ array<nint>, bool>> f;
+                    internal array<map</*[4]*/ array<nint>, bool>> a;
+                    internal slice<slice<map</*[5]*/ array<nint>, bool>>> n;
+                    internal ж<slice<map</*[6]*/ array<nint>, bool>>> p;
+                    internal channel<map</*[7]*/ array<nint>, bool>> c;
+                    internal /*[2][3]*/ slice<array<array<map</*[2][5]*/ array<array<nint>>, string>>>> q;
+                    internal map<string, slice<map</*[8]*/ array<nint>, bool>>> v;
+                    internal System.Collections.Generic.List<map</*[9]*/ array<nint>, bool>> other;
+                }
+            }
+            """;
+
+        string[] generated = Run(source);
+
+        CollectionAssert.AreEqual(new[]
+            {
+                "a global::go.GoMemberFact.KeyDims 4", "c global::go.GoMemberFact.KeyDims 7", "f global::go.GoMemberFact.KeyDims 2",
+                "n global::go.GoMemberFact.KeyDims 5", "p global::go.GoMemberFact.KeyDims 6", "q global::go.GoMemberFact.KeyDims 2 5"
+            },
+            Recorded(generated, "GoMemberRecord").Where(record => record.Contains(".KeyDims ")).ToArray());
+        CollectionAssert.AreEqual(new[] { "q global::go.GoMemberFact.Dims 2 3" },
+            Recorded(generated, "GoMemberRecord").Where(record => record.Contains(".Dims ")).ToArray(), "the element dims beside it are recorded as before");
+    }
+
+    [TestMethod]
     public void ParseKeyDimsReadsTheKeyOpeningAndNothingElse()
     {
         CollectionAssert.AreEqual(new long[] { 2 }, MemberMarkers.ParseKeyDims("/*key[2]*/"));
