@@ -76,6 +76,48 @@ public class DeepEqualAllocationTests
         assertNoBytes("[2][]int", new array<slice<nint>>([sliceOf<nint>(1), sliceOf<nint>(2)]), new array<slice<nint>>([sliceOf<nint>(1), sliceOf<nint>(2)]));
     }
 
+    // Every element kind DeepEqual compares by span (seat P5-AOT-DEEPEQUAL): its comparers are compile-time
+    // instantiations, because a Native AOT image has no code for one closed at run time, and there DeepEqual
+    // over a slice of any of these kinds exited 2. The JIT cannot see that defect (it closes any generic, and
+    // RuntimeFeature.IsDynamicCodeSupported is read once at startup), so this guards the other half: each kind
+    // keeps Go's answer and allocates nothing, flat and one level down, and a NaN stays unequal to itself.
+    private static void assertKind<E>(string kind, E one, E other)
+    {
+        assertNoBytes($"[]{kind}", sliceOf(one, other), sliceOf(one, other));
+        Assert.IsFalse(reflect.DeepEqual(sliceOf(one), sliceOf(other)), $"[]{kind}: unequal elements");
+        assertNoBytes($"[][]{kind}", sliceOf(sliceOf(one)), sliceOf(sliceOf(one)));
+        Assert.IsFalse(reflect.DeepEqual(sliceOf(sliceOf(one)), sliceOf(sliceOf(other))), $"[][]{kind}: unequal elements");
+        Assert.IsTrue(reflect.DeepEqual(sliceOf(new array<E>([one, other])), sliceOf(new array<E>([one, other]))), $"[][2]{kind}: equal");
+        Assert.IsFalse(reflect.DeepEqual(sliceOf(new array<E>([one, one])), sliceOf(new array<E>([one, other]))), $"[][2]{kind}: unequal");
+    }
+
+    [TestMethod]
+    public void EveryScalarKindAnswersAsGoDoes()
+    {
+        assertKind("bool", true, false);
+        assertKind("int8", (sbyte)-1, (sbyte)2);
+        assertKind("uint8", (byte)255, (byte)1);
+        assertKind("int16", (short)-2, (short)3);
+        assertKind("uint16", (ushort)2, (ushort)3);
+        assertKind("int32", -4, 5);
+        assertKind("uint32", 4u, 5u);
+        assertKind("int64", -9L, 8L);
+        assertKind("uint64", 9UL, 8UL);
+        assertKind("int", (nint)7, (nint)6);
+        assertKind("uint", (nuint)7, (nuint)6);
+        assertKind("uintptr", (uintptr)(nuint)3, (uintptr)(nuint)4);
+        assertKind("float32", 0.5F, 1.5F);
+        assertKind("float64", 1.414, 2.5);
+        assertKind("complex64", new complex64(1, 2), new complex64(2, 1));
+        assertKind("complex128", new Complex(1, 2), new Complex(2, 1));
+        assertKind("string", (@string)"abc", (@string)"abd");
+
+        Assert.IsFalse(reflect.DeepEqual(sliceOf(float.NaN), sliceOf(float.NaN)), "[]float32 NaN");
+        Assert.IsFalse(reflect.DeepEqual(sliceOf(double.NaN), sliceOf(double.NaN)), "[]float64 NaN");
+        Assert.IsFalse(reflect.DeepEqual(sliceOf(new complex64(float.NaN, 0)), sliceOf(new complex64(float.NaN, 0))), "[]complex64 NaN");
+        Assert.IsFalse(reflect.DeepEqual(sliceOf(new Complex(double.NaN, 0)), sliceOf(new Complex(double.NaN, 0))), "[]complex128 NaN");
+    }
+
     // N2's door reads element 0 in place; the dims it reports, and so the descriptor, are the ones the
     // boxed read gave: a [][6]byte and a [][3]byte stay two types.
     [TestMethod]
