@@ -1809,7 +1809,11 @@ slice (`[]map[[2]int]bool{}`), which carry the lengths, or name the type (`type 
      the R-NADIM-ELEM row's PFM.F line.
      P3's re-review of 59736aa59c (14:37Z) found two near-misses: an array whose FIRST map is nil (cured, the walk
      takes the first element that answers; row line "A second", Go-equal) and a slice append grew past capacity
-     whose maps are nil (append's new storage carries no creation record; added to this entry and to the pin). -->
+     whose maps are nil (append's new storage carries no creation record; added to this entry and to the pin). The
+     pin also holds a slice of an array of nil maps (a[:]). Cost: for a sequence with no record the walk reads
+     elements until one answers, so an all-nil one is read to its end (nested ones multiply) on every TypeOf, where
+     Go's TypeOf is constant-time; only types ElemChainReachesArrayKeyedMap admits walk (std and atlas census: 0
+     creation sites). -->
 
 ## A func type's array result reports length 0 through `reflect` {#a-func-types-array-result-reports-length-0-through-reflect}
 

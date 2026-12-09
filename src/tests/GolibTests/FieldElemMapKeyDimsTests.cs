@@ -76,8 +76,8 @@ public class FieldElemMapKeyDimsTests
     }
 
     // PIN, known issue "A nil slice of maps, or an array of nil maps, names a different type through reflect than its
-    // struct field" (docs/KnownIssues.md): a nil slice, an array whose maps are nil, and a slice append grew whose maps
-    // are nil carry nothing to read the key length from, so the value names the key-less descriptor, not the field's,
+    // struct field" (docs/KnownIssues.md): a nil slice, an array whose maps are nil, and a slice append grew or sliced
+    // from an array whose maps are nil carry nothing to read the key length from, so the value names the key-less descriptor, not the field's,
     // and its key refuses its length. A cure turns this red.
     [TestMethod]
     public void ANilSliceAndAnArrayOfNilMapsCarryNoKeyDims()
@@ -88,7 +88,9 @@ public class FieldElemMapKeyDimsTests
                      (new array<map<array<nint>, bool>>(2), Stamped(typeof(array<map<array<nint>, bool>>), new nint[] { 2 }, 4)),
                      // append past capacity moves the elements to new storage the creation record is not on.
                      (builtin.append(GoReflect.WithElemKeyDims(new slice<map<array<nint>, bool>>(new map<array<nint>, bool>[0]), 2), (map<array<nint>, bool>)default!),
-                      Stamped(typeof(slice<map<array<nint>, bool>>), null, 2))
+                      Stamped(typeof(slice<map<array<nint>, bool>>), null, 2)),
+                     // a slice of an array of nil maps (a[:]) shares the array's storage, which no creation record is on.
+                     (new array<map<array<nint>, bool>>(2)[..], Stamped(typeof(slice<map<array<nint>, bool>>), null, 2))
                  })
         {
             ж<abi.Type> t = abi.TypeOf(value);
