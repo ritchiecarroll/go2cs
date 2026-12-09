@@ -3117,7 +3117,7 @@ third argument of its cargo. A slice or array that holds a map reads them from i
         new("F empty", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)),
 ```
 
-<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:82 -->
+<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:83 -->
 ```csharp
         new("C make", 5, new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }))),
 ```
