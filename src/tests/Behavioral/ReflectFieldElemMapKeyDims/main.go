@@ -57,4 +57,51 @@ func main() {
 	v := byType.Field(7).Type
 	fmt.Println("V key", v.Key())
 	fmt.Println("Q key dims", l(key(byType.Field(6).Type)), l(key(byType.Field(6).Type).Elem()))
+	identity()
+}
+
+func try(f func() string) (s string) {
+	defer func() {
+		if recover() != nil {
+			s = "PANIC"
+		}
+	}()
+	return f()
+}
+
+// identity: a field's type is the same type a value of it has, and a value of it assigns to the field. A nil slice,
+// an array of nil maps and a nil map carry no key length (the KnownIssues entry), so they are not here.
+func identity() {
+	ft := reflect.TypeFor[PF]()
+	cases := []struct {
+		name string
+		i    int
+		v    any
+	}{
+		{"M lit", 0, map[[3]int]bool{{1, 2, 3}: true}},
+		{"F empty", 1, []map[[2]int]bool{}},
+		{"F lit", 1, []map[[2]int]bool{{{1, 2}: true}}},
+		{"F make", 1, make([]map[[2]int]bool, 2)},
+		{"A lit", 2, [2]map[[4]int]bool{{{1, 2, 3, 4}: true}}},
+		{"N lit", 3, [][]map[[5]int]bool{{{{5}: true}}}},
+		{"P empty", 4, &[]map[[6]int]bool{}},
+		{"P lit", 4, &[]map[[6]int]bool{{{6}: true}}},
+		{"C make", 5, make(chan map[[7]int]bool)},
+		{"Q empty", 6, [][2][3]map[[2][5]int]string{}},
+	}
+	for _, c := range cases {
+		t := reflect.TypeOf(c.v)
+		fmt.Println(c.name, t, ft.Field(c.i).Type == t, try(func() string {
+			var pf PF
+			reflect.ValueOf(&pf).Elem().Field(c.i).Set(reflect.ValueOf(c.v))
+			return "set"
+		}))
+	}
+	// reflect's constructors keep the key length: the Value's type, and the made value's own.
+	m, f, c := ft.Field(0).Type, ft.Field(1).Type, ft.Field(5).Type
+	fmt.Println("Zero", reflect.Zero(m).Type() == m, reflect.Zero(f).Type() == f, reflect.Zero(c).Type() == c)
+	fmt.Println("New", reflect.New(f).Elem().Type() == f, reflect.New(f).Type() == reflect.PointerTo(f))
+	fmt.Println("MakeSlice", reflect.MakeSlice(f, 0, 0).Type() == f, reflect.TypeOf(reflect.MakeSlice(f, 0, 4).Interface()) == f)
+	fmt.Println("MakeMap", reflect.MakeMap(m).Type() == m, reflect.TypeOf(reflect.MakeMap(m).Interface()) == m)
+	fmt.Println("MakeChan", reflect.MakeChan(c, 1).Type() == c, reflect.TypeOf(reflect.MakeChan(c, 1).Interface()) == c)
 }

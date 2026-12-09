@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABU4goKCpqiCgpSmgoKCgoKClIKClIKC", "29-33:1", "", "", "", "23:37,24:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABU4goKCpqiCgpSmgoKCgoKClIKClIKCgqaCgoKmAAgKgoIACyCygrKCgriCgoKCgg==", "29-33:1;64-68:1;94-98:1", "", "", "", "23:37,24:9,57:39,58:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +65,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct identity_cases {}
     [GoValueClone("A")] public partial struct PF {}
     public partial struct pair {}
     // </TypeAccessibility>
