@@ -310,7 +310,7 @@ var names = map[Type]string{
     lp:                  "local pointer",        // lp is a *lptr; only the pointer has Protocol
 }
 ```
-<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:26-31 -->
+<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:29-34 -->
 ```csharp
 [GoLazy] partial class lazyᴛnames { internal static map<Type, @string> names = new map<Type, @string>{
     [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo",
@@ -335,6 +335,16 @@ the x/net module-root run at 272b346768, where the production project golang.org
 exactly these 30 errors in message.cs; the base converter's emission of the guard row fails with the same CS1503 on its two
 foreign keys. --> (Guarded by the `IfaceMapKeyCrossPackage` behavioral test: foreign, local and local-pointer keys, lookup by a
 freshly converted key, a missing key, iteration, and the value, slice, field, assignment and argument controls.)
+
+The rule keys on the map's KEY TYPE alone, so it holds wherever the interface and the key are declared. The
+interface can come from another package and the key from a third: `map[os.Signal]int{syscall.SIGTERM: 7}`
+emits `[new syscall_SignalᴠSignal(syscall.SIGTERM)] = 7`. The same holds for a defined map type
+(`signals{…}`), a nested literal value, a function-local or package-level literal, and a struct key, local or
+foreign (`[new pair(1, 2)]`, `[new time_TimeᴠStringer(moment)]`). A key already typed as the interface is
+emitted unchanged (`[already] = 1`), never wrapped twice.<!-- history: 2026-12-09, H-MAPLIT-IFACE-KEY. P4 reported the
+os.Signal shape at a base older than the fix above, and the item was closed as already cured. The row's literalShapes
+widening fails at that older converter with 11 distinct CS1503 sites (3 are the original keys, 8 the new shapes) and passes
+all four phases at the fix. --> (Guarded by `IfaceMapKeyCrossPackage`'s `literalShapes`.)
 
 ## Named map types and constrained map access
 
