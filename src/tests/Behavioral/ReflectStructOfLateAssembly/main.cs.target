@@ -22,12 +22,12 @@ internal static void main() {
     fmt.Println("init order:", AreEqual(reflect.TypeOf(zinit.Make()), structofinit.Built));
 }
 
-internal static @string late(reflect.Type st) {
+internal static partial @string late(reflect.Type st) {
     var v = lateshapes.Make();
     return fmt.Sprint(AreEqual(reflect.TypeOf(v), st), " ", v.LateField7);
 }
 
-internal static @string latePair(reflect.Type pt) {
+internal static partial @string latePair(reflect.Type pt) {
     var v = lateshapes.Pair();
     return fmt.Sprint(AreEqual(reflect.TypeOf(v), pt), " ", v.A);
 }

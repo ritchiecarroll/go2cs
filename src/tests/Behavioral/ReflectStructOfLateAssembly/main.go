@@ -28,12 +28,16 @@ func main() {
 }
 
 // late is a separate function, so the library's code runs only after StructOf has answered. main writes neither
-// struct type itself: lateshapes is the only package that declares them.
+// struct type itself: lateshapes is the only package that declares them. //go:noinline keeps them out of main in every
+// build configuration, so no compile of main can load lateshapes early.
+//
+//go:noinline
 func late(st reflect.Type) string {
 	v := lateshapes.Make()
 	return fmt.Sprint(reflect.TypeOf(v) == st, " ", v.LateField7)
 }
 
+//go:noinline
 func latePair(pt reflect.Type) string {
 	v := lateshapes.Pair()
 	return fmt.Sprint(reflect.TypeOf(v) == pt, " ", v.A)
