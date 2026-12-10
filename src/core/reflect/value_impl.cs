@@ -1999,10 +1999,10 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
 // not a {ptr,len,cap} header). This hand-own does Go runtime.unsafeslice's VALIDATION -- len < 0, a
 // nil pointer with positive length, and elemSize*len (plus the base pointer) overflowing the address
 // space all panic -- then builds the ALIASING slice<T> over the pointer's storage through the same
-// machinery Go's own unsafe.Slice rides: `(ж<T>)(uintptr)p` recovers the managed box the reflect
-// projection handed out (or a native box), and `@unsafe.Slice<T>` windows it, so `s.Pointer()` is the
-// input address exactly. `SliceAt(t, nil, 0)` is the nil slice. TestSliceAt guards it with
-// shouldPanic(""), which accepts any message, so the panics read as reflect.SliceAt.
+// machinery Go's own unsafe.Slice rides: `unsafe.Pointer.To<T>(p)` recovers the box p carries (or a
+// native box), and `@unsafe.Slice<T>` windows it (see sliceAtOverPointer). `SliceAt(t, nil, 0)` is
+// the nil slice. TestSliceAt guards it with shouldPanic(""), which accepts any message, so the panics
+// read as reflect.SliceAt.
 public static Value SliceAt(Type typ, @unsafe.Pointer p, nint n) {
     System.Type? elem = sysTypeOfReflectType(typ);
     if (elem is null) {
@@ -2033,23 +2033,31 @@ public static Value SliceAt(Type typ, @unsafe.Pointer p, nint n) {
         // Go builds a {nil,0,0} header here; the managed twin is the type's own nil slice.
         return makeTypedValue(GoReflect.ZeroValueOf(sliceType, null), sliceType, null, default);
     }
-    return makeTypedValue(sliceAtOverPointer(elem, (uintptr)p, n), sliceType, null, default);
+    return makeTypedValue(sliceAtOverPointer(sliceType, p, n), sliceType, null, default);
 }
 
-private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, System.Func<uintptr, nint, object>> s_sliceAtMakers = new();
-
-// Builds `@unsafe.Slice<T>((ж<T>)addr, n)` for a RUNTIME element type -- unsafe.Slice's own
-// negative/nil checks and its native / managed-window / snapshot arms, dispatched on T.
-private static object sliceAtOverPointer(System.Type elem, uintptr addr, nint n) {
-    return s_sliceAtMakers.GetOrAdd(elem, static et =>
-        typeof(reflect_package).GetMethod(nameof(sliceAtOverPointerT),
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-            .MakeGenericMethod(et).CreateDelegate<System.Func<uintptr, nint, object>>())(addr, n);
+// Builds `unsafe.Slice((*T)(p), n)` for the element type T of sliceType, a type known only at run time. The slice type
+// answers through its own face, golib's IGoReflectSliceAt, which every slice type the program has carries (as MakeSlice's
+// IGoReflectMake), and it hands its T to SliceAtBuilder's generic method. Nothing generic is made at run time, so a
+// Native AOT image has the code; the MakeGenericMethod this replaced exited 2 there for every element type.
+// `(*T)(p)` is unsafe.Pointer.To<T>, Go's conversion of the pointer VALUE: it keeps the storage p names. The cast
+// through uintptr it replaces lost that storage for a pointer element type, whose array cannot be pinned, so the number
+// read as foreign memory and unsafe.Slice refused it by name ("native pointer array"), under the JIT too.
+private static object sliceAtOverPointer(System.Type sliceType, @unsafe.Pointer p, nint n) {
+    go.golib.IGoReflectSliceAt face = (go.golib.IGoReflectSliceAt)GoReflect.ZeroValueOf(sliceType, null)!;
+    return face.ReflectSliceAt(new SliceAtBuilder(p), n);
 }
 
-private static object sliceAtOverPointerT<T>(uintptr addr, nint n) {
-    ж<T> typed = (ж<T>)addr;
-    return @unsafe.Slice<T>(typed, (uintptr)n);
+private sealed class SliceAtBuilder : go.golib.IGoSliceAtBuilder {
+    private readonly @unsafe.Pointer m_pointer;
+
+    public SliceAtBuilder(@unsafe.Pointer pointer) {
+        m_pointer = pointer;
+    }
+
+    public object SliceAt<T>(nint length) {
+        return @unsafe.Slice<T>(@unsafe.Pointer.To<T>(m_pointer), (uintptr)length);
+    }
 }
 
 // MakeMap creates a new empty map value of the specified map type.
