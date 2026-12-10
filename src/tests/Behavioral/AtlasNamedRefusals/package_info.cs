@@ -44,6 +44,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(node))]
+[assembly: GoFieldAccess(typeof(sliceHeader))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABBKggANIIKolIKCgoKCgpSmgoKClIKUgoKUgpKCgqaigoKUlpY=", "62-71:1;85-89:1;94-94:2;96-98:3;99-101:4;102-104:5", "", "", "", "39:39,40:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABBQggAfSIIABxKWlpaCgoKCgoKUpoKCgpSClpSUgoKCgpSCkoKCpqKClIaGmKKGmIKigpiigoI=", "97-106:1;127-131:1;137-139:2;140-142:3;143-145:4;148-150:5;151-153:6;158-160:7;163-166:8", "", "", "", "66:39,67:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,8 +71,13 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
+    internal partial struct hiter {}
     internal partial struct node {}
     internal partial struct rec {}
+    internal partial struct recDefined {}
+    internal partial struct recPointer {}
+    internal partial struct sliceHeader {}
+    public partial struct MyInt {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

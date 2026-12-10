@@ -37,10 +37,12 @@
 **Known issues.**
 
 - T33 claude/i9-atlas-named-refusals-ki — **`github.com/pelletier/go-toml/v2`, `github.com/json-iterator/go` and
-  `github.com/modern-go/reflect2` stop with a named refusal.** go-toml's `Unmarshal` and json-iterator's `Marshal` of
-  a struct that holds a reference and an `int` field panic by name, and reflect2's `UnsafeStructField.Set` ends the
-  program rather than panicking: each uses `unsafe` in a way .NET cannot serve, on the JIT and under Native AOT. Use
-  `github.com/BurntSushi/toml`, `encoding/json` and `reflect` instead ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  `github.com/modern-go/reflect2` stop with a named refusal.** go-toml's `Unmarshal` panics by name (`Marshal`
+  works). json-iterator works only for a flat struct of `int64`, `string` and interface fields: `int` and
+  defined-integer fields, pointer fields and slices panic by name, and a map ends the program, as reflect2's
+  `UnsafeStructField.Set` does. Each uses `unsafe` in a way .NET cannot serve, on the JIT and under Native AOT. Use
+  `github.com/BurntSushi/toml`, `encoding/json` and `reflect` instead; a program that reaches go-toml through viper
+  or gin has no workaround yet ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
   <!-- The mark: COORD's ruling ATLAS-NAMED-REFUSALS-KI of 2026-12-10, T33 if READY before assembly. Source: AOT reach
        batch 6 (master 85f14bbaf4), the three JIT-RED+AOT-RED cases, pinned by row AtlasNamedRefusals. The section
        heading is new in this draft; the release entry's own Known issues list is where it merges at release. -->

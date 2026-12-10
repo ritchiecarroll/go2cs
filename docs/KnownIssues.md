@@ -1784,34 +1784,48 @@ assignment between the two work as in Go; only `==` on the types differs.
 ## go-toml/v2, json-iterator and reflect2 stop with a named refusal {#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal}
 
 **Symptom.** Three libraries that much of the Go ecosystem depends on convert and build, then stop at run time on
-the same call every time. The same failure occurs on the JIT and under Native AOT.
+the same calls every time: most with a panic that names the refusal, and two that end the program. The same failure
+occurs on the JIT and under Native AOT.
 
-- **`github.com/pelletier/go-toml/v2`** (the TOML decoder `viper` uses): `toml.Unmarshal` of any document with a
-  key/value panics in `unstable.(*Node).Child` with `runtime error: unsafe pointer arithmetic on a managed pointer
-  with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)`.
-- **`github.com/json-iterator/go`**: `Marshal` of a struct that holds a reference (a string, slice, map or
-  pointer) panics at an `int` field, in `(*int64Codec).Encode`. Where the `int` is the struct's first field, the
-  panic is `runtime error: dereference of a managed pointer with no address (*Int64 over … Q44 §10.3 arm 2a; a
-  Go-layout byte offset into CLR-laid-out storage cannot be honoured)`.
-- **`github.com/modern-go/reflect2`**: `UnsafeStructField.Set` ends the program rather than panicking. It throws
-  `System.NotImplementedException: typedmemmove: no implementation reached this compilation (assembly, cgo, or a
-  linkname whose push did not arrive)`, a .NET exception and not a Go panic, so `recover` does not catch it.
+- **`github.com/pelletier/go-toml/v2`** (the TOML library `viper` and `gin` use): `toml.Unmarshal` of any document
+  with a key/value panics in `unstable.(*Node).Child` with `runtime error: unsafe pointer arithmetic on a managed
+  pointer with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)`. `toml.Marshal`
+  works.
+- **`github.com/json-iterator/go`** works only for a flat struct of `int64`, `string` and interface fields. Beyond
+  that:
+  - an `int` field, or a field of a defined integer type such as `type MyInt int64`, in a struct that holds a
+    reference panics with `runtime error: dereference of a managed pointer with no address (*Int64 over … Q44 §10.3
+    arm 2a; a Go-layout byte offset into CLR-laid-out storage cannot be honoured)` where it is the struct's first
+    field;
+  - a pointer field panics with `unsafe.Pointer word: the slot is a native box over Go storage that nothing holds
+    still`;
+  - `Marshal` or `Unmarshal` of a slice panics with `runtime error: cannot read native memory as …sliceHeader: its
+    CLR layout is not its Go layout`;
+  - `Marshal` or `Unmarshal` of a map ends the program, as below.
+- **These end the program rather than panicking:** reflect2's `UnsafeStructField.Set`, and json-iterator's
+  `Marshal` or `Unmarshal` of a map. Each throws `System.NotImplementedException: <function>: no implementation
+  reached this compilation (assembly, cgo, or a linkname whose push did not arrive)`, for `typedmemmove`,
+  `makemap` or `mapiterinit`. That is a .NET exception and not a Go panic, so `recover` does not catch it, and the
+  program exits with code 2.
 
 **Cause.** Each library uses `unsafe` in a way Go's memory layout allows and .NET's does not.
 
 - go-toml keeps its parse tree in a slice of nodes, and steps from one node to another by adding a byte offset to
-  a node's address (`internal/danger.Stride`). json-iterator encodes an `int` field with its 64-bit codec, which
-  reads the field through a `*int64` at the offset reflect2 computed for it. A node and such a struct hold
-  references, and a struct that holds a reference has no address in .NET, because the collector may move it. So
-  the offset cannot be honoured, and the operation stops by name rather than read the wrong bytes. The same read
-  through a `*int`, or of an `int64` field through a `*int64`, is served.
+  a node's address (`internal/danger.Stride`). json-iterator reads each struct field through a pointer at the
+  offset reflect2 computed for it: an `int` or a defined integer through a `*int64`, a pointer field through a
+  `*unsafe.Pointer`. A node and such a struct hold references, and a struct that holds a reference has no address
+  in .NET, because the collector may move it. So the offset cannot be honoured, and the operation stops by name
+  rather than read the wrong bytes. The same field read through its own type (a `*int`, a `*MyInt`), or an `int64`
+  field through a `*int64`, is served.
   [The field view](ConversionStrategies-Reference/pointers.md#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view)
   states the rule for a struct with no address, and
   [pointer arithmetic](ConversionStrategies-Reference/pointers.md#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries)
   describes the forms go2cs serves.
-- reflect2 reaches `reflect.typedmemmove` through `//go:linkname`. In Go the runtime supplies that body; go2cs
-  converts the declaration to a stub that throws, as for
-  [other links into the runtime](Limitations.md#what-wont-make-the-trip). The conversion names it
+- reflect2 reads a slice through a struct laid out as Go lays out a slice header. A converted slice keeps its
+  elements in a .NET array, which a header cannot point into, so the read is refused by name.
+- reflect2 reaches `reflect.typedmemmove`, `reflect.makemap` and `reflect.mapiterinit` through `//go:linkname`. In
+  Go the runtime supplies those bodies; go2cs converts each declaration to a stub that throws, as for
+  [other links into the runtime](Limitations.md#what-wont-make-the-trip). The conversion names each one
   (`warning GO2CS2012`).
 
 **Workaround.** Use a library that reaches the same result through `reflect`:
@@ -1822,6 +1836,10 @@ the same call every time. The same failure occurs on the JIT and under Native AO
 - for JSON, the standard library's `encoding/json`, in place of json-iterator;
 - for setting a struct field by reflection, `reflect.Value.Field(i).Set`, in place of reflect2's
   `UnsafeStructField.Set`.
+
+A program that reaches go-toml through another library, such as viper's configuration files or gin's TOML binding,
+has no workaround today: BurntSushi/toml helps only a program that chooses its own TOML library. Cures for go-toml's
+`Unmarshal` and for json-iterator's `int` and defined-integer fields are scheduled for the next train.
 <!-- 2026-12-10, i9 (claude/i9-atlas-named-refusals-ki, COORD ruling ATLAS-NAMED-REFUSALS-KI). Measured in AOT reach
      batch 6 (a local consumer probe over the atlas top 25's TLS-free reflection cores, master 85f14bbaf4, go1.26.12,
      win-x64, 4 of 24 CPUs), each case identical on the JIT and under Native AOT: go-toml/v2 v2.2.4 stops at
@@ -1839,7 +1857,21 @@ the same call every time. The same failure occurs on the JIT and under Native AO
      BurntSushi/toml v1.6.0, three cases (Decode into a struct, Decode into a map, Encode): convert 3/3 packages,
      JIT 3/3 equal to Go; Native AOT at 85f14 2 of 3 (the two struct cases miss GoTypeOps`1 for the program's
      struct, the class P6's a56d28e48e cures: at a56d28e48e all 3 pass under Native AOT). Whether the header-view
-     train (C45 option A) can serve go-toml and json-iterator is a pricing question COORD holds. -->
+     train (C45 option A) can serve go-toml and json-iterator is a pricing question COORD holds.
+     Folded 2026-12-10 on P3's read of 1bf9f56606 (inbox/COORD/20261210T180655Z-P3.md), with P5's pricing
+     (inbox/COORD/20261210T162729Z-P5.md and its 163041Z addendum) as the source for json-iterator's walls: W1 int
+     and defined-integer fields read through *int64, W2 pointer fields, W3 slices, W4 maps (makemap, mapiterinit),
+     and P5's PASS list (a flat struct of int64, string and interface fields; go-toml Marshal). The row gained three
+     refuse-or-equal lines, each measured here with go2cs at 1bf9f56606 against go run: a MyInt field read through
+     *int64 (arm 2a), a pointer field read through *unsafe.Pointer (the unsafe.Pointer word refusal), and a slice
+     element read through reflect2's sliceHeader view of an interface's data word (the not-Go-layout refusal). The
+     makemap and mapiterinit linknames are declared beside typedmemmove and not called. The boundary lines now pin
+     SERVED: their helper has no refusal arm, so only Go's value prints ok (a boundary changed by hand to the
+     refused *int64 read printed its panic, and the Output phase went red). Library reach, read from the module
+     cache: viper v1.21.0 (internal/encoding/toml) and gin v1.12.0 (binding/toml.go, render/toml.go) import go-toml
+     unconditionally; gin imports json-iterator only under -tags=jsoniter; client-go v0.37.0 and apimachinery
+     v0.37.0 list json-iterator as an indirect dependency, whose run-time reach is not measured, so the entry does
+     not name them. The scheduled cures are P5's T34 items; the W1 text is amended when they land. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
