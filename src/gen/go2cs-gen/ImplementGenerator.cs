@@ -340,6 +340,23 @@ public class ImplementGenerator : ISourceGenerator
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             }
 
+            // A DEFINITION record of a LOCAL generic DELEGATE over a generic interface DEFINITION,
+            // `GoImplement(typeof(valueFunc<>), typeof(Value<>))`: the converter writes it for a conversion inside a
+            // generic function whose interface takes the delegate's own type parameters, in order (`valueFunc[T](fn)`
+            // returned as `Value[T]`), and only then. Both arguments arrive as their definitions, so the interface is
+            // constructed over the delegate's parameters position by position: `valueFuncᴠValue<T> : Value<T>`, the
+            // same class the re-open above folds every closed record of the pair into.
+            if (structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate, IsGenericType: true } delegateDefinition &&
+                SymbolEqualityComparer.Default.Equals(delegateDefinition, delegateDefinition.OriginalDefinition) &&
+                interfaceType is INamedTypeSymbol { IsGenericType: true } interfaceDefinition &&
+                SymbolEqualityComparer.Default.Equals(interfaceDefinition, interfaceDefinition.OriginalDefinition) &&
+                interfaceDefinition.TypeParameters.Length == delegateDefinition.TypeParameters.Length &&
+                SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly))
+            {
+                interfaceType = interfaceDefinition.Construct(delegateDefinition.TypeParameters.Cast<ITypeSymbol>().ToArray());
+                interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            }
+
             if (structType.TypeKind == TypeKind.Interface)
             {
                 List<MethodInfo> interfaceAdapterMethods = ((INamedTypeSymbol)interfaceType).GetAllBaseInterfaces(context.Compilation)
@@ -1643,8 +1660,10 @@ public class ImplementGenerator : ISourceGenerator
                     // PACKAGE-QUALIFIED (syscall_ΔSignalᴠΔSignal), mirroring the pointer arm's
                     // same-simple-name collision guard; a LOCAL delegate stays bare. Both simple
                     // names compose UNESCAPED (an interior "@" marker lexes as two tokens); keep
-                    // in sync with the converter's valueAdapterTypeRef composition.
-                    AdapterName = $"{(structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(genericValueTarget?.Name ?? GetSimpleName(structName))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}",
+                    // in sync with the converter's valueAdapterTypeRef composition. An OPEN delegate's class carries the
+                    // delegate's type parameters, so a generic interface's argument list stays out of its identifier
+                    // (`valueFuncᴠValue<T>`, not `valueFuncᴠValue<T><T>`), as the pointer arm's adapterInterfaceName does.
+                    AdapterName = $"{(structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(genericValueTarget?.Name ?? GetSimpleName(structName))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(openDelegate is null ? interfaceName : StripGenericTypeArguments(interfaceName)))}",
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,

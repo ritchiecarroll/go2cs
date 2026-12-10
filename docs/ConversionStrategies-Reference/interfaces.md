@@ -361,6 +361,18 @@ instantiated spelling once landed inside the identifier itself (`anyFieldC<bool>
 - A LOCAL delegate folds every closed record of the pair into the one class, as a generic struct's value partial
   does. A conversion inside a generic function records the definition, `GoImplement(typeof(anyFieldC<>), …)`, and
   instantiates the class at the function's own type parameter.
+- A generic interface keeps its argument list out of the class name, since the class carries the delegate's type
+  parameters. When the interface takes the delegate's own type parameters, in order (`valueFunc[T](fn)` returned as
+  `Value[T]` inside a generic function), both sides are recorded by definition,
+  `GoImplement(typeof(valueFunc<>), typeof(Value<>))`, and go2cs-gen builds `valueFuncᴠValue<T> : Value<T>` by
+  constructing the interface over the delegate's parameters position by position:
+  <!-- source: src/tests/Behavioral/GenericDelegateGenericIface/main.cs.target:15-17 -->
+  ```csharp
+  public static Value<T> Func<T>(Func<T> fn) {
+      return new valueFuncᴠValue<T>((fn is {} fnᴛ1 ? new valueFunc<T>(fnᴛ1) : null));
+  }
+  ```
+  Any other mapping (`listFunc[T]` returned as `Value[[]T]`, or swapped parameters) gets no definition record.
 - A FOREIGN delegate takes the generic class only from the converter's definition record,
   `GoImplement(typeof(go.GenericDelegateAdapter.fnlib_package.Handler<>), typeof(handler))`, written when every
   method the interface requires is declared without the type parameters (the rule the pointer arm's open foreign
@@ -373,6 +385,8 @@ Guarded by `GenericDelegateAdapter`, output-compared against Go: the zap shape w
 composite type argument, a named interface, two constrained delegates, a conversion inside a generic function, a
 type assertion back to the delegate, a foreign delegate at two type arguments, and both closed shapes. GenTests'
 `GenericDelegateAdapterTests` reads the generated classes.
+`GenericDelegateGenericIface` guards the generic-interface form, output-compared: the kube-openapi shape, a renamed
+parameter, two parameters in order, a closed conversion of the same pair and a type assertion back to the delegate.
 
 ## A cross-package interface's unexported sealing marker is stubbed
 Go seals an interface to its defining package with an **unexported marker method** — `ast.Expr`'s

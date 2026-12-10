@@ -650,6 +650,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 				}
 
 				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
+					// A generic interface over the target's own type parameters is recorded by its definition too
+					// (identityGenericInterfaceRecordName): `typeof(Value<>)`, already in record form.
+					if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s)]", openGenericTypeofRef(implementation), openGenericTypeofRef(interfaceName)))
+						continue
+					}
+
 					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s))]", openGenericTypeofRef(implementation), qualifyLocalTypeRef(interfaceName)))
 					continue
 				}
