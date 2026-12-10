@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsaoKSCgoKCgoKClIKmgoKCgoKCgoKCgoKQkoKUgoKCgoKUgoKC", "39-39:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwioKSCgoKCgoKClIKClIKsgoKCgoKClKaCgpSClIKCgoKCgoKCgoKCkJKClIKCgoKClIKCgpSCgpCikKKCgoKCkpKSgg==", "40-49:1;68-68:1;86-86:2;87-87:3;88-88:4;89-89:5;90-90:6;92-92:7;93-93:8;94-94:9;95-95:10;96-96:11", "86=main.S.M;87=main.S.M", "", "", "37:48,38:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,5 +77,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

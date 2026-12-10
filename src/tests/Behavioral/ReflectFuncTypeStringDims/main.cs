@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using strings = strings_package;
 using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
@@ -24,9 +25,31 @@ internal static void nested(/*func([5])([6])*/ Func<array<nint>, array<int8>> _)
 internal static /*func([7])([8])*/ Func<array<byte>, array<int16>> nestedResult() { return default; }
 internal static (/*[3]*/ array<nint>, error) mixed(@string _Δp0, /*[2]*/ array<nint> _Δp1, params ꓸꓸꓸnint ʗp) { return (new nint[]{}.array(3), default); }
 
+internal static void elems(slice<array<nint>> _Δp0, map<@string, array<nint>> _Δp1, channel<array<nint>> _Δp2) { }
+internal static void varArr(params variadic<array<nint>> ʗp) { }
+internal static void mapKey(map<array<nint>, bool> _) { }
+
 internal static void show(@string name, reflect.Type t) {
     fmt.Println(name + ":", t.String());
 }
+
+internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("lenOrRefusal.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @string s = fmt.Sprint(r);
+            if (strings.HasPrefix(s, "runtime error: ") && strings.Contains(s, "is not known")) {
+                fmt.Printf("%-40s ok\n"u8, name);
+                return;
+            }
+            fmt.Printf("%-40s panic: %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
+    nint n = f(); if (n != want) {
+        fmt.Printf("%-40s WRONG: len %d, want %d\n"u8, name, n, want);
+        return;
+    }
+    fmt.Printf("%-40s ok\n"u8, name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
     show("param", reflect.TypeOf(param));
@@ -57,6 +80,31 @@ internal static void main() {
     fmt.Printf("%%v of a Type: %v\n"u8, reflect.TypeOf(param));
     fmt.Println("Value.Type:", reflect.ValueOf(multi).Type());
     fmt.Println("lengths:", reflect.TypeOf(results).Out(0).Len(), reflect.TypeOf(nested).In(0).Out(0).Len());
+
+    fmt.Println("Positions whose length is not carried (refuse by name, KnownIssues):");
+    ref var s = ref heap(new S(), out var Ꮡs);
+    var sʗ1 = s;
+    lenOrRefusal("method value In(0)", 2, [GoFunc("main.func2")] () => {
+        var sʗ2 = sʗ1;
+        return reflect.TypeOf((array<nint> p1) => sʗ2.M(p1)).In(0).Len();
+    });
+    var sʗ3 = s;
+    lenOrRefusal("method value Out(0)", 3, [GoFunc("main.func3")] () => {
+        var sʗ4 = sʗ3;
+        return reflect.TypeOf((array<nint> p1) => sʗ4.M(p1)).Out(0).Len();
+    });
+    lenOrRefusal("slice position Elem()", 2, [GoFunc("main.func4")] () => reflect.TypeOf(elems).In(0).Elem().Len());
+    lenOrRefusal("map position Elem()", 2, [GoFunc("main.func5")] () => reflect.TypeOf(elems).In(1).Elem().Len());
+    lenOrRefusal("chan position Elem()", 2, [GoFunc("main.func6")] () => reflect.TypeOf(elems).In(2).Elem().Len());
+    var fo = reflect.FuncOf(slice<reflect.Type>([reflect.SliceOf(a2), reflect.MapOf(reflect.TypeOf(""), a2)]), slice<reflect.Type>([reflect.ChanOf(reflect.BothDir, a2)]), false);
+    var foʗ1 = fo;
+    lenOrRefusal("FuncOf slice position Elem()", 2, [GoFunc("main.func7")] () => foʗ1.In(0).Elem().Len());
+    var foʗ2 = fo;
+    lenOrRefusal("FuncOf map position Elem()", 2, [GoFunc("main.func8")] () => foʗ2.In(1).Elem().Len());
+    var foʗ3 = fo;
+    lenOrRefusal("FuncOf chan position Elem()", 2, [GoFunc("main.func9")] () => foʗ3.Out(0).Elem().Len());
+    lenOrRefusal("variadic element", 2, [GoFunc("main.func10")] () => reflect.TypeOf(varArr).In(0).Elem().Len());
+    lenOrRefusal("map key position Key()", 2, [GoFunc("main.func11")] () => reflect.TypeOf(mapKey).In(0).Key().Len());
 }
 
 } // end main_package

@@ -24,7 +24,10 @@
 - T33 claude/i9-func-sig-string — **`reflect` prints the lengths of a func type's array parameters and results.**
   `Type.String()` and `%T` of an unnamed func type printed each array parameter or result as `[]T`, so
   `func([2]int) [3]int` read `func([]int) []int`, though `In` and `Out` already answered the lengths. They now print
-  Go's spelling, including a func-typed parameter's own signature and a type built by `reflect.FuncOf`.
+  Go's spelling, including a func-typed parameter's own signature and a type built by `reflect.FuncOf`. Four
+  positions still carry no length, so `Len` refuses there and the spelling stays `[]T`: a method value's parameters
+  and results, an array inside a slice, map or channel parameter or result, a variadic element, and a map
+  parameter's key. KnownIssues now lists them beside the refusal.
   <!-- The mark: COORD's ruling of 2026-12-10 routed this to T33 if it is READY before assembly, else to T34; the mark
        follows the train it lands on. Source: row ReflectFuncTypeStringDims (red at master on 18 of 20 lines, matching
        go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose

@@ -1339,7 +1339,16 @@ rather than answer 0. These types carry no length:
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
-  `var g func([8]byte)`.
+  `var g func([8]byte)`;
+- an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
+  `func (S) M([2]int) [3]int`, although the method expression `reflect.TypeOf(S.M)` and `Method(0).Type` carry them;
+- the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
+  `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
+- the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
+- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`.
+
+`String()` and `%T` spell an array at these positions as `[]T`: a method value's type prints as
+`func([]int) []int` where Go prints `func([2]int) [3]int`.
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
 such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
@@ -1359,8 +1368,10 @@ any other unnamed array pointer (`(*[4]byte)(unsafe.Pointer(nil))`). So does the
 made empty, `reflect.TypeOf(map[string][4]int{}).Elem()`, and the element of a slice of arrays reached through a
 pointer to its variable, `reflect.TypeOf(&s).Elem().Elem()`, however `s`
 was declared, and `new([][4]int)`. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
-of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
-of a func type built by `reflect.FuncOf`.
+of a declared function, a func literal, a method expression or `Method(i).Type`, a pointer to an array in that
+position, an array parameter or result of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`),
+and the same positions of a func type built by `reflect.FuncOf`, except the positions listed above. `String()` and
+`%T` spell those lengths as Go does.
 
 In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
@@ -1403,6 +1414,18 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      run (GolibTests ANilArrayPointerThroughTheArrayDoorCarriesItsLength and behavioral NilArrayPointerFromUnsafePointer, red at 235de739d3). The bullet keeps the forms
      emitted as To<T>, which is not handed N, measured with go2cs at 235de739d3: (*[4]*int)(p), (*[2]string)(p) and
      (*[2][3]int32)(p) refuse where go run reads 4, 2 and 2 (pinned in ANilArrayPointerFromANumberCarriesNoLength...). -->
+<!-- 2026-12-10, i9 (claude/i9-func-sig-string), COORD rulings that day (FINDING A cure, FINDING C folded in as
+     disclosure, the cure staying with item C): rtype.String now passes the carried funcParamDims and funcSig to the
+     speller, so a func type's array parameters and results print their lengths (ReflectFuncTypeStringDims, 20 lines
+     byte-identical to go run; 18 differed at master 85f14bbaf4). The four bullets added above are the positions a
+     37-line probe found carrying no length, converted at that cure against go run on go1.26.12: a method value's
+     Len refuses on In(0) and Out(0) and String prints func([]int) []int; a declared slice, map or chan parameter's
+     element, a declared result's slice element and the same positions of reflect.FuncOf print []int (Len refuses on
+     each element measured); a declared variadic prints ...[]int and its element refuses; a map parameter's key
+     prints map[[]int]bool and refuses. The method EXPRESSION and Method(0).Type carry both lengths, so the method
+     value's asymmetry is the likely cheap first cure. Pins: the last section of ReflectFuncTypeStringDims, one line
+     per position, each "ok" for Go's length or the named refusal and "WRONG" for any other length; a control with a
+     wrong want printed WRONG and an unrelated runtime error printed its own text. -->
 <!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
      results are carried (a declaration's per-result comments recorded at position -1, a func literal's
      [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The
