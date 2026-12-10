@@ -976,6 +976,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
+    public void CheckForeignValueEmbedBoxReceiver() => CheckTarget("ForeignValueEmbedBoxReceiver");
+
+    [TestMethod]
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
 
     [TestMethod]

@@ -932,6 +932,43 @@ public class ImplementGenerator : ISourceGenerator
                             forwardReceivers[simpleName] = $"m_box.Value.{pointerEmbedName}";
                         }
                     }
+
+                    // A member the foreign struct PROMOTES through a VALUE embed whose own declaration takes a heap
+                    // BOX (`M⁔(/*this*/ ж<E>)`, a pointer receiver that escapes) is in neither the value-embed arm's
+                    // value/ref set nor the struct's package class, so it is still on the m_box.Value fallback, which is
+                    // CS1929: apimachinery's TypeMeta.GetObjectKind returns its receiver, and every k8s API type converted
+                    // to runtime.Object outside its own package reached it (bytes.Buffer.String is the same shape). The
+                    // struct's own TypeGenerator already mints the forwarder that takes the box, in its cross-package
+                    // class: `{pkg}ᴛ{S}ᴛxpkg.M(this ж<S>) => Ꮡtarget.of(S.ᏑE).M()`. Bind that, statically, with the box.
+                    // Last, so a member any arm above resolved keeps its route.
+                    if (CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
+                    {
+                        string xpkgName = xpkgClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+                        foreach (MethodInfo method in methods)
+                        {
+                            string simpleName = GetSimpleName(method.Name);
+
+                            if (boxBound.Contains(simpleName) ||
+                                structOwnMethods.ContainsKey(simpleName) ||
+                                !forwardReceivers.TryGetValue(simpleName, out string? xpkgReceiver) ||
+                                xpkgReceiver != "m_box.Value")
+                            {
+                                continue;
+                            }
+
+                            bool boxForwarder = xpkgClass.GetMembers(simpleName).OfType<IMethodSymbol>().Any(forwarder =>
+                                forwarder is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None, Type: INamedTypeSymbol { Name: "ж", TypeArguments: [ITypeSymbol boxed] } }, ..] } &&
+                                SymbolEqualityComparer.Default.Equals(boxed.OriginalDefinition, structType.OriginalDefinition) &&
+                                StructDeclarationSyntaxExtensions.ForeignExtensionBinds(forwarder, syntaxContext.SemanticModel.Compilation.Assembly));
+
+                            if (!boxForwarder)
+                                continue;
+
+                            forwardStaticCalls[simpleName] = $"{xpkgName}.{simpleName}";
+                            forwardReceivers[simpleName] = "m_box";
+                        }
+                    }
                 }
 
                 // Interface members with NO struct method forward through a single embedded-pointer

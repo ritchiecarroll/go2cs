@@ -21,3 +21,10 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T34 claude/h-gen-foreign-value-embed-box-receiver — **A struct from another package satisfies an interface through a
+  method of its embedded struct that keeps its receiver.** For `type Pod struct{ metav1.TypeMeta }`,
+  `var o runtime.Object = &pod` outside Pod's package now compiles and runs as in Go (`GetObjectKind` returns its
+  receiver; every k8s API type embeds TypeMeta). `type Buf struct{ bytes.Buffer }` as `fmt.Stringer` is the same shape.
+  Before, the adapter failed with CS1929.
+  <!-- go2cs-gen ImplementGenerator, the foreign-struct pointer adapter binds {pkg}ᴛ{S}ᴛxpkg.M(m_box); behavioral row
+       ForeignValueEmbedBoxReceiver; COORD's GEN-FOREIGN-VALUE-EMBED-BOX-RECEIVER (F1b), 2026-12-10. -->
