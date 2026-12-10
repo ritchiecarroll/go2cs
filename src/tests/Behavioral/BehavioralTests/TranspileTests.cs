@@ -2479,6 +2479,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParallelDerefCastAssign() => CheckTarget("ParallelDerefCastAssign");
 
     [TestMethod]
+    public void CheckParenCommaOkMethodExprElems() => CheckTarget("ParenCommaOkMethodExprElems");
+
+    [TestMethod]
     public void CheckParenFuncLitGoDefer() => CheckTarget("ParenFuncLitGoDefer");
 
     [TestMethod]

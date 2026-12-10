@@ -1277,6 +1277,7 @@
     <Project Path="tests/Behavioral/PanicValueRendering/PanicValueRendering.csproj" />
     <Project Path="tests/Behavioral/ParallelAssignmentHazard/ParallelAssignmentHazard.csproj" />
     <Project Path="tests/Behavioral/ParallelDerefCastAssign/ParallelDerefCastAssign.csproj" />
+    <Project Path="tests/Behavioral/ParenCommaOkMethodExprElems/ParenCommaOkMethodExprElems.csproj" />
     <Project Path="tests/Behavioral/ParenFuncLitGoDefer/ParenFuncLitGoDefer.csproj" />
     <Project Path="tests/Behavioral/ParenIifeNilFuncConv/ParenIifeNilFuncConv.csproj" />
     <Project Path="tests/Behavioral/ParenPointerMethodOperand/ParenPointerMethodOperand.csproj" />
