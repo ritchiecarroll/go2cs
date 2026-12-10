@@ -1868,13 +1868,30 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if needsConversion {
 					tupleLambdaContext := DefaultLambdaContext()
 					tupleLambdaContext.isAssignment = true
-					callExpr := v.convExpr(rhsExprs[0], []ExprContext{tupleLambdaContext})
+					tupleContexts := []ExprContext{tupleLambdaContext}
 
+					// A comma-ok right side (a map index, a receive, a type assertion) is a tuple only in its
+					// two-value form, `m[k, ꟷ]` or `ᐸꟷ(ch, ꟷ)`, which the same flags as the plain deconstruction
+					// below select, read through any parentheses. A call is a tuple as it stands.
+					if _, isCall := ast.Unparen(rhsExprs[0]).(*ast.CallExpr); tupleResult && !isCall {
+						tupleResultContext := DefaultUnaryExprContext()
+						tupleResultContext.isTupleResult = true
+						indexResultContext := DefaultIndexExprContext()
+						indexResultContext.isTupleResult = true
+						tupleContexts = append(tupleContexts, tupleResultContext, indexResultContext)
+					}
+
+					callExpr := v.renderTupleResultThroughParens(rhsExprs[0], tupleContexts)
+
+					// The temps are numbered per file, as a tuple spread's are (convExprList), so a second
+					// conversion, or a spread, in the same scope declares names of its own.
 					tempNames := make([]string, lhsLen)
 
 					for i := range lhsLen {
-						tempNames[i] = fmt.Sprintf("%s%d", TempVarMarker, i+1)
+						tempNames[i] = fmt.Sprintf("%s%d", TempVarMarker, v.tupleTempIndex+i+1)
 					}
+
+					v.tupleTempIndex += lhsLen
 
 					v.hoistedDecls.WriteString(v.newline)
 					v.hoistedDecls.WriteString(v.indent(v.indentLevel))

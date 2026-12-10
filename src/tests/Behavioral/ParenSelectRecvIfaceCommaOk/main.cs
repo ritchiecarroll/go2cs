@@ -68,35 +68,35 @@ internal static void ifaceArms() {
     var mS = new map<@string, str>{["a"] = (@string)"x"};
     fmt.Stringer st = default;
     bool okS = default;
-    var (ᴛ1, ᴛ2) = mS["a"];
+    var (ᴛ1, ᴛ2) = mS["a", ꟷ];
     (st, okS) = (ᴛ1, ᴛ2);
     fmt.Println("I1", st, okS);
-    var (ᴛ1, ᴛ2) = (mS["zz"]);
-    (st, okS) = (ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = (mS["zz", ꟷ]);
+    (st, okS) = (ᴛ3, ᴛ4);
     fmt.Println("I2", st == nil, okS);
-    var (ᴛ1, ᴛ2) = g();
-    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ5, ᴛ6) = g();
+    fmt.Println(ᴛ5, ᴛ6);
 
     var cS = new channel<str>(1);
     cS.ᐸꟷ((@string)"c");
-    var (ᴛ1, ᴛ2) = ᐸꟷ(cS);
-    (st, okS) = (ᴛ1, ᴛ2);
+    var (ᴛ7, ᴛ8) = ᐸꟷ(cS, ꟷ);
+    (st, okS) = (ᴛ7, ᴛ8);
     fmt.Println("I3", st, okS);
     close(cS);
-    var (ᴛ1, ᴛ2) = (ᐸꟷ(cS));
-    (st, okS) = (ᴛ1, ᴛ2);
+    var (ᴛ9, ᴛ10) = (ᐸꟷ(cS, ꟷ));
+    (st, okS) = (ᴛ9, ᴛ10);
     fmt.Println("I4", st, okS);
 
     any x = ((str)(@string)"t");
-    var (ᴛ1, ᴛ2) = x._<str>(ᐧ);
-    (st, okS) = (ᴛ1, ᴛ2);
+    var (ᴛ11, ᴛ12) = x._<str>(ᐧ);
+    (st, okS) = (ᴛ11, ᴛ12);
     fmt.Println("I5", st, okS);
-    var (ᴛ1, ᴛ2) = (x._<str>(ᐧ));
-    (st, okS) = (ᴛ1, ᴛ2);
+    var (ᴛ13, ᴛ14) = (x._<str>(ᐧ));
+    (st, okS) = (ᴛ13, ᴛ14);
     fmt.Println("I6", st, okS);
 
-    var (ᴛ1, ᴛ2) = mS["a"];
-    (st, var okN) = (ᴛ1, ᴛ2);
+    var (ᴛ15, ᴛ16) = mS["a", ꟷ];
+    (st, var okN) = (ᴛ15, ᴛ16);
     fmt.Println("I7", st, okN);
 
     var mI = new map<@string, fmt.Stringer>{["b"] = ((str)(@string)"y")};
