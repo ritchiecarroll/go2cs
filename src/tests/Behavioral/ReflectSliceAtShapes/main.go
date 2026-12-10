@@ -43,4 +43,9 @@ func main() {
 		defer func() { fmt.Println("6 nil, 1 panics:", recover() != nil) }()
 		reflect.SliceAt(reflect.TypeOf(0), nil, 1)
 	}()
+
+	// A write through a pointer element lands in the array the pointer addresses.
+	s = reflect.SliceAt(reflect.TypeOf(r0), unsafe.Pointer(&ptrs[0]), 4)
+	s.Index(2).Set(reflect.ValueOf(r1))
+	fmt.Println("7 pointer write:", ptrs[2] == r1)
 }

@@ -44,6 +44,10 @@ internal static void main() {
         }, ref ᒐ);
         reflect.SliceAt(reflect.TypeOf((nint)0), nil, 1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+
+    s = reflect.SliceAt(reflect.TypeOf(r0.OrTypedNil()), @unsafe.Pointer.FromBox(Ꮡptrs.at<ж<rSA>>(0)), 4);
+    s.Index(2).Set(reflect.ValueOf(r1.OrTypedNil()));
+    fmt.Println("7 pointer write:", ptrs[2] == r1);
 }
 
 } // end main_package
