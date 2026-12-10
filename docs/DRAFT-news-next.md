@@ -21,3 +21,12 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T33 claude/i9-func-sig-string — **`reflect` prints the lengths of a func type's array parameters and results.**
+  `Type.String()` and `%T` of an unnamed func type printed each array parameter or result as `[]T`, so
+  `func([2]int) [3]int` read `func([]int) []int`, though `In` and `Out` already answered the lengths. They now print
+  Go's spelling, including a func-typed parameter's own signature and a type built by `reflect.FuncOf`.
+  <!-- The mark: COORD's ruling of 2026-12-10 routed this to T33 if it is READY before assembly, else to T34; the mark
+       follows the train it lands on. Source: row ReflectFuncTypeStringDims (red at master on 18 of 20 lines, matching
+       go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose
+       descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
+       KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
