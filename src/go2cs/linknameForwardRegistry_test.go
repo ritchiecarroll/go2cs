@@ -77,9 +77,24 @@ func TestLinknameForwardTargetsMatchGoSource(t *testing.T) {
 		}
 	}
 
+	for target, bridge := range linknameForwardBridges {
+		if !linknameForwardTargets[target] {
+			t.Errorf("bridge entry %q -> %q has no linknameForwardTargets row, so funcLinknameForward never reaches it and it forwards nothing", target, bridge)
+		}
+
+		if _, isDefined := linknameForwardDefinitions[target]; isDefined {
+			t.Errorf("bridge entry %q -> %q also has a linknameForwardDefinitions entry: the definition wins and the bridge is dead", target, bridge)
+		}
+	}
+
 	for target := range linknameForwardTargets {
 		if definition, isDefined := linknameForwardDefinitions[target]; isDefined {
 			verifyLinknameForwardDefinition(t, goRoot, target, definition)
+			continue
+		}
+
+		if bridge, isBridge := linknameForwardBridges[target]; isBridge {
+			verifyLinknameForwardBridge(t, goRoot, target, bridge)
 			continue
 		}
 
@@ -144,6 +159,34 @@ func verifyHandOwnedForwardTarget(t *testing.T, pkgPath, symbol string) {
 	}
 
 	t.Errorf("forward row %s.%s: no hand-owned file in %s declares `public static ... %s(`, so the forwarder emitted in the pulling package would not compile", pkgPath, symbol, dir, symbol)
+}
+
+// verifyLinknameForwardBridge checks a forward row the managed model answers with a hand-owned bridge: the target is
+// a func Go declares in its package and gives NO body anywhere (a body would be the converter's own emission, the
+// thing to forward to), and the target package's hand-owned C# declares the bridge public static in that same package.
+func verifyLinknameForwardBridge(t *testing.T, goRoot string, target string, bridge string) {
+	t.Helper()
+
+	pkgPath, symbol, ok := splitLastDot(target)
+	bridgePkg, bridgeFunc, bridgeOK := splitLastDot(bridge)
+
+	if !ok || !bridgeOK || bridgePkg != pkgPath {
+		t.Errorf("bridge entry %q -> %q: the bridge must be <pkgPath>.<func> in the target's own package", target, bridge)
+		return
+	}
+
+	decls := findGoFuncDecls(t, goRoot, pkgPath, symbol)
+
+	if len(decls) == 0 {
+		t.Errorf("bridge entry %q: no func %s declared in %s (renamed? deleted?), so no pull names it", target, symbol, pkgPath)
+		return
+	}
+
+	if anyDeclHasBody(decls) {
+		t.Errorf("bridge entry %q: %s has a Go body, which the converter emits; forward to it rather than to a bridge", target, symbol)
+	}
+
+	verifyHandOwnedForwardTarget(t, pkgPath, bridgeFunc)
 }
 
 // verifyLinknameForwardDefinition checks a forward row whose symbol Go defines under another name: the

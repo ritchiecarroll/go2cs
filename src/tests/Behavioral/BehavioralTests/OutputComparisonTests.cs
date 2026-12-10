@@ -3545,6 +3545,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnsafeInteriorReach() => CheckTarget("UnsafeInteriorReach");
 
     [TestMethod]
+    public void CheckReflectTypedmemmovePull() => CheckTarget("ReflectTypedmemmovePull");
+
+    [TestMethod]
     public void CheckUnsafeOperations() => CheckTarget("UnsafeOperations");
 
     [TestMethod]

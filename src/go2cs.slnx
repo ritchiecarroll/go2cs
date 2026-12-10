@@ -1694,6 +1694,7 @@
     <Project Path="tests/Behavioral/UnsafeHeaderViewFamily/UnsafeHeaderViewFamily.csproj" />
     <Project Path="tests/Behavioral/UnsafeHeaderViewRefusals/UnsafeHeaderViewRefusals.csproj" />
     <Project Path="tests/Behavioral/UnsafeInteriorReach/UnsafeInteriorReach.csproj" />
+    <Project Path="tests/Behavioral/ReflectTypedmemmovePull/ReflectTypedmemmovePull.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerArgPassing/UnsafePointerArgPassing.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerCallResultLifetime/UnsafePointerCallResultLifetime.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerInferredNoImport/UnsafePointerInferredNoImport.csproj" />

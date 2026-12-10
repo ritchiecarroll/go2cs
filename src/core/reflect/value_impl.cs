@@ -39,6 +39,9 @@
 //   types.
 // - Swapper: INSPIRED BY src/reflect/swapper.go, Go 1.26.11, func Swapper. The same swap, through golib's slice
 //   indexer.
+// - GoLinknameTypedmemmove: INSPIRED BY src/runtime/mbarrier.go, Go 1.26.11, func reflect_typedmemmove (the body a
+//   //go:linkname pull of reflect.typedmemmove reaches in Go). The same copy of one value of the descriptor's type,
+//   through NewAt's resolution and Value.Set; a pointer that resolution cannot reach is refused by name.
 // - makeReflectValue, unwrapShell, makeTypedValue, packInterfaceValue, the token helpers, canonType,
 //   tryConvertOnlyShape, promotedFieldByName, the haveIdentical*Shape helpers and the other unexported helpers:
 //   original go2cs code. The managed-model machinery the members call, golib's GoReflect bridge beneath them.
@@ -1954,6 +1957,43 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDir);
+}
+
+// GoLinknameTypedmemmove is the body a //go:linkname pull of reflect.typedmemmove forwards to (the converter's
+// linknameForwardBridges, C45 TYPEDMEMMOVE-FORWARD). github.com/modern-go/reflect2 declares
+// `func typedmemmove(rtype unsafe.Pointer, dst, src unsafe.Pointer)` (unsafe_link.go) and calls it from
+// UnsafeStructField.Set and UnsafeSet, which json-iterator reaches; reflect's own typedmemmove is bodyless (the runtime
+// pushes it) and stays a throwing stub, so before this the call was a NotImplementedException recover cannot catch.
+//
+// Go copies one value of the type the descriptor names from src to dst. Here the descriptor word is reflect2's: the
+// Data word of a reflect.Type interface, read through the interface header view, which carries the *rtype box. The
+// copy is reflect's own, NewAt(t, dst).Elem().Set(NewAt(t, src).Elem()), through the resolution NewAt performs. Where
+// a pointer names no storage that resolution can reach, it refuses BY NAME: NewAt's miss answers a zero box, and a copy
+// into or out of one would be a silent no-op.
+public static void GoLinknameTypedmemmove(@unsafe.Pointer rtype, @unsafe.Pointer dst, @unsafe.Pointer src) {
+    if (rtype?.RetainedSource is not ж<rtype> descriptor || descriptor == nil) {
+        throw panic("reflect.typedmemmove: the type word names no reflect type descriptor (go2cs reads the Data word of a reflect.Type interface)");
+    }
+    Type t = new rtypeжType(descriptor);
+    Value to = typedmemmoveTarget(t, dst, "destination");
+    Value from = typedmemmoveTarget(t, src, "source");
+    to.Elem().Set(from.Elem());
+}
+
+// typedmemmoveTarget is NewAt(t, p) for GoLinknameTypedmemmove, refusing by name where NewAt would answer its zero box.
+private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which) {
+    System.Type? st = sysTypeOfReflectType(t);
+    if (st is null) {
+        throw panic("reflect.typedmemmove of non-synthesized type");
+    }
+    nint[]? dims = arrayDimsOfReflectType(t);
+    object? box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
+                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims);
+    if (box is null) {
+        throw panic($"reflect.typedmemmove: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
+    }
+    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
 }
 
 // MakeSlice creates a new zero-initialized slice value for the specified slice type, length,

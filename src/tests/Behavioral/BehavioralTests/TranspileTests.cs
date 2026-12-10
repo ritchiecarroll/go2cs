@@ -3616,6 +3616,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnsafeInteriorReach() => CheckTarget("UnsafeInteriorReach");
 
     [TestMethod]
+    public void CheckReflectTypedmemmovePull() => CheckTarget("ReflectTypedmemmovePull");
+
+    [TestMethod]
     public void CheckUnsafeOperations() => CheckTarget("UnsafeOperations");
 
     [TestMethod]
