@@ -2380,6 +2380,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
 
     [TestMethod]
+    public void CheckPackageNameDirShadow() => CheckTarget("PackageNameDirShadow");
+
+    [TestMethod]
     public void CheckPackageNameNotDirName() => CheckTarget("PackageNameNotDirName");
 
     [TestMethod]
