@@ -84,6 +84,18 @@ public class DefinedTypeOverEmbedTests
 
             internal static nint Hits(this XShadow s) => 42;
 
+            public partial struct T3 {
+                internal nint Tag;
+            }
+
+            public partial struct S3 {
+                /*embed*/ public T3 T3;
+            }
+
+            public partial struct Tag /*S3*/;
+
+            public partial struct N /*global::go.dtoelib_package.Outer*/;
+
             public static string Probe()
             {
                 D d = new D();
@@ -253,6 +265,24 @@ public class DefinedTypeOverEmbedTests
         Assert.IsFalse(shadow.Contains(" Hits => ref m_value.Hits;"), "XShadow's own method Hits shadows the promoted field Hits");
         Assert.IsFalse(shadow.Contains("ᏑHits("), "a shadowed promoted field has no field-box reference either");
         StringAssert.Contains(shadow, " N => ref m_value.N;");
+    }
+
+    [TestMethod]
+    public void APromotedFieldNamedLikeTheDefinedTypeIsNotForwardedOnEitherRoute()
+    {
+        // C# forbids a member named like its enclosing type (CS0542), so the wrapper does not forward a promoted field
+        // that shares the defined type's name. It is a stated behaviour, the same on both routes: the wrapper
+        // compiles, and Go's t.Tag has no wrapper member to bind to.
+        (Dictionary<string, string> generated, _, _, _) = Run();
+        string tag = GeneratedFor(generated, "dtoe_package.Tag.g.cs");
+        string n = GeneratedFor(generated, "dtoe_package.N.g.cs");
+
+        Assert.IsFalse(tag.Contains(" Tag => ref m_value.Tag;"), "same-package: the promoted field Tag is not forwarded on Tag");
+        Assert.IsFalse(tag.Contains("ᏑTag("), "same-package: nor its field-box reference");
+        StringAssert.Contains(tag, " T3 => ref m_value.T3;");
+        Assert.IsFalse(n.Contains(" N => ref m_value.N;"), "foreign: the promoted field N is not forwarded on N");
+        Assert.IsFalse(n.Contains("ᏑN("), "foreign: nor its field-box reference");
+        StringAssert.Contains(n, " Hits => ref m_value.Hits;");
     }
 
     [TestMethod]

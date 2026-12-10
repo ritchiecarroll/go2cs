@@ -848,10 +848,14 @@ internal class InheritedTypeTemplate : TemplateBase
             string MemberScope((string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic) member) =>
                 Scope == "public" && member.isPublic ? "public" : "internal";
 
-            // A Go method of this type shadows a PROMOTED field of the same name (depth 0 against depth 1 or more), and
-            // as an instance property the accessor would bind ahead of the method's extension call (CS1955). Go forbids
-            // a method and a direct field of one name, so only a promoted accessor -- the foreign route's metadata
-            // carries those -- can match here; PromotedForwards applies the same rule on the same-package route.
+            // A Go method of this type shadows a PROMOTED field of the same name (depth 0 against depth 1 or more), so the
+            // wrapper must not carry that field: it would be a member Go says the type does not have, visible to
+            // reflection, a ref read, or a method value converted as a property read. (A converted CALL still binds the
+            // method: C# drops a non-invocable property when the member is invoked.) Go forbids a method and a direct
+            // field of one name, so only a promoted accessor -- the foreign route's metadata carries those -- can match
+            // here; PromotedForwards applies the same rule on the same-package route. GoMethodNames also holds the
+            // type's own name, so a promoted field named like the type is not forwarded on either route (a CS0542
+            // before; pinned by GenTests).
             IEnumerable<string> props = ForwardedStructMembers
                 .Where(member => GetSimpleName(member.memberName) != "_" && !GoMethodNames.Contains(GetSimpleName(member.memberName)))
                 .Select(member => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(member)} ref {member.typeName} {member.memberName} => ref m_value.{member.memberName};");
