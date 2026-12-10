@@ -1277,7 +1277,7 @@ internal static void unlockAndRun⁔(/*this*/ ж<timer> Ꮡt, int64 now, ж<sync
         if (tsLocal.raceCtx == 0) {
             tsLocal.raceCtx = racegostart(abi.FuncPCABIInternal(((Func<ж<timers>, int64, ж<synctestBubble>, int64>)(runtime_package.run⁔))) + (uintptr)sys.PCQuantum);
         }
-        raceacquirectx(tsLocal.raceCtx, (uintptr)@unsafe.Pointer.FromRef(ref t));
+        raceacquirectx(tsLocal.raceCtx, @unsafe.Pointer.FromPinnedBox(Ꮡt));
     }
 
     if ((uint8)(t.state & ((uint8)(timerModified | timerZombie))) != 0) {

@@ -13,7 +13,8 @@
 // The non-ASCII fixture must emit exactly what its ASCII twin emits, with the name substituted.
 //
 // Since the view doors (arrayPointerViewDoor.go) the span branch is reached for one operand only, one that holds
-// a FromRef mint, so the fixture's views are over a pointer receiver.
+// a FromRef mint. A pointer receiver was that operand until it minted from its own box (10.12, W11); no Go operand
+// reaches the span since, so the fixture's views take the view door, and the twin rule holds there.
 
 package main
 
@@ -87,9 +88,9 @@ func TestPointerCastSliceKeepsANonASCIITypeNameWhole(t *testing.T) {
 	ascii := convertPtrCastSliceFixture(t, "element")
 	nonASCII := convertPtrCastSliceFixture(t, "élément")
 
-	// Control: the fixture really takes the pointer-cast span branch, twice, or the test proves nothing.
-	if got := strings.Count(ascii, "new ReadOnlySpan<element>((element*)"); got != 2 {
-		t.Fatalf("control: the ASCII fixture must emit the pointer-cast span twice, emitted %d:\n%s", got, ascii)
+	// Control: the fixture really takes the pointer-cast view door, twice, or the test proves nothing.
+	if got := strings.Count(ascii, "@unsafe.Pointer.View<element>(@unsafe.Pointer.FromPinnedBox(Ꮡh), "); got != 2 {
+		t.Fatalf("control: the ASCII fixture must emit the pointer-cast view twice, emitted %d:\n%s", got, ascii)
 	}
 
 	if want := strings.ReplaceAll(ascii, "element", "élément"); nonASCII != want {

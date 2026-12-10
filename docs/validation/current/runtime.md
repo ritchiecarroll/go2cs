@@ -6,16 +6,14 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `runtime` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-11-29 · converter `5ca26b537`*
+*Validated 2026-12-09 · converter `cad88751a`*
 
-**11083 matched · 63 disclosed** — Go 1.26.11, `windows/amd64`, converted package
+**11083 matched · 63 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/runtime`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/runtime).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.11 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
-Both runtimes skip 59 of the matched tests identically.
-`TestTraceGCSTW` is one of them because of the measuring machine: the run held the process to 4 cores (an affinity
-mask of `0xF`), and the test skips on fewer than 8 CPUs.
+Both runtimes skip 58 of the matched tests identically.
 
 5 tests are withdrawn from both sides and not counted above; see
 [Host-fatal tests, withdrawn from both sides](#host-fatal-tests-withdrawn-from-both-sides).
@@ -11083,7 +11081,7 @@ mask of `0xF`), and the test skips on fewer than 8 CPUs.
 | `TestTimerFairness2` | pass | pass |
 | `TestTinyAlloc` | pass | fail ([disclosed](#disclosed-divergences)) |
 | `TestTinyAllocIssue37262` | pass | fail ([disclosed](#disclosed-divergences)) |
-| `TestTraceGCSTW` | skip | skip |
+| `TestTraceGCSTW` | pass | pass |
 | `TestTraceMap` | pass | pass |
 | `TestTraceMapConcurrent` | pass | pass |
 | `TestTraceSTW` | pass | pass |

@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `net` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-11-14 · converter `049e497c8`*
+*Validated 2026-12-09 · converter `3c47b1b88`*
 
-**506 matched · 3 disclosed** — Go 1.26.11, `windows/amd64`, converted package
+**509 matched · 3 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/net`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/net).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.11 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 38 of the matched tests identically.
 
@@ -247,6 +247,7 @@ Both runtimes skip 38 of the matched tests identically.
 | `TestLookupIPv6LinkLocalAddrWithZone` | skip | skip |
 | `TestLookupLocalPTR` | pass | pass |
 | `TestLookupLongTXT` | skip | skip |
+| `TestLookupNetIPPreservesZone` | pass | pass |
 | `TestLookupNoData` | pass | pass |
 | `TestLookupNoSuchHost` | pass | pass |
 | `TestLookupNoSuchHost/LookupCNAME_NXDOMAIN` | pass | pass |
@@ -523,6 +524,8 @@ Both runtimes skip 38 of the matched tests identically.
 | `TestWriteToTimeout/-5s` | pass | pass |
 | `TestWriteToTimeout/10ms` | pass | pass |
 | `TestWriteToUDP` | pass | pass |
+| `TestWriteToUDP/udp4` | pass | pass |
+| `TestWriteToUDP/udp6` | pass | pass |
 | `TestWritevError` | skip | skip |
 | `TestZeroByteRead` | pass | pass |
 | `TestZeroByteRead/tcp` | pass | pass |

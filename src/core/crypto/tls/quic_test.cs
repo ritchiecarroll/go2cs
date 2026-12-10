@@ -248,10 +248,6 @@ public static void TestQUICConnection(ж<testing.T> t) {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string exampleGoDevˢ => ref exampleGoDevˢᵇ;
-private static readonly @string exampleGoDevˢᵇ = "example.go.dev"u8;
-
 public static void TestQUICSessionResumption(ж<testing.T> t) {
     var clientConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     clientConfig.TLSConfig.MinVersion = VersionTLS13;
@@ -579,7 +575,7 @@ public static void TestQUICContextCancelation(ж<testing.T> t) {
     Ꮡwg.Go([GoFunc("TestQUICContextCancelation.func1")] () => {
         _ = runTestQUICConnection(ctxʗ1, cliʗ1, srvʗ1, default);
     });
-    Ꮡwg.Go(builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancel));
+    Ꮡwg.Go((cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null));
     Ꮡwg.Wait();
 }
 

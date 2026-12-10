@@ -130,7 +130,7 @@ internal static void main() {
     a[1] = default;
     a[0] = field.p;
     fmt.Println(a == new ж<node>[]{}.array(2), same(a, new ж<node>[]{}.array(2)));
-    var byArray = new map<array<ж<node>>, nint>{};
+    var byArray = GoReflect.WithMapKeyDims(new map<array<ж<node>>, nint>{}, 1);
     byArray[one<ж<node>>(nil)]++;
     byArray[new ж<node>[]{}.array(1)]++;
     byArray[one(field.p)]++;

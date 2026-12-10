@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `crypto/sha3` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `3e3f18925`*
+*Validated 2026-12-09 · converter `3c47b1b88`*
 
-**54 matched · 5 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**59 matched · 5 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/crypto/sha3`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/crypto/sha3).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 ## Verdicts
 
@@ -41,6 +41,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestSHA3Hash` | pass | pass |
 | `TestSHA3Hash/SHA3-224` | pass | pass |
 | `TestSHA3Hash/SHA3-224/Clone` | pass | pass |
+| `TestSHA3Hash/SHA3-224/OutOfBounds` | pass | pass |
 | `TestSHA3Hash/SHA3-224/OutOfBoundsRead` | pass | pass |
 | `TestSHA3Hash/SHA3-224/ResetState` | pass | pass |
 | `TestSHA3Hash/SHA3-224/StatefulWrite` | pass | pass |
@@ -48,6 +49,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestSHA3Hash/SHA3-224/WriteWithoutError` | pass | pass |
 | `TestSHA3Hash/SHA3-256` | pass | pass |
 | `TestSHA3Hash/SHA3-256/Clone` | pass | pass |
+| `TestSHA3Hash/SHA3-256/OutOfBounds` | pass | pass |
 | `TestSHA3Hash/SHA3-256/OutOfBoundsRead` | pass | pass |
 | `TestSHA3Hash/SHA3-256/ResetState` | pass | pass |
 | `TestSHA3Hash/SHA3-256/StatefulWrite` | pass | pass |
@@ -55,6 +57,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestSHA3Hash/SHA3-256/WriteWithoutError` | pass | pass |
 | `TestSHA3Hash/SHA3-384` | pass | pass |
 | `TestSHA3Hash/SHA3-384/Clone` | pass | pass |
+| `TestSHA3Hash/SHA3-384/OutOfBounds` | pass | pass |
 | `TestSHA3Hash/SHA3-384/OutOfBoundsRead` | pass | pass |
 | `TestSHA3Hash/SHA3-384/ResetState` | pass | pass |
 | `TestSHA3Hash/SHA3-384/StatefulWrite` | pass | pass |
@@ -62,6 +65,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestSHA3Hash/SHA3-384/WriteWithoutError` | pass | pass |
 | `TestSHA3Hash/SHA3-512` | pass | pass |
 | `TestSHA3Hash/SHA3-512/Clone` | pass | pass |
+| `TestSHA3Hash/SHA3-512/OutOfBounds` | pass | pass |
 | `TestSHA3Hash/SHA3-512/OutOfBoundsRead` | pass | pass |
 | `TestSHA3Hash/SHA3-512/ResetState` | pass | pass |
 | `TestSHA3Hash/SHA3-512/StatefulWrite` | pass | pass |
@@ -69,6 +73,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestSHA3Hash/SHA3-512/WriteWithoutError` | pass | pass |
 | `TestSHA3Hash/SHA3-Zero` | pass | pass |
 | `TestSHA3Hash/SHA3-Zero/Clone` | pass | pass |
+| `TestSHA3Hash/SHA3-Zero/OutOfBounds` | pass | pass |
 | `TestSHA3Hash/SHA3-Zero/OutOfBoundsRead` | pass | pass |
 | `TestSHA3Hash/SHA3-Zero/ResetState` | pass | pass |
 | `TestSHA3Hash/SHA3-Zero/StatefulWrite` | pass | pass |

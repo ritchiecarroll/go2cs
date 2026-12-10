@@ -317,8 +317,8 @@ internal static readonly ж<array<float64>> Ꮡp1S2 = new StaticBox<array<float6
 internal static ref array<float64> p1S2 => ref ((StaticBox<array<float64>>)Ꮡp1S2).ValueSlot;
 
 internal static float64 pone(float64 x) {
-    ж<array<float64>> p = default;
-    ж<array<float64>> q = default;
+    ж<array<float64>> p = ж<array<float64>>.NilBoxOfDims(6L);
+    ж<array<float64>> q = ж<array<float64>>.NilBoxOfDims(5L);
     if (x >= 8D) {
         p = Ꮡp1R8;
         q = Ꮡp1S8;
@@ -428,7 +428,7 @@ internal static readonly ж<array<float64>> Ꮡq1S2 = new StaticBox<array<float6
 internal static ref array<float64> q1S2 => ref ((StaticBox<array<float64>>)Ꮡq1S2).ValueSlot;
 
 internal static float64 qone(float64 x) {
-    ж<array<float64>> p = default, q = default;
+    ж<array<float64>> p = ж<array<float64>>.NilBoxOfDims(6L), q = ж<array<float64>>.NilBoxOfDims(6L);
     if (x >= 8D) {
         p = Ꮡq1R8;
         q = Ꮡq1S8;

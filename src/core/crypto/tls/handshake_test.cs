@@ -58,6 +58,8 @@ internal static ж<@string> bogoLocalDir = flag.String("bogo-local-dir", "",
 internal static ж<@string> bogoReport = flag.String("bogo-html-report", "", "File path to render an HTML report with BoGo results");
 
 internal static void runTestAndUpdateIfNeeded(ж<testing.T> t, @string name, Action<ж<testing.T>, bool> run, bool wait) {
+    // The recorded transcripts use the unrestricted group list.
+    setPolicy(t, allˢ, allˢ);
     // FIPS mode is non-deterministic and so isn't suited for testing against static test transcripts.
     skipFIPS(t);
 
@@ -788,7 +790,7 @@ public static partial void TestServerHelloTrailingMessage(ж<testing.T> t) {
         var errΔ1 = Ꮡhs.processClientHello(); if (errΔ1 != nil) {
             testFatal(t, errΔ1);
         }
-        var errΔ2 = transcriptMsg(new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(hs.clientHello), new tls_test_package.hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ2 != nil) {
+        var errΔ2 = transcriptMsg(new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(hs.clientHello), tls_test_package.hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ2 != nil) {
             testFatal(t, errΔ2);
         }
 

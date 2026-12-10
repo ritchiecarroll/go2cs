@@ -310,8 +310,7 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 
 				// An EMPTY-interface KEY slot (`map[any]V{"ky": …}`) boxes a string-literal key
 				// through @string — `[(@string)"ky"] = …`, not `["ky"u8]` (span → object key,
-				// CS1503). The NON-empty interface key wrap stays with the map-index adapter
-				// machinery; only the `any` key needs the literal re-render.
+				// CS1503). A NON-empty interface key converts below, as the value does.
 				if isEmptyInterfaceTarget(mapType.Key()) && isStringBasicLit(keyValueExpr.Key) {
 					keyExpr = v.convExpr(keyValueExpr.Key, []ExprContext{anyBoxedStringLitContext()})
 				}
@@ -332,6 +331,15 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 				// the former leave-both-as-Int32 behavior missed.
 				keyExpr = v.boxUntypedConstAsDefaultType(mapType.Key(), keyValueExpr.Key, keyExpr)
 				keyExpr = v.boxPointerIntoEmptyInterface(mapType.Key(), keyValueExpr.Key, keyExpr)
+
+				// A NON-empty interface KEY slot converts its key to the interface exactly as the value
+				// slot above does. A key whose named type is declared in ANOTHER package satisfies the
+				// interface by method set only, so C# needs the generated adapter: golang.org/x/net/icmp's
+				// `map[Type]func(…){ipv4.ICMPTypeEcho: parseEcho, …}` left every key bare (CS1503 ×30), while
+				// the same value in a map VALUE, slice element, field, index or argument was already wrapped.
+				if needsInterfaceCast, isEmpty := isInterface(mapType.Key()); needsInterfaceCast && !isEmpty {
+					keyExpr = v.convertToInterfaceType(mapType.Key(), v.getExprType(keyValueExpr.Key), keyExpr)
+				}
 			}
 		}
 

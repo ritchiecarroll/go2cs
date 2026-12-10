@@ -441,6 +441,55 @@ func (v *Visitor) withSliceElemDims(exprResult string, t types.Type) string {
 	return prefix + exprResult + suffix
 }
 
+// withMapDims wraps a map CREATION expression -- a literal or `make` -- so the array lengths its key and value
+// types reach are recorded against the new map's store (GoReflect.WithMapElemDims / WithMapKeyDims), the map
+// twin of withSliceElemDims, and answers the expression unchanged for every other type. `map[string][4]int{}`
+// and `make(map[[8]byte]bool)` hold no entry to measure, and `array<T>` is the C# type of every [N]T, so the
+// length is the map's static type and nothing else: TypeOf read `map[string][]int`. The walk is the flat one a
+// nil pointer's pointee takes (nilPointeeDims): a slice, pointer, map or channel hands the lengths down and
+// each array takes one, which is the list golib's Elem rule consumes.
+//
+// Only an UNNAMED map is wrapped, and only an expression that names its own type (`new map<K, V>…`): a
+// defined map is a go2cs-gen wrapper, not `map<K, V>`, and a target-typed `new(…)` would leave the wrapper
+// nothing to infer K and V from (CS0411). Both keep the observation answer they had.
+func (v *Visitor) withMapDims(exprResult string, t types.Type) string {
+	if t == nil {
+		return exprResult
+	}
+
+	if _, isNamed := types.Unalias(t).(*types.Named); isNamed {
+		return exprResult
+	}
+
+	mapType, isMap := types.Unalias(t).Underlying().(*types.Map)
+
+	if !isMap || !strings.HasPrefix(exprResult, "new map<") {
+		return exprResult
+	}
+
+	if dims := nilPointeeDims(mapType.Elem()); len(dims) > 0 {
+		exprResult = "GoReflect.WithMapElemDims(" + exprResult + ", " + nintLiteralArgs(dims) + ")"
+	}
+
+	if dims := nilPointeeDims(mapType.Key()); len(dims) > 0 {
+		exprResult = "GoReflect.WithMapKeyDims(" + exprResult + ", " + nintLiteralArgs(dims) + ")"
+	}
+
+	return exprResult
+}
+
+// nintLiteralArgs renders dims as the plain integer list the recording forms take (`4, 8`): their parameters are
+// `params nint[]`, as WithElemDims's are.
+func nintLiteralArgs(dims []int64) string {
+	values := make([]string, len(dims))
+
+	for i, dim := range dims {
+		values[i] = strconv.FormatInt(dim, 10)
+	}
+
+	return strings.Join(values, ", ")
+}
+
 // sliceElemDimsWrap answers the text that opens and closes a GoReflect.WithElemDims wrapper around a
 // creation expression of slice type t, or two empty strings when t records nothing. The composite
 // literal renderer assembles its text in pieces and so needs the halves rather than a finished wrap.

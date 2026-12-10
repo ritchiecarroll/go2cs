@@ -61,7 +61,7 @@ internal static void main() {
 
     var sl = GoReflect.WithElemDims(new slice<nn>(2), 2, 3);
     fmt.Println("sliceNN:", len(sl), len(sl[0]), len(sl[0][0]), sl);
-    var mp = new map<nint, nn>();
+    var mp = GoReflect.WithMapElemDims(new map<nint, nn>(), 2, 3);
     var mv = mp[7].Clone();
     fmt.Println("mapNN:", len(mv), len(mv[0]), mv);
 

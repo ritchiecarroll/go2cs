@@ -170,7 +170,7 @@ internal static error fetchGoogle(Func<@string, @string, (global::go.net_package
         return errΔ1;
     }
     var b = new slice<byte>(1000);
-    (var n, err) = Δio.ReadFull(new net_test_package.net_ConnᴠReader(c), b);
+    (var n, err) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(c), b);
     if (err != nil) {
         return err;
     }

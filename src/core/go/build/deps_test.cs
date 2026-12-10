@@ -268,8 +268,11 @@ internal static @string depsRules = """
 
 	fmt !< encoding/base32, encoding/base64;
 
+	STR, errors
+	< internal/mediatype;
+
 	FMT, encoding, encoding/base32, encoding/base64, encoding/binary,
-	internal/saferio
+	internal/mediatype, internal/saferio
 	< encoding/ascii85, encoding/csv, encoding/gob, encoding/hex,
 	  encoding/pem, encoding/xml, mime;
 
@@ -888,7 +891,7 @@ internal static (slice<@string>, error) listStdPkgs(@string goroot) {
         return default;
     };
     {
-        var err = filepath.WalkDir(src, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(walkFn)); if (err != nil) {
+        var err = filepath.WalkDir(src, (walkFn is {} fnᴛ1 ? new fs.WalkDirFunc(fnᴛ1) : null)); if (err != nil) {
             return (default, err);
         }
     }

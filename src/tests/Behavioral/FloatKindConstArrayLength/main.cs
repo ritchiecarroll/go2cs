@@ -101,7 +101,7 @@ internal static void main() {
     ж<array<byte>> ptr = Ꮡlit;
     fmt.Println("pointer", 10, ptr.Value[1]);
 
-    var m = new map<@string, array<byte>>{["k"] = lit.Clone()};
+    var m = GoReflect.WithMapElemDims(new map<@string, array<byte>>{["k"] = lit.Clone()}, 10);
     fmt.Println("map value", len(m["k", () => new array<byte>(10)]), m["k", () => new array<byte>(10)][1]);
 
     var sl = GoReflect.WithElemDims(new array<byte>[]{lit.Clone()}.slice(), 10);

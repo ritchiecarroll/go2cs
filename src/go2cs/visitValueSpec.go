@@ -371,7 +371,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 			context.castToGoString = isAnyType
 			context.spanTargetUnsupported = isInterfaceType
 
-			if len(valueSpec.Values) <= i {
+			// `var p *[N]T = nil` is the zero value spelled out, so it takes the zero-value emission, which carries
+			// the array lengths (nilArrayPtrSpecValue), rather than the dims-less `default` a bare nil renders.
+			if len(valueSpec.Values) <= i || v.nilArrayPtrSpecValue(valueSpec, i) {
 				def := v.info.Defs[ident]
 
 				if def != nil {
@@ -561,6 +563,12 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								// A TYPE-PARAMETER local (`var z T`): the zeroValueInitializer rung
 								// this ladder copies, for a type argument whose `default` is broken.
 								v.writeOutput("%s %s = %s;", csTypeName, csIDName, zero)
+							} else if nilArray := v.nilArrayPtrValueForTarget(def.Type()); nilArray != "" {
+								// A POINTER-TO-ARRAY local (`var p *[4]int32`): its zero is the typed nil, and
+								// `default` erases the length that `(*[4]int32)(nil)` carries everywhere else
+								// (arrayDimsNilCargo.go), so TypeOf(p).Elem().Len() refused. The same rung the
+								// directional channel takes, one cargo over (slice-array-addr-dims M2).
+								v.writeOutput("%s %s = %s;", csTypeName, csIDName, nilArray)
 							} else {
 								v.writeOutput("%s %s = default;", csTypeName, csIDName)
 								v.recordConstantInitializedLocal(def)
@@ -654,6 +662,10 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								initExpr = fmt.Sprintf("new %s(nil)", csTypeName)
 							} else if needsConstruction {
 								initExpr = fmt.Sprintf("new %s()", csTypeName)
+							} else if nilArray := v.nilArrayPtrValueForTarget(def.Type()); nilArray != "" {
+								// The box holds the pointer-to-array zero that carries its lengths, as an
+								// unaddressed global's field initializer does.
+								initExpr = nilArray
 							}
 
 							v.writeAddressedGlobalDecl(access, csTypeName, csIDName, initExpr, isInherentlyHeapAllocatedType(v.getIdentType(ident)))
@@ -668,6 +680,10 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							// for the same reason — the implicit field default erases the
 							// direction the type carries.
 							v.writeOutput("%s static %s %s = %s;", access, csTypeName, csIDName, nilChan)
+						} else if nilArray := v.nilArrayPtrValueForTarget(def.Type()); nilArray != "" {
+							// A pointer-to-array GLOBAL: the local branch's rung. The implicit field default is the
+							// dims-less nil, so `reflect.TypeOf(&p).Elem().Elem()` had no length to read.
+							v.writeOutput("%s static %s %s = %s;", access, csTypeName, csIDName, nilArray)
 						} else {
 							v.writeOutput("%s static %s %s;", access, csTypeName, csIDName)
 

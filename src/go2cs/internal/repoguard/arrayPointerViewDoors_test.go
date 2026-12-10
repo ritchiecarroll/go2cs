@@ -44,11 +44,11 @@ type copyingSpanRow struct {
 	reason string
 }
 
-// copyingSpanEmissions is the declared census: converted file under src/core -> its copying spans.
-var copyingSpanEmissions = map[string]copyingSpanRow{
-	"internal/abi/type.cs": {2, "Methods and ExportedMethods: the operand is addChecked over a FromRef mint of the receiver (the node rule keeps " +
-		"that mint: its use is an argument). Both read a method table and never write through the view"},
-}
+// copyingSpanEmissions is the declared census: converted file under src/core -> its copying spans. It is empty.
+// Until 2026-12-07 it held internal/abi/type.cs's two (Methods and ExportedMethods, whose operand was addChecked
+// over a FromRef mint of the receiver); since W11 the receiver mints from its box, the operand is a pointer, and
+// both take the view door.
+var copyingSpanEmissions = map[string]copyingSpanRow{}
 
 // viewDoorFindings reads one converted file: its copying spans against the table, and its door lines for a
 // FromRef mint. spans collects the count per file for the rows-with-no-site check.
@@ -183,7 +183,17 @@ internal static slice<byte> view(uintptr p, nint n) {
 		t.Errorf("the planted file: %d findings, want 2 (the comment and the clean door line are not findings): %v", len(findings), findings)
 	}
 
-	// A listed file that gained a span, and one that holds exactly its row.
+	// A listed file that gained a span, and one that holds exactly its row. The table holds no row since W11, so the
+	// control plants one for its own length.
+	const plantedListed = "internal/abi/type.cs"
+
+	if _, declared := copyingSpanEmissions[plantedListed]; declared {
+		t.Fatalf("the control's planted row %s is in the table; plant another key", plantedListed)
+	}
+
+	copyingSpanEmissions[plantedListed] = copyingSpanRow{2, "a planted row"}
+	defer delete(copyingSpanEmissions, plantedListed)
+
 	listed := "var a = new slice<Method>(new ReadOnlySpan<Method>((Method*)(uintptr)(x), 1));\n"
 	expect("a third span in a listed file", viewDoorFindings("internal/abi/type.cs", strings.Repeat(listed, 3), spans), "internal/abi/type.cs holds 3 and its row says 2")
 
