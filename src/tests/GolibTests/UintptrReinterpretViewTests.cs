@@ -27,8 +27,15 @@ namespace GolibTests;
 /// <b>Registration order, measured.</b> A root and its FIRST field share one token, and the table holds whichever box
 /// registered last. Field last: the step answers the field's view. Root last, with a reference-free root: the root's
 /// prefix read as the type, the same storage. Root last, with a reference-bearing root: the direct form refuses that
-/// pair (<c>ReinterpretAliasing.HoldsForRoot</c>), so the answer is today's carrier and its dereference refusal. Only a
-/// FIRST field shares its root's token; a later field's token is its own.
+/// pair (<c>ReinterpretAliasing.HoldsForRoot</c>), and the interior walk reaches the first field, an opcode node of
+/// another type; since C45-INTERIOR-REACH (b) that node answers through the size-equal pun (below). Only a FIRST field
+/// shares its root's token; a later field's token is its own.
+/// </para>
+/// <para>
+/// <b>The size-equal pun (owner ruling 2026-12-10, train 34; GoReflect.InteriorAlias.cs header).</b> The two arms that
+/// pinned the walk's exact-type refusal for a defined integer read as <c>int</c> (a reference-bearing root's first
+/// field, and the same field reached by arithmetic on the root) now pin the pun's answer, the field's own storage. Each
+/// keeps a refusal beside it: the reference-bearing node at the same root (the interface field) still refuses.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -153,7 +160,7 @@ public class UintptrReinterpretViewTests
     }
 
     [TestMethod]
-    public void ARootAndItsFirstFieldShareOneToken_AReferenceBearingRootRegisteredLastKeepsTodaysRefusal()
+    public void ARootAndItsFirstFieldShareOneToken_AReferenceBearingRootRegisteredLastAnswersItsFirstFieldThroughThePun()
     {
         builtin.heap(new OpFirst { Op = (Opcode)4, Value = "x" }, out ж<OpFirst> root);
         ж<Opcode> op = field(root, "Op");
@@ -163,12 +170,29 @@ public class UintptrReinterpretViewTests
         register(op);
         nuint token = register(root);
 
-        // The direct form refuses a reference-bearing struct read as one word, so this keeps the carrier it had.
+        // The direct form refuses a reference-bearing struct read as one word; the interior walk reaches the first
+        // field, an opcode, and the size-equal pun answers it (it was the order-token carrier before the owner's ruling).
+        ж<nint> asInt = (ж<nint>)(uintptr)token;
+
+        Assert.IsFalse(asInt.IsNative, "a managed alias of the first field, not the order-token carrier");
+        Assert.AreEqual((nint)4, asInt.Value);
+        asInt.Value = 40;
+        Assert.AreEqual((nint)40, root.Value.Op.V, "the same storage");
+        GC.KeepAlive(op);
+    }
+
+    [TestMethod]
+    public void AReferenceBearingFirstFieldReadAsOneWordKeepsTodaysRefusal()
+    {
+        builtin.heap(new Record { Value = "s", Op = (Opcode)11 }, out ж<Record> root);
+        nuint token = register(root);
+
+        // The first field holds a reference: the pun never reads one as an integer, so the carrier and its refusal stand.
         ж<nint> asInt = (ж<nint>)(uintptr)token;
 
         Assert.IsTrue(asInt.IsNative, "the order-token carrier, unchanged");
         Assert.ThrowsException<PanicException>(() => asInt.Value, "and its dereference is refused by name, as before");
-        GC.KeepAlive(op);
+        GC.KeepAlive(root);
     }
 
     [TestMethod]
@@ -186,7 +210,7 @@ public class UintptrReinterpretViewTests
     }
 
     [TestMethod]
-    public void TheSameFieldReachedByArithmeticOnTheRootIsStillRefusedByName()
+    public void TheSameFieldReachedByArithmeticOnTheRootAnswersThroughThePun()
     {
         builtin.heap(new Record { Value = "s", Op = (Opcode)11 }, out ж<Record> root);
 
@@ -197,8 +221,13 @@ public class UintptrReinterpretViewTests
         Assert.AreNotEqual((nuint)0, offset, "the premise: the field is not at the root's offset");
 
         // `unsafe.Add(unsafe.Pointer(&r), offset)` read as another type: no box answers for the number, and the interior
-        // walk matches exactly, so the arithmetic refusal stands.
-        Assert.ThrowsException<PanicException>(() => (ж<nint>)(uintptr)(rootToken + offset));
+        // walk stops on the opcode node, which the size-equal pun answers (the arithmetic refusal before the owner's
+        // ruling). Half a word into the same field is still refused by the arithmetic name.
+        ж<nint> asInt = (ж<nint>)(uintptr)(rootToken + offset);
+
+        Assert.AreEqual((nint)11, asInt.Value);
+        Assert.ThrowsException<PanicException>(() => (ж<nint>)(uintptr)(rootToken + offset + 4), "an offset inside a scalar");
+        GC.KeepAlive(root);
     }
 
     [TestMethod]

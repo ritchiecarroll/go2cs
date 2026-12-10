@@ -31,6 +31,19 @@ namespace go;
 // unknowable layout — answers null, and the operator keeps TODAY's refusal exactly as it was. A
 // layout-identical DEFINED type (Go's `type T int64` against `int64`) is a type mismatch here by
 // ruling; widening that is a named follow-up, not a silent extension.
+//
+// THAT RULING IS REVERSED FOR ONE SHAPE, the size-equal pun at the walk's offset-0 terminal (C45-INTERIOR-REACH
+// (b), train 34). The walk itself is unchanged and still stops on exact type only; it now also REPORTS the scalar
+// node it refused at offset 0, and ж<T>.resolveInterior answers that node through the reinterpret view the
+// DIRECT conversion already builds, where the node holds no reference, T holds none, the two CLR sizes are equal
+// and ReinterpretAliasing.HoldsForRoot holds. Every other refusal above stands: a smaller node (int32 asked as
+// int64), a node holding a reference (a pointer slot asked as int64), and every remainder inside a scalar.
+// reflect.NewAt keeps the exact walk.
+// Provenance, 2026-12-10. Owner ruling, relayed by COORD (181212Z): "Yes on go-toml and other fixes in train 34", which
+//      COORD's order states covers reversing this exactness ruling for (b). The consumer is json-iterator's
+//      reflect2 field access over a defined integer field (`type MyInt int64` read through *int64), which panicked
+//      at the refusal ("dereference of a managed pointer with no address (*Int64 over 0x8...)"); priced in P5's
+//      C45-REACH-PRICING (W1), row UnsafeInteriorReach cases 6-9.
 // ---------------------------------------------------------------------------------------------
 public static partial class GoReflect
 {
@@ -145,7 +158,17 @@ public static partial class GoReflect
     /// <param name="shape">The PATH SHAPE taken (<c>.f[i].g</c>) or, on a refusal, its NAME — the census record.</param>
     internal static object? ResolveInteriorAlias(object baseBox, nuint offset, Type target, out string shape)
     {
-        return resolveInteriorNode(baseBox, offset, target, out _, out shape);
+        return resolveInteriorNode(baseBox, offset, target, out _, out shape, out _);
+    }
+
+    /// <summary>
+    /// <see cref="ResolveInteriorAlias(object, nuint, Type, out string)"/>, also reporting in
+    /// <paramref name="scalarTerminal"/> the alias box of the SCALAR node the walk refused as a type mismatch at
+    /// offset 0 (null for every other outcome), for the size-equal pun the caller decides (header, C45-INTERIOR-REACH (b)).
+    /// </summary>
+    internal static object? ResolveInteriorAlias(object baseBox, nuint offset, Type target, out string shape, out object? scalarTerminal)
+    {
+        return resolveInteriorNode(baseBox, offset, target, out _, out shape, out scalarTerminal);
     }
 
     /// <summary>
@@ -159,7 +182,7 @@ public static partial class GoReflect
     /// </summary>
     internal static object? ResolveInteriorFuncSlot(object baseBox, nuint offset, out Type? slotType, out string shape)
     {
-        return resolveInteriorNode(baseBox, offset, null, out slotType, out shape);
+        return resolveInteriorNode(baseBox, offset, null, out slotType, out shape, out _);
     }
 
     // Whether a node of the layout is one a func store can land on: a func, or the word a func is carried as.
@@ -169,10 +192,11 @@ public static partial class GoReflect
     }
 
     // The walk both resolutions share. `target` is the pointee type asked for, or null for the func-or-word slot.
-    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape)
+    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal)
     {
         shape = "";
         found = null;
+        scalarTerminal = null;
 
         if (boxPointeeType(baseBox) is not { } nodeType)
         {
@@ -280,6 +304,9 @@ public static partial class GoReflect
                 }
 
                 default:
+                    if (offset == 0 && target is not null)
+                        scalarTerminal = node;
+
                     shape += offset == 0
                         ? $" refused: type mismatch ({nodeType.Name} is not {target?.Name ?? "a func or a uintptr"})"
                         : " refused: offset inside a scalar";

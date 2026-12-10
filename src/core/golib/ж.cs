@@ -713,8 +713,7 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
     // object. An id names one allocation. Bit 62 is clear by construction (the 14-bit hi mask), so a
     // base never meets ManagedPointerTokens' identity band. Ids wrap after 2^29 mints: only an
     // allocation that stays live across that many token reads can share its id.
-    private protected static nuint AllocationBase(ulong id) =>
-        unchecked((nuint)(ManagedPointerTokens.TagBit | ((id >> 15 & 0x3FFF) << 48) | ((id & 0x7FFF) << 32)));
+    private protected static nuint AllocationBase(ulong id) => ManagedPointerTokens.AllocationBaseOf(id);
 
     // The allocation this pointer's token names. A heap box is its own allocation (StandardBox keeps
     // the id in m_id); element and field references name their storage's; any other kind asks the table.
@@ -1320,7 +1319,24 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
                 return interior;
             }
 
+            // THE ELEMENT-STRIDE STEP (C45-INTERIOR-REACH (a); ж.ElementStorage.cs). The walk above goes DOWN one
+            // Go object and never across to a sibling, so `base + k*stride` from an element token of a
+            // reference-bearing element type refused here. The token's allocation id maps back to the
+            // element storage it was minted over, and the element the stride names answers it.
+            if (resolveElementSibling((nuint)value.Value) is { } sibling)
+                return sibling;
+
             throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
+        }
+
+
+        // The same element-stride step for a number that resolved to nothing and is not arithmetic on a LIVE box:
+        // a stride that lands on element 0 (the allocation base itself) or on an element no box was minted for.
+        // A number no element storage names keeps the arms below, unchanged.
+        if (resolved is null && ManagedPointerTokens.IsTaggedToken((nuint)value.Value) &&
+            resolveElementSibling((nuint)value.Value) is { } strided)
+        {
+            return strided;
         }
 
         // ⚠ CLASSIFIED FROM THE RESOLVE ALREADY PERFORMED, never a second call. This line read
@@ -1445,11 +1461,38 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 
+    // The element-stride step's one call shape: the element the number's stride names, then the interior walk for
+    // any remainder inside that element (a field of the k-th element), or null where no element storage names it.
+    private static ж<T>? resolveElementSibling(nuint number)
+    {
+        if (ElementStorages.Element(number, out nuint remainder) is not { } element)
+            return null;
+
+        if (remainder == 0 && element is ж<T> exact)
+            return exact;
+
+        return resolveInterior(element, remainder, fromArm3: true);
+    }
+
     // The interior-alias step's one call shape, shared by both refusal arms: walk, record the path
     // shape when the census is on, and answer the alias box or null (today's refusal stands).
     private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
     {
-        object? alias = GoReflect.ResolveInteriorAlias(baseBox, offset, typeof(T), out string shape);
+        object? alias = GoReflect.ResolveInteriorAlias(baseBox, offset, typeof(T), out string shape, out object? scalarTerminal);
+
+        // THE SIZE-EQUAL PUN (C45-INTERIOR-REACH (b); GoReflect.InteriorAlias.cs header, owner ruling 2026-12-10). The
+        // walk refused a scalar node at offset 0 as a type mismatch: answer it through the reinterpret view the DIRECT
+        // conversion builds, only where neither side holds a reference, the sizes are equal, and the direct form's rule
+        // holds over the same root. `type MyInt int64` read through *int64 is the case; int32 asked as int64 (size) and
+        // a pointer slot asked as int64 (references) keep the refusal.
+        if (alias is null && scalarTerminal is not null && !RuntimeHelpers.IsReferenceOrContainsReferences<T>() &&
+            ReinterpretAliasing.UltimateRoot(scalarTerminal) is IReinterpretSource { PointeeContainsReferences: false } root &&
+            root.PointeeSize == Unsafe.SizeOf<T>() &&
+            ReinterpretAliasing.HoldsForRoot(root, typeof(T), Unsafe.SizeOf<T>(), dstRefs: false))
+        {
+            alias = root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
+            shape += " (size-equal pun)";
+        }
 
         if (Q44RegistryCensus.Enabled)
             Q44RegistryCensus.Interior(baseBox, typeof(T), fromArm3, shape, alias is not null);
