@@ -2491,6 +2491,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParenPointerMethodOperand() => CheckTarget("ParenPointerMethodOperand");
 
     [TestMethod]
+    public void CheckParenSelectRecvIfaceCommaOk() => CheckTarget("ParenSelectRecvIfaceCommaOk");
+
+    [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");
 
     [TestMethod]

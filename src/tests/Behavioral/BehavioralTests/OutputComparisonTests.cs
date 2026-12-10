@@ -2441,6 +2441,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckParenPointerMethodOperand() => CheckTarget("ParenPointerMethodOperand");
 
     [TestMethod]
+    public void CheckParenSelectRecvIfaceCommaOk() => CheckTarget("ParenSelectRecvIfaceCommaOk");
+
+    [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");
 
     [TestMethod]

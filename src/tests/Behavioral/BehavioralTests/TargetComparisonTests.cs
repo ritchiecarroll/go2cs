@@ -2494,6 +2494,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckParenPointerMethodOperand() => CheckTarget("ParenPointerMethodOperand");
 
     [TestMethod]
+    public void CheckParenSelectRecvIfaceCommaOk() => CheckTarget("ParenSelectRecvIfaceCommaOk");
+
+    [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");
 
     [TestMethod]
