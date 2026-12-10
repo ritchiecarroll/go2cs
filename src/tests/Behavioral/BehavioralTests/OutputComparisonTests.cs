@@ -3662,6 +3662,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
+    public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
+
+    [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");
 
     [TestMethod]

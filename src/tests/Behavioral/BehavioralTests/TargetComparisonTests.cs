@@ -3736,6 +3736,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
+    public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
+
+    [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");
 
     [TestMethod]
