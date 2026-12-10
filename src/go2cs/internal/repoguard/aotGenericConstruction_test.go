@@ -90,14 +90,15 @@ func aotConstructionFindings(files map[string]string, anchors map[string]bool, p
 		lines := strings.Split(strings.ReplaceAll(files[rel], "\r\n", "\n"), "\n")
 		isCall := make([]bool, len(lines))
 
-		// continues[i]: line i runs on into line i+1 -- it holds no call, or its code does not end in `;`.
+		// continues[i]: line i runs on into line i+1 -- its code, comments stripped, is empty (a comment-only line) or
+		// does not end in `;`. A trailing marker on a complete statement, call or not, covers that statement alone.
 		continues := make([]bool, len(lines))
 		inBlock := false
 
 		for i, line := range lines {
 			code := handOwnCodeOf(line, &inBlock)
 			isCall[i] = aotConstructionCall.MatchString(code)
-			continues[i] = !isCall[i] || !strings.HasSuffix(strings.TrimSpace(code), ";")
+			continues[i] = !strings.HasSuffix(strings.TrimSpace(code), ";")
 		}
 
 		// marked[i]: a well-formed marker on line i covers line i, and line i+1 when continues[i].
@@ -122,7 +123,7 @@ func aotConstructionFindings(files map[string]string, anchors map[string]bool, p
 				continue
 			}
 
-			if !isCall[i] && (i+1 >= len(lines) || !isCall[i+1]) {
+			if !isCall[i] && (i+1 >= len(lines) || !isCall[i+1] || !continues[i]) {
 				findings = append(findings, fmt.Sprintf("AOT-CONSTRUCT MARKER COVERS NO CALL: src/core/%s:%d: a marker belongs on its call's line or the "+
 					"line above; remove it or move it: %s", rel, i+1, strings.TrimSpace(line)))
 				continue
@@ -266,6 +267,10 @@ func TestAotGenericConstructionFires(t *testing.T) {
 		"a/ptrstructT.cs":  "        var o = Marshal.PtrToStructure<S>(p);\n",                                                                                                          // silent: generic
 		"a/destroy.cs":     "        Marshal.DestroyStructure(p, e);\n",                                                                                                                // fires
 		"a/tostruct.cs":    "        Marshal.StructureToPtr(o, p, false);\n",                                                                                                           // fires (an inferred generic reads the same)
+		// P3's optional NIT: a trailing marker on a complete NON-call statement covers nothing, and the call below fires.
+		"a/trailstmt.cs": "        x = 1; // AOT-CONSTRUCT: type-only -- planted\n" + call, // fires twice: covers no call, unmarked
+		// A marker on a line that runs on into the call (its code does not end in `;`) still covers it.
+		"a/trailexpr.cs": "        var t = typeof(slice<>) // AOT-CONSTRUCT: type-only -- planted\n            .MakeGenericType(e);\n", // silent
 	}
 
 	pending := map[string]string{
@@ -285,6 +290,7 @@ func TestAotGenericConstructionFires(t *testing.T) {
 		"COVERS NO CALL: src/core/a/orphan.cs:1", "MARKED line: remove the row: a/pendingmarked.cs", "remove it: a/gone.cs",
 		"src/core/a/trailnext.cs:2", "src/core/a/enumvalues.cs:1", "src/core/a/delegatefp.cs:1", "src/core/a/ptrstruct.cs:1",
 		"src/core/a/destroy.cs:1", "src/core/a/tostruct.cs:1",
+		"COVERS NO CALL: src/core/a/trailstmt.cs:1", "UNCLASSIFIED AOT CONSTRUCTION: src/core/a/trailstmt.cs:2",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("no finding containing %q; got:\n%s", want, joined)
@@ -292,14 +298,14 @@ func TestAotGenericConstructionFires(t *testing.T) {
 	}
 
 	for _, quiet := range []string{"sameline.cs", "a/above.cs", "twoline.cs:2", "twolinetail.cs", "comment.cs", "block.cs", "string.cs",
-		"sizeofT.cs", "activator.cs", "a/known.cs", "a/pending.cs", "trailnext.cs:1", "enumvaluesT.cs", "delegatefpT.cs", "ptrstructT.cs"} {
+		"sizeofT.cs", "activator.cs", "a/known.cs", "a/pending.cs", "trailnext.cs:1", "enumvaluesT.cs", "delegatefpT.cs", "ptrstructT.cs", "trailexpr.cs"} {
 		if strings.Contains(joined, quiet) {
 			t.Errorf("a finding names %q, which must be silent; got:\n%s", quiet, joined)
 		}
 	}
 
-	if len(findings) != 19 {
-		t.Errorf("%d findings, want 19; got:\n%s", len(findings), joined)
+	if len(findings) != 21 {
+		t.Errorf("%d findings, want 21; got:\n%s", len(findings), joined)
 	}
 
 	if scanned != len(files) {
@@ -307,8 +313,9 @@ func TestAotGenericConstructionFires(t *testing.T) {
 	}
 
 	// Call lines: unmarked, sameline, above, twoline x2, twolinetail x2, array, sizeof, badclass, noreason, known,
-	// unknown, pending, pendingmarked, trailnext x2, enumvalues, delegatefp, ptrstruct, destroy, tostruct.
-	if calls != 22 {
-		t.Errorf("saw %d call lines, want 22", calls)
+	// unknown, pending, pendingmarked, trailnext x2, enumvalues, delegatefp, ptrstruct, destroy, tostruct, trailstmt,
+	// trailexpr.
+	if calls != 24 {
+		t.Errorf("saw %d call lines, want 24", calls)
 	}
 }
