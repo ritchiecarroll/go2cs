@@ -1,5 +1,6 @@
 namespace go.TermMethodIndirectBinding;
 
+using fmt = fmt_package;
 using strings = strings_package;
 
 partial class lib_package {
@@ -19,5 +20,9 @@ public static @string Join<T>(slice<T> xs)
     }
     return strings.Join(parts, "+");
 }
+
+partial struct Mark /*num:nint*/;
+
+internal static @string String⁔(/*this*/ Mark m) { return fmt.Sprintf("s%d"u8, (nint)m); }
 
 } // end lib_package

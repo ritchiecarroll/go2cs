@@ -196,6 +196,7 @@ internal static void main() {
     fmt.Println("forward", outer(slice<pInt>([1, 1])));
     fmt.Println("forward2", outer(slice<qInt>([3])), one((qInt)4));
     fmt.Println("import", lib.Join(slice<rInt>([1, 2])));
+    fmt.Println("lib type", lib.Join(slice<lib.Mark>([3, 4])));
 }
 
 } // end main_package

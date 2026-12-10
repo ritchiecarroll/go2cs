@@ -10,7 +10,8 @@ import (
 // (`numStringer<ΔT>`), so every type argument needs a GoImplement record for go2cs-gen to implement it.
 // The record used to be written only where T was bound from a direct T argument (one(kInt(10))); each
 // route below binds T another way, one named type per route, so a missing record names its route. mInt and
-// qInt are each bound directly and indirectly, and take one record; rInt meets a library's constraint.
+// qInt are each bound directly and indirectly, and take one record; rInt meets a library's constraint, and
+// lib.Mark is the library's own type bound to it only here.
 type numStringer interface {
 	~int
 	String() string
@@ -156,4 +157,5 @@ func main() {
 	fmt.Println("forward", outer([]pInt{1, 1}))
 	fmt.Println("forward2", outer([]qInt{3}), one(qInt(4)))
 	fmt.Println("import", lib.Join([]rInt{1, 2}))
+	fmt.Println("lib type", lib.Join([]lib.Mark{3, 4}))
 }
