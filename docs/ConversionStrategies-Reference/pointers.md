@@ -95,6 +95,31 @@ into a bare `FileжWriter` that resolves nowhere. (Guarded by `AdapterNameInterf
 `Reader` and `io.Reader` reached from one `*src`, verified by reverting the fix: `CS0102` + `CS8646`
 on `srcжReader`.) <!-- This unblocked compress/flate's Phase-4 test host. -->
 
+The VALUE adapter (`[<pkg>_]<structSimple>ᴠ<ifaceSimple>`, minted when a foreign struct or a func type
+converts by value) follows the same collision-conditional rule. One foreign struct converted by value to
+a local interface and to a foreign one of the same simple name composes one class name twice; within such
+a group the foreign interface takes its package qualifier and the local one keeps the bare name:
+
+```go
+var local Clock = clock.Real{Base: 20}
+var foreign clock.Clock = clock.Real{Base: 30}
+```
+
+<!-- source: src/tests/Behavioral/ValueAdapterNameCollision/main.cs.target:28-29 -->
+```csharp
+Clock local = new clock_RealᴠClock(new clock.Real(Base: 20));
+clock.Clock foreign = new clock_Realᴠclock_Clock(new clock.Real(Base: 30));
+```
+
+The cast site emits its own deferred marker carrying the name it would have composed, so a pair outside
+any group resolves to that name verbatim and every non-colliding emission stays byte-identical. A side
+that is a lifted anonymous interface keeps the inline composition, because its dynamic-type marker must
+reach that earlier barrier intact. The generator groups value records by the same key and names its
+class by the same rule. Limit: value records have no separate production facet, so a test variant's
+extra value casts are grouped with production's. (Guarded by `ValueAdapterNameCollision`: red at the
+base with `CS0102`, `CS0111` and `CS8646`.) <!-- k8s.io/client-go flowcontrol, clock.RealClock to its own
+Clock and to clock.Clock; P4 seat (b) of the client-go residual roots, 2026-12-10. -->
+
 The `Value`-not-`m_val` rule of `ж<T>.at` (see [the top of this page](#pointers)) applies to the **dereference operator** `~` too. A value read through a pointer — `(~c).field`, the form the converter emits for `c.field` where `c` is a `*T` — must resolve through `Value`. For a *field-reference* pointer (`c := &b.w` → `Ꮡb.of(box.Ꮡw)`) or an array-element pointer, the real storage lives behind `Value` and `m_val` is an empty default, so `operator ~` returning `m_val` would read a **zero-valued copy** (`(~c).a` → `0`) — it compiles but is silently wrong. `ж<T>.operator ~` therefore reads the box's real slot — `ValueSlot`, after a structural nil check (see *A pointer's nilness and identity are STRUCTURAL* below) — which resolves struct-field / array-element references and, for a standard pointer, is the box's own value; the `IPointer<T>.operator ~` reads the same way. This surfaced when a defined-type-over-struct's forwarded fields were read back through a `*wrapper`, but it is general to any `*x.field` value read. (Guarded by the `NamedTypeOverStruct` behavioral test's read-back path.)
 
 The `at<E>(i)` **element type `E` is rendered fully-qualified** — `at<sync.atomic_package.Int32>`, not the file-local alias `at<atomic.Int32>`. A namespace-rooted type resolves inside `namespace go;` without any `using <pkg>` alias, whereas the alias form needs the file to import that package. A file can index a cross-package-typed array field of a struct without ever naming the element type (so Go requires no import, and the converter emits no `using atomic`), which would leave the alias unresolved (CS0246, e.g. runtime's `tracecpu.go` indexing `trace.cpuLogWrite`). A current-package or basic element renders identically either way, so this is churn-free. (Guarded by the `ArrayOfCrossPackageType` behavioral test's `&x.c[i]` element-address case.)

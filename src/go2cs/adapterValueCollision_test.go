@@ -14,7 +14,10 @@
 
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const (
 	valueRowLocalRecord   = "[assembly: GoImplement<go.ValueAdapterNameCollision.clock_package.Real, Clock>]"
@@ -149,5 +152,28 @@ func TestRecordCaptureSeparatesValueAndPointerPairs(t *testing.T) {
 
 	if len(emittedValueAdapterPairs) != 2 {
 		t.Errorf("value pairs %v, want the two value records", emittedValueAdapterPairs)
+	}
+}
+
+// TestValueAdapterTypeRefKeepsALiftedSideInline: a DYNTYPE marker on EITHER side of the pair keeps the
+// inline composition, so the dynamic-type barrier can still resolve it. Inside a value-adapter marker
+// it is hex-encoded, invisible to that barrier, and came back unresolved on the source side
+// (AnonIfaceEmbedCrossPackage's `«DYNTYPE:…:DYNTYPE»ᴠruns`).
+func TestValueAdapterTypeRefKeepsALiftedSideInline(t *testing.T) {
+	lifted := dynamicTypeMarker("interface{run() int}")
+
+	for _, tc := range []struct{ name, source, iface string }{
+		{"source side", lifted, "runs"},
+		{"interface side", "clock_package.Real", lifted},
+	} {
+		got := valueAdapterTypeRef(tc.source, tc.iface)
+
+		if strings.Contains(got, valueAdapterNameMarkerPrefix) || !strings.Contains(got, dynamicTypeMarkerPrefix) {
+			t.Errorf("%s: valueAdapterTypeRef(%q, %q) = %q, want the inline composition", tc.name, tc.source, tc.iface, got)
+		}
+	}
+
+	if got := valueAdapterTypeRef("clock_package.Real", "Clock"); !strings.HasPrefix(got, valueAdapterNameMarkerPrefix) {
+		t.Errorf("a plain pair = %q, want a value-adapter marker", got)
 	}
 }

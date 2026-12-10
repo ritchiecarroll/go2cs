@@ -1259,10 +1259,13 @@ func valueAdapterTypeRef(structTypeName string, interfaceTypeName string) string
 
 	composed := structSimple + ValueAdapterInfix + ifaceSimple
 
-	// A lifted anonymous interface keeps the inline composition, as adapterTypeRef's does: its
-	// DYNTYPE payload must reach the earlier dynamic-type barrier intact, and a lifted name is unique
-	// by construction, so it is never the colliding member of a group.
-	if strings.Contains(ifaceSimple, dynamicTypeMarkerPrefix) {
+	// A lifted anonymous interface on EITHER side keeps the inline composition, as adapterTypeRef's
+	// does: its DYNTYPE payload must reach the earlier dynamic-type barrier intact (hex-encoded inside
+	// a value-adapter marker it is invisible to that barrier and comes back unresolved), and a lifted
+	// name is unique by construction, so it is never the colliding member of a group. The SOURCE side
+	// is one when an anonymous interface converts to a named one (`runs rr = mkRun(9)`, where mkRun
+	// returns `interface{ run() int }`: AnonIfaceEmbedCrossPackage).
+	if strings.Contains(composed, dynamicTypeMarkerPrefix) {
 		return composed
 	}
 
