@@ -1190,14 +1190,14 @@ An unkeyed element of a slice or array literal takes the constructor too, as in
 golang.org/x/crypto/ssh's `[]F{(*Session).stdin, (*Session).stdout, (*Session).stderr}`, where `F` is a func type
 declared in the function body:
 
-<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.go:77-79 -->
+<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.go:95-97 -->
 ```go
 	for _, fn := range []F{(*Session).stdin, (*Session).stdout} {
 		fn(s)
 	}
 ```
 
-<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.cs.target:71-73 -->
+<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.cs.target:85-87 -->
 ```csharp
     foreach (var (_, fn) in range(slice<F>([new F(((Action<ж<Session>>)(main_package.stdin))), new F(((Action<ж<Session>>)(main_package.stdout)))]))) {
         fn(s);

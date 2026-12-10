@@ -57,6 +57,24 @@ func commaOk() {
 	str, isStr := (x.(string))
 	fmt.Println("A3s", str == "", isStr)
 
+	// A4: a blank left side; okB must be the presence flag.
+	mi := map[string]int{"a": 1}
+	_, okB := (mi["zz"])
+	fmt.Println("A4", okB)
+
+	// A5: a two-result call in parentheses runs once.
+	a, b := (two())
+	fmt.Println("A5", a, b, twoCalls)
+
+	// A6: the if-init form.
+	if vv, ok := (mi["a"]); ok {
+		fmt.Println("A6", vv, ok)
+	}
+
+	// A7: a type-parameter map.
+	lv, lok := lookup(mi, "a")
+	fmt.Println("A7", lv, lok)
+
 	// Controls: a pointer left side (html/template's escape_test.go form), the var spec, and no parentheses.
 	var node any = &msg{"n"}
 	pm, isMsg := (node.(*msg))
@@ -114,4 +132,16 @@ func (s *Session) start() {
 func main() {
 	commaOk()
 	methodExprElems()
+}
+
+var twoCalls int
+
+func two() (int, string) {
+	twoCalls++
+	return 5, "five"
+}
+
+func lookup[M ~map[string]int](m M, k string) (int, bool) {
+	v, ok := (m[k])
+	return v, ok
 }

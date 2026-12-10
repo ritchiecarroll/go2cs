@@ -52,6 +52,20 @@ internal static void commaOk() {
     var (str, isStr) = (x._<@string>(ᐧ));
     fmt.Println("A3s", str == ""u8, isStr);
 
+    var mi = new map<@string, nint>{["a"] = 1};
+    var (_, okB) = (mi["zz", ꟷ]);
+    fmt.Println("A4", okB);
+
+    var (a, b) = (two());
+    fmt.Println("A5", a, b, twoCalls);
+
+    var (vv, okΔ1) = (mi["a", ꟷ]); if (okΔ1) {
+        fmt.Println("A6", vv, okΔ1);
+    }
+
+    var (lv, lok) = lookup(mi, "a");
+    fmt.Println("A7", lv, lok);
+
     any node = Ꮡ(new msg("n"));
     var (pm, isMsg) = (node._<ж<msg>>(ᐧ));
     fmt.Println("C1", pm.s, isMsg);
@@ -105,6 +119,20 @@ internal static void start(this ж<Session> Ꮡs) {
 internal static void main() {
     commaOk();
     methodExprElems();
+}
+
+internal static nint twoCalls;
+
+internal static (nint, @string) two() {
+    twoCalls++;
+    return (5, "five");
+}
+
+internal static (nint, bool) lookup<M>(M m, @string k)
+    where M : /* ~map[string]int */ IMap<@string, nint>, ISupportMake<M>, new()
+{
+    var (v, ok) = (m[k, ꟷ]);
+    return (v, ok);
 }
 
 } // end main_package

@@ -290,8 +290,8 @@ Guarded by `MultiVarDeclTuple`, compared with Go. It covers `any`, an interface 
 
 Go lets the right side of a comma-ok assignment sit in parentheses, `m, ok := (<-ch)`, and it means the same as
 without them. The converter decides whether an assignment's single right side yields two values by reading through
-the parentheses, so a receive, a map index and a type assertion take their two-value forms there too. The
-parentheses stay in the emitted text, around the two-value form:
+the parentheses, so a receive, a map index, a type assertion and a two-result call take their two-value forms there
+too. The parentheses stay in the emitted text, around the two-value form:
 
 <!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.go:35-58 -->
 ```go
@@ -334,15 +334,25 @@ split into one declaration per name, each evaluating the map index again: `v, fo
 of the other forms failed to compile. The parenthesized initializer of a `var` spec is covered by the typed var spec
 rule above.
 
+The call arm is the same rule: `a, b := (two())` deconstructs one call, `var (a, b) = (two());`, where reading the
+right side as a single value emitted one declaration per name, each calling `two()`, and did not compile. A blank
+name on the left, `_, okB := (mi["zz"])`, takes the presence flag, `var (_, okB) = (mi["zz", ꟷ]);`; read as a single
+value it compiled and gave `okB` the map's value, printing `0` where Go prints `false`. The if-init form and a map
+whose type is a type parameter take the same two-value forms.
+
 Guarded by `ParenCommaOkMethodExprElems`, compared with Go: a receive declared and reassigned, a map index with an
 `int` and with a `string` value (declared, and reassigned on a missing key), a type assertion to `int` and to
-`string`, and controls for a pointer type assertion in parentheses, a parenthesized `var` spec and the forms without
-parentheses. The call counter in the map-index arm shows the index runs once.
+`string`, a blank left side, a two-result call, the if-init form, a type-parameter map, and controls for a pointer
+type assertion in parentheses, a parenthesized `var` spec and the forms without parentheses. The call counters in
+the map-index and call arms show each right side runs once.
 <!-- 2026-12-10, P6 ATLAS-SSH-EMIT (COORD 20261209T232646Z): golang.org/x/crypto/ssh channel.go's
      `m, ok := (<-ch.msg)` failed CS8130/CS0411/CS8129; the int-valued map-index sibling was the silent wrong
      value. visitAssignStmt reads ast.Unparen for the tuple decision; renderTupleResultThroughParens keeps the
      parentheses. html/template's escape_test.go `action, ok := (tmpl.Tree.Root.Nodes[0].(*parse.ActionNode))`
-     emits byte-identically before and after. -->
+     emits byte-identically before and after.
+     Fold, P3 review (COORD 20261210T064928Z): measured at master, the blank left side compiled and printed 0, and the
+     call, if-init and type-parameter arms each failed CS0029; all four take the two-value forms at the fix with no
+     converter change. -->
 
 ---
 
