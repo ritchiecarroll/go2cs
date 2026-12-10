@@ -279,15 +279,10 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
         if (value is not null)
         {
-            // The Data word is the GO value the interface holds, not a carrier around it: reflect.Type holds its *rtype
-            // through an adapter, and boxing the adapter gave every read a new word where Go's is the *rtype itself.
-            object? dynamicValue = GoReflect.GoDynamicValueOf(value);
+            // The Data word is the GO value the interface holds, not a carrier around it (InterfaceHeaders.WordSourcesOf).
+            (object descriptor, object? dataBox) = InterfaceHeaders.WordSourcesOf(value);
 
-            s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [InterfaceHeaders.DescriptorOf(value)]));
-
-            object? dataBox = dynamicValue is null ? null :
-                InterfaceHeaders.IsGoPointer(dynamicValue.GetType()) ? dynamicValue : GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
-
+            s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [descriptor]));
             s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [dataBox]));
         }
         else

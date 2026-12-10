@@ -54,6 +54,20 @@ public static class InterfaceHeaders
 
     internal static Type? SystemTypeOf(object descriptor) => Provider().SystemTypeOf(descriptor);
 
+    // The objects a non-nil interface value's two words carry, ONE definition for every header view (InterfaceHeaderBox,
+    // InterfaceWordsBox): Type is the canonical descriptor; Data is the GO value the interface holds, not a carrier around
+    // it (reflect.Type holds its *rtype through an adapter, and boxing the adapter gave every read a new word where Go's
+    // is the *rtype itself), as the pointer itself for a Go pointer and as a fresh box holding a copy otherwise.
+    internal static (object Type, object? Data) WordSourcesOf(object value)
+    {
+        object? dynamicValue = GoReflect.GoDynamicValueOf(value);
+
+        object? data = dynamicValue is null ? null :
+            IsGoPointer(dynamicValue.GetType()) ? dynamicValue : GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
+
+        return (DescriptorOf(value), data);
+    }
+
     // A Go pointer type: a ж<X> box, which an unsafe.Pointer carries as itself.
     internal static bool IsGoPointer(Type type) =>
         type.IsClass && typeof(IGoReflectBox).IsAssignableFrom(type) && !typeof(IUnsafePointer).IsAssignableFrom(type);

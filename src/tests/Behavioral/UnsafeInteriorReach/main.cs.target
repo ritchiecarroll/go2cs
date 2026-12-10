@@ -56,6 +56,14 @@ internal static @unsafe.Pointer add(@unsafe.Pointer p, uintptr x, @string whySaf
     return @unsafe.Add(p, x);
 }
 
+partial struct TypeID /*global::go.unsafe_package.Pointer*/;
+
+public static TypeID MakeTypeID(reflect.Type tʗp) {
+    ref var t = ref heap(tʗp, out var Ꮡt);
+
+    return (TypeID)(@unsafe.Pointer.To<array<@unsafe.Pointer>>(@unsafe.Pointer.FromPinnedBox(Ꮡt))).Value[1];
+}
+
 partial struct MyInt /*num:int64*/;
 
 partial struct Rec {
@@ -170,6 +178,21 @@ internal static void main() {
         run("9", [GoFunc("main.func10")] () => {
             ref var w = ref heap<main_W>(new main_W(M: 5, S: "t"), out var Ꮡw);
             fmt.Println("9 MyInt via *int64 at offset 0:", ~@unsafe.Pointer.To<int64>(unpackEFace(Ꮡw).data));
+        });
+    }
+    if (on("10")) {
+        run("10", [GoFunc("main.func11")] () => {
+            TypeID a = MakeTypeID(reflect.TypeOf(new Rec()));
+            TypeID b = MakeTypeID(reflect.TypeOf(new Rec()));
+            TypeID c = MakeTypeID(reflect.TypeOf(new Node()));
+            var cache = new map<TypeID, @string>{[a] = "Rec", [c] = "Node"};
+            var evalᴛ1 = a == b;
+            var evalᴛ2 = a != c;
+            var evalᴛ3 = a != default;
+            var evalᴛ4 = new Node();
+            var evalᴛ5 = reflect.TypeOf(evalᴛ4);
+            var evalᴛ6 = MakeTypeID(evalᴛ5);
+            fmt.Println("10 type ids:", evalᴛ1, evalᴛ2, evalᴛ3, cache[b], cache[evalᴛ6], len(cache));
         });
     }
 }

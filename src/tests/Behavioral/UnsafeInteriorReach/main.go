@@ -6,6 +6,8 @@
 // Cases 6-9, size-equal pun: json-iterator encodes an int or a defined int64
 // field with its int64 codec, reading the field through *int64 at the field's
 // offset (reflect2's add over the eface data word).
+// Case 10, interface header: go-toml/v2's internal/danger.MakeTypeID reads a
+// reflect.Type variable as [2]unsafe.Pointer and keys a map with word 1.
 //
 // An argument runs one case; no argument runs them all.
 package main
@@ -59,6 +61,13 @@ func unpackEFace(obj interface{}) *eface {
 
 func add(p unsafe.Pointer, x uintptr, whySafe string) unsafe.Pointer {
 	return unsafe.Pointer(uintptr(p) + x)
+}
+
+// go-toml/v2 v2.2.4 internal/danger.TypeID and MakeTypeID, verbatim.
+type TypeID unsafe.Pointer
+
+func MakeTypeID(t reflect.Type) TypeID {
+	return TypeID((*[2]unsafe.Pointer)(unsafe.Pointer(&t))[1])
 }
 
 type MyInt int64
@@ -171,6 +180,15 @@ func main() {
 			}
 			w := W{M: 5, S: "t"}
 			fmt.Println("9 MyInt via *int64 at offset 0:", *(*int64)(unpackEFace(&w).data))
+		})
+	}
+	if on("10") {
+		run("10", func() {
+			a := MakeTypeID(reflect.TypeOf(Rec{}))
+			b := MakeTypeID(reflect.TypeOf(Rec{}))
+			c := MakeTypeID(reflect.TypeOf(Node{}))
+			cache := map[TypeID]string{a: "Rec", c: "Node"}
+			fmt.Println("10 type ids:", a == b, a != c, a != nil, cache[b], cache[MakeTypeID(reflect.TypeOf(Node{}))], len(cache))
 		})
 	}
 }

@@ -1273,6 +1273,13 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         if (aliasesAnOrderToken && resolveInterior(resolved!, 0, fromArm3: false) is { } prefix)
             return prefix;
 
+        // THE INTERFACE-WORDS STEP (C45-INTERIOR-REACH, wall W6; ж.InterfaceWordsBox.cs), at offset 0. go-toml's
+        // MakeTypeID reads a reflect.Type variable as [2]unsafe.Pointer; an interface box's token has no memory
+        // behind it, so the words are materialized from the live interface, read only. Taken only where the flag
+        // above is set and the box's pointee is an interface type; every other carrier is unchanged.
+        if (aliasesAnOrderToken && InterfaceWordsBox<T>.Applies && InterfaceWordsBox<T>.Mint(resolved!) is { } words)
+            return words;
+
         // THE REINTERPRET STEP, at offset 0: the view the DIRECT conversion builds. Go's
         // `(*int)(unsafe.Pointer(&r.op))` over `op opcode` is Reinterpret<opcode, nint>, an alias of the
         // field's storage; `(*int)(unsafe.Pointer(v.UnsafeAddr()))`, the same pointer through reflect's
