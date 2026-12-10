@@ -49,7 +49,7 @@ using static go.pkgdirshadow.ustrings.strings_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAcSopSCgqam")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAgSopSCgqam")]
 // </GoSourcePositionMaps>
 
 namespace go.pkgdirshadow.ustrings;
@@ -73,6 +73,6 @@ public static partial class strings_package
     // item of the project guarantees.
 
     // <ImportInitializers>
-    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(go.strings_package));
     // </ImportInitializers>
 }

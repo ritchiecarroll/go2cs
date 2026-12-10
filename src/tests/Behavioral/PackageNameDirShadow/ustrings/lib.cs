@@ -1,6 +1,7 @@
 namespace go.pkgdirshadow.ustrings;
 
-using strings = strings_package;
+using strings = go.strings_package;
+using go;
 using ꓸꓸꓸstring = variadic<@string>;
 
 partial class strings_package {

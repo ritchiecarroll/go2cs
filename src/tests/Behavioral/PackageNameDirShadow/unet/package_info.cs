@@ -49,7 +49,7 @@ using static go.pkgdirshadow.unet.net_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAYUgqiCgqY=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAcUgqiCgqY=")]
 // </GoSourcePositionMaps>
 
 namespace go.pkgdirshadow.unet;
@@ -73,6 +73,6 @@ public static partial class net_package
     // item of the project guarantees.
 
     // <ImportInitializers>
-    [GoInit] internal static void initᴛᴛimportꓸnet() => builtin.initPackage(typeof(net_package));
+    [GoInit] internal static void initᴛᴛimportꓸnet() => builtin.initPackage(typeof(go.net_package));
     // </ImportInitializers>
 }

@@ -1,6 +1,7 @@
 namespace go.pkgdirshadow.unet;
 
-using net = net_package;
+using net = go.net_package;
+using go;
 
 partial class net_package {
 
