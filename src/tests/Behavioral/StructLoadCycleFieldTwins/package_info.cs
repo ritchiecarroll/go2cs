@@ -64,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AHfGAYKCgqaCgoKUppSCgoKCgoKCgoSCqIKCgqaCgoKCgoKClKKCgoSCgoKCgqaCgoKmgoKCgoKCgoKUgpSCgoKC2IKCgoKClIKCgoKmgoKCgoKCgoKClIKCgoKCgoKmgoKCguaCgoKCopSmgoKCgoKUpoKCgoKCgoKClIKCgoKCpoKCgoKCgoKCgoI=", "", "", "162=TypeOf/3/3/1,Comparable/3/3/1;201=DeepEqual/1/1/1;239=DeepEqual/2/2/1;270=TypeOf/1/2/1,Field/1/2/1,TypeOf/2/2/1,Field/2/2/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AHfGAYKCgqaCgoKUppSCgoKCgoKCgoSCqIKCgqaCgoKCgoKClKKCgoSCgoKCgqaCgoKmgoKCgoKCgoKUgpSCgoKC2IKCgoKClIKCgoKmgoKCgoKCgoKClIKCgoKCgoKmgoKCguaCgoKCopQABxaCgoKCgoKClIKmgoKCgoKUpoKCgoKCgoKClIKCgoKCpoKCgoKCgoKCgoKC", "", "", "162=TypeOf/3/3/1,Comparable/3/3/1;201=DeepEqual/1/1/1;239=DeepEqual/2/2/1;288=TypeOf/1/2/1,Field/1/2/1,TypeOf/2/2/1,Field/2/2/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -95,6 +95,7 @@ public static partial class main_package
     public partial struct Messages {}
     public partial struct ONode {}
     public partial struct Outer {}
+    public partial struct PHolder {}
     public partial struct RKids {}
     public partial struct RNode {}
     public partial struct SHolder {}

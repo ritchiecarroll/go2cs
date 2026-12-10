@@ -1690,6 +1690,12 @@ partial struct MapIter {
     [GoReflectCompanion] internal System.Type? mapValueType;
     [GoReflectCompanion] internal flag mapRO;
 
+    // The declared types' ARRAY LENGTHS, which the managed key and value types do not carry (array<T> has no length
+    // in its type): the map descriptor's keyDims and arrayDims, read as Type().Key() and Type().Elem() read them.
+    // Without them a `map[[3]int]V` key or a `map[K][2]T` value reads `[]int` / `[]T` (see mapEntryDims).
+    [GoReflectCompanion] internal nint[]? mapKeyDims;
+    [GoReflectCompanion] internal nint[]? mapValueDims;
+
     // Go's three iterator states, which `mapEnum` alone cannot express. Go reads them off the hiter:
     // `iter.m.IsValid()` (is a map associated at all), `iter.hiter.initialized()` (has Next run yet),
     // and `mapiterkey(&iter.hiter) == nil` (has iteration passed the end). Each gates a DIFFERENT
@@ -1720,11 +1726,20 @@ internal static void bindMapIter(ref MapIter it, Value v) {
     System.Type? mapType = v.typ_ == nil ? null : v.typ_.Value.sysType;
     it.mapKeyType = GoReflect.KeyType(mapType);
     it.mapValueType = GoReflect.ElementType(mapType);
+    (it.mapKeyDims, it.mapValueDims) = mapEntryDims(v);
     it.mapRO = (flag)(v.flag & flagRO);
     // A NIL map is valid and associated; its enumerator is simply null (Next answers false).
     it.mapAssociated = v.IsValid();
     it.mapStarted = false;
     it.mapExhausted = false;
+}
+
+// mapEntryDims is a map Value's declared KEY and ELEMENT array lengths, the cargo its descriptor carries: keyDims for
+// the key, and arrayDims, which a map passes to its element unshifted, exactly as Type().Key() and Type().Elem() read
+// them. A Value read out of the map (MapIndex, MapIter.Key, MapIter.Value, MapKeys) is typed with them, so a
+// `map[string][2]int` entry is a `[2]int` and Len reads 2, as in Go; typed by the managed type alone it read `[]int`.
+internal static (nint[]? keyDims, nint[]? elemDims) mapEntryDims(Value v) {
+    return v.typ_ == nil ? (null, null) : (v.typ_.Value.keyDims, v.typ_.Value.arrayDims);
 }
 
 } partial class reflectᴛValue {
@@ -1811,8 +1826,8 @@ public static Value MapIndex(this Value v, Value key) {
     }
     // Typed by the map's DECLARED element type, inheriting BOTH operands' read-only bits (Go's
     // `fl := (v.flag | key.flag).ro()`) — the same slot rule MapIter.Value follows, so a lookup and
-    // a range over one map agree.
-    return makeTypedValue(e, elemType, null, (flag)(v.flag | key.flag));
+    // a range over one map agree. The element's array lengths ride along (mapEntryDims).
+    return makeTypedValue(e, elemType, mapEntryDims(v).elemDims, (flag)(v.flag | key.flag));
 }
 
 // ==== Phase-3 write-back: Set, Zero, methodName ====
@@ -2588,7 +2603,7 @@ internal static @string methodName() {
     if (key is IArray and not ISlice || key is IGoValueClone) {
         key = ((ICloneable)key).Clone();
     }
-    return iter.mapKeyType is null ? makeReflectValue(key) : makeTypedValue(key, iter.mapKeyType, null, iter.mapRO);
+    return iter.mapKeyType is null ? makeReflectValue(key) : makeTypedValue(key, iter.mapKeyType, iter.mapKeyDims, iter.mapRO);
 }
 
 // Value returns the value of the iterator's current map entry, typed by the map's declared value
@@ -2597,7 +2612,7 @@ internal static @string methodName() {
     iter.mustBeStarted("MapIter.Value");
     object? cur = iter.mapEnum?.Current;
     object? value = cur?.GetType().GetProperty("Value")?.GetValue(cur);
-    return iter.mapValueType is null ? makeReflectValue(value) : makeTypedValue(value, iter.mapValueType, null, iter.mapRO);
+    return iter.mapValueType is null ? makeReflectValue(value) : makeTypedValue(value, iter.mapValueType, iter.mapValueDims, iter.mapRO);
 }
 
 // Reset modifies iter to iterate over v — Go's own contract, including Reset(Value{}) detaching the

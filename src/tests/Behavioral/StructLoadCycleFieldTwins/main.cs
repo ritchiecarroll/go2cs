@@ -262,6 +262,24 @@ internal static void dims() {
     fmt.Println("dims value:", len(h.M["a", () => new array<DNode>(2)]), reflect.ValueOf(h).Field(0).MapIndex(reflect.ValueOf("a")).Type());
 }
 
+partial struct PHolder {
+    public /*[2]*/ map<@string, array<nint>> M;
+    public map</*[3]*/ array<nint>, nint> K;
+}
+
+internal static void mapdims() {
+    var p = new PHolder(M: GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2), K: GoReflect.WithMapKeyDims(new map<array<nint>, nint>{[array<nint>([1, 2, 3])] = 4}, 3));
+    var v = reflect.ValueOf(p);
+    fmt.Println("plain index:", v.Field(0).MapIndex(reflect.ValueOf("a")).Type(), v.Field(0).MapIndex(reflect.ValueOf("a")).Len());
+    fmt.Println("plain keys:", v.Field(1).MapKeys()[0].Type(), v.Field(1).MapKeys()[0].Len());
+    var it = v.Field(0).MapRange();
+    while (it.Next()) {
+        fmt.Println("plain range:", it.Key().Type(), it.Value().Type(), it.Value().Index(1));
+    }
+    var m = reflect.ValueOf(GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<@string>, array<array<nint>>>{[array<@string>(["x", "y"])] = new array<nint>[]{}.array(2, () => new(3))}, 2, 3), 2));
+    fmt.Println("plain nested:", m.MapKeys()[0].Type(), m.MapIndex(m.MapKeys()[0]).Type());
+}
+
 internal static void reserved() {
     ref var s = ref heap<SHolder>(new SHolder(ΔEquals: [new()], Δslice: [new(), new()]), out var Ꮡs);
     var ps = Ꮡs;
@@ -299,6 +317,7 @@ internal static void main() {
     arraysAndChans();
     renamed();
     dims();
+    mapdims();
     reserved();
     foreign();
 }

@@ -234,6 +234,27 @@ func dims() {
 	fmt.Println("dims value:", len(h.M["a"]), reflect.ValueOf(h).Field(0).MapIndex(reflect.ValueOf("a")).Type())
 }
 
+// The control for the dims lines: a plain struct, no twin, whose maps hold arrays as key and as value. A Value read
+// out of a map (MapIndex, MapKeys, MapRange's Key and Value) is typed by the map's declared key or element type,
+// array lengths included, as Type().Key() and Type().Elem() are.
+type PHolder struct {
+	M map[string][2]int
+	K map[[3]int]int
+}
+
+func mapdims() {
+	p := PHolder{M: map[string][2]int{"a": {1, 2}}, K: map[[3]int]int{{1, 2, 3}: 4}}
+	v := reflect.ValueOf(p)
+	fmt.Println("plain index:", v.Field(0).MapIndex(reflect.ValueOf("a")).Type(), v.Field(0).MapIndex(reflect.ValueOf("a")).Len())
+	fmt.Println("plain keys:", v.Field(1).MapKeys()[0].Type(), v.Field(1).MapKeys()[0].Len())
+	it := v.Field(0).MapRange()
+	for it.Next() {
+		fmt.Println("plain range:", it.Key().Type(), it.Value().Type(), it.Value().Index(1))
+	}
+	m := reflect.ValueOf(map[[2]string][2][3]int{{"x", "y"}: {}})
+	fmt.Println("plain nested:", m.MapKeys()[0].Type(), m.MapIndex(m.MapKeys()[0]).Type())
+}
+
 func reserved() {
 	s := SHolder{Equals: []SNode{{}}, slice: []SNode{{}, {}}}
 	ps := &s
@@ -271,6 +292,7 @@ func main() {
 	arraysAndChans()
 	renamed()
 	dims()
+	mapdims()
 	reserved()
 	foreign()
 }
