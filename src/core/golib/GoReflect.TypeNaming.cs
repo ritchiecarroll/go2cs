@@ -22,6 +22,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
+using go.golib;
 using static go2cs.Symbols;
 
 namespace go;
@@ -129,8 +130,21 @@ public static partial class GoReflect
     /// </summary>
     public static string GoTypeName(Type? t, nint[]? arrayDims, GoChanDir[]? chanDirChain, nint[]? keyDims, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs)
     {
-        if (t is not null && (funcInChanDirs is not null || funcOutChanDirs is not null) && isUnnamedFuncType(t))
-            return goFuncTypeString(t, funcInChanDirs, funcOutChanDirs);
+        return GoTypeName(t, arrayDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, null, null);
+    }
+
+    /// <summary>
+    /// <see cref="GoTypeName(Type?, nint[]?, GoChanDir[]?, nint[]?, GoChanDir[]?, GoChanDir[]?)"/> for a descriptor that
+    /// also carries a FUNC type's per-parameter array dims and its signature cargo (result dims, and the signature of
+    /// each func-typed position): an unnamed func type prints each carried array position with its length
+    /// (<c>func([2]int) ([3]int, error)</c>), the same lengths <c>In(i)</c> and <c>Out(i)</c> hand out. Without them a
+    /// carried <c>[2]int</c> position printed <c>[]int</c> while <c>In(i).Len()</c> answered 2.
+    /// </summary>
+    public static string GoTypeName(Type? t, nint[]? arrayDims, GoChanDir[]? chanDirChain, nint[]? keyDims, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs,
+        nint[]?[]? funcParamDims, GoSigDims? funcSig)
+    {
+        if (t is not null && (funcInChanDirs is not null || funcOutChanDirs is not null || funcParamDims is not null || funcSig is not null) && isUnnamedFuncType(t))
+            return goFuncTypeString(t, funcInChanDirs, funcOutChanDirs, funcParamDims, funcSig);
 
         return GoTypeName(t, arrayDims, chanDirChain, keyDims);
     }
@@ -390,17 +404,22 @@ public static partial class GoReflect
     /// <c>...T</c> over its ELEMENT type; then nothing for no results, <c>" T"</c> for one, and
     /// <c>" (T, U)"</c> for several.
     /// </remarks>
-    private static string goFuncTypeString(Type t) => goFuncTypeString(t, null, null);
+    private static string goFuncTypeString(Type t) => goFuncTypeString(t, null, null, null, null);
 
     // A position's channel direction, when the descriptor carries one, names it through the channel arm
-    // (GoTypeName's GoChanDir overload); every other position prints exactly as before.
-    private static string funcPositionName(Type type, GoChanDir[]? dirs, int i)
+    // (GoTypeName's GoChanDir overload). Its array dims, when carried, name its length, passed as the position
+    // descriptor's own dims (unshifted through a slice, pointer, map element or channel, as In(i) hands them down).
+    // A func-typed position whose signature the cargo carries prints that signature's own lengths, as In(i).In(j) reads.
+    private static string funcPositionName(Type type, GoChanDir[]? dirs, int i, nint[]? dims, GoSigDims? nested)
     {
+        if (nested is not null && isUnnamedFuncType(type))
+            return goFuncTypeString(type, null, null, nested.Ins, nested);
+
         GoChanDir dir = dirs is not null && i < dirs.Length ? dirs[i] : GoChanDir.Unstamped;
-        return dir == GoChanDir.Unstamped ? GoTypeName(type) : GoTypeName(type, null, dir);
+        return dir == GoChanDir.Unstamped ? GoTypeName(type, dims) : GoTypeName(type, dims, dir);
     }
 
-    private static string goFuncTypeString(Type t, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs)
+    private static string goFuncTypeString(Type t, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs, nint[]?[]? funcParamDims, GoSigDims? funcSig)
     {
         if (!TryFuncShape(t, out Type[]? ins, out Type[]? outs, out bool isVariadic))
             return "func()";
@@ -412,17 +431,20 @@ public static partial class GoReflect
             if (i > 0)
                 builder.Append(", ");
 
+            nint[]? dims = funcParamDims is not null && i < funcParamDims.Length ? funcParamDims[i] : null;
+
+            // The variadic slice's dims are its element's (a slice passes them unshifted).
             if (isVariadic && i == ins.Length - 1)
-                builder.Append("...").Append(GoTypeName(ElementType(ins[i])));
+                builder.Append("...").Append(GoTypeName(ElementType(ins[i]), dims));
             else
-                builder.Append(funcPositionName(ins[i], funcInChanDirs, i));
+                builder.Append(funcPositionName(ins[i], funcInChanDirs, i, dims, GoSigDims.InSigOf(funcSig, i)));
         }
 
         builder.Append(')');
 
         if (outs.Length == 1)
         {
-            builder.Append(' ').Append(funcPositionName(outs[0], funcOutChanDirs, 0));
+            builder.Append(' ').Append(funcPositionName(outs[0], funcOutChanDirs, 0, GoSigDims.OutDimsOf(funcSig, 0), GoSigDims.OutSigOf(funcSig, 0)));
         }
         else if (outs.Length > 1)
         {
@@ -433,7 +455,7 @@ public static partial class GoReflect
                 if (i > 0)
                     builder.Append(", ");
 
-                builder.Append(funcPositionName(outs[i], funcOutChanDirs, i));
+                builder.Append(funcPositionName(outs[i], funcOutChanDirs, i, GoSigDims.OutDimsOf(funcSig, i), GoSigDims.OutSigOf(funcSig, i)));
             }
 
             builder.Append(')');
