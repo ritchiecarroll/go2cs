@@ -1642,6 +1642,34 @@ func implementRecordKey(declaringPackageName string, csTypeName string, ifaceNam
 		canonicalImplementRecordIfaceName(ifaceName, ifacePackageName))
 }
 
+// implementRecordKeyNamesAnotherPackage reports whether a record key composed for a type declared in
+// declaringPkg and an interface declared in ANOTHER package cannot tell that interface from one
+// declaringPkg declares itself. The key spells both packages by NAME, and a record the declaring
+// package wrote names its own interfaces bare, so an interface whose package shares the declaring
+// package's name but not its path composes exactly the key of the declaring package's own interface.
+//
+// sigs.k8s.io/json's internal encoding/json is `package json`, aliases the standard RawMessage and
+// declares its own Marshaler. The standard package records `*RawMessage -> Marshaler` for ITS
+// Marshaler, and the lookup matched that record for every conversion to the local one: the cast bound
+// `gojson.RawMessageжMarshaler` (CS0029), and a value cast from a third package passed the bare value.
+//
+// A matched record is then not evidence of anything, so the use site takes the route it takes when no
+// record exists: it records the pair locally, and the generator emits the adapter for the interface
+// the cast names. That route is correct for any pair, which is why ambiguity resolves toward it rather
+// than toward a guess. The key keeps its spelling: only a lookup ACROSS two same-named packages is
+// refused, never one inside a package or across packages with different names.
+func implementRecordKeyNamesAnotherPackage(declaringPkg *types.Package, interfaceType types.Type) bool {
+	ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named)
+
+	if !ok || declaringPkg == nil {
+		return false
+	}
+
+	ifacePkg := ifaceNamed.Obj().Pkg()
+
+	return ifacePkg != nil && ifacePkg.Path() != declaringPkg.Path() && ifacePkg.Name() == declaringPkg.Name()
+}
+
 // simpleCSTypeName reduces a rendered C# type name to its last dot-segment — the form both a
 // package_info record's type argument and a cast site's rendered target agree on.
 func simpleCSTypeName(name string) string {
