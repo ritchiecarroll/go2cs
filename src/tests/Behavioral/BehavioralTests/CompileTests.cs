@@ -262,6 +262,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
+    public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
+
+    [TestMethod]
     public void CheckAtomicFieldThroughPointer() => CheckTarget("AtomicFieldThroughPointer");
 
     [TestMethod]
