@@ -1100,8 +1100,11 @@ public static class StructDeclarationSyntaxExtensions
             };
 
             // Embed convention: member NAME equals its type's simple name; a NON-generic struct (a
-            // generic member type would be a container field, not an embed).
-            if (memberType is not null && !memberType.IsGenericType && member.Name == memberType.Name)
+            // generic member type would be a container field, not an embed). A struct named like the type it
+            // embeds cannot carry a member of its own name, so the converter marks it (klog's internal
+            // buffer.Buffer embeds bytes.Buffer as ΔBuffer); GetPointerEmbeds admits the same spelling.
+            if (memberType is not null && !memberType.IsGenericType &&
+                (member.Name == memberType.Name || member.Name == ShadowVarMarker + memberType.Name && structType.Name == memberType.Name))
                 embeds.Add((member.Name, memberType));
         }
 
