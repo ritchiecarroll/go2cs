@@ -21,3 +21,9 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T34 — **A struct converted to a closed generic interface compiles.** `var a Nower[int] = clock.Real{}`, with
+  `clock.Real` a struct of another package and `Nower` a generic interface, failed the C# build (CS1526, CS8124,
+  CS1519); the value adapter is now one class implementing `Nower<nint>`, named as the pointer adapter is.
+  <!-- P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T215809Z, cut GO 20261210T224606Z), branch
+       claude/p1-value-adapter-closed-generic on P4's union; row ValueAdapterClosedGeneric. Found by P4's probes
+       r7/r7b. -->

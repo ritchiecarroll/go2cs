@@ -1620,6 +1620,45 @@ interface needs: `type bKind util.Kind`, `func (k bKind) Show() string { return 
      (knownIssuePins_test.go), which asserts both files construct util_KindᴠShower; a cure turns it red and retires
      this entry. -->
 
+## One type converted to two instantiations of one generic interface does not build {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
+
+**Symptom.** A package converts a value of another package's type to two instantiations of one generic interface
+whose methods do not mention the type parameter (`type Tagged[T any] interface{ Name() string }`, then
+`var a Tagged[int] = clock.Real{}` and `var b Tagged[string] = clock.Real{}`), and the converted project fails to
+build with CS0102: the type already contains a definition for `clock_RealᴠTagged`.
+
+**Cause.** The C# adapter that lets a value type meet an interface is named from the type and the interface's name
+without its type arguments, so both instantiations get one adapter name. The pointer adapter is named the same way.
+
+**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
+interface needs, as for the entry above.
+<!-- 2026-12-10, P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T224606Z ruled this shape loud CS0102, matching
+     the pointer adapter, census 0). The value adapter's name drops a closed generic interface's argument list on both
+     halves (go2cs-gen ValueAdapterName, the converter's valueAdapterTypeRef), and the collision key counts an
+     interface by its definition, so the two records are one group of one interface and neither is qualified.
+     Measured at the seat tip with a built probe (linux): CS0102 on clock_RealᴠTagged, with CS0111, CS8646 and CS0579
+     beside it. Guarded the other way by ValueAdapterClosedGeneric, whose main.go names this as the shape it
+     refuses. -->
+
+## An interface value of a generic interface, converted to another interface, does not build {#an-interface-value-of-a-generic-interface-converted-to-another-interface-does-not-build}
+
+**Symptom.** A value whose static type is an instantiation of another package's generic interface is converted to
+an interface of the converting package (`var b ifc.Getter[int] = ...`, then `var i Nower[int] = b`), and the
+converted project fails to build with CS0708, CS0246 and CS0548 in the generated adapter.
+
+**Cause.** The C# adapter that carries an interface value over to another interface is named from the source
+interface with its type arguments, and its source side is not spelled as a type the generated code can name.
+
+**Workaround.** Convert the underlying value to the target interface directly (`var i Nower[int] = clock.Real{}`),
+or assert it back to its concrete type first.
+<!-- 2026-12-10, P1 (FINDING 20261210T224745Z during VALUE-ADAPTER-CLOSED-GENERIC; P4 and COORD keep it a separate
+     item, measure first). The cast site emits `ifc_Getter<nint>ᴠNower.ᐧFrom(b)` at the seat tip
+     (`ifc_Getter<nint>ᴠNower<nint>` before it): interfaceConversion.go's interface-sourced arm cuts the source at its
+     last dot with the list attached, and go2cs-gen's ValueAdapterStructPart takes a bare symbol name for a generic
+     struct or delegate but not an interface. Stripping the source alone would make Getter[int] and Getter[string]
+     to one target compose one class. Measured at the seat tip with a built probe (linux): CS0708, CS0246 (Getter<>),
+     CS0548 and CS0540. Population: std 0, behavioral 0. -->
+
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
 at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
