@@ -57,7 +57,7 @@ public static void TestGcDeepNesting(ж<testing.T> t) {
 
     // Prevent the compiler from applying escape analysis.
     // This makes sure new(T) is allocated on heap, not on the stack.
-    t.Logf("%p", a.OrTypedNil());
+    t.Logf("%p", a.OrTypedNil(2L, 2L, 2L, 2L, 2L, 2L, 2L, 2L, 2L, 2L));
 
     a.Value[0][0][0][0][0][0][0][0][0][0] = @new<nint>();
     a.Value[0][0][0][0][0][0][0][0][0][0].Value = 13;

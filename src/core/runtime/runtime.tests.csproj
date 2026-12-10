@@ -586,6 +586,7 @@
     <None Include="race/testdata/issue12225_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="race/testdata/issue12664_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="race/testdata/issue13264_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="race/testdata/issue82771_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="race/testdata/main_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="race/testdata/map_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="race/testdata/mop_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

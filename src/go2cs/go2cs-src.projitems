@@ -49,6 +49,7 @@
     <None Include="$(MSBuildThisFileDirectory)complexConstantComparisonRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusRelease.go" />
     <None Include="$(MSBuildThisFileDirectory)genericAllocCallerFrames_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)anonIfaceIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonInterfaceParamPublic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructNamedConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructPublicization_test.go" />
@@ -231,6 +232,8 @@
     <None Include="$(MSBuildThisFileDirectory)testTargetArch.go" />
     <None Include="$(MSBuildThisFileDirectory)testTargetArch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)thisRefBoxReceiver_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeForArrayDims.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeForArrayDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unionNonOperatorMember_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
@@ -694,6 +697,7 @@
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilParamBoxTwin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)nilZeroArrayPointer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)noinlineDirective_test.go" />
     <None Include="$(MSBuildThisFileDirectory)noInliningPartialUsing_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nonAsciiPtrCastSlice_test.go" />
@@ -1084,6 +1088,7 @@
     <None Include="$(MSBuildThisFileDirectory)writtenUnderlyingOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)zeroSizeFieldLayout.go" />
     <None Include="$(MSBuildThisFileDirectory)zeroSizeFieldStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)zeroValueDimsStamp_test.go" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="$(MSBuildThisFileDirectory)corpus-release.txt" />

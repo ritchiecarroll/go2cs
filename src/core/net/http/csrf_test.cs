@@ -242,7 +242,7 @@ public static void TestCrossOriginProtectionSetDenyHandler(ж<testing.T> t) {
 
     var customErrHandler = new Δhttp.HandlerFunc([GoFunc("TestCrossOriginProtectionSetDenyHandler.func1")] (Δhttp.ResponseWriter wΔ1, ж<Δhttp.Request> r) => {
         wΔ1.WriteHeader(Δhttp.StatusTeapot);
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(wΔ1), customErrorˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(wΔ1), customErrorˢ);
     });
     protection.SetDenyHandler(new http_test_package.http_HandlerFuncᴠHandler(customErrHandler));
 

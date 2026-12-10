@@ -276,6 +276,44 @@ public readonly struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquata
     }
 
     /// <summary>
+    /// Go's slice-to-array-POINTER conversion, <c>(*[N]T)(s)</c>, as a POINTER: the aliasing window of
+    /// <see cref="Alias"/> behind a box, or Go's nil pointer when <paramref name="source"/> is a nil slice.
+    /// </summary>
+    /// <param name="source">Slice whose storage the array addresses.</param>
+    /// <param name="length">Go array length <c>N</c>; the slice must be at least this long.</param>
+    /// <returns>A pointer to the window, or nil for a nil slice.</returns>
+    /// <remarks>
+    /// "If the slice is nil, the result is a nil pointer" is Go's rule, and only <c>N == 0</c> can reach it: a nil
+    /// slice has length 0, so any longer target panics on the length check first. Boxing <see cref="Alias"/>'s empty
+    /// array made <c>(*[0]T)(nilSlice) == nil</c> false, silently. The converter emits this member for the
+    /// <c>N == 0</c> pointer form only, so <paramref name="source"/> is evaluated once; every other length keeps
+    /// <c>Ꮡ(array&lt;T&gt;.Alias(s, N))</c>. A non-nil empty slice still converts to a non-nil pointer.
+    /// </remarks>
+    public static ж<array<T>> AliasPointer(slice<T> source, nint length)
+    {
+        checkArrayConversionLength(source.Length, length);
+
+        return source.IsNil ? builtin.nil : builtin.Ꮡ(Alias(source, length));
+    }
+
+    /// <summary>
+    /// <see cref="AliasPointer(slice{T}, nint)"/> for a DEFINED array target, <c>(*A)(s)</c> where <c>A</c> is a
+    /// named <c>[N]T</c>: <paramref name="wrap"/> converts the window to <typeparamref name="TArray"/> without a
+    /// copy, as the defined type's own conversion from <c>array&lt;T&gt;</c> does.
+    /// </summary>
+    /// <typeparam name="TArray">The defined array type.</typeparam>
+    /// <param name="source">Slice whose storage the array addresses.</param>
+    /// <param name="length">Go array length <c>N</c>; the slice must be at least this long.</param>
+    /// <param name="wrap">The defined type's conversion from <c>array&lt;T&gt;</c>.</param>
+    /// <returns>A pointer to the wrapped window, or nil for a nil slice.</returns>
+    public static ж<TArray> AliasPointer<TArray>(slice<T> source, nint length, Func<array<T>, TArray> wrap)
+    {
+        checkArrayConversionLength(source.Length, length);
+
+        return source.IsNil ? builtin.nil : builtin.Ꮡ(wrap(Alias(source, length)));
+    }
+
+    /// <summary>
     /// Go's element-pointer-to-array reinterpret, <c>(*[N]T)(unsafe.Pointer(p))</c> where <c>p</c>
     /// is a <c>*T</c>: an array pointer that ALIASES the storage <paramref name="element"/> is an
     /// element of, rather than a snapshot of it.

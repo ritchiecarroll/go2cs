@@ -47,7 +47,7 @@ internal static void main() {
     swap(ref b);
     fmt.Println(b[0], b[1], b[2], b[3]);
 
-    ж<words> w = default;
+    ж<words> w = ж<words>.NilBoxOfDims(5L);
     fmt.Println("lowered:", lowered(ref ((ж<array<nint>>)default).DerefOrNull()), "aliased:", aliased(ж<array<nint>>.NilBoxOfDims(6L)), "receiver:", w.count());
 }
 

@@ -44,7 +44,7 @@ internal static void main() {
     var p = new pair(array<float32>([1F, (float32)nan]), array<float32>([2F, 3F]));
     fmt.Println("struct of float arrays: self", p == p);
 
-    var m = new map<array<float64>, nint>{};
+    var m = GoReflect.WithMapKeyDims(new map<array<float64>, nint>{}, 1);
     m[array<float64>([nan])] = 1;
     m[array<float64>([nan])] = 2;
     m[a] = 3;
@@ -61,9 +61,9 @@ internal static void main() {
     fmt.Println("near: floats", array<float64>([1D, 2D]) == array<float64>([1D, 2D]), array<float64>([0D]) == array<float64>([Δmath.Copysign(0D, -1D)]));
     fmt.Println("near: any", array<any>([(nint)1, (@string)"x"]) == array<any>([(nint)1, (@string)"x"]), array<any>([(nint)1, (@string)"x"]) == array<any>([(nint)1, (nint)2]));
     fmt.Println("near: inf", array<float64>([Δmath.Inf(1)]) == array<float64>([Δmath.Inf(1)]));
-    var mi = new map<array<nint>, nint>{[array<nint>([1, 2])] = 1};
+    var mi = GoReflect.WithMapKeyDims(new map<array<nint>, nint>{[array<nint>([1, 2])] = 1}, 2);
     mi[array<nint>([1, 2])] = 2;
-    var mz = new map<array<float64>, nint>{[array<float64>([0D])] = 1};
+    var mz = GoReflect.WithMapKeyDims(new map<array<float64>, nint>{[array<float64>([0D])] = 1}, 1);
     mz[array<float64>([Δmath.Copysign(0D, -1D)])] = 2;
     fmt.Println("near: map keys", len(mi), mi[array<nint>([1, 2])], len(mz), mz[array<float64>([0D])]);
 }

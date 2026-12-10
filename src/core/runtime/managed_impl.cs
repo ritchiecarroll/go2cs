@@ -4771,7 +4771,7 @@ partial class runtime_package
                 case PanicFaultKind.Memory:
                     spliced.Add(internRootFrame("runtime.panicmem", "runtime/panic.go", 336));
                     spliced.Add(GOOS == "windows"u8
-                        ? internRootFrame("runtime.sigpanic", "runtime/signal_windows.go", 385)
+                        ? internRootFrame("runtime.sigpanic", "runtime/signal_windows.go", 393)
                         : internRootFrame("runtime.sigpanic", "runtime/signal_unix.go", 931));
                     break;
                 case PanicFaultKind.Divide:
@@ -6508,7 +6508,7 @@ partial class runtime_package
         "runtime.panicmem" => 334,      // runtime/panic.go
         "runtime.panicdivide" => 313,   // runtime/panic.go
         "runtime.panicwrap" => 324,     // runtime/error.go
-        "runtime.sigpanic" => GOOS == "windows"u8 ? 376 : 912, // runtime/signal_windows.go : signal_unix.go
+        "runtime.sigpanic" => GOOS == "windows"u8 ? 384 : 912, // runtime/signal_windows.go : signal_unix.go
         "testing.tRunner" => 1876,      // testing/testing.go
         // The allocator frames a heap-profile record starts with (memProfileAlloc). Go 1.26 records them
         // and Go 1.24 did not.

@@ -301,6 +301,9 @@ internal static (SignatureScheme, error) selectSignatureScheme(uint16 vers, ж<C
     if (!ok) {
         return (0, unsupportedCertificateError(ref (Ꮡc).DerefOrNull()));
     }
+    if (!authPolicyAllowsPublicKey(priv.Public())) {
+        return (0, new policyErrorжerror(Ꮡ(new policyError(setting: "tlsauth", value: authPolicy, msg: "tls: certificate"))));
+    }
     var evalᴛ1 = priv.Public();
     var supportedAlgs = signatureSchemesForPublicKey(vers, evalᴛ1);
     if (c.SupportedSignatureAlgorithms != nil) {

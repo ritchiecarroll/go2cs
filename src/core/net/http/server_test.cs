@@ -352,7 +352,7 @@ public static void BenchmarkServerMatch(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     var fn = [GoFunc("BenchmarkServerMatch.func1")] (global::go.net.http_package.ResponseWriter w, ж<global::go.net.http_package.Request> r) => {
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "OK"u8);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "OK"u8);
     };
     var mux = NewServeMux();
     mux.HandleFunc("/", fn);

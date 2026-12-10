@@ -217,7 +217,8 @@ func managed(p unsafe.Pointer) unsafe.Pointer {
 	return (*[2]unsafe.Pointer)(p)[1]
 }
 
-// CONTROL 6: an operand that holds a FromRef mint keeps its emission.
+// A pointer receiver mints from its own box (10.12, W11), so it takes the door. It was CONTROL 6, the one operand
+// that held a FromRef mint and kept its emission; no Go operand mints FromRef since.
 func (h *hdr) first() byte {
 	return (*[12]byte)(unsafe.Pointer(h))[0]
 }
@@ -334,6 +335,7 @@ func TestArrayPointerElementDoorReplacesTheWholeArrayBox(t *testing.T) {
 		{"addr", "return @unsafe.Pointer.Element<int32>(p, 2, 4);"},
 		{"deref", "return @unsafe.Pointer.ElementRef<int32>(p, 1, 4);"},
 		{"scalar", "return @unsafe.Pointer.ElementRef<byte>(@unsafe.Pointer.FromPinnedBox(x), 0, 4);"},
+		{"first", "return @unsafe.Pointer.ElementRef<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡh), 0, 12);"},
 		{"loadBound", "var x = @unsafe.Pointer.LoadArray<int64>(p, 2);"},
 		{"loadReturn", "return @unsafe.Pointer.LoadArray<uintptr>(p, 2);"},
 		{"loadCompare", "return @unsafe.Pointer.LoadArray<int64>(p, 2) == @unsafe.Pointer.LoadArray<int64>(q, 2);"},
@@ -372,7 +374,6 @@ func TestArrayPointerElementDoorReplacesTheWholeArrayBox(t *testing.T) {
 		{"sibling", "a.Reinterpret<array<byte>, small>()", "two array types of one shape keep the reinterpret"},
 		{"fieldView", "@unsafe.ArrayPointer<byte>.Of(h.Ꮡn, 2)", "a field of another type keeps the native field view"},
 		{"managed", "", "an element that holds references takes no door"},
-		{"first", "FromRef(ref h)", "an operand that holds a FromRef mint keeps its emission"},
 		{"measured", "return 4 + 4;", "a measured dereference is the type's constant length"},
 		{"measuredPointer", "return 4 + 64;", "a measured conversion is the type's constant length"},
 		{"rangedIndex", "in range(4))", "a dereference ranged for its index alone ranges the type's constant length"},

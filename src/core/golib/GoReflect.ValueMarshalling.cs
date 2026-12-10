@@ -800,16 +800,31 @@ public static partial class GoReflect
         if (elem is null)
             throw new InvalidOperationException($"MakeSizedArray: {arrayType} has no element type.");
 
+        // A DEFINED array type (`type quad [4]int32`, generic or not: `type pair[T any] [2]T`) is a go2cs-gen wrapper
+        // with no length constructor; it allocates its declared length itself the first time it is read, so its zero
+        // is its default. Only array<E> is built from the dims. reflect.Zero of a pair[int32] reached here through
+        // ZeroValueOf's generic-type guard and died with a MissingMethodException that recover() cannot see.
+        if (DefinedArrayDims(arrayType) is not null)
+            return DefaultValueOf(arrayType)!;
+
         object array = Activator.CreateInstance(arrayType, dims[level])!;
 
         // A nested level builds each element as its own sized array, through the OUTER array's own fill (trim stage 3c-2a:
         // IArray<T>'s default member, compiled for every array type the program has), in index order -- what the
         // factory constructor the converter emits does, with the same one backing allocation.
-        if (level < dims.Length - 1 && KindOf(elem) == Array)
+        //
+        // Only an UNNAMED element (array<E>) takes its length from the dims. A NAMED array element (`type quad [4]int32`
+        // in a [2]quad) is its own type: the dims still carry its 4, but its go2cs-gen wrapper has no length constructor
+        // and allocates its declared length itself the first time it is read, so the walk stops there and the elements
+        // stay quad's zero values -- what the converter's own `new quad[]{}.array(2)` emits. Walking on into it asked
+        // the wrapper for an (nint) constructor and died with a MissingMethodException recover() cannot see.
+        if (level < dims.Length - 1 && elem.IsGenericType && elem.GetGenericTypeDefinition() == typeof(array<>))
             ((IGoReflectSequence)array).ReflectFill(() => MakeSizedArray(elem, dims, level + 1));
         // The innermost level of a struct element whose zero must be built (`[2]S` with S holding a `[4]bool` field):
         // each element is that struct's Go zero, as the converter's `new(2, () => new())` builds it. default(S) would
         // leave the field a length-0 array with no storage, which reads Len 0 and cannot be pinned.
+        // This arm also takes a NAMED array element at a non-final level (the case the walk above stops at): its
+        // factory answers null, so there is no fill and the elements keep the named type's own zero, as intended.
         else if (ElementZeroFactory(elem, null) is { } zero)
             ((IGoReflectSequence)array).ReflectFill(zero);
 

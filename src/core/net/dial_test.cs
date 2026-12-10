@@ -1035,7 +1035,7 @@ public static partial void TestCancelAfterDial(ж<testing.T> t) { GoFrame ᒐ = 
             if (err != nil) {
                 break;
             }
-            var rb = bufio.NewReader(new net_test_package.net_ConnᴠReader(c));
+            var rb = bufio.NewReader(net_test_package.net_ConnᴠReader.ᐧFrom(c));
             (var line, err) = rb.ReadString((byte)'\n');
             if (err != nil) {
                 t.Error(err);
@@ -1075,7 +1075,7 @@ public static partial void TestCancelAfterDial(ж<testing.T> t) { GoFrame ᒐ = 
         }
 
         // The server should echo the line, and close the connection.
-        var rb = bufio.NewReader(new net_test_package.net_ConnᴠReader(c));
+        var rb = bufio.NewReader(net_test_package.net_ConnᴠReader.ᐧFrom(c));
         (var line, err) = rb.ReadString((byte)'\n');
         if (err != nil) {
             t.Fatal(err);

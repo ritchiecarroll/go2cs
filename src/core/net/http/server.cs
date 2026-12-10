@@ -849,7 +849,7 @@ internal static void putCopyBuf(slice<byte> b) {
     if (len(b) != copyBufPoolSize) {
         throw panic("trying to put back buffer of the wrong size in the copyBufPool");
     }
-    ᏑcopyBufPool.Put(Ꮡ(array<byte>.Alias(b, 32768)).OrTypedNil());
+    ᏑcopyBufPool.Put(Ꮡ(array<byte>.Alias(b, 32768)).OrTypedNil(32768L));
 }
 
 internal static ж<sync.Pool> bufioWriterPool(nint size) {

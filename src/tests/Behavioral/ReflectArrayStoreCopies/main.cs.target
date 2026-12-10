@@ -31,7 +31,7 @@ internal static void main() {
 }
 
 internal static void setMapIndexThenSetZero() {
-    var m = new map<array<@string>, array<ж<float64>>>{};
+    var m = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<@string>, array<ж<float64>>>{}, 2), 2);
     var mv = reflect.ValueOf(m);
     var keyP = reflect.New(reflect.TypeOf(new @string[]{}.array(2)));
     var elemP = reflect.New(reflect.TypeOf(new ж<float64>[]{}.array(2)));
@@ -51,7 +51,7 @@ internal static void setMapIndexThenSetZero() {
 }
 
 internal static void setMapIndexThenSet() {
-    var m = new map<@string, array<nint>>{};
+    var m = GoReflect.WithMapElemDims(new map<@string, array<nint>>{}, 2);
     var mv = reflect.ValueOf(m);
     var elemP = reflect.New(reflect.TypeOf(new nint[]{}.array(2)));
     elemP.Elem().Index(0).SetInt(7);
@@ -110,10 +110,10 @@ internal static void gobRoundTrip() {
     e = 2.71828D;
     ref var pi = ref heap<float64>(out var Ꮡpi);
     pi = 3.14159D;
-    var @in = new marr(Marr: new map<array<@string>, array<ж<float64>>>{
+    var @in = new marr(Marr: GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<@string>, array<ж<float64>>>{
         [array<@string>(["string1", "string2"])] = array<ж<float64>>([Ꮡpi, Ꮡe]),
         [array<@string>(["string2", "string1"])] = array<ж<float64>>([Ꮡe, Ꮡpi])
-    }
+    }, 2), 2)
     );
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     {

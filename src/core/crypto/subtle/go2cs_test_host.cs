@@ -14,7 +14,6 @@ internal static class Go2CsTestHost
             "dit.go",
             "dit_test.go",
             "xor.go",
-            "xor_linux_test.go",
             "xor_test.go",
         });
         registry.Add("TestConstantTimeByteEq", subtle_internal_test_package.TestConstantTimeByteEq, "constant_time_test.go", 53);
@@ -25,8 +24,9 @@ internal static class Go2CsTestHost
         registry.Add("TestDITGoroutineInheritance", subtle_internal_test_package.TestDITGoroutineInheritance, "dit_test.go", 67);
         registry.Add("TestDITPanic", subtle_internal_test_package.TestDITPanic, "dit_test.go", 41);
         registry.Add("TestWithDataIndependentTiming", subtle_internal_test_package.TestWithDataIndependentTiming, "dit_test.go", 13);
-        registry.Add("TestXORBytes", subtle_test_package.TestXORBytes, "xor_test.go", 15);
-        registry.Add("TestXorBytesPanic", subtle_test_package.TestXorBytesPanic, "xor_test.go", 74);
+        registry.Add("TestXORBytes", subtle_test_package.TestXORBytes, "xor_test.go", 16);
+        registry.Add("TestXORBytesBoundary", subtle_test_package.TestXORBytesBoundary, "xor_test.go", 92);
+        registry.Add("TestXorBytesPanic", subtle_test_package.TestXorBytesPanic, "xor_test.go", 75);
         return TestHost.Run(registry, args);
     }
 }

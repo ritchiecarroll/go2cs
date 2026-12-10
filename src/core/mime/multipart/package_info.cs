@@ -84,7 +84,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("mime/multipart/formdata.go", "formdata.cs", "ABQoAAEYAAoCqIIACgaigpiCgoKmgoKCgqaUkoKCpoKCgriCgoIAESSClIKClIKClIKCgoKUgpSClJSCgpSasoKCpqaUlIKClIKClJKokoKCgoKUgpS4goKUgoKCgqaCgpSCloSClIKCgoKCgpSmgoKClKamooKCgoKCpgAMHJKCgoKCgoLKAA0gkoKClIKCgpSClAAVKIKClA==", "62-81:1", "", "", "", "71:54,72:9")]
-[assembly: GoPositionMap("mime/multipart/multipart.go", "multipart.cs", "AC9YAB1AxoKUgpTssoKUgoK45oKCgoKCAAMU4oIAEiaigpSCAAoGgriClKaCgoKCpqaCgoKCpoKUqqIACBKCgriCgoKUgoLcgpSCgpSCgoKClAACGgAKApSClKSkpoLKgpSkpKaC7oKClAACHgAMAoKClJSUgriCgpSUlIK4poKCABc0lIKCgoKmAAIS4gACENKmooKUgpSCgpTclIKmgoKCgpSCppSmgqaU7oKCpr6ygpSCgqbugpSCyoKClK7CgpQ=", "", "", "133=NewReaderSize/1/1/1")]
+[assembly: GoPositionMap("mime/multipart/multipart.go", "multipart.cs", "AEiWAcaClKyygpTmgoKCgoKUuIKUgpSmpoKUggADFOKCABImooKUggAKBoK4gpSmgoKCgqamgoKCgqaClKqiAAgSgoK4goKClIKC3IKUgoKUgoKCgpQAAhoACgKUgpSkpKaCyoKUpKSmgu6CgpQAAh4ADAKCgpSUlIK4goKUlJSCuKaCggAXNJSCgoKCpgACEuIAAhDSpqKClIKUgoKU3JSCpoKCgoKUgqaUpoKmlO6Cgqa+soKUgoKm7oKUgsqCgpSuwoKU", "", "", "137=NewReaderSize/1/1/1")]
 [assembly: GoPositionMap("mime/multipart/readmimeheader.go", "readmimeheader.cs", "AAse")]
 [assembly: GoPositionMap("mime/multipart/writer.go", "writer.cs", "ABs4ot6SAAoS4oKmgpSCgoKUlLSCtpSCqqKmgpSmgoKCgpSu4oKCpoKClKaCgqaCgoKUpoKmAAEcAAwCAAgKooKCgqqigpSqorqSgoKUgqqigoKUlIIACBKCguaygpSCgpQ=", "", "", "31=randomBoundary/1/1/2;180=escapeQuotes/1/1/1,Sprintf/1/1/1;188=escapeQuotes/1/2/1,escapeQuotes/2/2/1")]
 // </GoSourcePositionMaps>
@@ -131,10 +131,10 @@ public static partial class multipart_package
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸinternalꓸgodebug() => builtin.initPackage(typeof(@internal.godebug_package));
+    [GoInit] internal static void initᴛᴛimportꓸinternalꓸmediatype() => builtin.initPackage(typeof(@internal.mediatype_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸmaps() => builtin.initPackage(typeof(maps_package));
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
-    [GoInit] internal static void initᴛᴛimportꓸmime() => builtin.initPackage(typeof(mime_package));
     [GoInit] internal static void initᴛᴛimportꓸmimeꓸquotedprintable() => builtin.initPackage(typeof(go.mime.quotedprintable_package));
     [GoInit] internal static void initᴛᴛimportꓸnetꓸtextproto() => builtin.initPackage(typeof(net.textproto_package));
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));

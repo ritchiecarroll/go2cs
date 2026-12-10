@@ -91,9 +91,9 @@ internal static ж<slice<array<int32>>> retSliceArray() { return ж<slice<array<
 
 internal static ж<map<@string, ж<array<int32>>>> retMapPtrArray() { return ж<map<@string, ж<array<int32>>>>.NilBoxOfDims(4L); }
 
-internal static reflect.Type argChanArray(ж<channel<array<byte>>> p) { return reflect.TypeOf(p.OrTypedNil()); }
+internal static reflect.Type argChanArray(ж<channel<array<byte>>> p) { return reflect.TypeOf(p.OrTypedNil(5L)); }
 
-internal static reflect.Type argSliceArray(ж<slice<array<int32>>> p) { return reflect.TypeOf(p.OrTypedNil()); }
+internal static reflect.Type argSliceArray(ж<slice<array<int32>>> p) { return reflect.TypeOf(p.OrTypedNil(4L)); }
 
 internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("lenOrRefusal.func1")] () => {
@@ -133,12 +133,12 @@ internal static void main() {
     fmt.Println("assign, field, return, argument:");
     holder h = default;
     h.m = ж<map<@string, array<int32>>>.NilBoxOfDims(4L);
-    show("field assign", reflect.TypeOf(h.m.OrTypedNil()), mapA4);
-    ж<slice<slice<array<int32>>>> w = default;
+    show("field assign", reflect.TypeOf(h.m.OrTypedNil(4L)), mapA4);
+    ж<slice<slice<array<int32>>>> w = ж<slice<slice<array<int32>>>>.NilBoxOfDims(4L);
     w = ж<slice<slice<array<int32>>>>.NilBoxOfDims(4L);
-    show("assign", reflect.TypeOf(w.OrTypedNil()), sliceSliceA4);
-    show("return *[][4]int32", reflect.TypeOf(retSliceArray().OrTypedNil()), sliceA4);
-    show("return *map[..]*[4]", reflect.TypeOf(retMapPtrArray().OrTypedNil()), mapPA4);
+    show("assign", reflect.TypeOf(w.OrTypedNil(4L)), sliceSliceA4);
+    show("return *[][4]int32", reflect.TypeOf(retSliceArray().OrTypedNil(4L)), sliceA4);
+    show("return *map[..]*[4]", reflect.TypeOf(retMapPtrArray().OrTypedNil(4L)), mapPA4);
     show("argument *chan [5]byte", argChanArray(ж<channel<array<byte>>>.NilBoxOfDims(5L)), chanA5);
     show("argument *[][4]int32", argSliceArray(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
 
@@ -149,9 +149,9 @@ internal static void main() {
     fmt.Println("box field:", chain(reflect.TypeOf((ж<slice<box>>)nil).Elem().Elem().Field(0).Type));
 
     fmt.Println("New and Zero of an array type:");
-    lenOrRefusal("New(TypeFor[[4]int32]()).Elem().Len()", 4, [GoFunc("main.func1")] () => reflect.New(reflect.TypeFor<array<int32>>()).Elem().Len());
-    lenOrRefusal("Zero(TypeFor[[4]int32]()).Len()", 4, [GoFunc("main.func2")] () => reflect.Zero(reflect.TypeFor<array<int32>>()).Len());
-    lenOrRefusal("Zero(TypeFor[[2][4]int32]()).Len()", 2, [GoFunc("main.func3")] () => reflect.Zero(reflect.TypeFor<array<array<int32>>>()).Len());
+    lenOrRefusal("New(TypeFor[[4]int32]()).Elem().Len()", 4, [GoFunc("main.func1")] () => reflect.New(reflect.TypeOf(ж<array<int32>>.NilBoxOfDims(4L)).Elem()).Elem().Len());
+    lenOrRefusal("Zero(TypeFor[[4]int32]()).Len()", 4, [GoFunc("main.func2")] () => reflect.Zero(reflect.TypeOf(ж<array<int32>>.NilBoxOfDims(4L)).Elem()).Len());
+    lenOrRefusal("Zero(TypeFor[[2][4]int32]()).Len()", 2, [GoFunc("main.func3")] () => reflect.Zero(reflect.TypeOf(ж<array<array<int32>>>.NilBoxOfDims(2L, 4L)).Elem()).Len());
     lenOrRefusal("New(ArrayOf(4, int32)).Elem().Len()", 4, [GoFunc("main.func4")] () => reflect.New(a4).Elem().Len());
     lenOrRefusal("Zero(TypeOf([4]int32{})).Len()", 4, [GoFunc("main.func5")] () => reflect.Zero(reflect.TypeOf(new int32[]{}.array(4))).Len());
     lenOrRefusal("Zero(TypeFor[quad]()).Len()", 4, [GoFunc("main.func6")] () => reflect.Zero(reflect.TypeFor<quad>()).Len());

@@ -27,11 +27,7 @@ internal static uint32 readU32(ptr p, uintptr o) {
 
 partial struct word /*num:uintptr*/;
 
-internal static ptr self(this ж<cursor> Ꮡc) {
-    ref var c = ref Ꮡc.DerefOrNull();
-
-    return (uintptr)ptr.FromRef(ref c);
-}
+internal static ptr self(this ж<cursor> Ꮡc) { return ptr.FromPinnedBox(Ꮡc); }
 
 internal static nint headerData(nint rounds) {
     nint sum = 0;

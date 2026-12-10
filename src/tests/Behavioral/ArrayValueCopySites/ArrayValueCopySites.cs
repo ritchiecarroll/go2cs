@@ -10,8 +10,8 @@ partial struct holder {
     internal array<nint> arr = new(3);
 }
 
-internal static ж<array<nint>> leaked;
-internal static ж<Row> leakedRow;
+internal static ж<array<nint>> leaked = ж<array<nint>>.NilBoxOfDims(3L);
+internal static ж<Row> leakedRow = ж<Row>.NilBoxOfDims(3L);
 
 internal static /*[3]*/ array<nint> leakLocal() {
     ref var l = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡl);
@@ -129,7 +129,7 @@ internal static void rangeAssignExisting() {
 }
 
 internal static void mapKeyRange() {
-    var mk = new map<array<nint>, @string>{[array<nint>([1, 2])] = "v"};
+    var mk = GoReflect.WithMapKeyDims(new map<array<nint>, @string>{[array<nint>([1, 2])] = "v"}, 2);
 
     foreach (var (kᴛ1, _) in mk) {
         var k = kᴛ1.Clone();
@@ -167,12 +167,12 @@ internal static void compositeStructFields() {
 
 internal static void compositeMapValueAndKey() {
     var a = array<nint>([1, 2, 3]);
-    var mv = new map<@string, array<nint>>{["x"] = a.Clone()};
+    var mv = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["x"] = a.Clone()}, 3);
     a[0] = 99;
     fmt.Println("mapValue:", mv["x", () => new array<nint>(3)]);
 
     var k = array<nint>([1, 2]);
-    var mk = new map<array<nint>, @string>{[k.Clone()] = "kv"};
+    var mk = GoReflect.WithMapKeyDims(new map<array<nint>, @string>{[k.Clone()] = "kv"}, 2);
     k[0] = 99;
     fmt.Println("mapKeyLiteral:", mk[array<nint>([1, 2])]);
 }

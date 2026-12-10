@@ -60,7 +60,7 @@ using static go.@internal.godebugs_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/godebugs/table.go", "table.cs", "AB04AEKEAcqkgoKCgoKClIKUpg==")]
+[assembly: GoPositionMap("internal/godebugs/table.go", "table.cs", "AB04AEWKAcqkgoKCgoKClIKUpg==")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;

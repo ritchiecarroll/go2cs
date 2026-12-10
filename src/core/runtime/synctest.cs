@@ -182,13 +182,11 @@ internal static ж<g> maybeWakeLocked⁔(/*this*/ ж<synctestBubble> Ꮡbubble) 
 }
 
 internal static @unsafe.Pointer raceaddr⁔(/*this*/ ж<synctestBubble> Ꮡbubble) {
-    ref var bubble = ref Ꮡbubble.DerefOrNull();
-
     // Address used to record happens-before relationships created by the bubble.
     //
     // Wait creates a happens-before relationship between itself and
     // the blocking operations which caused other goroutines in the bubble to park.
-    return (uintptr)@unsafe.Pointer.FromRef(ref bubble);
+    return @unsafe.Pointer.FromPinnedBox(Ꮡbubble);
 }
 
 internal static readonly ж<atomic.Uint64> ᏑbubbleGen = new StaticBox<atomic.Uint64>(default(atomic.Uint64));

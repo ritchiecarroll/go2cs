@@ -206,6 +206,11 @@ internal static void bogoShim() { GoFrame ᒐ = default; try {
 
     fmt.Printf("BoGo shim flags: %q"u8, os.Args[1..]);
 
+    // BoGo's HelloRetryRequest tests assume the client sends an initial
+    // X25519 share and that selecting P-384 triggers a retry. Set
+    // tlsdemote256ecc=0 so the shim omits P-384 from the initial shares.
+    os.Setenv(godebugˢ, os.Getenv(godebugˢ) + ",tlsdemote256ecc=0"u8);
+
     // Test with both the default and insecure cipher suites.
     slice<uint16> ciphersuites = default;
     foreach (var (_, s) in range(appendꓸꓸꓸ(CipherSuites(), InsecureCipherSuites()))) {

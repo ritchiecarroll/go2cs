@@ -44,7 +44,7 @@ internal static void main() {
     fmt.Println(pt, pp.Value, arr, pa.Value, rw, pr.Value, raw, pc.Value);
     var evalᴛ1 = boxed(21);
     fmt.Println((~cfg).name, (~cfg).n, limit.Value, evalᴛ1.Value, new holder(p: Ꮡ((@string)("field"u8))).p.Value);
-    fmt.Printf("%T %T %T %T %T\n"u8, p.OrTypedNil(), f.OrTypedNil(), s.OrTypedNil(), pa.OrTypedNil(), pc.OrTypedNil());
+    fmt.Printf("%T %T %T %T %T\n"u8, p.OrTypedNil(), f.OrTypedNil(), s.OrTypedNil(), pa.OrTypedNil(3L), pc.OrTypedNil(3L));
 }
 
 } // end main_package

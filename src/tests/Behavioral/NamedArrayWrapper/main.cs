@@ -68,7 +68,7 @@ internal static void main() {
     zeroTB(ref t);
     fmt.Println(t[2], len(t));
 
-    var seen = new map<tb, nint>{};
+    var seen = GoReflect.WithMapKeyDims(new map<tb, nint>{}, 4);
     tb k1 = default, k2 = default;
     (k1[0], k1[3]) = (7, 9);
     (k2[0], k2[3]) = (7, 9);
@@ -83,7 +83,7 @@ internal static void main() {
     fmt.Println(len(seen), seen[k1], seen[k3]);
 
     tb z1 = default, z2 = default;
-    var zeroSeen = new map<tb, bool>{};
+    var zeroSeen = GoReflect.WithMapKeyDims(new map<tb, bool>{}, 4);
     zeroSeen[z1] = true;
     fmt.Println(zeroSeen[z2], len(zeroSeen), z1 == z2);
 

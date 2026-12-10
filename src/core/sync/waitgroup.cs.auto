@@ -82,12 +82,10 @@ internal static UntypedInt waitGroupBubbleFlag => 0x8000_0000;
 // new Add calls must happen after all previous Wait calls have returned.
 // See the WaitGroup example.
 internal static void Add⁔(/*this*/ ж<WaitGroup> Ꮡwg, nint delta) { GoFrame ᒐ = default; try {
-    ref var wg = ref Ꮡwg.DerefOrNull();
-
     if (race.Enabled) {
         if (delta < 0) {
             // Synchronize decrements with Wait.
-            race.ReleaseMerge((uintptr)@unsafe.Pointer.FromRef(ref wg));
+            race.ReleaseMerge(@unsafe.Pointer.FromPinnedBox(Ꮡwg));
         }
         race.Disable();
         defer(race.Enable, ref ᒐ);
@@ -172,8 +170,6 @@ internal static void Done⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
 
 // Wait blocks until the [WaitGroup] task counter is zero.
 internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
-    ref var wg = ref Ꮡwg.DerefOrNull();
-
     if (race.Enabled) {
         race.Disable();
     }
@@ -185,7 +181,7 @@ internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
             // Counter is 0, no need to wait.
             if (race.Enabled) {
                 race.Enable();
-                race.Acquire((uintptr)@unsafe.Pointer.FromRef(ref wg));
+                race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡwg));
             }
             if (w == 0 && (state & (uint64)waitGroupBubbleFlag) != 0 && synctest.IsAssociated(Ꮡwg)) {
                 // Adds must not happen concurrently with wait when counter is 0,
@@ -223,7 +219,7 @@ internal static void Wait⁔(/*this*/ ж<WaitGroup> Ꮡwg) {
             var isReset = Ꮡwg.of(WaitGroup.Ꮡstate).Load() != 0;
             if (race.Enabled) {
                 race.Enable();
-                race.Acquire((uintptr)@unsafe.Pointer.FromRef(ref wg));
+                race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡwg));
             }
             if (isReset) {
                 throw panic("sync: WaitGroup is reused before previous Wait has returned");

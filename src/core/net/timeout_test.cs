@@ -1130,7 +1130,7 @@ internal static void testVariousDeadlines(ж<testing.T> t) { GoFrame ᒐ = defau
             var errΔ1 = c.SetDeadline(t0.Add(timeout)); if (errΔ1 != nil) {
                 t.Error(errΔ1);
             }
-            (var n, err) = Δio.Copy(Δio.Discard, new net_test_package.net_ConnᴠReader(c));
+            (var n, err) = Δio.Copy(Δio.Discard, net_test_package.net_ConnᴠReader.ᐧFrom(c));
             var dt = time.Since(t0);
             c.Close();
 

@@ -1947,7 +1947,10 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // allocate reads the foreign words it holds, through E's registered opener, and refuses by name an
     // E no compilation spells (G's ruling, 2026-10-19; GoReflect.OpenNewAtPointerArray). Every other
     // miss keeps the zero box, so gcbits' path is unchanged: its p is a tagged storage token.
-    object box = GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+    // A pointer that carries its source (an interface header's Data word, a FromBox mint) names that source first: its
+    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource).
+    object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
+                 GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDir);
@@ -1977,7 +1980,14 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     // result carries the descriptor's dims as Zero's does, so an element reads `[4]bool`, not `[]bool`.
     object made = GoReflect.MakeContainer(st, len, cap);
     GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
-    return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
+    // The slice also RECORDS its element dims on the new backing, for a TypeOf with no element in hand -- what the
+    // converter's `make([][4]int32, n)` emission does with GoReflect.WithElemDims (slice-array-addr-dims M3, 2026-12-07;
+    // train 32 union: G4's fill above is kept, M3's own fill is dropped as its duplicate).
+    nint[]? dims = arrayDimsOfReflectType(typ);
+    if (dims is { Length: > 0 } && made is IGoReflectSlice recordable) {
+        made = recordable.ReflectWithElemDims(dims);
+    }
+    return makeTypedValue(made, st, dims, default);
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length

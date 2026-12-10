@@ -405,7 +405,7 @@ public static void TestBigItems(ж<testing.T> t) {
     for (nint iΔ1 = 0; iΔ1 < 256; iΔ1++) {
         key[iΔ1] = fooˢ2;
     }
-    var m = new map<array<@string>, array<@string>>(4);
+    var m = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<@string>, array<@string>>(4), 256), 256);
     for (nint iΔ2 = 0; iΔ2 < 100; iΔ2++) {
         key[37] = fmt.Sprintf("string%02d"u8, iΔ2);
         m[key] = key.Clone();
@@ -438,7 +438,7 @@ public static void TestBigItems(ж<testing.T> t) {
 internal partial struct TestMapHugeZero_T /*[4000]byte*/;
 
 public static void TestMapHugeZero(ж<testing.T> t) {
-    var m = new map<nint, TestMapHugeZero_T>{};
+    var m = GoReflect.WithMapElemDims(new map<nint, TestMapHugeZero_T>{}, 4000);
     var x = m[0].Clone();
     if (x != (new TestMapHugeZero_T(new byte[4000].array()))) {
         t.Errorf("map value not zero");
@@ -668,7 +668,7 @@ internal partial struct TestMapLargeKeyNoPointer_T /*[64]nint*/;
 public static void TestMapLargeKeyNoPointer(ж<testing.T> t) {
     const nint I = 1000;
     UntypedInt N = 64;
-    var m = new map<TestMapLargeKeyNoPointer_T, nint>();
+    var m = GoReflect.WithMapKeyDims(new map<TestMapLargeKeyNoPointer_T, nint>(), 64);
     for (nint i = 0; i < I; i++) {
         TestMapLargeKeyNoPointer_T v = default;
         for (nint j = 0; j < N; j++) {
@@ -694,7 +694,7 @@ internal partial struct TestMapLargeValNoPointer_T /*[64]nint*/;
 public static void TestMapLargeValNoPointer(ж<testing.T> t) {
     const nint I = 1000;
     UntypedInt N = 64;
-    var m = new map<nint, TestMapLargeValNoPointer_T>();
+    var m = GoReflect.WithMapElemDims(new map<nint, TestMapLargeValNoPointer_T>(), 64);
     for (nint i = 0; i < I; i++) {
         TestMapLargeValNoPointer_T v = default;
         for (nint j = 0; j < N; j++) {

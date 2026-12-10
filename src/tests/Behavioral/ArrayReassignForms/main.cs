@@ -38,7 +38,7 @@ internal static void main() {
     d.Assign(dᴛ1);
     fmt.Println("tuple call:", sc, sd);
 
-    var m = new map<@string, array<nint>>{["k"] = array<nint>([3, 3, 3, 3])};
+    var m = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["k"] = array<nint>([3, 3, 3, 3])}, 4);
     var e = new nint[]{}.array(4);
     var se = e[..];
     bool ok = default;

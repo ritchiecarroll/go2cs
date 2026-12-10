@@ -177,6 +177,7 @@ it beside the proofs on every release.
 | `internal/godebug` | [`internal.godebug.md`](current/internal.godebug.md) | [`src/core/internal/godebug`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/godebug) |
 | `internal/godebugs` | [`internal.godebugs.md`](current/internal.godebugs.md) | [`src/core/internal/godebugs`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/godebugs) |
 | `internal/gover` | [`internal.gover.md`](current/internal.gover.md) | [`src/core/internal/gover`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/gover) |
+| `internal/mediatype` | [`internal.mediatype.md`](current/internal.mediatype.md) | [`src/core/internal/mediatype`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/mediatype) |
 | `internal/pkgbits` | [`internal.pkgbits.md`](current/internal.pkgbits.md) | [`src/core/internal/pkgbits`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/pkgbits) |
 | `internal/platform` | [`internal.platform.md`](current/internal.platform.md) | [`src/core/internal/platform`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/platform) |
 | `internal/poll` | [`internal.poll.md`](current/internal.poll.md) | [`src/core/internal/poll`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/poll) |

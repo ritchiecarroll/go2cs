@@ -111,9 +111,9 @@ internal static void main() {
     var (zs, err) = blankStruct();
     fmt.Println("blank result of a struct holding an array:", zs.ΔClone(), err);
 
-    var m1 = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
-    fmt.Println("maps.Equal miss:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, new map<@string, array<nint>>{["b"] = array<nint>([1, 2])}));
-    fmt.Println("maps.Equal hit:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}));
+    var m1 = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
+    fmt.Println("maps.Equal miss:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, GoReflect.WithMapElemDims(new map<@string, array<nint>>{["b"] = array<nint>([1, 2])}, 2)));
+    fmt.Println("maps.Equal hit:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2)));
 }
 
 } // end main_package

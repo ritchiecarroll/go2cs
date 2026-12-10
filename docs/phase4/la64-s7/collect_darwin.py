@@ -11,7 +11,10 @@ shard, run = sys.argv[1], sys.argv[2]
 legs = {'osx-x64': sys.argv[3], 'osx-arm64': sys.argv[4]}
 roster = open(sys.argv[5], encoding='utf-8').read()
 LINE = re.compile(r'^\s+(PASS|FAIL|COUNT|CVAC|DISC|HOP|HOPNONE)\s+(\S+)\s+(?:(\d+)\b)?.*?(?:\[(\d+)s\])?\s*$')
-SEG = re.compile(r'darwin: (\d+)(?: \+ (\d+))?(?: \(osx-x64; osx-arm64: (\d+)(?: \+ (\d+))?\))?')
+# The parenthetical names the OTHER RID; the headline is the first-named RID's (arch-strict rows such as crypto/subtle
+# headline osx-arm64: `darwin: 8 + 3 (osx-arm64; osx-x64: 11)`). Fixed 2026-12-09 (the go1.26.12 hop): the pattern read
+# only the osx-x64-first order, so such a row's osx-x64 cell took the osx-arm64 reading.
+SEG = re.compile(r'darwin: (\d+)(?: \+ (\d+))?(?: \((osx-x64|osx-arm64); (osx-x64|osx-arm64): (\d+)(?: \+ (\d+))?\))?')
 
 
 def leg(rid, root):
@@ -43,9 +46,11 @@ def roster_row(row):
     seg = {}
     if segs:
         s = segs[-1]
-        x64 = (s.group(1), s.group(2) or '0')
-        arm = (s.group(3), s.group(4) or '0') if s.group(3) else x64
-        seg = {'osx-x64': x64, 'osx-arm64': arm}
+        head = (s.group(1), s.group(2) or '0')
+        if s.group(3):
+            seg = {s.group(3): head, s.group(4): (s.group(5), s.group(6) or '0')}
+        else:
+            seg = {'osx-x64': head, 'osx-arm64': head}
     return win_e, win_d, seg
 
 

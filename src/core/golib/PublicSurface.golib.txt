@@ -322,6 +322,8 @@ move2heap
 NativeArrayPointer
 NativeFieldArrayPointer
 new
+# Ruled 2026-12-07T07:20Z: converter-emitted dims stamp (M2), as widen
+newOfDims
 nil
 NilPanicValue
 NilSafeDelegateConversion
@@ -467,6 +469,10 @@ go.array<T> :: method static go.array<T> op_Implicit(System.Span<T>)
 go.array<T> :: method static go.array<T> op_Implicit(T[])
 go.array<T> :: method static go.array<T> op_Implicit(go.NilType)
 go.array<T> :: method static go.ж<go.array<T>> AliasPointer(go.ж<T>, System.IntPtr)
+# Ruled 2026-12-07T06:50Z: converter-emitted, (*[0]T)(nil) == nil. The zero-length slice-to-array-pointer conversion
+# (src/go2cs/convCallExpr.go) returns nil for a nil slice; the generic overload takes a defined array type's conversion.
+go.array<T> :: method static go.ж<TArray> AliasPointer<TArray>(go.slice<T>, System.IntPtr, System.Func<go.array<T>, TArray>)
+go.array<T> :: method static go.ж<go.array<T>> AliasPointer(go.slice<T>, System.IntPtr)
 go.array<T> :: property System.IntPtr Length { get; }
 go.array<T> :: property System.IntPtr Low { get; }
 go.array<T> :: property System.Span<T> ꓸꓸꓸ { get; }
@@ -822,6 +828,8 @@ go.builtin :: method static go.string tmpstring(in go.slice<System.Byte>)
 go.builtin :: method static go.ж<T> ElementAddressUnchecked<T>(go.slice<T>, System.Int32)
 go.builtin :: method static go.ж<T> new<T>()
 go.builtin :: method static go.ж<T> new<T>(params System.Object[])
+# Ruled 2026-12-07T07:20Z: converter-emitted dims stamp (M2), as widen
+go.builtin :: method static go.ж<T> newOfDims<T>(params System.Int64[])
 go.builtin :: method static go.ж<T> panicwrapRecv<T>(go.ж<T>, System.String)
 go.builtin :: method static go.ж<T> wrapperRecv<T>(go.ж<T>)
 go.builtin :: method static go.ж<T> Ꮡ<T>(T)
@@ -838,6 +846,8 @@ go.builtin :: method static go.ж<go.array<T>> NativeArrayPointer<T>(System.UInt
 go.builtin :: method static go.ж<go.array<T>> NativeFieldArrayPointer<T>(go.INilPointer, System.IntPtr)
 go.builtin :: method static ref T heap<T>(T, out go.ж<T>)
 go.builtin :: method static ref T heap<T>(out go.ж<T>)
+# Ruled 2026-12-07T07:20Z: converter-emitted dims stamp (M2), as widen
+go.builtin :: method static ref T heap<T>(out go.ж<T>, params System.Int64[])
 go.builtin :: method static ref T nonnil<T>(ref T)
 go.builtin :: method static ref T zero<T>()
 go.builtin :: property static System.Boolean fallthrough { get; set; }
