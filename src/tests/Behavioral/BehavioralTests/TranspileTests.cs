@@ -2887,6 +2887,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectFuncChanDir() => CheckTarget("ReflectFuncChanDir");
 
     [TestMethod]
+    public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
+
+    [TestMethod]
     public void CheckReflectGenericNamedArrayZero() => CheckTarget("ReflectGenericNamedArrayZero");
 
     [TestMethod]

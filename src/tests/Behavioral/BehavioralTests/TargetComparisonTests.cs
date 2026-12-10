@@ -2890,6 +2890,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectFuncChanDir() => CheckTarget("ReflectFuncChanDir");
 
     [TestMethod]
+    public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
+
+    [TestMethod]
     public void CheckReflectGenericNamedArrayZero() => CheckTarget("ReflectGenericNamedArrayZero");
 
     [TestMethod]
