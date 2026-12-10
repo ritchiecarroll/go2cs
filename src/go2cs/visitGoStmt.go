@@ -331,7 +331,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		boxGroup := ""
 
 		if !hasResults && !namedFuncType && !variadicCallee {
-			boxGroup = v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun)
+			boxGroup = v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun, false)
 		}
 
 		// C# `go` method implementation expects an Action (or WaitCallback delegate)
@@ -393,7 +393,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 			// A matching-arity pointer-receiver method group has the same CS1113 as the
 			// nullary form — the deref-alias render is a struct VALUE against the [GoRecv]
 			// ref extension (os/exec's `go c.watchCtx(resultc)`); bind the BOX overload.
-			if boxGroup := v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun); boxGroup != "" {
+			if boxGroup := v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun, false); boxGroup != "" {
 				callExpr = boxGroup
 			}
 

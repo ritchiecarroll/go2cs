@@ -27,7 +27,7 @@ internal static nint Peek(this acc a, nint x) {
 internal static void Twice(this ж<acc> Ꮡa, nint x) { GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.DerefOrNull();
 
-    defer(Ꮡa.Value.Add, x, ref ᒐ);
+    defer(Ꮡa.Add, x, ref ᒐ);
     a.n += x;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -40,35 +40,35 @@ internal static void paramStd(ж<bytes.Buffer> Ꮡout) { GoFrame ᒐ = default; 
     ref var @out = ref Ꮡout.DerefOrNull();
 
     @out.Write([(byte)'[']);
-    defer(Ꮡout.Value.Write, slice<byte>([(byte)']']), ref ᒐ);
+    defer(Ꮡout.Write, slice<byte>([(byte)']']), ref ᒐ);
     @out.WriteString("param");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void paramTwo(ж<acc> Ꮡa) { GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.DerefOrNull();
 
-    defer(Ꮡa.Value.Add, (nint)10, ref ᒐ);
+    defer(Ꮡa.Add, (nint)10, ref ᒐ);
     a.n++;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void paramOne(ж<acc> Ꮡa) { GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.DerefOrNull();
 
-    defer(Ꮡa.Value.One, (nint)100, ref ᒐ);
+    defer(Ꮡa.One, (nint)100, ref ᒐ);
     a.n++;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void fieldStd(ж<holder> Ꮡh) { GoFrame ᒐ = default; try {
     ref var h = ref Ꮡh.DerefOrNull();
 
-    defer(Ꮡh.Value.buf.Write, slice<byte>([(byte)')']), ref ᒐ);
+    defer(Ꮡh.Ꮡbuf.Write, slice<byte>([(byte)')']), ref ᒐ);
     h.buf.WriteString("(field");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void fieldLocal(ж<holder> Ꮡh) { GoFrame ᒐ = default; try {
     ref var h = ref Ꮡh.DerefOrNull();
 
-    defer(Ꮡh.Value.a.Add, (nint)1000, ref ᒐ);
+    defer(Ꮡh.Ꮡa.Add, (nint)1000, ref ᒐ);
     h.a.n++;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -76,7 +76,7 @@ internal static nint escapingLocal() {
     ref var a = ref heap(new acc(), out var Ꮡa);
     var p = Ꮡa;
     func([GoFunc("escapingLocal.func1")] () => { GoFrame ᒐ = default; try {
-        defer(Ꮡa.Value.Add, (nint)5, ref ᒐ);
+        defer(Ꮡa.Add, (nint)5, ref ᒐ);
         Ꮡa.Value.n++;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     return p.n;
@@ -86,7 +86,7 @@ internal static ж<acc> rebound(ж<acc> Ꮡa) { GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.DerefOrNull();
 
     var first = Ꮡa;
-    defer(Ꮡa.Value.Add, (nint)7, ref ᒐ);
+    defer(Ꮡa.Add, (nint)7, ref ᒐ);
     Ꮡa = Ꮡ(new acc(n: 50)); a = ref Ꮡa.DerefOrNull();
     _ = Ꮡa;
     return first;
