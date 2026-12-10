@@ -595,6 +595,14 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		v.setGolibCallScope(funcLit)
 	}
 
+	// The same literal is the scope whose type-switch labels and switch nesting bound its statement temps
+	// (tempNumbering.go): with no declaration to count, the labels of `case {} ᴛ1 when …` met a hoist's `ᴛ1`.
+	savedPackageLevelFuncLit := v.packageLevelFuncLit
+
+	if !savedInFunction {
+		v.packageLevelFuncLit = funcLit
+	}
+
 	// `inFunction` says the BODY is function scope; it does NOT say there is an enclosing function
 	// DECLARATION. currentFuncName and currentFuncPrefix are owned by visitFuncDecl (allocated
 	// together there), so for a literal in a package-level initializer they hold whatever the
@@ -649,6 +657,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		v.currentReturnSignature = savedReturnSignature
 		v.inFunction = savedInFunction
 		v.golibCallScope, v.golibCallScopeNames = savedGolibCallScope, savedGolibCallScopeNames
+		v.packageLevelFuncLit = savedPackageLevelFuncLit
 		v.inGoFrame = savedInGoFrame
 		v.rangeFuncFrameDecls, v.rangeFuncFrameResults = savedRangeFuncFrameDecls, savedRangeFuncFrameResults
 		v.goFrameNamedExit = savedGoFrameNamedExit

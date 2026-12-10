@@ -11,8 +11,8 @@ partial class main_package {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._<fmt.Stringer>(out var _):
     case {} ᴛ1 when ᴛ1._<error>(out var _): {
-        var (ᴛ1, ᴛ2) = mkStr();
-        (st, ok) = (new strжStringer(ᴛ1), ᴛ2);
+        var (ᴛ3, ᴛ4) = mkStr();
+        (st, ok) = (new strжStringer(ᴛ3), ᴛ4);
         fmt.Println("F9", st, ok);
         break;
     }}

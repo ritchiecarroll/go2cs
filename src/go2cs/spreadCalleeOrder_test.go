@@ -755,7 +755,8 @@ func main() {
 
 // A spread in a type switch's guard is evaluated once ahead of the switch, as a tag is, and the re-binding arm reads
 // the temp; a spread in a tagless label that compares with a constant keeps the sequenced `==` form, not the constant
-// pattern, which would pass g's results to f as one argument.
+// pattern, which would pass g's results to f as one argument. main's two type switches carry four case labels, so the
+// spread temps start at ᴛ5 (tempNumbering.go).
 func TestSpreadInATypeSwitchGuardAndATaglessPatternLabel(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
@@ -764,11 +765,11 @@ func TestSpreadInATypeSwitchGuardAndATaglessPatternLabel(t *testing.T) {
 	cs := convertSpreadCalleeOrderFixture(t, spreadTypeSwitchFixture)
 
 	for _, want := range []string{
-		"var (ᴛ1, ᴛ2) = g();\nvar evalᴛ1 = wrap(ᴛ1, ᴛ2);\nswitch (evalᴛ1.type()) {",
+		"var (ᴛ5, ᴛ6) = g();\nvar evalᴛ1 = wrap(ᴛ5, ᴛ6);\nswitch (evalᴛ1.type()) {",
 		"case bool _: {\nvar v = evalᴛ1;",
-		"var (ᴛ3, ᴛ4) = g();\nvar evalᴛ2 = wrap(ᴛ3, ᴛ4);\nswitch (evalᴛ2.type()) {",
-		"case {} when (g() is var (ᴛ5, ᴛ6) && f(ᴛ5, ᴛ6) == 4): {",
-		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ7, ᴛ8) && evalᴛ3 + f(ᴛ7, ᴛ8) == 6): {",
+		"var (ᴛ7, ᴛ8) = g();\nvar evalᴛ2 = wrap(ᴛ7, ᴛ8);\nswitch (evalᴛ2.type()) {",
+		"case {} when (g() is var (ᴛ9, ᴛ10) && f(ᴛ9, ᴛ10) == 4): {",
+		"case {} when ((h()) is var evalᴛ3 && g() is var (ᴛ11, ᴛ12) && evalᴛ3 + f(ᴛ11, ᴛ12) == 6): {",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)

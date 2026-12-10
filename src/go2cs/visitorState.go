@@ -662,6 +662,9 @@ type Visitor struct {
 	// functionTemps caches the emitting function's type-switch label count and expression-switch nesting, which bound
 	// where its statement temps start (tempNumbering.go).
 	functionTemps functionTempRanges
+	// packageLevelFuncLit is the outermost func literal of a package-level initializer while its body is emitted, the
+	// scope tempRanges counts when there is no enclosing function declaration (convFuncLit sets and restores it).
+	packageLevelFuncLit *ast.FuncLit
 	// operandTemps maps each call or receive the current statement hoisted into its prelude to the temp that holds
 	// its result (operandOrder.go); convExpr renders the temp in its place.
 	operandTemps map[ast.Expr]string

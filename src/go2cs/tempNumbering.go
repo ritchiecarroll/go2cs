@@ -29,27 +29,48 @@ import (
 
 // functionTempRanges caches L and D for the function being emitted.
 type functionTempRanges struct {
-	funcDecl    *ast.FuncDecl
+	body        *ast.BlockStmt
 	labels      int
 	switchDepth int
+}
+
+// tempScopeBody is the body whose labels and switches bound the statement temps at the emission point: the enclosing
+// function declaration's, or, in a package-level initializer, the outermost func literal's. A package-level literal
+// is checked first, since currentFuncDecl still holds the file's previous declaration there.
+func (v *Visitor) tempScopeBody() *ast.BlockStmt {
+	if !v.inFunction {
+		return nil
+	}
+
+	if v.packageLevelFuncLit != nil {
+		return v.packageLevelFuncLit.Body
+	}
+
+	if v.currentFuncDecl == nil {
+		return nil
+	}
+
+	return v.currentFuncDecl.Body
 }
 
 // tempRanges returns L, the type-switch case labels in the function being emitted, and D, its deepest expression-switch
 // nesting, both counted through closures, whose bodies stay inside the enclosing sections. Outside a function body
 // both are 0.
 func (v *Visitor) tempRanges() (labels int, switchDepth int) {
-	if !v.inFunction || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
+	body := v.tempScopeBody()
+
+	if body == nil {
 		return 0, 0
 	}
 
-	if v.functionTemps.funcDecl == v.currentFuncDecl {
+	if v.functionTemps.body == body {
 		return v.functionTemps.labels, v.functionTemps.switchDepth
 	}
 
 	depth := 0
 	var stack []ast.Node
 
-	ast.Inspect(v.currentFuncDecl.Body, func(node ast.Node) bool {
+	ast.Inspect(body, func(node ast.Node) bool {
 		if node == nil {
 			if _, isSwitch := stack[len(stack)-1].(*ast.SwitchStmt); isSwitch {
 				depth--
@@ -76,7 +97,7 @@ func (v *Visitor) tempRanges() (labels int, switchDepth int) {
 		return true
 	})
 
-	v.functionTemps = functionTempRanges{funcDecl: v.currentFuncDecl, labels: labels, switchDepth: switchDepth}
+	v.functionTemps = functionTempRanges{body: body, labels: labels, switchDepth: switchDepth}
 
 	return labels, switchDepth
 }
@@ -94,7 +115,9 @@ func (v *Visitor) statementTempFloor() int {
 }
 
 // reserveStatementTemps reserves count statement temps and returns their names, numbered from the file's counter but
-// past statementTempFloor, and advances the counter past them.
+// past statementTempFloor, and advances the counter past them. The counter only grows, so when a floor makes it jump,
+// the temps after the jump, in this function or a later one, continue from the jumped value: the file's numbers stay
+// distinct and increasing, and the numbers skipped are never used.
 func (v *Visitor) reserveStatementTemps(count int) []string {
 	start := max(v.tupleTempIndex, v.statementTempFloor())
 	names := make([]string, count)
