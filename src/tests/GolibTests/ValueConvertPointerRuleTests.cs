@@ -92,7 +92,7 @@ public class ValueConvertPointerRuleTests
 
         PanicException panic = Assert.ThrowsException<PanicException>(() => v.Convert(PointerToFloat64()), "Convert(nil *int -> *float64)");
 
-        StringAssert.Contains(panic.Message, "cannot be converted", "Go's text");
+        Assert.AreEqual("reflect.Value.Convert: value of type *int cannot be converted to type *float64", panic.Message, "Go's text, whole");
     }
 
     [TestMethod]
