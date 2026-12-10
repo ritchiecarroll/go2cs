@@ -37,9 +37,24 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(aInt), typeof(numStringer<aInt>))]
+[assembly: GoImplement(typeof(bInt), typeof(numStringer<bInt>))]
+[assembly: GoImplement(typeof(cInt), typeof(numStringer<cInt>))]
+[assembly: GoImplement(typeof(dInt), typeof(numStringer<dInt>))]
+[assembly: GoImplement(typeof(eInt), typeof(numStringer<eInt>))]
+[assembly: GoImplement(typeof(fInt), typeof(numStringer<fInt>))]
+[assembly: GoImplement(typeof(gInt), typeof(numStringer<gInt>))]
+[assembly: GoImplement(typeof(hInt), typeof(numStringer<hInt>))]
+[assembly: GoImplement(typeof(iInt), typeof(numStringer<iInt>))]
+[assembly: GoImplement(typeof(jInt), typeof(numStringer<jInt>))]
 [assembly: GoImplement(typeof(kInt), typeof(numStringer<kInt>))]
+[assembly: GoImplement(typeof(lInt), typeof(numStringer<lInt>))]
 [assembly: GoImplement(typeof(mInt), typeof(numStringer<mInt>))]
+[assembly: GoImplement(typeof(nInt), typeof(numStringer<nInt>))]
+[assembly: GoImplement(typeof(oInt), typeof(inlineSum_T<oInt>))]
+[assembly: GoImplement(typeof(pInt), typeof(numStringer<pInt>))]
 [assembly: GoImplement(typeof(qInt), typeof(numStringer<qInt>))]
+[assembly: GoImplement(typeof(rInt), typeof(go.TermMethodIndirectBinding.lib_package.Shower<rInt>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

@@ -425,6 +425,8 @@
     <None Include="$(MSBuildThisFileDirectory)erasedPointerIface_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordAliasCanonicalization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordKey_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)implementerConstraintInstances.go" />
+    <None Include="$(MSBuildThisFileDirectory)implementerConstraintInstances_test.go" />
     <None Include="$(MSBuildThisFileDirectory)importAliasOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)importInit_test.go" />
     <None Include="$(MSBuildThisFileDirectory)importedAliasUseGate_test.go" />

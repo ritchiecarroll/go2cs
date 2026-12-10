@@ -1,0 +1,73 @@
+// implementerConstraintInstances.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"go/ast"
+	"go/types"
+	"sort"
+)
+
+// recordImplementerConstraintInstances records, for every instantiation written in this file, each type argument that
+// meets a constraint listing both methods and a type term (`interface{ ~int; String() string }`). Such a constraint
+// lifts to a generic C# interface over its implementer (`numStringer<ΔT>`, constraintInterfaceTakesImplementer), and
+// its clause `where T : numStringer<T>` is emitted unconditionally, so every type argument needs the GoImplement record
+// go2cs-gen implements it from.
+//
+// The record used to be written only where an argument converted to a parameter of type T itself (convExprList's
+// interface arm reaching convertToInterfaceType), so `one(kInt(10))` compiled while `sumAndJoin([]aInt{1, 2})`, an
+// explicit `ret[gInt]()`, a field of type T, and a generic TYPE `Box[jInt]` were CS0315. go/types already holds every
+// instantiation with its type arguments, whatever shape bound them, so the record is driven from that and not from any
+// argument's shape. A type argument that is itself a type parameter (a generic caller forwarding its own T) is
+// skipped: the caller's own instantiation names the concrete type, and is recorded where it is written.
+func (v *Visitor) recordImplementerConstraintInstances(file *ast.File) {
+	if v.info == nil || file == nil {
+		return
+	}
+
+	var idents []*ast.Ident
+
+	for ident := range v.info.Instances {
+		if ident.Pos() >= file.Pos() && ident.Pos() < file.End() {
+			idents = append(idents, ident)
+		}
+	}
+
+	// Records are a set, but the order they are first added in is kept stable all the same.
+	sort.Slice(idents, func(i, j int) bool { return idents[i].Pos() < idents[j].Pos() })
+
+	for _, ident := range idents {
+		instance := v.info.Instances[ident]
+		typeParams := genericTypeParams(v.info.Uses[ident], instance.Type)
+
+		if typeParams == nil || instance.TypeArgs == nil {
+			continue
+		}
+
+		for i := range min(typeParams.Len(), instance.TypeArgs.Len()) {
+			typeArg, constraint := instance.TypeArgs.At(i), typeParams.At(i).Constraint()
+
+			if !constraintInterfaceTakesImplementer(constraint) {
+				continue
+			}
+
+			named, ok := types.Unalias(typeArg).(*types.Named)
+
+			if !ok || typeContainsTypeParams(typeArg) || types.IsInterface(named) {
+				continue
+			}
+
+			if iface, ok := constraint.Underlying().(*types.Interface); !ok || !types.Satisfies(typeArg, iface) {
+				continue
+			}
+
+			v.convertToInterfaceType(constraint, typeArg, "")
+		}
+	}
+}
