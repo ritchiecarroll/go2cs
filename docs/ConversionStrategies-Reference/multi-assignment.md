@@ -124,10 +124,18 @@ that needs no conversion as the control.)
 <!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 5, probe p6sshq): visitAssignStmt's
      tuple-conversion arm passed only a lambda context, and named its temps from 1 each time (CS8129 and CS0128). -->
 
-The numbering starts past the number of type-switch case labels in the enclosing function. A binding-less interface
-label declares its own temp of the same spelling, `case {} ᴛ1 when ᴛ1._<error>(out var _):`, numbered by its position
-among the labels of the enclosing clauses, and that temp is in scope for the whole section. So a hoist inside a
-section, or before one, takes names no label of the function can take:
+## Every statement temp is numbered past the pattern temps its function declares
+
+A statement temp is one the converter declares ahead of a statement: a tuple hoist like the ones above, a multi-value
+call's results spread into a call, a `return`'s converted components, and a ref-lowered operand. All of them take one
+counter that runs through the file, and each number starts past the pattern temps of the enclosing function. A
+binding-less interface label in a type switch declares its own temp of the same spelling,
+`case {} ᴛ1 when ᴛ1._<error>(out var _):`, numbered by its position among the labels of the enclosing clauses, and
+that temp is in scope for the whole section. A pattern switch nested `d` deep in another's clause binds its tag as
+`ᴛ<L+d>`, `L` being the function's number of type-switch labels
+([Expression Switch](expression-switch.md#a-nested-pattern-switch-tag-is-numbered-past-the-functions-type-switch-labels)).
+So a statement temp starts past `L`, or past `L + D` when the function's pattern switches nest `D` deep (two or
+more), and takes names no pattern of the function can take:
 
 <!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/switch.go:11-20 -->
 ```go
@@ -166,6 +174,68 @@ function's two labels, at `ᴛ3`. Numbered from 1, the hoist took `ᴛ1, ᴛ2` a
 compile). (Guarded by `ParenSelectRecvIfaceCommaOk`'s `switch.go`, compared with Go: the file's first hoist in a
 multi-label section, a hoist inside a nested section, and one at function level before a nested section.)
 
+A spread and a `return` follow the same rule. In `f1` the spread comes before the section and its labels reach `ᴛ2`;
+in `f2` the `return` converts `mkStr`'s `*str` result to `fmt.Stringer` inside a section:
+
+<!-- source: src/tests/Behavioral/TempNameFamilies/main.go:14-29 -->
+```go
+func f1(x any) {
+	fmt.Println(g())
+	switch x.(type) {
+	case error, fmt.Stringer, fmt.Formatter:
+		fmt.Println("F1")
+	}
+}
+
+// F2: a return converting a tuple inside a section whose label temps are ᴛ0, ᴛ1.
+func f2(x any) (fmt.Stringer, bool) {
+	switch x.(type) {
+	case fmt.Stringer, error:
+		return mkStr()
+	}
+	return nil, false
+}
+```
+
+<!-- source: src/tests/Behavioral/TempNameFamilies/main.cs.target:18-40 -->
+```csharp
+internal static void f1(any x) {
+    var (ᴛ4, ᴛ5) = g();
+    fmt.Println(ᴛ4, ᴛ5);
+    switch (x.type()) {
+    case {} ᴛ0 when ᴛ0._<error>(out var _):
+    case {} ᴛ1 when ᴛ1._<fmt.Stringer>(out var _):
+    case {} ᴛ2 when ᴛ2._<fmt.Formatter>(out var _): {
+        fmt.Println("F1");
+        break;
+    }}
+
+}
+
+internal static (fmt.Stringer, bool) f2(any x) {
+    switch (x.type()) {
+    case {} ᴛ0 when ᴛ0._<fmt.Stringer>(out var _):
+    case {} ᴛ1 when ᴛ1._<error>(out var _): {
+        var (ᴛ6, ᴛ7) = mkStr();
+        return (new strжStringer(ᴛ6), ᴛ7);
+    }}
+
+    return (default, false);
+}
+```
+
+Here `g` returns `(int, string)`. The spread starts past `f1`'s three labels, at `ᴛ4`; numbered from the file's
+counter alone it took `ᴛ1, ᴛ2` and the section declared both again. The `return` used to number from 1 in every
+function, so in `f2` it took `ᴛ1, ᴛ2` beside the label `ᴛ1`; it now takes the file's counter like the others. A
+func literal's parameters are exempt: a `defer` or `go` thunk's `ᴛ1` is a lambda parameter, which C# lets shadow an
+enclosing `ᴛ1`. (Guarded by `TempNameFamilies`, compared with Go: a spread, a `return` and a tuple hoist each beside
+type-switch labels, nested pattern-switch tags, and a thunk parameter beside a statement temp.)
+<!-- 2026-12-10, P6-TEMP-FAMILY-UNIFY (T34; COORD 20261210T123944Z, census posted 20261210T124145Z): every ᴛ<n>
+     statement-temp emitter (convExprList short-circuit and spread, refLowering, visitReturnStmt x2, visitAssignStmt's
+     tuple-conversion arm) now takes its numbers from reserveStatementTemps in tempNumbering.go, and visitSwitchStmt's
+     nested tag from switchTagTempName. Base 532778f87f: CS0136 at main.cs(23,13), (24,13), (35,14) and
+     second.cs(22,22). Thunk parameters and linkname bridge bodies are exempt by construction. -->
+
 A hoist inside a func literal in a loop condition still counts as a spill of that condition, so the loop takes the
 form a spilling condition takes, `for (;;) { if (!(…)) break; … }`, rather than `while (…)`. The hoist itself stays
 inside the literal's body, and the loop behaves the same in either form.
@@ -173,7 +243,7 @@ inside the literal's body, and the loop behaves the same in either form.
      per-file counter let the hoist land on a type switch's pattern temp, in both directions (CS0136); fixed `ᴛ1..ᴛn`
      collided too when the section's labels reached ᴛ1 (P3's FOUND 2, CS0136 at f4eba507fd and ce45cd1a1b). The arm
      now starts at max(tupleTempIndex, the function's type-switch label count). The tuple spread, return and
-     ref-lowering temps share the exposure and are queued as P6-TEMP-FAMILY-UNIFY (T34). P3 NIT 1: the arm advances
+     ref-lowering temps shared the exposure; P6-TEMP-FAMILY-UNIFY (T34) moved all of them to one rule, below. P3 NIT 1: the arm advances
      tupleTempIndex, which visitForStmt reads as a condition spill even when the temps go to a func literal's own
      hoist; no instance in the std footprint at three targets, taken as documented. -->
 
