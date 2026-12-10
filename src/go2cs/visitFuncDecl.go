@@ -84,7 +84,7 @@ func bodyUsesBlankDiscard(funcDecl *ast.FuncDecl) bool {
 			}
 		case *ast.CommClause:
 			if exprStmt, ok := node.Comm.(*ast.ExprStmt); ok {
-				if unaryExpr, ok := exprStmt.X.(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
+				if unaryExpr, ok := ast.Unparen(exprStmt.X).(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
 					found = true
 					return false
 				}

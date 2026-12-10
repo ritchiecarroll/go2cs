@@ -13,8 +13,9 @@ internal static (nint, @string) g() { return (1, "g"); }
 internal static void selectArms() {
     var ch = new channel<nint>(1);
     ch.ᐸꟷ(7);
-    switch (select()) {
-    case 0: {
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var rΔ1, out var ok): {
         fmt.Println("S1", rΔ1, ok);
         break;
     }}
@@ -22,29 +23,33 @@ internal static void selectArms() {
     nint r = default;
     bool okA = default;
     ch.ᐸꟷ(8);
-    switch (select()) {
-    case 0: {
+    var chᴛ2 = ch;
+    switch (select(ᐸꟷ(chᴛ2, ꓸꓸꓸ))) {
+    case 0 when chᴛ2.ꟷᐳ(out r, out okA): {
         fmt.Println("S2", r, okA);
         break;
     }}
 
     ch.ᐸꟷ(9);
-    switch (select()) {
-    case 0: {
+    var chᴛ3 = ch;
+    switch (select(ᐸꟷ(chᴛ3, ꓸꓸꓸ))) {
+    case 0 when chᴛ3.ꟷᐳ(out var v): {
         fmt.Println("S3", v);
         break;
     }}
 
     ch.ᐸꟷ(10);
-    switch (select()) {
-    case 0: {
+    var chᴛ4 = ch;
+    switch (select(ᐸꟷ(chᴛ4, ꓸꓸꓸ))) {
+    case 0 when chᴛ4.ꟷᐳ(out _): {
         fmt.Println("S4");
         break;
     }}
 
     close(ch);
-    switch (select()) {
-    case 0: {
+    var chᴛ5 = ch;
+    switch (select(ᐸꟷ(chᴛ5, ꓸꓸꓸ))) {
+    case 0 when chᴛ5.ꟷᐳ(out var rΔ2, out var ok): {
         fmt.Println("S5", rΔ2, ok);
         break;
     }}
