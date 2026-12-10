@@ -1756,23 +1756,23 @@ assignment between the two work as in Go; only `==` on the types differs.
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can end the program with exit status 2 and a
 `System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them:
 
-- `reflect.New(t)` for a struct type `t`, and `reflect.New` of an array type made with `reflect.ArrayOf`;
+- `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct element type;
 - `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct or string element type;
 - `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct key or value type, or a pointer key.
 
 It happens when no compiled code in the program uses that pointer, array, channel or map type itself. Building the
 type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
-`reflect.NewAt`, `MakeSlice`, `Append`, `Value.Slice` and `Value.Slice3` run. The same calls over a pointer type
-(`reflect.New` of a `*T`, a channel of pointers, a map from string to pointer) run.
+`reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice`, `Append`, `Value.Slice` and `Value.Slice3` run.
+The same calls over a pointer type (`reflect.New` of a `*T`, a channel of pointers, a map from string to pointer) run.
 
-**Cause.** Each of these calls makes a .NET generic type at run time: the golib heap box's operations for the
-element, `channel<T>` or `map<K, V>`. The JIT compiles such a type when it is first used. A Native AOT image has only
+**Cause.** Each of these calls makes a .NET generic type at run time: golib's `array<T>` for the array, or
+`channel<T>` or `map<K, V>`. The JIT compiles such a type when it is first used. A Native AOT image has only
 the code compiled into it, and when one of the type arguments is a .NET value type (a Go struct, and also a Go
 string, which golib represents as a struct) and nothing in the program used that exact type, there is none.
 
 **Workaround.** Publish without Native AOT: the converted project's default `dotnet publish` (ReadyToRun) and a
 framework-dependent build run the same code under the JIT. Where Native AOT is required, use the type the call makes
-somewhere in the program (`new(T)`, `make(chan T)`, `map[K]V{}`), so the compiler has the code.
+somewhere in the program (`[N]T{}`, `make(chan T)`, `map[K]V{}`), so the compiler has the code.
 <!-- 2026-12-09, P5 (seat P5-AOT-DEEPEQUAL, COORD rulings 20261209T121551Z (b): a limitation line in this seat, pinned by
      the probe cases, Native AOT only). Measured at master 1053fcf9ce with a 21-case probe published Native AOT linux-x64
      (ILC from the .NET 10.0.400 SDK, partial trim), one case per process, every case equal to go run on the JIT. With
@@ -1791,7 +1791,20 @@ somewhere in the program (`new(T)`, `make(chan T)`, `map[K]V{}`), so the compile
      @string>); passes on New and ArrayOf of a pointer type, MakeChan of a pointer element, and MakeMap from string to
      pointer. Its decoder rows: encoding/json into a struct and gob round trip exit 2 through reflect.New over a DECLARED
      struct (P6's seat cuts that route); xml and text/template pass. COORD's reading, an inference not measured: a run-time
-     map or channel type passes only when its canonical form was compiled somewhere. -->
+     map or channel type passes only when its canonical form was compiled somewhere.
+     2026-12-10, P5 (P3's SHOULD-FIX 1 and 2 on 8f0dabab0ef, COORD 20261210T010026Z and 014638Z): re-measured at the
+     union of this seat (5a1d6bc185) with P6's typeops seat (a56d28e48e), which the release carries, with the probe now
+     in the tree at src/tests/GolibTests/testdata/aotprobe-reflect (nine cases, one per process; its expected.txt holds
+     go's line and the Native AOT result for each, and its main.go header gives the steps to run it by hand). linux-x64,
+     ILC from the .NET 10.0.400 SDK, partial trim: cases 2 to 6 exit 2, on array`1[qt], channel`1[qt],
+     channel`1[string], map`2[qt,pt] and map`2[ж`1[qt],string]; cases 1, 7, 8 and 9 print go's line, and under the JIT
+     all nine do. Case 1, New(TypeOf(qt{})), passes there because P6's seat gives every converted struct the face
+     reflect.New reads; it exits 2 on GoTypeOps`1[qt] without that seat, as at master 1053fcf9ce above. So bullet 1 no
+     longer lists New of a struct, and the cause no longer names the heap box's operations: New of an ArrayOf type fails
+     in GoReflect.MakeSizedArray, whose Activator.CreateInstance needs array<qt>'s constructor. Nothing runs the probe
+     automatically: wiring it into a gate is P5-AOTPROBE-WIRE, filed post-.5. The probe sits under GolibTests/testdata,
+     where no gate transpiles it (under src/tests/Behavioral every .go is); GolibTests.csproj compiles none of its
+     files. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
