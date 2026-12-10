@@ -1345,10 +1345,11 @@ rather than answer 0. These types carry no length:
 - the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
   `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
 - the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
-- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`.
+- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`;
+- an array parameter or result of a nil func value, `reflect.TypeOf(f).In(0)` for `var f func([2]int)` left nil.
 
 `String()` and `%T` spell an array at these positions as `[]T`: a method value's type prints as
-`func([]int) []int` where Go prints `func([2]int) [3]int`.
+`func([]int) []int` where Go prints `func([2]int) [3]int`, and a nil `func([2]int)` value's type as `func([]int)`.
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
 such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
@@ -1425,7 +1426,13 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      prints map[[]int]bool and refuses. The method EXPRESSION and Method(0).Type carry both lengths, so the method
      value's asymmetry is the likely cheap first cure. Pins: the last section of ReflectFuncTypeStringDims, one line
      per position, each "ok" for Go's length or the named refusal and "WRONG" for any other length; a control with a
-     wrong want printed WRONG and an unrelated runtime error printed its own text. -->
+     wrong want printed WRONG and an unrelated runtime error printed its own text.
+     Folded the same day on P3's read of 306d56a380 (inbox/COORD/20261210T154052Z-P3.md): a fifth position, a nil
+     func value. go2cs emits reflect.TypeOf(f.OrTypedNilFunc()), and golib's NilFuncValue carries only the delegate
+     Type; measured on i9, Len refuses (a want of 3 still printed ok) and String prints func([]int) where go run
+     prints func([2]int). Pinned as "nil func value In(0)". internal/reflectlite's String of an unnamed func type
+     still spells []T, since its rtype.String (internal/reflectlite/type_impl.cs) passes no func cargo to
+     GoTypeName; that is pre-existing, and no Go-visible caller is known. -->
 <!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
      results are carried (a declaration's per-result comments recorded at position -1, a func literal's
      [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The

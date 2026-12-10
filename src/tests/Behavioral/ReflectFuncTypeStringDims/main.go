@@ -94,4 +94,6 @@ func main() {
 	lenOrRefusal("FuncOf chan position Elem()", 2, func() int { return fo.Out(0).Elem().Len() })
 	lenOrRefusal("variadic element", 2, func() int { return reflect.TypeOf(varArr).In(0).Elem().Len() })
 	lenOrRefusal("map key position Key()", 2, func() int { return reflect.TypeOf(mapKey).In(0).Key().Len() })
+	var nf func([2]int)
+	lenOrRefusal("nil func value In(0)", 2, func() int { return reflect.TypeOf(nf).In(0).Len() })
 }

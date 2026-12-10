@@ -105,6 +105,9 @@ internal static void main() {
     lenOrRefusal("FuncOf chan position Elem()", 2, [GoFunc("main.func9")] () => foʗ3.Out(0).Elem().Len());
     lenOrRefusal("variadic element", 2, [GoFunc("main.func10")] () => reflect.TypeOf(varArr).In(0).Elem().Len());
     lenOrRefusal("map key position Key()", 2, [GoFunc("main.func11")] () => reflect.TypeOf(mapKey).In(0).Key().Len());
+    Action<array<nint>> nf = default;
+    var nfʗ1 = nf;
+    lenOrRefusal("nil func value In(0)", 2, [GoFunc("main.func12")] () => reflect.TypeOf((nfʗ1).OrTypedNilFunc()).In(0).Len());
 }
 
 } // end main_package
