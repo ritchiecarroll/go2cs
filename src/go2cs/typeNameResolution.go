@@ -477,6 +477,10 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 					aliasQualifier = qualifier
 				}
 
+				if qualifier, ok := v.transitiveImportCollisionQualifier(pkg); ok {
+					aliasQualifier = qualifier
+				}
+
 				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, obj.Name(), strings.Join(args, ", "))
 			}
 
@@ -516,6 +520,10 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 			}
 
 			if qualifier, ok := v.dotImportCollisionQualifier(pkg); ok {
+				aliasQualifier = qualifier
+			}
+
+			if qualifier, ok := v.transitiveImportCollisionQualifier(pkg); ok {
 				aliasQualifier = qualifier
 			}
 
@@ -1221,6 +1229,38 @@ func (v *Visitor) dotImportCollisionQualifier(pkg *types.Package) (string, bool)
 		return "", false
 	}
 
+	bound, taken := v.importAliasTargets[getSanitizedImport(importQualifier(pkg.Name()))]
+
+	if !taken || bound == target {
+		return "", false
+	}
+
+	return globalQualifyForcingTarget(target), true
+}
+
+// transitiveImportCollisionQualifier is the qualifier for a type of a package THIS FILE does not import at all --
+// a type it reaches only through another package's declaration -- when an import of the file binds that package's
+// NAME to a DIFFERENT target. With no import there is no alias of its own, so the type renders through
+// importQualifier(pkg.Name()), and that name resolves to the import: a fork named like the standard package it builds
+// on (k8s.io/apimachinery's third_party/forked/golang/reflect is `package reflect`) declares `type Equalities
+// map[reflect.Type]reflect.Value` over the standard reflect, and an importer's `reflect.Equalities{}` spelled the map
+// `map<reflect.Type, reflect.Value>` against `using reflect = <fork>;` (CS0426). The package's namespace names the right
+// class; it is rooted with global:: as the dot-import arm roots its target. A file that imports the package, under any
+// name, never reaches here, and a name no import binds keeps the short form the supplied using answers.
+func (v *Visitor) transitiveImportCollisionQualifier(pkg *types.Package) (string, bool) {
+	if v.canonicalAliasImported.Contains(pkg.Path()) || v.canonicalAliasImported.Contains(resolveGorootVendoredPath(pkg.Path())) {
+		return "", false
+	}
+
+	if _, imported := v.importPathAliases[pkg.Path()]; imported {
+		return "", false
+	}
+
+	if _, dotImported := v.dotImportTargets[pkg.Path()]; dotImported {
+		return "", false
+	}
+
+	target := rootQualifyIfAmbiguous(convertImportPathToNamespace(pkg.Path(), PackageSuffix))
 	bound, taken := v.importAliasTargets[getSanitizedImport(importQualifier(pkg.Name()))]
 
 	if !taken || bound == target {
