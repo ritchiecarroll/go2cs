@@ -298,3 +298,37 @@ func TestStdLibFailedPackageFailsTheRun(t *testing.T) {
 		t.Errorf("failed_packages.txt = %q (%v), want only the failed package", resume, readErr)
 	}
 }
+
+// TestStdLibUnwritableResumeListIsNotPointedAt fails one package with failed_packages.txt unwritable (a directory holds
+// its name), as a full disk can leave it. The run still fails, and its error must not send the reader to a file that
+// is not there: it names the log instead and says the file could not be written (P3's NIT on STDLIB-FAILED-PACKAGE-EXIT,
+// 2026-12-10). Red before: os.Create's error was dropped and the error said the file "lists them to convert again".
+func TestStdLibUnwritableResumeListIsNotPointedAt(t *testing.T) {
+	root := t.TempDir()
+
+	if err := os.Mkdir(filepath.Join(root, "failed_packages.txt"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	saved := stdLibProcessConversion
+	stdLibProcessConversion = func(inputPath string, isDir bool, outputPath string, options Options) error {
+		return errors.New("write only.cs: no space left on device")
+	}
+
+	defer func() { stdLibProcessConversion = saved }()
+
+	graph := NewDependencyGraph()
+	graph.AddPackage("example.com/only", filepath.Join(root, "only"))
+	graph.sortedQueue = []string{"example.com/only"}
+
+	converter := &StdLibConverter{go2csPath: root, graph: graph, totalCount: 1, startTime: time.Now()}
+	err := converter.convertAllPackages()
+
+	if !errors.Is(err, errPackagesFailed) {
+		t.Fatalf("convertAllPackages = %v, want errPackagesFailed", err)
+	}
+
+	if strings.Contains(err.Error(), "lists") || !strings.Contains(err.Error(), "could not be written") {
+		t.Errorf("convertAllPackages = %q, want it to say failed_packages.txt could not be written, not that it lists them", err)
+	}
+}
