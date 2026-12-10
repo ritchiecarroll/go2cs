@@ -16,8 +16,8 @@ internal static void main() {
     fmt.Println(json.Encode(json.FromValue(r)));
     fmt.Println(json.Encode(json.FromValue(empty)));
 
-    json.Marshaler byValue = r;
-    json.Marshaler byPointer = new gojson.RawMessageжMarshaler(Ꮡr);
+    json.Marshaler byValue = new json_RawMessageᴠMarshaler(r);
+    json.Marshaler byPointer = new json_RawMessageжMarshaler(Ꮡr);
 
     fmt.Println(json.Encode(byValue));
     fmt.Println(json.Encode(byPointer));

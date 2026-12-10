@@ -37,6 +37,7 @@ using static go.ForeignAdapterSameNamePackage.json_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.encoding.json_package.RawMessage, Marshaler>(Pointer = true)]
 [assembly: GoImplement<go.encoding.json_package.RawMessage, Marshaler>]
 // </InterfaceImplementations>
 
@@ -51,7 +52,7 @@ using static go.ForeignAdapterSameNamePackage.json_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA0qloKUgqaolg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwqloKUgqaolg==")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignAdapterSameNamePackage;

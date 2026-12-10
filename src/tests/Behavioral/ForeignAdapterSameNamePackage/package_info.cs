@@ -37,6 +37,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.encoding.json_package.RawMessage, go.ForeignAdapterSameNamePackage.json_package.Marshaler>(Pointer = true)]
+[assembly: GoImplement<go.encoding.json_package.RawMessage, go.ForeignAdapterSameNamePackage.json_package.Marshaler>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
