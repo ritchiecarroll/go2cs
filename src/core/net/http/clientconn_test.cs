@@ -25,7 +25,7 @@ partial class http_test_package {
 public static void TestTransportNewClientConnRoundTrip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportNewClientConnRoundTrip(Δp0, Δp1)); }
 internal static void testTransportNewClientConnRoundTrip(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportNewClientConnRoundTrip.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> reqΔ1) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), reqΔ1.Host);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), reqΔ1.Host);
     })), optFakeNet.OrTypedNil());
 
     @string scheme = mode.Scheme(); // http or https
@@ -309,7 +309,7 @@ public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
                     }
                 };
 
-                var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(tΔ7), mode, builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(handler), optFakeNet.OrTypedNil());
+                var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(tΔ7), mode, (handler is {} fnᴛ1 ? new Δhttp.HandlerFunc(fnᴛ1) : null), optFakeNet.OrTypedNil());
                 nint stateHookCalls = 0;
                 cc.SetStateHook([GoFunc("TestClientConnReserveAndConsume.func8.1.2")] (ж<Δhttp.ClientConn> ccΔ1) => {
                     stateHookCalls++;
@@ -396,7 +396,7 @@ internal static partial void testClientConnRoundTripBlocks(ж<testing.T> t, test
         ᏑhandlerCalls.Add(1);
         ᐸꟷ(requestcʗ1);
     };
-    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(handler), optFakeNet.OrTypedNil(), [GoFunc("testClientConnRoundTripBlocks.func2")] (ж<Δhttp.Server> s) => {
+    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, (handler is {} fnᴛ1 ? new Δhttp.HandlerFunc(fnᴛ1) : null), optFakeNet.OrTypedNil(), [GoFunc("testClientConnRoundTripBlocks.func2")] (ж<Δhttp.Server> s) => {
         s.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
             MaxConcurrentStreams: 3
         ));

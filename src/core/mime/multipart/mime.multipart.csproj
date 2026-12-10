@@ -207,10 +207,10 @@
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/godebug/internal.godebug.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/mediatype/internal.mediatype.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="$(go2csPath)core/maps/maps.csproj" />
     <ProjectReference Include="$(go2csPath)core/math/math.csproj" />
-    <ProjectReference Include="$(go2csPath)core/mime/mime.csproj" />
     <ProjectReference Include="$(go2csPath)core/mime/quotedprintable/mime.quotedprintable.csproj" />
     <ProjectReference Include="$(go2csPath)core/net/textproto/net.textproto.csproj" />
     <ProjectReference Include="$(go2csPath)core/os/os.csproj" />

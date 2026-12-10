@@ -44,6 +44,8 @@ public static partial class GoReflect
 {
     private static readonly ConcurrentDictionary<(Type, Type), Func<object, object>?> s_pointerReinterpreters = new();
 
+    private static readonly ConcurrentDictionary<(Type, Type), Func<object, object?>> s_pointerViews = new();
+
     /// <summary>
     /// Go's <c>(*[N]T)(s)</c>: a pointer to an array of length <paramref name="length"/> that ALIASES
     /// the slice's backing store (<see cref="array{T}.Alias"/> -- the same window the language
@@ -81,16 +83,38 @@ public static partial class GoReflect
     }
 
     /// <summary>
-    /// Go's <c>(*B)(p)</c> between pointer types whose pointees have ONE representation: the
-    /// identity-preserving reinterpret (<see cref="PointerExtensions.Reinterpret{T,TDst}"/>, aliasing
-    /// the source's slot -- `*int` as `*integer`, `*MyBuffer` as `*bytes.Buffer`), a defined pointer
-    /// type's wrap or unwrap of the same box, or an ARRAY pointee re-typed through its header (the
-    /// elements alias; `*[0]byte` as `*MyBytesArray0`). Anything else -- a pointee the managed model
-    /// cannot alias (a defined pointer TYPE as the pointee, `**uintptr` as `*T`) -- answers false,
-    /// and the caller refuses rather than copying.
+    /// Go's <c>(*B)(unsafe.Pointer(p))</c> as a VIEW: the pointer reflect.NewAt and an interface header's store read a box
+    /// of another pointee through, answering what go2cs's own cast ALIASES (COORD 2026-12-08, one pointer family), FIRSTFIELD's
+    /// outward step included: the cast takes that step on its prefix downcast's miss (I9-CAST-OUTWARD-CONTAINER). In order:
+    /// the same pointee; a first-field container of exactly the destination type, outward (a struct's first field starts the
+    /// struct); the cast's aliasing arms (<see cref="PointerExtensions.Reinterpret{T,TDst}"/>: the
+    /// storage alias, a chain-root re-view, a prefix projection, a first-field definition, a prefix downcast to a parent);
+    /// an ARRAY pointee re-typed through its header; and each first-field container, outward, viewed the same way. A
+    /// defined pointer type's wrap or unwrap of the box rides every arm. Anything else answers false and the caller refuses
+    /// by name: never the address route, never a copy.
     /// </summary>
+    /// <remarks>
+    /// A Go CONVERSION between pointer types (reflect's Value.Convert) is not a view: it takes
+    /// <see cref="TryConvertTypedPointer"/>, which this reach must not leak into.
+    /// </remarks>
+    public static bool TryConvertPointer(object? box, Type dstPointerType, out object? result) => tryConvertPointer(box, dstPointerType, view: true, out result);
+
+    /// <summary>
+    /// Go's <c>(*B)(p)</c> between pointer types whose pointees have ONE representation, for reflect's Value.Convert: the
+    /// identity-preserving reinterpret (<see cref="PointerExtensions.Reinterpret{T,TDst}"/>, aliasing the source's slot --
+    /// `*int` as `*integer`, `*MyBuffer` as `*bytes.Buffer`), a defined pointer type's wrap or unwrap of the same box, or
+    /// an ARRAY pointee re-typed through its header (the elements alias; `*[0]byte` as `*MyBytesArray0`). Anything else --
+    /// a pointee the managed model cannot alias (a defined pointer TYPE as the pointee, `**uintptr` as `*T`) -- answers
+    /// false, and the caller refuses rather than copying.
+    /// </summary>
+    /// <remarks>
+    /// Wider than Go on its own: any pair of one storage converts (`*int` as `*float64`). Value.Convert asks Go's convertOp
+    /// first, so it reaches this door only for a pair Go converts (I9-VALUECONVERT-PTR-OVERREACH, COORD 2026-12-08).
+    /// </remarks>
+    public static bool TryConvertTypedPointer(object? box, Type dstPointerType, out object? result) => tryConvertPointer(box, dstPointerType, view: false, out result);
+
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReflectOnlyJustification)]
-    public static bool TryConvertPointer(object? box, Type dstPointerType, out object? result)
+    private static bool tryConvertPointer(object? box, Type dstPointerType, bool view, out object? result)
     {
         result = null;
         Type dstBoxType = underlyingPointerType(dstPointerType);
@@ -120,6 +144,40 @@ public static partial class GoReflect
         {
             converted = src;
         }
+        else if (view && firstFieldContainerOf(src, dstBoxType) is { } container)
+        {
+            // A first field and every struct it starts share the address: a container of exactly the destination type is
+            // the answer itself, ahead of any view of the field.
+            converted = container;
+        }
+        else if (view)
+        {
+            if (s_pointerViews.GetOrAdd((srcPointee, dstPointee), static key =>
+                {
+                    MethodInfo aliasOnly = typeof(PointerExtensions).GetMethod(nameof(PointerExtensions.AliasOnlyReinterpret), BindingFlags.NonPublic | BindingFlags.Static)!
+                        .MakeGenericMethod(key.Item1, key.Item2);
+
+                    return b => aliasOnly.Invoke(null, [b]);
+                })(src) is { } aliased)
+            {
+                converted = aliased;
+            }
+            else if (tryRetypeArrayPointer(src, srcPointee, dstPointee, out object? retyped))
+            {
+                converted = retyped!;
+            }
+            else
+            {
+                // The field's own storage cannot be read as the destination: the nearest container that can be is, outward.
+                for (object? parent = (src as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
+                {
+                    if (tryConvertPointer(parent, dstPointerType, view: true, out result))
+                        return true;
+                }
+
+                return false;
+            }
+        }
         else if (s_pointerReinterpreters.GetOrAdd((srcPointee, dstPointee), static key =>
                  {
                      (Type from, Type to) = key;
@@ -137,23 +195,9 @@ public static partial class GoReflect
         {
             converted = reinterpreter(src);
         }
-        else if (KindOf(srcPointee) == Array && KindOf(dstPointee) == Array &&
-                 (wrapperUnderlyingType(srcPointee) ?? srcPointee) == (wrapperUnderlyingType(dstPointee) ?? dstPointee))
+        else if (tryRetypeArrayPointer(src, srcPointee, dstPointee, out object? retyped))
         {
-            // The same array under two Go names: re-type the HEADER (the elements stay shared through
-            // its backing) into the destination pointee and box it.
-            // A defined array pointee installs its holder on first use (a zero `new(MyBytesArray0)` starts
-            // with none): the box publishes it into its own storage before the header is read, so the box
-            // and every later copy share ONE holder -- the elements then alias through it. The publish is
-            // the element door's (ж<T>.publishArrayBacking), which stores the holder by compare-and-swap:
-            // a touch on a copy and a plain write-back, as this was, replaced the holder a goroutine's first
-            // use of the variable had just installed.
-            object? header = ((IGoReflectBox)src).ReadBoxSlotPublished();
-
-            if (header is null || !TryConvertTo(header, dstPointee, out object? retyped) || retyped is null)
-                return false;
-
-            converted = NewPointerBox(dstPointee, retyped);
+            converted = retyped!;
         }
         else
         {
@@ -162,6 +206,44 @@ public static partial class GoReflect
 
         result = wrapPointerBox(converted, dstPointerType);
         return true;
+    }
+
+    // An ARRAY pointee re-typed through its header: the array arm of both pointer doors.
+    private static bool tryRetypeArrayPointer(object src, Type srcPointee, Type dstPointee, out object? retyped)
+    {
+        retyped = null;
+
+        if (KindOf(srcPointee) != Array || KindOf(dstPointee) != Array ||
+            (wrapperUnderlyingType(srcPointee) ?? srcPointee) != (wrapperUnderlyingType(dstPointee) ?? dstPointee))
+            return false;
+
+        // The same array under two Go names: re-type the HEADER (the elements stay shared through
+        // its backing) into the destination pointee and box it.
+        // A defined array pointee installs its holder on first use (a zero `new(MyBytesArray0)` starts
+        // with none): the box publishes it into its own storage before the header is read, so the box
+        // and every later copy share ONE holder -- the elements then alias through it. The publish is
+        // the element door's (ж<T>.publishArrayBacking), which stores the holder by compare-and-swap:
+        // a touch on a copy and a plain write-back, as this was, replaced the holder a goroutine's first
+        // use of the variable had just installed.
+        object? header = ((IGoReflectBox)src).ReadBoxSlotPublished();
+
+        if (header is null || !TryConvertTo(header, dstPointee, out object? retypedHeader) || retypedHeader is null)
+            return false;
+
+        retyped = NewPointerBox(dstPointee, retypedHeader);
+        return true;
+    }
+
+    // The nearest first-field container, outward, that is a box of exactly the destination box type, or null.
+    private static object? firstFieldContainerOf(object src, Type dstBoxType)
+    {
+        for (object? parent = (src as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
+        {
+            if (dstBoxType.IsInstanceOfType(parent))
+                return parent;
+        }
+
+        return null;
     }
 
     /// <summary>

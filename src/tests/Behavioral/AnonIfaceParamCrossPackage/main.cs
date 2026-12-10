@@ -22,14 +22,10 @@ partial interface kinder {
     @string KindString();
 }
 
-internal partial interface local_n /*dyn*/ {
-    @string KindString();
-}
-
-internal static @string local(local_n n) { return "local:"u8 + n.KindString(); }
+internal static @string local(go.anonifacedbg_package.Fail_n n) { return "local:"u8 + n.KindString(); }
 
 internal static void main() {
-    fmt.Println(local(new nodeжlocal_n(Ꮡ(new node(k: "l")))));
+    fmt.Println(local(new nodeжFail_n(Ꮡ(new node(k: "l")))));
 
     fmt.Println(dbg.Fail(new nodeжFail_n(Ꮡ(new node(k: "x")))));
     fmt.Println(dbg.Fail(new nodeжFail_n(Ꮡ(new node(k: "y"))), " ", (nint)42));

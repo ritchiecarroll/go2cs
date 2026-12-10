@@ -121,6 +121,8 @@ public class NewAtCrossPointeeTests
             "a string's storage has no int representation: NewAt refuses rather than reading a zero");
 
         StringAssert.Contains(panic.Message, "reflect.NewAt", "the refusal names its door");
+        StringAssert.Contains(panic.Message, "a pointer to string", "the refusal names the source's Go type");
+        StringAssert.Contains(panic.Message, "read as *int", "the refusal names the target's Go type");
     }
 
     [TestMethod]

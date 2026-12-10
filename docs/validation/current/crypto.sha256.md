@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `crypto/sha256` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `3e3f18925`*
+*Validated 2026-12-09 · converter `3c47b1b88`*
 
-**29 matched · 2 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**31 matched · 2 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/crypto/sha256`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/crypto/sha256).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 ## Verdicts
 
@@ -32,6 +32,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHash` | pass | pass |
 | `TestHash/SHA-224` | pass | pass |
 | `TestHash/SHA-224/Clone` | pass | pass |
+| `TestHash/SHA-224/OutOfBounds` | pass | pass |
 | `TestHash/SHA-224/OutOfBoundsRead` | pass | pass |
 | `TestHash/SHA-224/ResetState` | pass | pass |
 | `TestHash/SHA-224/StatefulWrite` | pass | pass |
@@ -39,6 +40,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHash/SHA-224/WriteWithoutError` | pass | pass |
 | `TestHash/SHA-256` | pass | pass |
 | `TestHash/SHA-256/Clone` | pass | pass |
+| `TestHash/SHA-256/OutOfBounds` | pass | pass |
 | `TestHash/SHA-256/OutOfBoundsRead` | pass | pass |
 | `TestHash/SHA-256/ResetState` | pass | pass |
 | `TestHash/SHA-256/StatefulWrite` | pass | pass |

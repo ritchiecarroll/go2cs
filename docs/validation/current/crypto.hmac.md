@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `crypto/hmac` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `b5fc1294d`*
+*Validated 2026-12-09 · converter `3c47b1b88`*
 
-**202 matched · 0 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**230 matched · 0 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/crypto/hmac`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/crypto/hmac).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 ## Verdicts
 
@@ -23,6 +23,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash` | pass | pass |
 | `TestHMACHash/test-0` | pass | pass |
 | `TestHMACHash/test-0/Clone` | pass | pass |
+| `TestHMACHash/test-0/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-0/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-0/ResetState` | pass | pass |
 | `TestHMACHash/test-0/StatefulWrite` | pass | pass |
@@ -30,6 +31,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-0/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-1` | pass | pass |
 | `TestHMACHash/test-1/Clone` | pass | pass |
+| `TestHMACHash/test-1/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-1/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-1/ResetState` | pass | pass |
 | `TestHMACHash/test-1/StatefulWrite` | pass | pass |
@@ -37,6 +39,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-1/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-10` | pass | pass |
 | `TestHMACHash/test-10/Clone` | pass | pass |
+| `TestHMACHash/test-10/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-10/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-10/ResetState` | pass | pass |
 | `TestHMACHash/test-10/StatefulWrite` | pass | pass |
@@ -44,6 +47,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-10/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-11` | pass | pass |
 | `TestHMACHash/test-11/Clone` | pass | pass |
+| `TestHMACHash/test-11/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-11/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-11/ResetState` | pass | pass |
 | `TestHMACHash/test-11/StatefulWrite` | pass | pass |
@@ -51,6 +55,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-11/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-12` | pass | pass |
 | `TestHMACHash/test-12/Clone` | pass | pass |
+| `TestHMACHash/test-12/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-12/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-12/ResetState` | pass | pass |
 | `TestHMACHash/test-12/StatefulWrite` | pass | pass |
@@ -58,6 +63,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-12/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-13` | pass | pass |
 | `TestHMACHash/test-13/Clone` | pass | pass |
+| `TestHMACHash/test-13/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-13/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-13/ResetState` | pass | pass |
 | `TestHMACHash/test-13/StatefulWrite` | pass | pass |
@@ -65,6 +71,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-13/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-14` | pass | pass |
 | `TestHMACHash/test-14/Clone` | pass | pass |
+| `TestHMACHash/test-14/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-14/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-14/ResetState` | pass | pass |
 | `TestHMACHash/test-14/StatefulWrite` | pass | pass |
@@ -72,6 +79,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-14/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-15` | pass | pass |
 | `TestHMACHash/test-15/Clone` | pass | pass |
+| `TestHMACHash/test-15/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-15/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-15/ResetState` | pass | pass |
 | `TestHMACHash/test-15/StatefulWrite` | pass | pass |
@@ -79,6 +87,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-15/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-16` | pass | pass |
 | `TestHMACHash/test-16/Clone` | pass | pass |
+| `TestHMACHash/test-16/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-16/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-16/ResetState` | pass | pass |
 | `TestHMACHash/test-16/StatefulWrite` | pass | pass |
@@ -86,6 +95,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-16/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-17` | pass | pass |
 | `TestHMACHash/test-17/Clone` | pass | pass |
+| `TestHMACHash/test-17/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-17/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-17/ResetState` | pass | pass |
 | `TestHMACHash/test-17/StatefulWrite` | pass | pass |
@@ -93,6 +103,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-17/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-18` | pass | pass |
 | `TestHMACHash/test-18/Clone` | pass | pass |
+| `TestHMACHash/test-18/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-18/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-18/ResetState` | pass | pass |
 | `TestHMACHash/test-18/StatefulWrite` | pass | pass |
@@ -100,6 +111,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-18/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-19` | pass | pass |
 | `TestHMACHash/test-19/Clone` | pass | pass |
+| `TestHMACHash/test-19/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-19/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-19/ResetState` | pass | pass |
 | `TestHMACHash/test-19/StatefulWrite` | pass | pass |
@@ -107,6 +119,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-19/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-2` | pass | pass |
 | `TestHMACHash/test-2/Clone` | pass | pass |
+| `TestHMACHash/test-2/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-2/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-2/ResetState` | pass | pass |
 | `TestHMACHash/test-2/StatefulWrite` | pass | pass |
@@ -114,6 +127,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-2/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-20` | pass | pass |
 | `TestHMACHash/test-20/Clone` | pass | pass |
+| `TestHMACHash/test-20/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-20/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-20/ResetState` | pass | pass |
 | `TestHMACHash/test-20/StatefulWrite` | pass | pass |
@@ -121,6 +135,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-20/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-21` | pass | pass |
 | `TestHMACHash/test-21/Clone` | pass | pass |
+| `TestHMACHash/test-21/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-21/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-21/ResetState` | pass | pass |
 | `TestHMACHash/test-21/StatefulWrite` | pass | pass |
@@ -128,6 +143,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-21/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-22` | pass | pass |
 | `TestHMACHash/test-22/Clone` | pass | pass |
+| `TestHMACHash/test-22/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-22/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-22/ResetState` | pass | pass |
 | `TestHMACHash/test-22/StatefulWrite` | pass | pass |
@@ -135,6 +151,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-22/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-23` | pass | pass |
 | `TestHMACHash/test-23/Clone` | pass | pass |
+| `TestHMACHash/test-23/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-23/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-23/ResetState` | pass | pass |
 | `TestHMACHash/test-23/StatefulWrite` | pass | pass |
@@ -142,6 +159,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-23/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-24` | pass | pass |
 | `TestHMACHash/test-24/Clone` | pass | pass |
+| `TestHMACHash/test-24/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-24/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-24/ResetState` | pass | pass |
 | `TestHMACHash/test-24/StatefulWrite` | pass | pass |
@@ -149,6 +167,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-24/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-25` | pass | pass |
 | `TestHMACHash/test-25/Clone` | pass | pass |
+| `TestHMACHash/test-25/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-25/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-25/ResetState` | pass | pass |
 | `TestHMACHash/test-25/StatefulWrite` | pass | pass |
@@ -156,6 +175,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-25/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-26` | pass | pass |
 | `TestHMACHash/test-26/Clone` | pass | pass |
+| `TestHMACHash/test-26/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-26/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-26/ResetState` | pass | pass |
 | `TestHMACHash/test-26/StatefulWrite` | pass | pass |
@@ -163,6 +183,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-26/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-27` | pass | pass |
 | `TestHMACHash/test-27/Clone` | pass | pass |
+| `TestHMACHash/test-27/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-27/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-27/ResetState` | pass | pass |
 | `TestHMACHash/test-27/StatefulWrite` | pass | pass |
@@ -170,6 +191,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-27/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-3` | pass | pass |
 | `TestHMACHash/test-3/Clone` | pass | pass |
+| `TestHMACHash/test-3/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-3/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-3/ResetState` | pass | pass |
 | `TestHMACHash/test-3/StatefulWrite` | pass | pass |
@@ -177,6 +199,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-3/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-4` | pass | pass |
 | `TestHMACHash/test-4/Clone` | pass | pass |
+| `TestHMACHash/test-4/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-4/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-4/ResetState` | pass | pass |
 | `TestHMACHash/test-4/StatefulWrite` | pass | pass |
@@ -184,6 +207,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-4/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-5` | pass | pass |
 | `TestHMACHash/test-5/Clone` | pass | pass |
+| `TestHMACHash/test-5/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-5/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-5/ResetState` | pass | pass |
 | `TestHMACHash/test-5/StatefulWrite` | pass | pass |
@@ -191,6 +215,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-5/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-6` | pass | pass |
 | `TestHMACHash/test-6/Clone` | pass | pass |
+| `TestHMACHash/test-6/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-6/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-6/ResetState` | pass | pass |
 | `TestHMACHash/test-6/StatefulWrite` | pass | pass |
@@ -198,6 +223,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-6/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-7` | pass | pass |
 | `TestHMACHash/test-7/Clone` | pass | pass |
+| `TestHMACHash/test-7/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-7/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-7/ResetState` | pass | pass |
 | `TestHMACHash/test-7/StatefulWrite` | pass | pass |
@@ -205,6 +231,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-7/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-8` | pass | pass |
 | `TestHMACHash/test-8/Clone` | pass | pass |
+| `TestHMACHash/test-8/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-8/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-8/ResetState` | pass | pass |
 | `TestHMACHash/test-8/StatefulWrite` | pass | pass |
@@ -212,6 +239,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestHMACHash/test-8/WriteWithoutError` | pass | pass |
 | `TestHMACHash/test-9` | pass | pass |
 | `TestHMACHash/test-9/Clone` | pass | pass |
+| `TestHMACHash/test-9/OutOfBounds` | pass | pass |
 | `TestHMACHash/test-9/OutOfBoundsRead` | pass | pass |
 | `TestHMACHash/test-9/ResetState` | pass | pass |
 | `TestHMACHash/test-9/StatefulWrite` | pass | pass |

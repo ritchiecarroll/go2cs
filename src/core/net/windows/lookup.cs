@@ -240,6 +240,19 @@ internal static (slice<IPAddr>, error) LookupIPAddr⁔(/*this*/ ж<Resolver> Ꮡ
 // network.
 // network must be one of "ip", "ip4" or "ip6".
 internal static (slice<IP>, error) LookupIP⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
+    var (addrs, err) = Ꮡr.lookupIPAddrList(ctx, network, host);
+    if (err != nil) {
+        return (default, err);
+    }
+
+    var ips = new slice<IP>(0, len(addrs));
+    foreach (var (_, addr) in range<Addr>(addrs)) {
+        ips = append(ips, addr._<ж<IPAddr>>().IP);
+    }
+    return (ips, default);
+}
+
+internal static (addrList, error) lookupIPAddrList⁔(/*this*/ ж<Resolver> Ꮡr, context.Context ctx, @string network, @string host) {
     var (afnet, _, err) = parseNetwork(ctx, network, false);
     if (err != nil) {
         return (default, err);
@@ -255,16 +268,7 @@ internal static (slice<IP>, error) LookupIP⁔(/*this*/ ж<Resolver> Ꮡr, conte
     if (host == ""u8) {
         return (default, new DNSErrorжerror(newDNSError(new notFoundErrorжerror(errNoSuchHost), host, ""u8)));
     }
-    (var addrs, err) = Ꮡr.internetAddrList(ctx, afnet, host);
-    if (err != nil) {
-        return (default, err);
-    }
-
-    var ips = new slice<IP>(0, len(addrs));
-    foreach (var (_, addr) in range<Addr>(addrs)) {
-        ips = append(ips, addr._<ж<IPAddr>>().IP);
-    }
-    return (ips, default);
+    return Ꮡr.internetAddrList(ctx, afnet, host);
 }
 
 // LookupNetIP looks up host using the local resolver.
@@ -276,14 +280,16 @@ internal static (slice<netip.Addr>, error) LookupNetIP⁔(/*this*/ ж<Resolver> 
     // type throughout be netip.Addr and only converting to the net.IP slice
     // version at the edge. But for now (2021-10-20), this is a wrapper around
     // the old way.
-    var (ips, err) = Ꮡr.LookupIP(ctx, network, host);
+    var (addrs, err) = Ꮡr.lookupIPAddrList(ctx, network, host);
     if (err != nil) {
         return (default, err);
     }
-    var ret = new slice<netip.Addr>(0, len(ips));
-    foreach (var (_, ip) in range(ips)) {
-        var (a, ok) = netip.AddrFromSlice(ip); if (ok) {
-            ret = append(ret, a);
+
+    var ret = new slice<netip.Addr>(0, len(addrs));
+    foreach (var (_, addr) in range<Addr>(addrs)) {
+        var addrΔ1 = addr._<ж<IPAddr>>();
+        var (a, ok) = netip.AddrFromSlice(addrΔ1.IP); if (ok) {
+            ret = append(ret, a.WithZone(addrΔ1.Zone));
         }
     }
     return (ret, default);

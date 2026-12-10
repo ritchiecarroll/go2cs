@@ -498,6 +498,37 @@ public class GoReflectBridgeClosureTests
         Assert.IsNull(GoReflect.PointeeArrayDims(null));
     }
 
+    [TestMethod]
+    public void APointerToASliceMapOrPointerReportsWhatItsPointeeCarries()
+    {
+        // slice-array-addr-dims M1 (2026-12-07): the flat cargo rule hands dims down unshifted through
+        // a pointer, a slice, a map's value side and another pointer; only an array consumes the head.
+        // So `&s` for `s := make([][4]int32, 2)` must answer what TypeOf(s) answers. Before M1 only an
+        // array pointee was measured, and reflect.TypeOf(&s).Elem().Elem() refused the length.
+        slice<array<int>> s = new array<int>[] { new array<int>(4), new array<int>(4) }.slice();
+        ж<slice<array<int>>> ps = new StandardBox<slice<array<int>>>(s);
+        CollectionAssert.AreEqual(new nint[] { 4 }, GoReflect.PointeeArrayDims(ps), "&s of a [][4]int32");
+
+        // An EMPTY slice answers through the side table, as SliceElemArrayDims(s) does.
+        slice<array<int>> empty = GoReflect.WithElemDims(new array<int>[] { }.slice(), 4);
+        CollectionAssert.AreEqual(new nint[] { 4 }, GoReflect.PointeeArrayDims(new StandardBox<slice<array<int>>>(empty)),
+            "&s of an empty [][4]int32 created with its element length");
+
+        map<nint, array<int>> m = new() { [1] = new array<int>(4) };
+        CollectionAssert.AreEqual(new nint[] { 4 }, GoReflect.PointeeArrayDims(new StandardBox<map<nint, array<int>>>(m)),
+            "&m of a map[int][4]int32");
+
+        // A pointer to a pointer descends: **[4]int32 and *(*[][4]int32).
+        ж<array<int>> pa = new StandardBox<array<int>>(new array<int>(4));
+        CollectionAssert.AreEqual(new nint[] { 4 }, GoReflect.PointeeArrayDims(new StandardBox<ж<array<int>>>(pa)), "**[4]int32");
+        CollectionAssert.AreEqual(new nint[] { 4 }, GoReflect.PointeeArrayDims(new StandardBox<ж<slice<array<int>>>>(ps)), "**[][4]int32");
+
+        // A slice of a NON-array element still answers null, and a nil slice has nothing to measure
+        // (the nil-slice-value boundary, KnownIssues).
+        Assert.IsNull(GoReflect.PointeeArrayDims(new StandardBox<slice<nint>>(new nint[] { 1 }.slice())));
+        Assert.IsNull(GoReflect.PointeeArrayDims(new StandardBox<slice<array<int>>>(nil)));
+    }
+
     // ---- a NaN map key is never equal to anything, including itself --------------------------------
 
     [TestMethod]

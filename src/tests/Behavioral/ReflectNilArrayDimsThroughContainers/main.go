@@ -16,8 +16,8 @@
 // declarations, not from the nil.
 //
 // The last section takes reflect.New and reflect.Zero of an array type named only as a type
-// argument. Go builds a [4]int32; the C# side cannot see that length and refuses by name, as Len
-// does. Either reads ok. The 0-length array New and Zero used to build silently does not.
+// argument. Go builds a [4]int32, and so does the C# side now that TypeFor emits Go's own body
+// (ReflectTypeForArrayDims); a refusal by name still reads ok. A silent 0-length array does not.
 package main
 
 import (

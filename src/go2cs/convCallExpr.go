@@ -363,6 +363,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 	}
 
+	// reflect.TypeFor[X]() at a concrete X holding an unnamed array emits Go's own body, whose typed nil
+	// carries X's array lengths (typeForArrayDims.go). A deferred or spawned call keeps the general path.
+	if context.callArgs == nil {
+		if emission := v.typeForArrayDims(callExpr); emission != "" {
+			return emission
+		}
+	}
+
 	// A call into the syscall funnel (Syscall/Syscall6/…/SyscallN) — see
 	// syscallKeepAliveAnalysis.go for why this reproduces Go's own uintptrkeepalive contract
 	// rather than every other call's ordinary argument rendering. Intercepted before anything
@@ -891,6 +899,22 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
+
+					// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
+					// only a zero-length target can meet one: a nil slice has length 0, so any longer target panics
+					// on the length check first. Boxing Alias's empty array made (*[0]T)(nilSlice) == nil read
+					// false, silently; golib's array<T>.AliasPointer(s, 0) returns nil for a nil slice and evaluates
+					// s once. A defined target passes its own conversion, which wraps without a copy as above.
+					if resultArr.Len() == 0 {
+						source := v.convExpr(arg, nil)
+
+						if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
+							return fmt.Sprintf("array<%s>.AliasPointer(%s, 0, static %s => (%s)%s)", elemName, source, TempVarMarker, definedName, TempVarMarker)
+						}
+
+						return fmt.Sprintf("array<%s>.AliasPointer(%s, 0)", elemName, source)
+					}
+
 					window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
 
 					if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
@@ -1252,9 +1276,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// (`ref var pc0 = ref Ꮡpc0.Value`) and has NO box to address — a value-ref receiver is
 				// `this ref T r` — so its address must come from the alias itself. This is the one
 				// mint that cannot retain (FromRef sees only the ref); a recorded residual, loud at
-				// the primitives if ever reached.
+				// the primitives if ever reached. A receiver whose box is in scope mints from it.
 				if v.exprIsDerefAliasedPointer(arg) {
-					if emission, ok := v.receiverPointerAtProvenUse(callExpr, pointerName); ok {
+					if emission, ok := v.receiverPointerFromBox(callExpr, pointerName); ok {
 						return emission
 					}
 
@@ -1319,23 +1343,25 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// to @string at all — and the elements are projected back to their underlying
 			// basic first. See stringSliceConversions.go for both ends of this family.
 			if argType := v.info.TypeOf(arg); argType != nil {
-				if sliceType, ok := argType.Underlying().(*types.Slice); ok && isByteOrRuneSlice(sliceType) {
-					sliceExpr := expr
-					_, argIsNamed := types.Unalias(argType).(*types.Named)
+				if converted, ok := v.byteOrRuneSliceToString(argType, expr); ok {
+					return converted
+				}
+			}
+		}
 
-					if argIsNamed {
-						sliceExpr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(sliceType), expr)
-					}
-
-					if projected, ok := v.byteSliceToStringConversion(sliceType, sliceExpr); ok {
-						return projected
-					}
-
-					// A plain element over an UNNAMED slice needs no interception —
-					// `slice<byte>`→@string is a single conversion — so it keeps falling
-					// through to the general cast below, byte-identically.
-					if argIsNamed {
-						return fmt.Sprintf("((@string)%s)", sliceExpr)
+		// A byte or rune slice converted to a DEFINED string type — k8s.io/utils/net's `IPFamily(ip)`
+		// over a net.IP, with `type IPFamily string` — takes the steps `string(ip)` takes above, then the
+		// target's own conversion: `((IPFamily)(@string)(slice<byte>)ip)`. The target's [GoType] wrapper
+		// converts only from @string, and the slice's wrapper only to its underlying slice, so the
+		// direct cast is two user conversions C# will not chain (CS0030). An unnamed slice of a plain
+		// element keeps the direct cast, which compiles: the wrapper's conversion from @string accepts
+		// it through slice<byte>'s single conversion.
+		if targetNamed, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok {
+			if u, ok := targetNamed.Underlying().(*types.Basic); ok && u.Kind() == types.String {
+				if argType := v.info.TypeOf(arg); argType != nil {
+					if converted, ok := v.byteOrRuneSliceToString(argType, expr); ok {
+						// `((@string)X)` becomes `((Target)(@string)X)`.
+						return fmt.Sprintf("((%s)%s)", targetTypeName, converted[1:len(converted)-1])
 					}
 				}
 			}
@@ -2021,25 +2047,44 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 
 		if basicTarget != nil && basicTarget.Kind() == types.String || namedStringTarget {
-			if tvArg, ok := v.info.Types[arg]; ok && tvArg.Value != nil {
-				if argBasic, ok := tvArg.Type.(*types.Basic); ok && argBasic.Info()&types.IsUntyped != 0 && !v.isCSharpConstantExpr(arg) {
-					expr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(types.Default(argBasic).(*types.Basic)), expr)
-				}
-			} else if argType := v.info.TypeOf(arg); argType != nil {
-				// A NAMED integer type (`type Delim rune`, encoding/json's `string(d)`) renders as a
-				// [GoType] wrapper struct with no direct @string conversion (CS0030). Go's string(intType)
-				// is a code-point → UTF-8 conversion; hop through the underlying integer so the wrapper's
-				// implicit operator yields it first, then @string converts the code point.
+			// A NAMED integer type (`type Delim rune`, encoding/json's `string(d)`) renders as a
+			// [GoType] wrapper struct with no direct @string conversion (CS0030). Go's string(intType)
+			// is a code-point → UTF-8 conversion; hop through the underlying integer so the wrapper's
+			// implicit operator yields it first, then @string converts the code point. A TYPED
+			// CONSTANT of that type (`const SequenceEntryCharacter Character = '-'`, goccy/go-yaml's
+			// `string(SequenceEntryCharacter)`) renders as the same wrapper and takes the same hop.
+			// The hop converts the WHOLE operand: `string(ch+2)` wraps in the named type before the
+			// code point is taken (`(byte)(ch + 2)`), where an unparenthesized cast would bind to `ch`
+			// alone and widen the sum to int past the wrap.
+			hopped := false
+
+			namedIntegerHop := func(argType types.Type) {
 				if named, ok := types.Unalias(argType).(*types.Named); ok {
 					if u, ok := named.Underlying().(*types.Basic); ok && u.Info()&types.IsInteger != 0 {
+						if v.needsParentheses(arg) {
+							expr = "(" + expr + ")"
+						}
+
 						expr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(u), expr)
+						hopped = true
 					}
 				}
 			}
 
+			if tvArg, ok := v.info.Types[arg]; ok && tvArg.Value != nil {
+				if argBasic, ok := tvArg.Type.(*types.Basic); ok && argBasic.Info()&types.IsUntyped != 0 && !v.isCSharpConstantExpr(arg) {
+					expr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(types.Default(argBasic).(*types.Basic)), expr)
+				} else {
+					namedIntegerHop(tvArg.Type)
+				}
+			} else if argType := v.info.TypeOf(arg); argType != nil {
+				namedIntegerHop(argType)
+			}
+
 			if namedStringTarget {
-				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum.
-				if v.needsParentheses(arg) {
+				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum. A
+				// hopped operand is already a whole cast expression.
+				if v.needsParentheses(arg) && !hopped {
 					expr = "(" + expr + ")"
 				}
 
@@ -3429,9 +3474,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				// `make([][3]uint8, n)` is a slice CREATION site: the element array's length is
-				// statically known here and, once the made slice is empty, nowhere else.
+				// statically known here and, once the made slice is empty, nowhere else. A map's
+				// key and value lengths are the same fact (withMapDims), and recording them needs the
+				// map's type named, so such a map takes the explicitly typed form.
 				if v.options.preferVarDecl {
-					return v.withSliceElemDims(fmt.Sprintf("new %s(%s)", typeName, remainingArgs), typeParam)
+					return v.withMapDims(v.withSliceElemDims(fmt.Sprintf("new %s(%s)", typeName, remainingArgs), typeParam), typeParam)
+				}
+
+				if wrapped := v.withMapDims(fmt.Sprintf("new %s(%s)", typeName, remainingArgs), typeParam); strings.HasPrefix(wrapped, "GoReflect.") {
+					return wrapped
 				}
 
 				return v.withSliceElemDims(fmt.Sprintf("new(%s)", remainingArgs), typeParam)
@@ -3499,6 +3550,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// the box panics by name when the type argument is an array (arrayTypeArgZero.go).
 			if unsized := v.unsizedStructNew(newType); unsized != "" {
 				return unsized
+			}
+
+			// `new([][4]int32)`: the zero it boxes is a nil slice with no element to measure, so the box carries the
+			// lengths (zeroValueBoxDims; golib's @newOfDims<T>(params long[]), slice-array-addr-dims M2).
+			if dims := zeroValueBoxDims(newType); len(dims) > 0 {
+				return fmt.Sprintf("@newOfDims<%s>(%s)", typeName, dimsLiteralArgs(dims))
 			}
 
 			return fmt.Sprintf("@new<%s>()", typeName)
@@ -4008,9 +4065,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						// slot and the write never reached `h` (Go `7 8`, converted `7 0`). A local, a
 						// field or any other operand falls through to the box-carrying mint below.
 						//
-						// At a use known at this node, and with the receiver's box in scope, the box is
-						// emitted instead (receiverPointerAtProvenUse); every other use keeps FromRef.
-						if emission, ok := v.receiverPointerAtProvenUse(callExpr, pointerName); ok {
+						// With the receiver's box in scope, the box is emitted instead, at every use
+						// (receiverPointerFromBox); only a `[GoRecv] this ref T` receiver keeps FromRef.
+						if emission, ok := v.receiverPointerFromBox(callExpr, pointerName); ok {
 							return emission
 						}
 
@@ -6835,6 +6892,44 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	}
 
 	return convertible, typeName
+}
+
+// byteOrRuneSliceToString renders `string(x)` for an operand whose type is a byte or rune slice that
+// a plain cast cannot convert: a NAMED slice — `string(buf)` where `type appendSliceWriter []byte`
+// (strings replace.go) — hops through the written underlying, because the [GoType] wrapper converts
+// only to slice<byte>, and slice<byte>→@string is a SECOND user conversion C# won't chain (CS0030).
+//
+// When the ELEMENT is itself a defined type (`string(b)` over `[]myByte`, named slice or not) the hop
+// is not enough either — `slice<myByte>` has no conversion to @string at all — and the elements are
+// projected back to their underlying basic first. See stringSliceConversions.go for both ends of this
+// family.
+//
+// The result is always `((@string)X)`. A plain element over an UNNAMED slice needs no interception —
+// `slice<byte>`→@string is a single conversion — so it reports false and the caller keeps its
+// general cast, byte-identically.
+func (v *Visitor) byteOrRuneSliceToString(argType types.Type, expr string) (string, bool) {
+	sliceType, ok := argType.Underlying().(*types.Slice)
+
+	if !ok || !isByteOrRuneSlice(sliceType) {
+		return "", false
+	}
+
+	sliceExpr := expr
+	_, argIsNamed := types.Unalias(argType).(*types.Named)
+
+	if argIsNamed {
+		sliceExpr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(sliceType), expr)
+	}
+
+	if projected, ok := v.byteSliceToStringConversion(sliceType, sliceExpr); ok {
+		return projected, true
+	}
+
+	if argIsNamed {
+		return fmt.Sprintf("((@string)%s)", sliceExpr), true
+	}
+
+	return "", false
 }
 
 func (v *Visitor) needsParentheses(expr ast.Expr) bool {

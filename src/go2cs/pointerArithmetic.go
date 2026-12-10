@@ -15,13 +15,14 @@
 //     number form it replaces, `(@unsafe.Pointer)((uintptr)P + n)`, made a pointer from a number, and a number
 //     carries nothing.
 //
-//   - THE RECEIVER AT A PROVEN USE. `unsafe.Pointer(recv)` inside a method renders the receiver's address
-//     from its value alias, `(uintptr)@unsafe.Pointer.FromRef(ref recv)`: a number, which keeps nothing. Where
-//     the receiver's box is in scope and the USE of the conversion is known at the node, the box is emitted.
-//     Three uses are known at the node: the first argument of unsafe.Add, the P of an arithmetic form, and the
-//     operand of Go's own `uintptr(...)`. Every other use (a call argument, a return, a store) keeps FromRef,
-//     because what the callee or the reader does with the number is not known here; the mint guard in
-//     internal/repoguard names each kept site.
+//   - THE RECEIVER FROM ITS BOX. `unsafe.Pointer(recv)` inside a method, with recv a pointer receiver or a
+//     pointer parameter that renders as its pointee, is minted from the receiver's BOX wherever the box is in
+//     scope: `@unsafe.Pointer.FromPinnedBox(Ꮡrecv)`, the pointer that keeps the receiver alive and names it for
+//     as long as it lives, as Go's does. Every use of the conversion is an unsafe.Pointer value in Go (a call
+//     argument, a return, a store, unsafe.Add's first argument, the P of an arithmetic form) except the operand
+//     of Go's own `uintptr(...)`, where the bare box is emitted and the enclosing cast reads its number. Only a
+//     `[GoRecv] this ref T recv` receiver, which has no box, keeps `@unsafe.Pointer.FromRef(ref recv)`
+//     (docs/phase4/DESIGN-interior-pointer-root.md 10.12).
 
 package main
 
@@ -173,19 +174,15 @@ func (v *Visitor) markCarriedPointerConversion(expr ast.Expr) {
 	v.carriedPointerCasts[conversion] = true
 }
 
-// receiverPointerAtProvenUse renders `unsafe.Pointer(recv)` from the receiver's BOX at the three uses known at
-// the node, and reports false everywhere else (the caller keeps FromRef). As a pointer handed to golib it is
-// `@unsafe.Pointer.FromPinnedBox(Ꮡrecv)`, with no cast: a cast would turn it back into a number before
-// unsafe.Add saw it (10.3). Under Go's own `uintptr(...)` it is the bare box, and the enclosing conversion's
-// `(uintptr)` cast reads its number, as it does for any other pointer operand (markDeadUnsafePointerBox). pointerName is
-// the name the conversion spells: `@unsafe.Pointer`, or an alias of it.
-func (v *Visitor) receiverPointerAtProvenUse(callExpr *ast.CallExpr, pointerName string) (string, bool) {
-	carried := v.carriedPointerCasts[callExpr]
-
-	if !carried && !v.deadUnsafePointerBoxes[callExpr] {
-		return "", false
-	}
-
+// receiverPointerFromBox renders `unsafe.Pointer(recv)` from the receiver's BOX wherever the box is in scope,
+// and reports false only where it is not (a `[GoRecv] this ref T` receiver: the caller keeps FromRef). As an
+// unsafe.Pointer value it is `@unsafe.Pointer.FromPinnedBox(Ꮡrecv)`, with no cast, at every use: a call
+// argument, a return, a store, unsafe.Add's first argument and an arithmetic P alike. A cast would turn it into a
+// number, which keeps nothing (10.3), and in Go every one of those uses is a pointer. Under Go's own
+// `uintptr(...)` it is the bare box, and the enclosing conversion's `(uintptr)` cast reads its number, as it does
+// for any other pointer operand (markDeadUnsafePointerBox). pointerName is the name the conversion spells:
+// `@unsafe.Pointer`, or an alias of it.
+func (v *Visitor) receiverPointerFromBox(callExpr *ast.CallExpr, pointerName string) (string, bool) {
 	arg := callExpr.Args[0]
 
 	if !v.exprHasReceiverBoxInScope(arg) {
@@ -196,9 +193,9 @@ func (v *Visitor) receiverPointerAtProvenUse(callExpr *ast.CallExpr, pointerName
 	identContext.isPointer = true
 	box := v.convExpr(arg, []ExprContext{identContext})
 
-	if carried {
-		return fmt.Sprintf("%s.FromPinnedBox(%s)", pointerName, box), true
+	if v.deadUnsafePointerBoxes[callExpr] && !v.carriedPointerCasts[callExpr] {
+		return box, true
 	}
 
-	return box, true
+	return fmt.Sprintf("%s.FromPinnedBox(%s)", pointerName, box), true
 }

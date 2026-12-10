@@ -211,6 +211,12 @@ internal interface IGoReflectMapFirstEntry
 {
     /// <summary>Reads one entry (the nil-key entry first, as a range does); false when the map is empty.</summary>
     bool ReflectFirstEntry(out object? key, out object? value);
+
+    /// <summary>
+    /// The map's store, the identity a creation site's recorded array lengths are keyed on
+    /// (<c>GoReflect.WithMapElemDims</c>); null for a nil map.
+    /// </summary>
+    object? ReflectStore { get; }
 }
 
 [System.Diagnostics.DebuggerDisplay("len = {Count}")]
@@ -1337,6 +1343,12 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     // IMap<TKey, TValue>.AsMap: this map IS the store to share. Explicit, so a constrained call over the struct does
     // not box it through the interface default.
     map<TKey, TValue> IMap<TKey, TValue>.AsMap() => this;
+
+    object? IGoReflectMapFirstEntry.ReflectStore => m_map;
+
+    // The store a creation site records array lengths against (GoReflect.WithMapElemDims): every copy of the
+    // map shares it, as every copy shares its entries.
+    internal object? Store => m_map;
 
     bool IGoReflectMapFirstEntry.ReflectFirstEntry(out object? key, out object? value)
     {

@@ -175,14 +175,14 @@ internal static void probe(@string name, any value, any pointer, map<@string, sl
     @try(name + " after pointer calls"u8, [GoFunc("probe.func8")] () => fmt.Sprint(pvʗ4.Elem().Interface()));
 }
 
-[GoLazy] partial class lazyᴛgoSets { internal static map<@string, array<slice<@string>>> goSets = new map<@string, array<slice<@string>>>{
+[GoLazy] partial class lazyᴛgoSets { internal static map<@string, array<slice<@string>>> goSets = GoReflect.WithMapElemDims(new map<@string, array<slice<@string>>>{
     ["Plain"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
     ["Box[int]"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
     ["Box[string]"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
     ["Box[[]int]"] = array<slice<@string>>([["Describe", "Get"], ["Describe", "Get", "Set"]]),
     ["Pair[string,int]"] = array<slice<@string>>([["Key", "String"], ["Key", "String", "Swap"]]),
     ["Ord2[age]"] = array<slice<@string>>([["Less"], ["Less"]])
-}; }
+}, 2); }
 
 internal static void main() {
     probe("Plain", new Plain(v: 7), Ꮡ(new Plain(v: 1)), new map<@string, slice<any>>{["Describe"] = [(@string)"p="], ["Set"] = [(nint)9]});

@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `crypto/md5` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `3e3f18925`*
+*Validated 2026-12-09 · converter `3c47b1b88`*
 
-**14 matched · 1 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**15 matched · 1 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/crypto/md5`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/crypto/md5).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 ## Verdicts
 
@@ -27,6 +27,7 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 | `TestLargeHashes` | pass | pass |
 | `TestMD5Hash` | pass | pass |
 | `TestMD5Hash/Clone` | pass | pass |
+| `TestMD5Hash/OutOfBounds` | pass | pass |
 | `TestMD5Hash/OutOfBoundsRead` | pass | pass |
 | `TestMD5Hash/ResetState` | pass | pass |
 | `TestMD5Hash/StatefulWrite` | pass | pass |

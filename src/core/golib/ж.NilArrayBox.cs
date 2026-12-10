@@ -12,14 +12,18 @@ using System.Collections.Concurrent;
 namespace go;
 
 /// <summary>
-/// A nil pointer that carries the dimensions of the Go ARRAY it points at.
+/// A pointer that carries the Go array dimensions of its STATIC pointee type: a nil pointer to an
+/// array (<see cref="NilArrayBox{T}"/>), or a live box minted at a zero-value site whose pointee
+/// holds arrays under a slice, map or channel (<see cref="ArrayDimsBox{T}"/>).
 /// </summary>
 /// <remarks>
 /// NON-GENERIC on purpose: the reflection bridge reads the dims from an <c>object</c> it holds
 /// without knowing the pointee type — <c>GoReflect.PointeeArrayDims</c> takes <c>object?</c> — so
 /// a generic accessor on <c>ж&lt;T&gt;</c> would be unreachable from the one caller that needs it.
+/// The dims are the flat cargo list abi's Elem rule consumes: a slice, map value, channel or
+/// pointer hands it down unshifted, and only an array takes its head.
 /// </remarks>
-internal interface IGoNilArrayPointer
+internal interface IGoArrayDimsPointer
 {
     /// <summary>The Go array dimensions, outermost first.</summary>
     long[] Dims { get; }
@@ -55,7 +59,7 @@ internal interface IGoNilArrayPointer
 /// storage and identity property of the box it derives from.
 /// </para>
 /// </remarks>
-internal sealed class NilArrayBox<T> : StandardBox<T>, IGoNilArrayPointer
+internal sealed class NilArrayBox<T> : StandardBox<T>, IGoArrayDimsPointer
 {
     private readonly long[] m_dims;
 
@@ -65,6 +69,42 @@ internal sealed class NilArrayBox<T> : StandardBox<T>, IGoNilArrayPointer
     }
 
     /// <summary>The Go array dimensions, outermost first — <c>[4][8]byte</c> ⇒ <c>{4, 8}</c>.</summary>
+    public long[] Dims => m_dims;
+}
+
+/// <summary>
+/// A live <see cref="StandardBox{T}"/> holding the ZERO value of a type whose arrays sit under a
+/// slice, map or channel, carrying their Go lengths as a static-type fact.
+/// </summary>
+/// <typeparam name="T">Pointee type — a slice, map or channel (or a named one) with arrays on its element chain.</typeparam>
+/// <remarks>
+/// <para>
+/// The zero value of <c>[][4]int32</c> is a nil slice, so <c>var s [][4]int32; reflect.TypeOf(&amp;s)</c>
+/// has no element to measure and no record: <c>Elem().Elem().Len()</c> refused where Go reads 4, and
+/// encoding/gob could not decode into <c>&amp;s</c> at all. The length is the variable's STATIC type, so
+/// it rides the box the converter mints for that variable — <c>heap&lt;T&gt;(out ж&lt;T&gt;, params long[])</c>
+/// and <c>@newOfDims&lt;T&gt;(params long[])</c>, emitted only where the pointee's element chain holds
+/// an array (slice-array-addr-dims M2, COORD ruling 2026-12-07T07:20Z) — and stays right whatever
+/// value the box later holds, because every value it can hold has that type.
+/// </para>
+/// <para>
+/// A SUBCLASS for <see cref="NilArrayBox{T}"/>'s reason: instance state on the base box would cost
+/// eight bytes on every pointer box corpus-wide. Only the stamped sites pay, one reference each.
+/// A type whose box carries the view slot (<see cref="BoxShape{T}.Slotted"/>) keeps that box and no
+/// stamp: the slot is a struct consumer's, and the stamp is emitted for container pointees.
+/// </para>
+/// </remarks>
+internal sealed class ArrayDimsBox<T> : StandardBox<T>, IGoArrayDimsPointer
+{
+    private readonly long[] m_dims;
+
+    // By value, as StandardBox's constructor documents.
+    internal ArrayDimsBox(T value, long[] dims) : base(value)
+    {
+        m_dims = dims;
+    }
+
+    /// <summary>The Go array dimensions along the pointee's element chain, outermost first.</summary>
     public long[] Dims => m_dims;
 }
 

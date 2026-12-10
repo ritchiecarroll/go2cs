@@ -210,3 +210,104 @@ func (v *Visitor) appendNilArrayDimsTypeContext(base []ExprContext, expr ast.Exp
 
 	return append(out, identContext)
 }
+
+// zeroValueBoxDims is the dims cargo for a box the converter mints holding a ZERO value: a heap box
+// for an address-taken local (`heap<T>(out ж<T>, params long[])`) or `new(T)` (`@newOfDims<T>(params
+// long[])`), slice-array-addr-dims M2 (COORD ruling 2026-12-07T07:20Z). The zero value of
+// `[][4]int32` is a nil slice and that of `map[string][4]int32` a nil map: no element to measure and
+// no record, and array<int32> is the C# type of every [N]int32. So `var s [][4]int32;
+// reflect.TypeOf(&s).Elem().Elem().Len()` refused where Go reads 4, and encoding/gob could not
+// decode into &s. The length is the variable's STATIC type, so it rides the box.
+//
+// The pointee itself must be a slice, map or channel, named or not; an array pointee has a value to
+// measure (and its own heap form), and anything else carries nothing. From there the walk is
+// nilPointeeDims's flat list, with one difference: it sees through a NAMED slice, map, channel or
+// pointer as well as a named array. nilPointeeDims stops at a named non-array, and `type Named
+// [][4]int32` is the probe's own shape; its descriptor does not carry the length either. A named
+// type that reaches itself again is walked once. Returns nil when no array lies on the chain, which
+// keeps every other box byte-identical.
+func zeroValueBoxDims(t types.Type) []int64 {
+	switch types.Unalias(t).Underlying().(type) {
+	case *types.Slice, *types.Map, *types.Chan:
+	default:
+		return nil
+	}
+
+	var dims []int64
+	var seen map[*types.Named]bool
+
+	for {
+		t = types.Unalias(t)
+
+		if named, isNamed := t.(*types.Named); isNamed {
+			if seen[named] {
+				return dims
+			}
+
+			if seen == nil {
+				seen = make(map[*types.Named]bool)
+			}
+
+			seen[named] = true
+			t = named.Underlying()
+			continue
+		}
+
+		switch elem := t.(type) {
+		case *types.Array:
+			dims = append(dims, elem.Len())
+			t = elem.Elem()
+		case *types.Slice:
+			t = elem.Elem()
+		case *types.Pointer:
+			t = elem.Elem()
+		case *types.Map:
+			t = elem.Elem()
+		case *types.Chan:
+			t = elem.Elem()
+		default:
+			return dims
+		}
+	}
+}
+
+// nilArrayPtrSpecValue reports whether the i-th value of a var spec is a bare `nil` bound for a declared
+// UNDEFINED pointer to an array. `var p *[N]T = nil` is the zero value spelled out, so visitValueSpec gives it
+// the zero-value emission, which carries the lengths, in place of the dims-less `default` a nil renders.
+func (v *Visitor) nilArrayPtrSpecValue(valueSpec *ast.ValueSpec, i int) bool {
+	if i >= len(valueSpec.Values) || len(valueSpec.Values) != len(valueSpec.Names) || !v.identIsUniverseNilExpr(ast.Unparen(valueSpec.Values[i])) {
+		return false
+	}
+
+	def := v.info.Defs[valueSpec.Names[i]]
+
+	return def != nil && v.nilArrayPtrValueForTarget(def.Type()) != ""
+}
+
+// typedNilBoxAccessorFor is TypedNilBoxAccessor for a pointer of static type t. A pointer whose pointee chain
+// holds an array passes those lengths, `OrTypedNil(4L)`, so a NULL box crosses into `any` as the typed nil that
+// carries them (ж<T>.NilBoxOfDims) rather than the dims-less one. The boundary is the one place every nil
+// pointer reaches whatever produced it: a struct field, a slice, array or map element, a map miss and a channel
+// receive are all `default` where they are minted, and no declaration can stamp them. Every other pointer keeps
+// the bare accessor, byte for byte.
+func typedNilBoxAccessorFor(t types.Type) string {
+	dims := nilArrayPtrDims(t)
+
+	if len(dims) == 0 {
+		return TypedNilBoxAccessor
+	}
+
+	return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
+}
+
+// dimsLiteralArgs renders dims as the C# `long` literal list the stamped forms take (`4L, 8L`), or
+// "" for none. `long` for the reason nilArrayPtrValue gives.
+func dimsLiteralArgs(dims []int64) string {
+	rendered := make([]string, len(dims))
+
+	for i, dim := range dims {
+		rendered[i] = strconv.FormatInt(dim, 10) + "L"
+	}
+
+	return strings.Join(rendered, ", ")
+}

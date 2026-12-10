@@ -10,7 +10,6 @@ internal static class Go2CsTestHost
         TestRegistry registry = new("crypto/sha1", new string[]
         {
             "example_test.go",
-            "issue15617_test.go",
             "sha1.go",
             "sha1_test.go",
             "sha1block.go",
@@ -29,6 +28,7 @@ internal static class Go2CsTestHost
         registry.Add("TestGolden", sha1_internal_test_package.TestGolden, "sha1_test.go", 61);
         registry.Add("TestGoldenMarshal", sha1_internal_test_package.TestGoldenMarshal, "sha1_test.go", 101);
         registry.Add("TestLargeHashes", sha1_internal_test_package.TestLargeHashes, "sha1_test.go", 200);
+        registry.Add("TestOutOfBoundsRead", sha1_internal_test_package.TestOutOfBoundsRead, "sha1_test.go", 257);
         registry.Add("TestSHA1Hash", sha1_internal_test_package.TestSHA1Hash, "sha1_test.go", 238);
         registry.Add("TestSize", sha1_internal_test_package.TestSize, "sha1_test.go", 150);
         return TestHost.Run(registry, args);

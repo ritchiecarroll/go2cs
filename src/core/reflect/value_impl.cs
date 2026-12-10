@@ -1984,7 +1984,14 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     // result carries the descriptor's dims as Zero's does, so an element reads `[4]bool`, not `[]bool`.
     object made = GoReflect.MakeContainer(st, len, cap);
     GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
-    return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
+    // The slice also RECORDS its element dims on the new backing, for a TypeOf with no element in hand -- what the
+    // converter's `make([][4]int32, n)` emission does with GoReflect.WithElemDims (slice-array-addr-dims M3, 2026-12-07;
+    // train 32 union: G4's fill above is kept, M3's own fill is dropped as its duplicate).
+    nint[]? dims = arrayDimsOfReflectType(typ);
+    if (dims is { Length: > 0 } && made is IGoReflectSlice recordable) {
+        made = recordable.ReflectWithElemDims(dims);
+    }
+    return makeTypedValue(made, st, dims, default);
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length
@@ -4440,13 +4447,22 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // destination's nil. A pointee the model cannot alias -- a defined pointer TYPE as the pointee,
     // `**uintptr` as `*T` -- is refused below with Go's own text rather than answered with a copy
     // (TestPtrToGC stays on that boundary, recorded in the mailbox).
+    //
+    // Go's own convertOp decides the PAIR first, before the nil branch and before the managed door: identical
+    // underlying types, or two unnamed pointers whose pointees have identical underlying types (struct tags ignored).
+    // The door aliases any pair of one storage (`*int` as `*float64`), so asked alone it converts pairs Go refuses, nil
+    // included, and Convert would answer where CanConvert and ConvertibleTo, which run convertOp, say no. One predicate
+    // for all three (I9-VALUECONVERT-PTR-OVERREACH, COORD 2026-12-08).
     if (srcKind == Pointer && dstKind == Pointer) {
+        if (convertOp(t.common(), v.typ()) is null) {
+            throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
+        }
         if (v.IsNil()) {
             result = Zero(t);
             result.flag |= v.flag.ro();
             return true;
         }
-        if (GoReflect.TryConvertPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
+        if (GoReflect.TryConvertTypedPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
             result = makeTypedValue(convertedPointer, dstType, arrayDimsOfReflectType(t), v.flag.ro());
             return true;
         }

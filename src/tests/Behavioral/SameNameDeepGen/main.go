@@ -9,7 +9,7 @@ import (
 )
 
 func main() {
-	p := lib.NewPacketConn(shapes.NewPacketConn("10.0.0.1"))
+	p := lib.NewPacketConn(shapes.NewPacketConn("127.0.0.1:1"))
 	var pv shapes.PacketConn = *p
 	var pp shapes.PacketConn = p
 	fmt.Println("deep same-name:", pv.LocalAddr(), pp.Network(), p.PacketConn.LocalAddr(), p.LocalAddr(), p.Network())

@@ -97,6 +97,50 @@ namespace go;
     }
 
     /// <summary>
+    /// <see cref="OrTypedNil{T}(ж{T}?)"/> for a pointer whose pointee chain holds an ARRAY: a nil one
+    /// crosses as the typed nil that carries the array lengths (<see cref="ж{T}.NilBoxOfDims"/>).
+    /// </summary>
+    /// <typeparam name="T">Pointee type of the pointer.</typeparam>
+    /// <param name="box">The pointer, which may be <c>null</c>.</param>
+    /// <param name="dims">The Go array dimensions of the pointer's STATIC type, outermost first.</param>
+    /// <remarks>
+    /// A Go array's length is part of its type and not of <c>array&lt;T&gt;</c>, and a nil pointer has no
+    /// pointee to measure it from. Where nil is produced (a struct field, a slice, array or map element, a
+    /// map miss, a channel receive) it is <c>default</c>, which carries nothing, so the converter passes the
+    /// lengths here, at the boundary every such nil reaches: <c>var h struct{ p *[2]int8 }; any(h.p)</c>
+    /// reads <c>*[2]int8</c>, as Go does, not <c>*[]int8</c>. The plain <see cref="ж{T}.NilBox"/> is replaced
+    /// too, as the same dims-less nil. A real box is returned as it is: its pointee measures itself, and a
+    /// box that already carries dims keeps them. One and two lengths, every site in the standard library, take
+    /// the fixed-arity overloads, so a live pointer, the common case (<c>pool.Put(&amp;buf)</c> in
+    /// <c>net/http</c>), crosses without allocating; only a nil builds the lengths array.
+    /// </remarks>
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, params long[] dims)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfDims(dims);
+
+        return box;
+    }
+
+    /// <summary><see cref="OrTypedNil{T}(ж{T}?, long[])"/> for one array length, without allocating for a live pointer.</summary>
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, long dim0)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfDims(dim0);
+
+        return box;
+    }
+
+    /// <summary><see cref="OrTypedNil{T}(ж{T}?, long[])"/> for two array lengths, without allocating for a live pointer.</summary>
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, long dim0, long dim1)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfDims(dim0, dim1);
+
+        return box;
+    }
+
+    /// <summary>
     /// The element <paramref name="index"/> of the array this pointer references — Go's <c>p[i]</c> on a
     /// <c>*[N]T</c>, emitted for a local bound by the native field-view door
     /// (<see cref="builtin.NativeFieldArrayPointer{T}"/>).
@@ -224,84 +268,22 @@ namespace go;
             return new StandardBox<TDst>(fn);
         }
 
-        // A reinterpret OF a reinterpret view re-views the chain's ROOT, the first box in it that is not itself a reinterpret
-        // view, so a chain of conversions is one view over one box: `(*T)((*U)((*V)(p)))` back to p's type is p itself, and
-        // any other target the root's storage can hold is a fresh view over the root. A view over the view aliased the right
-        // storage but compared unequal to a standard box or element reference it came from, and a narrowed view refused a
-        // widening its root holds ("invalid prefix downcast"). When the root cannot alias as TDst, the view-over-view below
-        // still aliases through the intermediate view.
-        //
-        // Every step is non-generic in the ROOT's type: a walk through IReinterpretView, a type test, and the root's own
-        // answers through IReinterpretSource. A generic virtual method here (the former IReinterpretRoot.AliasAs<TDst>)
-        // needs one body per box type times every TDst under Native AOT and stalled ILC's method-body folding
-        // (GenericVirtualMethodGuardTests).
-        if (box is IReinterpretView { ReinterpretRoot: not null })
-        {
-            object root = ReinterpretAliasing.UltimateRoot(box);
+        // The arms that ALIAS the source -- a chain-root re-view, the storage alias, a prefix projection, a first-field
+        // definition, a prefix downcast to a first-field parent -- in this order, shared with reflect.NewAt and an interface
+        // header's store (AliasOnlyReinterpret). On the prefix downcast's miss below, the cast and both doors then take
+        // FIRSTFIELD's outward step, each first-field container read as the destination (I9-CAST-OUTWARD-CONTAINER). The
+        // cast's step takes only the first two arms; the others are never reached by a real idiom (see OutwardContainerOf).
+        if (AliasingReinterpret<T, TDst>(box) is { } aliased)
+            return aliased;
 
-            if (root is ж<TDst> same)
-                return same;
-
-            if (root is IReinterpretSource source &&
-                ReinterpretAliasing.HoldsForRoot(source, typeof(TDst), Unsafe.SizeOf<TDst>(), RuntimeHelpers.IsReferenceOrContainsReferences<TDst>()))
-                return new FieldRefBox<TDst>(root, ж<TDst>.RootReinterpretRef);
-        }
-
-        if (ReinterpretAliasesStorage<T, TDst>.Value)
-        {
-            // Alias the SAME managed storage. Routing through ValueSlot (rather than a cached ref)
-            // is what makes this GC-safe: the ref is recomputed on each access from a live object
-            // reference, so a collection that moves the box is invisible here. ValueSlot also
-            // composes through the field-ref and array-element reference kinds, so a reinterpret of
-            // `&s.f` or `&a[i]` aliases the real storage rather than a copy.
-            return new FieldRefBox<TDst>(box, ж<T>.ReinterpretRef<TDst>);
-        }
-
-        // Go's PREFIX-DOWNCAST idiom over a descriptor its owning package can PROJECT —
-        // `(*SwissMapType)(unsafe.Pointer(abi.TypeOf(m)))`, emitted Reinterpret<abi.Type, SwissMapType>().
-        // In Go the larger allocation is really behind the header; here a synthetic ж<abi.Type> holds
-        // only the header, so aliasing is unrepresentable (ReinterpretAliasesStorage rightly refuses the
-        // pair: the destination does not fit) and the address route below read past the box — the
-        // order token of a reference-bearing pointee, refused on first dereference by arm 2a. The
-        // owning package already builds the ONE faithful answer for that downcast (abi's cached
-        // Type.MapType() projection), so the reinterpret returns that same object: `mt` from a raw
-        // downcast and `t.MapType()` are then one pointer, as they are in Go. A projection that answers
-        // nil (a descriptor of another kind) falls through to the routes below unchanged.
-        if (PrefixProjection<T, TDst>.Project is { } project && project(box) is { } projected)
-            return projected;
-
-        // Go's PREFIX UPCAST to a type that is its first field's type BY DEFINITION -- protobuf's
-        // `(*messageState)(unsafe.Pointer(m))` on every ProtoReflect(), where m's first field is a MessageState and
-        // `type messageState MessageState`. In Go both name the same bytes at offset 0. Here the first field is reached as
-        // the view Go's `&m.state` is (the struct's own field-box table), and that view is re-viewed as TDst, which the
-        // definition makes a single-field wrapper over the field's type, so the alias holds. The view's offset-0 chain
-        // leads back to the box, so the reverse cast returns it (the PrefixChain arm below). Only the definition relation
-        // qualifies (DefinitionIdentity): a destination merely LAYOUT-identical to the first field keeps the routes below.
-        // Gated on a static pair, so the JIT folds it out of every other reinterpret.
-        if (FirstFieldDefinition<T, TDst>.Field is { } firstField &&
-            FirstFieldDefinition<T, TDst>.Fields!.FieldBox(firstField, box) is IReinterpretSource fieldView &&
-            ReinterpretAliasing.HoldsForRoot(fieldView, typeof(TDst), Unsafe.SizeOf<TDst>(), RuntimeHelpers.IsReferenceOrContainsReferences<TDst>()))
-        {
-            return new FieldRefBox<TDst>(fieldView, ж<TDst>.RootReinterpretRef);
-        }
-
-        // Go's PREFIX-DOWNCAST over a FIRST-FIELD VIEW — unique's canonMap stores every node as `&e.node` or
-        // `&i.node` and casts it back, `(*entry[T])(unsafe.Pointer(n))`. In Go the larger object is behind the
-        // pointer, and here it is too: the view's source is the parent box, at Go offset 0. Hand that box back
-        // (walking out through nested views that each sit at offset 0), so the downcast IS the parent pointer
-        // and a write through either is seen through the other. Nothing is allocated or pinned: the parent
-        // already exists and keeps its own storage and lifetime. A view whose offset-0 chain reaches no box of
-        // the destination type, where the destination embeds the source as its first field, has no such object
-        // behind it; the address route would read past the header, so it panics by name instead. A box that is
-        // NOT a view keeps the routes below exactly as before (internal/abi's synthesized descriptors among them).
-        // The arm is gated on the static PrefixChain pair, so the JIT folds it out of every other reinterpret.
-        if (PrefixChain<T, TDst>.Value && box is IFirstFieldView view)
-        {
-            if (FirstFieldParentOf<TDst>(view) is { } parent)
-                return parent;
-
-            throw RuntimeErrorPanic.InvalidPrefixDowncast(GoReflect.GoTypeName(typeof(TDst)), GoReflect.GoTypeName(typeof(T)));
-        }
+        // The prefix downcast's MISS: a first-field view whose offset-0 chain reaches no box of the destination type. A
+        // container on the chain that can be READ as the destination is Go's answer -- `(*Vec)(unsafe.Pointer(&p.A))` with p a
+        // Point{A, B} is p read as a Vec -- so the nearest one, outward, answers, as reflect.NewAt and an interface header's
+        // store answer. With none, there is no such object behind the view, and the address route below would read past the
+        // header, so it panics by name.
+        if (PrefixChain<T, TDst>.Value && box is IFirstFieldView missed)
+            return OutwardContainerOf<TDst>(missed) ??
+                throw RuntimeErrorPanic.InvalidPrefixDowncast(GoReflect.GoTypeName(typeof(TDst)), GoReflect.GoTypeName(typeof(T)));
 
         // A Go slice HEADER read over a golib slice<X> — `(*slice)(unsafe.Pointer(&b))`, emitted as
         // Reinterpret<slice<X>, Δsliceᴛ>(). Not an aliasing pair (five fields and a T[] against a pointer
@@ -387,6 +369,109 @@ namespace go;
     }
 
     /// <summary>
+    /// <see cref="Reinterpret{T,TDst}"/>'s ALIASING arms, in its order, for a non-nil managed box that is not a func-cookie
+    /// word: the result shares the source's storage or IS a box Go's cast names (the chain's root, a first-field parent,
+    /// a package's projection). <c>null</c> when none applies, the prefix downcast's miss included, which the cast itself
+    /// then refuses by name. One body for the cast and for the doors that must reach what it aliases.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ж<TDst>? AliasingReinterpret<T, TDst>(ж<T> box)
+    {
+        // A reinterpret OF a reinterpret view re-views the chain's ROOT, the first box in it that is not itself a reinterpret
+        // view, so a chain of conversions is one view over one box: `(*T)((*U)((*V)(p)))` back to p's type is p itself, and
+        // any other target the root's storage can hold is a fresh view over the root. A view over the view aliased the right
+        // storage but compared unequal to a standard box or element reference it came from, and a narrowed view refused a
+        // widening its root holds ("invalid prefix downcast"). When the root cannot alias as TDst, the view-over-view below
+        // still aliases through the intermediate view.
+        //
+        // Every step is non-generic in the ROOT's type: a walk through IReinterpretView, a type test, and the root's own
+        // answers through IReinterpretSource. A generic virtual method here (the former IReinterpretRoot.AliasAs<TDst>)
+        // needs one body per box type times every TDst under Native AOT and stalled ILC's method-body folding
+        // (GenericVirtualMethodGuardTests).
+        if (box is IReinterpretView { ReinterpretRoot: not null })
+        {
+            object root = ReinterpretAliasing.UltimateRoot(box);
+
+            if (root is ж<TDst> same)
+                return same;
+
+            if (root is IReinterpretSource source &&
+                ReinterpretAliasing.HoldsForRoot(source, typeof(TDst), Unsafe.SizeOf<TDst>(), RuntimeHelpers.IsReferenceOrContainsReferences<TDst>()))
+                return new FieldRefBox<TDst>(root, ж<TDst>.RootReinterpretRef);
+        }
+
+        if (ReinterpretAliasesStorage<T, TDst>.Value)
+        {
+            // Alias the SAME managed storage. Routing through ValueSlot (rather than a cached ref)
+            // is what makes this GC-safe: the ref is recomputed on each access from a live object
+            // reference, so a collection that moves the box is invisible here. ValueSlot also
+            // composes through the field-ref and array-element reference kinds, so a reinterpret of
+            // `&s.f` or `&a[i]` aliases the real storage rather than a copy.
+            return new FieldRefBox<TDst>(box, ж<T>.ReinterpretRef<TDst>);
+        }
+
+        // Go's PREFIX-DOWNCAST idiom over a descriptor its owning package can PROJECT —
+        // `(*SwissMapType)(unsafe.Pointer(abi.TypeOf(m)))`, emitted Reinterpret<abi.Type, SwissMapType>().
+        // In Go the larger allocation is really behind the header; here a synthetic ж<abi.Type> holds
+        // only the header, so aliasing is unrepresentable (ReinterpretAliasesStorage rightly refuses the
+        // pair: the destination does not fit) and the address route below read past the box — the
+        // order token of a reference-bearing pointee, refused on first dereference by arm 2a. The
+        // owning package already builds the ONE faithful answer for that downcast (abi's cached
+        // Type.MapType() projection), so the reinterpret returns that same object: `mt` from a raw
+        // downcast and `t.MapType()` are then one pointer, as they are in Go. A projection that answers
+        // nil (a descriptor of another kind) falls through to the routes below unchanged.
+        if (PrefixProjection<T, TDst>.Project is { } project && project(box) is { } projected)
+            return projected;
+
+        // Go's PREFIX UPCAST to a type that is its first field's type BY DEFINITION -- protobuf's
+        // `(*messageState)(unsafe.Pointer(m))` on every ProtoReflect(), where m's first field is a MessageState and
+        // `type messageState MessageState`. In Go both name the same bytes at offset 0. Here the first field is reached as
+        // the view Go's `&m.state` is (the struct's own field-box table), and that view is re-viewed as TDst, which the
+        // definition makes a single-field wrapper over the field's type, so the alias holds. The view's offset-0 chain
+        // leads back to the box, so the reverse cast returns it (the PrefixChain arm below). Only the definition relation
+        // qualifies (DefinitionIdentity): a destination merely LAYOUT-identical to the first field keeps the routes below.
+        // Gated on a static pair, so the JIT folds it out of every other reinterpret. unsafe.Pointer.To<TDst> answers the
+        // same view through FirstFieldDefinitionOf, where the source's type is known only at run time.
+        if (FirstFieldDefinition<T, TDst>.Field is { } firstField &&
+            FirstFieldDefinitionView<TDst>(firstField, FirstFieldDefinition<T, TDst>.Fields!, box) is { } definitionView)
+        {
+            return definitionView;
+        }
+
+        // Go's PREFIX-DOWNCAST over a FIRST-FIELD VIEW — unique's canonMap stores every node as `&e.node` or
+        // `&i.node` and casts it back, `(*entry[T])(unsafe.Pointer(n))`. In Go the larger object is behind the
+        // pointer, and here it is too: the view's source is the parent box, at Go offset 0. Hand that box back
+        // (walking out through nested views that each sit at offset 0), so the downcast IS the parent pointer
+        // and a write through either is seen through the other. Nothing is allocated or pinned: the parent
+        // already exists and keeps its own storage and lifetime. A view whose offset-0 chain reaches no box of
+        // the destination type, where the destination embeds the source as its first field, has no such object
+        // behind it: this answers null, and the cast panics on it by name (the address route would read past the header). A box that is
+        // NOT a view keeps the routes below exactly as before (internal/abi's synthesized descriptors among them).
+        // The arm is gated on the static PrefixChain pair, so the JIT folds it out of every other reinterpret.
+        if (PrefixChain<T, TDst>.Value && box is IFirstFieldView view && FirstFieldParentOf<TDst>(view) is { } parent)
+            return parent;
+
+        return null;
+    }
+
+    /// <summary>
+    /// The unsafe.Pointer view door's reinterpret (GoReflect.TryConvertPointer, which reflect.NewAt and an interface header's
+    /// store take): what <c>(*TDst)(unsafe.Pointer(p))</c> ALIASES and nothing else -- never the address route, a header
+    /// box or the prefix downcast's panic. A pair whose storage aliases keeps the whole cast, as that door always took it;
+    /// a native or func-cookie source keeps that door's refusal of every other pair. <c>null</c> refuses.
+    /// </summary>
+    internal static ж<TDst>? AliasOnlyReinterpret<T, TDst>(ж<T> box)
+    {
+        if (ReinterpretAliasesStorage<T, TDst>.Value)
+            return box.Reinterpret<T, TDst>();
+
+        if (box is null || box.IsNilPointer || box.IsNative || FuncCookieReinterpret<T, TDst>.Applies)
+            return null;
+
+        return AliasingReinterpret<T, TDst>(box);
+    }
+
+    /// <summary>
     /// Whether a non-representable reinterpret from <typeparamref name="T"/> to
     /// <typeparamref name="TDst"/> should REMEMBER its source box against the derived pointer.
     /// Cached per type pair.
@@ -464,6 +549,40 @@ namespace go;
         return null;
     }
 
+    // The prefix downcast's OUTWARD step, taken on its miss: the nearest first-field container, outward, that can be read as
+    // the destination, by the two arms AliasingReinterpret takes for a box -- its chain's root re-viewed, or its own storage
+    // aliased. Asked through IReinterpretSource, because a container's type is known only at run time: no MakeGenericMethod,
+    // which Native AOT cannot close over a value type. null when no container qualifies, and the cast then panics by name.
+    // Out of line, so the cast's body carries only the call, on the branch that panicked before (I9-CAST-OUTWARD-CONTAINER,
+    // COORD 2026-12-08). GoReflect.TryConvertPointer, the door reflect.NewAt and an interface header's store take, walks the
+    // same chain. The walk does not mirror the arms after those two. No real idiom reaches them from a first field, but a
+    // projection can be reached: `&t.Size_` of an abi.Type read as *abi.MapType, where the door steps out to t and answers
+    // t.MapType() while the cast, keyed on the field's uintptr, panics. No Go source takes that address (docs/KnownIssues.md;
+    // CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static ж<TDst>? OutwardContainerOf<TDst>(IFirstFieldView view)
+    {
+        Type dst = typeof(TDst);
+        int dstSize = Unsafe.SizeOf<TDst>();
+        bool dstRefs = RuntimeHelpers.IsReferenceOrContainsReferences<TDst>();
+
+        for (object? container = view.FirstFieldParent; container is not null; container = (container as IFirstFieldView)?.FirstFieldParent)
+        {
+            object root = ReinterpretAliasing.UltimateRoot(container);
+
+            if (root is ж<TDst> same)
+                return same;
+
+            if (root is IReinterpretSource rootSource && ReinterpretAliasing.HoldsForRoot(rootSource, dst, dstSize, dstRefs))
+                return new FieldRefBox<TDst>(root, ж<TDst>.RootReinterpretRef);
+
+            if (!ReferenceEquals(root, container) && container is IReinterpretSource source && ReinterpretAliasing.HoldsForRoot(source, dst, dstSize, dstRefs))
+                return new FieldRefBox<TDst>(container, ж<TDst>.RootReinterpretRef);
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// Whether <typeparamref name="TDst"/> is a Go struct whose offset-0 FIRST-field chain reaches
     /// <typeparamref name="T"/>: the prefix-embed shape, <c>type entry struct { node; ... }</c>, and its nesting
@@ -521,6 +640,75 @@ namespace go;
 
             Field = first.Name;
             Fields = fields;
+        }
+    }
+
+    // The view a prefix upcast through a defined type names: the struct box's first field (`field`, found by the struct's
+    // field-box table `fields`) re-viewed as TDst, which the definition makes a single-field wrapper over the field's type,
+    // so the alias holds; null where it does not. The ONE body for both doors: Reinterpret<T, TDst>, with the struct's
+    // type known statically (FirstFieldDefinition), and unsafe.Pointer.To<TDst>, with it known only at run time
+    // (FirstFieldDefinitionOf).
+    private static ж<TDst>? FirstFieldDefinitionView<TDst>(string field, IGoFieldBoxSource fields, object box)
+    {
+        if (fields.FieldBox(field, box) is IReinterpretSource fieldView &&
+            ReinterpretAliasing.HoldsForRoot(fieldView, typeof(TDst), Unsafe.SizeOf<TDst>(), RuntimeHelpers.IsReferenceOrContainsReferences<TDst>()))
+        {
+            return new FieldRefBox<TDst>(fieldView, ж<TDst>.RootReinterpretRef);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Go's prefix upcast through a defined type for a pointer VALUE: <c>unsafe.Pointer.To&lt;TDst&gt;</c> over a pointer
+    /// that names the managed struct box <paramref name="box"/> at offset 0, protobuf's MessageStateOf,
+    /// <c>(*messageState)(unsafe.Pointer(p))</c> with p a protoimpl.Pointer. The view
+    /// <see cref="Reinterpret{T, TDst}"/> answers for the same pair, or null where the box's first Go field is not
+    /// <typeparamref name="TDst"/> by definition.
+    /// </summary>
+    /// <remarks>
+    /// To knows only TDst, so the struct's type is read off the box and the pair's answer is cached per type pair
+    /// (<see cref="FirstFieldDefinitionByType"/>). Nothing here is a generic virtual method: under Native AOT the
+    /// only instantiation is over TDst, which the To call site already closed. The test on TDst is the JIT's constant,
+    /// so the To calls over a number, a byte or a word never reach the cache.
+    /// </remarks>
+    internal static ж<TDst>? FirstFieldDefinitionOf<TDst>(object box)
+    {
+        if (!typeof(TDst).IsValueType || typeof(TDst).IsPrimitive || typeof(TDst).IsEnum || box is not IReinterpretSource source ||
+            FirstFieldDefinitionByType.Of(source.PointeeType, typeof(TDst)) is not { } entry)
+        {
+            return null;
+        }
+
+        return FirstFieldDefinitionView<TDst>(entry.Field, entry.Fields, box);
+    }
+
+    /// <summary>
+    /// <see cref="FirstFieldDefinition{T, TDst}"/> keyed by the struct's and the target's run-time types, for
+    /// <see cref="FirstFieldDefinitionOf{TDst}"/>. One non-generic table keyed by the pair, never a table per TDst: a
+    /// static table on a generic class is a new instantiation of its whole method set for every type argument a program
+    /// reaches, which Native AOT compiles under its own names (PointerBoxStaticTableTests).
+    /// </summary>
+    internal static class FirstFieldDefinitionByType
+    {
+        internal sealed record Entry(string Field, IGoFieldBoxSource Fields);
+
+        private static readonly ConcurrentDictionary<(Type Struct, Type Dst), Entry?> s_entries = new();
+
+        internal static Entry? Of(Type structType, Type dst) => s_entries.GetOrAdd((structType, dst), static key => Compute(key.Struct, key.Dst));
+
+        // FirstFieldDefinition's test, read off the run-time types. The table is the struct's zero value, the source
+        // GoReflect's field-box lookup takes (GoTypeOps.Uninitialized): a struct's IGoFieldBoxSource answers from the parent
+        // box it is handed, never from the instance it is called on, and a zero value keeps nothing of any message alive.
+        private static Entry? Compute(Type structType, Type dst)
+        {
+            if (!structType.IsValueType || structType == dst)
+                return null;
+
+            if (GoReflect.GoFields(structType) is not [var first, ..] || first.Name == "_" || !DefinitionIdentity.Same(first.Type, dst))
+                return null;
+
+            return GoTypeOps.Uninitialized(structType) is IGoFieldBoxSource fields ? new Entry(first.Name, fields) : null;
         }
     }
 

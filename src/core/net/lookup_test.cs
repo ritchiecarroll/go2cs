@@ -364,6 +364,48 @@ public static void TestLookupIPv6LinkLocalAddrWithZone(ж<testing.T> t) {
     }
 }
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static readonly object defaultResolverˢ = (@string)"DefaultResolver.LookupNetIP() returned no IPs"u8;
+
+// Hoisted Go string constant (single allocation; Go keeps it in RODATA)
+internal static ref readonly @string nameᶜ => ref nameᶜᵇ;
+private static readonly @string nameᶜᵇ = "desktop.local"u8;
+
+public static void TestLookupNetIPPreservesZone(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    t.Cleanup([GoFunc("TestLookupNetIPPreservesZone.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    });
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    @string name = nameᶜ;
+    ref var want = ref heap<netip.Addr>(netip.MustParseAddr(fe801Lo0ˢ), out var Ꮡwant);
+    var wantʗ1 = want;
+    testHookLookupIP = [GoFunc("TestLookupNetIPPreservesZone.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context ctx, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
+        if (host == name) {
+            return (slice<global::go.net_package.IPAddr>([
+                new(
+                    IP: wantʗ1.AsSlice(),
+                    Zone: wantʗ1.Zone()
+                )
+            ]), default);
+        }
+        return (default, new global::go.net_package.DNSErrorжerror(newDNSError(new global::go.net_package.notFoundErrorжerror(errNoSuchHost), host, ""u8)));
+    };
+
+    var (ips, err) = DefaultResolver.LookupNetIP(t.Context(), "ip", name);
+    if (err != nil) {
+        t.Fatalf("DefaultResolver.LookupNetIP() failed: %v", err);
+    }
+    if (len(ips) == 0) {
+        t.Fatal(defaultResolverˢ);
+    }
+    if (ips[0] != want) {
+        t.Errorf("DefaultResolver.LookupNetIP() = %v, want %v", ips[0], want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 partial struct lookupCNAMETestsᴛ1 /*dyn*/ {
     internal @string name, cname;
 }
@@ -1287,7 +1329,7 @@ public static partial void TestLookupIPAddrConcurrentCallsForNetworks(ж<testing
         ["udp", "golang.org"],
         ["udp", "golang.org"]
     ]);
-    var results = new map<array<@string>, slice<global::go.net_package.IPAddr>>{
+    var results = GoReflect.WithMapKeyDims(new map<array<@string>, slice<global::go.net_package.IPAddr>>{
         [array<@string>(["udp", "golang.org"])] = slice<global::go.net_package.IPAddr>([
             new(IP: IPv4(127, 0, 0, 1)),
             new(IP: IPv6loopback)]),
@@ -1295,7 +1337,7 @@ public static partial void TestLookupIPAddrConcurrentCallsForNetworks(ж<testing
             new(IP: IPv4(127, 0, 0, 1))]),
         [array<@string>(["udp6", "golang.org"])] = [
             new(IP: IPv6loopback)]
-    };
+    }, 2);
     ref var calls = ref heap<int32>((int32)0, out var Ꮡcalls);
     var waitCh = new channel<EmptyStruct>(0);
     var resultsʗ1 = results;
@@ -1574,8 +1616,8 @@ public static partial void TestDNSTimeout(ж<testing.T> t) { GoFrame ᒐ = defau
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object notSupportedOnPlan9ˢ = (@string)"not supported on plan9"u8;
-internal static ref readonly @string defaultResolverˢ => ref defaultResolverˢᵇ;
-private static readonly @string defaultResolverˢᵇ = "default resolver"u8;
+internal static ref readonly @string defaultResolverˢ2 => ref defaultResolverˢ2ᵇ;
+private static readonly @string defaultResolverˢ2ᵇ = "default resolver"u8;
 internal static ref readonly @string forcedGoResolverˢ => ref forcedGoResolverˢᵇ;
 private static readonly @string forcedGoResolverˢᵇ = "forced go resolver"u8;
 internal static ref readonly @string forcedCgoResolverˢ => ref forcedCgoResolverˢᵇ;
@@ -1588,7 +1630,7 @@ public static void TestLookupNoData(ж<testing.T> t) {
 
     mustHaveExternalNetwork(t);
 
-    testLookupNoData(t, defaultResolverˢ);
+    testLookupNoData(t, defaultResolverˢ2);
 
     func([GoFunc("TestLookupNoData.func1")] () => { GoFrame ᒐ = default; try {
         defer(forceGoDNS(), ref ᒐ);

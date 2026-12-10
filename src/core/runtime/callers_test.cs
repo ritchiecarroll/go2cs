@@ -357,7 +357,7 @@ internal static void testNormalEndlineno(ж<testing.T> t) { GoFrame ᒐ = defaul
     defer(testCallerLine, t, callerLine(t, 0) + 1, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void testGenericEndlineno<_>(ж<testing.T> t) { GoFrame ᒐ = default; try {
+internal static void testGenericEndlineno<_Δt0>(ж<testing.T> t) { GoFrame ᒐ = default; try {
     defer(testCallerLine, t, callerLine(t, 0) + 1, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
