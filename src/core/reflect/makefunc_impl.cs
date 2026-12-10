@@ -134,29 +134,58 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
 //
 // A C# ValueTuple carries at most SEVEN values inline; an eighth generic argument is TRest, itself a
 // ValueTuple holding the remainder, and the nesting repeats. So the shape is decided by the TYPE,
-// never by the count: read how many generic arguments returnType actually has, fill the inline ones
+// never by the count: read how many generic arguments tupleType actually has, fill the inline ones
 // from the flat results, and when there is a TRest slot, recurse into it with the offset advanced by
 // the seven just consumed. A Go func returning nine values lands as
 // `ValueTuple<T1..T7, ValueTuple<T8, T9>>` and this builds exactly that.
 //
 // Driving off the type rather than off `outs.Length` is what makes it correct for every arity
 // without a table: the delegate factory already chose the tuple shape, and this only has to agree
-// with it. `CreateInstance` on each level is the same call the flat path always used.
-private static object? packResultTuple(System.Type tupleType, object?[] values, int offset) {
+// with it.
+//
+// The tuple is built as an uninitialized box whose fields are then written, never through a
+// constructor. Native AOT keeps no reflection metadata for the members of a tuple type the program
+// only names (a func type's result), so `Activator.CreateInstance(tupleType, args)` found no
+// constructor and MakeFunc with two or more results exited with status 2. A field needs no compiled
+// code to be written, only its metadata, so one DynamicDependency per ValueTuple ARITY keeps the
+// fields of every instantiation ILC compiles; the list is fixed at eight and never grows with the
+// program. A constructor would also need its instantiated body and an invoke stub, which ILC emits
+// only for tuples some code constructs. Measured on a small Native AOT probe (2026-12-10): with no
+// annotation a tuple type answers zero constructors and zero fields, and Expression.New finds no
+// constructor either; with the field annotation a two-result and a nine-result tuple the program
+// never constructs both build.
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<>))]
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,>))]
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,>))]
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,>))]
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,,>))]
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,,,>))]
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,,,,>))]
+[System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields, typeof(ValueTuple<,,,,,,,>))]
+[System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2067", Justification = TupleFieldsJustification)]
+[System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = TupleFieldsJustification)]
+private static object packResultTuple(System.Type tupleType, object?[] values, int offset) {
     System.Type[] elements = tupleType.GetGenericArguments();
-    object?[] args = new object?[elements.Length];
     int inline = elements.Length == 8 ? 7 : elements.Length;
+    object tuple = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(tupleType);
 
+    // SetValue on a boxed struct writes into the box itself, so the fields land in the object returned.
     for (int i = 0; i < inline; i++) {
-        args[i] = values[offset + i];
+        tupleType.GetField(s_tupleItemNames[i])!.SetValue(tuple, values[offset + i]);
     }
 
     if (elements.Length == 8) {
-        args[7] = packResultTuple(elements[7], values, offset + 7);
+        tupleType.GetField("Rest")!.SetValue(tuple, packResultTuple(elements[7], values, offset + 7));
     }
 
-    return System.Activator.CreateInstance(tupleType, args);
+    return tuple;
 }
+
+private static readonly string[] s_tupleItemNames = ["Item1", "Item2", "Item3", "Item4", "Item5", "Item6", "Item7"];
+
+private const string TupleFieldsJustification =
+    "tupleType is a System.ValueTuple instantiation, the result type of a converted Go func type; the " +
+    "DynamicDependency list on this method keeps the public fields of every ValueTuple arity.";
 
 // One result Value, marshalled into the delegate's CLR result slot under the SAME assignability
 // rule Value.Call's arguments use (marshalIntoSlot — an interface-typed result packs the way
