@@ -44,11 +44,12 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(acc))]
+[assembly: GoFieldAccess(typeof(box<>))]
 [assembly: GoFieldAccess(typeof(holder))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 104, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 141, 5, 0)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAswgICigICigICmoICA7qKCgoKUoICAlKCAgJSigoKUoICAlIKCgoCAgIKmooKCgoKmoICAlIKQgLaCgoKUgoKCgpSCgoKUlIKClIKUgpSCgoI=", "56-56:1;71-71:1", "", "", "98:23")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAs0gICigICigICkgoKC6oCApqCAgO6igoKClKCAgJSggICUooKClKCAgJSCgoKAgICCpoKCgJKCgpSggICUoICAlKKCgoKCpqCAgJSCpoKCgpSCgoKClIKCgpSClIKClIKClIKClIKUgpSCgoI=", "68-68:1;74-74:1", "", "", "136:23,141:15", "102:46,103:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +76,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct acc {}
+    internal partial struct box<T> {}
     internal partial struct holder {}
     // </TypeAccessibility>
 

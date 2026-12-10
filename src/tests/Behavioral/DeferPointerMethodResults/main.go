@@ -10,8 +10,10 @@
 // Arms: a std type (bytes.Buffer.Write, two results) and a local type (two results, one result) through a
 // pointer parameter; through a field of a pointed-to struct; on an escaping local; and with the pointer
 // re-assigned after the defer, where Go still runs the method on the receiver the defer statement saw; and
-// on a method's own pointer receiver.
-// Controls: a value-receiver method with a result, and the same method started by a go statement.
+// on a method's own pointer receiver; on a value local that does not escape (a later defer reads it), a
+// parenthesized receiver, and a generic type's pointer method.
+// Controls: a value-receiver method with a result, and a result-returning pointer method started by a go
+// statement, which keeps its lambda (goǃ takes Actions only).
 package main
 
 import (
@@ -24,6 +26,16 @@ type acc struct{ n int }
 func (a *acc) Add(x int) (int, error) { a.n += x; return a.n, nil }
 func (a *acc) One(x int) int          { a.n += x; return a.n }
 func (a acc) Peek(x int) int          { fmt.Println("peek", a.n, x); return a.n }
+
+func (a *acc) Send(x int, done chan bool) (int, error) {
+	a.n += x
+	done <- true
+	return a.n, nil
+}
+
+type box[T any] struct{ items []T }
+
+func (b *box[T]) Put(x T) (int, error) { b.items = append(b.items, x); return len(b.items), nil }
 
 // own receiver: the deferred method runs on the method's own pointer receiver
 func (a *acc) Twice(x int) { defer a.Add(x); a.n += x }
@@ -57,6 +69,17 @@ func escapingLocal() int {
 	return p.n
 }
 
+func valueLocal() {
+	var a acc
+	defer func() { fmt.Println("value local:", a.n) }()
+	defer a.Add(5)
+	a.n++
+}
+
+func parenthesized(a *acc) { defer (a).Add(11); a.n++ }
+
+func generic(b *box[int]) { defer b.Put(3); b.items = append(b.items, 1) }
+
 func rebound(a *acc) *acc {
 	first := a
 	defer a.Add(7)
@@ -68,7 +91,7 @@ func rebound(a *acc) *acc {
 func valueControl(a *acc) { defer a.Peek(3); a.n++ }
 
 func goControl(a *acc, done chan bool) {
-	go func() { a.Add(2); done <- true }()
+	go a.Send(2, done)
 }
 
 func main() {
@@ -88,6 +111,15 @@ func main() {
 	fmt.Println("field:", h.buf.String(), h.a.n)
 
 	fmt.Println("escaping local:", escapingLocal())
+	valueLocal()
+
+	p := &acc{}
+	parenthesized(p)
+	fmt.Println("parenthesized:", p.n)
+
+	g := &box[int]{}
+	generic(g)
+	fmt.Println("generic:", g.items)
 
 	r := &acc{n: 1}
 	first := rebound(r)

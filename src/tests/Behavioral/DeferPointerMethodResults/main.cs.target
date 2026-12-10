@@ -24,6 +24,21 @@ internal static nint Peek(this acc a, nint x) {
     return a.n;
 }
 
+internal static (nint, error) Send(this ref acc a, nint x, channel<bool> done) {
+    a.n += x;
+    done.ᐸꟷ(true);
+    return (a.n, default);
+}
+
+partial struct box<T> {
+    internal slice<T> items;
+}
+
+internal static (nint, error) Put<T>(this ref box<T> b, T x) {
+    b.items = append(b.items, x.ΔCopy());
+    return (len(b.items), default);
+}
+
 internal static void Twice(this ж<acc> Ꮡa, nint x) { GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.DerefOrNull();
 
@@ -82,6 +97,29 @@ internal static nint escapingLocal() {
     return p.n;
 }
 
+internal static void valueLocal() { GoFrame ᒐ = default; try {
+    ref var a = ref heap(new acc(), out var Ꮡa);
+    defer([GoFunc("valueLocal.func1")] () => {
+        fmt.Println("value local:", Ꮡa.Value.n);
+    }, ref ᒐ);
+    defer(Ꮡa.Add, (nint)5, ref ᒐ);
+    a.n++;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void parenthesized(ж<acc> Ꮡa) { GoFrame ᒐ = default; try {
+    ref var a = ref Ꮡa.DerefOrNull();
+
+    defer(Ꮡa.Add, (nint)11, ref ᒐ);
+    a.n++;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void generic(ж<box<nint>> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
+
+    defer(Ꮡb.Put, (nint)3, ref ᒐ);
+    b.items = append(b.items, (nint)1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 internal static ж<acc> rebound(ж<acc> Ꮡa) { GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.DerefOrNull();
 
@@ -100,11 +138,7 @@ internal static void valueControl(ж<acc> Ꮡa) { GoFrame ᒐ = default; try {
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void goControl(ж<acc> a, channel<bool> done) {
-    var doneʗ1 = done;
-    goǃ([GoFunc("goControl.func1")] () => {
-        a.Value.Add(2);
-        doneʗ1.ᐸꟷ(true);
-    });
+    goǃ(ᴛ1 => a.Value.Send(2, ᴛ1), done);
 }
 
 internal static void main() {
@@ -124,6 +158,15 @@ internal static void main() {
     fmt.Println("field:", h.Ꮡbuf.String(), h.a.n);
 
     fmt.Println("escaping local:", escapingLocal());
+    valueLocal();
+
+    var p = Ꮡ(new acc());
+    parenthesized(p);
+    fmt.Println("parenthesized:", p.n);
+
+    var g = Ꮡ(new box<nint>());
+    generic(g);
+    fmt.Println("generic:", g.items);
 
     var r = Ꮡ(new acc(n: 1));
     var first = rebound(r);
