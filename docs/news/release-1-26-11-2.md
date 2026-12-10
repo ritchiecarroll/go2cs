@@ -501,7 +501,12 @@
   that package from the targets that converted it as though the failing target did not build it. Every other package
   still converts, and the run then exits 1; a run over every `-platforms` target refuses to merge a target that
   failed a package, and `-platform-census` writes its manifest and then exits 1
-  ([Command line](../CommandLine.md#option-stdlib)).
+  ([Command line](../CommandLine.md#option-stdlib)). A converted file that cannot be written, on a full disk or over
+  a read-only file, now fails its package in every kind of conversion; the error was only printed, and the package
+  counted as converted.
+  <!-- 2026-12-10 (R): the last sentence is STDLIB-WRITE-ERROR-FAILS-PACKAGE, claude/r-stdlib-write-error, COORD
+       ruling 20261210T143754Z: conversionDriver.go only logged a failed writeOutputFile. Red at 62b6f66048 with
+       TestUnwritableSourceFailsThePackage (a read-only output file holding other text). -->
   <!-- 2026-12-10 (R): claude/r-stdlib-failed-exit, COORD ruling 20261210T115152Z. Found by P4: a two-seeded A/B read
        differ=0 on a full disk while 294 of 366 packages had emitted. Measured with a plain-error failure forced in a
        scratch seed (sync's hand-own no longer declaring a registered primary): the converter before the fix exited 0
