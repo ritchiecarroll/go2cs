@@ -78,6 +78,19 @@ public static nint Get(this D2 recvᴛ) => global::System.Runtime.CompilerServic
 // Go method set entry for 'D2.Set()', which S2 promotes from an embedded field; D2 is defined over it.
 public static void Set(this ref D2 recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<D2, S2>(ref recvᴛ).Inner.Set(v);
 
+partial struct Y /*global::go.DefinedTypeOverEmbed.doelib_package.Outer*/;
+
+// Go method set entry for 'Y.Bump()', which Outer promotes from an embedded field; Y is defined over it.
+public static void Bump(this Y recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Counter.Value.Bump();
+
+// Go method set entry for 'Y.Get()', which Outer promotes from an embedded field; Y is defined over it.
+public static nint Get(this Y recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Inner.Get();
+
+// Go method set entry for 'Y.Set()', which Outer promotes from an embedded field; Y is defined over it.
+public static void Set(this ref Y recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Inner.Set(v);
+
+public static nint Hits(this Y y) { return y.N * 100; }
+
 partial struct X /*global::go.DefinedTypeOverEmbed.doelib_package.Outer*/;
 
 // Go method set entry for 'X.Bump()', which Outer promotes from an embedded field; X is defined over it.
@@ -136,6 +149,15 @@ internal static void main() {
     pN.Value *= 3;
     var evalᴛ2 = d2.Inner.Get();
     fmt.Println("foreign", d2.N, evalᴛ2, d2.k);
+
+    var y = new Y(new doelib.Outer(Counter: Ꮡ(new doelib.Counter(Hits: 4))));
+    y.N = 2;
+    
+    var yʗ1 = y;
+    var hitsOf = () => yʗ1.Hits();
+    fmt.Println("foreign shadow", y.Hits(), hitsOf(), y.Counter.Hits);
+
+    fmt.Println("identity", Ꮡd.of(D.Ꮡhits) == d.U.Ꮡhits);
 
     ref var x = ref heap<X>(new X(new doelib.Outer(Counter: Ꮡ(new doelib.Counter()))), out var Ꮡx);
     Ꮡx.of(X.ᏑInner).Set(6);

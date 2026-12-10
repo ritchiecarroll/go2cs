@@ -30,7 +30,7 @@ namespace go2cs.Tests;
 /// <item>A FOREIGN underlying already forwarded the promoted accessors (metadata carries them) but none of the field-box
 /// references, which are statics; they are now forwarded by the signature the underlying declares.</item>
 /// <item>A Go method D declares with a promoted field's name shadows the field (depth 0 against 1), so no accessor is
-/// forwarded for it: a C# instance property would bind ahead of the converter's extension method.</item>
+/// forwarded for it, on the same-package and the foreign route alike: the wrapper carries no field Go says it lacks.</item>
 /// <item>A generic wrapper over a generic struct carries the promoted members at its own type arguments.</item>
 /// </list>
 /// </summary>
@@ -79,6 +79,10 @@ public class DefinedTypeOverEmbedTests
             public partial struct W<Y> /*G<Y>*/;
 
             public partial struct X /*global::go.dtoelib_package.Outer*/;
+
+            public partial struct XShadow /*global::go.dtoelib_package.Outer*/;
+
+            internal static nint Hits(this XShadow s) => 42;
 
             public static string Probe()
             {
@@ -236,6 +240,19 @@ public class DefinedTypeOverEmbedTests
         // An embed reaches X either as a forwarded field (`ref instance.m_value.Inner`) or as the underlying's own static,
         // depending on whether metadata marks it embedded; either is a ref into X's own storage.
         StringAssert.Contains(x, "static ref global::go.dtoelib_package.Inner ᏑInner(ref X instance) => ref ");
+    }
+
+    [TestMethod]
+    public void AGoMethodOfThePromotedFieldsNameShadowsItOnTheForeignRouteToo()
+    {
+        (Dictionary<string, string> generated, _, _, _) = Run();
+        string shadow = GeneratedFor(generated, "dtoe_package.XShadow.g.cs");
+
+        // Metadata carries Outer's promoted accessors, so the foreign route had forwarded `ref nint Hits` beside the
+        // method XShadow declares with that name.
+        Assert.IsFalse(shadow.Contains(" Hits => ref m_value.Hits;"), "XShadow's own method Hits shadows the promoted field Hits");
+        Assert.IsFalse(shadow.Contains("ᏑHits("), "a shadowed promoted field has no field-box reference either");
+        StringAssert.Contains(shadow, " N => ref m_value.N;");
     }
 
     [TestMethod]

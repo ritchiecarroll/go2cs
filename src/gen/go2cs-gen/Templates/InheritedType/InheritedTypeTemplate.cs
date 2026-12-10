@@ -848,8 +848,12 @@ internal class InheritedTypeTemplate : TemplateBase
             string MemberScope((string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic) member) =>
                 Scope == "public" && member.isPublic ? "public" : "internal";
 
+            // A Go method of this type shadows a PROMOTED field of the same name (depth 0 against depth 1 or more), and
+            // as an instance property the accessor would bind ahead of the method's extension call (CS1955). Go forbids
+            // a method and a direct field of one name, so only a promoted accessor -- the foreign route's metadata
+            // carries those -- can match here; PromotedForwards applies the same rule on the same-package route.
             IEnumerable<string> props = ForwardedStructMembers
-                .Where(member => GetSimpleName(member.memberName) != "_")
+                .Where(member => GetSimpleName(member.memberName) != "_" && !GoMethodNames.Contains(GetSimpleName(member.memberName)))
                 .Select(member => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(member)} ref {member.typeName} {member.memberName} => ref m_value.{member.memberName};");
 
             // The field-box accessors (`Ꮡfield`) that a plain struct's partial generates (used by the

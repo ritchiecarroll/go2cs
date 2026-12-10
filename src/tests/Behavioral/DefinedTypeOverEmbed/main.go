@@ -58,6 +58,12 @@ type S2 struct {
 
 type D2 S2
 
+// Y is a defined type over the FOREIGN doelib.Outer that declares a method named like Outer's promoted field
+// Hits: the method shadows the field on this route too.
+type Y doelib.Outer
+
+func (y Y) Hits() int { return y.N * 100 }
+
 // X is the cross-package arm: its underlying struct, and both embeds, live in doelib.
 type X doelib.Outer
 
@@ -106,6 +112,13 @@ func main() {
 	pN := &d2.N
 	*pN *= 3
 	fmt.Println("foreign", d2.N, d2.Get(), d2.k)
+
+	y := Y{Counter: &doelib.Counter{Hits: 4}}
+	y.N = 2
+	hitsOf := y.Hits
+	fmt.Println("foreign shadow", y.Hits(), hitsOf(), y.Counter.Hits)
+
+	fmt.Println("identity", &d.hits == &d.U.hits)
 
 	x := X{Counter: &doelib.Counter{}}
 	x.Set(6)
