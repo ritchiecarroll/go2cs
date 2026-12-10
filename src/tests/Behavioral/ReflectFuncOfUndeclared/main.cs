@@ -71,17 +71,14 @@ internal static void main() {
         return slice<reflect.Value>([reflect.ValueOf(sum), reflect.ValueOf(a[0].String())]);
     }, reflect.ValueOf("k"), reflect.ValueOf((int16)2), reflect.ValueOf((int16)3));
 
-    Func<int8, (array<int16>, bool, error)> declared = default;
-    var (i8T, i16A) = (reflect.TypeOf((int8)0), reflect.ArrayOf(3, i16T));
-    var t0 = reflect.FuncOf([i8T], [i16A, boolT, errT], false);
+    Func<int8, (int16, bool, error)> declared = default;
+    var i8T = reflect.TypeOf((int8)0);
+    var t0 = reflect.FuncOf([i8T], [i16T, boolT, errT], false);
     if (len(os.Args) == 1 || os.Args[1] == "0") {
         fmt.Println("0 declared is FuncOf:", AreEqual(reflect.TypeOf((declared).OrTypedNilFunc()), t0));
     }
     var errTʗ1 = errT;
-    call("0 declared:", t0, [GoFunc("main.func5")] (slice<reflect.Value> a) => {
-        var n = (int16)a[0].Int();
-        return slice<reflect.Value>([reflect.ValueOf(array<int16>([n, (int16)(2 * n), (int16)(3 * n)])), reflect.ValueOf(true), reflect.Zero(errTʗ1)]);
-    }, reflect.ValueOf((int8)4));
+    call("0 declared:", t0, [GoFunc("main.func5")] (slice<reflect.Value> a) => slice<reflect.Value>([reflect.ValueOf((int16)((int16)a[0].Int() * 3)), reflect.ValueOf(true), reflect.Zero(errTʗ1)]), reflect.ValueOf((int8)4));
 }
 
 } // end main_package

@@ -122,6 +122,15 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
         return outs.Length == 1 ? marshalled[0] : packResultTuple(returnType, marshalled, 0);
     }
 
+    // Under Native AOT a func type that only FuncOf built has no native type handle, so no delegate of it
+    // can exist; GoReflect.MakeGoFuncDelegate refuses the same type. Refused here first so the panic names
+    // typ's Go spelling, which the managed type alone cannot give ([2]int and []int are one managed type).
+    try {
+        _ = st.TypeHandle;
+    }
+    catch (NotSupportedException) {
+        throw panic($"go2cs: reflect cannot make the func {typ.String()}: no compiled code constructs this func type and this runtime cannot create it");
+    }
     Delegate del = GoReflect.MakeGoFuncDelegate(st, invoke);
     // The returned Value rides typ's OWN descriptor box (not a fresh synthType), so the dims cargo
     // survives and Type() interns back to the caller's wrapper — `MakeFunc(t, fn).Type() == t`.

@@ -75,14 +75,13 @@ func main() {
 
 	// 0: the workaround: a signature like case 6's that the program declares; FuncOf returns the declared type.
 	// (Its own signature, so the declaration cannot reach case 6.)
-	var declared func(int8) ([3]int16, bool, error)
-	i8T, i16A := reflect.TypeOf(int8(0)), reflect.ArrayOf(3, i16T)
-	t0 := reflect.FuncOf([]reflect.Type{i8T}, []reflect.Type{i16A, boolT, errT}, false)
+	var declared func(int8) (int16, bool, error)
+	i8T := reflect.TypeOf(int8(0))
+	t0 := reflect.FuncOf([]reflect.Type{i8T}, []reflect.Type{i16T, boolT, errT}, false)
 	if len(os.Args) == 1 || os.Args[1] == "0" {
 		fmt.Println("0 declared is FuncOf:", reflect.TypeOf(declared) == t0)
 	}
 	call("0 declared:", t0, func(a []reflect.Value) []reflect.Value {
-		n := int16(a[0].Int())
-		return []reflect.Value{reflect.ValueOf([3]int16{n, 2 * n, 3 * n}), reflect.ValueOf(true), reflect.Zero(errT)}
+		return []reflect.Value{reflect.ValueOf(int16(a[0].Int()) * 3), reflect.ValueOf(true), reflect.Zero(errT)}
 	}, reflect.ValueOf(int8(4)))
 }

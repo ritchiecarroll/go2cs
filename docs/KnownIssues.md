@@ -1751,6 +1751,39 @@ assignment between the two work as in Go; only `==` on the types differs.
      (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
      ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
 
+## Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), `reflect.MakeFunc` panics when its type comes from
+`reflect.FuncOf` and no code in the program declares that func type, if any parameter or result is a value type
+(a number, a bool, an array, a struct, a string), variadic or not. The panic names the type, for example "go2cs:
+reflect cannot make the func func(main.mfPair) (main.mfPair, uint8): no compiled code constructs this func type and
+this runtime cannot create it", and `recover` can catch it. Without Native AOT every such func type works.
+
+**Cause.** A Go func type is a .NET delegate type, a generic type over the parameter and result types.
+`reflect.FuncOf` asks .NET for that generic type at run time. Native AOT compiles every type a program uses ahead of
+time and cannot create a generic type over value types at run time, so the type `reflect.FuncOf` returns has no
+code, and no function of that type can exist. With the go.* 1.26.11.1 packages the program instead exits with
+status 2 and a `System.NotSupportedException` ("... is missing native code or metadata").
+
+**Workaround.** Declare a variable of the func type in code the program runs, for example
+`var f func(int8) (int16, bool, error)`. The program then carries the type's code, and `reflect.MakeFunc` over the
+type `reflect.FuncOf` builds for that signature works under Native AOT.
+<!-- 2026-12-10, P5 (seat P5-AOT-FUNCOF-UNDECLARED, COORD 20261210T083516Z; i9's MAKEFUNC re-check probe, cases 6-9).
+     Behavioral row ReflectFuncOfUndeclared: cases 6 func(float64) ([2]int, bool, error), 7 func(mfPair) (mfPair,
+     uint8), 8 nine results, 9 func(string, ...int16) (int16, string) with no family registered, 0 the workaround
+     func(int8) (int16, bool, error) with a declared variable. JIT (linux, Debug and Release): all match go run.
+     Native AOT linux-x64 at the red row 3c8055d5183's library code (before case 0 was added): 6, 7 and 8 exit 2
+     with System.NotSupportedException for Expression`1 over the func type; 9 exits 2 with golib's variadic family
+     refusal. No cure: the runtime's own
+     object-array delegate (System.Private.CoreLib DynamicDelegateAugments.CreateObjectArrayDelegate, what the
+     expression interpreter uses) was tried and fails at RuntimeTypeInfo.get_TypeHandle for the same type, so no
+     delegate of it can exist by any route. At the refusal: 6, 7, 8 and 9 exit 2 with the named Go panic above from
+     reflect.MakeFunc (a recoverable panic); 0 prints go run's two lines, rc 0; executable 145,645,488 bytes
+     (+16,496 against the red row's 145,628,992), IlcCompile 1,068 s, no IL3050 at makefunc_impl. GolibTests
+     DelegateArityMintTests pins the golib refusal (a delegator whose TypeHandle throws as Native AOT's does) and the
+     JIT shape. Range: reflect.MakeFunc reaches the same expression path at nuget-1.26.11.1, inferred from the code,
+     not run on that release. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed in go2cs 1.26.12.1 or earlier and affect only the releases each entry names.
