@@ -70,4 +70,12 @@ func main() {
 	// Called through reflect as well: Value.Call unpacks the tuple.
 	out := reflect.ValueOf(intSwap).Call([]reflect.Value{reflect.ValueOf(3), reflect.ValueOf(4)})
 	fmt.Println("6 Call on a made func:", out[0].Int(), out[1].Int())
+
+	// One struct result holding the values: the workaround the Known issues entry gives.
+	var both func(string) pair
+	mk(&both, func(a []reflect.Value) []reflect.Value {
+		s := a[0].String()
+		return []reflect.Value{reflect.ValueOf(pair{len(s), s})}
+	})
+	fmt.Println("7 one struct result:", both("seven"))
 }

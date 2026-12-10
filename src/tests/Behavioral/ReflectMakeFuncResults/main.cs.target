@@ -59,6 +59,13 @@ internal static void main() {
 
     var @out = reflect.ValueOf((intSwap).OrTypedNilFunc()).Call(slice<reflect.Value>([reflect.ValueOf((nint)3), reflect.ValueOf((nint)4)]));
     fmt.Println("6 Call on a made func:", @out[0].Int(), @out[1].Int());
+
+    ref var both = ref heap<Func<@string, pair>>(out var Ꮡboth);
+    mk(Ꮡboth, [GoFunc("main.func6")] (slice<reflect.Value> a) => {
+        @string sΔ2 = a[0].String();
+        return slice<reflect.Value>([reflect.ValueOf(new pair(len(sΔ2), sΔ2))]);
+    });
+    fmt.Println("7 one struct result:", both("seven"));
 }
 
 } // end main_package

@@ -1767,8 +1767,8 @@ These issues are fixed in go2cs 1.26.12.1 or earlier and affect only the release
 
 **Symptom.** In a Native AOT executable (`PublishAot`), calling a function that `reflect.MakeFunc` made for a func type
 with two or more results ends the program with exit status 2 and a `System.MissingMethodException` ("No parameterless
-constructor defined for type 'System.ValueTuple`2[...]'"). A made function with no result or one result works, and
-under the JIT, and in a build without Native AOT, every number of results works.
+constructor defined for type 'System.ValueTuple`2[...]'"). A made function with no result or one result works; without
+Native AOT every number of results works.
 
 **Fixed in the go.* 1.26.12.1 packages**: the made function builds its results without a constructor, so Native AOT
 has what it needs for every number of results. Inferred from the code, not measured on each release: the go.* 1.23.12.3
@@ -1795,7 +1795,11 @@ for a tuple type the program only names as a func type's result, so the call fou
      executable 143,826,112 bytes (+24,944 bytes, 0.02%, against the red row's), IlcCompile 932 s; no IL3050 or trim
      warning at packResultTuple. GolibTests MakeFuncResultTupleTests pins the list (red
      with any arity removed) and the 2-, 8- and 9-result shapes. Range: Activator.CreateInstance(tupleType, args) is in
-     src/core/reflect/makefunc_impl.cs at every nuget tag from 1.23.12.3 through 1.26.11.1 and not at 1.23.12.2. -->
+     src/core/reflect/makefunc_impl.cs at every nuget tag from 1.23.12.3 through 1.26.11.1 and not at 1.23.12.2.
+     The workaround (P3 NIT 2): row line 7 returns one struct, `func(string) pair`; at the fix plus that line, JIT and
+     Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
+     one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
+     e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
