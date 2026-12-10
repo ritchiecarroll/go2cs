@@ -66,6 +66,60 @@ function Compare-Fixture([string]$Baseline, [string]$Current, [string]$Suppressi
 }
 
 try {
+    # The user-wide resolver cache (the SDK 11 red, 2026-12-10). dotnet tool restore records where it put a tool in
+    # <cli home>/.dotnet/toolResolverCache, one entry per SDK target framework; the first restore wins and no later one
+    # rewrites it. A restore made while a caller's NUGET_PACKAGES named a private folder (Test-NugetgoCgo.ps1's gpf)
+    # left the entry naming that folder after it was deleted, and every later run answered "Run dotnet tool restore".
+    # These arms run in throwaway CLI homes, so they do not depend on, or change, the user's own cache.
+    Write-Host 'the pinned tool survives a caller''s private packages folder, and a poisoned resolver cache is named'
+    $isoVars = @('DOTNET_CLI_HOME', 'NUGET_PACKAGES', 'DOTNET_NOLOGO', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE', 'DOTNET_GENERATE_ASPNET_CERTIFICATE')
+    $isoSaved = @{}
+    foreach ($v in $isoVars) { $isoSaved[$v] = [Environment]::GetEnvironmentVariable($v) }
+    function Enter-IsolatedCliHome([string]$Name) {
+        $h = Join-Path $work "cli-$Name"
+        New-Item -ItemType Directory -Force $h | Out-Null
+        $env:DOTNET_CLI_HOME = $h; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'; $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+        $h
+    }
+    function Exit-IsolatedCliHome { foreach ($v in $isoVars) { [Environment]::SetEnvironmentVariable($v, $isoSaved[$v]) } }
+
+    try {
+        [void](Enter-IsolatedCliHome 'private')
+        $private = Join-Path $work 'private-gpf'
+        $env:NUGET_PACKAGES = $private
+        $first = $null; $second = $null; $why = ''
+        try { $first = Initialize-GoApiCompatTool -RepoRoot $repoRoot } catch { $why = "first restore: $($_.Exception.Message)" }
+        Check 'the restore hands the caller''s NUGET_PACKAGES back' ($env:NUGET_PACKAGES -ceq $private) "NUGET_PACKAGES is '$env:NUGET_PACKAGES'"
+        Remove-Item -LiteralPath $private -Recurse -Force -ErrorAction SilentlyContinue
+        $env:NUGET_PACKAGES = $isoSaved['NUGET_PACKAGES']
+        if ($first) { try { $second = Initialize-GoApiCompatTool -RepoRoot $repoRoot } catch { $why = "second restore: $($_.Exception.Message)" } }
+        Check 'a restore inside a private packages folder that is then deleted leaves the tool runnable' ($first -and $second -ceq $first) $why
+    }
+    finally { Exit-IsolatedCliHome }
+
+    try {
+        $h = Enter-IsolatedCliHome 'poisoned'
+        Push-Location $repoRoot
+        try { $sdk = "$(& dotnet --version 2>&1 | Select-Object -Last 1)".Trim() } finally { Pop-Location }
+        $tfm = "net$(($sdk -split '\.')[0]).0"
+        $manifestPin = "$((Get-Content -Raw -LiteralPath (Join-Path $repoRoot '.config/dotnet-tools.json') | ConvertFrom-Json).tools.'microsoft.dotnet.apicompat.tool'.version)"
+        $dead = Join-Path $work 'deleted-gpf/microsoft.dotnet.apicompat.tool/tools/net8.0/any/Microsoft.DotNet.ApiCompat.Tool.dll'
+        $cacheDir = Join-Path $h '.dotnet/toolResolverCache/1'
+        New-Item -ItemType Directory -Force $cacheDir | Out-Null
+        $cacheFile = Join-Path $cacheDir 'microsoft.dotnet.apicompat.tool'
+        $poison = [ordered]@{ Version = $manifestPin; TargetFramework = $tfm; RuntimeIdentifier = 'any'; Name = 'apicompat'; Runner = 'dotnet'; PathToExecutable = $dead }
+        Set-Content -LiteralPath $cacheFile -Encoding ascii -Value ('[' + ($poison | ConvertTo-Json -Compress) + ']')
+        $cacheFull = (Get-Item -LiteralPath $cacheFile).FullName
+        $callerPackages = Join-Path $work 'caller-gpf'
+        $env:NUGET_PACKAGES = $callerPackages
+        $msg = '(Initialize-GoApiCompatTool did not throw)'
+        try { [void](Initialize-GoApiCompatTool -RepoRoot $repoRoot) } catch { $msg = $_.Exception.Message }
+        Check 'a throw hands the caller''s NUGET_PACKAGES back too' ($env:NUGET_PACKAGES -ceq $callerPackages) "NUGET_PACKAGES is '$env:NUGET_PACKAGES'"
+        Check "a poisoned resolver cache ($tfm) is named: the file, its dead path and the repair" ($msg.Contains($cacheFull) -and $msg.Contains($dead) -and $msg.Contains('.bak')) $msg
+        Check 'and left in place: the script deletes no user-wide cache entry' (Test-Path -LiteralPath $cacheFile) 'the cache file is gone'
+    }
+    finally { Exit-IsolatedCliHome }
+
     Write-Host 'the pinned tool restores from the manifest'
     $pinned = $null
     try { $pinned = Initialize-GoApiCompatTool -RepoRoot $repoRoot } catch { $pinned = $null; $why = $_.Exception.Message }
