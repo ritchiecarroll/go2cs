@@ -258,3 +258,84 @@ func TestUnwritableSourceFailsThePackage(t *testing.T) {
 		t.Errorf("blocked.cs = %q (%v), want the earlier file left as it was", contents, readErr)
 	}
 }
+
+// TestUnwritablePackageMetadataFailsThePackage covers the package's own metadata files, as the test above covers its
+// converted sources. package_info.cs carries the package's GoImplement, GoFieldAccess and GoTypeOps records, and
+// .editorconfig its warning entries; when either cannot be read back or written, the package did not convert, and it
+// fails the way any failed package does, so -stdlib lists it and the run goes on to the next. Red before
+// (STDLIB-WRITE-ERROR-2, COORD 2026-12-10): package_info.cs's failure was log.Fatal, which ended the whole run before
+// -stdlib's failed_packages.txt and its last steps, and .editorconfig's was a warning, with the package counted converted.
+func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	// Another package's package_info.cs, so the writer replaces it from the template (packageInfoBelongsHere) and the
+	// write is what fails.
+	readOnly := func(t *testing.T, path string) {
+		writeModuleFile(t, path, "[GoPackage(\"elsewhere\")] // a file this run cannot replace\n")
+
+		if err := os.Chmod(path, 0o444); err != nil {
+			t.Fatalf("chmod: %v", err)
+		}
+
+		// Registered after TempDir, so it runs first: Windows will not delete a read-only file.
+		t.Cleanup(func() { os.Chmod(path, 0o644) })
+
+		if probe, err := os.OpenFile(path, os.O_WRONLY, 0); err == nil {
+			probe.Close()
+			t.Skip("this user can write a read-only file (root on unix), so the planted write failure cannot happen here")
+		}
+	}
+
+	directory := func(t *testing.T, path string) {
+		if err := os.MkdirAll(path, 0o755); err != nil {
+			t.Fatalf("mkdir: %v", err)
+		}
+	}
+
+	for _, test := range []struct {
+		name  string
+		file  string
+		plant func(t *testing.T, path string)
+	}{
+		{"package_info.cs read-only", PackageInfoFileName, readOnly},
+		{"package_info.cs a directory", PackageInfoFileName, directory},
+		{".editorconfig a directory", warningEntriesFileName, directory},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			isolateConverterPathGlobals(t)
+
+			root := t.TempDir()
+			appDir := filepath.Join(root, "app")
+			writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/metadata\n\ngo 1.23\n")
+			writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n")
+
+			out := filepath.Join(root, "out")
+			test.plant(t, filepath.Join(out, "src", "example.com", "metadata", "lib", test.file))
+
+			options := Options{
+				goRoot:              build.Default.GOROOT,
+				goPath:              build.Default.GOPATH,
+				go2csPath:           out,
+				recurse:             true,
+				targetPlatform:      "linux/amd64",
+				indentSpaces:        4,
+				preferVarDecl:       true,
+				useChannelOperators: true,
+			}
+
+			if options.goRoot == "" {
+				options.goRoot = runtime.GOROOT()
+			}
+
+			build.Default.GOROOT = options.goRoot
+
+			err := NewModuleConverter(options).ConvertModule(appDir)
+
+			if err == nil || !strings.Contains(err.Error(), "example.com/metadata/lib") {
+				t.Fatalf("ConvertModule = %v, want the package whose %s could not be written named as failed", err, test.file)
+			}
+		})
+	}
+}
