@@ -10,6 +10,8 @@ global using Stringers = go.map<go.@string, go.fmt_package.Stringer>;
 global using Headers = go.map<go.@string, go.net.http_package.Header>;
 global using Modes = go.map<go.@string, go.io.fs_package.FileMode>;
 global using Tables = go.slice<go.map<go.@string, nint>>;
+global using Visitors = go.map<go.@string, System.Func<go.UsingAliasMapTarget.lib_package.PackageName, nint>>;
+global using Variadics = go.slice<System.Func<go.@string, go..UsingAliasMapTarget.lib_package.Symbol, (nint n, go.error err)>>;
 
 namespace go.UsingAliasMapTarget;
 
@@ -18,6 +20,7 @@ using fs = io.fs_package;
 using http = net.http_package;
 using io;
 using net;
+using ꓸꓸꓸSymbol = variadic<Symbol>;
 
 partial class lib_package {
 
@@ -57,6 +60,16 @@ public static @string Describe() {
     var evalᴛ3 = w["j"].Get("K");
     var evalᴛ4 = m["m"].IsDir();
     return fmt.Sprint(evalᴛ1, p["b"].N, q["c", () => new array<Symbol>(2)][1], evalᴛ2, b["f"].V, s["h"], evalᴛ3, evalᴛ4, t[0]["n"]);
+}
+
+public static nint Visit() {
+    var v = new Visitors{["a"] = [GoFunc("Visit.func1")] (PackageName p) => len(p)};
+    var w = new Funcꓸꓸꓸ<@string, Symbol, (nint n, error err)>[]{[GoFunc("Visit.func2")] (@string s, params ꓸꓸꓸSymbol symsʗp) => {
+        var syms = symsʗp.sslice();
+        return (len(s) + len(syms), default);
+    }}.slice();
+    var (n, _) = w[0]("ab", "c", "d");
+    return v["a"]("abc") + n;
 }
 
 } // end lib_package

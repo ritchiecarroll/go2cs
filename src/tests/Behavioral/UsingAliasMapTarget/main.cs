@@ -20,6 +20,7 @@ internal static void main() {
     fmt.Println("index:", len(idx["Println"]), idx["Println"][0]);
 
     fmt.Println("describe:", lib.Describe());
+    fmt.Println("visit:", lib.Visit());
 }
 
 } // end main_package

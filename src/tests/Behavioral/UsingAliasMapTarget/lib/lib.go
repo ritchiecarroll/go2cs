@@ -27,6 +27,10 @@ type Headers = map[string]http.Header
 type Modes = map[string]fs.FileMode
 type Tables = []map[PackageName]int
 
+// A func type nested in a map or a slice: its parameter and result types name an alias too.
+type Visitors = map[PackageName]func(PackageName) int
+type Variadics = []func(string, ...Symbol) (n int, err error)
+
 func Count(r References) int {
 	n := 0
 	for _, syms := range r {
@@ -51,4 +55,11 @@ func Describe() string {
 	m := Modes{"m": fs.ModeDir}
 	t := Tables{{"n": 4}}
 	return fmt.Sprint(len(h["a"]), p["b"].N, q["c"][1], <-c["d"], b["f"].V, s["h"], w["j"].Get("K"), m["m"].IsDir(), t[0]["n"])
+}
+
+func Visit() int {
+	v := Visitors{"a": func(p PackageName) int { return len(p) }}
+	w := Variadics{func(s string, syms ...Symbol) (int, error) { return len(s) + len(syms), nil }}
+	n, _ := w[0]("ab", "c", "d")
+	return v["a"]("abc") + n
 }

@@ -42,6 +42,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoTypeAlias("Stringers", "go.map<go.@string, go.fmt_package.Stringer>")]
 [assembly: GoTypeAlias("Symbol", "go.@string")]
 [assembly: GoTypeAlias("Tables", "go.slice<go.map<go.@string, nint>>")]
+[assembly: GoTypeAlias("Variadics", "go.slice<System.Func<go.@string, go..UsingAliasMapTarget.lib_package.Symbol, (nint n, go.error err)>>")]
+[assembly: GoTypeAlias("Visitors", "go.map<go.@string, System.Func<go.UsingAliasMapTarget.lib_package.PackageName, nint>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -69,7 +71,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AB88goKClMqUgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACJEgoKClMqUgoKCgoKCgoKCgoLmgoKQkoI=", "61-61:1;62-62:2")]
 // </GoSourcePositionMaps>
 
 namespace go.UsingAliasMapTarget;
