@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<str, fmt_package.Stringer>(Pointer = true)]
 [assembly: GoImplement<str, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
@@ -50,7 +51,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgclJSCgoKktoKCgqS2gqS2gqS2gqS4goKkyIKCgoKSgpKCpIKCkoKCkpSCkoKSlJKWgoKmgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgclJSCgoKktoKCgqS2gqS2gqS2gqS4goKkyIKCgoKSgpKCpIKCkoKCkpSCkoKSlJKWgoKmgoKC")]
+[assembly: GoPositionMap("switch.go", "switch.cs", "AAYSgICkgLaCgpS0pJIACAyCgpSSlOSkAAgKgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

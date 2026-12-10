@@ -94,4 +94,5 @@ func ifaceArms() {
 func main() {
 	selectArms()
 	ifaceArms()
+	switchArms()
 }

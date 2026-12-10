@@ -107,6 +107,7 @@ internal static void ifaceArms() {
 internal static void main() {
     selectArms();
     ifaceArms();
+    switchArms();
 }
 
 } // end main_package
