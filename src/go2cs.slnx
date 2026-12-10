@@ -1421,6 +1421,7 @@
     <Project Path="tests/Behavioral/ReflectFuncChanDir/ReflectFuncChanDir.csproj" />
     <Project Path="tests/Behavioral/ReflectGenericNamedArrayZero/ReflectGenericNamedArrayZero.csproj" />
     <Project Path="tests/Behavioral/ReflectMakeFunc/ReflectMakeFunc.csproj" />
+    <Project Path="tests/Behavioral/ReflectMakeFuncResults/ReflectMakeFuncResults.csproj" />
     <Project Path="tests/Behavioral/ReflectMakeSliceElementZero/ReflectMakeSliceElementZero.csproj" />
     <Project Path="tests/Behavioral/ReflectMapRangeNilKey/ReflectMapRangeNilKey.csproj" />
     <Project Path="tests/Behavioral/ReflectMethodTableWalk/ReflectMethodTableWalk.csproj" />

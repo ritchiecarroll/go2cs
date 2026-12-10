@@ -2896,6 +2896,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectMakeFunc() => CheckTarget("ReflectMakeFunc");
 
     [TestMethod]
+    public void CheckReflectMakeFuncResults() => CheckTarget("ReflectMakeFuncResults");
+
+    [TestMethod]
     public void CheckReflectMakeSliceElementZero() => CheckTarget("ReflectMakeSliceElementZero");
 
     [TestMethod]
