@@ -1449,6 +1449,22 @@ without methods beside the method interface; and go2cs-gen writes no pointer pro
 run as in Go. go2cs 1.26.11.1 still has the issue; with that release, use the
 workaround below.
 
+**Amended 2026-12-10**: the fix in 1.26.11.2 is complete only where the type parameter is bound from an argument
+of the parameter's own type (`show(m)`). In 1.26.11.2, bound any other way, the package still does not compile
+(CS0315): from a slice, array, map, pointer, channel or function argument (`sum([]Level{1, 2})`), a struct field, an
+explicit type argument (`zero[Level]()`), or a generic type (`Box[Level]`) and its methods; also where the constraint
+and the generic function are in another package. Fixed on the master branch for the next release: the record is
+written for every instantiation, however the type parameter is bound. With 1.26.11.2, one more call beside them that
+passes the type directly to a function constrained the same way (`show(Level(0))`) makes them compile; otherwise,
+use the workaround below.
+<!-- 2026-12-10, P1 (seat TERMMETHOD-INDIRECT-BINDING, COORD 20261210T025129Z, found by the AOT reach batch at
+     85f14bbaf4). The record was minted only by convertToInterfaceType from the argument whose parameter type is T
+     (convExprList.go); the instantiation hook recordValueConstraintImplementation returned early for a term.
+     The cure walks go/types' Info.Instances per file (src/go2cs/implementerConstraintInstances.go). Row
+     TermMethodIndirectBinding (15 named types, one per route, CS0315 at 85f14bbaf4; kInt direct, mInt and qInt
+     direct-plus-indirect are controls); converter pin TestImplementerConstraintRecordedForEveryInstantiation
+     (made red once by removing the walk's call). -->
+
 **Workaround.** Keep the type term in the constraint and pass the method as a function value:
 `func show[T ~string](t T, str func(T) string)`, called as `show(m, Mode.String)`. Or constrain on the method alone
 (`fmt.Stringer`) where the body does not need the type term.
