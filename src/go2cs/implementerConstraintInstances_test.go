@@ -138,3 +138,90 @@ func main() {
 		t.Logf("package_info.cs:\n%s", info)
 	}
 }
+
+// TestImplementerConstraintRecordedByTheDeclaringPackage pins that a package's own type satisfying an exported
+// constraint it declares with a method beside a type term is recorded by THAT package, though only an importer
+// instantiates it (`lib.Join([]lib.L{1, 2})`): no other assembly can implement `Shower<L>` on L. The importer records
+// nothing for the pair. The behavioral guard is TermMethodIndirectBinding's lib.Mark.
+func TestImplementerConstraintRecordedByTheDeclaringPackage(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/termlib\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+import "fmt"
+
+type Shower interface {
+	~int
+	String() string
+}
+
+type L int
+
+func (l L) String() string { return fmt.Sprint(int(l)) }
+
+type plain int
+
+func Join[T Shower](xs []T) string { return xs[0].String() }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"example.com/termlib/lib"
+	"fmt"
+)
+
+func main() {
+	fmt.Println(lib.Join([]lib.L{1, 2}))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	dir := filepath.Join(options.go2csPath, "src", "example.com", "termlib")
+	libInfo := readGenerated(t, filepath.Join(dir, "lib", "package_info.cs"))
+	mainInfo := readGenerated(t, filepath.Join(dir, "package_info.cs"))
+
+	if want := "[assembly: GoImplement(typeof(L), typeof(Shower<L>))]"; !strings.Contains(libInfo, want) {
+		t.Errorf("the declaring package does not record its own type: missing %s", want)
+	}
+
+	if strings.Contains(libInfo, "typeof(plain)") {
+		t.Errorf("a type with no String method is recorded")
+	}
+
+	for _, line := range strings.Split(mainInfo, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "[assembly: GoImplement") && strings.Contains(line, "Shower") {
+			t.Errorf("the importer records the library's pair: %s", strings.TrimSpace(line))
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("lib/package_info.cs:\n%s\npackage_info.cs:\n%s", libInfo, mainInfo)
+	}
+}

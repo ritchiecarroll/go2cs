@@ -71,3 +71,25 @@ func (v *Visitor) recordImplementerConstraintInstances(file *ast.File) {
 		}
 	}
 }
+
+// recordSamePackageImplementerConstraints records each of the package's own types that satisfies an exported constraint
+// the package declares with methods beside a type term, whether or not this package instantiates anything with it.
+// recordImplementerConstraintInstances records where an instantiation is written, and an importer's instantiation
+// with ITS type records there; but an importer binding THIS package's type (`lib.Join([]lib.L{1, 2})`) cannot
+// implement `Shower<L>` on a type of another assembly, so without this record the clause `where T : Shower<T>` went
+// unmet. The importer finds the record and writes none of its own (the keyed lookup convertToInterfaceType makes).
+// Only the value form: a pointer type cannot meet a type term, and only a defined type can satisfy one. The
+// generator must be able to forward each method, the gate the method-set records take.
+func recordSamePackageImplementerConstraints(visitor *Visitor, targets, constraints []*types.Named, pkg *types.Package) {
+	for _, target := range targets {
+		for _, constraint := range constraints {
+			iface, ok := constraint.Underlying().(*types.Interface)
+
+			if !ok || !types.Satisfies(target, iface) || !generatorCanForwardMethodSet(target, iface, pkg) {
+				continue
+			}
+
+			visitor.convertToInterfaceType(constraint, target, "")
+		}
+	}
+}

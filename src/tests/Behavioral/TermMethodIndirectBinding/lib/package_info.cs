@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Mark), typeof(Shower<Mark>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
