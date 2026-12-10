@@ -11,6 +11,9 @@ import (
 
 type MyInt int
 
+// FS is a defined slice type over an admitted element.
+type FS []float64
+
 func main() {
 	nan := math.NaN()
 
@@ -47,4 +50,7 @@ func main() {
 		reflect.DeepEqual([][]byte{[]byte("ab"), nil}, [][]byte{[]byte("ab"), nil}),
 		reflect.DeepEqual([][]byte{nil}, [][]byte{{}}))
 	fmt.Println("12 nil and empty:", reflect.DeepEqual([]string(nil), []string{}), reflect.DeepEqual([]int{}, []int{}))
+	fmt.Println("13 defined []float64:", reflect.DeepEqual(FS{1, 2}, FS{1, 2}), reflect.DeepEqual(FS{nan}, FS{nan}))
+	inner := []float64{nan}
+	fmt.Println("14 [][]float64 one inner backing, NaN:", reflect.DeepEqual([][]float64{inner}, [][]float64{inner}), reflect.DeepEqual([][]float64{{nan}}, [][]float64{{nan}}))
 }

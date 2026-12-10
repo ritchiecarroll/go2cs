@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAocgpSCgoKCgoKCgoKC3AAHELi4", "", "", "24=DeepEqual/1/5/1,DeepEqual/2/5/2,DeepEqual/3/5/3,DeepEqual/4/5/4,DeepEqual/5/5/5;30=DeepEqual/1/7/1,DeepEqual/2/7/2,DeepEqual/3/7/3,DeepEqual/4/7/4,DeepEqual/5/7/5,DeepEqual/6/7/6,DeepEqual/7/7/7;38=DeepEqual/1/3/1,DeepEqual/2/3/2,DeepEqual/3/3/3;42=DeepEqual/1/3/1,DeepEqual/2/3/2,DeepEqual/3/3/3")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwigpSCgoKCgoKCgoKC3AAHELi4goKC", "", "", "26=DeepEqual/1/5/1,DeepEqual/2/5/2,DeepEqual/3/5/3,DeepEqual/4/5/4,DeepEqual/5/5/5;32=DeepEqual/1/7/1,DeepEqual/2/7/2,DeepEqual/3/7/3,DeepEqual/4/7/4,DeepEqual/5/7/5,DeepEqual/6/7/6,DeepEqual/7/7/7;40=DeepEqual/1/3/1,DeepEqual/2/3/2,DeepEqual/3/3/3;44=DeepEqual/1/3/1,DeepEqual/2/3/2,DeepEqual/3/3/3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +65,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct FS {}
     public partial struct MyInt {}
     // </TypeAccessibility>
 

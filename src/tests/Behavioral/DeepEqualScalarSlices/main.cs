@@ -8,6 +8,8 @@ partial class main_package {
 
 partial struct MyInt /*num:nint*/;
 
+partial struct FS /*[]float64*/;
+
 internal static void main() {
     var nan = Δmath.NaN();
 
@@ -44,6 +46,9 @@ internal static void main() {
         reflect.DeepEqual(slice<slice<byte>>([slice<byte>("ab"u8), default]), slice<slice<byte>>([slice<byte>("ab"u8), default])),
         reflect.DeepEqual(slice<slice<byte>>([default]), slice<slice<byte>>([[]])));
     fmt.Println("12 nil and empty:", reflect.DeepEqual(slice<@string>(default), slice<@string>([])), reflect.DeepEqual(slice<nint>([]), slice<nint>([])));
+    fmt.Println("13 defined []float64:", reflect.DeepEqual(new FS(new float64[]{1D, 2D}.slice()), new FS(new float64[]{1D, 2D}.slice())), reflect.DeepEqual(new FS(new float64[]{nan}.slice()), new FS(new float64[]{nan}.slice())));
+    var inner = slice<float64>([nan]);
+    fmt.Println("14 [][]float64 one inner backing, NaN:", reflect.DeepEqual(slice<slice<float64>>([inner]), slice<slice<float64>>([inner])), reflect.DeepEqual(slice<slice<float64>>([[nan]]), slice<slice<float64>>([[nan]])));
 }
 
 } // end main_package
