@@ -3613,6 +3613,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafeHeaderViewRefusals() => CheckTarget("UnsafeHeaderViewRefusals");
 
     [TestMethod]
+    public void CheckUnsafeInteriorReach() => CheckTarget("UnsafeInteriorReach");
+
+    [TestMethod]
     public void CheckUnsafeOperations() => CheckTarget("UnsafeOperations");
 
     [TestMethod]
