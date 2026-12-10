@@ -232,18 +232,18 @@ private static bool deepValueEqualBoxed(Value v1, Value v2, ref visitSet visited
             // by the AreEqual check above, so one view test settling both is sound).
             return b1.ToSpan().SequenceEqual(b2.ToSpan());
         }
-        // The []byte arm above generalised to every element kind whose BITWISE equality IS Go's `==`.
-        // Same argument, same soundness: both sides are the SAME Go type by the AreEqual check, the
+        // The []byte arm above generalised to every element kind whose DeepEqual IS Go's `==`. Same
+        // argument, same soundness: both sides are the SAME Go type by the AreEqual check, the
         // nil/length/same-backing cases are already settled, so all that remains is content -- and for
         // these kinds a span compare answers it without materialising a Value per element.
         //
-        // ⚠ The bitwise set is DELIBERATELY NARROW and float/complex are NOT in it. SequenceEqual
-        // dispatches to IEquatable<T>.Equals, and Double.Equals(NaN, NaN) is TRUE where Go's `==` is
-        // false -- measured on both sides. A []float64{NaN} pair would compare EQUAL there and NOT equal
-        // in Go, and NONE of TestDeepEqualAllocs' 39 subtests could catch it because deepEqualPerfTests
-        // uses 1.414. Floats, complex and strings take the second set instead, compared element by
-        // element with the type's own `==` operator, which is Go's. Guarded by arm5's NaN rows, which go
-        // RED when float32/float64 join the bitwise set (measured: exactly 3 rows invert).
+        // The value's own sequence type answers (IGoReflectSequence.ReflectContentEqual): golib's
+        // GoContentEquality<T> names the kinds, and ArrayElementEquality<T> compares them with Go's `==`.
+        // Integers, bool and uintptr compare bitwise; float, complex and string elements with their own
+        // `==`, because Double.Equals(NaN, NaN) is TRUE where Go's `==` is false. A []float64{NaN} pair
+        // must compare NOT equal, and none of TestDeepEqualAllocs' 39 subtests could catch it because
+        // deepEqualPerfTests uses 1.414. Guarded by arm5's NaN rows, which go RED when a float compares
+        // bitwise (measured: exactly 3 rows invert), and by the behavioral row DeepEqualScalarSlices.
         if (tryScalarSliceEqual(live1, live2, elementTypeOf(v1), out bool scalarEqual)) {
             return scalarEqual;
         }
