@@ -720,15 +720,17 @@ func (c *StdLibConverter) convertAllPackages() error {
 		}
 	}
 
-	// If any packages failed, create a resume file with just the failed packages
+	// If any packages failed, create a resume file with just the failed packages. On a full disk it may not be written,
+	// and then the run's error points at the log instead (resumeList).
+	resumeList := ""
 	if len(failedPackages) > 0 {
 		resumeFile := filepath.Join(c.go2csPath, "failed_packages.txt")
-		if file, err := os.Create(resumeFile); err == nil {
-			defer file.Close()
-			for _, pkg := range failedPackages {
-				fmt.Fprintln(file, pkg)
-			}
+		if err := writeResumeList(resumeFile, failedPackages); err != nil {
+			showWarning("the list of failed packages could not be written: %v", err)
+			resumeList = fmt.Sprintf("the log above names them (%s could not be written)", resumeFile)
+		} else {
 			fmt.Printf("\nList of failed packages written to: %s\n", resumeFile)
+			resumeList = fmt.Sprintf("%s lists them", resumeFile)
 		}
 	}
 
@@ -736,17 +738,35 @@ func (c *StdLibConverter) convertAllPackages() error {
 
 	if timedOut != "" {
 		return fmt.Errorf("%s timed out after %s, so the run stopped there: its abandoned conversion keeps running and must not "+
-			"overlap another package's; %d later package(s) were not converted, and %s lists every package to convert again",
-			timedOut, c.packageConvertTimeout(), len(notConverted), filepath.Join(c.go2csPath, "failed_packages.txt"))
+			"overlap another package's; %d later package(s) were not converted, and %s, every package to convert again",
+			timedOut, c.packageConvertTimeout(), len(notConverted), resumeList)
 	}
 
 	if len(failedPackages) > 0 {
 		return fmt.Errorf("%w: %d of %d package(s) failed to convert, each named in the log above; a failed package keeps "+
-			"what its output root already held, so a seeded root reads as unchanged there, and %s lists them to convert again",
-			errPackagesFailed, len(failedPackages), c.totalCount, filepath.Join(c.go2csPath, "failed_packages.txt"))
+			"what its output root already held, so a seeded root reads as unchanged there, and %s, to convert again",
+			errPackagesFailed, len(failedPackages), c.totalCount, resumeList)
 	}
 
 	return nil
+}
+
+// writeResumeList writes failed_packages.txt, one package per line, and returns the first error from creating, writing
+// or closing it.
+func writeResumeList(path string, packages []string) error {
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+
+	for _, pkg := range packages {
+		if _, err := fmt.Fprintln(file, pkg); err != nil {
+			file.Close()
+			return err
+		}
+	}
+
+	return file.Close()
 }
 
 // getOutputPath determines the output path for a package
