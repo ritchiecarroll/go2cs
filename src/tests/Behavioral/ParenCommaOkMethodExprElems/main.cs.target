@@ -68,18 +68,18 @@ internal static void commaOk() {
 internal static void methodExprElems() {
     var s = Ꮡ(new Session());
 
-    foreach (var (_, fn) in range(slice<F>([((Action<ж<Session>>)(main_package.stdin)), ((Action<ж<Session>>)(main_package.stdout))]))) {
+    foreach (var (_, fn) in range(slice<F>([new F(((Action<ж<Session>>)(main_package.stdin))), new F(((Action<ж<Session>>)(main_package.stdout)))]))) {
         fn(s);
     }
     fmt.Println("B1", s.n);
 
-    var arr = array<F>([((Action<ж<Session>>)(main_package.stdin))]);
+    var arr = array<F>([new F(((Action<ж<Session>>)(main_package.stdin)))]);
     arr[0](s);
     var keyed = new slice<F>(2){[1] = new F(((Action<ж<Session>>)(main_package.stdout)))};
     keyed[1](s);
     fmt.Println("B2", s.n, keyed[0] == nil);
 
-    foreach (var (_, f) in range(slice<V>([((Func<Session, @string>)(main_package.show))]))) {
+    foreach (var (_, f) in range(slice<V>([new V(((Func<Session, @string>)(main_package.show)))]))) {
         fmt.Println("B3", f(s.Value));
     }
 
@@ -97,7 +97,7 @@ internal static void methodExprElems() {
 [GoLocalName("L")] internal delegate void start_L(ж<Session> _);
 
 internal static void start(this ж<Session> Ꮡs) {
-    foreach (var (_, setupFd) in range(slice<start_L>([((Action<ж<Session>>)(main_package.stdin)), ((Action<ж<Session>>)(main_package.stdout))]))) {
+    foreach (var (_, setupFd) in range(slice<start_L>([new start_L(((Action<ж<Session>>)(main_package.stdin))), new start_L(((Action<ж<Session>>)(main_package.stdout)))]))) {
         setupFd(Ꮡs);
     }
 }
