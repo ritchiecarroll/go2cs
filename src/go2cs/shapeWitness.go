@@ -208,7 +208,10 @@ func shapeWitnessConstraint(tp *types.TypeParam) bool {
 		return !shapeWitnessSelfReferential(tp)
 	}
 
-	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) {
+	// comparable beside methods (`interface{ comparable; GetName() string }`, client-go's cache.Object) is admitted
+	// with the predicate the declaration's own clause uses: the witness keeps T as the box or the value itself, so ==
+	// stays Go's (pointer identity for a box), which is what keeps comparable off the constraint proxy.
+	if !ok || iface.NumMethods() == 0 || !(isMethodSetBeyondComparable(iface) || isMethodSetWithPointerNamedUnion(iface)) {
 		return false
 	}
 

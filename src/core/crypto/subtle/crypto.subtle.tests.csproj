@@ -125,7 +125,6 @@
     <None Include="dit.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="dit_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="xor.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-    <None Include="xor_linux_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="xor_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
@@ -139,6 +138,7 @@
     <ProjectReference Include="$(go2csPath)core/crypto/internal/boring/crypto.internal.boring.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/boring/sig/crypto.internal.boring.sig.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/constanttime/crypto.internal.constanttime.csproj" />
+    <ProjectReference Include="$(go2csPath)core/crypto/internal/cryptotest/crypto.internal.cryptotest.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/entropy/v1.0.0/crypto.internal.entropy.v1.0.0.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/fips140/aes/crypto.internal.fips140.aes.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/fips140/aes/gcm/crypto.internal.fips140.aes.gcm.csproj" />
@@ -156,11 +156,14 @@
     <ProjectReference Include="$(go2csPath)core/crypto/internal/fips140deps/godebug/crypto.internal.fips140deps.godebug.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/fips140deps/time/crypto.internal.fips140deps.time.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/fips140only/crypto.internal.fips140only.csproj" />
+    <ProjectReference Include="$(go2csPath)core/crypto/internal/impl/crypto.internal.impl.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/rand/crypto.internal.rand.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/randutil/crypto.internal.randutil.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/internal/sysrand/crypto.internal.sysrand.csproj" />
     <ProjectReference Include="$(go2csPath)core/crypto/rand/crypto.rand.csproj" />
+    <ProjectReference Include="$(go2csPath)core/encoding/base64/encoding.base64.csproj" />
     <ProjectReference Include="$(go2csPath)core/encoding/encoding.csproj" />
+    <ProjectReference Include="$(go2csPath)core/encoding/json/encoding.json.csproj" />
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/flag/flag.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
@@ -171,6 +174,7 @@
     <ProjectReference Include="$(go2csPath)core/internal/bisect/internal.bisect.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/bytealg/internal.bytealg.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/byteorder/internal.byteorder.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/cfg/internal.cfg.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/chacha8rand/internal.chacha8rand.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/coverage/rtcov/internal.coverage.rtcov.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/cpu/internal.cpu.csproj" />
@@ -183,6 +187,7 @@
     <ProjectReference Include="$(go2csPath)core/internal/goos/internal.goos.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/msan/internal.msan.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/oserror/internal.oserror.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/platform/internal.platform.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/poll/internal.poll.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/profilerecord/internal.profilerecord.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/race/internal.race.csproj" />
@@ -205,6 +210,8 @@
     <ProjectReference Include="$(go2csPath)core/internal/syscall/windows/registry/internal.syscall.windows.registry.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/syscall/windows/sysdll/internal.syscall.windows.sysdll.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/sysinfo/internal.sysinfo.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/testenv/internal.testenv.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/testhash/internal.testhash.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/testlog/internal.testlog.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/trace/tracev2/internal.trace.tracev2.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/unsafeheader/internal.unsafeheader.csproj" />
@@ -216,6 +223,7 @@
     <ProjectReference Include="$(go2csPath)core/math/math.csproj" />
     <ProjectReference Include="$(go2csPath)core/math/rand/math.rand.csproj" />
     <ProjectReference Include="$(go2csPath)core/math/rand/v2/math.rand.v2.csproj" />
+    <ProjectReference Include="$(go2csPath)core/os/exec/os.exec.csproj" />
     <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
     <ProjectReference Include="$(go2csPath)core/path/filepath/path.filepath.csproj" />
     <ProjectReference Include="$(go2csPath)core/path/path.csproj" />

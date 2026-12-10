@@ -35,7 +35,7 @@ public static void TestNextProtoUpgrade(ж<testing.T> t) { GoFrame ᒐ = default
     setParallel(t);
     defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
     var ts = httptest.NewUnstartedServer(new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("TestNextProtoUpgrade.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "path=%s,proto="u8, r.URL.Path);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "path=%s,proto="u8, r.URL.Path);
         if (r.TLS != nil) {
             w.Write(slice<byte>(r.TLS.NegotiatedProtocol));
         }
@@ -63,7 +63,7 @@ public static void TestNextProtoUpgrade(ж<testing.T> t) { GoFrame ᒐ = default
         if (err != nil) {
             t.Fatal(err);
         }
-        (var body, err) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(res.Body));
+        (var body, err) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(res.Body));
         if (err != nil) {
             t.Fatal(err);
         }

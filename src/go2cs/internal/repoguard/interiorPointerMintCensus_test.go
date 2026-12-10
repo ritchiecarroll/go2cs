@@ -32,7 +32,7 @@ import (
 //	                   count; the converter no longer emits that cast, so a hand-owned file that GAINS one is
 //	                   read before it lands (10.7)
 //	RECEIVER FromRef   every converted method that still emits `@unsafe.Pointer.FromRef(ref recv)`, a number
-//	                   that keeps nothing: the sites the node rule keeps, each with the ruled reason, and the
+//	                   that keeps nothing: a receiver with no box, each with its reason (none today), and the
 //	                   sites the committed corpus holds until its regen (10.12)
 //
 // A site no table names is NEW and fails here by name, so it is classified before it lands. A row no site answers
@@ -334,9 +334,10 @@ var receiverFromRefPattern = regexp.MustCompile(`@unsafe\.Pointer\.FromRef\(`)
 
 // The two dispositions of a converted method that emits FromRef over its receiver or a pointer parameter.
 const (
-	// The node rule (COORD, 2026-11-14): the receiver's box is emitted only where the USE of the conversion is
-	// known at the conversion itself. A call argument, a return and a store are not.
-	fromRefKept = "kept: use not provable at the node"
+	// The converter emits the receiver's box at every use where the box is in scope (10.12, 2026-12-07; the node
+	// rule of 2026-11-14 kept a call argument, a return and a store, and those 16 rows left with the regen). A
+	// receiver with no box, a `[GoRecv] this ref T recv` primary, still emits FromRef: such a site is kept.
+	fromRefKept = "kept: the receiver has no box"
 	// The converter emits the box here (unsafe.Add's first argument, the P of an arithmetic form, or the operand
 	// of Go's own uintptr conversion); the committed corpus holds the old line until its regen. A row with this
 	// disposition is for a converter cut that lands before its regen. The table holds none now: the regen of
@@ -350,27 +351,13 @@ type fromRefRow struct {
 	use         string
 }
 
-// receiverFromRefSites is the declared census: "<file under src/core>|<method>" -> its FromRef lines. The kept
-// rows are 13 sites at every target (runtime's mheap.cs is one file per layout key folder: since the darwin/arm64
-// flip, arm64/ serves linux/arm64 and darwin/arm64 and darwin-amd64/ serves darwin/amd64).
-var receiverFromRefSites = map[string]fromRefRow{
-	"internal/abi/type.cs|Methods":         {1, fromRefKept, "an argument of addChecked"},
-	"internal/abi/type.cs|ExportedMethods": {1, fromRefKept, "an argument of addChecked"},
-	"internal/sync/mutex.cs|Lock":          {1, fromRefKept, "an argument of race.Acquire, under race.Enabled (a constant false)"},
-	"internal/sync/mutex.cs|TryLock":       {1, fromRefKept, "an argument of race.Acquire, under race.Enabled"},
-	"internal/sync/mutex.cs|lockSlow":      {1, fromRefKept, "an argument of race.Acquire, under race.Enabled"},
-	"internal/sync/mutex.cs|Unlock":        {1, fromRefKept, "an argument of race.Release, under race.Enabled"},
-	"reflect/type.cs|nameOff":              {1, fromRefKept, "an argument of resolveNameOff"},
-	"reflect/type.cs|typeOff":              {1, fromRefKept, "an argument of resolveTypeOff"},
-	"reflect/type.cs|textOff":              {1, fromRefKept, "an argument of resolveTextOff"},
-	"runtime/arm64/mheap.cs|init":          {1, fromRefKept, "an argument of fixalloc.init"},
-	"runtime/darwin-amd64/mheap.cs|init":   {1, fromRefKept, "an argument of fixalloc.init"},
-	"runtime/linux-amd64/mheap.cs|init":    {1, fromRefKept, "an argument of fixalloc.init"},
-	"runtime/windows/mheap.cs|init":        {1, fromRefKept, "an argument of fixalloc.init"},
-	"runtime/mgcmark_greenteagc.cs|init":   {1, fromRefKept, "an argument of memclrNoHeapPointers"},
-	"runtime/synctest.cs|raceaddr":         {1, fromRefKept, "a return"},
-	"runtime/time.cs|unlockAndRun":         {1, fromRefKept, "an argument of raceacquirectx"},
-}
+// receiverFromRefSites is the declared census: "<file under src/core>|<method>" -> its FromRef lines. It is empty:
+// every converted method's receiver has its box in scope where it emits the conversion, so none emits FromRef, and
+// a site that appears is new and is read before it lands. Until 2026-12-07 it held the node rule's 16 kept rows (abi's
+// Methods and ExportedMethods, sync's mutex x4, reflect's nameOff, typeOff and textOff, runtime's mheap init in 4
+// layout key folders, greenteagc's init, synctest's raceaddr and time's unlockAndRun), which now emit
+// FromPinnedBox(Ꮡrecv).
+var receiverFromRefSites = map[string]fromRefRow{}
 
 // ---- findings
 
@@ -378,8 +365,8 @@ var receiverFromRefSites = map[string]fromRefRow{
 const (
 	classifyNativeMint  = "Say what the box keeps: what it was derived from, or why it is C memory alone"
 	classifyPointerMint = "Say whether the number is its source's own address; a NO over storage that can move is the design's stop line S10"
-	classifyFromRef     = "The converter emits the receiver's box where the use is known at the node, so this is a new kept site or a new emission: " +
-		"read the use and name it"
+	classifyFromRef     = "The converter emits the receiver's box wherever it is in scope, so this is a receiver with no box or a new emission: " +
+		"read the receiver and name it"
 )
 
 // mintTableFindings holds a scan to a table of exact counts. what names the kind of site in a finding and classify
@@ -674,15 +661,24 @@ internal static void publish(this ж<Bubble> Ꮡbubble) {
 	scan = map[string][]string{}
 	mintMemberSites(scan, "runtime/synctest.cs", convertedPlant, receiverFromRefPattern, nil)
 
-	// The table holds no leaving row since the regen, so the control plants one for the length of this test.
+	// The table holds no row since 10.12's regen, so the control plants two kept rows and a leaving row for the
+	// length of this test: a kept row its site answers, a kept row no site answers, and a leaving row.
 	const plantedLeaving = "runtime/symtab.cs|funcInfo"
 
-	if _, declared := receiverFromRefSites[plantedLeaving]; declared {
-		t.Fatalf("the control's planted leaving row %s is in the table; plant another key", plantedLeaving)
+	plantedRows := map[string]fromRefRow{
+		"runtime/synctest.cs|raceaddr": {1, fromRefKept, "a planted kept site"},
+		"runtime/time.cs|unlockAndRun": {1, fromRefKept, "a planted kept row whose site is gone"},
+		plantedLeaving:                 {1, fromRefLeaves, "the operand of Go's uintptr conversion"},
 	}
 
-	receiverFromRefSites[plantedLeaving] = fromRefRow{1, fromRefLeaves, "the operand of Go's uintptr conversion"}
-	defer delete(receiverFromRefSites, plantedLeaving)
+	for key, row := range plantedRows {
+		if _, declared := receiverFromRefSites[key]; declared {
+			t.Fatalf("the control's planted row %s is in the table; plant another key", key)
+		}
+
+		receiverFromRefSites[key] = row
+		defer delete(receiverFromRefSites, key)
+	}
 
 	findings = mintTableFindings("RECEIVER FromRef", classifyFromRef, scan, fromRefRowCounts(), func(key string) bool {
 		return receiverFromRefSites[key].disposition == fromRefLeaves

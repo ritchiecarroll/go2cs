@@ -554,21 +554,15 @@ internal static aTextOff resolveReflectText(@unsafe.Pointer ptr) {
 }
 
 internal static abi.Name nameOff⁔(/*this*/ ж<rtype> Ꮡt, aNameOff off) {
-    ref var t = ref Ꮡt.DerefOrNull();
-
-    return new abi.Name(Bytes: @unsafe.Pointer.To<byte>(resolveNameOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off)));
+    return new abi.Name(Bytes: @unsafe.Pointer.To<byte>(resolveNameOff(@unsafe.Pointer.FromPinnedBox(Ꮡt), (int32)off)));
 }
 
 internal static ж<abi.Type> typeOff⁔(/*this*/ ж<rtype> Ꮡt, aTypeOff off) {
-    ref var t = ref Ꮡt.DerefOrNull();
-
-    return @unsafe.Pointer.To<abi.Type>(resolveTypeOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off));
+    return @unsafe.Pointer.To<abi.Type>(resolveTypeOff(@unsafe.Pointer.FromPinnedBox(Ꮡt), (int32)off));
 }
 
 internal static @unsafe.Pointer textOff⁔(/*this*/ ж<rtype> Ꮡt, aTextOff off) {
-    ref var t = ref Ꮡt.DerefOrNull();
-
-    return resolveTextOff((uintptr)@unsafe.Pointer.FromRef(ref t), (int32)off);
+    return resolveTextOff(@unsafe.Pointer.FromPinnedBox(Ꮡt), (int32)off);
 }
 
 internal static @unsafe.Pointer textOffFor(ж<abi.Type> t, aTextOff off) {

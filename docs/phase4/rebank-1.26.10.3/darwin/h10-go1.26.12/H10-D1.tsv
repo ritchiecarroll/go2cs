@@ -1,0 +1,15 @@
+shard	row	RID	verdicts	matched	disclosed	divergent	new	status	agree	win_expected	win_disclosed	darwin_seg	win_differs	run	wall_s	cells	absent
+H10-D1	crypto/cipher	osx-x64	29896	29896	0	0	0	validated	yes	29896	0	29896/0	no	48278092142	76	read	-
+H10-D1	crypto/cipher	osx-arm64	29896	29896	0	0	0	validated	yes	29896	0	29896/0	no	48278092142	52	read	-
+H10-D1	crypto/sha1	osx-x64	16	15	1	1	0	validated	yes	15	1	15/1	no	48278092142	893	read	-
+H10-D1	crypto/sha1	osx-arm64	16	15	1	1	0	validated	yes	15	1	15/1	no	48278092142	433	read	-
+H10-D1	crypto/subtle	osx-x64	11	11	0	0	0	validated	no	11	0	11/0	no	48278092142	73	read	-
+H10-D1	crypto/subtle	osx-arm64	11	8	3	3	0	validated	no	11	0	8/3	yes	48278092142	60	read	-
+H10-D1	crypto/tls	osx-x64	1505	1504	1	1	0	validated	yes	5030	1	1504/1	yes	48278092142	1751	read	-
+H10-D1	crypto/tls	osx-arm64	1505	1504	1	1	0	validated	yes	5030	1	1504/1	yes	48278092142	2606	read	-
+H10-D1	internal/mediatype	osx-x64	7	6	1	1	0	validated	yes	6	1	6/1	no	48278092142	25	read	-
+H10-D1	internal/mediatype	osx-arm64	7	6	1	1	0	validated	yes	6	1	6/1	no	48278092142	18	read	-
+H10-D1	mime	osx-x64	16	15	1	1	0	validated	yes	14	1	15/1	yes	48278092142	33	read	-
+H10-D1	mime	osx-arm64	16	15	1	1	0	validated	yes	14	1	15/1	yes	48278092142	24	read	-
+H10-D1	net/http	osx-x64	1539	1539	0	0	0	validated	yes	1539	0	1539/0	no	48278092142	513	read	-
+H10-D1	net/http	osx-arm64	1539	1539	0	0	0	validated	yes	1539	0	1539/0	no	48278092142	342	read	-

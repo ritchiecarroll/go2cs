@@ -939,9 +939,56 @@ public static partial class GoReflect
         });
     }
 
+    // A map's array lengths, recorded where the map is CREATED, keyed on its store: the WithElemDims shape for a
+    // map. The static type of `map[string][4]int{}` or `make(map[[8]byte]bool)` names the lengths, and an EMPTY
+    // map has no entry to measure them from, so TypeOf read `map[string][]int`. The store is the identity every
+    // copy of the map shares, so the record follows assignment, passing and ranging for free, and survives a
+    // map emptied by delete. Weak, so recording never keeps a store alive. A NIL map has no store: it keeps the
+    // observation-only answer, the boundary a nil slice keeps (s_sliceElemDims).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, nint[]> s_mapElemDims = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, nint[]> s_mapKeyDims = new();
+
+    /// <summary>
+    /// Records the array lengths a freshly created map's VALUE type reaches, outermost first, and answers the map.
+    /// The converter wraps a map creation (literal or <c>make</c>) whose value side holds an array:
+    /// <c>GoReflect.WithMapElemDims(new map&lt;@string, array&lt;nint&gt;&gt;{}, 4)</c>.
+    /// </summary>
+    public static map<K, V> WithMapElemDims<K, V>(map<K, V> m, params nint[] dims) where K : notnull
+    {
+        if (dims is { Length: > 0 } && m.Store is { } store)
+            s_mapElemDims.AddOrUpdate(store, dims);
+
+        return m;
+    }
+
+    /// <summary>
+    /// Records the array lengths a freshly created map's KEY type reaches, outermost first, and answers the map:
+    /// <c>GoReflect.WithMapKeyDims(new map&lt;array&lt;byte&gt;, bool&gt;(), 8)</c>.
+    /// </summary>
+    public static map<K, V> WithMapKeyDims<K, V>(map<K, V> m, params nint[] dims) where K : notnull
+    {
+        if (dims is { Length: > 0 } && m.Store is { } store)
+            s_mapKeyDims.AddOrUpdate(store, dims);
+
+        return m;
+    }
+
+    // The recorded lengths for one side of a map, or null. Asked only for a side whose type can hand lengths down
+    // (an array, pointer, slice, map or channel): a scalar or interface side was never recorded, so it pays nothing.
+    private static nint[]? recordedMapDims(object? box, Type? side, System.Runtime.CompilerServices.ConditionalWeakTable<object, nint[]> records)
+    {
+        if (side is null || KindOf(side) is not (Array or Pointer or Slice or Map or Chan))
+            return null;
+
+        return box is IGoReflectMapFirstEntry { ReflectStore: { } store } && records.TryGetValue(store, out nint[]? recorded) ? recorded : null;
+    }
+
     public static nint[]? MapKeyArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        if (recordedMapDims(box, KeyType(box?.GetType()), s_mapKeyDims) is { } recordedKey)
+            return recordedKey;
 
         if (mapSideCannotCarryDims(KeyType(box?.GetType())))
             return null;
@@ -952,6 +999,10 @@ public static partial class GoReflect
     public static nint[]? MapElemArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        // The recorded lengths first, observation as the fallback, as SliceElemArrayDims orders them.
+        if (recordedMapDims(box, ElementType(box?.GetType()), s_mapElemDims) is { } recordedElem)
+            return recordedElem;
 
         if (mapSideCannotCarryDims(ElementType(box?.GetType())))
             return null;
@@ -1021,27 +1072,45 @@ public static partial class GoReflect
         return false;
     }
 
-    public static nint[]? PointeeArrayDims(object? value)
+    public static nint[]? PointeeArrayDims(object? value) => pointeeArrayDims(value, 0);
+
+    private static nint[]? pointeeArrayDims(object? value, int depth)
     {
         object? box = unwrapAdapters(value);
 
         // A nil pointer minted by a `(*[N]E)(nil)` conversion CARRIES its dims, because the
         // construction is the only place they could ride: there is no pointee to measure and no
         // attribute slot at an expression position. Consulted ahead of the nil refusal below, and
-        // ONLY that shape answers here — a live pointer still measures its pointee, and a plain
-        // typed nil still answers "nothing to measure".
-        if (box is IGoNilArrayPointer { Dims.Length: > 0 } nilArray)
-            return toNintDims(nilArray.Dims);
+        // ONLY that shape answers here among nils — a plain typed nil still answers "nothing to
+        // measure". The one LIVE box that answers here is ArrayDimsBox, minted at a zero-value site
+        // (`var s [][4]int32` whose address is taken, `new([][4]int32)`): its dims are the pointee's
+        // STATIC type, so they hold whatever value the box later carries and are read before any
+        // measurement, which a nil slice could not answer (slice-array-addr-dims M2, 2026-12-07).
+        if (box is IGoArrayDimsPointer { Dims.Length: > 0 } carrier)
+            return toNintDims(carrier.Dims);
 
         // A nil pointer has nothing to measure, and an opaque managed handle has no pointee at all
         // (the descent rule’s value-side twin — see TryPointerBoxElement).
-        if (box is null || box is INilPointer { IsNilPointer: true } ||
-            !TryPointerBoxElement(box.GetType(), out Type? pointee) || KindOf(pointee) != Array)
+        if (box is null || box is INilPointer { IsNilPointer: true } || depth > MaxLayoutDepth ||
+            !TryPointerBoxElement(box.GetType(), out Type? pointee))
         {
             return null;
         }
 
-        return ArrayDimsOfValue(ReadPointerSlot(box));
+        // A pointer hands its pointee's cargo down unshifted, and so do a slice, a map's value side and
+        // another pointer: only an array consumes the head of the list (the abi Elem rule). So a
+        // pointer to a slice, map or pointer answers with the dims its POINTEE's value carries, read by
+        // the same readers abi.TypeOf asks of that value directly. Before this, only an array pointee
+        // was measured: reflect.TypeOf(&s).Elem().Elem() of `s := make([][4]int32, 2)` refused the
+        // length while reflect.TypeOf(s).Elem() answered 4 (slice-array-addr-dims, M1, 2026-12-07).
+        return KindOf(pointee) switch
+        {
+            Array => ArrayDimsOfValue(ReadPointerSlot(box)),
+            Slice => SliceElemArrayDims(ReadPointerSlot(box)),
+            Map => MapElemArrayDims(ReadPointerSlot(box)),
+            Pointer => pointeeArrayDims(ReadPointerSlot(box), depth + 1),
+            _ => null
+        };
     }
 
     /// <summary>
@@ -1356,6 +1425,83 @@ public static partial class GoReflect
     {
         return s_declaredArrayDims.GetOrAdd(t, static type =>
             InlineArrayLength(type) is > 0 and int inline ? inlineArrayDims(type, inline) : TypeStampedDims(type) ?? DefinedArrayDims(type));
+    }
+
+    private static readonly ConcurrentDictionary<Type, int> s_ownedArrayDepths = new();
+    private static readonly ConcurrentDictionary<Type, int> s_elementArrayDepths = new();
+
+    /// <summary>
+    /// The dims cargo <paramref name="dims"/> cut to the positions the type <paramref name="t"/> spells itself: the
+    /// array levels its chain reaches, through pointers, slices, channels and map elements, before the first element
+    /// that declares its own dims (a NAMED array). Null when it spells none; <paramref name="dims"/> itself when
+    /// nothing is cut.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A container of a named array (<c>[]quad</c>, <c>type quad [4]int</c>) is one Go type, but its cargo arrives in
+    /// two spellings: a builder or a value hands quad's own length down ([4]), while <c>TypeFor</c> and a typed nil
+    /// carry none. The descriptor interns on its dims, so the two spellings made two descriptors and
+    /// <c>TypeOf(x) == TypeOf(y)</c> was false for one type. A named element answers its own length from its own
+    /// marker when <c>Elem()</c> builds it (<see cref="DefinedArrayDims"/>), as Go's element type carries its own, so
+    /// the positions past it say nothing the type does not, and dropping them is the one spelling every route reaches.
+    /// </para>
+    /// <para>
+    /// The descriptor's OWN type is walked from itself whatever its name: a defined container (<c>type S [][3]int</c>)
+    /// still spells the unnamed levels under it. <see cref="ElementArrayDims"/> walks a type reached as an element,
+    /// a map key or a func parameter, which stops at once when that type is a named array.
+    /// </para>
+    /// </remarks>
+    public static nint[]? OwnArrayDims(Type t, nint[]? dims)
+    {
+        return dims is { Length: > 0 } ? cutArrayDims(dims, s_ownedArrayDepths.GetOrAdd(t, static type => unnamedArrayDepth(type, false))) : dims;
+    }
+
+    /// <summary>
+    /// <see cref="OwnArrayDims"/> for a type reached as an element, a map key or a func parameter: a NAMED array there
+    /// answers its own dims, so cargo for it is dropped whole.
+    /// </summary>
+    public static nint[]? ElementArrayDims(Type t, nint[]? dims)
+    {
+        return dims is { Length: > 0 } ? cutArrayDims(dims, s_elementArrayDepths.GetOrAdd(t, static type => unnamedArrayDepth(type, true))) : dims;
+    }
+
+    private static nint[]? cutArrayDims(nint[] dims, int depth)
+    {
+        return dims.Length <= depth ? dims : depth == 0 ? null : dims[..depth];
+    }
+
+    // The count of array levels from t down to the first element that declares its own array dims (a named array, or a
+    // type stamped with [GoArrayDims]), or int.MaxValue when the walk reaches none: then every position is the
+    // container's to spell, and nothing is cut. A NAMED container that declares no dims of its own (`type S [][3]int`)
+    // is walked through, not stopped at: its descriptor cannot answer the 3 itself, so the cargo is the only place the
+    // length lives, and dropping it would lose it.
+    private static int unnamedArrayDepth(Type t, bool element)
+    {
+        int depth = 0;
+
+        for (int level = 0; level <= MaxLayoutDepth; level++)
+        {
+            if ((element || level > 0) && InlineArrayLength(t) <= 0 && DeclaredArrayDims(t) is not null)
+                return depth;
+
+            switch (KindOf(t))
+            {
+                case Array:
+                    depth++;
+                    break;
+                case Slice or Pointer or Chan or Map:
+                    break;
+                default:
+                    return int.MaxValue;
+            }
+
+            if (ElementType(t) is not { } elem)
+                return int.MaxValue;
+
+            t = elem;
+        }
+
+        return int.MaxValue;
     }
 
     private static readonly ConcurrentDictionary<Type, GoChanDir[]?> s_typeStampedChanDirChains = new();

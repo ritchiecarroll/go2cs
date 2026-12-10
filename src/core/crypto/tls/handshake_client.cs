@@ -52,12 +52,6 @@ internal static ref readonly @string tlsInvalidNextProtosˢ => ref tlsInvalidNex
 private static readonly @string tlsInvalidNextProtosˢᵇ = "tls: invalid NextProtos value"u8;
 internal static ref readonly @string tlsNextProtosValuesTooˢ => ref tlsNextProtosValuesTooˢᵇ;
 private static readonly @string tlsNextProtosValuesTooˢᵇ = "tls: NextProtos values too large"u8;
-internal static ref readonly @string tlsNoSupportedVersionsˢ => ref tlsNoSupportedVersionsˢᵇ;
-private static readonly @string tlsNoSupportedVersionsˢᵇ = "tls: no supported versions satisfy MinVersion and MaxVersion"u8;
-internal static ref readonly @string tlsNoSupportedEllipticˢ => ref tlsNoSupportedEllipticˢᵇ;
-private static readonly @string tlsNoSupportedEllipticˢᵇ = "tls: no supported elliptic curves for ECDHE"u8;
-internal static ref readonly @string tlsCurvePreferencesˢ => ref tlsCurvePreferencesˢᵇ;
-private static readonly @string tlsCurvePreferencesˢᵇ = "tls: CurvePreferences includes unsupported curve"u8;
 internal static ref readonly @string tlsMinVersionMustBeˢ => ref tlsMinVersionMustBeˢᵇ;
 private static readonly @string tlsMinVersionMustBeˢᵇ = "tls: MinVersion must be >= VersionTLS13 if EncryptedClientHelloConfigList is populated"u8;
 internal static ref readonly @string tlsMaxVersionMustBeˢ => ref tlsMaxVersionMustBeˢᵇ;
@@ -65,7 +59,11 @@ private static readonly @string tlsMaxVersionMustBeˢᵇ = "tls: MaxVersion must
 internal static ref readonly @string tlsˢ => ref tlsˢᵇ;
 private static readonly @string tlsˢᵇ = "tls: EncryptedClientHelloConfigList contains no valid configs"u8;
 
-internal static (ж<clientHelloMsg>, ж<keySharePrivateKeys>, ж<echClientContext>, error) makeClientHello⁔(/*this*/ ж<Conn> Ꮡc) {
+// Hoisted Go string constant (single allocation; Go keeps it in RODATA)
+internal static ref readonly @string msgᶜ => ref msgᶜᵇ;
+private static readonly @string msgᶜᵇ = "tls: no supported versions satisfy MinVersion and MaxVersion"u8;
+
+internal static (ж<clientHelloMsg>, map<CurveID, ж<keySharePrivateKeys>>, ж<echClientContext>, error) makeClientHello⁔(/*this*/ ж<Conn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var config = c.config;
@@ -87,22 +85,29 @@ internal static (ж<clientHelloMsg>, ж<keySharePrivateKeys>, ж<echClientContex
 
     var supportedVersions = config.supportedVersions(roleClient);
     if (len(supportedVersions) == 0) {
-        return (default, default, default, errors.New(tlsNoSupportedVersionsˢ));
+        @string msg = msgᶜ;
+        if (kexPolicy == "pq"u8) {
+            return (default, default, default, new policyErrorжerror(Ꮡ(new policyError(setting: "tlskex", value: kexPolicy, msg: msg, tls13: true))));
+        }
+        return (default, default, default, errors.New(msg));
     }
     // Since supportedVersions is sorted in descending order, the first element
     // is the maximum version and the last element is the minimum version.
     ref var maxVersion = ref heap<uint16>(supportedVersions[0], out var ᏑmaxVersion);
     var minVersion = supportedVersions[len(supportedVersions) - 1];
 
+    var evalᴛ1 = new slice<byte>(32);
+    var evalᴛ2 = hostnameInSNI(config.ServerName);
+    var evalᴛ3 = config.curvePreferences(maxVersion);
     var hello = Ꮡ(new clientHelloMsg(
         vers: maxVersion,
         compressionMethods: [compressionNone],
-        random: new slice<byte>(32),
+        random: evalᴛ1,
         extendedMasterSecret: true,
         ocspStapling: true,
         scts: true,
-        serverName: hostnameInSNI(config.ServerName),
-        supportedCurves: config.curvePreferences(maxVersion),
+        serverName: evalᴛ2,
+        supportedCurves: evalᴛ3,
         supportedPoints: [pointFormatUncompressed],
         secureRenegotiationSupported: true,
         alpnProtocols: config.NextProtos,
@@ -145,10 +150,16 @@ internal static (ж<clientHelloMsg>, ж<keySharePrivateKeys>, ж<echClientContex
 
     if (maxVersion >= VersionTLS12) {
         hello.supportedSignatureAlgorithms = supportedSignatureAlgorithms(minVersion);
-        hello.supportedSignatureAlgorithmsCert = supportedSignatureAlgorithmsCert();
+        // In TLS 1.2, ECDSA/SHA-256 can use P-384. In TLS 1.3, the
+        // same codepoint specifically offers P-256.
+        if (minVersion != maxVersion && authPolicy != "all"u8) {
+            var maxVersionʗ1 = maxVersion;
+            hello.supportedSignatureAlgorithms = slices.DeleteFunc(hello.supportedSignatureAlgorithms, [GoFunc("(*Conn).makeClientHello.func2")] (SignatureScheme s) => !authPolicyAllowsSignatureAlgorithm(maxVersionʗ1, s));
+        }
+        hello.supportedSignatureAlgorithmsCert = supportedSignatureAlgorithmsCert(maxVersion);
     }
 
-    ж<keySharePrivateKeys> keyShareKeys = default;
+    map<CurveID, ж<keySharePrivateKeys>> keyShareKeys = default;
     if (maxVersion >= VersionTLS13) {
         // Reset the list of ciphers when the client only supports TLS 1.3.
         if (minVersion >= VersionTLS13) {
@@ -163,31 +174,16 @@ internal static (ж<clientHelloMsg>, ж<keySharePrivateKeys>, ж<echClientContex
             hello.cipherSuites = appendꓸꓸꓸ(hello.cipherSuites, defaultCipherSuitesTLS13NoAES);
         }
 
-        if (len(hello.supportedCurves) == 0) {
-            return (default, default, default, errors.New(tlsNoSupportedEllipticˢ));
-        }
-        // Since the order is fixed, the first one is always the one to send a
-        // key share for. All the PQ hybrids sort first, and produce a fallback
-        // ECDH share.
-        var curveID = hello.supportedCurves[0];
-        var (ke, errΔ2) = keyExchangeForCurveID(curveID);
-        if (errΔ2 != nil) {
-            return (default, default, default, errors.New(tlsCurvePreferencesˢ));
-        }
-        (keyShareKeys, hello.keyShares, errΔ2) = ke.keyShares(config.rand());
-        if (errΔ2 != nil) {
-            return (default, default, default, errΔ2);
-        }
-        // Only send the fallback ECDH share if the corresponding CurveID is enabled.
-        if (len(hello.keyShares) == 2 && !slices.Contains(hello.supportedCurves, hello.keyShares[1].group)) {
-            hello.keyShares = hello.keyShares[..1];
+        (keyShareKeys, hello.keyShares, err) = config.clientKeyShares(hello.supportedCurves);
+        if (err != nil) {
+            return (default, default, default, err);
         }
     }
 
     if (c.quic != nil) {
-        var (p, errΔ3) = Ꮡc.quicGetTransportParameters();
-        if (errΔ3 != nil) {
-            return (default, default, default, errΔ3);
+        var (p, errΔ2) = Ꮡc.quicGetTransportParameters();
+        if (errΔ2 != nil) {
+            return (default, default, default, errΔ2);
         }
         if (p == nil) {
             p = [];
@@ -203,9 +199,9 @@ internal static (ж<clientHelloMsg>, ж<keySharePrivateKeys>, ж<echClientContex
         if (c.config.MaxVersion != 0 && c.config.MaxVersion <= VersionTLS12) {
             return (default, default, default, errors.New(tlsMaxVersionMustBeˢ));
         }
-        var (echConfigs, errΔ4) = parseECHConfigList(c.config.EncryptedClientHelloConfigList);
-        if (errΔ4 != nil) {
-            return (default, default, default, errΔ4);
+        var (echConfigs, errΔ3) = parseECHConfigList(c.config.EncryptedClientHelloConfigList);
+        if (errΔ3 != nil) {
+            return (default, default, default, errΔ3);
         }
         var (echConfig, echPK, kdf, aead) = pickECHConfig(echConfigs);
         if (echConfig == nil) {
@@ -222,13 +218,55 @@ internal static (ж<clientHelloMsg>, ж<keySharePrivateKeys>, ж<echClientContex
         hello.extendedMasterSecret = false;
 
         var info = appendꓸꓸꓸ(slice<byte>("tls ech\x00"u8), ech.config.raw);
-        (ech.encapsulatedKey, ech.hpkeContext, errΔ4) = hpke.NewSender(echPK, kdf, aead, info);
-        if (errΔ4 != nil) {
-            return (default, default, default, errΔ4);
+        (ech.encapsulatedKey, ech.hpkeContext, errΔ3) = hpke.NewSender(echPK, kdf, aead, info);
+        if (errΔ3 != nil) {
+            return (default, default, default, errΔ3);
         }
     }
 
     return (hello, keyShareKeys, ech, default);
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static ref readonly @string tlsNoSupportedEllipticˢ => ref tlsNoSupportedEllipticˢᵇ;
+private static readonly @string tlsNoSupportedEllipticˢᵇ = "tls: no supported elliptic curves for ECDHE"u8;
+internal static ref readonly @string tlsCurvePreferencesˢ => ref tlsCurvePreferencesˢᵇ;
+private static readonly @string tlsCurvePreferencesˢᵇ = "tls: CurvePreferences includes unsupported curve"u8;
+
+internal static (map<CurveID, ж<keySharePrivateKeys>>, slice<keyShare>, error) clientKeyShares⁔(/*this*/ ref Config c, slice<CurveID> curves) {
+    if (len(curves) == 0) {
+        return (default, default, errors.New(tlsNoSupportedEllipticˢ));
+    }
+    var groups = curves[..1];
+    var p384Fallback = len(c.CurvePreferences) == 0 && curves[0] == X25519MLKEM768 && slices.Contains(curves, CurveP384) && tlsdemote256ecc.Value() != "0"u8;
+    if (p384Fallback) {
+        groups = [X25519MLKEM768, CurveP384];
+    }
+
+    var keys = new map<CurveID, ж<keySharePrivateKeys>>();
+    slice<keyShare> shares = default;
+    foreach (var (_, group) in range(groups)) {
+        var (ke, err) = keyExchangeForCurveID(group);
+        if (err != nil) {
+            return (default, default, errors.New(tlsCurvePreferencesˢ));
+        }
+        (var priv, var groupShares, err) = ke.keyShares(c.rand());
+        if (err != nil) {
+            return (default, default, err);
+        }
+        // A hybrid also produces a standalone share for its ECDH component.
+        // With the default pair, P-384 supplies the fallback, so drop the
+        // standalone X25519 share. With a single selected group, keep the
+        // standalone share only if the client supports its curve.
+        if (len(groupShares) == 2 && (p384Fallback || !slices.Contains(curves, groupShares[1].group))) {
+            groupShares = groupShares[..1];
+        }
+        foreach (var (_, share) in range(groupShares)) {
+            keys[share.group] = priv;
+        }
+        shares = appendꓸꓸꓸ(shares, groupShares);
+    }
+    return (keys, shares, default);
 }
 
 partial struct echClientContext {
@@ -425,7 +463,10 @@ internal static (ж<SessionState> session, ж<tls13.EarlySecret> earlySecret, sl
     if (!ok || cs == nil) {
         return (default, default, default, default);
     }
-    session = cs.session;
+    session = authPolicySession(cs.session);
+    if (session == nil) {
+        return (default, default, default, default);
+    }
 
     // Check that version used for the previous session is still valid.
     var versOk = false;
@@ -464,6 +505,10 @@ internal static (ж<SessionState> session, ж<tls13.EarlySecret> earlySecret, sl
             c.config.ClientSessionCache.Put(cacheKey, nil);
             return (default, default, default, default);
         }
+    }
+
+    if (!kexPolicyAllowsSession(session.version, session.curveID)) {
+        return (default, default, default, default);
     }
 
     if (session.version != VersionTLS13) {
@@ -899,6 +944,10 @@ internal static error doFullHandshake⁔(/*this*/ ж<clientHandshakeState> Ꮡhs
                 return errΔ5;
             }
         } else {
+            if (!authPolicyAllowsPublicKey(key.Public())) {
+                c.sendAlert(alertHandshakeFailure);
+                return new policyErrorжerror(Ꮡ(new policyError(setting: "tlsauth", value: authPolicy, msg: "tls: certificate")));
+            }
             var (sigType, sigHash, errΔ6) = legacyTypeAndHashFromPublicKey(key.Public());
             if (errΔ6 != nil) {
                 c.sendAlert(alertIllegalParameter);
@@ -1265,7 +1314,7 @@ internal static error verifyServerCertificate⁔(/*this*/ ж<Conn> Ꮡc, slice<s
                 return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: err)));
             }
 
-            (c.verifiedChains, err) = fipsAllowedChains(chains);
+            (c.verifiedChains, err) = allowedChains(chains);
             if (err != nil) {
                 Ꮡc.sendAlert(alertBadCertificate);
                 return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: err)));
@@ -1290,11 +1339,17 @@ internal static error verifyServerCertificate⁔(/*this*/ ж<Conn> Ꮡc, slice<s
             return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: err)));
         }
 
-        (c.verifiedChains, err) = fipsAllowedChains(chains);
+        (c.verifiedChains, err) = allowedChains(chains);
         if (err != nil) {
             Ꮡc.sendAlert(alertBadCertificate);
             return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: err)));
         }
+    }
+
+    if (!authPolicyAllowsPublicKey(certs[0].PublicKey)) {
+        Ꮡc.sendAlert(alertBadCertificate);
+        var err = Ꮡ(new policyError(setting: "tlsauth", value: authPolicy, msg: "server's certificate"));
+        return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: new policyErrorжerror(err))));
     }
 
     switch (certs[0].PublicKey.type()) {

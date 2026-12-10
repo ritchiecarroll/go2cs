@@ -5,10 +5,10 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using parsemediatype = @internal.mediatype_package;
 using maps = maps_package;
 using slices = slices_package;
 using strings = strings_package;
-using Δunicode = unicode_package;
 using iter = iter_package;
 
 partial class mime_package {
@@ -96,37 +96,10 @@ public static @string FormatMediaType(@string t, map<@string, @string> param) {
     return b.String();
 }
 
-internal static error checkMediaTypeDisposition(@string s) {
-    var (typ, rest) = consumeToken(s);
-    if (typ == ""u8) {
-        return errNoMediaType;
-    }
-    if (rest == ""u8) {
-        return default;
-    }
-    bool ok = default;
-    (rest, ok) = strings.CutPrefix(rest, "/"); if (!ok) {
-        return errNoSlashAfterFirstToken;
-    }
-    (var subtype, rest) = consumeToken(rest);
-    if (subtype == ""u8) {
-        return errNoTokenAfterSlash;
-    }
-    if (rest != ""u8) {
-        return errUnexpectedContentAfterMediaSubtype;
-    }
-    return default;
-}
-
-internal static error errNoMediaType = errors.New("mime: no media type");
-internal static error errNoSlashAfterFirstToken = errors.New("mime: expected slash after first token");
-internal static error errNoTokenAfterSlash = errors.New("mime: expected token after slash");
-internal static error errUnexpectedContentAfterMediaSubtype = errors.New("mime: unexpected content after media subtype");
-
 // ErrInvalidMediaParameter is returned by [ParseMediaType] if
 // the media type value was found but there was an error parsing
 // the optional parameters
-public static error ErrInvalidMediaParameter = errors.New("mime: invalid media parameter");
+public static error ErrInvalidMediaParameter = parsemediatype.ErrInvalidMediaParameter;
 
 // ParseMediaType parses a media type value and any optional
 // parameters, per RFC 1521.  Media types are the values in
@@ -143,10 +116,7 @@ public static (@string mediatype, map<@string, @string> @params, error err) Pars
     map<@string, @string> @params = default;
     error err = default;
 
-    var (@base, _, _) = strings.Cut(v, ";");
-    mediatype = strings.TrimSpace(strings.ToLower(@base));
-
-    err = checkMediaTypeDisposition(mediatype);
+    (mediatype, v, err) = parsemediatype.Parse(v);
     if (err != nil) {
         return ("", default, err);
     }
@@ -158,21 +128,14 @@ public static (@string mediatype, map<@string, @string> @params, error err) Pars
     // Lazily initialized.
     map<@string, map<@string, @string>> continuation = default;
 
-    v = v.slice(len(@base));
-    while (len(v) > 0) {
-        v = strings.TrimLeftFunc(v, Δunicode.IsSpace);
-        if (len(v) == 0) {
-            break;
+    while (v != ""u8) {
+        @string key = default, value = default, rest = default;
+        (key, value, rest, err) = parsemediatype.NextParam(v);
+        if (err != nil) {
+            return (mediatype, default, err);
         }
-        var (key, value, rest) = consumeMediaParam(v);
         if (key == ""u8) {
-            if (strings.TrimSpace(rest) == ";"u8) {
-                // Ignore trailing semicolons.
-                // Not an error.
-                break;
-            }
-            // Parse error.
-            return (mediatype, default, ErrInvalidMediaParameter);
+            break;
         }
 
         var pmap = @params;
@@ -199,7 +162,7 @@ public static (@string mediatype, map<@string, @string> @params, error err) Pars
     foreach (var (key, pieceMap) in continuation) {
         @string singlePartKey = key + "*"u8;
         if (pieceMap[singlePartKey, ꟷ] is (var vΔ2, true)) {
-            var (decv, okΔ1) = decode2231Enc(vΔ2); if (okΔ1) {
+            var (decv, okΔ1) = parsemediatype.DecodeExtValue(vΔ2); if (okΔ1) {
                 @params[key] = decv;
             }
             continue;
@@ -221,11 +184,11 @@ public static (@string mediatype, map<@string, @string> @params, error err) Pars
             }
             valid = true;
             if (n == 0) {
-                var (decv, okΔ3) = decode2231Enc(vΔ4); if (okΔ3) {
+                var (decv, okΔ3) = parsemediatype.DecodeExtValue(vΔ4); if (okΔ3) {
                     Ꮡbuf.WriteString(decv);
                 }
             } else {
-                var (decv, _) = percentHexUnescape(vΔ4);
+                var (decv, _) = parsemediatype.PercentHexUnescape(vΔ4);
                 Ꮡbuf.WriteString(decv);
             }
         }
@@ -238,186 +201,5 @@ public static (@string mediatype, map<@string, @string> @params, error err) Pars
 }
 
 internal static error errDuplicateParamName = errors.New("mime: duplicate parameter name");
-
-internal static (@string, bool) decode2231Enc(@string v) {
-    (var charset, v, var ok) = strings.Cut(v, "'");
-    if (!ok) {
-        return ("", false);
-    }
-    // TODO: ignoring the language part for now. If anybody needs it, we'll
-    // need to decide how to expose it in the API. But I'm not sure
-    // anybody uses it in practice.
-    (_, var extOtherVals, ok) = strings.Cut(v, "'");
-    if (!ok) {
-        return ("", false);
-    }
-    charset = strings.ToLower(charset);
-    switch (ᐧ) {
-    case {} when charset == "us-ascii"u8 || charset == "utf-8"u8: {
-        break;
-    }
-    default: {
-        // Empty or unsupported encoding.
-        return ("", false);
-    }}
-    return percentHexUnescape(extOtherVals);
-}
-
-// consumeToken consumes a token from the beginning of provided
-// string, per RFC 2045 section 5.1 (referenced from 2183), and return
-// the token consumed and the rest of the string. Returns ("", v) on
-// failure to consume at least one character.
-internal static (@string token, @string rest) consumeToken(@string v) {
-    foreach (var i in range(len(v))) {
-        if (!isTokenChar(v[i])) {
-            return (v.slice(0, i), v.slice(i));
-        }
-    }
-    return (v, "");
-}
-
-// consumeValue consumes a "value" per RFC 2045, where a value is
-// either a 'token' or a 'quoted-string'.  On success, consumeValue
-// returns the value consumed (and de-quoted/escaped, if a
-// quoted-string) and the rest of the string. On failure, returns
-// ("", v).
-internal static (@string value, @string rest) consumeValue(@string v) {
-    @string value = default;
-    @string rest = default;
-
-    if (v == ""u8) {
-        return (value, rest);
-    }
-    if (v[0] != '"') {
-        return consumeToken(v);
-    }
-
-    // parse a quoted-string
-    var buffer = @new<strings.Builder>();
-    for (nint i = 1; i < len(v); i++) {
-        var r = v[i];
-        if (r == '"') {
-            return (buffer.String(), v.slice(i + 1));
-        }
-        // When MSIE sends a full file path (in "intranet mode"), it does not
-        // escape backslashes: "C:\dev\go\foo.txt", not "C:\\dev\\go\\foo.txt".
-        //
-        // No known MIME generators emit unnecessary backslash escapes
-        // for simple token characters like numbers and letters.
-        //
-        // If we see an unnecessary backslash escape, assume it is from MSIE
-        // and intended as a literal backslash. This makes Go servers deal better
-        // with MSIE without affecting the way they handle conforming MIME
-        // generators.
-        if (r == '\\' && i + 1 < len(v) && isTSpecial(v[i + 1])) {
-            buffer.WriteByte(v[i + 1]);
-            i++;
-            continue;
-        }
-        if (r == '\r' || r == '\n') {
-            return ("", v);
-        }
-        buffer.WriteByte(v[i]);
-    }
-    // Did not find end quote.
-    return ("", v);
-}
-
-internal static (@string param, @string value, @string rest) consumeMediaParam(@string v) {
-    @string param = default;
-    @string value = default;
-    @string rest = default;
-
-    rest = strings.TrimLeftFunc(v, Δunicode.IsSpace);
-    bool ok = default;
-    (rest, ok) = strings.CutPrefix(rest, ";"); if (!ok) {
-        return ("", "", v);
-    }
-
-    rest = strings.TrimLeftFunc(rest, Δunicode.IsSpace);
-    (param, rest) = consumeToken(rest);
-    param = strings.ToLower(param);
-    if (param == ""u8) {
-        return ("", "", v);
-    }
-
-    rest = strings.TrimLeftFunc(rest, Δunicode.IsSpace);
-    (rest, ok) = strings.CutPrefix(rest, "="); if (!ok) {
-        return ("", "", v);
-    }
-    rest = strings.TrimLeftFunc(rest, Δunicode.IsSpace);
-    (value, var rest2) = consumeValue(rest);
-    if (value == ""u8 && rest2 == rest) {
-        return ("", "", v);
-    }
-    rest = rest2;
-    return (param, value, rest);
-}
-
-internal static (@string, bool) percentHexUnescape(@string s) {
-    // Count %, check that they're well-formed.
-    nint percents = 0;
-    for (nint i = 0; i < len(s); ) {
-        if (s[i] != '%') {
-            i++;
-            continue;
-        }
-        percents++;
-        if (i + 2 >= len(s) || !ishex(s[i + 1]) || !ishex(s[i + 2])) {
-            return ("", false);
-        }
-        i += 3;
-    }
-    if (percents == 0) {
-        return (s, true);
-    }
-
-    var t = new slice<byte>(len(s) - 2 * percents);
-    nint j = 0;
-    for (nint i = 0; i < len(s); ) {
-        switch (s[i]) {
-        case (byte)'%': {
-            t[j] = (byte)((byte)(unhex(s[i + 1]) << 4) | unhex(s[i + 2]));
-            j++;
-            i += 3;
-            break;
-        }
-        default: {
-            t[j] = s[i];
-            j++;
-            i++;
-            break;
-        }}
-    }
-    return ((@string)t, true);
-}
-
-internal static bool ishex(byte c) {
-    switch (ᐧ) {
-    case {} when (byte)'0' <= c && c <= (byte)'9': {
-        return true;
-    }
-    case {} when (byte)'a' <= c && c <= (byte)'f': {
-        return true;
-    }
-    case {} when (byte)'A' <= c && c <= (byte)'F': {
-        return true;
-    }}
-    return false;
-}
-
-internal static byte unhex(byte c) {
-    switch (ᐧ) {
-    case {} when (byte)'0' <= c && c <= (byte)'9': {
-        return (byte)(c - '0');
-    }
-    case {} when (byte)'a' <= c && c <= (byte)'f': {
-        return (byte)(c - 'a' + 10);
-    }
-    case {} when (byte)'A' <= c && c <= (byte)'F': {
-        return (byte)(c - 'A' + 10);
-    }}
-    return 0;
-}
 
 } // end mime_package

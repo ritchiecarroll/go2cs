@@ -4,11 +4,13 @@
 namespace go.crypto;
 
 using bytes = bytes_package;
+using cryptotest = go.crypto.@internal.cryptotest_package;
 using rand = go.crypto.rand_package;
 using static go.crypto.subtle_package;
 using fmt = fmt_package;
 using testing = testing_package;
 using go.crypto;
+using go.crypto.@internal;
 using static go.crypto.subtle_internal_test_package;
 
 partial class subtle_test_package {
@@ -103,6 +105,21 @@ public static void TestXorBytesPanic(ж<testing.T> t) {
         var x = new slice<byte>(3);
         XORBytes(x, new slice<byte>(2), x[1..]);
     });
+}
+
+public static void TestXORBytesBoundary(ж<testing.T> t) {
+    var safe = new slice<byte>(1000);
+    var (start, end) = cryptotest.BoundarySlices(t, 1000);
+    for (nint i = 1; i <= 1000; i++) {
+        var startΔ1 = start.slice(0, i);
+        var endΔ1 = end.slice(len(end) - i);
+        XORBytes(endΔ1, safe, safe.slice(0, i));
+        XORBytes(startΔ1, safe, safe.slice(0, i));
+        XORBytes(safe, startΔ1, safe);
+        XORBytes(safe, endΔ1, safe);
+        XORBytes(safe, safe, startΔ1);
+        XORBytes(safe, safe, endΔ1);
+    }
 }
 
 public static void BenchmarkXORBytes(ж<testing.B> b) {

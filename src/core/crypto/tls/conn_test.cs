@@ -182,7 +182,7 @@ internal static partial void runDynamicRecordSizingTest(ж<testing.T> t, ж<glob
         slice<nint> recordSizesΔ1 = default;
 
         for (;;) {
-            var (n, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(clientConnʗ1), recordHeader[..]);
+            var (n, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(clientConnʗ1), recordHeader[..]);
             if (AreEqual(err, io.EOF)) {
                 break;
             }
@@ -196,7 +196,7 @@ internal static partial void runDynamicRecordSizingTest(ж<testing.T> t, ж<glob
                 record = new slice<byte>(length);
             }
 
-            (n, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(clientConnʗ1), record.slice(0, length));
+            (n, err) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(clientConnʗ1), record.slice(0, length));
             if (err != nil || n != length) {
                 t.Errorf("io.ReadFull = %d, %v", n, err);
                 return;

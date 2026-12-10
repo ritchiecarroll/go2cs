@@ -55,7 +55,9 @@ namespace go;
 /// WRITES commit through <see cref="OnHeaderStore"/>: a WHOLE store, <c>*(*eface)(unsafe.Pointer(&amp;i)) = h</c>,
 /// which the converter emits as <see cref="HeaderStore.Store{T}"/>. The interface becomes the value the two words name:
 /// nil for a nil Type; for a pointer type, the box Data carries (nil Data, that type's nil pointer); otherwise a copy of
-/// the value Data's box holds. A word this runtime did not mint, a Data whose value is not of the Type, and a value that
+/// the value Data's box holds. A Data word that carries no box, the number reflect hands out (<c>Value.UnsafePointer</c>),
+/// names the box that number resolves to, as reflect.NewAt resolves it, so the header and reflect are one pointer family
+/// (COORD 2026-12-07). A word this runtime did not mint, a Data whose value is not of the Type, and a value that
 /// does not implement a non-empty source interface are refused by name. A FIELD store through a reinterpreted local
 /// (<c>e.rtype = r</c>, upstream reflect2's packEFace) writes the materialized copy: the box refuses by name on its next
 /// access (the header family's L1), and the write is lost when the box is never touched again. Write the header whole.
@@ -202,10 +204,20 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         Type dynamic = InterfaceHeaders.SystemTypeOf(descriptor) ??
             throw Refusal("its Type word is not a type descriptor this runtime minted");
 
+        bool isPointer = InterfaceHeaders.IsGoPointer(dynamic);
+        Type? pointeeType = isPointer ? PointeeOf(dynamic) : dynamic;
+
+        // A Data word reflect handed out (`Value.UnsafePointer()`, reflect2's PackEFace over reflect.New) carries no box,
+        // only a number its token table registered: it names the box that number resolves to, exactly as reflect.NewAt
+        // resolves it, so the header and reflect are one pointer family as they are in Go.
         object? carried = (dataWord as IUnsafePointer)?.RetainedSource;
+
+        if (carried is null && !IsNilWord(dataWord) && pointeeType is not null && dataWord is ж<uintptr> number)
+            carried = GoReflect.ResolveNewAtPointee(number.Value.Value, pointeeType);
+
         object? value;
 
-        if (InterfaceHeaders.IsGoPointer(dynamic))
+        if (isPointer)
         {
             // A Go pointer's Data is the pointer: the box itself, or that type's nil pointer.
             if (carried is null)
@@ -213,11 +225,21 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
                 if (!IsNilWord(dataWord))
                     throw Refusal("its Data word names no box");
 
-                value = GoTypeOps.Of(dynamic).NilBox();
+                // The nil of the dynamic type ITSELF, `(*E)(nil)`: the type ж<E> names is a pointer to E, so its nil is E's
+                // nil box. The nil of ж<E> would be a `**E`.
+                value = pointeeType is null ? throw Refusal($"its Type names {dynamic.Name}, a pointer with no pointee type") : GoTypeOps.Of(pointeeType).NilBox();
             }
             else if (dynamic.IsInstanceOfType(carried))
             {
                 value = carried;
+            }
+            else if (GoReflect.TryConvertPointer(carried, dynamic, out object? viewed) && dynamic.IsInstanceOfType(viewed))
+            {
+                // Go's Data is any pointer: a box of another pointee is the same storage seen as the Type's pointer, through
+                // the reinterpret every unsafe.Pointer cast takes. reflect2 rebuilds a reflect.Type by packing a type word
+                // as the Data of reflect's *rtype Type word, and reflect's *rtype IS that view of the descriptor (toRType).
+                // A pointee the managed model cannot alias still refuses below.
+                value = viewed;
             }
             else
             {
@@ -277,6 +299,18 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         m_value = (TDst)boxed;
         m_handedOut = m_value;
         m_materialized = true;
+    }
+
+    // The E of a Go pointer type: the type argument of the ж<E> it is or derives from.
+    private static Type? PointeeOf(Type pointer)
+    {
+        for (Type? type = pointer; type is not null; type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
+                return type.GetGenericArguments()[0];
+        }
+
+        return null;
     }
 
     // unsafe.Pointer is a box of its number (StringHeaderBox reads it the same way): nil is a null reference or number 0.

@@ -227,6 +227,7 @@
     <ProjectReference Include="$(go2csPath)core/internal/godebugs/internal.godebugs.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/goexperiment/internal.goexperiment.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/goos/internal.goos.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/mediatype/internal.mediatype.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/msan/internal.msan.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/nettrace/internal.nettrace.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/oserror/internal.oserror.csproj" />

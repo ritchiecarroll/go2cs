@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `mime` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `3e3f18925`*
+*Validated 2026-12-09 · converter `cad88751a`*
 
-**17 matched · 1 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**14 matched · 1 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/mime`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/mime).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 ## Verdicts
 
@@ -19,9 +19,6 @@ Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd
 |:--|:--:|:--:|
 | `TestCharsetDecoder` | pass | pass |
 | `TestCharsetDecoderError` | pass | pass |
-| `TestConsumeMediaParam` | pass | pass |
-| `TestConsumeToken` | pass | pass |
-| `TestConsumeValue` | pass | pass |
 | `TestDecodeHeader` | pass | pass |
 | `TestDecodeWord` | pass | pass |
 | `TestEncodeWord` | pass | pass |

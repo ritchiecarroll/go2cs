@@ -102,7 +102,7 @@ internal static void vdsoInitFromSysinfoEhdr(ref vdsoInfo info, ж<elfEhdr> Ꮡh
     // We need two things from the segment table: the load offset
     // and the dynamic table.
     bool foundVaddr = default;
-    ж<array<elfDyn>> dyn = default;
+    ж<array<elfDyn>> dyn = ж<array<elfDyn>>.NilBoxOfDims(70368744177663L);
     for (var i = (uint16)0; i < hdr.e_phnum; i++) {
         var ptΔ1 = @unsafe.Pointer.To<elfPhdr>(add(pt, (uintptr)i * /* unsafe.Sizeof(elfPhdr{}) */ (uintptr)56));
         switch (ptΔ1.p_type) {
@@ -127,7 +127,7 @@ internal static void vdsoInitFromSysinfoEhdr(ref vdsoInfo info, ж<elfEhdr> Ꮡh
 
     // Fish out the useful bits of the dynamic table.
 
-    ж<array<uint32>> hash = default, gnuhash = default;
+    ж<array<uint32>> hash = ж<array<uint32>>.NilBoxOfDims(281474976710655L), gnuhash = ж<array<uint32>>.NilBoxOfDims(281474976710655L);
     info.symstrings = ж<array<byte>>.NilBoxOfDims(1125899906842623L);
     info.symtab = ж<array<elfSym>>.NilBoxOfDims(46912496118442L);
     info.versym = ж<array<uint16>>.NilBoxOfDims(562949953421311L);

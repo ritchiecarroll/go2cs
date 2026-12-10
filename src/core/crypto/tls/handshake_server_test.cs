@@ -202,7 +202,7 @@ public static void TestDontSelectECDSAWithRSAKey(ж<testing.T> t) {
         random: new slice<byte>(32),
         cipherSuites: [TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384],
         compressionMethods: [compressionNone],
-        supportedCurves: [CurveP256],
+        supportedCurves: [CurveP384, CurveP256],
         supportedPoints: [pointFormatUncompressed]
     ));
     var serverConfig = testConfig.Clone();
@@ -228,7 +228,7 @@ public static void TestDontSelectRSAWithECDSAKey(ж<testing.T> t) {
         random: new slice<byte>(32),
         cipherSuites: [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256],
         compressionMethods: [compressionNone],
-        supportedCurves: [CurveP256],
+        supportedCurves: [CurveP384, CurveP256],
         supportedPoints: [pointFormatUncompressed]
     ));
     var serverConfig = testConfig.Clone();
@@ -377,9 +377,9 @@ public static void TestTLSPointFormats(ж<testing.T> t) {
     // Test that a Server returns the ec_point_format extension when ECC is
     // negotiated, and not on a RSA handshake or if ec_point_format is missing.
     var tests = slice<TestTLSPointFormats_tests>([
-        new("ECC", [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], [CurveP256], [pointFormatUncompressed], true),
-        new("ECC without ec_point_format", [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], [CurveP256], default, false),
-        new("ECC with extra values", [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], [CurveP256], [13, 37, pointFormatUncompressed, 42], true),
+        new("ECC", [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], [CurveP384], [pointFormatUncompressed], true),
+        new("ECC without ec_point_format", [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], [CurveP384], default, false),
+        new("ECC with extra values", [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256], [CurveP384], [13, 37, pointFormatUncompressed, 42], true),
         new("RSA", [TLS_RSA_WITH_AES_256_GCM_SHA384], default, default, false),
         new("RSA with ec_point_format", [TLS_RSA_WITH_AES_256_GCM_SHA384], default, [pointFormatUncompressed], false)
     ]);
@@ -1237,7 +1237,7 @@ public static void TestHandshakeServerGetCertificateExtensions(ж<testing.T> t) 
 
         var versʗ1 = vers;
         t.Run(fmt.Sprintf("TLS version %04x"u8, vers), [GoFunc("TestHandshakeServerGetCertificateExtensions.func1")] (ж<testing.T> tΔ1) => {
-            var (pk, _) = ecdh.P256().GenerateKey(rand.Reader);
+            var (pk, _) = ecdh.P384().GenerateKey(rand.Reader);
             var evalᴛ1 = new slice<byte>(32);
             var evalᴛ2 = pk.PublicKey();
             var evalᴛ3 = evalᴛ2.Bytes();
@@ -1247,8 +1247,8 @@ public static void TestHandshakeServerGetCertificateExtensions(ж<testing.T> t) 
                 cipherSuites: [TLS_AES_128_GCM_SHA256],
                 compressionMethods: [compressionNone],
                 serverName: "test",
-                keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP256, data: evalᴛ3)]),
-                supportedCurves: [CurveP256],
+                keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP384, data: evalᴛ3)]),
+                supportedCurves: [CurveP384],
                 supportedSignatureAlgorithms: [ECDSAWithP256AndSHA256]
             ));
 
@@ -1630,8 +1630,6 @@ public static void TestClientAuth(ж<testing.T> t) { GoFrame ᒐ = default; try 
         defer(os.Remove, ed25519CertPath, ref ᒐ);
         ed25519KeyPath = tempFile(clientEd25519KeyPEM);
         defer(os.Remove, ed25519KeyPath, ref ᒐ);
-    } else {
-        t.Parallel();
     }
 
     var config = testConfig.Clone();
@@ -2243,7 +2241,7 @@ public static void TestAESCipherReorderingTLS13(ж<testing.T> t) { GoFrame ᒐ =
         var tcʗ1 = tc;
         t.Run(tc.name, [GoFunc("TestAESCipherReorderingTLS13.func2")] (ж<testing.T> tΔ1) => {
             hasAESGCMHardwareSupport = tcʗ1.serverHasAESGCM;
-            var (pk, _) = ecdh.X25519().GenerateKey(rand.Reader);
+            var (pk, _) = ecdh.P384().GenerateKey(rand.Reader);
             var evalᴛ1 = pk.PublicKey();
             var evalᴛ2 = evalᴛ1.Bytes();
             var hs = Ꮡ(new serverHandshakeStateTLS13(
@@ -2255,8 +2253,8 @@ public static void TestAESCipherReorderingTLS13(ж<testing.T> t) { GoFrame ᒐ =
                     cipherSuites: tcʗ1.clientCiphers,
                     supportedVersions: [VersionTLS13],
                     compressionMethods: [compressionNone],
-                    keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: X25519, data: evalᴛ2)]),
-                    supportedCurves: [X25519]
+                    keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP384, data: evalᴛ2)]),
+                    supportedCurves: [CurveP384]
                 ))
             ));
 
