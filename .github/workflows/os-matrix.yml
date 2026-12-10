@@ -2078,14 +2078,37 @@ jobs:
               # 100m (run 45809558237), because process-global type caches kept every package load alive and the
               # test binary outgrew the 7 GB runner; resetLoadScopedCaches (captureModeOperations.go) now empties
               # them at each package root. The summary below names any panic and the test it interrupted.
-              & go test -buildvcs=false -count=1 -timeout 50m ./... *>&1 | Tee-Object -FilePath $log -Append
+              # MEASUREMENT BRANCH (claude/h-gotest-json, CI-OSX-X64-GOTEST-HEADROOM): -json, kept whole as an
+              # artifact, then turned back into the plain log so the summary below reads what it always read.
+              $json = Join-Path $art "go-test-$goos-$rid.json"
+              & go test -json -buildvcs=false -count=1 -timeout 50m ./... *>&1 | Tee-Object -FilePath $json
               $runExit = $LASTEXITCODE
           }
           finally { Pop-Location }
 
+          $events = [System.Collections.Generic.List[object]]::new()
+          $plain = foreach ($raw in Get-Content -LiteralPath $json) {
+              $s = "$raw"
+              if (-not $s.StartsWith('{')) { $s; continue }
+              try { $e = $s | ConvertFrom-Json } catch { $s; continue }
+              $events.Add($e)
+              if ($e.Output) { $e.Output.TrimEnd("`n") }
+          }
+          $plain | Add-Content -LiteralPath $log
+
+          # Per-test wall time: every pass/fail/skip event that names a test, slowest first.
+          $timed = @($events | Where-Object { $_.Test -and $_.Action -in 'pass', 'fail', 'skip' -and $null -ne $_.Elapsed } |
+              Sort-Object -Property Elapsed -Descending)
+          $timed | ForEach-Object { "{0,9:F2}`t{1}`t{2}`t{3}" -f $_.Elapsed, $_.Action, $_.Package, $_.Test } |
+              Set-Content -LiteralPath (Join-Path $art "go-test-$goos-$rid.durations.tsv")
+          $top = @($timed | Where-Object { $_.Test -notmatch '/' } | Select-Object -First 30 |
+              ForEach-Object { "{0,9:F2}s  {1}  {2}" -f $_.Elapsed, $_.Package, $_.Test })
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (@("## Slowest top-level tests -- $goos ($rid)", '', '```') + $top + @('```', ''))
+
           # Each package's verdict and every failing test by name; the full output is the artifact.
           $lines = @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue)
-          $packages = @($lines | Where-Object { $_ -match '^(ok|FAIL|---|\?)\s' -or $_ -match '^--- FAIL:' } | ForEach-Object { $_.TrimEnd() })
+          # (-json carries -v's per-test `--- PASS` / `--- SKIP` lines; the summary keeps what it showed without them.)
+          $packages = @($lines | Where-Object { ($_ -match '^(ok|FAIL|---|\?)\s' -or $_ -match '^--- FAIL:') -and $_ -notmatch '^--- (PASS|SKIP):' } | ForEach-Object { $_.TrimEnd() })
 
           # A package that panics (a go test timeout included), hits a runtime fatal error or is killed by a signal
           # prints no --- FAIL line for the test that was running, so the list above shows only the package's FAIL.
