@@ -2887,6 +2887,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectFuncChanDir() => CheckTarget("ReflectFuncChanDir");
 
     [TestMethod]
+    public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
+
+    [TestMethod]
     public void CheckReflectGenericNamedArrayZero() => CheckTarget("ReflectGenericNamedArrayZero");
 
     [TestMethod]
