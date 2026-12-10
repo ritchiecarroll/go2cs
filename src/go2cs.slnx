@@ -1728,6 +1728,9 @@
     <Project Path="tests/Behavioral/UnwitnessedPointerMethodNearMiss/upmlib/UnwitnessedPointerMethodNearMiss.upmlib.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/UsingStaticNamespaceAlias.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/aliaslib/UsingStaticNamespaceAlias.aliaslib.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterClosedGeneric/ValueAdapterClosedGeneric.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterClosedGeneric/clock/ValueAdapterClosedGeneric.clock.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterClosedGeneric/ifc/ValueAdapterClosedGeneric.ifc.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/colorlike/ValueAdapterDynamicType.colorlike.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterNameCollision/ValueAdapterNameCollision.csproj" />

@@ -3736,6 +3736,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]
+    public void CheckValueAdapterClosedGeneric() => CheckTarget("ValueAdapterClosedGeneric");
+
+    [TestMethod]
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]

@@ -3733,6 +3733,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]
+    public void CheckValueAdapterClosedGeneric() => CheckTarget("ValueAdapterClosedGeneric");
+
+    [TestMethod]
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
