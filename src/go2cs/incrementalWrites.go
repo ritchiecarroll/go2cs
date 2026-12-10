@@ -106,7 +106,8 @@ var markedSources sync.Map // output file name -> markedSourceState
 // rememberIfMarked records the current state of fileName when the content about to be written still holds a deferred
 // marker. Nothing is recorded under the census, or when the file does not exist yet.
 func rememberIfMarked(fileName string, content []byte) {
-	if !(bytes.Contains(content, []byte(dynamicTypeMarkerPrefix)) || bytes.Contains(content, []byte(adapterNameMarkerPrefix))) {
+	if !(bytes.Contains(content, []byte(dynamicTypeMarkerPrefix)) || bytes.Contains(content, []byte(adapterNameMarkerPrefix)) ||
+		bytes.Contains(content, []byte(valueAdapterNameMarkerPrefix))) {
 		return
 	}
 

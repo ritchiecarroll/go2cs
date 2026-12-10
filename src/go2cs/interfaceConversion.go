@@ -1227,6 +1227,12 @@ func (v *Visitor) whiteboxVariantAdapterStructName(structTypeName string) string
 // valueAdapterTypeRef renders the reference to the generated VALUE-form foreign adapter
 // class: `<structSimple>ᴠ<ifaceSimple>` (ValueAdapterInfix), emitted in the INTERFACE's
 // package (the converting package), so the reference is the bare composed name.
+//
+// The interface side may need a package qualifier: a foreign struct converted by value to two
+// interfaces sharing a simple name composes one class name twice, and the pointer form's
+// collision-conditional rule is applied to value adapters too (valueAdapterNameCollisionSet).
+// Whether a pair collides depends on the package's FINAL GoImplement records, so the name is
+// deferred as a value-adapter marker and resolveAdapterNameMarkers rewrites it afterwards.
 func valueAdapterTypeRef(structTypeName string, interfaceTypeName string) string {
 	structSimple := structTypeName
 
@@ -1251,7 +1257,16 @@ func valueAdapterTypeRef(structTypeName string, interfaceTypeName string) string
 		ifaceSimple = stripSanitizationMarkers(ifaceSimple)
 	}
 
-	return structSimple + ValueAdapterInfix + ifaceSimple
+	composed := structSimple + ValueAdapterInfix + ifaceSimple
+
+	// A lifted anonymous interface keeps the inline composition, as adapterTypeRef's does: its
+	// DYNTYPE payload must reach the earlier dynamic-type barrier intact, and a lifted name is unique
+	// by construction, so it is never the colliding member of a group.
+	if strings.Contains(ifaceSimple, dynamicTypeMarkerPrefix) {
+		return composed
+	}
+
+	return valueAdapterNameMarker(composed, structSimple, interfaceTypeName)
 }
 
 // genericDelegateAdapterTypeArguments renders the type-argument list that instantiates a GENERIC named func type's

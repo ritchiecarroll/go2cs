@@ -157,8 +157,14 @@ var testAdapterResolveNames []string
 func recordEmittedPointerAdapterPairs(lines []string) {
 	pairs := [][2]string{}
 	faceted := map[string]bool{}
+	valuePairs := [][2]string{}
 
 	for _, line := range lines {
+		if structRef, interfaceRef, ok := valueRecordTypes(line); ok {
+			valuePairs = append(valuePairs, [2]string{structRef, interfaceRef})
+			continue
+		}
+
 		inner, ok := strings.CutPrefix(strings.TrimSpace(line), "[assembly: GoImplement<")
 
 		if !ok {
@@ -182,30 +188,12 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 			continue
 		}
 
-		// Split on the record's separating comma. A GENERIC struct reference carries its own
-		// commas inside `<…>` (`nistCurve<ж<P224Point>>`), so track angle-bracket depth rather
-		// than taking the first comma.
-		depth := 0
-		split := -1
+		structRef, interfaceRef, ok := splitImplementRecordTypes(inner)
 
-		for i, r := range inner {
-			switch r {
-			case '<':
-				depth++
-			case '>':
-				depth--
-			case ',':
-				if depth == 0 && split < 0 {
-					split = i
-				}
-			}
-		}
-
-		if split < 0 {
+		if !ok {
 			continue
 		}
 
-		structRef, interfaceRef := strings.TrimSpace(inner[:split]), strings.TrimSpace(inner[split+1:])
 		pairs = append(pairs, [2]string{structRef, interfaceRef})
 
 		if isProduction {
@@ -216,7 +204,35 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	packageLock.Lock()
 	emittedPointerAdapterPairs = pairs
 	productionFacetedAdapterPairs = faceted
+	emittedValueAdapterPairs = valuePairs
 	packageLock.Unlock()
+}
+
+// splitImplementRecordTypes splits a GoImplement record's type-argument text ("S, I") on its
+// separating comma. A GENERIC struct reference carries its own commas inside `<…>`
+// (`nistCurve<ж<P224Point>>`), so angle-bracket depth is tracked rather than taking the first comma.
+func splitImplementRecordTypes(inner string) (structRef string, interfaceRef string, ok bool) {
+	depth := 0
+	split := -1
+
+	for i, r := range inner {
+		switch r {
+		case '<':
+			depth++
+		case '>':
+			depth--
+		case ',':
+			if depth == 0 && split < 0 {
+				split = i
+			}
+		}
+	}
+
+	if split < 0 {
+		return "", "", false
+	}
+
+	return strings.TrimSpace(inner[:split]), strings.TrimSpace(inner[split+1:]), true
 }
 
 // emittedAdapterPairAnchors maps a pair's collision-group key to the metadata anchor CLASS the
@@ -240,7 +256,15 @@ func captureAdapterPairsFromInfoFile(packageInfoFileName string, anchorClass ...
 
 	previous := emittedPointerAdapterPairs
 	previousFaceted := productionFacetedAdapterPairs
+	previousValue := emittedValueAdapterPairs
 	recordEmittedPointerAdapterPairs(strings.Split(string(contentBytes), "\n"))
+
+	// The value pairs accumulate across a two-anchor capture as the pointer pairs do below.
+	if len(previousValue) > 0 {
+		packageLock.Lock()
+		emittedValueAdapterPairs = mergeAdapterPairs(emittedValueAdapterPairs, previousValue)
+		packageLock.Unlock()
+	}
 
 	if len(anchorClass) > 0 && anchorClass[0] != "" {
 		if emittedAdapterPairAnchors == nil {
@@ -257,16 +281,7 @@ func captureAdapterPairsFromInfoFile(packageInfoFileName string, anchorClass ...
 	// two-anchor capture needs the union, so fold the earlier capture back in.
 	if len(previous) > 0 {
 		packageLock.Lock()
-		merged := make([][2]string, 0, len(previous)+len(emittedPointerAdapterPairs))
-		seen := map[string]bool{}
-		for _, pair := range append(append([][2]string{}, emittedPointerAdapterPairs...), previous...) {
-			key := pair[0] + "|" + pair[1]
-			if !seen[key] {
-				seen[key] = true
-				merged = append(merged, pair)
-			}
-		}
-		emittedPointerAdapterPairs = merged
+		emittedPointerAdapterPairs = mergeAdapterPairs(emittedPointerAdapterPairs, previous)
 
 		// The facet set is folded back with the pairs it describes, or the earlier capture's
 		// records would be in the union naming-blind — present as pairs, unfaceted as facts.
@@ -277,6 +292,23 @@ func captureAdapterPairsFromInfoFile(packageInfoFileName string, anchorClass ...
 		}
 		packageLock.Unlock()
 	}
+}
+
+// mergeAdapterPairs returns current followed by the pairs of previous it does not already hold.
+func mergeAdapterPairs(current [][2]string, previous [][2]string) [][2]string {
+	merged := make([][2]string, 0, len(previous)+len(current))
+	seen := map[string]bool{}
+
+	for _, pair := range append(append([][2]string{}, current...), previous...) {
+		key := pair[0] + "|" + pair[1]
+
+		if !seen[key] {
+			seen[key] = true
+			merged = append(merged, pair)
+		}
+	}
+
+	return merged
 }
 
 // adapterNameMarker returns the deferred marker for a pointer-adapter reference. The payload is
@@ -843,4 +875,159 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 			// The pair resolves identically wherever it appears, so substitute every occurrence.
 			return resolvedName, true
 		})
+
+	packageLock.Lock()
+	valuePairs := make([][2]string, len(emittedValueAdapterPairs))
+	copy(valuePairs, emittedValueAdapterPairs)
+	packageLock.Unlock()
+
+	valueColliding := valueAdapterNameCollisionSet(valuePairs)
+
+	rewriteDeferredMarkers(outputFileNames, "value-adapter-name", valueAdapterNameMarkerPrefix, valueAdapterNameMarkerSuffix,
+		func(fileName string, line int, payload string) (string, bool) {
+			composed, structSimple, interfaceTypeName, ok := valueAdapterNameMarkerParts(payload)
+
+			if !ok {
+				refuseMarkerPass(fmt.Sprintf("%s:%d", fileName, line), "a value-adapter-name marker's payload does not decode, so the conversion it stands for names no adapter")
+				return "", false
+			}
+
+			return valueAdapterResolvedName(composed, structSimple, interfaceTypeName, valueColliding), true
+		})
+}
+
+// THE VALUE FORM. A value adapter class (go2cs-gen's value route: a struct from another assembly,
+// a named func type, a closed carrier, or an interface source) is named
+// `[<pkg>_]<structSimple>ᴠ<ifaceSimple>`, and has the pointer form's blind spot: one source type
+// converted by value to two interfaces sharing a simple name composes one class name twice
+// (CS0102 + CS0111 + CS8646). k8s.io/client-go's flowcontrol is the case that reached it: its own
+// `Clock` embeds clock.PassiveClock, and `clock.RealClock{}` is converted to both its Clock and the
+// foreign clock.Clock, so both records composed `clock_RealClockᴠClock`. The same
+// collision-conditional rule applies: in a colliding group a FOREIGN interface takes its package
+// prefix and the LOCAL one stays bare, so a package with no collision is byte-identical. The
+// generator's collidingValueAdapterNames (ImplementGenerator.cs) groups the same records.
+//
+// Two differences from the pointer pass, both deliberate. The marker carries the name the cast site
+// composed before markers existed, and a pair that does not collide resolves to exactly that text,
+// so no other emission can move. And an interface is counted by its spelling WITHOUT a closed
+// argument list, as the generator counts it by its open definition: the closed records a generic
+// delegate folds into one class (zap's `anyFieldC[T]`) are one interface, not a collision.
+//
+// Named residual: value records carry no PRODUCTION facet. Under the recompile model a test-half
+// record can join a production pair's group; where the production pair is the LOCAL interface the
+// production text already spells the bare name and nothing moves, but where it is the FOREIGN one
+// the union renames a class the production text names bare. No corpus package reaches either shape
+// today (the shape itself was CS0102 until this pass), and the pointer form's facet is the remedy
+// if one does.
+const (
+	valueAdapterNameMarkerPrefix = "«VADAPTER:"
+	valueAdapterNameMarkerSuffix = ":VADAPTER»"
+)
+
+// emittedValueAdapterPairs holds the (structRef, interfaceRef) pairs of the value-form GoImplement
+// records the package-info writer emitted, captured by the same parse as the pointer pairs.
+var emittedValueAdapterPairs [][2]string
+
+// valueRecordTypes returns the two type arguments of a VALUE-form GoImplement record line: no
+// argument list, or one naming neither `Pointer = true` nor `ConstraintProxy = true` (a constraint
+// proxy is not an adapter class). ok is false for any other line.
+func valueRecordTypes(line string) (structRef string, interfaceRef string, ok bool) {
+	inner, isRecord := strings.CutPrefix(strings.TrimSpace(line), "[assembly: GoImplement<")
+
+	if !isRecord {
+		return "", "", false
+	}
+
+	switch {
+	case strings.HasSuffix(inner, ">]"):
+		inner = strings.TrimSuffix(inner, ">]")
+	case strings.HasSuffix(inner, ")]"):
+		open := strings.LastIndex(inner, ">(")
+
+		if open < 0 {
+			return "", "", false
+		}
+
+		arguments := inner[open+2 : len(inner)-2]
+
+		if strings.Contains(arguments, "Pointer = true") || strings.Contains(arguments, "ConstraintProxy = true") {
+			return "", "", false
+		}
+
+		inner = inner[:open]
+	default:
+		return "", "", false
+	}
+
+	return splitImplementRecordTypes(inner)
+}
+
+// valueAdapterNameMarker returns the deferred marker for a value-adapter reference: the name the
+// cast site composed, the struct part it was composed from, and the interface reference as given.
+// Hex-encoded for the reason adapterNameMarker gives.
+func valueAdapterNameMarker(composed string, structSimple string, interfaceTypeName string) string {
+	payload := hex.EncodeToString([]byte(composed + adapterNameMarkerSep + structSimple + adapterNameMarkerSep + interfaceTypeName))
+	return valueAdapterNameMarkerPrefix + payload + valueAdapterNameMarkerSuffix
+}
+
+// valueAdapterNameMarkerParts decodes a value-adapter marker payload.
+func valueAdapterNameMarkerParts(payload string) (composed string, structSimple string, interfaceTypeName string, ok bool) {
+	decoded, err := hex.DecodeString(payload)
+
+	if err != nil {
+		return "", "", "", false
+	}
+
+	parts := strings.SplitN(string(decoded), adapterNameMarkerSep, 3)
+
+	if len(parts) != 3 {
+		return "", "", "", false
+	}
+
+	return parts[0], parts[1], parts[2], true
+}
+
+// valueAdapterGroupKey is the collision-grouping key of a value pair: the normalized struct part,
+// the infix and the interface's simple name. ONLY a key, never emitted.
+func valueAdapterGroupKey(structBase string, interfaceTypeName string) string {
+	return adapterStructKey(structBase) + ValueAdapterInfix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))
+}
+
+// valueAdapterNameCollisionSet returns the group keys that more than one distinct interface maps to
+// over the emitted value records.
+func valueAdapterNameCollisionSet(pairs [][2]string) map[string]bool {
+	groups := map[string]map[string]bool{}
+
+	for _, pair := range pairs {
+		key := valueAdapterGroupKey(pair[0], pair[1])
+
+		if groups[key] == nil {
+			groups[key] = map[string]bool{}
+		}
+
+		groups[key][stripAdapterInterfaceTypeArgs(pair[1])] = true
+	}
+
+	colliding := map[string]bool{}
+
+	for key, interfaces := range groups {
+		if len(interfaces) > 1 {
+			colliding[key] = true
+		}
+	}
+
+	return colliding
+}
+
+// valueAdapterResolvedName renders a value-adapter reference: the cast site's own composition
+// unless its pair collides, and then the interface side qualified by its package prefix (empty for
+// the LOCAL interface, which keeps the bare name).
+func valueAdapterResolvedName(composed string, structSimple string, interfaceTypeName string, colliding map[string]bool) string {
+	if !colliding[valueAdapterGroupKey(structSimple, interfaceTypeName)] {
+		return composed
+	}
+
+	interfaceRef := stripAdapterInterfaceTypeArgs(interfaceTypeName)
+
+	return structSimple + ValueAdapterInfix + adapterInterfacePackagePrefix(interfaceRef) + adapterInterfaceSimpleName(interfaceRef)
 }

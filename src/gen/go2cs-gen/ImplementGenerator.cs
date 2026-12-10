@@ -174,6 +174,47 @@ public class ImplementGenerator : ISourceGenerator
 
         HashSet<string> collidingAdapterNames = new(adapterNameGroups.Where(entry => entry.Value.Count > 1).Select(entry => entry.Key), StringComparer.Ordinal);
 
+        // The VALUE-form twin of the groups above. A value adapter is named
+        // "[<pkg>_]<structSimple>ᴠ<ifaceSimple>" and has the same blind spot: k8s.io/client-go's
+        // flowcontrol converts clock.RealClock{} to its own Clock AND to the foreign clock.Clock,
+        // and both records composed `clock_RealClockᴠClock` (CS0102 + CS0111 + CS8646). The rule is
+        // the pointer rule: a colliding group qualifies its FOREIGN interfaces and leaves the LOCAL
+        // one bare, so a package with no collision is byte-identical. Grouped over the records that
+        // take a value adapter at all (ValueAdapterRoute), and an interface is counted by its OPEN
+        // definition, so the closed records a generic delegate folds into one class (zap's
+        // `anyFieldC[T]`) never read as a collision. Keep in sync with the converter's
+        // valueAdapterNameCollisionSet in adapterNameCollisions.go.
+        Dictionary<string, HashSet<string>> valueAdapterNameGroups = new(StringComparer.Ordinal);
+
+        foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, _, _) in attributeFinder.TargetAttributes)
+        {
+            (string name, string value)[] arguments = attributeSyntax.GetArgumentValues();
+
+            if (bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Pointer")).value?.Trim() ?? "false") ||
+                bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("ConstraintProxy")).value?.Trim() ?? "false"))
+                continue;
+
+            (ITypeSymbol? structType, ITypeSymbol? interfaceType) = attributeSyntax.GetImplementTypeArguments(syntaxContext);
+
+            if (structType is null || interfaceType is null || interfaceType.TypeKind != TypeKind.Interface)
+                continue;
+
+            bool closed = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Closed")).value?.Trim() ?? "false") &&
+                structType is INamedTypeSymbol { IsGenericType: true };
+
+            if (!ValueAdapterRoute(structType, closed, context.Compilation))
+                continue;
+
+            string unqualified = $"{ValueAdapterStructPart(structType, context.Compilation)}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)))}";
+
+            if (!valueAdapterNameGroups.TryGetValue(unqualified, out HashSet<string>? interfaces))
+                valueAdapterNameGroups[unqualified] = interfaces = new HashSet<string>(StringComparer.Ordinal);
+
+            interfaces.Add(interfaceType.OriginalDefinition.ToDisplayString());
+        }
+
+        HashSet<string> collidingValueAdapterNames = new(valueAdapterNameGroups.Where(entry => entry.Value.Count > 1).Select(entry => entry.Key), StringComparer.Ordinal);
+
         // ⚠ THE WRAP TARGETS. A pointer adapter's member is declared with the INTERFACE's own return
         // type and forwards the Go result raw, which is correct until the declared result is itself
         // an interface the Go method does not return — crypto/mlkem's projected
@@ -365,7 +406,6 @@ public class ImplementGenerator : ISourceGenerator
                     .ToList();
 
                 bool interfaceAdapterImplementsFormattable = interfaceAdapterMethods.RemoveAll(m => m.Name.StartsWith("System.IFormattable.")) > 0;
-                bool foreignSourceInterface = !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly);
                 string adapterScope = AdapterSidePublic(interfaceType, interfaceName) && AdapterSidePublic(structType, structName) ? "public" : "internal";
 
                 // Compose the class name from UNESCAPED simple names: a keyword-named side arrives
@@ -373,7 +413,7 @@ public class ImplementGenerator : ISourceGenerator
                 // identifier token — an interior marker (`lockᴠ@lock`) lexes as two tokens. The
                 // composed name (always containing the infix) is never a keyword, so no marker is
                 // needed. Keep in sync with the converter's valueAdapterTypeRef composition.
-                string adapterName = $"{(foreignSourceInterface ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(GetSimpleName(structName))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}";
+                string adapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames);
 
                 if (!emittedInterfaceAdapters.Add($"{adapterName}|{interfaceName}"))
                     continue;
@@ -1644,7 +1684,8 @@ public class ImplementGenerator : ISourceGenerator
                     // same-simple-name collision guard; a LOCAL delegate stays bare. Both simple
                     // names compose UNESCAPED (an interior "@" marker lexes as two tokens); keep
                     // in sync with the converter's valueAdapterTypeRef composition.
-                    AdapterName = $"{(structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(genericValueTarget?.Name ?? GetSimpleName(structName))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}",
+                    // A colliding group (see collidingValueAdapterNames) qualifies a FOREIGN interface.
+                    AdapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames),
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,
@@ -1933,6 +1974,59 @@ public class ImplementGenerator : ISourceGenerator
     private static bool KeepsProductionAdapterName(string groupKey, bool production, Dictionary<string, int> productionFacetCounts)
     {
         return production && productionFacetCounts.TryGetValue(groupKey, out int facetedMembers) && facetedMembers == 1;
+    }
+
+    /// <summary>
+    /// Decides whether a value-form record takes a VALUE ADAPTER class (and so a
+    /// "<struct>ᴠ<iface>" name): an interface source, a named func type (a delegate), a closed
+    /// carrier, or a struct declared in another assembly. Mirrors the main loop's two routes; a
+    /// local struct takes a partial declaration instead and names no adapter.
+    /// </summary>
+    private static bool ValueAdapterRoute(ITypeSymbol structType, bool closed, Compilation compilation)
+    {
+        if (structType.TypeKind is TypeKind.Interface or TypeKind.Delegate)
+            return true;
+
+        if (structType.TypeKind != TypeKind.Struct)
+            return false;
+
+        return closed || !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, compilation.Assembly);
+    }
+
+    /// <summary>
+    /// Gets the STRUCT part of a value adapter's name: package-qualified when the source type lives
+    /// in another assembly, and composed from the UNESCAPED simple name (an interior "@" lexes as
+    /// two tokens). A generic struct or delegate composes from its bare symbol name, never from the
+    /// rendered type, whose generic arm would land the argument list inside the identifier. Keep in
+    /// sync with the converter's valueAdapterTypeRef composition.
+    /// </summary>
+    private static string ValueAdapterStructPart(ITypeSymbol structType, Compilation compilation)
+    {
+        string prefix = SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, compilation.Assembly) ? "" : ForeignPackagePrefix(structType);
+
+        string simpleName = structType.TypeKind != TypeKind.Interface && structType is INamedTypeSymbol { IsGenericType: true } genericTarget ?
+            genericTarget.Name :
+            GetSimpleName(structType.GetFullTypeName());
+
+        return $"{prefix}{GetUnsanitizedIdentifier(simpleName)}";
+    }
+
+    /// <summary>
+    /// Gets a value adapter's class name. In a group of records composing one name for more than
+    /// one interface (<paramref name="collidingNames"/>), a FOREIGN interface takes its package
+    /// prefix ("clock_RealClockᴠclock_Clock") and the local one stays bare, as the pointer form's
+    /// <see cref="AdapterInterfacePrefix"/> rule does.
+    /// </summary>
+    private static string ValueAdapterName(ITypeSymbol structType, ITypeSymbol interfaceType, string interfaceName, string packageClassName, Compilation compilation, HashSet<string> collidingNames)
+    {
+        string structPart = ValueAdapterStructPart(structType, compilation);
+        string interfacePart = GetUnsanitizedIdentifier(GetSimpleName(interfaceName));
+        string unqualified = $"{structPart}{ValueAdapterInfix}{interfacePart}";
+
+        if (!collidingNames.Contains(unqualified))
+            return unqualified;
+
+        return $"{structPart}{ValueAdapterInfix}{AdapterInterfacePrefix(interfaceType, packageClassName)}{interfacePart}";
     }
 
     private static string AdapterStructKey(ITypeSymbol structType, string packageClassName)

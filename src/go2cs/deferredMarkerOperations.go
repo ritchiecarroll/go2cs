@@ -14,12 +14,13 @@
 // reference needs may not have been decided yet — it may be lifted in file B, or depend on the
 // package-wide record set that is only final after every file is written. Rather than serialize the
 // visit or guess, the emitter writes a self-describing sentinel (`«KIND:payload:KIND»`) and comes
-// back for it after the barrier. Two passes use this today:
+// back for it after the barrier. These passes use it today:
 //
-//	dynamicTypeOperations.go   «DYNTYPE:…»  — anonymous struct/interface types lifted in a sibling file
-//	adapterNameCollisions.go   «ADAPTER:…»  — pointer-adapter class names that depend on the final records
+//	dynamicTypeOperations.go   «DYNTYPE:…»   — anonymous struct/interface types lifted in a sibling file
+//	adapterNameCollisions.go   «ADAPTER:…»   — pointer-adapter class names that depend on the final records
+//	adapterNameCollisions.go   «VADAPTER:…»  — value-adapter class names that depend on the final records
 //
-// What lives here is only the file-walking scaffold those two share. Each pass keeps its own marker
+// What lives here is only the file-walking scaffold they share. Each pass keeps its own marker
 // spelling, payload encoding and resolution rules, because those are what actually differ.
 
 package main
