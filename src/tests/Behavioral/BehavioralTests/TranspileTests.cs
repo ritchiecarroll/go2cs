@@ -1090,6 +1090,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
 
     [TestMethod]
+    public void CheckGenericDelegateGenericIface() => CheckTarget("GenericDelegateGenericIface");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]

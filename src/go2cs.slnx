@@ -770,6 +770,7 @@
     <Project Path="tests/Behavioral/GenericDefinedMapChan/GenericDefinedMapChan.csproj" />
     <Project Path="tests/Behavioral/GenericDelegateAdapter/GenericDelegateAdapter.csproj" />
     <Project Path="tests/Behavioral/GenericDelegateAdapter/fnlib/GenericDelegateAdapter.fnlib.csproj" />
+    <Project Path="tests/Behavioral/GenericDelegateGenericIface/GenericDelegateGenericIface.csproj" />
     <Project Path="tests/Behavioral/GenericEmbedPromotion/GenericEmbedPromotion.csproj" />
     <Project Path="tests/Behavioral/GenericFieldNamedLikeTypeParam/GenericFieldNamedLikeTypeParam.csproj" />
     <Project Path="tests/Behavioral/GenericForeignAdapterInstantiations/GenericForeignAdapterInstantiations.csproj" />
