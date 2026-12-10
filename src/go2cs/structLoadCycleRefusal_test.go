@@ -32,9 +32,16 @@ func TestStructLoadCycleRefused(t *testing.T) {
 		{"through the package's own generic slice", `type List[T any] []T; type A struct{ b B }; type B struct{ kids List[A] }`,
 			[]string{"A", "B", "B.kids", "List[A], a generic type the package declares"}},
 
+		// Refused: a blank field is never stored as a twin (structFieldTwin), so the cycle it closes stays one the loader
+		// refuses at first load; counting it as a twin turned this refusal into that run-time failure.
+		{"through a blank field", `type Node struct{ k Kids }; type Kids struct{ _ []Node; n int }`,
+			[]string{"Kids", "Node", "Kids._"}},
+
 		// Admitted: a value closing the cycle is stored as a layout twin (TestStructTwinFieldsChosen names which): a field
 		// of a struct, generic or anonymous too (O2a, O2b), or a named slice or channel type's own value (O2b).
 		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, nil},
+		{"a field renamed for its struct's name", `type Node struct{ k Kids }; type Kids struct{ Kids []Node }`, nil},
+		{"a generic field renamed for its struct's name", `type GNode[T any] struct{ g GKids[T] }; type GKids[T any] struct{ GKids []GNode[T]; v T }`, nil},
 		{"named channel", `type Job struct{ next Queue }; type Queue chan Job`, nil},
 		{"generic named slice", `type Tree[T any] struct{ v T; kids Forest[T] }; type Forest[T any] []Tree[T]`, nil},
 		{"named slice of a named slice", `type Node struct{ kids Kids }; type Kids Nodes; type Nodes []Node`, nil},

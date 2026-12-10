@@ -46,6 +46,40 @@ type ChanA struct{ b ChanB }
 
 type ChanB struct{ c chan ChanA }
 
+// A field named like its own struct takes a different C# name (a member cannot share its type's name); stored apart,
+// it keeps its Go name in reflect and printing and is written through every addressable form, generic too.
+type RNode struct{ k RKids }
+
+type RKids struct {
+	RKids []RNode
+	n     int
+}
+
+type GNode[T any] struct{ g GKids[T] }
+
+type GKids[T any] struct {
+	GKids []GNode[T]
+	v     T
+}
+
+// A stored-apart field promoted into a struct named like it.
+type Outer struct {
+	Inner
+	n int
+}
+
+type Inner struct{ Outer []ONode }
+
+type ONode struct{ o Outer }
+
+// A stored-apart map keeps the array dims of its element and of its key, which reflect reports.
+type DNode struct{ h DHolder }
+
+type DHolder struct {
+	M map[string][2]DNode
+	P map[[2]int]DNode
+}
+
 func tree() Message {
 	leaf := Message{Name: "leaf"}
 	mid := Message{Name: "mid", L1: MessageL1{Messages: Messages{List: []Message{leaf, leaf}}}}
@@ -146,6 +180,44 @@ func arraysAndChans() {
 	fmt.Println("chan:", len(c.b.c), cap(c.b.c), got.b.c == nil, (<-c.b.c).b.c == c.b.c)
 }
 
+func renamed() {
+	var k RKids
+	k.RKids = append(k.RKids, RNode{})
+	pk := &k
+	pk.RKids = append(pk.RKids, RNode{k: RKids{n: 7}})
+	ref := &pk.RKids
+	*ref = append(*ref, RNode{})
+	f := reflect.TypeOf(k).Field(0)
+	fmt.Println("renamed:", len(k.RKids), k.RKids[1].k.n, f.Name, f.Type)
+	fmt.Printf("renamed print: %v %+v\n", RKids{n: 1}, RKids{RKids: []RNode{{}}, n: 2})
+
+	g := GKids[int]{v: 3}
+	g.GKids = append(g.GKids, GNode[int]{})
+	pg := &g
+	pg.GKids = append(pg.GKids, GNode[int]{g: GKids[int]{v: 4}})
+	gf := reflect.TypeOf(g).Field(0)
+	fmt.Println("generic renamed:", len(g.GKids), g.GKids[1].g.v, gf.Name, gf.Type)
+	fmt.Printf("generic renamed print: %v\n", GKids[int]{v: 5})
+	fmt.Println("generic renamed deepequal:", reflect.DeepEqual(GKids[int]{v: 5}, GKids[int]{v: 5}),
+		reflect.DeepEqual(g, GKids[int]{v: 3}))
+
+	var o Outer
+	o.Outer = append(o.Outer, ONode{})
+	po := &o
+	po.Outer = append(po.Outer, ONode{o: Outer{n: 9}})
+	fmt.Println("promoted renamed:", len(o.Outer), o.Outer[1].o.n, reflect.TypeOf(o).Field(0).Type.Field(0).Name)
+}
+
+func dims() {
+	t := reflect.TypeOf(DHolder{})
+	fmt.Println("dims:", t.Field(0).Type, t.Field(1).Type)
+	h := DHolder{M: map[string][2]DNode{"a": {}}, P: map[[2]int]DNode{{1, 2}: {}}}
+	for k := range h.P {
+		fmt.Println("dims key:", k, reflect.TypeOf(k))
+	}
+	fmt.Println("dims value:", len(h.M["a"]), reflect.ValueOf(h).Field(0).MapIndex(reflect.ValueOf("a")).Type())
+}
+
 func main() {
 	fmt.Println("tree:", count(tree()))
 	writes()
@@ -153,4 +225,6 @@ func main() {
 	printing()
 	schemas()
 	arraysAndChans()
+	renamed()
+	dims()
 }

@@ -1176,11 +1176,13 @@ type A struct{ b B }
 type B struct{ kids Wrap[A] }
 ```
 
-A generic named slice held in such a field (`kids List[A]` with `type List[T any] []T`) is the same shape.
+A generic named slice held in such a field (`kids List[A]` with `type List[T any] []T`) is the same shape. A blank
+field that closes the cycle (`type B struct{ _ []A }`) is refused too: go2cs never stores a blank field apart.
 
 Every other such cycle converts: go2cs stores the slice, array, map or channel that closes it in a form .NET loads,
-and the value reads, writes, copies, compares and reflects as Go's does. That covers a field of any struct (named,
-generic or anonymous) and the value of a named slice or channel type, so the ordinary tree converts:
+and the value reads, writes, copies, compares and reflects as Go's does. That covers a named field of any struct
+(named, generic or anonymous; one named like its own struct too) and the value of a named slice or channel type, so
+the ordinary tree converts:
 
 ```go
 type Node struct{ kids Nodes }
@@ -1206,7 +1208,17 @@ The generic type of the package's own differs from every shape above: .NET refus
 `Wrap<A>`, itself, so no storage of the value cures it.
 
 **Workaround.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice in the struct directly
-(`kids []A` in place of `Wrap[A]`). A later release lifts the refusal for this shape too.
+(`kids []A` in place of `Wrap[A]`). A later release lifts the refusal for this shape too. Give a blank field a name.
+
+<!-- 2026-12-10 (G, O2 restack fold of P3's read of 332abce09a, COORD's ruling (b)): a blank field closing the cycle
+     was counted as a twin by the refusal's simulation (twinEligible) while emission never twins it (structFieldTwin),
+     so a shape the earlier refusal named converted to a plain field the loader refuses at first load; it is refused
+     again, pinned by TestStructLoadCycleRefused "through a blank field". A twin whose field takes the collision
+     rename (Go Kids in struct Kids, C# ΔKids) now stores behind its C# name (ᵂΔKids): go2cs-gen named the twin's
+     members from the attribute's Go name and golib closed a generic twin's type by it, so neither found the renamed
+     property; both now read the storage. The twin storage also carries the field's dims comment, and a twinned
+     map's key dims are read from its property. Behavioral StructLoadCycleFieldTwins gains the renamed twin (plain,
+     generic, promoted into a struct of its name) and the two dims lines. -->
 
 <!-- 2026-12-07 (G, O2b, claude/g-clr-named-wrapper-twin; COORD's ruling on G's mechanism post): a named slice or
      channel type's own value closing such a cycle is stamped [GoTwinValue] and go2cs-gen stores the wrapper's m_value

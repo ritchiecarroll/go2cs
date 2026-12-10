@@ -29,11 +29,22 @@ public static partial class GoReflect
     /// <summary>The Go type of a struct field: the generic struct a twin stores, else the field's own type.</summary>
     internal static Type GoFieldTypeOf(FieldInfo field) => TwinFieldOf(field) is { } twin ? TwinLogicalType(field, twin) : field.FieldType;
 
+    /// <summary>The marker before a twin's storage name (<c>ᵂList</c>): the converter's TwinFieldMarker.</summary>
+    internal const string TwinStorageMarker = "ᵂ";
+
+    /// <summary>
+    /// The name of the property a twin's storage stands behind: the storage's name past the marker, which spells the
+    /// field's C# name (<c>ᵂΔKids</c> for a Go field <c>Kids</c> renamed <c>ΔKids</c>), or the Go name for a storage
+    /// without it.
+    /// </summary>
+    internal static string TwinPropertyNameOf(FieldInfo field, GoTwinFieldAttribute twin) =>
+        field.Name.StartsWith(TwinStorageMarker, StringComparison.Ordinal) && field.Name.Length > TwinStorageMarker.Length ? field.Name[TwinStorageMarker.Length..] : twin.GoName;
+
     /// <summary>
     /// The closed generic struct a twin stores. A twin of a GENERIC struct's field, or a generic named slice's own value,
     /// names the unbound generic (C# refuses a type parameter in an attribute argument, CS0416); its closed type is the
-    /// type of the property named by the twin's Go name on the field's declaring type, which is closed (a ref property's
-    /// type is read through its reference).
+    /// type of the property beside the storage (<see cref="TwinPropertyNameOf"/>) on the field's declaring type, which
+    /// is closed (a ref property's type is read through its reference).
     /// </summary>
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2080", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     internal static Type TwinLogicalType(FieldInfo field, GoTwinFieldAttribute twin)
@@ -47,7 +58,7 @@ public static partial class GoReflect
 
             return (property is { IsByRef: true } ? property.GetElementType() : property) ??
                 throw new InvalidOperationException($"layout twin {candidate.DeclaringType}.{candidate.Name} has no property {name} to close its type");
-        }, twin.GoName);
+        }, TwinPropertyNameOf(field, twin));
     }
 
     /// <summary>The Go name of a struct field as its C# field spells it: a twin's Go name, else the field's name.</summary>

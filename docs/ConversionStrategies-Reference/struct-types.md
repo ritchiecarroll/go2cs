@@ -2164,8 +2164,8 @@ refuses that: a value type may not reach itself through another value type and a
 struct holds (dotnet/runtime#130068; a struct reaching only itself, `struct{ kids []S }`, loads). go2cs chooses the
 fields that close such cycles, each a field of a named, non-generic struct whose type is a slice, array, map or
 channel, and stores each as golib's non-generic LAYOUT TWIN of its type (`GoSliceCell`, `GoArrayCell`, `GoMapCell`,
-`GoChanCell`: the generic struct's own fields, in its own order, so the two layouts are one), reached under its Go name
-as a get/set property:
+`GoChanCell`: the generic struct's own fields, in its own order, so the two layouts are one), reached under the field's
+C# name as a get/set property:
 
 <!-- source: src/tests/Behavioral/StructLoadCycleFieldTwins/main.cs.target:20-23 -->
 ```csharp
@@ -2184,11 +2184,15 @@ What needs the field by reference reaches the twin through `GoTwin`'s typed door
 siblings, which pair each twin with its own generic only: go2cs-gen's field references and tokens, its promoted
 accessors, its value-clone assignment and the pointer accessors on `ж<T>`. golib reads the field through its
 `[GoTwinField]`: reflection reports the Go name and type and reboxes the value, and comparability is decided by the
-type the field stores. The layout identity is pinned field by field by `GoTwinCellsLayoutTests`.
+type the field stores. The layout identity is pinned field by field by `GoTwinCellsLayoutTests`. The attribute carries
+the Go name; the storage carries the C# name behind its marker. The two differ for a field named like its own struct,
+which C# renames (a member cannot share its type's name: `ᵂΔKids` beside `ΔKids` for Go's `Kids` in `Kids`), so
+go2cs-gen names every generated member, and golib finds the property, from the storage. The field's dims comment
+sits before the cell type, where a plain field's sits; a map key's dims sit in the property's type.
 
 A field of a GENERIC struct is twinned the same way. C# refuses a type parameter in an attribute argument (CS0416),
 so its `[GoTwinField]` names the unbound generic, `typeof(slice<>)`, and golib and go2cs-gen close it through the
-Go-named property beside the storage. A field of an ANONYMOUS struct is twinned in the C# struct its lift declares.
+property beside the storage. A field of an ANONYMOUS struct is twinned in the C# struct its lift declares.
 
 A named slice or channel type whose OWN value closes a cycle (`type Node struct{ kids Nodes }` with
 `type Nodes []Node`) is stamped `[GoTwinValue]`, and go2cs-gen stores the wrapper's value as its twin:
@@ -2207,7 +2211,8 @@ reference. A named array's wrapper always holds its value in a class, so it is n
 
 What no twin can cure stays refused at conversion (`GO2CS2021`, see
 [Known issues](../KnownIssues.md#struct-load-cycle-refused)): a field whose type is a generic type of the package's own
-(`kids Wrap[A]`), since .NET refuses the field's declared instantiation itself. (Guarded by the
+(`kids Wrap[A]`), since .NET refuses the field's declared instantiation itself, and a blank field (`_ []A`), which go2cs
+never stores apart. (Guarded by the
 `StructLoadCycleFieldTwins` and `NamedWrapperLoadCycle` behavioral tests, Output compared with Go,
 `TestStructTwinFieldsChosen` and `TestNamedWrapperTwinEmission`.)
 <!-- 2026-12-06 (G, O2a of W9, claude/g-clr-struct-twin-fields). The value-property choice was probed: an instance

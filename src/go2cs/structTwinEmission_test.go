@@ -44,8 +44,19 @@ type ArrB struct{ arr [2][]ArrA }
 // A struct reaching only itself loads as it is: its field stays the plain field.
 type Direct struct{ Kids []Direct }
 
+// A field renamed for its struct's name (CS0542) is stored behind its C# name; the attribute keeps the Go name.
+type RNode struct{ k RKids }
+type RKids struct{ RKids []RNode }
+
+// A twin keeps its field's dims comments: the element's before the cell, the key's in the property's type.
+type DNode struct{ h DHolder }
+type DHolder struct {
+	M map[string][2]DNode
+	P map[[2]int]DNode
+}
+
 func main() {
-	_, _, _ = Message{}, ArrA{}, Direct{}
+	_, _, _, _, _ = Message{}, ArrA{}, Direct{}, RNode{}, DNode{}
 }
 `)
 
@@ -81,6 +92,10 @@ func main() {
 		`[global::go.golib.GoTwinField(typeof(array<slice<ArrA>>), "arr")] internal global::go.golib.GoArrayCell ᵂarr = global::go.golib.GoTwin.ArrayCell<slice<ArrA>>(new(2));`,
 		`internal array<slice<ArrA>> arr { readonly get =>`,
 		`public slice<Direct> Kids;`,
+		`[global::go.golib.GoTwinField(typeof(slice<RNode>), "RKids")] internal global::go.golib.GoSliceCell ᵂΔRKids;`,
+		`public slice<RNode> ΔRKids { readonly get => global::go.golib.GoTwin.Slice<RNode>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂΔRKids));`,
+		`[global::go.golib.GoTwinField(typeof(map<@string, array<DNode>>), "M")] internal /*[2]*/ global::go.golib.GoMapCell ᵂM;`,
+		`public map</*[2]*/ array<nint>, DNode> P { readonly get =>`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("missing %q in:\n%s", want, mainCs)

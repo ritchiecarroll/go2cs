@@ -512,6 +512,9 @@ func findStructLoadCycles(pkg *types.Package, roots []*types.TypeName, twins map
 //   - a named slice or channel type's own value, its wrapper's m_value (O2b). A named map in a cycle already holds its
 //     map by reference (mapHeldByReference), and a named array always does (loadFields).
 //
+// A blank field (`_ []Node`) stays refused: emission never stores one as a twin (structFieldTwin), so counting it here
+// would pass the cycle through to a plain field the loader refuses at first load.
+//
 // A field whose declared type is a generic struct of the package's own (`kids Wrap[A]`) stays refused: the loader
 // refuses the instantiation itself, so no layout of Wrap's cures it (genericStructHop).
 func twinEligible(pkg *types.Package, field loadField, memberKeys map[any]bool) bool {
@@ -523,7 +526,7 @@ func twinEligible(pkg *types.Package, field loadField, memberKeys map[any]bool) 
 
 		switch owner.Underlying().(type) {
 		case *types.Struct:
-			if field.name == "" {
+			if field.name == "" || field.name == "_" {
 				return false
 			}
 		case *types.Slice, *types.Chan:
@@ -534,7 +537,7 @@ func twinEligible(pkg *types.Package, field loadField, memberKeys map[any]bool) 
 			return false
 		}
 	case *types.Struct:
-		if field.name == "" {
+		if field.name == "" || field.name == "_" {
 			return false
 		}
 	default:

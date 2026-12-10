@@ -313,11 +313,12 @@ public static class MemberMarkers
     /// The map KEY dims comment of <paramref name="field"/>: the dims comment directly before the key type argument of
     /// the field's map type, reached through any pointers (<c>ж&lt;map&lt;/*[2]*/ array&lt;@string&gt;, nint&gt;&gt;</c>), or
     /// null when there is none. That is the one position the converter writes it in (docs/PLAN-marker-comment-parity.md,
-    /// section 11).
+    /// section 11). A layout twin's storage is a non-generic cell with no type arguments (TwinFields): its map type, key
+    /// dims comment included, is the type of the property beside it, and the record still names the storage.
     /// </summary>
     public static long[]? KeyDimsOf(FieldDeclarationSyntax field)
     {
-        TypeSyntax type = field.Declaration.Type;
+        TypeSyntax type = TwinPropertyType(field) ?? field.Declaration.Type;
 
         while (type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } pointer && pointer.Identifier.ValueText == "ж")
             type = pointer.TypeArgumentList.Arguments[0];
@@ -325,6 +326,20 @@ public static class MemberMarkers
         return type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 2 } map && map.Identifier.ValueText == "map"
             ? DimsBefore(map.TypeArgumentList.Arguments[0].GetFirstToken())
             : null;
+    }
+
+    // The type of the property a layout twin's storage stands behind, or null when the field is not a twin's storage.
+    private static TypeSyntax? TwinPropertyType(FieldDeclarationSyntax field)
+    {
+        if (field.Parent is not TypeDeclarationSyntax owner ||
+            !field.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => TwinFields.IsTwinAttributeName(attribute.Name.ToString())))
+        {
+            return null;
+        }
+
+        string member = TwinFields.MemberNameOf(field.Declaration.Variables[0].Identifier.ValueText, "");
+
+        return owner.Members.OfType<PropertyDeclarationSyntax>().FirstOrDefault(property => property.Identifier.ValueText == member)?.Type;
     }
 
     /// <summary>The dims comment before a type declaration's first modifier (or its keyword).</summary>

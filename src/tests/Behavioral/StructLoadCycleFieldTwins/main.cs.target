@@ -54,6 +54,51 @@ partial struct ChanB {
     internal channel<ChanA> c { readonly get => global::go.golib.GoTwin.Chan<ChanA>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂc)); set => global::go.golib.GoTwin.Chan<ChanA>(ref ᵂc) = value; }
 }
 
+partial struct RNode {
+    internal RKids k;
+}
+
+partial struct RKids {
+    [global::go.golib.GoTwinField(typeof(slice<RNode>), "RKids")] internal global::go.golib.GoSliceCell ᵂΔRKids;
+    public slice<RNode> ΔRKids { readonly get => global::go.golib.GoTwin.Slice<RNode>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂΔRKids)); set => global::go.golib.GoTwin.Slice<RNode>(ref ᵂΔRKids) = value; }
+    internal nint n;
+}
+
+partial struct GNode<T> {
+    internal GKids<T> g;
+}
+
+partial struct GKids<T> {
+    [global::go.golib.GoTwinField(typeof(slice<>), "GKids")] internal global::go.golib.GoSliceCell ᵂΔGKids;
+    public slice<GNode<T>> ΔGKids { readonly get => global::go.golib.GoTwin.Slice<GNode<T>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂΔGKids)); set => global::go.golib.GoTwin.Slice<GNode<T>>(ref ᵂΔGKids) = value; }
+    internal T v;
+}
+
+partial struct Outer {
+    /*embed*/ public Inner Inner;
+    internal nint n;
+}
+
+partial struct Inner {
+    [global::go.golib.GoTwinField(typeof(slice<ONode>), "Outer")] internal global::go.golib.GoSliceCell ᵂOuter;
+    public slice<ONode> Outer { readonly get => global::go.golib.GoTwin.Slice<ONode>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂOuter)); set => global::go.golib.GoTwin.Slice<ONode>(ref ᵂOuter) = value; }
+}
+
+partial struct ONode {
+    internal Outer o;
+}
+
+partial struct DNode {
+    internal DHolder h;
+}
+
+partial struct DHolder {
+    [global::go.golib.GoTwinField(typeof(map<@string, array<DNode>>), "M")] internal /*[2]*/ global::go.golib.GoMapCell ᵂM;
+    public map<@string, array<DNode>> M { readonly get => global::go.golib.GoTwin.Map<@string, array<DNode>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂM)); set => global::go.golib.GoTwin.Map<@string, array<DNode>>(ref ᵂM) = value; }
+    [global::go.golib.GoTwinField(typeof(map</*[2]*/ array<nint>, DNode>), "P")] internal global::go.golib.GoMapCell ᵂP;
+    public map</*[2]*/ array<nint>, DNode> P { readonly get => global::go.golib.GoTwin.Map</*[2]*/ array<nint>, DNode>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂP)); set => global::go.golib.GoTwin.Map</*[2]*/ array<nint>, DNode>(ref ᵂP) = value; }
+}
+
 internal static Message tree() {
     var leaf = new Message(Name: "leaf");
     var mid = new Message(Name: "mid", L1: new MessageL1(Messages: new Messages(List: [leaf, leaf])));
@@ -155,6 +200,50 @@ internal static void arraysAndChans() {
     fmt.Println("chan:", len(c.b.c), cap(c.b.c), got.b.c == nil, (ᐸꟷ(c.b.c)).b.c == c.b.c);
 }
 
+internal static void renamed() {
+    ref var k = ref heap(new RKids(), out var Ꮡk);
+    k.ΔRKids = append(k.ΔRKids, new RNode());
+    var pk = Ꮡk;
+    pk.ΔRKids = append(pk.ΔRKids, new RNode(k: new RKids(n: 7)));
+    var @ref = pk.ᏑΔRKids;
+    @ref.ValueSlot = append(@ref.ValueSlot, new RNode());
+    var f = reflect.TypeOf(k).Field(0);
+    fmt.Println("renamed:", len(k.ΔRKids), k.ΔRKids[1].k.n, f.Name, f.Type);
+    fmt.Printf("renamed print: %v %+v\n"u8, new RKids(n: 1), new RKids(ΔRKids: [new()], n: 2));
+
+    ref var g = ref heap<GKids<nint>>(new GKids<nint>(v: 3), out var Ꮡg);
+    g.ΔGKids = append(g.ΔGKids, new GNode<nint>());
+    var pg = Ꮡg;
+    pg.ΔGKids = append(pg.ΔGKids, new GNode<nint>(g: new GKids<nint>(v: 4)));
+    var gf = reflect.TypeOf(g).Field(0);
+    fmt.Println("generic renamed:", len(g.ΔGKids), g.ΔGKids[1].g.v, gf.Name, gf.Type);
+    fmt.Printf("generic renamed print: %v\n"u8, new GKids<nint>(v: 5));
+    fmt.Println("generic renamed deepequal:", reflect.DeepEqual(new GKids<nint>(v: 5), new GKids<nint>(v: 5)),
+        reflect.DeepEqual(g, new GKids<nint>(v: 3)));
+
+    ref var o = ref heap(new Outer(), out var Ꮡo);
+    o.ΔOuter = append(o.ΔOuter, new ONode());
+    var po = Ꮡo;
+    po.ΔOuter = append(po.ΔOuter, new ONode(o: new Outer(n: 9)));
+    var evalᴛ1 = len(o.ΔOuter);
+    var evalᴛ2 = reflect.TypeOf(o);
+    var evalᴛ3 = evalᴛ2.Field(0);
+    var evalᴛ4 = evalᴛ3.Type.Field(0);
+    fmt.Println("promoted renamed:", evalᴛ1, o.ΔOuter[1].o.n, evalᴛ4.Name);
+}
+
+internal static void dims() {
+    var t = reflect.TypeOf(new DHolder());
+    fmt.Println("dims:", t.Field(0).Type, t.Field(1).Type);
+    var h = new DHolder(M: GoReflect.WithMapElemDims(new map<@string, array<DNode>>{["a"] = new DNode[]{}.array(2)}, 2), P: GoReflect.WithMapKeyDims(new map<array<nint>, DNode>{[array<nint>([1, 2])] = new()}, 2));
+    foreach (var (kᴛ1, _) in h.P) {
+        var k = kᴛ1.Clone();
+
+        fmt.Println("dims key:", k.Clone(), reflect.TypeOf(k.Clone()));
+    }
+    fmt.Println("dims value:", len(h.M["a", () => new array<DNode>(2)]), reflect.ValueOf(h).Field(0).MapIndex(reflect.ValueOf("a")).Type());
+}
+
 internal static void main() {
     fmt.Println("tree:", count(tree()));
     writes();
@@ -162,6 +251,8 @@ internal static void main() {
     printing();
     schemas();
     arraysAndChans();
+    renamed();
+    dims();
 }
 
 } // end main_package

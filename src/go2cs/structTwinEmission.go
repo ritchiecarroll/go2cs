@@ -98,9 +98,13 @@ func twinLogicalTypeOf(fieldType types.Type, csTypeName, door string) string {
 	return "slice<>"
 }
 
-// writeTwinField writes a twin field's storage and its Go-named value property. fieldName is the field's C# name;
-// initializer is its ` = …` initializer, if any, which the twin takes through GoTwin's cell door.
-func (v *Visitor) writeTwinField(target *strings.Builder, fieldType types.Type, csTypeName, goName, fieldName, initializer, tagComment string) {
+// writeTwinField writes a twin field's storage and its value property. goName is the field's Go name, which the
+// [GoTwinField] attribute carries for reflection; fieldName is its C# name, which names the property and, behind the
+// twin marker, the storage (`ᵂΔKids` for a field renamed because it shares its struct's name), so go2cs-gen and golib
+// find the property from the storage alone. dimsComment is the field's `/*[N]*/` dims comment, if any, written before
+// the cell type, where go2cs-gen reads a field's dims; initializer is its ` = …` initializer, if any, which the twin
+// takes through GoTwin's cell door.
+func (v *Visitor) writeTwinField(target *strings.Builder, fieldType types.Type, csTypeName, goName, fieldName, dimsComment, initializer, tagComment string) {
 	cell, door, ok := twinCell(fieldType)
 	arguments, hasArguments := twinTypeArguments(csTypeName)
 
@@ -108,14 +112,14 @@ func (v *Visitor) writeTwinField(target *strings.Builder, fieldType types.Type, 
 		panic(fmt.Sprintf("go2cs: layout-twin field %s has no golib generic struct type (%s)", goName, csTypeName))
 	}
 
-	storage := TwinFieldMarker + goName
+	storage := TwinFieldMarker + strings.TrimPrefix(fieldName, "@")
 
 	if initializer != "" {
 		value := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(initializer), "="))
 		initializer = fmt.Sprintf(" = global::go.golib.GoTwin.%sCell<%s>(%s)", door, arguments, value)
 	}
 
-	v.writeString(target, "[global::go.golib.GoTwinField(typeof(%s), \"%s\")] internal global::go.golib.%s %s%s;%s", twinLogicalTypeOf(fieldType, csTypeName, door), goName, cell, storage, initializer, tagComment)
+	v.writeString(target, "[global::go.golib.GoTwinField(typeof(%s), \"%s\")] internal %sglobal::go.golib.%s %s%s;%s", twinLogicalTypeOf(fieldType, csTypeName, door), goName, dimsComment, cell, storage, initializer, tagComment)
 	target.WriteString(v.newline)
 	v.writeString(target, "%s %s %s { readonly get => global::go.golib.GoTwin.%s<%s>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in %s)); set => global::go.golib.GoTwin.%s<%s>(ref %s) = value; }",
 		getGoAccess(goName), csTypeName, fieldName, door, arguments, storage, door, arguments, storage)

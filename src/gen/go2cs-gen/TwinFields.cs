@@ -19,16 +19,37 @@ namespace go2cs;
 /// global::go.golib.GoSliceCell ᵂList;</c> beside a get/set value property named by the Go field, so every generator
 /// reads such a field as the Go field: its Go name and the generic struct type it stores. A site that needs the field
 /// by reference goes through GoTwin's door on the storage (<see cref="RefTo"/>), since a property has no reference.
+/// The attribute carries the Go name, which reflection reports; the property is named by the field's C# name, which
+/// the storage spells behind the marker (<c>ᵂΔKids</c> beside <c>ΔKids</c> for a Go field <c>Kids</c> of a struct
+/// <c>Kids</c>, renamed because a member cannot share its type's name). Generated code names the C# name.
 /// </summary>
 public static class TwinFields
 {
     public const string AttributeName = "GoTwinField";
 
+    /// <summary>The marker before a twin's storage name: the converter's TwinFieldMarker.</summary>
+    public const string StorageMarker = "ᵂ";
+
+    /// <summary>
+    /// The C# name of the property a twin's storage stands behind, unescaped: the storage's name past the marker, or the
+    /// Go name for a storage that does not carry it.
+    /// </summary>
+    public static string MemberNameOf(string storage, string goName) =>
+        storage.StartsWith(StorageMarker, StringComparison.Ordinal) && storage.Length > StorageMarker.Length ? storage.Substring(StorageMarker.Length) : goName;
+
     /// <summary>A twin field's Go name and stored type, read from the declaring compilation's syntax.</summary>
-    public static bool TryGet(FieldDeclarationSyntax field, SemanticModel semanticModel, out ITypeSymbol? logicalType, out string goName)
+    public static bool TryGet(FieldDeclarationSyntax field, SemanticModel semanticModel, out ITypeSymbol? logicalType, out string goName) =>
+        TryGet(field, semanticModel, out logicalType, out goName, out _);
+
+    /// <summary>
+    /// A twin field's Go name, stored type and C# member name (<see cref="MemberNameOf"/>), read from the declaring
+    /// compilation's syntax.
+    /// </summary>
+    public static bool TryGet(FieldDeclarationSyntax field, SemanticModel semanticModel, out ITypeSymbol? logicalType, out string goName, out string memberName)
     {
         logicalType = null;
         goName = "";
+        memberName = "";
 
         AttributeSyntax? attribute = field.AttributeLists
             .SelectMany(list => list.Attributes)
@@ -43,12 +64,13 @@ public static class TwinFields
 
         logicalType = semanticModel.GetTypeInfo(typeOf.Type).Type;
         goName = literal.Token.ValueText;
+        memberName = MemberNameOf(field.Declaration.Variables[0].Identifier.ValueText, goName);
 
         // A generic struct's twin names the unbound generic (CS0416 refuses a type parameter there): its closed type is
-        // the type of the Go-named property declared beside the storage.
+        // the type of the property declared beside the storage.
         if (IsOpenGeneric(logicalType) && field.Parent is TypeDeclarationSyntax owner)
         {
-            string name = goName;
+            string name = memberName;
 
             logicalType = owner.Members.OfType<PropertyDeclarationSyntax>()
                 .FirstOrDefault(property => property.Identifier.ValueText == name) is { } property ?
@@ -60,10 +82,18 @@ public static class TwinFields
     }
 
     /// <summary>A twin field's Go name and stored type, read from metadata (a referenced assembly's struct).</summary>
-    public static bool TryGet(IFieldSymbol field, out ITypeSymbol? logicalType, out string goName)
+    public static bool TryGet(IFieldSymbol field, out ITypeSymbol? logicalType, out string goName) =>
+        TryGet(field, out logicalType, out goName, out _);
+
+    /// <summary>
+    /// A twin field's Go name, stored type and C# member name (<see cref="MemberNameOf"/>), read from metadata (a
+    /// referenced assembly's struct).
+    /// </summary>
+    public static bool TryGet(IFieldSymbol field, out ITypeSymbol? logicalType, out string goName, out string memberName)
     {
         logicalType = null;
         goName = "";
+        memberName = "";
 
         AttributeData? attribute = field.GetAttributes()
             .FirstOrDefault(candidate => candidate.AttributeClass?.Name is AttributeName + "Attribute" or AttributeName);
@@ -73,19 +103,21 @@ public static class TwinFields
 
         logicalType = attribute.ConstructorArguments[0].Value as ITypeSymbol;
         goName = attribute.ConstructorArguments[1].Value as string ?? "";
+        memberName = MemberNameOf(field.Name, goName);
 
-        // A generic struct's twin names the unbound generic: its closed type is the Go-named property's beside it.
+        // A generic struct's twin names the unbound generic: its closed type is the type of the property beside it.
         if (IsOpenGeneric(logicalType))
         {
-            logicalType = field.ContainingType.GetMembers(goName).OfType<IPropertySymbol>().FirstOrDefault()?.Type;
+            logicalType = field.ContainingType.GetMembers(memberName).OfType<IPropertySymbol>().FirstOrDefault()?.Type;
         }
 
         return logicalType is not null && goName.Length > 0;
     }
 
     /// <summary>
-    /// The twin fields a struct declares, by Go name: the door that reinterprets each (<c>global::go.golib.GoTwin.Slice&lt;…&gt;</c>)
-    /// and its storage field's name. Read from the declaring compilation's syntax.
+    /// The twin fields a struct declares, by C# member name (unescaped, <see cref="MemberNameOf"/>): the door that
+    /// reinterprets each (<c>global::go.golib.GoTwin.Slice&lt;…&gt;</c>) and its storage field's name. Read from the
+    /// declaring compilation's syntax.
     /// </summary>
     public static Dictionary<string, (string door, string storage)> Of(StructDeclarationSyntax structDeclaration, SemanticModel semanticModel)
     {
@@ -93,22 +125,22 @@ public static class TwinFields
 
         foreach (FieldDeclarationSyntax field in structDeclaration.Members.OfType<FieldDeclarationSyntax>())
         {
-            if (TryGet(field, semanticModel, out ITypeSymbol? logicalType, out string goName) && Door(logicalType) is { } door)
-                twins[goName] = (door, field.Declaration.Variables[0].Identifier.Text);
+            if (TryGet(field, semanticModel, out ITypeSymbol? logicalType, out _, out string memberName) && Door(logicalType) is { } door)
+                twins[memberName] = (door, field.Declaration.Variables[0].Identifier.Text);
         }
 
         return twins;
     }
 
-    /// <summary>The twin fields a struct declares, by Go name, read from its symbol (metadata or source).</summary>
+    /// <summary>The twin fields a struct declares, by C# member name, read from its symbol (metadata or source).</summary>
     public static Dictionary<string, (string door, string storage)> Of(INamedTypeSymbol structType)
     {
         Dictionary<string, (string door, string storage)> twins = new(StringComparer.Ordinal);
 
         foreach (IFieldSymbol field in structType.GetMembers().OfType<IFieldSymbol>())
         {
-            if (TryGet(field, out ITypeSymbol? logicalType, out string goName) && Door(logicalType) is { } door)
-                twins[goName] = (door, field.Name);
+            if (TryGet(field, out ITypeSymbol? logicalType, out _, out string memberName) && Door(logicalType) is { } door)
+                twins[memberName] = (door, field.Name);
         }
 
         return twins;
@@ -155,7 +187,7 @@ public static class TwinFields
         type is INamedTypeSymbol { IsGenericType: true } named &&
         (named.IsUnboundGenericType || SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition));
 
-    private static bool IsTwinAttributeName(string name)
+    internal static bool IsTwinAttributeName(string name)
     {
         int dot = name.LastIndexOf('.');
         string simple = dot >= 0 ? name.Substring(dot + 1) : name;

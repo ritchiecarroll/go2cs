@@ -44,9 +44,12 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(ArrA))]
+[assembly: GoFieldAccess(typeof(GKids<>))]
 [assembly: GoFieldAccess(typeof(Message))]
 [assembly: GoFieldAccess(typeof(MessageL1))]
 [assembly: GoFieldAccess(typeof(Messages))]
+[assembly: GoFieldAccess(typeof(Outer))]
+[assembly: GoFieldAccess(typeof(RKids))]
 [assembly: GoFieldAccess(typeof(Schema))]
 [assembly: GoFieldAccess(typeof(SchemaProps))]
 
@@ -58,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADhigoKCpoKCgpSmlIKCgoKCgoKChIKogoKCpoKCgoKCgoKUooKChIKCgoKCpoKCgqaCgoKCgoKCgpSClIKCgoLYgoKCgoKUgoKCgqaCgoKCgoI=", "", "", "99=TypeOf/3/3/1,Comparable/3/3/1;138=DeepEqual/1/1/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AGWmAYKCgqaCgoKUppSCgoKCgoKCgoSCqIKCgqaCgoKCgoKClKKCgoSCgoKCgqaCgoKmgoKCgoKCgoKUgpSCgoKC2IKCgoKClIKCgoKmgoKCgoKCgoKClIKCgoKCgoKmgoKCguaCgoKCopSmgoKCgoKCgoI=", "", "", "144=TypeOf/3/3/1,Comparable/3/3/1;183=DeepEqual/1/1/1;221=DeepEqual/2/2/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,9 +81,18 @@ public static partial class main_package
     [GoValueClone("arr")] public partial struct ArrB {}
     public partial struct ChanA {}
     public partial struct ChanB {}
+    public partial struct DHolder {}
+    public partial struct DNode {}
+    [GoValueClone("v")] public partial struct GKids<T> {}
+    [GoValueClone("g")] public partial struct GNode<T> {}
+    public partial struct Inner {}
     public partial struct Message {}
     public partial struct MessageL1 {}
     public partial struct Messages {}
+    public partial struct ONode {}
+    public partial struct Outer {}
+    public partial struct RKids {}
+    public partial struct RNode {}
     public partial struct Schema {}
     public partial struct SchemaProps {}
     // </TypeAccessibility>

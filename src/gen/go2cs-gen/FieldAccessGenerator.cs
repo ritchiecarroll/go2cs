@@ -375,14 +375,15 @@ public class FieldAccessGenerator : ISourceGenerator
 
             string name = field.Name;
 
-            // A layout twin is the Go field it stores (TwinFields): its Go name and generic struct type. Its storage is
-            // internal; an exported Go field is reached from anywhere through its value property and Ꮡ accessor.
-            bool twin = TwinFields.TryGet(field, out ITypeSymbol? twinType, out string twinName);
+            // A layout twin is the Go field it stores (TwinFields): its generic struct type, under its C# name (the
+            // property beside the storage). Its storage is internal; an exported Go field is reached from anywhere
+            // through its value property and Ꮡ accessor.
+            bool twin = TwinFields.TryGet(field, out ITypeSymbol? twinType, out string twinName, out string twinMember);
 
             if (twin)
-                name = twinName;
+                name = twinMember;
 
-            bool reachable = compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || twin && char.IsUpper(name[0]);
+            bool reachable = compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || twin && char.IsUpper(twinName[0]);
 
             if (IsBlank(name) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(fieldOwner, name))
                 continue;
@@ -480,9 +481,12 @@ public class FieldAccessGenerator : ISourceGenerator
             // reference, so the property reaches it through the embeds' Ꮡ accessors, `ʗp.of(T.ᏑE).field(E.Ꮡf)`, which
             // serves a managed box and a NativeBox alike. A promotion through a pointer embed is not served (the
             // converter's selection then fails to compile, by name).
-            if (TwinFields.TryGet(field, out ITypeSymbol? twinType, out string twinName))
+            if (TwinFields.TryGet(field, out ITypeSymbol? twinType, out string twinName, out string twinMember))
             {
-                if (served.Contains(twinName) || declared.Contains(twinName) || s_collisionNames.Contains(twinName) || ShadowsPromotedMethod(type, twinName) ||
+                // Named by its C# name, and, like any promoted field below, as `ΔName` when named like the struct itself.
+                string twinPromoted = twinMember == type.Name ? ShadowVarMarker + twinMember : twinMember;
+
+                if (served.Contains(twinPromoted) || declared.Contains(twinPromoted) || s_collisionNames.Contains(twinMember) || ShadowsPromotedMethod(type, twinMember) ||
                     hops.Any(hop => hop.Pointer || hop.Field.IsReadOnly) ||
                     !char.IsUpper(twinName[0]) && !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) ||
                     !hops.All(hop => compilation.IsSymbolAccessibleWithin(hop.Field, compilation.Assembly)))
@@ -490,7 +494,7 @@ public class FieldAccessGenerator : ISourceGenerator
                     continue;
                 }
 
-                served.Add(twinName);
+                served.Add(twinPromoted);
 
                 StringBuilder chain = new(receiver);
                 string ownerName = typeName;
@@ -501,8 +505,8 @@ public class FieldAccessGenerator : ISourceGenerator
                     ownerName = hop.Type.ToDisplayString(s_typeFormat);
                 }
 
-                chain.Append($".field({ownerName}.{AddressPrefix}{twinName})");
-                properties.Add($"public ref {TypeName(twinType!, type)} {PropertyName(twinName)} {{ [{GetterAttributes}] get => ref {chain}; }}");
+                chain.Append($".field({ownerName}.{AddressPrefix}{twinMember})");
+                properties.Add($"public ref {TypeName(twinType!, type)} {PropertyName(twinPromoted)} {{ [{GetterAttributes}] get => ref {chain}; }}");
 
                 continue;
             }

@@ -1225,7 +1225,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 					// A field closing a struct cycle .NET cannot load is stored as its layout twin (structTwinEmission.go).
 					if v.structFieldTwin(declaredStructType, ident.Name) {
-						v.writeTwinField(target, fieldType, csDisplayTypeName, ident.Name, fieldName, fieldInitializer, tagComment)
+						v.writeTwinField(target, fieldType, csDisplayTypeName, ident.Name, fieldName, fieldDimsComment, fieldInitializer, tagComment)
 					} else {
 						v.writeString(target, "%s%s%s %s%s%s %s%s;%s", offsetAttr, carrierAttr+goNameAttr(ident.Name, fieldName), getGoAccess(ident.Name), readOnly, fieldDimsComment, csDisplayTypeName, fieldName, fieldInitializer, tagComment)
 					}
