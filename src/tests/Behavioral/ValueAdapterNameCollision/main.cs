@@ -23,10 +23,10 @@ internal static @string viaLocal(Clock c) {
 internal static void main() {
     var r = new clock.Real(Base: 10);
     fmt.Println(viaLocal(new clock_RealᴠClock(r)));
-    fmt.Println(viaForeign(new clock_RealᴠClock(r)));
+    fmt.Println(viaForeign(new clock_Realᴠclock_Clock(r)));
 
     Clock local = new clock_RealᴠClock(new clock.Real(Base: 20));
-    clock.Clock foreign = new clock_RealᴠClock(new clock.Real(Base: 30));
+    clock.Clock foreign = new clock_Realᴠclock_Clock(new clock.Real(Base: 30));
     fmt.Println(local.Now(), local.Sleep(2), foreign.Now());
 
     fmt.Println(viaForeign(local));
