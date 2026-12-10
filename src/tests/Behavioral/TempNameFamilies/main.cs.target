@@ -111,6 +111,7 @@ internal static void main() {
     f5((str)(@string)"p", (str)(@string)"q");
     f6();
     second();
+    third();
 }
 
 } // end main_package

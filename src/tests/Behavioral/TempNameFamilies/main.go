@@ -78,4 +78,5 @@ func main() {
 	f5(str("p"), str("q"))
 	f6()
 	second()
+	third()
 }
