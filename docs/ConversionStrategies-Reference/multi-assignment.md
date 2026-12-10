@@ -128,7 +128,8 @@ that needs no conversion as the control.)
 
 A statement temp is one the converter declares ahead of a statement: a tuple hoist like the ones above, a multi-value
 call's results spread into a call, a `return`'s converted components, and a ref-lowered operand. All of them take one
-counter that runs through the file, and each number starts past the pattern temps of the enclosing function. A
+counter that runs through the file, and each number starts past the pattern temps of the enclosing function, which
+in a package-level initializer is the outermost func literal. A
 binding-less interface label in a type switch declares its own temp of the same spelling,
 `case {} ᴛ1 when ᴛ1._<error>(out var _):`, numbered by its position among the labels of the enclosing clauses, and
 that temp is in scope for the whole section. A pattern switch nested `d` deep in another's clause binds its tag as
@@ -229,12 +230,15 @@ counter alone it took `ᴛ1, ᴛ2` and the section declared both again. The `ret
 function, so in `f2` it took `ᴛ1, ᴛ2` beside the label `ᴛ1`; it now takes the file's counter like the others. A
 func literal's parameters are exempt: a `defer` or `go` thunk's `ᴛ1` is a lambda parameter, which C# lets shadow an
 enclosing `ᴛ1`. (Guarded by `TempNameFamilies`, compared with Go: a spread, a `return` and a tuple hoist each beside
-type-switch labels, nested pattern-switch tags, and a thunk parameter beside a statement temp.)
+type-switch labels, nested pattern-switch tags, a hoist in a package-level func literal's section, and a thunk
+parameter beside a statement temp.)
 <!-- 2026-12-10, P6-TEMP-FAMILY-UNIFY (T34; COORD 20261210T123944Z, census posted 20261210T124145Z): every ᴛ<n>
      statement-temp emitter (convExprList short-circuit and spread, refLowering, visitReturnStmt x2, visitAssignStmt's
      tuple-conversion arm) now takes its numbers from reserveStatementTemps in tempNumbering.go, and visitSwitchStmt's
      nested tag from switchTagTempName. Base 532778f87f: CS0136 at main.cs(23,13), (24,13), (35,14) and
-     second.cs(22,22). Thunk parameters and linkname bridge bodies are exempt by construction. -->
+     second.cs(22,22). Thunk parameters and linkname bridge bodies are exempt by construction. Folded per COORD 20261210T135054Z
+     (P3 SHOULD-FIX 1): a package-level func literal has no FuncDecl, so it counts its own body (pkglit.cs(14,14) CS0136
+     at 5d3ba9afd5). -->
 
 A hoist inside a func literal in a loop condition still counts as a spill of that condition, so the loop takes the
 form a spilling condition takes, `for (;;) { if (!(…)) break; … }`, rather than `while (…)`. The hoist itself stays

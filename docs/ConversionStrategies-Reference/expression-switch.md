@@ -114,7 +114,7 @@ func f8(x, a, b any) {
 }
 ```
 
-<!-- source: src/tests/Behavioral/TempNameFamilies/second.cs.target:14-32 -->
+<!-- source: src/tests/Behavioral/TempNameFamilies/second.cs.target:14-33 -->
 ```csharp
 internal static void f8(any x, any a, any b) {
     switch (x.type()) {
