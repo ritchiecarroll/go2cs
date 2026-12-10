@@ -26,3 +26,9 @@
   another one. They used to fail with CS1061 or CS0117.
   <!-- go2cs-gen InheritedTypeTemplate + TypeGenerator, behavioral row DefinedTypeOverEmbed; COORD's ruling on P3's
        verdict of 2026-12-10: a user-visible fix that rides T33 owes one line here. -->
+- T34 claude/h-doe-ownname-forward — **A field named like the defined type over its struct compiles.** For `type Tag S`,
+  where S embeds a struct with a field `Tag`, `t.Tag` and `&t.Tag` now compile and run as in Go, in the same package or
+  another. Before, the read failed with CS1061, and a type named like a C# keyword (`type file`) failed to build at all.
+  The Known issue for this case is retired.
+  <!-- go2cs-gen InheritedTypeTemplate.ForwardName + TypeGenerator.DeclaredGoMethodNames, behavioral row
+       DefinedTypeOwnNamePromotedField; COORD's GEN-DOE-OWNNAME-FORWARD, 2026-12-10, T34 by default. -->

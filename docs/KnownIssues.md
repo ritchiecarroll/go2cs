@@ -1620,29 +1620,6 @@ interface needs: `type bKind util.Kind`, `func (k bKind) Show() string { return 
      (knownIssuePins_test.go), which asserts both files construct util_KindᴠShower; a cure turns it red and retires
      this entry. -->
 
-## A promoted field named like the defined type over its struct does not compile {#a-promoted-field-named-like-the-defined-type-over-its-struct-does-not-compile}
-
-**Symptom.** A defined type over a struct reads a field promoted from an embedded struct, and that field's name is
-the defined type's own name: `type Tag S`, where `S` embeds `T3 struct{ Tag int }`, and the code reads `t.Tag`. The
-converted project fails to build with CS1061: `'Tag' does not contain a definition for 'ΔTag'`. The same happens when
-the struct is another package's (`type N lib.Outer`, where `Outer` embeds `Inner struct{ N int }`, reading `n.N`).
-
-**Cause.** C# forbids a member named like its enclosing type (CS0542), so the defined type's C# wrapper does not
-carry that promoted field. The converter writes the read as `ΔTag`, and the wrapper has no member by that name.
-
-**Workaround.** Read the field through the embedded struct that declares it: `t.T3.Tag`, `n.Inner.N`. Or rename the
-field or the defined type.
-<!-- 2026-12-10, H (G's NIT 2 on claude/h-defined-over-embed 68f6492882; COORD 20261210T053648Z-G and its KI ask of
-     the same day: measure the sentence before adding it). Measured at the branch tip e6d7bac321 with a built probe
-     (behavioral runner, a scratch project, since removed): Go prints "same-package 7 7" and "foreign 9 9"; the
-     converted main.cs reads t.ΔTag (twice) and n.ΔN, and the build fails CS1061 at all three sites (main.cs 32,7;
-     33,35; 37,30) while t.T3.Tag and n.Inner.N in the same lines compile. The wrapper side is pinned by GenTests
-     APromotedFieldNamedLikeTheDefinedTypeIsNotForwardedOnEitherRoute (the field and its Ꮡ reference are absent on
-     both routes). The same-package drop is GoMethodNames' skip in PromotedForwards, which predates this branch (by
-     reading); the foreign route forwards promoted fields only from this branch. A cure is in view, not taken: the
-     converter already spells the read ΔTag, so a wrapper member of that name forwarding to the field would build;
-     that is a go2cs-gen change, a row of its own. -->
-
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
 at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function

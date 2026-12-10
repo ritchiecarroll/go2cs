@@ -1079,13 +1079,22 @@ promoted through the value embed `T`. Every name they bind is a member go2cs-gen
   now also forwards the field-box references, the `Ꮡ` statics, read from the underlying's metadata
   with their declared signatures.
 - **A Go method the wrapper declares with a promoted field's name shadows the field** (depth 0
-  against 1), so no accessor is forwarded for that name. A C# instance property would otherwise bind
-  ahead of the converter's extension method.
+  against 1), so no accessor is forwarded for that name. Otherwise the wrapper would carry a member
+  Go says the type does not have.
+- **A field named like the defined type itself is forwarded under the converter's marked name.** For
+  `type Tag S` where `S` embeds `T3 struct{ Tag int }`, Go reads `t.Tag`, but C# forbids a member
+  named like its type (CS0542). The converter spells the read `t.ΔTag` and the address `Tag.ᏑΔTag`,
+  and the wrapper declares exactly those: `ref nint ΔTag => ref m_value.Tag`. The marker doubles
+  (`ΔΔunion`, `ΔΔfile`) when the type is itself renamed or a C# keyword, matching
+  `typeCollidingFieldName`. The rule holds for a direct field too, and reflection's field-box table
+  keys the field on its Go name. A Go method of that name still shadows the field.
 
 Guarded by `DefinedTypeOverEmbed`, which covers both kinds of embed through a value receiver, a
 pointer receiver, an addressable local and a pointer, the addresses of the promoted fields, and the
 same arms over a struct in another package. GenTests `DefinedTypeOverEmbedTests` adds the shadowing
-method and a generic wrapper.
+method and a generic wrapper. `DefinedTypeOwnNamePromotedField` guards the own-name forward: same
+package, a renamed type, a keyword type, another package's struct, a direct field, and a method named
+like the type.
 
 ---
 
