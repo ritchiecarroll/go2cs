@@ -1712,7 +1712,9 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 				// first — and only — class, so that is its anchor.
 				metadataAnchorClassPrefix = testAnchor
 				metadataAnchorLocalTypes = true
-				writePackageInfoFile(testInfoPath, true)
+				if err := writePackageInfoFile(testInfoPath, true); err != nil {
+					return result, err
+				}
 			} else {
 				unitName, err := writeExternalVariantMetadata(testInfoPath, outputPath, production.Name, productionAnchor, testAnchor, options.testHandOwnHost)
 				if err != nil {
@@ -1742,7 +1744,9 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 
 				packageEmittedTypeAccess.UnionWithSet(bridgeAccess)
 			}
-			writePackageInfoFile(testInfoPath, true)
+			if err := writePackageInfoFile(testInfoPath, true); err != nil {
+				return result, err
+			}
 		}
 
 		result.outputFiles = append(result.outputFiles, variantOutputs...)
@@ -1794,8 +1798,11 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 
 	// The `_test.cs` sections of the package's warning entries (warningEntries.go), from both
 	// variants' facts; the production sections stay the production conversion's.
+	// They decide which warnings the tests build reports, so a file that cannot be read or written fails the package, as
+	// the production conversion's does.
 	if err := updateWarningEntries(outputPath, goosOfTarget(options.targetPlatform), true, testWarningFacts); err != nil {
-		showWarning("%s", err)
+		restoreUnchangedMarkedSources(testAdapterResolveNames)
+		return result, err
 	}
 
 	// Both marker passes have run on the test sources: give an unchanged one its previous time back
@@ -4151,21 +4158,26 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		// carries none (CS0579 otherwise, on a cgo-on package).
 		savedStampElsewhere := cgoPseudoPackageStampElsewhere
 		cgoPseudoPackageStampElsewhere = true
-		writePackageInfoFile(unitPath, true)
+		err = writePackageInfoFile(unitPath, true)
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
+
+		if err != nil {
+			return "", err
+		}
+
 		unitName = internalTestPackageInfoFileName
 	}
 
 	testAnchored.install()
 	metadataAnchorClassPrefix = testAnchor
 	packageMethodHolders = testHolders
-	writePackageInfoFile(testInfoPath, true)
+	err := writePackageInfoFile(testInfoPath, true)
 	packageMethodHolders = variantHolders
 
-	return unitName, nil
+	return unitName, err
 }
 
 func externalTestPackageInfoSeed(projectNamespace, productionClassName, testClassName string) string {
@@ -4243,7 +4255,11 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 
 		testAnchored.install()
 		metadataAnchorClassPrefix = testAnchor
-		writePackageInfoFile(unitPath, true)
+
+		if err := writePackageInfoFile(unitPath, true); err != nil {
+			importedTypeAliases, exportedTypeAliases = savedImported, savedExported
+			return "", err
+		}
 
 		// The unit now declares the variant's method holders. Both info files compile into the one
 		// tests assembly, so declaring them again in package_test_info.cs is CS0579, a duplicate
@@ -4269,7 +4285,10 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 	// one merging into it here — the anchor is a property of the file (its first class), not of the
 	// variant writing it.
 	metadataAnchorClassPrefix = productionAnchor
-	writePackageInfoFile(testInfoPath, true)
+
+	if err := writePackageInfoFile(testInfoPath, true); err != nil {
+		return "", err
+	}
 
 	return unitName, nil
 }

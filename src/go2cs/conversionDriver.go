@@ -635,7 +635,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					return err
 				}
 
-				writePackageInfoFile(packageInfoPath(packageOutputPath, isDir, options), !isDir)
+				if err := writePackageInfoFile(packageInfoPath(packageOutputPath, isDir, options), !isDir); err != nil {
+					restoreUnchangedMarkedSources(autoFileNames)
+					return fmt.Errorf("package %s: %w", pkg.PkgPath, err)
+				}
 
 				// The siblings' deferred pointer-adapter markers resolve now that the GoImplement records are final, as
 				// the normal path does after its own writePackageInfoFile. This path wrote its siblings before the
@@ -862,6 +865,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					visitor.finalizePositionMap(outputFileName)
 					visitor.alignEmittedTrailingComments()
 
+					// A sibling that cannot be written stays a warning, unlike a converted source: it is a review artifact
+					// that nothing compiles, and the hand-owned file beside it is what builds. The package still converts;
+					// the tracked sibling is then stale until the next run writes it (COORD, 2026-12-10).
 					if err := writeAutoConversionSibling(outputFileName, baseName, visitor.outputBuilder.String(), visitor.alignedRuns); err != nil {
 						showWarning("%s", err)
 					}
@@ -900,6 +906,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// lists the package in failed_packages.txt and exits 1, and -recurse goes on to the next package. Until
 		// 2026-12-10 the error was only logged, and the package counted converted.
 		if len(writeFailures) > 0 {
+			restoreUnchangedMarkedSources(outputFileNames)
 			return fmt.Errorf("package %s did not write %d converted source file(s): %s", pkg.PkgPath, len(writeFailures), strings.Join(writeFailures, "; "))
 		}
 
@@ -971,7 +978,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		packageInfoFileName := packageInfoPath(packageOutputPath, isDir, options)
 
-		writePackageInfoFile(packageInfoFileName, !isDir)
+		// A package_info.cs that cannot be written fails the package like a source that cannot (writeFailures, above).
+		// The remembered sources are cleared on the way out, as the hand-owned path's returns do.
+		if err := writePackageInfoFile(packageInfoFileName, !isDir); err != nil {
+			restoreUnchangedMarkedSources(outputFileNames)
+			return fmt.Errorf("package %s: %w", pkg.PkgPath, err)
+		}
 
 		// Resolve the deferred pointer-adapter names now that the GoImplement records are FINAL —
 		// after the interface-inheritance prune and the alias-covered skip, both of which decide
@@ -990,8 +1002,11 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 			facts := resolveWarningFacts(warningFacts, collectPackageVarWrites(astFiles, info), hasSiblingInternalTestFiles)
 
+			// The entries decide which warnings the package's build reports, so a file that cannot be read or written
+			// fails the package too.
 			if err := updateWarningEntries(warningEntriesDir(packageOutputPath, outputFileNames[0], isDir), goosOfTarget(options.targetPlatform), false, facts); err != nil {
-				showWarning("%s", err)
+				restoreUnchangedMarkedSources(outputFileNames)
+				return fmt.Errorf("package %s: %w", pkg.PkgPath, err)
 			}
 		}
 
