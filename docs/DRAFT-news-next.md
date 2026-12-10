@@ -21,3 +21,8 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T33 — **A deferred pointer method that returns values compiles.** `defer out.Write(b)` with `out *bytes.Buffer`, and
+  any deferred call of a pointer-receiver method with results and its arguments, failed the C# build (CS1503,
+  CS1620, CS1615); it now binds the receiver at the defer statement and discards the results, as Go does.
+  <!-- P1 seat KLOG-REFERENCES-CALL (COORD 20261210T153352Z, cut GO 20261210T161939Z), branch claude/p1-klog-defer;
+       row DeferPointerMethodResults; atlas top-25 red in klog k8s_references.go:197. -->
