@@ -74,6 +74,32 @@ public static partial class GoReflect
     }
 
     /// <summary>
+    /// reflect.NewAt's resolution of a pointer that CARRIES its source: the box over that source's storage as a
+    /// <paramref name="target"/>, or <c>null</c> when the pointer does not name its source at offset 0, and NewAt goes on
+    /// to resolve the number as before (<see cref="ResolveNewAtPointee"/>).
+    /// </summary>
+    /// <remarks>
+    /// An interface header's Data word (<c>(*eface)(unsafe.Pointer(&amp;i)).data</c>) is minted over the box the interface
+    /// holds and keeps it, but its number is the box's TRANSIENT slot address, which no table resolves; so NewAt over it
+    /// read a zero, and a store through it landed nowhere (reflect2's addrOf and valueAt; the eface pointer-family seat,
+    /// COORD 2026-12-07). The source names offset 0 under the same predicate <c>unsafe.Pointer</c>'s own conversion
+    /// uses: a managed, non-nil, non-zerobase box, and a number that is its address rather than a token, or that is
+    /// the box's own order token (a box whose pointee holds a reference has no address). Every derivation
+    /// (<c>unsafe.Add</c>) replaces the source, so a carried source is never offset. The resolution is the same EXACT
+    /// interior-alias walk at offset 0, so a type the source does not hold there is a miss, never a reinterpret.
+    /// </remarks>
+    public static object? ResolveNewAtSource(object? source, nuint number, Type target)
+    {
+        if (number == 0 || source is not IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
+            return null;
+
+        if (ManagedPointerTokens.IsTaggedToken(number) && (source is not INilPointer pointer || pointer.PointerOrderToken != number))
+            return null;
+
+        return ResolveInteriorAlias(source, 0, target, out _);
+    }
+
+    /// <summary>
     /// reflect.NewAt's door for a pointer to a POINTER array, <c>*[N]*E</c>, over memory the Go runtime did not
     /// allocate: the foreign pointer array E's registered opener builds (NativeArrayOpeners), or <c>null</c> when
     /// <paramref name="number"/> is not such an address or <paramref name="target"/> is not such an array, and NewAt

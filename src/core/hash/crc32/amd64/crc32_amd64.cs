@@ -284,9 +284,9 @@ internal static readonly UntypedInt castagnoliK2 = 1344;
 
 [GoType("[4]Table")] partial struct sse42Table;
 
-internal static ж<sse42Table> castagnoliSSE42TableK1;
+internal static ж<sse42Table> castagnoliSSE42TableK1 = ж<sse42Table>.NilBoxOfDims(4L, 256L);
 
-internal static ж<sse42Table> castagnoliSSE42TableK2;
+internal static ж<sse42Table> castagnoliSSE42TableK2 = ж<sse42Table>.NilBoxOfDims(4L, 256L);
 
 internal static bool archAvailableCastagnoli() {
     return hasSSE42 || hasArmCRC32;
@@ -432,7 +432,7 @@ internal static bool archAvailableIEEE() {
     return hasCLMUL || hasArmCRC32;
 }
 
-internal static ж<slicing8Table> archIeeeTable8;
+internal static ж<slicing8Table> archIeeeTable8 = ж<slicing8Table>.NilBoxOfDims(8L, 256L);
 
 internal static void archInitIEEE() {
     if (!hasCLMUL) {

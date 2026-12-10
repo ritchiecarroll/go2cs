@@ -157,26 +157,29 @@ public class NativeArrayViewFloorTests
     }
 
     /// <summary>
-    /// OPEN, and this arm asserts the MEASURED answer, not Go's: a nil <c>*[N]T</c> reached through a number or
-    /// through <c>unsafe.Pointer(nil)</c> carries no length, so reflect refuses its length by name where Go reads N.
+    /// OPEN, and this arm asserts the MEASURED answer, not Go's: a nil <c>*[N]T</c> made by a conversion that is not
+    /// handed N carries no length, so reflect refuses its length by name where Go reads N.
     /// </summary>
     /// <remarks>
     /// <para>
     /// Go: <c>reflect.TypeOf((*[4]byte)(unsafe.Pointer(nil))).Elem().Len()</c> is 4. Here the pointee type is
     /// <c>array&lt;byte&gt;</c>, which carries its length in the VALUE, and a nil pointer has no value. The
     /// language's own nil, <c>(*[4]byte)(nil)</c>, is emitted as <c>NilBoxOfDims(4)</c> and answers 4 (the control).
-    /// The conversion from a number has no N to carry: its type argument is <c>array&lt;byte&gt;</c> and nothing else.
-    /// golib cannot cure that from its side. The cure is a conversion that is handed N, which is what the
-    /// array-pointer creation door is (docs/phase4/DESIGN-array-pointer-doors.md, door A).
+    /// A conversion whose only input is the type argument has no N to carry.
     /// </para>
     /// <para>
-    /// The BOARD row is "a nil array pointer made from a number carries no length" (P5, 2026-11-14). Whoever
-    /// cures it turns the two MEASURED assertions below into Go's answer, 4. <c>len(p)</c> is not in this arm:
-    /// the converter writes the constant N for len of an array pointer whose operand neither calls nor receives,
-    /// so converted code already answers N for this pointer.
+    /// The BOARD row "a nil array pointer made from a number carries no length" (P5, 2026-11-14) is cured for the
+    /// spelling the converter emits for an unnamed array whose element holds no reference: <c>ToArray&lt;E&gt;(p, N)</c>
+    /// is handed N (the arm below). What stays here are the spellings that are not: the number cast and
+    /// <c>To&lt;array&lt;byte&gt;&gt;</c>, which golib reaches but the converter does not emit for this shape, and the
+    /// three the converter DOES emit as <c>To&lt;T&gt;</c>, measured with go2cs at 235de739d3:
+    /// <c>(*[4]*int)(p)</c>, <c>(*[2]string)(p)</c> and <c>(*[2][3]int32)(p)</c>. Go reads 4, 2 and 2. docs/KnownIssues.md
+    /// discloses those three; a cure passes N to <c>To&lt;T&gt;</c> from the converter, and turns these assertions into Go's.
+    /// <c>len(p)</c> is not in this arm: the converter writes the constant N for len of an array pointer whose operand
+    /// neither calls nor receives, so converted code already answers N for this pointer.
     /// </para>
     /// <para>
-    /// G5 (i9, 2026-12-06, COORD ruling): the silent 0 is now a named refusal; door A's cure still turns it into Go's 4.
+    /// G5 (i9, 2026-12-06, COORD ruling): the silent 0 is now a named refusal.
     /// </para>
     /// </remarks>
     [TestMethod]
@@ -192,14 +195,65 @@ public class NativeArrayViewFloorTests
         foreach (ж<array<byte>> pointer in new[] { fromZero, fromNil })
         {
             Assert.IsTrue(pointer == languageNil, "two nil pointers of one Go type are equal");
+            AssertTheLengthIsRefused(pointer, "[?]uint8");
+        }
+
+        @unsafe.Pointer nilVariable = default;
+        AssertTheLengthIsRefused(@unsafe.Pointer.To<array<ж<nint>>>(nilVariable), "[?]*int");
+        AssertTheLengthIsRefused(@unsafe.Pointer.To<array<@string>>(nilVariable), "[?]string");
+        AssertTheLengthIsRefused(@unsafe.Pointer.To<array<array<int32>>>(nilVariable), "[?][?]int32");
+    }
+
+    private static void AssertTheLengthIsRefused<E>(ж<array<E>> pointer, string unknownName)
+    {
+        Assert.IsTrue(pointer == nil, $"{unknownName}: p == nil");
+        Assert.IsTrue(reflect.ValueOf(pointer).IsNil(), $"{unknownName}: reflect.ValueOf(p).IsNil()");
+        Assert.AreEqual(reflect.Array, reflect.TypeOf(pointer).Elem().Kind(), $"{unknownName}: reflect.TypeOf(p).Elem().Kind()");
+
+        // MEASURED. Go answers N. No length rides a nil from a conversion that is not handed N, so Len refuses by name.
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => reflect.TypeOf(pointer).Elem().Len(), $"MEASURED: {unknownName}: Len answered a length this nil does not carry");
+        StringAssert.StartsWith(refusal.Message, "runtime error: ", $"MEASURED: {unknownName}: the refusal is not a runtime error");
+        StringAssert.Contains(refusal.Message, unknownName, "MEASURED: the refusal does not name the array type");
+        Assert.IsNull(GoReflect.PointeeArrayDims(pointer), $"MEASURED: {unknownName}: the bridge has no dims to read");
+    }
+
+    /// <summary>
+    /// The cure for the BOARD row: a nil <c>*[N]T</c> made by the conversion the converter emits for
+    /// <c>(*[N]T)(unsafe.Pointer(p))</c> carries N, so reflect reads Go's length, as it does for the language's nil.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Go: <c>reflect.TypeOf((*[4]byte)(unsafe.Pointer(nil))).Elem().Len()</c> is 4, and so is the same conversion from a
+    /// nil <c>unsafe.Pointer</c> variable and from <c>unsafe.Pointer(u)</c> with <c>u</c> zero. For an unnamed array whose
+    /// element holds no reference, all three are emitted as <c>@unsafe.Pointer.ToArray&lt;E&gt;(p, N)</c> (keptArrayDoor.go),
+    /// which is handed N, so its nil arm answers <c>NilBoxOfDims(N)</c>: the same interned nil the language's own
+    /// <c>(*[4]byte)(nil)</c> is emitted as.
+    /// </para>
+    /// <para>
+    /// The forms that reach <c>To&lt;T&gt;</c> instead (a nested array, or an element that holds a reference) are not
+    /// handed N; the arm above pins them, and docs/KnownIssues.md discloses them.
+    /// </para>
+    /// </remarks>
+    [TestMethod]
+    public void ANilArrayPointerThroughTheArrayDoorCarriesItsLength()
+    {
+        ж<array<byte>> languageNil = go.ж<array<byte>>.NilBoxOfDims(4);
+        @unsafe.Pointer nilVariable = default;
+        uintptr zero = 0;
+
+        ж<array<byte>> fromNilLiteral = @unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)default(NilType), 4);
+        ж<array<byte>> fromNilVariable = @unsafe.Pointer.ToArray<byte>(nilVariable, 4);
+        ж<array<byte>> fromZero = @unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)zero, 4);
+
+        foreach (ж<array<byte>> pointer in new[] { fromNilLiteral, fromNilVariable, fromZero })
+        {
+            Assert.IsTrue(pointer == nil, "p == nil");
+            Assert.IsTrue(pointer == languageNil, "two nil pointers of one Go type are equal");
             Assert.IsTrue(reflect.ValueOf(pointer).IsNil(), "reflect.ValueOf(p).IsNil()");
             Assert.AreEqual(reflect.Array, reflect.TypeOf(pointer).Elem().Kind(), "reflect.TypeOf(p).Elem().Kind()");
-
-            // MEASURED. Go answers 4 and [4]. No length rides a nil made from a number (the BOARD row), so Len refuses by name.
-            PanicException refusal = Assert.ThrowsException<PanicException>(() => reflect.TypeOf(pointer).Elem().Len(), "MEASURED: Len answered instead of refusing a length no nil from a number carries (the BOARD row)");
-            StringAssert.StartsWith(refusal.Message, "runtime error: ", "MEASURED: the refusal is not a runtime error");
-            StringAssert.Contains(refusal.Message, "[?]uint8", "MEASURED: the refusal does not name the array type");
-            Assert.IsNull(GoReflect.PointeeArrayDims(pointer), "MEASURED: the bridge has no dims to read");
+            Assert.AreEqual((nint)4, reflect.TypeOf(pointer).Elem().Len(), "reflect.TypeOf(p).Elem().Len(): Go reads 4");
+            Assert.AreEqual("*[4]uint8", reflect.TypeOf(pointer).String().ToString(), "reflect.TypeOf(p).String()");
+            CollectionAssert.AreEqual(new nint[] { 4 }, GoReflect.PointeeArrayDims(pointer), "the dims at the bridge");
         }
     }
 

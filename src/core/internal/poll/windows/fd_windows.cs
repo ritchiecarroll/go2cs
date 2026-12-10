@@ -1613,10 +1613,10 @@ internal static (nint, nint, error) WriteMsg⁔(/*this*/ ж<FD> Ꮡfd, slice<byt
     defer(freeWSAMsg, msg, ref ᒐ);
     var msgʗ1 = msg;
     var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsg.func1")] (ж<operation> o) => {
-        uint32 qty = default;
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
         error errΔ3 = default;
-        errΔ3 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
-        return (qty, errΔ3);
+        errΔ3 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, Ꮡqty, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ3);
     });
     return (n, (nint)msg.Control.Len, err);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
@@ -1642,10 +1642,10 @@ internal static (nint, nint, error) WriteMsgInet4⁔(/*this*/ ж<FD> Ꮡfd, slic
     defer(freeWSAMsg, msg, ref ᒐ);
     var msgʗ1 = msg;
     var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsgInet4.func1")] (ж<operation> o) => {
-        uint32 qty = default;
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
         error errΔ2 = default;
-        errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
-        return (qty, errΔ2);
+        errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, Ꮡqty, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
     });
     return (n, (nint)msg.Control.Len, err);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
@@ -1671,10 +1671,10 @@ internal static (nint, nint, error) WriteMsgInet6⁔(/*this*/ ж<FD> Ꮡfd, slic
     defer(freeWSAMsg, msg, ref ᒐ);
     var msgʗ1 = msg;
     var (n, err) = Ꮡfd.execIO('w', [GoFunc("(*FD).WriteMsgInet6.func1")] (ж<operation> o) => {
-        uint32 qty = default;
+        ref var qty = ref heap(new uint32(), out var Ꮡqty);
         error errΔ2 = default;
-        errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, nil, o.Ꮡo, nil);
-        return (qty, errΔ2);
+        errΔ2 = windows.WSASendMsg(Ꮡfd.Value.Sysfd, msgʗ1, 0, Ꮡqty, o.Ꮡo, nil);
+        return (Ꮡqty.Value, errΔ2);
     });
     return (n, (nint)msg.Control.Len, err);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }

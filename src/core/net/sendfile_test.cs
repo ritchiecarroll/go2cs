@@ -169,12 +169,12 @@ internal static partial void testSendfile(ж<testing.T> t, @string filePath, @st
             var fʗ2 = f;
             expectSendfile(t, connʗ1, [GoFunc("testSendfile.func1.1.1")] () => {
                 if (limit > 0) {
-                    (sbytes, ᏑerrΔ2.ValueSlot) = Δio.CopyN(new net_test_package.net_ConnᴠWriter(connʗ3), new net_test_package.os_FileжReader(fʗ2), limit);
+                    (sbytes, ᏑerrΔ2.ValueSlot) = Δio.CopyN(net_test_package.net_ConnᴠWriter.ᐧFrom(connʗ3), new net_test_package.os_FileжReader(fʗ2), limit);
                     if (AreEqual(ᏑerrΔ2.ValueSlot, Δio.EOF) && limit > size) {
                         ᏑerrΔ2.ValueSlot = default;
                     }
                 } else {
-                    (sbytes, ᏑerrΔ2.ValueSlot) = Δio.Copy(new net_test_package.net_ConnᴠWriter(connʗ3), new net_test_package.os_FileжReader(fʗ2));
+                    (sbytes, ᏑerrΔ2.ValueSlot) = Δio.Copy(net_test_package.net_ConnᴠWriter.ᐧFrom(connʗ3), new net_test_package.os_FileжReader(fʗ2));
                 }
             });
             if (ᏑerrΔ2.ValueSlot != nil) {
@@ -200,7 +200,7 @@ internal static partial void testSendfile(ж<testing.T> t, @string filePath, @st
     defer(() => cʗ1.Close(), ref ᒐ);
 
     var h = sha256.New();
-    (var rbytes, err) = Δio.Copy(h, new net_test_package.net_ConnᴠReader(c));
+    (var rbytes, err) = Δio.Copy(h, net_test_package.net_ConnᴠReader.ᐧFrom(c));
     if (err != nil) {
         t.Error(err);
     }
@@ -260,7 +260,7 @@ public static partial void TestSendfileParts(ж<testing.T> t) { GoFrame ᒐ = de
                 var connʗ3 = connʗ1;
                 var fʗ2 = f;
                 expectSendfile(t, connʗ1, [GoFunc("TestSendfileParts.func1.1.1")] () => {
-                    (_, ᏑerrΔ2.ValueSlot) = Δio.CopyN(new net_test_package.net_ConnᴠWriter(connʗ3), new net_test_package.os_FileжReader(fʗ2), 3);
+                    (_, ᏑerrΔ2.ValueSlot) = Δio.CopyN(net_test_package.net_ConnᴠWriter.ᐧFrom(connʗ3), new net_test_package.os_FileжReader(fʗ2), 3);
                 });
                 if (ᏑerrΔ2.ValueSlot != nil) {
                     errcʗ2.ᐸꟷ(ᏑerrΔ2.ValueSlot);
@@ -278,7 +278,7 @@ public static partial void TestSendfileParts(ж<testing.T> t) { GoFrame ᒐ = de
     defer(() => cʗ1.Close(), ref ᒐ);
 
     var buf = @new<bytes.Buffer>();
-    buf.ReadFrom(new net_test_package.net_ConnᴠReader(c));
+    buf.ReadFrom(net_test_package.net_ConnᴠReader.ᐧFrom(c));
 
     @string want = producedˢ;
     @string have = buf.String(); if (have != want) {
@@ -332,7 +332,7 @@ public static partial void TestSendfileSeeked(ж<testing.T> t) { GoFrame ᒐ = d
             var connʗ3 = connʗ1;
             var fʗ2 = f;
             expectSendfile(t, connʗ1, [GoFunc("TestSendfileSeeked.func1.1.1")] () => {
-                (_, ᏑerrΔ2.ValueSlot) = Δio.CopyN(new net_test_package.net_ConnᴠWriter(connʗ3), new net_test_package.os_FileжReader(fʗ2), sendSize);
+                (_, ᏑerrΔ2.ValueSlot) = Δio.CopyN(net_test_package.net_ConnᴠWriter.ᐧFrom(connʗ3), new net_test_package.os_FileжReader(fʗ2), sendSize);
             });
             if (ᏑerrΔ2.ValueSlot != nil) {
                 errcʗ2.ᐸꟷ(ᏑerrΔ2.ValueSlot);
@@ -349,7 +349,7 @@ public static partial void TestSendfileSeeked(ж<testing.T> t) { GoFrame ᒐ = d
     defer(() => cʗ1.Close(), ref ᒐ);
 
     var buf = @new<bytes.Buffer>();
-    buf.ReadFrom(new net_test_package.net_ConnᴠReader(c));
+    buf.ReadFrom(net_test_package.net_ConnᴠReader.ᐧFrom(c));
 
     if (buf.Len() != sendSize) {
         var evalᴛ1 = buf.Len();
@@ -411,7 +411,7 @@ public static partial void TestSendfilePipe(ж<testing.T> t) { GoFrame ᒐ = def
         // but empirically it doesn't seem to do so at this time.
         // If it does, or does on some platforms, this CopyN should be wrapped
         // in expectSendfile.
-        (_, errΔ1) = Δio.CopyN(new net_test_package.net_ConnᴠWriter(conn), new net_test_package.os_FileжReader(rʗ2), 1);
+        (_, errΔ1) = Δio.CopyN(net_test_package.net_ConnᴠWriter.ᐧFrom(conn), new net_test_package.os_FileжReader(rʗ2), 1);
         if (errΔ1 != nil) {
             t.Error(errΔ1);
             return;
@@ -444,7 +444,7 @@ public static partial void TestSendfilePipe(ж<testing.T> t) { GoFrame ᒐ = def
         }
         var connʗ2 = conn;
         defer(() => connʗ2.Close(), ref ᒐ);
-        Δio.Copy(Δio.Discard, new net_test_package.net_ConnᴠReader(conn));
+        Δio.Copy(Δio.Discard, net_test_package.net_ConnᴠReader.ᐧFrom(conn));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // Wait for the byte to be copied, meaning that sendfile has
@@ -519,7 +519,7 @@ public static partial void TestSendfileOnWriteTimeoutExceeded(ж<testing.T> t) {
         // poll.SendFile on an FD past its timeout can return an error indicating that
         // it didn't handle the operation, resulting in a non-sendfile retry.
         // So don't use expectSendfile here.
-        (_, errΔ1) = Δio.Copy(new net_test_package.net_ConnᴠWriter(connΔ1), new net_test_package.os_FileжReader(f));
+        (_, errΔ1) = Δio.Copy(net_test_package.net_ConnᴠWriter.ᐧFrom(connΔ1), new net_test_package.os_FileжReader(f));
         if (errors.Is(errΔ1, Δos.ErrDeadlineExceeded)) {
             retErr = default; goto ᒐdone1;
         }
@@ -537,7 +537,7 @@ public static partial void TestSendfileOnWriteTimeoutExceeded(ж<testing.T> t) {
     var connʗ2 = conn;
     defer(() => connʗ2.Close(), ref ᒐ);
 
-    (var n, err) = Δio.Copy(Δio.Discard, new net_test_package.net_ConnᴠReader(conn));
+    (var n, err) = Δio.Copy(Δio.Discard, net_test_package.net_ConnᴠReader.ᐧFrom(conn));
     if (err != nil) {
         t.Fatalf("expected nil error, but got %v", err);
     }
@@ -621,7 +621,7 @@ public static partial void BenchmarkSendfileZeroBytes(ж<testing.B> Ꮡb) { GoFr
                 return;
             }
 
-            var (_, errΔ3) = Δio.Copy(new net_test_package.net_ConnᴠWriter(connΔ1), new net_test_package.os_FileжReader(f)); if (errΔ3 != nil) {
+            var (_, errΔ3) = Δio.Copy(net_test_package.net_ConnᴠWriter.ᐧFrom(connΔ1), new net_test_package.os_FileжReader(f)); if (errΔ3 != nil) {
                 Ꮡb.Errorf("failed to copy: %v", errΔ3);
                 return;
             }
@@ -635,7 +635,7 @@ public static partial void BenchmarkSendfileZeroBytes(ж<testing.B> Ꮡb) { GoFr
     var connʗ2 = conn;
     defer(() => connʗ2.Close(), ref ᒐ);
 
-    (var n, err) = Δio.CopyN(Δio.Discard, new net_test_package.net_ConnᴠReader(conn), (int64)dataSize);
+    (var n, err) = Δio.CopyN(Δio.Discard, net_test_package.net_ConnᴠReader.ᐧFrom(conn), (int64)dataSize);
     if (err != nil) {
         Ꮡb.Fatalf("failed to copy: %v", err);
     }
@@ -708,7 +708,7 @@ internal static void benchSendFile⁔(/*this*/ sendFileBench bench, ж<testing.B
     b.ResetTimer();
 
     // Data go from file to socket via sendfile(2).
-    (var sent, err) = Δio.Copy(new net_test_package.net_ConnᴠWriter(server), new net_test_package.os_FileжReader(f));
+    (var sent, err) = Δio.Copy(net_test_package.net_ConnᴠWriter.ᐧFrom(server), new net_test_package.os_FileжReader(f));
     if (err != nil) {
         Ꮡb.Fatalf("failed to copy data with sendfile, error: %v", err);
     }

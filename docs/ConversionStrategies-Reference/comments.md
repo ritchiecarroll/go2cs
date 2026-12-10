@@ -779,12 +779,12 @@ internal static slice<byte> appendLines(slice<byte> x, slice<byte> y) {
 
 `appendꓸꓸꓸ(x, y)` is Go's `append(x, y...)`. Inline between call arguments:
 
-<!-- source: GOROOT/src/crypto/tls/handshake_client.go:864 -->
+<!-- source: GOROOT/src/crypto/tls/handshake_client.go:908 -->
 ```go
 		clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */)
 ```
 
-<!-- source: src/core/crypto/tls/handshake_client.cs:932 -->
+<!-- source: src/core/crypto/tls/handshake_client.cs:981 -->
 ```csharp
         clientCipher = hs.suite.cipher(clientKey, clientIV, false /* not for reading */);
 ```

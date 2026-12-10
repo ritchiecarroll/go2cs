@@ -508,7 +508,7 @@ internal static slice<ж<Cell<T>>> cellPtrs<T>(slice<Cell<T>> s) {
 }
 
 internal static void main() {
-    var m = new map<@string, array<nint>>{["k"] = array<nint>([1, 2])};
+    var m = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["k"] = array<nint>([1, 2])}, 2);
     var r = lookup<@string, array<nint>, ᴀ2>(m, (@string)"k");
     r[0] = 9;
     fmt.Println("map read returned as T:", m["k", () => new array<nint>(2)], r);
@@ -643,7 +643,7 @@ internal static void main() {
     so[0][0] = 9;
     fmt.Println("sort.Slice:", so);
 
-    var mv = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
+    var mv = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
     var mc = maps.Clone<map<@string, array<nint>>, @string, array<nint>>(mv);
     var x = mc["a", () => new array<nint>(2)].Clone();
     x[0] = 9;
@@ -688,12 +688,12 @@ internal static void main() {
     mx[0] = 9;
     fmt.Println("slices.MaxFunc:", mf[1], mx);
 
-    var mm = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
-    var cp = new map<@string, array<nint>>{};
+    var mm = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
+    var cp = GoReflect.WithMapElemDims(new map<@string, array<nint>>{}, 2);
     maps.Copy<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(cp, mm);
     fmt.Println("maps.Copy:", mm["a", () => new array<nint>(2)], cp["a", () => new array<nint>(2)]);
 
-    var ks = new map<array<nint>, bool>{[array<nint>([1, 2])] = true};
+    var ks = GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2);
     var keys = slices.Collect(maps.Keys<map<array<nint>, bool>, array<nint>, bool>(ks));
     keys[0][0] = 9;
     fmt.Println("maps.Keys:", ks[array<nint>([1, 2])], keys[0]);
@@ -756,7 +756,7 @@ internal static void main() {
     var bs3 = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     fmt.Println("bound local, write after a type assertion:", bindAssert(bs3, array<nint>([1, 2])), bs3[0].Clone());
 
-    var vm = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
+    var vm = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
     var r1 = viaCommaOk<array<nint>, ᴀ2>(vm, "a");
     r1[0] = 9;
     any ia = array<nint>([1, 2]);
@@ -790,7 +790,7 @@ internal static void main() {
     fmt.Println("deferred receiver, bound deferred receiver:", dout, bout);
     fmt.Println("for clause handed on, kept as any:", clausePrev<array<nint>, ᴀ2>(array<nint>([0, 1])), clauseKeepAny(array<nint>([0, 1])));
 
-    var zm = new map<array<nint>, array<nint>>{[array<nint>([1, 2])] = array<nint>([3, 4])};
+    var zm = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, array<nint>>{[array<nint>([1, 2])] = array<nint>([3, 4])}, 2), 2);
     var (zk, zv) = mapPtrs(zm);
     (zk.Value[0], zv.Value[0]) = (5, 7);
     fmt.Println("address of a range key and value:", zk.Value, zv.Value, zm);

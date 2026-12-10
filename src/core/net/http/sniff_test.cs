@@ -138,7 +138,7 @@ public static void TestServerIssue5953(ж<testing.T> t) { run<TжTBRun>(t, (Δp0
 internal static void testServerIssue5953(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServerIssue5953.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header()[contentTypeˢ] = [""];
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "<html><head></head><body>hi</body></html>"u8);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "<html><head></head><body>hi</body></html>"u8);
     })));
 
     var (resp, err) = cst.c.Get(cst.ts.URL);
@@ -218,7 +218,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
         name: "copy from Reader",
         handler: [GoFunc("testContentTypeWithVariousSources.func3")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             var buf = bytes.NewBuffer(slice<byte>(input));
-            var (n, err) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), new testContentTypeWithVariousSources_readerOnly(new http_test_package.bytes_BufferжReader(buf)));
+            var (n, err) = io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), new testContentTypeWithVariousSources_readerOnly(new http_test_package.bytes_BufferжReader(buf)));
             if ((nint)n != len(input) || err != nil) {
                 t.Errorf("io.Copy(w, %q) = %v, %v want %d, nil", input, n, err, len(input));
             }
@@ -228,7 +228,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
         handler: [GoFunc("testContentTypeWithVariousSources.func4")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             // Use io.Copy from a bytes.Buffer to trigger ReadFrom.
             var buf = bytes.NewBuffer(slice<byte>(input));
-            var (n, err) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), new http_test_package.bytes_BufferжReader(buf));
+            var (n, err) = io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), new http_test_package.bytes_BufferжReader(buf));
             if ((nint)n != len(input) || err != nil) {
                 t.Errorf("io.Copy(w, %q) = %v, %v want %d, nil", input, n, err, len(input));
             }
@@ -237,7 +237,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
         name: "copy one byte at a time",
         handler: [GoFunc("testContentTypeWithVariousSources.func5")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             // Use io.Copy from a Reader that returns one byte at a time.
-            var (n, err) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), new http_test_package.byteAtATimeReaderжReader(Ꮡ(new byteAtATimeReader(slice<byte>(input)))));
+            var (n, err) = io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), new http_test_package.byteAtATimeReaderжReader(Ꮡ(new byteAtATimeReader(slice<byte>(input)))));
             if ((nint)n != len(input) || err != nil) {
                 t.Errorf("io.Copy(w, %q) = %v, %v want %d, nil", input, n, err, len(input));
             }
@@ -249,7 +249,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
 
         var testʗ1 = test;
         t.Run(test.name, [GoFunc("testContentTypeWithVariousSources.func6")] (ж<testing.T> tΔ1) => {
-            var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(testʗ1.handler)));
+            var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler((testʗ1.handler is {} fnᴛ1 ? new Δhttp.HandlerFunc(fnᴛ1) : null)));
 
             var (resp, err) = cst.c.Get(cst.ts.URL);
             if (err != nil) {
@@ -281,7 +281,7 @@ private static readonly @string sizeˢᵇ = "size"u8;
 internal static void testSniffWriteSize(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testSniffWriteSize.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (size, _) = strconv.Atoi(r.FormValue(sizeˢ));
-        var (written, err) = io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), strings.Repeat("a", size));
+        var (written, err) = io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), strings.Repeat("a", size));
         if (err != nil) {
             t.Errorf("write of %d bytes: %v", size, err);
             return;

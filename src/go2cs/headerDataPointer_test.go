@@ -77,7 +77,8 @@ func aliasData(b []byte) byte {
 	return *(*byte)(ptr(h.Data))
 }
 
-// The alias through a pointer RECEIVER: the plain spelling's FromRef arm, never a mint over the dereferenced value.
+// The alias through a pointer RECEIVER: the plain spelling's arm, the receiver's own box (10.12, W11), never a mint
+// over the dereferenced value.
 type cell struct{ v uint64 }
 
 func (c *cell) addr() ptr {
@@ -188,11 +189,11 @@ func TestHeaderDataPointerEmitsFromHeaderData(t *testing.T) {
 	}
 
 	// The alias takes the plain spelling's other arms too, spelled through the alias: a pointer receiver mints from the
-	// receiver's own reference, and a named uintptr hops through its underlying (C45, P3's read).
+	// receiver's own box, and a named uintptr hops through its underlying (C45, P3's read).
 	for _, arm := range []struct {
 		function, want string
 	}{
-		{"addr", "ptr.FromRef(ref c)"},
+		{"addr", "ptr.FromPinnedBox(Ꮡc)"},
 		{"aliasWord", "(ptr)(uintptr)w"},
 	} {
 		if body := emittedFunctionBody(t, mainCs, arm.function); !strings.Contains(body, arm.want) {

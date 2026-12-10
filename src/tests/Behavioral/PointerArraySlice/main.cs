@@ -50,13 +50,13 @@ internal static void main() {
 }
 
 internal static void rangeIndexOnly() {
-    ж<array<nint>> nilp = default;
+    ж<array<nint>> nilp = ж<array<nint>>.NilBoxOfDims(3L);
     foreach (var i in range(nilp, 3)) {
         fmt.Print(i, " ");
     }
     fmt.Println();
 
-    ж<grid> nilg = default;
+    ж<grid> nilg = ж<grid>.NilBoxOfDims(4L);
     nint count = 0;
     foreach (var _ᴛ1 in range(nilg, 4)) {
         count++;

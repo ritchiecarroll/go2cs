@@ -30,9 +30,7 @@ partial struct holder {
 }
 
 internal static uint32 second(this ж<holder> Ꮡh) {
-    ref var h = ref Ꮡh.DerefOrNull();
-
-    return ~@unsafe.Pointer.To<uint32>(add((uintptr)@unsafe.Pointer.FromRef(ref h), /* unsafe.Sizeof(uint32(0)) */ (uintptr)4));
+    return ~@unsafe.Pointer.To<uint32>(add(@unsafe.Pointer.FromPinnedBox(Ꮡh), /* unsafe.Sizeof(uint32(0)) */ (uintptr)4));
 }
 
 internal static void main() {

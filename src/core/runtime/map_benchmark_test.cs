@@ -61,7 +61,7 @@ public static void BenchmarkHashBytesSpeed(ж<testing.B> Ꮡb) {
         chunks[i][0] = (byte)i;
     }
     // put into a map
-    var m = new map<chunk, nint>(size);
+    var m = GoReflect.WithMapKeyDims(new map<chunk, nint>(size), 17);
     foreach (var (i, vᴛ1) in range(chunks.ΔRangeSnapshot())) {
         var c = vᴛ1.Clone();
 
@@ -135,7 +135,7 @@ public static void BenchmarkHashStringArraySpeed(ж<testing.B> Ꮡb) {
         }
     }
     nint sum = 0;
-    var m = new map<array<@string>, nint>(size);
+    var m = GoReflect.WithMapKeyDims(new map<array<@string>, nint>(size), 2);
     for (nint i = 0; i < size; i++) {
         m[stringpairs[i]] = 0;
     }
@@ -542,7 +542,7 @@ public static void BenchmarkMapStringConversion(ж<testing.B> b) {
             var bytesʗ3 = bytes;
             bΔ1.Run(arrayˢ, [GoFunc("BenchmarkMapStringConversion.func1.3")] (ж<testing.B> bΔ4) => {
                 bΔ4.ReportAllocs();
-                var m = new map<BenchmarkMapStringConversion_stringarray, nint>();
+                var m = GoReflect.WithMapKeyDims(new map<BenchmarkMapStringConversion_stringarray, nint>(), 1);
                 m[new BenchmarkMapStringConversion_stringarray(new @string[]{(@string)bytesʗ3}.array())] = 0;
                 for (nint i = 0; i < (~bΔ4).N; i++) {
                     _ = m[new BenchmarkMapStringConversion_stringarray(new @string[]{(@string)bytesʗ3}.array())];

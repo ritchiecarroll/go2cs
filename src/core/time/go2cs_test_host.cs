@@ -175,9 +175,9 @@ internal static class Go2CsTestHost
         registry.Add("TestToEnglishName", time_test_package.TestToEnglishName, "zoneinfo_windows_test.go", 39);
         registry.Add("TestTruncateRound", time_test_package.TestTruncateRound, "time_test.go", 292);
         registry.Add("TestTzset", time_test_package.TestTzset, "zoneinfo_test.go", 254);
-        registry.Add("TestTzsetName", time_test_package.TestTzsetName, "zoneinfo_test.go", 283);
-        registry.Add("TestTzsetOffset", time_test_package.TestTzsetOffset, "zoneinfo_test.go", 304);
-        registry.Add("TestTzsetRule", time_test_package.TestTzsetRule, "zoneinfo_test.go", 328);
+        registry.Add("TestTzsetName", time_test_package.TestTzsetName, "zoneinfo_test.go", 285);
+        registry.Add("TestTzsetOffset", time_test_package.TestTzsetOffset, "zoneinfo_test.go", 306);
+        registry.Add("TestTzsetRule", time_test_package.TestTzsetRule, "zoneinfo_test.go", 330);
         registry.Add("TestUSPacificZoneAbbr", time_test_package.TestUSPacificZoneAbbr, "zoneinfo_windows_test.go", 27);
         registry.Add("TestUnderscoreTwoThousand", time_test_package.TestUnderscoreTwoThousand, "format_test.go", 833);
         registry.Add("TestUnix", time_test_package.TestUnix, "time_test.go", 161);

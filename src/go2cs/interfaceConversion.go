@@ -859,6 +859,18 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 				adapterSource = getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget
 			}
+		} else if prefix := v.foreignAnonymousLiftPrefix(targetType, targetTypeName, whiteboxProductionTarget); prefix != "" {
+			// A FOREIGN ANONYMOUS lift composes prefixed too (W8): go2cs-gen's foreign check is by containing assembly
+			// whatever the source's Go spelling, and it prefixes with the lift's package class, so a value typed by an
+			// import's lift (filetype's Builder_FileRegistry, which filedesc declares) adapts through
+			// `filedesc_Builder_FileRegistryᴠfileRegistry`, never the bare `Builder_FileRegistryᴠfileRegistry` (CS0246).
+			simpleTarget := targetTypeName
+
+			if idx := strings.LastIndex(simpleTarget, "."); idx >= 0 {
+				simpleTarget = simpleTarget[idx+1:]
+			}
+
+			adapterSource = prefix + simpleTarget
 		}
 
 		// The site calls the adapter's ᐧFrom, never its constructor: a nil source interface converts to a nil target
@@ -1700,4 +1712,71 @@ func constraintInterfaceTakesImplementer(interfaceType types.Type) bool {
 	}
 
 	return iface != nil && iface.NumMethods() > 0 && len(constraintTermTypes(iface)) > 0
+}
+
+// foreignAnonymousLiftPrefix returns the adapter-name prefix go2cs-gen composes for a source value whose type is an
+// ANONYMOUS interface lifted by another assembly's package, `<package class without its suffix>_`, or "". The lift's
+// C# name arrives qualified by its package class (importedDynamicInterfaceName, importedIdenticalInterfaceLift); the
+// owning package is the transitive import whose class qualifies it, and it is foreign under the same rule the named
+// arm applies (not this package, not a same-assembly test package, or the white-box bridge's production target). The
+// prefix is cut from the class name itself, as ForeignPackagePrefix in go2cs-gen cuts it, so both sides agree.
+func (v *Visitor) foreignAnonymousLiftPrefix(sourceType types.Type, sourceTypeName string, whiteboxProductionTarget bool) string {
+	if _, anonymous := types.Unalias(sourceType).(*types.Interface); !anonymous || v.pkg == nil || strings.Contains(sourceTypeName, dynamicTypeMarkerPrefix) {
+		return ""
+	}
+
+	dot := strings.LastIndex(sourceTypeName, ".")
+
+	if dot < 0 {
+		return ""
+	}
+
+	qualifier := strings.TrimPrefix(sourceTypeName[:dot], "global::")
+	liftName := sourceTypeName[dot+1:]
+	className := qualifier
+
+	if idx := strings.LastIndex(className, "."); idx >= 0 {
+		className = className[idx+1:]
+	}
+
+	if !strings.HasSuffix(className, PackageSuffix) || len(className) == len(PackageSuffix) {
+		return ""
+	}
+
+	seen := map[*types.Package]bool{v.pkg: true}
+	level := []*types.Package{v.pkg}
+
+	for len(level) > 0 {
+		var next []*types.Package
+
+		for _, p := range level {
+			for _, imported := range p.Imports() {
+				if seen[imported] {
+					continue
+				}
+
+				seen[imported] = true
+				next = append(next, imported)
+
+				// Qualified exactly as a lift name is (getSanitizedImport + "." + name, then convertToCSTypeName), and cut
+				// back to the class: converted alone, the class path's last segment reads as a bare package name and is Δ-marked.
+				classPath := convertToCSTypeName(getSanitizedImport(packageClassPath(imported.Path(), imported.Name())+PackageSuffix) + "." + liftName)
+				classPath = strings.TrimSuffix(classPath, "."+liftName)
+
+				if qualifier != classPath && !strings.HasSuffix(qualifier, "."+classPath) {
+					continue
+				}
+
+				if v.isSameAssemblyPkg(imported) && !whiteboxProductionTarget {
+					return ""
+				}
+
+				return className[:len(className)-len(PackageSuffix)] + "_"
+			}
+		}
+
+		level = next
+	}
+
+	return ""
 }

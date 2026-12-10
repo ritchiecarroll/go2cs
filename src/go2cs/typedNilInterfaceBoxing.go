@@ -203,7 +203,7 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		return rendered
 	}
 
-	return rendered + "." + TypedNilBoxAccessor
+	return rendered + "." + typedNilBoxAccessorFor(valueType)
 }
 
 // applyTypedNilTypeParamBox is the boundary treatment for a value of TYPE-PARAMETER type bound for a REAL empty
@@ -299,7 +299,7 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 		return v.applyTypedNilFuncBox(valueType, false, v.applyVariadicFuncBoxCast(valueType, rendered))
 	}
 
-	return rendered + "." + TypedNilBoxAccessor
+	return rendered + "." + typedNilBoxAccessorFor(valueType)
 }
 
 // spreadResultForParam converts one result of a SOLE multi-value argument, `use(pair())`, into its parameter as the

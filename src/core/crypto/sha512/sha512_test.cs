@@ -666,11 +666,11 @@ internal static void testHash(ж<testing.T> t, @string name, @string @in, @strin
 
     for (nint pass = 0; pass < 3; pass++) {
         if (pass < 2) {
-            io.WriteString(new sha512_internal_test_package.hash_HashᴠWriter(digestFunc), @in);
+            io.WriteString(sha512_internal_test_package.hash_HashᴠWriter.ᐧFrom(digestFunc), @in);
         } else {
-            io.WriteString(new sha512_internal_test_package.hash_HashᴠWriter(digestFunc), @in.slice(0, len(@in) / 2));
+            io.WriteString(sha512_internal_test_package.hash_HashᴠWriter.ᐧFrom(digestFunc), @in.slice(0, len(@in) / 2));
             digestFunc.Sum(default);
-            io.WriteString(new sha512_internal_test_package.hash_HashᴠWriter(digestFunc), @in.slice(len(@in) / 2));
+            io.WriteString(sha512_internal_test_package.hash_HashᴠWriter.ᐧFrom(digestFunc), @in.slice(len(@in) / 2));
         }
 
         @string calculated = hex.EncodeToString(digestFunc.Sum(default)); if (calculated != outHex) {

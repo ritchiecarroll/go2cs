@@ -6,13 +6,13 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// Guards copyingSliceViewNote.go: a slice of a pointer-to-array cast that keeps the COPYING span loses a write
-// made through it, and the converter says so at conversion time, naming both lines. A function that only reads
-// the view gets no note. The emission is unchanged.
+// copyingSliceViewNote.go notes, at conversion time, a write through a slice of a pointer-to-array cast that keeps
+// the COPYING span, since the copy loses the write.
 //
 // Since the view doors (arrayPointerViewDoor.go) the span is kept for one operand only, one that holds a FromRef
-// mint, so the fixture's views are over a pointer receiver. Every other operand takes a door, which aliases, and
-// gets no note.
+// mint. A pointer receiver was that operand until it minted from its own box (10.12, W11). Now it takes the door,
+// which aliases: the writer's and the clearer's writes reach the receiver, and there is nothing to note. No Go
+// operand reaches the span since, so this guards that the receiver's writes no longer copy.
 
 package main
 
@@ -24,14 +24,13 @@ import (
 	"testing"
 )
 
-func TestAWriteThroughACopyingSliceViewIsNoted(t *testing.T) {
+func TestAWriteThroughAReceiverSliceViewAliasesAndIsNotNoted(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
 
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/sliceview\n\ngo 1.23\n")
 
-	// Line numbers below are asserted: keep the layout.
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
 import "unsafe"
@@ -92,9 +91,13 @@ func main() {
 
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "sliceview", "main.cs"))
 
-	// Control: all three functions really take the copying branch, or the test proves nothing.
-	if got := strings.Count(mainCs, "new ReadOnlySpan<byte>("); got != 3 {
-		t.Fatalf("control: the fixture must emit the copying branch three times, emitted %d:\n%s", got, mainCs)
+	// All three views take the door over the receiver's own box, and none keeps the copying span.
+	if got := strings.Count(mainCs, "@unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡw), 0, 8, 8, 16)"); got != 3 {
+		t.Errorf("the fixture must emit the receiver's view door three times, emitted %d:\n%s", got, mainCs)
+	}
+
+	if strings.Contains(mainCs, "ReadOnlySpan<") {
+		t.Errorf("a receiver's view must not keep the copying span:\n%s", mainCs)
 	}
 
 	var notes []string
@@ -105,19 +108,7 @@ func main() {
 		}
 	}
 
-	for _, want := range []string{"at line 9 COPIES the memory it views, and it is written through at line 10", "at line 15 COPIES the memory it views, and it is written through at line 16"} {
-		found := false
-
-		for _, note := range notes {
-			found = found || strings.Contains(note, want)
-		}
-
-		if !found {
-			t.Errorf("no conversion-time note %q; stderr held:\n%s", want, stderr)
-		}
-	}
-
-	if len(notes) != 2 {
-		t.Errorf("exactly the two writers must be noted, and the reader not; %d notes:\n%s", len(notes), strings.Join(notes, "\n"))
+	if len(notes) != 0 {
+		t.Errorf("a view that aliases loses no write, so nothing is noted; %d notes:\n%s", len(notes), strings.Join(notes, "\n"))
 	}
 }

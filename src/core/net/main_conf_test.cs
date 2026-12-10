@@ -11,7 +11,7 @@ using static go.net_package;
 partial class net_internal_test_package {
 
 internal static void allResolvers(ж<testing.T> t, Action<ж<testing.T>> f) {
-    t.Run(defaultResolverˢ, f);
+    t.Run(defaultResolverˢ2, f);
     t.Run(forcedGoResolverˢ, [GoFunc("allResolvers.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
         // On plan9 the forceGoDNS might not force the go resolver, currently
         // it is only forced when the Resolver.Dial field is populated.

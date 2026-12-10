@@ -333,6 +333,14 @@ func (v *Visitor) zeroValueInitializer(t types.Type) string {
 		return nilChan
 	}
 
+	// A POINTER to an array, or to a container of arrays, is the typed nil that carries the lengths
+	// (`ж<array<T>>.NilBoxOfDims(N)`): `default` is the dims-less nil every other position already
+	// replaces (arrayDimsNilCargo.go). A named result `(argv *[N]T)` is that zero exactly as `var p
+	// *[N]T` is (slice-array-addr-dims M2).
+	if nilArray := v.nilArrayPtrValueForTarget(t); nilArray != "" {
+		return nilArray
+	}
+
 	if v.structHasPromotedEmbeds(t) {
 		return "new(nil)"
 	}

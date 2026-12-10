@@ -172,6 +172,9 @@ internal static (ж<echConfig>, hpke.PublicKey, hpke.KDF, hpke.AEAD) pickECHConf
         if (unsupportedExt) {
             continue;
         }
+        if (!kexPolicyAllowsKEM(ec.KemID)) {
+            continue;
+        }
         var (kem, err) = hpke.NewKEM(ec.KemID);
         if (err != nil) {
             continue;
@@ -642,6 +645,11 @@ internal static (ж<clientHelloMsg>, ж<echServerContext>, error) processECHClie
         if (skip) {
             continue;
         }
+        // Don't decrypt with keys disallowed by the tlskex GODEBUG setting,
+        // rejecting ECH if the client used one of them.
+        if (!kexPolicyAllowsKEM(config.KemID)) {
+            continue;
+        }
         (var kem, errΔ1) = hpke.NewKEM(config.KemID);
         if (errΔ1 != nil) {
             Ꮡc.sendAlert(alertInternalError);
@@ -707,6 +715,14 @@ internal static (slice<byte>, error) buildRetryConfigList(slice<EncryptedClientH
         foreach (var (_, c) in range(keysʗ1)) {
             if (!c.SendAsRetry) {
                 continue;
+            }
+            if (kexPolicy != "all"u8) {
+                // Don't advertise configs with a KEM disallowed by the tlskex
+                // GODEBUG setting, or that can't be parsed to tell.
+                var (skip, config, err) = parseECHConfig(c.Config);
+                if (err != nil || !skip && !kexPolicyAllowsKEM(config.KemID)) {
+                    continue;
+                }
             }
             atLeastOneRetryConfig = true;
             b.AddBytes(c.Config);
