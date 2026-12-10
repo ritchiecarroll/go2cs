@@ -1186,6 +1186,31 @@ With `type Mapper func(int) int`, `m3` a `Mapper`, and `nilFn` and `fv` two `fun
     mz = (fv is {} fnᴛ11 ? new Mapper(fnᴛ11) : null);
 ```
 
+An unkeyed element of a slice or array literal takes the constructor too, as in
+golang.org/x/crypto/ssh's `[]F{(*Session).stdin, (*Session).stdout, (*Session).stderr}`, where `F` is a func type
+declared in the function body:
+
+<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.go:77-79 -->
+```go
+	for _, fn := range []F{(*Session).stdin, (*Session).stdout} {
+		fn(s)
+	}
+```
+
+<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.cs.target:71-73 -->
+```csharp
+    foreach (var (_, fn) in range(slice<F>([new F(((Action<ж<Session>>)(main_package.stdin))), new F(((Action<ж<Session>>)(main_package.stdout)))]))) {
+        fn(s);
+    }
+```
+
+A func literal or a method group in the same position converts to the element's delegate natively and keeps its
+plain form. (Guarded by `ParenCommaOkMethodExprElems`, compared with Go: a slice and an array of a defined func
+type, a value-receiver method expression, a func-local type, and controls for a keyed element, a map value and
+declarations of both types.)
+<!-- 2026-12-10, P6 ATLAS-SSH-EMIT (COORD 20261209T232646Z): the unkeyed element was CS0029 (ssh session.go);
+     recordFuncElementConversions now records delegateWrap's Construct answer for a method expression. -->
+
 Two sites need more than a wrap. A multi-value call deconstructed into existing variables, `t, ok = pair(double)`
 with `var t Mapper` and `pair` returning `(func(int) int, bool)`, cannot convert inside a C# tuple deconstruction,
 so that element deconstructs into a temporary and is assigned, converted, after the statement:
