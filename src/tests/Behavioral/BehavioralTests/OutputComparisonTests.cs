@@ -3347,6 +3347,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTransitiveAliasPreload() => CheckTarget("TransitiveAliasPreload");
 
     [TestMethod]
+    public void CheckTransitiveImportNameCollision() => CheckTarget("TransitiveImportNameCollision");
+
+    [TestMethod]
     public void CheckTupleDestructureEscapingLocal() => CheckTarget("TupleDestructureEscapingLocal");
 
     [TestMethod]

@@ -3415,6 +3415,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTransitiveAliasPreload() => CheckTarget("TransitiveAliasPreload");
 
     [TestMethod]
+    public void CheckTransitiveImportNameCollision() => CheckTarget("TransitiveImportNameCollision");
+
+    [TestMethod]
     public void CheckTupleDestructureEscapingLocal() => CheckTarget("TupleDestructureEscapingLocal");
 
     [TestMethod]

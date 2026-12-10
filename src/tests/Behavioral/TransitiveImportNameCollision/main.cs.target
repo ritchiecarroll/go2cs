@@ -1,0 +1,25 @@
+namespace go;
+
+using fmt = fmt_package;
+using atomic = TransitiveImportNameCollision.forked.atomic_package;
+using os = TransitiveImportNameCollision.forked.os_package;
+using reflect = TransitiveImportNameCollision.forked.reflect_package;
+using TransitiveImportNameCollision.forked;
+using fs = io.fs_package;
+
+partial class main_package {
+
+internal static void main() {
+    var e = new reflect.Equalities(new map<reflect.Type, reflect.Value>{});
+    fmt.Println("plain:", e.Add((nint)1).Add((@string)"s").Add((nint)2).Len());
+
+    var s = new atomic.Slots(new map<@string, ж<atomic.Pointer<nint>>>{});
+    fmt.Println("generic:", s.Set("a", 7).Get("a"), s.Get("b"));
+
+    var m = new os.Modes(new map<@string, fs.FileMode>{["d"] = os.Dir(), ["f"] = 420});
+    fmt.Println("alias control:", m.Dirs());
+
+    importedControl();
+}
+
+} // end main_package
