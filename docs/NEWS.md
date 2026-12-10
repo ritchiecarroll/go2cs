@@ -202,6 +202,11 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   ([Known issues](KnownIssues.md#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function)).
 - **Fixed: under Native AOT, a type assertion to `error` that the method set decides answers as Go's does.**
   <!-- Train 3, merges a9ee17b1eb, 82110652f9 (the draft's bullet, on the companion page). -->
+- **Fixed: `reflect.SliceAt` works under Native AOT and over a pointer element type**, where the go.* 1.26.11.1
+  packages and earlier exit with status 2 under Native AOT and refuse a pointer element type in every build
+  ([Known issues](KnownIssues.md#with-the-go-126111-packages-or-earlier-reflectsliceat-exits-with-status-2-under-native-aot)).
+  <!-- Seat P5-AOT-SLICEAT (COORD 20261209T121551Z (a), 124149Z), branch claude/p5-aot-sliceat; the Known issues entry
+       carries the measurement. The fix ships in 1.26.12.1, the release this held section announces. -->
 
 **Documentation.** A page answers [Did AI write this?](AIAssistance.md), [Async twins](AsyncTwins.md) explains the
 experimental scheduler, and [Command line](CommandLine.md) explains every option.
@@ -1407,7 +1412,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:1772-1776#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:1812-1816#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

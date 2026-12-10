@@ -1753,7 +1753,7 @@ assignment between the two work as in Go; only `==` on the types differs.
 
 ## Issues in older versions {#issues-in-older-versions}
 
-These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
+These issues are fixed in go2cs 1.26.12.1 or earlier and affect only the releases each entry names.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the three entries below moved here unchanged, in their old
      order, by the owner rule of 2026-11-22. Each fix is in nuget-1.26.11.1: the no-solution local-reference output
      (1.26.10.3), golib's AOT-safe system-call marshalling (1.26.10.2, seat #18) and golib's generic-cycle fix (e2move,
@@ -1762,6 +1762,46 @@ These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the release
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With the go.* 1.26.11.1 packages or earlier, `reflect.SliceAt` exits with status 2 under Native AOT, and refuses a pointer element type {#with-the-go-126111-packages-or-earlier-reflectsliceat-exits-with-status-2-under-native-aot}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), `reflect.SliceAt(t, p, n)` with a non-nil `p` ends the program
+with exit status 2 and a `System.NotSupportedException` ("... is missing native code"), measured with an `int` element
+type and reached the same way for every element type. Under the JIT, and in a build without Native AOT, it works for an
+element type that is not a pointer; for a pointer element type (`reflect.SliceAt(reflect.TypeOf(p0),
+unsafe.Pointer(&ptrs[0]), n)` over a `[N]*T`) it panics with "go2cs: native pointer array: ... no reader for it was
+compiled", where Go returns the slice.
+
+**Fixed in the go.* 1.26.12.1 packages**: `reflect.SliceAt` asks the slice type itself for the slice, so Native AOT has
+the code for every element type, and it reaches the pointer's storage as Go's `(*T)(p)` does, so a pointer element type
+works too. Inferred from the code, not measured on each release: the go.* 1.24.13.7 through 1.26.11.1 packages exit 2
+under Native AOT, and the go.* 1.26.10.1 through 1.26.11.1 packages refuse a pointer element type; with them, use the
+workaround below.
+
+**Cause.** The runtime library built the slice with `unsafe.Slice` instantiated for the element type at run time, by
+`MakeGenericMethod`. Native AOT cannot make a generic method it never compiled. Separately, the pointer reached
+`unsafe.Slice` as a number (a cast through `uintptr`), which loses the storage an array of pointers needs, so
+`unsafe.Slice` read the number as memory the Go runtime did not allocate and refused it.
+
+**Workaround** with the go.* 1.26.11.1 packages. Publish without Native AOT, and for a pointer element type use
+`unsafe.Slice((*T)(p), n)` in place of `reflect.SliceAt`.
+<!-- 2026-12-10, P5 (seat P5-AOT-SLICEAT, COORD 20261209T121551Z (a) and 124149Z). Behavioral row ReflectSliceAtShapes
+     (int, string, struct and pointer element types, SliceAt(t, nil, 0), SliceAt(t, nil, 1) panics), published Native
+     AOT linux-x64 (ILC from the .NET 10.0.400 SDK, partial trim). At the red row aef36af1c7a (master 85f14bbaf4's
+     hand-own): the executable exits 2 at line 1 (int),
+     "'go.reflect_package.sliceAtOverPointerT[System.IntPtr](go.uintptr,System.IntPtr)' is missing native code.
+     MethodInfo.MakeGenericMethod() is not compatible with AOT compilation", so lines 2 to 6 are not reached; executable
+     144,050,496 bytes, IlcCompile 990 s. Under the JIT there, line 4 (the pointer element) panicked "native pointer
+     array: *[4]*main.rSA over memory the Go runtime did not allocate", from unsafe.Slice under sliceAtOverPointerT, and
+     the other lines matched go run. At the fix 67361c2982b: AOT 6/6 equal to go run, rc 0, no IL3050 warning at the
+     SliceAt site, executable 144,622,224 bytes (+571,728 bytes, 0.40%, against the red row's), IlcCompile 916 s; JIT
+     6/6. The fix: golib's IGoReflectSliceAt, which slice<T> carries, hands T to reflect's IGoSliceAtBuilder (a generic
+     virtual method), as IGoReflectMake does for MakeSlice; and unsafe.Pointer.To<T>(p) in place of (ж<T>)(uintptr)p.
+     GolibTests ReflectSliceAtFaceTests: the face's dispatch, and SliceAt over a [4]*int, which fails at the old
+     hand-own with the same refusal. Range: sliceAtOverPointerT is in src/core/reflect/value_impl.cs at nuget-1.24.13.7,
+     1.26.10.1 and 1.26.11.1, and the refusal in src/core/golib/NativeArrayOpeners.cs at nuget-1.26.10.1 and 1.26.11.1
+     and not at nuget-1.24.13.7. The Pointer() identity of the result is not covered: that is TestSliceAt's disclosed
+     class. -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
