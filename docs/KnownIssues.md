@@ -1781,6 +1781,66 @@ assignment between the two work as in Go; only `==` on the types differs.
      (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
      ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
 
+## go-toml/v2, json-iterator and reflect2 stop with a named refusal {#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal}
+
+**Symptom.** Three libraries that much of the Go ecosystem depends on convert and build, then stop at run time on
+the same call every time. The same failure occurs on the JIT and under Native AOT.
+
+- **`github.com/pelletier/go-toml/v2`** (the TOML decoder `viper` uses): `toml.Unmarshal` of any document with a
+  key/value panics in `unstable.(*Node).Child` with `runtime error: unsafe pointer arithmetic on a managed pointer
+  with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)`.
+- **`github.com/json-iterator/go`**: `Marshal` of a struct that holds a reference (a string, slice, map or
+  pointer) panics at an `int` field, in `(*int64Codec).Encode`. Where the `int` is the struct's first field, the
+  panic is `runtime error: dereference of a managed pointer with no address (*Int64 over … Q44 §10.3 arm 2a; a
+  Go-layout byte offset into CLR-laid-out storage cannot be honoured)`.
+- **`github.com/modern-go/reflect2`**: `UnsafeStructField.Set` ends the program rather than panicking. It throws
+  `System.NotImplementedException: typedmemmove: no implementation reached this compilation (assembly, cgo, or a
+  linkname whose push did not arrive)`, a .NET exception and not a Go panic, so `recover` does not catch it.
+
+**Cause.** Each library uses `unsafe` in a way Go's memory layout allows and .NET's does not.
+
+- go-toml keeps its parse tree in a slice of nodes, and steps from one node to another by adding a byte offset to
+  a node's address (`internal/danger.Stride`). json-iterator encodes an `int` field with its 64-bit codec, which
+  reads the field through a `*int64` at the offset reflect2 computed for it. A node and such a struct hold
+  references, and a struct that holds a reference has no address in .NET, because the collector may move it. So
+  the offset cannot be honoured, and the operation stops by name rather than read the wrong bytes. The same read
+  through a `*int`, or of an `int64` field through a `*int64`, is served.
+  [The field view](ConversionStrategies-Reference/pointers.md#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view)
+  states the rule for a struct with no address, and
+  [pointer arithmetic](ConversionStrategies-Reference/pointers.md#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries)
+  describes the forms go2cs serves.
+- reflect2 reaches `reflect.typedmemmove` through `//go:linkname`. In Go the runtime supplies that body; go2cs
+  converts the declaration to a stub that throws, as for
+  [other links into the runtime](Limitations.md#what-wont-make-the-trip). The conversion names it
+  (`warning GO2CS2012`).
+
+**Workaround.** Use a library that reaches the same result through `reflect`:
+
+- for TOML, `github.com/BurntSushi/toml`. Its `Decode` into a struct or a map, and its `Encode`, convert and run
+  as in Go. Under Native AOT, decoding into or encoding a struct type the program declares fails with
+  `'go.GoTypeOps`1[…]' is missing native code or metadata`; decoding into a `map[string]any` works;
+- for JSON, the standard library's `encoding/json`, in place of json-iterator;
+- for setting a struct field by reflection, `reflect.Value.Field(i).Set`, in place of reflect2's
+  `UnsafeStructField.Set`.
+<!-- 2026-12-10, i9 (claude/i9-atlas-named-refusals-ki, COORD ruling ATLAS-NAMED-REFUSALS-KI). Measured in AOT reach
+     batch 6 (a local consumer probe over the atlas top 25's TLS-free reflection cores, master 85f14bbaf4, go1.26.12,
+     win-x64, 4 of 24 CPUs), each case identical on the JIT and under Native AOT: go-toml/v2 v2.2.4 stops at
+     unstable/ast.go:98 (*Node).Child, via internal/tracker/seen.go:280 and unmarshaler.go:277; json-iterator v1.1.12
+     at reflect_native.go:281 (*int64Codec).Encode, via reflect_struct_encoder.go:110 and config.go:299 Marshal, on a
+     struct whose first field is an int; reflect2 v1.0.3-0.20250322232337-35a7c28c31ee at UnsafeStructField.Set,
+     through its typedmemmove linkname (unsafe_link.go:8). The stub's exception is not adopted as a Go panic by
+     design (GoFrame's foreign-unwind rule), which is why recover does not see it.
+     Pinned without the modules by the AtlasNamedRefusals behavioral row: go-toml's Stride over a []node, and
+     json-iterator's read of an int field through a *int64 at a reflect offset from an interface's data word, each
+     print "ok" when the value is Go's or the operation stops with its own refusal; a *int read of the same field
+     and a *int64 read of an int64 field are kept as the served boundary; a silent wrong value prints WRONG (made
+     red once by hand on two lines). The typedmemmove declaration is kept and its stub is pinned by the golden, but
+     it is not called, since the throw would end the row.
+     BurntSushi/toml v1.6.0, three cases (Decode into a struct, Decode into a map, Encode): convert 3/3 packages,
+     JIT 3/3 equal to Go; Native AOT at 85f14 2 of 3 (the two struct cases miss GoTypeOps`1 for the program's
+     struct, the class P6's a56d28e48e cures: at a56d28e48e all 3 pass under Native AOT). Whether the header-view
+     train (C45 option A) can serve go-toml and json-iterator is a pricing question COORD holds. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.

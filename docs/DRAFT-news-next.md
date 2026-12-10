@@ -33,3 +33,14 @@
        go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose
        descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
        KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
+
+**Known issues.**
+
+- T33 claude/i9-atlas-named-refusals-ki — **`github.com/pelletier/go-toml/v2`, `github.com/json-iterator/go` and
+  `github.com/modern-go/reflect2` stop with a named refusal.** go-toml's `Unmarshal` and json-iterator's `Marshal` of
+  a struct that holds a reference and an `int` field panic by name, and reflect2's `UnsafeStructField.Set` ends the
+  program rather than panicking: each uses `unsafe` in a way .NET cannot serve, on the JIT and under Native AOT. Use
+  `github.com/BurntSushi/toml`, `encoding/json` and `reflect` instead ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- The mark: COORD's ruling ATLAS-NAMED-REFUSALS-KI of 2026-12-10, T33 if READY before assembly. Source: AOT reach
+       batch 6 (master 85f14bbaf4), the three JIT-RED+AOT-RED cases, pinned by row AtlasNamedRefusals. The section
+       heading is new in this draft; the release entry's own Known issues list is where it merges at release. -->
