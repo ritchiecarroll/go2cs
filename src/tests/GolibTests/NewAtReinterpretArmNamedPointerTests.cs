@@ -186,7 +186,7 @@ public class NewAtReinterpretArmNamedPointerTests
     {
         // PIN (COORD 2026-12-08): both doors follow go2cs's own cast, so this flips only if (*Outer)(unsafe.Pointer(&p.A))
         // stops panicking InvalidPrefixDowncast. Go's own rule for the cast asks that TDst be no larger than T
-        // (pointers.md:3348-3349), and Outer is larger than p.A's nint, so no cure is proposed; the pin shows any change to
+        // (pointers.md:3376-3377), and Outer is larger than p.A's nint, so no cure is proposed; the pin shows any change to
         // the cast in all three doors.
         heap(new Point { A = 3, B = 4 }, out ж<Point> p);
         ж<nint> a = p.of(Point.ᏑA);
