@@ -2097,8 +2097,46 @@ jobs:
                       'done')
                   $sampler = Start-Process -FilePath bash -ArgumentList $loopFile -RedirectStandardOutput $rss -PassThru
               }
-              & go test -json -buildvcs=false -count=1 -timeout 50m ./... *>&1 | Tee-Object -FilePath $json
-              $runExit = $LASTEXITCODE
+              # SHARD (COORD ruling 2026-12-10, A/B on this branch first): the go2cs package's test binary grows to
+              # 4-5 GB over a whole run on every leg, and on osx-arm64 that meets the runner's memory and slows every
+              # later test. Its top-level tests therefore run as TWO binaries, one after the other, each with its own
+              # 50m limit. The other packages run beside the first shard, as they ran beside the whole package before.
+              # The two patterns must list every test exactly once; that is checked here, before anything runs.
+              $shards = @('^Test[A-N]', '^Test[O-Z]')
+              $all = @(& go test -list '.*' . 2>&1 | Where-Object { $_ -match '^(Test|Example|Fuzz|Benchmark)' })
+              if ($LASTEXITCODE -ne 0 -or $all.Count -eq 0) { Write-Host "::error::go test -list failed (exit $LASTEXITCODE)"; exit 1 }
+              $seen = @{}
+              foreach ($pattern in $shards) {
+                  foreach ($name in @(& go test -list $pattern . 2>&1 | Where-Object { $_ -match '^(Test|Example|Fuzz|Benchmark)' })) {
+                      $seen[$name] = 1 + [int]$seen[$name]
+                  }
+              }
+              $missing = @($all | Where-Object { -not $seen.ContainsKey($_) })
+              $twice = @($seen.Keys | Where-Object { $seen[$_] -gt 1 })
+              $extra = @($seen.Keys | Where-Object { $_ -notin $all })
+              if ($missing.Count -or $twice.Count -or $extra.Count) {
+                  Write-Host "::error::go2cs test shards do not partition the package: $($missing.Count) missing ($($missing -join ', ')), $($twice.Count) in both ($($twice -join ', ')), $($extra.Count) unknown"
+                  exit 1
+              }
+              Write-Host "go2cs test shards: $($all.Count) tests, $(($shards | ForEach-Object { $p = $_; @($all | Where-Object { $_ -match $p }).Count }) -join ' + ')"
+
+              $others = @(& go list ./... | Where-Object { $_ -ne 'go2cs' })
+              $othersJson = Join-Path $art "go-test-$goos-$rid.others.json"
+              $othersArgs = @('test', '-json', '-buildvcs=false', '-count=1', '-timeout', '50m') + $others
+              $othersProc = Start-Process -FilePath go -ArgumentList $othersArgs -RedirectStandardOutput $othersJson `
+                  -RedirectStandardError (Join-Path $art "go-test-$goos-$rid.others.stderr.txt") -NoNewWindow -PassThru
+              $null = $othersProc.Handle   # without it, a -PassThru process can report a null ExitCode
+
+              $runExit = 0
+              $first = $true
+              foreach ($pattern in $shards) {
+                  Write-Host "go2cs shard $pattern starts $((Get-Date).ToUniversalTime().ToString('o'))"
+                  & go test -json -buildvcs=false -count=1 -timeout 50m -run $pattern . *>&1 | Tee-Object -FilePath $json -Append:(-not $first)
+                  if ($LASTEXITCODE -ne 0) { $runExit = $LASTEXITCODE }
+                  $first = $false
+                  if ($othersProc) { $othersProc.WaitForExit(); if ($othersProc.ExitCode -ne 0) { $runExit = $othersProc.ExitCode }; $othersProc = $null }
+              }
+              Get-Content -LiteralPath $othersJson | Add-Content -LiteralPath $json
               if ($sampler) { Stop-Process -Id $sampler.Id -Force -ErrorAction SilentlyContinue }
           }
           finally { Pop-Location }
