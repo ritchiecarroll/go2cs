@@ -24,3 +24,22 @@ func Join[T Shower](xs []T) string {
 type Mark int
 
 func (m Mark) String() string { return fmt.Sprintf("s%d", int(m)) }
+
+// The same with an unexported constraint: an importer cannot name it, but binds this package's Tally to it
+// through the exported Total.
+type shower interface {
+	~int
+	String() string
+}
+
+type Tally int
+
+func (t Tally) String() string { return fmt.Sprintf("t%d", int(t)) }
+
+func Total[T shower](xs []T) string {
+	var sum T
+	for _, x := range xs {
+		sum += x
+	}
+	return sum.String()
+}

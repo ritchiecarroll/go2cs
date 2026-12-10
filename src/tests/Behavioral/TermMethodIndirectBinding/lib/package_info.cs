@@ -40,6 +40,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(Mark), typeof(Shower<Mark>))]
+[assembly: GoImplement(typeof(Tally), typeof(Shower<Tally>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA0gooKClMo=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0gooKClMoACRaUooKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.TermMethodIndirectBinding;
@@ -71,7 +72,9 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Shower<ΔT> {}
+    public partial interface shower<ΔT> {}
     public partial struct Mark {}
+    public partial struct Tally {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -94,6 +97,7 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Mark)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMark;
+[GoMethodHost(typeof(lib_package.Tally)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTally;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -103,5 +107,8 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛMark {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Mark m) => lib_package.String⁔(m);
+}
+partial class libᴛTally {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Tally t) => lib_package.String⁔(t);
 }
 // </MethodForwarders>

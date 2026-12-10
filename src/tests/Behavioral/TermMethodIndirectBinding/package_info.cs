@@ -44,6 +44,7 @@ using static go.main_package;
 [assembly: GoImplement(typeof(eInt), typeof(numStringer<eInt>))]
 [assembly: GoImplement(typeof(fInt), typeof(numStringer<fInt>))]
 [assembly: GoImplement(typeof(gInt), typeof(numStringer<gInt>))]
+[assembly: GoImplement(typeof(go.TermMethodIndirectBinding.lib_package.Tally), typeof(go.TermMethodIndirectBinding.lib_package.shower<go.TermMethodIndirectBinding.lib_package.Tally>))]
 [assembly: GoImplement(typeof(hInt), typeof(numStringer<hInt>))]
 [assembly: GoImplement(typeof(iInt), typeof(numStringer<iInt>))]
 [assembly: GoImplement(typeof(jInt), typeof(numStringer<jInt>))]
@@ -68,7 +69,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8oooKCgoKUppCUwKKQgpCCkIKQkqCApJD2qIKClKqQ+JD4kLi4uLi4uLi4uLi4uLi4uLi4uJSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "146-146:1;152-152:2;155-155:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8oooKCgoKUppCUwKKQgpCCkIKQkqCApJD2qIKClKqQ+JD4kLi4uLi4uLi4uLi4uLi4uLi4uJSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoI=", "146-146:1;152-152:2;155-155:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
