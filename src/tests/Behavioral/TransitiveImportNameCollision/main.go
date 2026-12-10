@@ -20,5 +20,9 @@ func main() {
 	m := os.Modes{"d": os.Dir(), "f": 0o644}
 	fmt.Println("alias control:", m.Dirs())
 
+	q := reflect.Eqs{1: 2}
+	fmt.Println("reserved member:", q.Sum())
+
 	importedControl()
+	dotControl()
 }

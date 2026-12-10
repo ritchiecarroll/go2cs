@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAkQgoKm")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoYgoKmuoKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.TransitiveImportNameCollision.forked;
@@ -69,6 +69,7 @@ public static partial class reflect_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Eqs {}
     public partial struct Equalities {}
     // </TypeAccessibility>
 
@@ -90,6 +91,7 @@ public static partial class reflect_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(reflect_package.Eqs)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectᴛEqs;
 [GoMethodHost(typeof(reflect_package.Equalities)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectᴛEqualities;
 // </MethodHolders>
 
@@ -98,6 +100,9 @@ public static partial class reflect_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class reflectᴛEqs {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Sum(this Eqs e) => reflect_package.Sum⁔(e);
+}
 partial class reflectᴛEqualities {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Equalities Add(this Equalities e, any v) => reflect_package.Add⁔(e, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this Equalities e) => reflect_package.Len⁔(e);
