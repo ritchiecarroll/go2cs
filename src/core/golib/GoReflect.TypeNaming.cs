@@ -55,8 +55,8 @@ namespace go;
 // WHERE THE NAMESPACE CANNOT CARRY THE PATH, THE STAMP DOES
 //   The namespace-plus-name derivation is not an exact inverse for three shapes: a '.' inside a
 //   segment (`example.com/x`, `vendor/golang.org/x/...` — the flattening reads it back as '/'), a
-//   major-version directory (`math/rand/v2` emits namespace `go.math.rand` + class `rand_package`,
-//   which decodes as `math/rand/rand`), and a package name that differs from its directory. The
+//   major-version directory (`math/rand/v2` emits namespace `go.math.rand.v2` + class `rand_package`,
+//   which decodes as `math/rand/v2/rand`), and a package name that differs from its directory. The
 //   converter stamps exactly those classes with their VERBATIM path (GoPackageAttribute.ImportPath),
 //   and GoPackageClassPath reads it first, so every one of them round-trips too. (These were naming
 //   losses recorded rather than fixed until the stamp existed.)

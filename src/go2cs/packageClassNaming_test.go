@@ -102,6 +102,55 @@ func TestMajorVersionFallbackAppliesWithoutGraphMetadata(t *testing.T) {
 	}
 }
 
+// The fallback's two version forms must each agree with the spelling the graph gives the same package, which is
+// what its declaration emits. The gopkg.in form (`yaml.v3`, version after a dot) used to fall through to the
+// path-derived class gopkg.@in.yaml.v3_package, which no assembly declares (P3's YVN review, NIT 2).
+func TestVersionTailFallbackMatchesGraphSpelling(t *testing.T) {
+	saved := importPackageDirs
+	defer func() { importPackageDirs = saved }()
+
+	for _, test := range []struct {
+		importPath, name, expected string
+	}{
+		{"gopkg.in/yaml.v3", "yaml", "gopkg.@in.yaml.v3.yaml_package"},
+		{"gopkg.in/yaml.v2", "yaml", "gopkg.@in.yaml.v2.yaml_package"},
+		{"go.yaml.in/yaml/v3", "yaml", "go.yaml.@in.yaml.v3.yaml_package"},
+		{"math/rand/v2", "rand", "math.rand.v2.rand_package"},
+	} {
+		importPackageDirs = map[string]importedPackageMeta{test.importPath: {Name: test.name}}
+		withGraph := convertImportPathToNamespace(test.importPath, PackageSuffix)
+
+		importPackageDirs = map[string]importedPackageMeta{}
+		withoutGraph := convertImportPathToNamespace(test.importPath, PackageSuffix)
+
+		if withGraph != test.expected || withoutGraph != test.expected {
+			t.Errorf("%s: with a graph entry %q, without one %q, want %q for both",
+				test.importPath, withGraph, withoutGraph, test.expected)
+		}
+	}
+}
+
+// A known collision, pinned so a change to it is deliberate: under the version-tail rule a dotted tail becomes
+// namespace levels, so `P/yaml.v2` and `P/yaml/v2` (both `package yaml`) spell the same class. No real module
+// pair of this shape is known, so it is documented (ConversionStrategies, beside the namespace rule), not cured.
+func TestDottedAndSlashedVersionTailsShareASpelling(t *testing.T) {
+	saved := importPackageDirs
+	defer func() { importPackageDirs = saved }()
+
+	importPackageDirs = map[string]importedPackageMeta{
+		"example.com/p/yaml.v2": {Name: "yaml"},
+		"example.com/p/yaml/v2": {Name: "yaml"},
+	}
+
+	const expected = "example.com.p.yaml.v2.yaml_package"
+
+	for _, importPath := range []string{"example.com/p/yaml.v2", "example.com/p/yaml/v2"} {
+		if actual := convertImportPathToNamespace(importPath, PackageSuffix); actual != expected {
+			t.Errorf("convertImportPathToNamespace(%q) = %q, want today's shared spelling %q", importPath, actual, expected)
+		}
+	}
+}
+
 // An imported package's exported type alias targets its CLASS, which loadImportedTypeAliases derives
 // from the package's metadata (importedPackageClassPath) rather than from the type graph. That spelling
 // must be the one the type renderer gives the same package's members (renderedPackageNamespace): it used

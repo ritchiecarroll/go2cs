@@ -1099,6 +1099,10 @@ func resolveGorootVendoredPath(importPath string) string {
 // majorVersionSegmentRegex matches a Go module major-version path segment (v2, v3, …).
 var majorVersionSegmentRegex = regexp.MustCompile(`^v[0-9]+$`)
 
+// dottedMajorVersionSegmentRegex matches a segment that carries its major version after a dot, the gopkg.in form
+// (`yaml.v3`), and captures the name before it (`yaml`), which is the package's name by that convention.
+var dottedMajorVersionSegmentRegex = regexp.MustCompile(`^(.+)\.v[0-9]+$`)
+
 func convertImportPathToNamespace(importPath string, packageSuffix string) string {
 	importPath = resolveGorootVendoredPath(importPath)
 
@@ -1147,8 +1151,15 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 		// rand_package. The path-derived v2_package exists nowhere (CS0234, internal/concurrent
 		// importing math/rand/v2). Convention-based: a /vN dir hosts the parent-named package
 		// (true stdlib-wide; a package literally named vN would need the type-graph name instead).
-		if last := importPathParts[len(importPathParts)-1]; majorVersionSegmentRegex.MatchString(last) {
+		// The gopkg.in form carries the version after a dot (`gopkg.in/yaml.v3`, `package yaml`): the
+		// package is named for the part before the dot, and the same rule keeps the whole segment, so
+		// namespace gopkg.@in.yaml.v3 + class yaml_package, as the declaration side emits. Without this arm
+		// the fallback emitted gopkg.@in.yaml.v3_package, which exists nowhere.
+		last := importPathParts[len(importPathParts)-1]
+		if majorVersionSegmentRegex.MatchString(last) {
 			importPathParts = append(importPathParts, importPathParts[len(importPathParts)-2])
+		} else if m := dottedMajorVersionSegmentRegex.FindStringSubmatch(last); m != nil {
+			importPathParts = append(importPathParts, m[1])
 		}
 	}
 

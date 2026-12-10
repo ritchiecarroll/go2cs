@@ -90,8 +90,10 @@ func TestGetSanitizedImportKeywordSegments(t *testing.T) {
 		}
 	}
 
-	// …and end to end through the namespace renderer every consumer emission goes through.
-	if got, want := convertImportPathToNamespace("gopkg.in/yaml.v3", PackageSuffix), "gopkg.@in.yaml.v3"+PackageSuffix; got != want {
+	// …and end to end through the namespace renderer every consumer emission goes through. The version tail keeps
+	// its segment and the class follows the package name (`package yaml`), as the declaration emits; this used to
+	// pin the fallback's path-derived gopkg.@in.yaml.v3_package, a class no assembly declares (P3's YVN NIT 2).
+	if got, want := convertImportPathToNamespace("gopkg.in/yaml.v3", PackageSuffix), "gopkg.@in.yaml.v3.yaml"+PackageSuffix; got != want {
 		t.Errorf("convertImportPathToNamespace(gopkg.in/yaml.v3) = %q, want %q", got, want)
 	}
 }

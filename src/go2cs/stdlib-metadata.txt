@@ -237,7 +237,7 @@
 // </ExportedTypeAliases>
 [assembly: GoImplement<PrivateKey, go.crypto.elliptic_package.Curve>(Promoted = true)]
 [assembly: GoImplement<PublicKey, go.crypto.elliptic_package.Curve>(Promoted = true)]
-[assembly: GoImplement<go.math.rand.rand_package.ChaCha8, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<go.math.rand.v2.rand_package.ChaCha8, io_package.Reader>(Pointer = true)]
 
 ##crypto.ed25519
 // <ExportedTypeAliases>

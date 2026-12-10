@@ -813,7 +813,11 @@ whose import path is just the module name `BlankImportSideEffects`.
 
 The standard library follows the same rule. `unicode/utf8` is `utf8_package` in `namespace go.unicode`.
 `math/rand/v2` declares package `rand` and its path ends in a major version, so it keeps the whole path:
-`rand_package` in `namespace go.math.rand.v2`.
+`rand_package` in `namespace go.math.rand.v2`. A dotted version tail becomes namespace levels too, so
+two paths that differ only by that dot, such as `P/yaml.v2` and `P/yaml/v2` (both `package yaml`), share
+one class name; no real module pair of that shape is known.
+<!-- The shared spelling is pinned by TestDottedAndSlashedVersionTailsShareASpelling (src/go2cs), so a change to
+     it is deliberate. Found by P3's YVN review (2026-12-10); COORD ruled document, not cure. -->
 <!-- sources: src/core/bufio/bufio.cs:14-15#e1753a (using utf8 = unicode.utf8_package; using unicode;); src/core/unicode/utf8/package_info.cs:69,72#27a4c8; src/core/math/rand/v2/package_info.cs:79,84#7ec119; src/core/fmt/print.cs:4,18#3c16d1 -->
 
 **An import becomes a `using` alias named for the package.** Converted code keeps calling
