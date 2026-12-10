@@ -1076,10 +1076,14 @@ public static class StructDeclarationSyntaxExtensions
          (SymbolEqualityComparer.Default.Equals(declaring, current) || declaring.GivesAccessTo(current)));
 
     /// <summary>
-    /// Gets the (field name, embedded type) pairs for a FOREIGN struct's VALUE-embedded struct fields,
-    /// read from METADATA (the struct has no syntax declaration here). The converter emits an embed as a
-    /// <c>public partial ref {Embed} {Embed}</c> property, so the member name equals its type's simple
-    /// name — the same Go-embed convention the syntax-based <see cref="GetEmbeddedValueHopNames"/> matches.
+    /// Gets the (member name, embedded type) pairs for a FOREIGN struct's VALUE-embedded struct fields,
+    /// read from METADATA (the struct has no syntax declaration here). An embed is a member named like its
+    /// type's simple name — the Go-embed convention the syntax-based <see cref="GetEmbeddedValueHopNames"/>
+    /// matches — or, in a struct named like the type it embeds, that name marked <c>Δ</c> (klog's
+    /// <c>buffer.Buffer</c> embeds <c>bytes.Buffer</c> as <c>ΔBuffer</c>). A partial ref PROPERTY member is an
+    /// embed by that shape; a FIELD member must also be a Go embed (<see cref="MemberMarkers.IsGoEmbedded"/>,
+    /// the <c>/*embed*/</c> mark or its metadata record), since a NAMED field <c>Buffer bytes.Buffer</c> is
+    /// spelled the same and promotes nothing.
     /// Used to forward an interface member the foreign struct PROMOTES through the embed (parse's
     /// <c>RangeNode</c> embeds <c>BranchNode</c>, whose <c>String</c> is promoted, not declared).
     /// </summary>
@@ -1102,9 +1106,13 @@ public static class StructDeclarationSyntaxExtensions
             // Embed convention: member NAME equals its type's simple name; a NON-generic struct (a
             // generic member type would be a container field, not an embed). A struct named like the type it
             // embeds cannot carry a member of its own name, so the converter marks it (klog's internal
-            // buffer.Buffer embeds bytes.Buffer as ΔBuffer); GetPointerEmbeds admits the same spelling.
+            // buffer.Buffer embeds bytes.Buffer as ΔBuffer); GetPointerEmbeds admits the same spelling. A
+            // FIELD spelled so is an embed only when marked one: `type Buffer struct { Buffer bytes.Buffer; Inner }`
+            // emits the NAMED field as ΔBuffer too, and forwarding Inner's promoted Write to it is a silent wrong
+            // write (P3's nf2; Go prints `inner 3 named 0`). FieldAccessGenerator gates its embeds the same way.
             if (memberType is not null && !memberType.IsGenericType &&
-                (member.Name == memberType.Name || member.Name == ShadowVarMarker + memberType.Name && structType.Name == memberType.Name))
+                (member.Name == memberType.Name || member.Name == ShadowVarMarker + memberType.Name && structType.Name == memberType.Name) &&
+                (member is not IFieldSymbol fieldMember || MemberMarkers.IsGoEmbedded(fieldMember)))
                 embeds.Add((member.Name, memberType));
         }
 

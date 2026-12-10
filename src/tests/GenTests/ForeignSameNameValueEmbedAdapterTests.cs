@@ -73,6 +73,15 @@ public class ForeignSameNameValueEmbedAdapterTests
                 public System.Type Receiver { get; } = receiver;
             }
 
+            // What MemberRecordGenerator writes on a struct for each `/*embed*/` field, read back from METADATA.
+            public enum GoMemberFact : byte { Embedded = 1 }
+
+            [System.AttributeUsage(System.AttributeTargets.Struct, AllowMultiple = true)]
+            public sealed class GoMemberRecordAttribute : System.Attribute
+            {
+                public GoMemberRecordAttribute(string member, GoMemberFact fact) { }
+            }
+
             public static partial class bytes_package
             {
                 public partial struct Buffer { public long N; }
@@ -92,6 +101,7 @@ public class ForeignSameNameValueEmbedAdapterTests
             public static partial class buffer_package
             {
                 // `type Buffer struct { bytes.Buffer; Tmp [64]byte }`: the embed is spelled ΔBuffer.
+                [GoMemberRecord("ΔBuffer", GoMemberFact.Embedded)]
                 public partial struct Buffer
                 {
                     public global::go.bytes_package.Buffer ΔBuffer;
@@ -99,6 +109,7 @@ public class ForeignSameNameValueEmbedAdapterTests
                 }
 
                 // The control: the same embed under a struct name that does not collide.
+                [GoMemberRecord("Buffer", GoMemberFact.Embedded)]
                 public partial struct Buf
                 {
                     public global::go.bytes_package.Buffer Buffer;
@@ -108,6 +119,38 @@ public class ForeignSameNameValueEmbedAdapterTests
                 public partial struct Other
                 {
                     public global::go.bytes_package.Buffer ΔBuffer;
+                }
+            }
+
+            // P3's nf2: `type Buffer struct { Buffer bytes.Buffer; inner.Inner }`. The NAMED field is spelled ΔBuffer like
+            // klog's embed but carries no embed record; Write is promoted from Inner only (Go: `inner 3 named 0`).
+            // Outer is the same shape without the collision, a named field spelled like its type. Inner lives in a
+            // THIRD package, so the promotion is cross-package and the adapter reaches it through the value embeds.
+            public static partial class inner_package
+            {
+                public partial struct Inner { public long N; }
+            }
+
+            [global::go.GoMethodHost(typeof(inner_package.Inner))]
+            public static partial class innerᴛInner
+            {
+                public static long Write(this ref inner_package.Inner i, long p) => p;
+            }
+
+            public static partial class nf2_package
+            {
+                [GoMemberRecord("Inner", GoMemberFact.Embedded)]
+                public partial struct Buffer
+                {
+                    public global::go.bytes_package.Buffer ΔBuffer;
+                    public inner_package.Inner Inner;
+                }
+
+                [GoMemberRecord("Inner", GoMemberFact.Embedded)]
+                public partial struct Outer
+                {
+                    public global::go.bytes_package.Buffer Buffer;
+                    public inner_package.Inner Inner;
                 }
             }
         }
@@ -120,6 +163,8 @@ public class ForeignSameNameValueEmbedAdapterTests
 
         [assembly: GoImplement<global::go.example.@internal.buffer_package.Buffer, global::go.example.klog_package.Writer>(Pointer = true)]
         [assembly: GoImplement<global::go.example.@internal.buffer_package.Buf, global::go.example.klog_package.Writer>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.@internal.nf2_package.Buffer, global::go.example.klog_package.Writer>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.@internal.nf2_package.Outer, global::go.example.klog_package.Writer>(Pointer = true)]
 
         namespace go.example;
 
@@ -175,10 +220,11 @@ public class ForeignSameNameValueEmbedAdapterTests
         return (sources, updated);
     }
 
-    private static (string HintName, string Source) PointerAdapter(Dictionary<string, string> sources, string structName)
+    private static (string HintName, string Source) PointerAdapter(Dictionary<string, string> sources, string structName, string package = "buffer")
     {
         List<KeyValuePair<string, string>> adapters = sources
-            .Where(entry => entry.Key.EndsWith("-ptr.g.cs") && entry.Value.Contains($"buffer_package.{structName}>"))
+            // Two structs named Buffer: the second adapter's hint name takes a `.1` suffix.
+            .Where(entry => System.Text.RegularExpressions.Regex.IsMatch(entry.Key, @"-ptr(\.\d+)?\.g\.cs$") && entry.Value.Contains($"{package}_package.{structName}>"))
             .ToList();
 
         Assert.AreEqual(1, adapters.Count, $"one pointer adapter over {structName}, saw {adapters.Count} of: {string.Join(" | ", sources.Keys)}");
@@ -211,6 +257,26 @@ public class ForeignSameNameValueEmbedAdapterTests
         }
     }
 
+    // A NAMED field spelled like an embed (ΔBuffer in a struct named Buffer, or Buffer of type bytes.Buffer) promotes
+    // nothing: Write comes from the marked embed Inner, never the named field. Forwarding it to the named field is a
+    // silent wrong write (P3, KLOG-CBOR CHANGES; the Outer shape predates the seat).
+    [TestMethod]
+    public void ANamedFieldSpelledLikeAnEmbedIsNotForwardedTo()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = Run();
+
+        foreach (string structName in new[] { "Buffer", "Outer" })
+        {
+            (string hintName, string adapter) = PointerAdapter(sources, structName, "nf2");
+
+            StringAssert.Contains(adapter, "Write(ref m_box.Value.Inner, p)", $"{structName}: Write is Inner's");
+            Assert.IsFalse(adapter.Contains("m_box.Value.ΔBuffer") || adapter.Contains("m_box.Value.Buffer"), $"{structName}: the named field is not an embed\n{adapter}");
+
+            List<string> failures = BindFailures(updated, hintName);
+            Assert.AreEqual(0, failures.Count, $"{structName}: {string.Join("; ", failures)}\n{adapter}");
+        }
+    }
+
     // Only a struct named like the embedded type has its embed renamed: a ΔBuffer field on another struct is a field.
     [TestMethod]
     public void TheMarkedSpellingIsAnEmbedOnlyOnTheStructItCollidesWith()
@@ -224,5 +290,10 @@ public class ForeignSameNameValueEmbedAdapterTests
         Assert.AreEqual("ΔBuffer", StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(Struct("Buffer")).Single().Name);
         Assert.AreEqual("Buffer", StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(Struct("Buf")).Single().Name);
         Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(Struct("Other")).Count, "a marked field on a struct of another name is not an embed");
+
+        INamedTypeSymbol Nf2(string name) => production.GetTypeByMetadataName($"go.example.internal.nf2_package+{name}")!;
+
+        Assert.AreEqual("Inner", string.Join(",", StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(Nf2("Buffer")).Select(embed => embed.Name)), "an unrecorded ΔBuffer field is not an embed");
+        Assert.AreEqual("Inner", string.Join(",", StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(Nf2("Outer")).Select(embed => embed.Name)), "an unrecorded field named like its type is not an embed");
     }
 }

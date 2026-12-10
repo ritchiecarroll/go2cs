@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using Δio = io_package;
+using nflib = ForeignSameNameValueEmbedIface.nflib_package;
 using snvlib = ForeignSameNameValueEmbedIface.snvlib_package;
 using ForeignSameNameValueEmbedIface;
 
@@ -25,6 +26,18 @@ internal static void main() {
     var c = @new<snvlib.Buf>();
     emit(new snvlib_BufжWriter(c), "control");
     fmt.Println(c.of(snvlib.Buf.ᏑBuffer).String());
+
+    var nb = @new<nflib.Buffer>();
+    Δio.Writer nw = new nflib_BufferжWriter(nb);
+    nw.Write(slice<byte>("abc"u8));
+    var (i, k) = nb.Counts();
+    fmt.Println("inner", i, "named", k);
+
+    var no = @new<nflib.Outer>();
+    Δio.Writer ow = new nflib_OuterжWriter(no);
+    ow.Write(slice<byte>("abcd"u8));
+    (i, k) = no.Counts();
+    fmt.Println("inner", i, "named", k);
 }
 
 } // end main_package

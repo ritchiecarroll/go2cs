@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
+    <ProjectReference Include="nflib/ForeignSameNameValueEmbedIface.nflib.csproj" />
     <ProjectReference Include="snvlib/ForeignSameNameValueEmbedIface.snvlib.csproj" />
   </ItemGroup>
 

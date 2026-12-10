@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.ForeignSameNameValueEmbedIface.nflib_package.Buffer, io_package.Writer>(Pointer = true)]
+[assembly: GoImplement<go.ForeignSameNameValueEmbedIface.nflib_package.Outer, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<go.ForeignSameNameValueEmbedIface.snvlib_package.Buf, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<go.ForeignSameNameValueEmbedIface.snvlib_package.Buffer, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<go.ForeignSameNameValueEmbedIface.snvlib_package.Buffer, io_package.Writer>(Pointer = true)]
@@ -56,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkglIKCgoKCgpSCgoKUgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoilIKCgoKCgpSCgoKUgoKUgoKCgpSCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,6 +83,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸForeignSameNameValueEmbedIfaceꓸnflib() => builtin.initPackage(typeof(ForeignSameNameValueEmbedIface.nflib_package));
     [GoInit] internal static void initᴛᴛimportꓸForeignSameNameValueEmbedIfaceꓸsnvlib() => builtin.initPackage(typeof(ForeignSameNameValueEmbedIface.snvlib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
