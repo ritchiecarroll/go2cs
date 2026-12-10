@@ -802,6 +802,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEmbeddedPointerNilAssign() => CheckTarget("EmbeddedPointerNilAssign");
 
     [TestMethod]
+    public void CheckEmbeddedStructNamedField() => CheckTarget("EmbeddedStructNamedField");
+
+    [TestMethod]
     public void CheckEmbeddedStructValueCopy() => CheckTarget("EmbeddedStructValueCopy");
 
     [TestMethod]

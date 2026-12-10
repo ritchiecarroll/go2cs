@@ -662,6 +662,8 @@
     <Project Path="tests/Behavioral/EmbeddedInterfaceWitness/iolike/EmbeddedInterfaceWitness.iolike.csproj" />
     <Project Path="tests/Behavioral/EmbeddedPointerFieldIdentity/EmbeddedPointerFieldIdentity.csproj" />
     <Project Path="tests/Behavioral/EmbeddedPointerNilAssign/EmbeddedPointerNilAssign.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedStructNamedField/EmbeddedStructNamedField.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedStructNamedField/fieldlib/EmbeddedStructNamedField.fieldlib.csproj" />
     <Project Path="tests/Behavioral/EmbeddedStructValueCopy/EmbeddedStructValueCopy.csproj" />
     <Project Path="tests/Behavioral/EmbeddedTypeNameCollision/EmbeddedTypeNameCollision.csproj" />
     <Project Path="tests/Behavioral/EmbeddedTypeNameCollision/inner/EmbeddedTypeNameCollision.inner.csproj" />

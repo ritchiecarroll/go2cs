@@ -27,3 +27,9 @@
   a pointer-box receiver (`String` through `fmt.Stringer`) still does not bind through a foreign value embed: F1b.
   <!-- go2cs-gen StructDeclarationSyntaxExtensions.GetForeignValueEmbeds, behavioral row ForeignSameNameValueEmbedIface;
        COORD's GEN-ATLAS-KLOG-CBOR, 2026-12-10, F1 of i9's atlas batch 6. -->
+- T33 claude/h-gen-atlas-klog-cbor — **A struct type named `field` can be embedded.** For `type field struct{ name
+  string }` embedded in another struct (fxamacker/cbor's `encodingField` and `decodingField`), the promoted
+  `x.name` now compiles. Before, each promoted field failed with CS8145, because inside a C# 14 property accessor
+  `field` is the contextual backing-field keyword.
+  <!-- go2cs-gen StructTypeTemplate.AccessorHop, behavioral row EmbeddedStructNamedField; COORD's GEN-ATLAS-KLOG-CBOR,
+       2026-12-10, F3 of i9's atlas batch 6. -->

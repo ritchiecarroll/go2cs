@@ -799,6 +799,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEmbeddedPointerNilAssign() => CheckTarget("EmbeddedPointerNilAssign");
 
     [TestMethod]
+    public void CheckEmbeddedStructNamedField() => CheckTarget("EmbeddedStructNamedField");
+
+    [TestMethod]
     public void CheckEmbeddedStructValueCopy() => CheckTarget("EmbeddedStructValueCopy");
 
     [TestMethod]

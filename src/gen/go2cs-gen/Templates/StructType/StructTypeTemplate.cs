@@ -583,7 +583,7 @@ internal class StructTypeTemplate : TemplateBase
                     // promoting deepTok through `struct{ deepTok }`).
                     string promotedTarget = depth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
                         ? ZeroSizeSlotRef(promotedType)
-                        : $"ref {EmbedHop(promotedStructType, promotedMemberName)}.{memberName}";
+                        : $"ref {AccessorHop(EmbedHop(promotedStructType, promotedMemberName))}.{memberName}";
 
                     result.Append($"\r\n{TypeElemIndent}[global::System.Diagnostics.CodeAnalysis.UnscopedRef] {typeScope} ref {promotedType} {accessorName} => {promotedTarget};");
                 }
@@ -1582,6 +1582,12 @@ internal class StructTypeTemplate : TemplateBase
     // its `ж<T>` box form; a GENERIC embed's declared member never carries type arguments (the
     // converter strips them), so StripGenericTypeArguments keeps a generic embed's simple name
     // comparable against the `.Value` suffix this test is really asking about.
+    // A hop that opens a property ACCESSOR body: inside one, a bare `field` is C# 14's contextual backing-field
+    // keyword, so `=> ref field.name` reads as an auto-property returning by ref (CS8145; cbor embeds a struct
+    // named `field`). `@field` names the member.
+    private static string AccessorHop(string hop) =>
+        hop == "field" || hop.StartsWith("field.", StringComparison.Ordinal) ? $"@{hop}" : hop;
+
     private static string EmbedHop(string promotedStructType, string memberName) =>
         IsPointerHop(promotedStructType) ? $"{memberName}.Value" : memberName;
 
