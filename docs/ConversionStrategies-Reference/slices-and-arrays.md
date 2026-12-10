@@ -1998,7 +1998,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
 - a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:845-861 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:847-863 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
