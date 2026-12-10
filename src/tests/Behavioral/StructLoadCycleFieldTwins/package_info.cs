@@ -44,14 +44,17 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(ArrA))]
+[assembly: GoFieldAccess(typeof(E))]
 [assembly: GoFieldAccess(typeof(GKids<>))]
 [assembly: GoFieldAccess(typeof(Message))]
 [assembly: GoFieldAccess(typeof(MessageL1))]
 [assembly: GoFieldAccess(typeof(Messages))]
 [assembly: GoFieldAccess(typeof(Outer))]
 [assembly: GoFieldAccess(typeof(RKids))]
+[assembly: GoFieldAccess(typeof(SHolder))]
 [assembly: GoFieldAccess(typeof(Schema))]
 [assembly: GoFieldAccess(typeof(SchemaProps))]
+[assembly: GoFieldAccess(typeof(go.go.twinlib_package.Kids))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -61,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AGWmAYKCgqaCgoKUppSCgoKCgoKCgoSCqIKCgqaCgoKCgoKClKKCgoSCgoKCgqaCgoKmgoKCgoKCgoKUgpSCgoKC2IKCgoKClIKCgoKmgoKCgoKCgoKClIKCgoKCgoKmgoKCguaCgoKCopSmgoKCgoKCgoI=", "", "", "144=TypeOf/3/3/1,Comparable/3/3/1;183=DeepEqual/1/1/1;221=DeepEqual/2/2/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AHfGAYKCgqaCgoKUppSCgoKCgoKCgoSCqIKCgqaCgoKCgoKClKKCgoSCgoKCgqaCgoKmgoKCgoKCgoKUgpSCgoKC2IKCgoKClIKCgoKmgoKCgoKCgoKClIKCgoKCgoKmgoKCguaCgoKCopSmgoKCgoKUpoKCgoKCgoKClIKCgoKCpoKCgoKCgoKCgoI=", "", "", "162=TypeOf/3/3/1,Comparable/3/3/1;201=DeepEqual/1/1/1;239=DeepEqual/2/2/1;270=TypeOf/1/2/1,Field/1/2/1,TypeOf/2/2/1,Field/2/2/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,6 +86,7 @@ public static partial class main_package
     public partial struct ChanB {}
     public partial struct DHolder {}
     public partial struct DNode {}
+    public partial struct E {}
     [GoValueClone("v")] public partial struct GKids<T> {}
     [GoValueClone("g")] public partial struct GNode<T> {}
     public partial struct Inner {}
@@ -93,6 +97,8 @@ public static partial class main_package
     public partial struct Outer {}
     public partial struct RKids {}
     public partial struct RNode {}
+    public partial struct SHolder {}
+    public partial struct SNode {}
     public partial struct Schema {}
     public partial struct SchemaProps {}
     // </TypeAccessibility>

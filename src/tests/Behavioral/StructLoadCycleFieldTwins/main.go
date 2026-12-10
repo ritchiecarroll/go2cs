@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+
+	"go/twinlib"
 )
 
 // protobuf's descriptor shape (internal/filedesc): the field that closes the cycle is Messages.List.
@@ -78,6 +80,20 @@ type DNode struct{ h DHolder }
 type DHolder struct {
 	M map[string][2]DNode
 	P map[[2]int]DNode
+}
+
+// Field names C# reserves take a different C# name too, exported or not.
+type SNode struct{ h SHolder }
+
+type SHolder struct {
+	Equals []SNode
+	slice  []SNode
+}
+
+// A struct of another package embedding the sub-library's renamed stored-apart field's struct.
+type E struct {
+	twinlib.Kids
+	n int
 }
 
 func tree() Message {
@@ -218,6 +234,34 @@ func dims() {
 	fmt.Println("dims value:", len(h.M["a"]), reflect.ValueOf(h).Field(0).MapIndex(reflect.ValueOf("a")).Type())
 }
 
+func reserved() {
+	s := SHolder{Equals: []SNode{{}}, slice: []SNode{{}, {}}}
+	ps := &s
+	ps.Equals = append(ps.Equals, SNode{h: SHolder{slice: []SNode{{}}}})
+	ps.slice = append(ps.slice, SNode{})
+	fmt.Println("reserved:", len(s.Equals), len(s.slice), len(s.Equals[1].h.slice),
+		reflect.TypeOf(s).Field(0).Name, reflect.TypeOf(s).Field(1).Name)
+	fmt.Printf("reserved print: %+v\n", SHolder{Equals: []SNode{{}}, slice: []SNode{}})
+}
+
+func foreign() {
+	var k twinlib.Kids
+	p := &k
+	p.Kids = append(p.Kids, twinlib.Node{Tag: 1})
+	k.Kids = append(k.Kids, twinlib.Node{Tag: 2})
+	ref := &p.Kids
+	*ref = append(*ref, twinlib.Node{Tag: 3})
+	f := reflect.TypeOf(k).Field(0)
+	fmt.Println("foreign:", len(k.Kids), k.Kids[2].Tag, f.Name, f.Type)
+
+	e := E{Kids: k, n: 1}
+	pe := &e
+	pe.Kids.Kids = append(pe.Kids.Kids, twinlib.Node{Tag: 4})
+	pe.N = 8
+	fmt.Println("foreign embed:", len(e.Kids.Kids), e.Kids.Kids[3].Tag, e.N, len(k.Kids))
+	fmt.Printf("foreign print: %+v\n", twinlib.Kids{Kids: []twinlib.Node{{Tag: 5}}, N: 6})
+}
+
 func main() {
 	fmt.Println("tree:", count(tree()))
 	writes()
@@ -227,4 +271,6 @@ func main() {
 	arraysAndChans()
 	renamed()
 	dims()
+	reserved()
+	foreign()
 }

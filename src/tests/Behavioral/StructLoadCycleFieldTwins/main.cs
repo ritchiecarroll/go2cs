@@ -4,7 +4,9 @@ using json = encoding.json_package;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using sort = sort_package;
+using twinlib = global::go.go.twinlib_package;
 using encoding;
+using global::go.go;
 
 partial class main_package {
 
@@ -97,6 +99,22 @@ partial struct DHolder {
     public map<@string, array<DNode>> M { readonly get => global::go.golib.GoTwin.Map<@string, array<DNode>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂM)); set => global::go.golib.GoTwin.Map<@string, array<DNode>>(ref ᵂM) = value; }
     [global::go.golib.GoTwinField(typeof(map</*[2]*/ array<nint>, DNode>), "P")] internal global::go.golib.GoMapCell ᵂP;
     public map</*[2]*/ array<nint>, DNode> P { readonly get => global::go.golib.GoTwin.Map</*[2]*/ array<nint>, DNode>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂP)); set => global::go.golib.GoTwin.Map</*[2]*/ array<nint>, DNode>(ref ᵂP) = value; }
+}
+
+partial struct SNode {
+    internal SHolder h;
+}
+
+partial struct SHolder {
+    [global::go.golib.GoTwinField(typeof(slice<SNode>), "Equals")] internal global::go.golib.GoSliceCell ᵂΔEquals;
+    public slice<SNode> ΔEquals { readonly get => global::go.golib.GoTwin.Slice<SNode>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂΔEquals)); set => global::go.golib.GoTwin.Slice<SNode>(ref ᵂΔEquals) = value; }
+    [global::go.golib.GoTwinField(typeof(slice<SNode>), "slice")] internal global::go.golib.GoSliceCell ᵂΔslice;
+    internal slice<SNode> Δslice { readonly get => global::go.golib.GoTwin.Slice<SNode>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂΔslice)); set => global::go.golib.GoTwin.Slice<SNode>(ref ᵂΔslice) = value; }
+}
+
+partial struct E {
+    /*embed*/ public global::go.go.twinlib_package.Kids Kids;
+    internal nint n;
 }
 
 internal static Message tree() {
@@ -244,6 +262,34 @@ internal static void dims() {
     fmt.Println("dims value:", len(h.M["a", () => new array<DNode>(2)]), reflect.ValueOf(h).Field(0).MapIndex(reflect.ValueOf("a")).Type());
 }
 
+internal static void reserved() {
+    ref var s = ref heap<SHolder>(new SHolder(ΔEquals: [new()], Δslice: [new(), new()]), out var Ꮡs);
+    var ps = Ꮡs;
+    ps.ΔEquals = append(ps.ΔEquals, new SNode(h: new SHolder(Δslice: [new()])));
+    ps.Δslice = append(ps.Δslice, new SNode());
+    fmt.Println("reserved:", len(s.ΔEquals), len(s.Δslice), len(s.ΔEquals[1].h.Δslice),
+        reflect.TypeOf(s).Field(0).Name, reflect.TypeOf(s).Field(1).Name);
+    fmt.Printf("reserved print: %+v\n"u8, new SHolder(ΔEquals: [new()], Δslice: []));
+}
+
+internal static void foreign() {
+    ref var k = ref heap(new twinlib.Kids(), out var Ꮡk);
+    var p = Ꮡk;
+    p.ΔKids = append(p.ΔKids, new twinlib.Node(Tag: 1));
+    k.ΔKids = append(k.ΔKids, new twinlib.Node(Tag: 2));
+    var @ref = p.ᏑΔKids;
+    @ref.ValueSlot = append(@ref.ValueSlot, new twinlib.Node(Tag: 3));
+    var f = reflect.TypeOf(k).Field(0);
+    fmt.Println("foreign:", len(k.ΔKids), k.ΔKids[2].Tag, f.Name, f.Type);
+
+    ref var e = ref heap<E>(new E(Kids: k, n: 1), out var Ꮡe);
+    var pe = Ꮡe;
+    pe.Kids.ΔKids = append(pe.Kids.ΔKids, new twinlib.Node(Tag: 4));
+    pe.N = 8;
+    fmt.Println("foreign embed:", len(e.Kids.ΔKids), e.Kids.ΔKids[3].Tag, e.N, len(k.ΔKids));
+    fmt.Printf("foreign print: %+v\n"u8, new twinlib.Kids(ΔKids: [new(Tag: 5)], N: 6));
+}
+
 internal static void main() {
     fmt.Println("tree:", count(tree()));
     writes();
@@ -253,6 +299,8 @@ internal static void main() {
     arraysAndChans();
     renamed();
     dims();
+    reserved();
+    foreign();
 }
 
 } // end main_package
