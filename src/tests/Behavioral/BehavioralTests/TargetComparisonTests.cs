@@ -1093,6 +1093,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
 
     [TestMethod]
+    public void CheckGenericDelegateGenericIface() => CheckTarget("GenericDelegateGenericIface");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]

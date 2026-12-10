@@ -270,3 +270,114 @@ func main() {
 		t.Logf("package_info.cs:\n%s\nmain.cs:\n%s", info, source)
 	}
 }
+
+// A LOCAL generic named func type converted to a generic interface over its OWN type parameters, in order, is
+// recorded with both sides by definition: `GoImplement(typeof(valueFunc<>), typeof(Value<>))`, which go2cs-gen
+// rebuilds as `valueFuncᴠValue<T> : Value<T>`. The interface-over-T rule above withheld the record, so a pair no cast
+// instantiated (pairFunc) had no adapter, and the cast site composed the interface's argument list into the class
+// name, `valueFuncᴠValue<T><T>` (CS1526, k8s.io/kube-openapi's pkg/cached). Controls: a non-identity mapping
+// (listFunc[T] as Value[[]T]) and a permutation (swapFunc[K, E] as Pair[E, K]) get no definition record.
+func TestGenericFuncTypeOverOwnParamsIsRecordedByDefinition(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/genericfunc\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type Value[T any] interface{ Get() T }
+
+type Pair[K, E any] interface{ Key() K }
+
+type valueFunc[T any] func() T
+
+func (f valueFunc[T]) Get() T { return f() }
+
+type pairFunc[K, E any] func() (K, E)
+
+func (f pairFunc[K, E]) Key() K { k, _ := f(); return k }
+
+type listFunc[T any] func() []T
+
+func (f listFunc[T]) Get() []T { return f() }
+
+type swapFunc[K, E any] func() (E, K)
+
+func (f swapFunc[K, E]) Key() E { e, _ := f(); return e }
+
+func Func[T any](fn func() T) Value[T] { return valueFunc[T](fn) }
+
+func MakePair[K, E any](fn func() (K, E)) Pair[K, E] { return pairFunc[K, E](fn) }
+
+func List[T any](fn func() []T) Value[[]T] { return listFunc[T](fn) }
+
+func Swap[K, E any](fn func() (E, K)) Pair[E, K] { return swapFunc[K, E](fn) }
+
+func main() {
+	fmt.Println(Func(func() int { return 1 }).Get(), MakePair(func() (string, int) { return "k", 2 }).Key(),
+		len(List(func() []int { return nil }).Get()), Swap(func() (bool, int) { return true, 3 }).Key())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	outDir := filepath.Join(options.go2csPath, "src", "example.com", "genericfunc")
+	info := readGenerated(t, filepath.Join(outDir, PackageInfoFileName))
+	source := readGenerated(t, filepath.Join(outDir, "main.cs"))
+
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(valueFunc<>), typeof(Value<>))]",
+		"[assembly: GoImplement(typeof(pairFunc<,>), typeof(Pair<,>))]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing %s", want)
+		}
+	}
+
+	for _, unwanted := range []string{"typeof(listFunc<>)", "typeof(swapFunc<,>)"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs records a mapping go2cs-gen cannot rebuild (%s)", unwanted)
+		}
+	}
+
+	for _, want := range []string{"new valueFuncᴠValue<T>(", "new pairFuncᴠPair<K, E>("} {
+		if !strings.Contains(source, want) {
+			t.Errorf("main.cs is missing %s", want)
+		}
+	}
+
+	for _, unwanted := range []string{"ᴠValue<T><", "ᴠPair<K, E><"} {
+		if strings.Contains(source, unwanted) {
+			t.Errorf("main.cs composes an argument list into an adapter name (%s)", unwanted)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("package_info.cs:\n%s\nmain.cs:\n%s", info, source)
+	}
+}
