@@ -21,3 +21,11 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T33 — **A constraint with a method and a type term compiles however its type parameter is bound.** Generic code
+  constrained by an interface such as `interface{ ~int; String() string }` compiled only where the type was passed
+  as an argument of the type parameter itself; now it also compiles where the type parameter is bound through a
+  slice, array, map, pointer, channel or function, a struct field, an explicit type argument or a generic type, and
+  where the constraint, or the type, is declared in another package.
+  <!-- P1 seat TERMMETHOD-INDIRECT-BINDING (COORD 20261210T025129Z, ruled T33 20261210T084107Z), branch
+       claude/p1-termmethod-indirect; row TermMethodIndirectBinding; docs/KnownIssues.md, the dated amendment under
+       "A constraint with a method and a type term does not compile". -->
