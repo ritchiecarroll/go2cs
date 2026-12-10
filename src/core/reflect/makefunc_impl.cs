@@ -123,8 +123,9 @@ public static Value MakeFunc(Type typ, Func<slice<Value>, slice<Value>> fn) {
     }
 
     // Under Native AOT a func type that only FuncOf built has no native type handle, so no delegate of it
-    // can exist; GoReflect.MakeGoFuncDelegate refuses the same type. Refused here first so the panic names
-    // typ's Go spelling, which the managed type alone cannot give ([2]int and []int are one managed type).
+    // can exist. GoReflect.MakeGoFuncDelegate refuses the same non-variadic type; a variadic one meets its
+    // family registry's refusal there instead. Refused here first, for both, so the panic names typ's Go
+    // spelling, which the managed type alone cannot give ([2]int and []int are one managed type).
     try {
         _ = st.TypeHandle;
     }

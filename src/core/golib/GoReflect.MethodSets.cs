@@ -714,7 +714,8 @@ public static partial class GoReflect
     /// trampolines (one generic factory per golib <c>Actionꓸꓸꓸ</c>/<c>Funcꓸꓸꓸ</c> arity, rebound onto
     /// the natural type through <c>Invoke</c>), left unbuilt for want of a demonstrated consumer.
     /// Under Native AOT a func type no compiled code constructs (one only <c>reflect.FuncOf</c> built)
-    /// has no native type handle, so no delegate of it can exist; it is refused by name as a Go panic.
+    /// has no native type handle, so no delegate of it can exist; a non-variadic one is refused by name as a
+    /// Go panic (a variadic one meets the family registry's refusal first, in its own branch).
     /// </remarks>
     public static Delegate MakeGoFuncDelegate(Type delegateType, Func<object?[], object?> invoker)
     {
