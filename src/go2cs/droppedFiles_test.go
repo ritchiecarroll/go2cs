@@ -9,6 +9,7 @@
 package main
 
 import (
+	"errors"
 	"go/build"
 	"os"
 	"path/filepath"
@@ -337,5 +338,66 @@ func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
 				t.Fatalf("ConvertModule = %v, want the package whose %s could not be written named as failed", err, test.file)
 			}
 		})
+	}
+}
+
+// TestUnwritableSourceFailsTheTestClosureRun is the same planted write failure under -tests -recurse. Its phase A
+// converts the module's closure with includeTestClosure, which lets a package that did not load or panicked go by
+// (ruled out of scope there: phase B decides). A package that could not write its output is different: its stale .cs
+// would be built and tested in phase B as though it converted, and the run could exit 0 (P3's NIT on 604a3c3066,
+// ruled by COORD 2026-12-10). So phase A's error must name it and must not be the refusal-only error that phase B
+// goes on past (moduleTestsDriver.go). Driven as moduleTestsDriver configures phase A; phase B needs a .NET build.
+func TestUnwritableSourceFailsTheTestClosureRun(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/closure\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n")
+
+	out := filepath.Join(root, "out")
+	blocked := filepath.Join(out, "src", "example.com", "closure", "lib", "lib.cs")
+	writeModuleFile(t, blocked, "// an earlier conversion's file, which this run cannot replace\n")
+
+	if err := os.Chmod(blocked, 0o444); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+
+	// Registered after TempDir, so it runs first: Windows will not delete a read-only file.
+	t.Cleanup(func() { os.Chmod(blocked, 0o644) })
+
+	if probe, err := os.OpenFile(blocked, os.O_WRONLY, 0); err == nil {
+		probe.Close()
+		t.Skip("this user can write a read-only file (root on unix), so the planted write failure cannot happen here")
+	}
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           out,
+		recurse:             true,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	converter := NewModuleConverter(options)
+	converter.includeTestClosure = true
+	err := converter.ConvertModule(appDir)
+
+	var refusal *refusalError
+
+	if err == nil || errors.As(err, &refusal) || !strings.Contains(err.Error(), "example.com/closure/lib") {
+		t.Fatalf("phase A = %v, want an error that names example.com/closure/lib and is not refusal-only", err)
 	}
 }
