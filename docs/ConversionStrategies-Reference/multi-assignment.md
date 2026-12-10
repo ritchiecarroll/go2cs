@@ -121,64 +121,61 @@ form the hoist deconstructed the map's value (it did not compile), and with fixe
 scope declared `ᴛ1, ᴛ2` again. (Guarded by `ParenSelectRecvIfaceCommaOk`, compared with Go: a map index, a receive and
 a type assertion, each with and without parentheses, a mixed define `st, okN := mS["a"]`, and an interface-valued map
 that needs no conversion as the control.)
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 5, probe p6sshq): visitAssignStmt's
+     tuple-conversion arm passed only a lambda context, and named its temps from 1 each time (CS8129 and CS0128). -->
 
 The numbering starts past the number of type-switch case labels in the enclosing function. A binding-less interface
-label declares its own temp of the same spelling, `case {} ᴛ3 when ᴛ3._<fmt.Stringer>(out var _):`, numbered by its
-position among the labels of the enclosing clauses, and that temp is in scope for the whole section. So a hoist inside
-a section, or before one, takes names no label of the function can take:
+label declares its own temp of the same spelling, `case {} ᴛ1 when ᴛ1._<error>(out var _):`, numbered by its position
+among the labels of the enclosing clauses, and that temp is in scope for the whole section. So a hoist inside a
+section, or before one, takes names no label of the function can take:
 
-<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/switch.go:14-26 -->
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/switch.go:11-20 -->
 ```go
-func insideSection(x, y any) {
+func firstInFile(x any) {
 	var st fmt.Stringer
 	var ok bool
 
 	switch x.(type) {
-	case int, string, bool:
-		switch y.(type) {
-		case fmt.Stringer, error:
-			st, ok = mkStr()
-			fmt.Println("T1", st, ok)
-		}
+	case fmt.Stringer, error:
+		st, ok = mkStr()
+		fmt.Println("T0", st, ok)
 	}
 }
 ```
 
-<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/switch.cs.target:17-37 -->
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/switch.cs.target:12-25 -->
 ```csharp
-internal static void insideSection(any x, any y) {
+internal static void firstInFile(any x) {
     fmt.Stringer st = default;
     bool ok = default;
 
     switch (x.type()) {
-    case nint _:
-    case @string _:
-    case bool _: {
-        switch (y.type()) {
-        case {} ᴛ3 when ᴛ3._<fmt.Stringer>(out var _):
-        case {} ᴛ4 when ᴛ4._<error>(out var _): {
-            var (ᴛ6, ᴛ7) = mkStr();
-            (st, ok) = (new strжStringer(ᴛ6), ᴛ7);
-            fmt.Println("T1", st, ok);
-            break;
-        }}
-
+    case {} ᴛ0 when ᴛ0._<fmt.Stringer>(out var _):
+    case {} ᴛ1 when ᴛ1._<error>(out var _): {
+        var (ᴛ3, ᴛ4) = mkStr();
+        (st, ok) = (new strжStringer(ᴛ3), ᴛ4);
+        fmt.Println("T0", st, ok);
         break;
     }}
 
 }
 ```
 
-Here `mkStr` returns `(*str, bool)`, and the function's five labels put the hoist at `ᴛ6`. Numbered from the file's
-counter alone, the hoist took `ᴛ3, ᴛ4`, the section's own label temps (it did not compile). (Guarded by
-`ParenSelectRecvIfaceCommaOk`'s `switch.go`, compared with Go: the hoist inside a nested section, and at function
-level before one.)
-<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON fold (FINDING 20261210T094848Z): numbering from the per-file counter let
-     the hoist land on a type switch's pattern temp, in both directions (CS0136); fixed `ᴛ1..ᴛn` had not. The arm now
-     starts at max(tupleTempIndex, the function's type-switch label count). The tuple spread shares the exposure and
-     is not cured here. -->
-<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 5, probe p6sshq): visitAssignStmt's
-     tuple-conversion arm passed only a lambda context, and named its temps from 1 each time (CS8129 and CS0128). -->
+Here `mkStr` returns `(*str, bool)`, and the section's labels declare `ᴛ0` and `ᴛ1`, so the hoist starts past the
+function's two labels, at `ᴛ3`. Numbered from 1, the hoist took `ᴛ1, ᴛ2` and declared `ᴛ1` a second time (it did not
+compile). (Guarded by `ParenSelectRecvIfaceCommaOk`'s `switch.go`, compared with Go: the file's first hoist in a
+multi-label section, a hoist inside a nested section, and one at function level before a nested section.)
+
+A hoist inside a func literal in a loop condition still counts as a spill of that condition, so the loop takes the
+form a spilling condition takes, `for (;;) { if (!(…)) break; … }`, rather than `while (…)`. The hoist itself stays
+inside the literal's body, and the loop behaves the same in either form.
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON fold (FINDING 20261210T094848Z; COORD 20261210T101828Z): numbering from the
+     per-file counter let the hoist land on a type switch's pattern temp, in both directions (CS0136); fixed `ᴛ1..ᴛn`
+     collided too when the section's labels reached ᴛ1 (P3's FOUND 2, CS0136 at f4eba507fd and ce45cd1a1b). The arm
+     now starts at max(tupleTempIndex, the function's type-switch label count). The tuple spread, return and
+     ref-lowering temps share the exposure and are queued as P6-TEMP-FAMILY-UNIFY (T34). P3 NIT 1: the arm advances
+     tupleTempIndex, which visitForStmt reads as a condition spill even when the temps go to a func literal's own
+     hoist; no instance in the std footprint at three targets, taken as documented. -->
 
 ## A parallel `:=` of FUNCTION VALUES declares each target on its own
 
