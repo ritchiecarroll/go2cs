@@ -369,6 +369,8 @@
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterSameNamePackage/ForeignAdapterSameNamePackage.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterSameNamePackage/json/ForeignAdapterSameNamePackage.json.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasElementAddress/ForeignAliasElementAddress.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasElementAddress/stdio/ForeignAliasElementAddress.stdio.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/ForeignAndUnnamedStructConversion.csproj" />
