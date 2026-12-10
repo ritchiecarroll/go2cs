@@ -1753,7 +1753,7 @@ assignment between the two work as in Go; only `==` on the types differs.
 
 ## Issues in older versions {#issues-in-older-versions}
 
-These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
+These issues are fixed in go2cs 1.26.12.1 or earlier and affect only the releases each entry names.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the three entries below moved here unchanged, in their old
      order, by the owner rule of 2026-11-22. Each fix is in nuget-1.26.11.1: the no-solution local-reference output
      (1.26.10.3), golib's AOT-safe system-call marshalling (1.26.10.2, seat #18) and golib's generic-cycle fix (e2move,
@@ -1762,6 +1762,40 @@ These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the release
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With the go.* 1.26.11.1 packages or earlier, a function made by `reflect.MakeFunc` with two or more results exits with status 2 under Native AOT {#with-the-go-126111-packages-or-earlier-reflectmakefunc-with-two-or-more-results-exits-with-status-2-under-native-aot}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), calling a function that `reflect.MakeFunc` made for a func type
+with two or more results ends the program with exit status 2 and a `System.MissingMethodException` ("No parameterless
+constructor defined for type 'System.ValueTuple`2[...]'"). A made function with no result or one result works, and
+under the JIT, and in a build without Native AOT, every number of results works.
+
+**Fixed in the go.* 1.26.12.1 packages**: the made function builds its results without a constructor, so Native AOT
+has what it needs for every number of results. Inferred from the code, not measured on each release: the go.* 1.23.12.3
+through 1.26.11.1 packages exit 2 under Native AOT; with them, use the workaround below.
+
+**Cause.** A Go func with several results is a C# function returning a `ValueTuple`. The runtime library built that
+tuple with `Activator.CreateInstance`, which needs the tuple's constructor at run time. Native AOT keeps no constructor
+for a tuple type the program only names as a func type's result, so the call found none.
+
+**Workaround** with the go.* 1.26.11.1 packages. Publish without Native AOT, or give the made function a single result
+(a struct holding the values).
+<!-- 2026-12-10, P5 (seat AOT-MAKEFUNC-MULTIRESULT, COORD 20261210T034119Z). Behavioral row ReflectMakeFuncResults (one
+     result; two (intSwap); three mixed (string, int, error); a named result type with a struct and a pointer to it;
+     nine results, which nest past seven; Value.Call on a made func), published Native AOT linux-x64 (ILC from the .NET
+     10.0.400 SDK, partial trim). At the red row e0a8cebaf5d (master 85f14bbaf4's hand-own): line 1 matches go run,
+     then the executable exits 2 at line 2, "No parameterless constructor defined for type
+     'System.ValueTuple`2[System.IntPtr,System.IntPtr]'" from packResultTuple's Activator.CreateInstance, so lines 3
+     to 6 are not reached; executable 143,801,168 bytes, IlcCompile 1,026 s. JIT 6/6 there. A plain Native AOT probe
+     (a console program, no golib) read the cause: a tuple type the program never constructs answers zero
+     constructors and zero fields, and Expression.New finds no constructor either; a DynamicDependency(PublicFields)
+     on each open ValueTuple definition restores the fields of every instantiation, a PublicConstructors one restores
+     the constructors at a larger size. The fix writes the fields of an uninitialized box, with the eight
+     DynamicDependency(PublicFields) lines on packResultTuple. At the fix 68da5ea5823: AOT 6/6 equal to go run, rc 0,
+     executable 143,826,112 bytes (+24,944 bytes, 0.02%, against the red row's), IlcCompile 932 s; no IL3050 or trim
+     warning at packResultTuple. GolibTests MakeFuncResultTupleTests pins the list (red
+     with any arity removed) and the 2-, 8- and 9-result shapes. Range: Activator.CreateInstance(tupleType, args) is in
+     src/core/reflect/makefunc_impl.cs at every nuget tag from 1.23.12.3 through 1.26.11.1 and not at 1.23.12.2. -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
