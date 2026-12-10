@@ -44,6 +44,9 @@ namespace go;
 //      reflect2 field access over a defined integer field (`type MyInt int64` read through *int64), which panicked
 //      at the refusal ("dereference of a managed pointer with no address (*Int64 over 0x8...)"); priced in P5's
 //      C45-REACH-PRICING (W1), row UnsafeInteriorReach cases 6-9.
+//      Pun scope: EQUAL CLR size, ruled right by COORD (210931Z) beside the owner's words. A node smaller or larger
+//      than T is not punned (an int32 read as int64 would read a neighbour's bytes; a wider node would answer half
+//      of itself), so only a same-width reinterpretation of one reference-free scalar is admitted.
 // ---------------------------------------------------------------------------------------------
 public static partial class GoReflect
 {
