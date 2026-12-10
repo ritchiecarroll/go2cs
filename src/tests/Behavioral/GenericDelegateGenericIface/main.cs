@@ -13,7 +13,7 @@ internal delegate T valueFunc<T>();
 internal static T Get<T>(this valueFunc<T> f) { return f(); }
 
 public static Value<T> Func<T>(Func<T> fn) {
-    return new valueFuncᴠValue<T><T>((fn is {} fnᴛ1 ? new valueFunc<T>(fnᴛ1) : null));
+    return new valueFuncᴠValue<T>((fn is {} fnᴛ1 ? new valueFunc<T>(fnᴛ1) : null));
 }
 
 internal delegate U otherFunc<U>();
@@ -21,7 +21,7 @@ internal delegate U otherFunc<U>();
 internal static U Get<U>(this otherFunc<U> f) { return f(); }
 
 public static Value<V> Other<V>(Func<V> fn) {
-    return new otherFuncᴠValue<V><V>((fn is {} fnᴛ1 ? new otherFunc<V>(fnᴛ1) : null));
+    return new otherFuncᴠValue<V>((fn is {} fnᴛ1 ? new otherFunc<V>(fnᴛ1) : null));
 }
 
 partial interface Pair<K, E> {
@@ -42,7 +42,7 @@ internal static E Elem<K, E>(this pairFunc<K, E> f) {
 }
 
 public static Pair<K, E> MakePair<K, E>(Func<(K, E)> fn) {
-    return new pairFuncᴠPair<K, E><K, E>((fn is {} fnᴛ1 ? new pairFunc<K, E>(fnᴛ1) : null));
+    return new pairFuncᴠPair<K, E>((fn is {} fnᴛ1 ? new pairFunc<K, E>(fnᴛ1) : null));
 }
 
 internal static void main() {
@@ -53,7 +53,7 @@ internal static void main() {
     var p = MakePair<@string, nint>([GoFunc("main.func4")] (@string, nint) () => ("k", 7));
     fmt.Println(p.Key(), p.Elem());
 
-    Value<nint> closed = new valueFuncᴠValue<nint><nint>(new valueFunc<nint>([GoFunc("main.func5")] () => 5));
+    Value<nint> closed = new valueFuncᴠValue<nint>(new valueFunc<nint>([GoFunc("main.func5")] () => 5));
     fmt.Println(closed.Get());
 
     var (_, isFunc) = closed._ᶠ<valueFunc<nint>>(ᐧ);

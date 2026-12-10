@@ -36,6 +36,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(otherFunc<>), typeof(Value<>))]
+[assembly: GoImplement(typeof(pairFunc<,>), typeof(Pair<,>))]
+[assembly: GoImplement(typeof(valueFunc<>), typeof(Value<>))]
 [assembly: GoImplement<valueFunc<nint>, Value<nint>>]
 // </InterfaceImplementations>
 
