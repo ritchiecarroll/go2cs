@@ -39,6 +39,10 @@
 .PARAMETER HangTimeout
     Per-test hang timeout handed to --blame-hang-timeout. Default 180s (matches the ~3 min cap).
 
+.PARAMETER NoWarm
+    Skip the Release warm-up of the rows the filter selects (see the warm-up block below). Without it, a
+    run that starts with a cold Release closure aborts on its first Compile test.
+
 .PARAMETER ShutdownBuildServers
     Run `dotnet build-server shutdown` before and after the suite, and let the MSTest assembly's
     teardown run it too (via GO2CS_SHUTDOWN_BUILD_SERVERS). Machine-global: it evicts EVERY lane's
@@ -56,6 +60,7 @@ param(
     [string] $Filter,
     [switch] $NoBuild,
     [string] $HangTimeout = "180s",
+    [switch] $NoWarm,
     [switch] $ShutdownBuildServers
 )
 
@@ -117,6 +122,57 @@ $env:MSBUILDDISABLENODEREUSE = '1'
 # ambient value left in the shell by an earlier -ShutdownBuildServers run must not silently re-enable
 # the teardown here.
 $env:GO2CS_SHUTDOWN_BUILD_SERVERS = if ($ShutdownBuildServers) { '1' } else { '0' }
+
+# Warm the Release builds the Compile tests make, BEFORE the test host starts. B2_CompileTests builds each row with
+# `dotnet build --configuration Release` (BehavioralTestBase's TargetConfig), with go2csPath at the src root. A COLD
+# Release closure (golib and the core packages a row links) takes longer than the 180s --blame-hang inactivity window,
+# and than Exec's own 180s cap on that build. Measured 2026-12-10 on a 4-CPU lane: one row's cold Release build took
+# 188s, and a run that started cold aborted on its first Compile test every time. Building the same rows here, with
+# the test's own command, moves that work out of the window. The Compile test then finds the executable current
+# (ExecutableIsCurrent) and skips its build, so this adds no build the run would not have made.
+# The rows are those with a Compile test that the filter can select: each value after = or ~ is matched, ignoring case, against the four test
+# classes' names for the row. That over-approximates, so it can only warm more. Without a filter, every row is warmed.
+# A row whose [GoPlatformExclusive] list leaves out this host is left to the test, which reports it Inconclusive.
+# A failed warm build is reported and the run goes on: the Compile test then makes and reports the same build.
+if (-not $NoWarm) {
+    $classes = @('A1_TranspileTests', 'B2_CompileTests', 'C3_TargetComparisonTests', 'D4_OutputComparisonTests')
+    $values = if ($Filter) { @([regex]::Matches($Filter, '[~=]\s*([^|&()]+)') | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { $_ }) } else { @() }
+    $hostGoos = if ($IsWindowsHost) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
+    $compiled = @{}
+    foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $PSScriptRoot 'BehavioralTests/CompileTests.cs')), 'CheckTarget\("([^"]+)"\)')) { $compiled[$m.Groups[1].Value] = $true }
+    $rows = @(Get-ChildItem -Path $PSScriptRoot -Directory | Where-Object {
+        $row = $_.Name
+        if (-not $compiled.ContainsKey($row) -or -not (Test-Path (Join-Path $_.FullName "$row.csproj"))) { return $false }
+        $info = Join-Path $_.FullName 'package_info.cs'
+        if ((Test-Path $info) -and ((Get-Content -Raw $info) -match 'GoPlatformExclusive\(([^)]*)\)') -and ($Matches[1] -notmatch "`"$hostGoos`"")) { return $false }
+        if (-not $Filter) { return $true }
+        foreach ($v in $values) {
+            foreach ($c in $classes) {
+                if ("BehavioralTests.$c.Check$row".IndexOf($v, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+            }
+        }
+        $false
+    })
+
+    Write-Host "==> warming the Release build of $($rows.Count) row(s) (the Compile tests' own build, outside the hang window)" -ForegroundColor Cyan
+    $priorGo2csPath = $env:go2csPath
+    $env:go2csPath = ([string]$SrcRoot).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+    $warmStart = Get-Date
+    $warmFailed = 0
+    try {
+        foreach ($r in $rows) {
+            & dotnet build --configuration Release (Join-Path $r.FullName "$($r.Name).csproj") -nologo -v:q "-p:UseSharedCompilation=false" | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                $warmFailed++
+                Write-Host "    warm build failed: $($r.Name) (exit $LASTEXITCODE); its Compile test will report it" -ForegroundColor DarkYellow
+            }
+        }
+    }
+    finally {
+        $env:go2csPath = $priorGo2csPath
+    }
+    Write-Host "    warmed $($rows.Count - $warmFailed) of $($rows.Count) in $([math]::Round(((Get-Date) - $warmStart).TotalSeconds))s" -ForegroundColor Cyan
+}
 
 # Assemble the dotnet test invocation. UseSharedCompilation=false keeps our compiles off the shared
 # VBCSCompiler server, the other half: we neither borrow another lane's nor leave one behind.
