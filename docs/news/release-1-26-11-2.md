@@ -494,6 +494,21 @@
        local-reference output's in-folder publish builds the .csproj and never met it. First text, replaced: "A Native
        AOT publish in a `-recurse` program's own folder no longer stops on its libraries. With .NET SDK 10.0.404, ...
        where `go2cs -recurse` writes a solution, ..." -->
+- **`go2cs -stdlib` exits 1 when a package fails to convert.** A package that failed for a reason other than
+  `-convert-timeout` was named in the log and listed in `failed_packages.txt`, but the run still exited 0. A failed
+  package keeps what its output root already held, so a run into a root seeded from `src/core` read as no change for
+  it, and a run over every `-platforms` target merged a target that had failed a package into the corpus, placing
+  that package from the targets that converted it as though the failing target did not build it. Every other package
+  still converts, and the run then exits 1; a run over every `-platforms` target refuses to merge a target that
+  failed a package, and `-platform-census` writes its manifest and then exits 1
+  ([Command line](../CommandLine.md#option-stdlib)).
+  <!-- 2026-12-10 (R): claude/r-stdlib-failed-exit, COORD ruling 20261210T115152Z. Found by P4: a two-seeded A/B read
+       differ=0 on a full disk while 294 of 366 packages had emitted. Measured with a plain-error failure forced in a
+       scratch seed (sync's hand-own no longer declaring a registered primary): the converter before the fix exited 0
+       on the single-target run, on a two-target -platform-census and on a five-target emission, which merged; after
+       it, all three exit 1, the census still writes its manifest, and the emission refuses before the merge. The
+       merge placing a package that failed on SOME targets as not built there is read from convertedPackages
+       (platformEmit.go), not measured: a package that failed on EVERY target merged as unchanged. -->
 
 ## Known issues
 
