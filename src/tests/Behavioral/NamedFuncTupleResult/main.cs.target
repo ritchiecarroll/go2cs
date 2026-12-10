@@ -19,20 +19,20 @@ internal static (context.Context, Action<error>) unnamed(context.Context parent)
 }
 
 internal static (context.Context, Action<error>) stdlib(context.Context parent) {
-    var (ᴛ1, ᴛ2) = context.WithCancelCause(parent);
-    return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
+    var (ᴛ3, ᴛ4) = context.WithCancelCause(parent);
+    return (ᴛ3, (ᴛ4 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 }
 
 internal static (context.Context, cancelFunc) back(context.Context parent) {
-    var (ᴛ1, ᴛ2) = stdlib(parent);
-    return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new cancelFunc(fnᴛ1) : null));
+    var (ᴛ5, ᴛ6) = stdlib(parent);
+    return (ᴛ5, (ᴛ6 is {} fnᴛ1 ? new cancelFunc(fnᴛ1) : null));
 }
 
 internal static (nint, cancelFunc) none() { return (0, default); }
 
 internal static (nint, Action<error>) forwardNone() {
-    var (ᴛ1, ᴛ2) = none();
-    return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
+    var (ᴛ7, ᴛ8) = none();
+    return (ᴛ7, (ᴛ8 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 }
 
 internal static void main() {

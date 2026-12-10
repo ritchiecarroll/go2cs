@@ -19,7 +19,7 @@ internal static void f8(any x, any a, any b) {
         switch (a) {
         case var ᴛ when AreEqual(ᴛ, (nint)1) || AreEqual(ᴛ, ((str)(@string)"p")): {
             switch (b) {
-            case var ᴛ2 when AreEqual(ᴛ2, (nint)2) || AreEqual(ᴛ2, ((str)(@string)"q")): {
+            case var ᴛ5 when AreEqual(ᴛ5, (nint)2) || AreEqual(ᴛ5, ((str)(@string)"q")): {
                 fmt.Println("F8");
                 break;
             }}

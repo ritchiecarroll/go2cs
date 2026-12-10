@@ -659,6 +659,9 @@ type Visitor struct {
 	// tupleTempIndex numbers the multi-value-call expansion temp markers monotonically per
 	// file (see convExprList's tuple-arg expansion).
 	tupleTempIndex int
+	// functionTemps caches the emitting function's type-switch label count and expression-switch nesting, which bound
+	// where its statement temps start (tempNumbering.go).
+	functionTemps functionTempRanges
 	// operandTemps maps each call or receive the current statement hoisted into its prelude to the temp that holds
 	// its result (operandOrder.go); convExpr renders the temp in its place.
 	operandTemps map[ast.Expr]string
@@ -725,7 +728,7 @@ type Visitor struct {
 	// enclosing LOOP entry's end-of-body label, marking the label used so the loop declares it
 	// (see wrappedContinueLoopLabel / prepareLoopContinueTarget).
 	continueTargetStack     []*continueTargetEntry
-	patternSwitchDepth      int // pattern switches open around the emission point; names the next one's `ᴛ`, `ᴛ2`, … (visitSwitchStmtCore)
+	patternSwitchDepth      int // pattern switches open around the emission point; names the next one's `ᴛ`, then ᴛ<labels+depth> (switchTagTempName)
 	typeSwitchTempBase      int // labels of the type-switch clauses enclosing the emission point; a nested clause's `ᴛ<n>` temps start past them (visitTypeSwitchStmtCore)
 	lastStatementWasReturn  bool
 	lastReturnIndentLevel   int

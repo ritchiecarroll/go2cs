@@ -605,32 +605,6 @@ func (v *Visitor) visitTypeSwitchClauseBody(caseClause *ast.CaseClause) {
 	v.visitStatementList(caseClause.Body, caseClause.Colon)
 }
 
-// typeSwitchLabelCeiling counts the case labels of every type switch in the function being emitted, closures
-// included. A label's pattern temp is `ᴛ<base+i>` with base+i below that count (visitTypeSwitchClauseBody), so a
-// temp numbered past it can share no scope with one, whether the temp sits inside the section or before it. Outside
-// a function body the count is 0.
-func (v *Visitor) typeSwitchLabelCeiling() int {
-	if !v.inFunction || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
-		return 0
-	}
-
-	labels := 0
-
-	ast.Inspect(v.currentFuncDecl.Body, func(node ast.Node) bool {
-		if typeSwitch, isTypeSwitch := node.(*ast.TypeSwitchStmt); isTypeSwitch {
-			for _, stmt := range typeSwitch.Body.List {
-				if caseClause, isCase := stmt.(*ast.CaseClause); isCase {
-					labels += len(caseClause.List)
-				}
-			}
-		}
-
-		return true
-	})
-
-	return labels
-}
-
 // collidingFuncCaseTypes returns the C# delegate types that two or more func-typed case labels of one
 // type switch resolve to with DIFFERING Go bodies, compared as the duplicate-mapped-case merge compares
 // them: each later label against the FIRST label of its type. Those labels keep the plain type pattern,
