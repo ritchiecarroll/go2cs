@@ -72,8 +72,8 @@ func (v *Visitor) recordImplementerConstraintInstances(file *ast.File) {
 	}
 }
 
-// recordSamePackageImplementerConstraints records each of the package's own types that satisfies an exported constraint
-// the package declares with methods beside a type term, whether or not this package instantiates anything with it.
+// recordSamePackageImplementerConstraints records each of the package's own types that satisfies a constraint the package
+// declares with methods beside a type term, whether or not this package instantiates anything with it.
 // recordImplementerConstraintInstances records where an instantiation is written, and an importer's instantiation
 // with ITS type records there; but an importer binding THIS package's type (`lib.Join([]lib.L{1, 2})`) cannot
 // implement `Shower<L>` on a type of another assembly, so without this record the clause `where T : Shower<T>` went

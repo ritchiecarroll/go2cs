@@ -44,7 +44,6 @@ using static go.main_package;
 [assembly: GoImplement(typeof(eInt), typeof(numStringer<eInt>))]
 [assembly: GoImplement(typeof(fInt), typeof(numStringer<fInt>))]
 [assembly: GoImplement(typeof(gInt), typeof(numStringer<gInt>))]
-[assembly: GoImplement(typeof(go.TermMethodIndirectBinding.lib_package.Tally), typeof(go.TermMethodIndirectBinding.lib_package.shower<go.TermMethodIndirectBinding.lib_package.Tally>))]
 [assembly: GoImplement(typeof(hInt), typeof(numStringer<hInt>))]
 [assembly: GoImplement(typeof(iInt), typeof(numStringer<iInt>))]
 [assembly: GoImplement(typeof(jInt), typeof(numStringer<jInt>))]
@@ -53,9 +52,11 @@ using static go.main_package;
 [assembly: GoImplement(typeof(mInt), typeof(numStringer<mInt>))]
 [assembly: GoImplement(typeof(nInt), typeof(numStringer<nInt>))]
 [assembly: GoImplement(typeof(oInt), typeof(inlineSum_T<oInt>))]
+[assembly: GoImplement(typeof(oInt), typeof(numStringer<oInt>))]
 [assembly: GoImplement(typeof(pInt), typeof(numStringer<pInt>))]
 [assembly: GoImplement(typeof(qInt), typeof(numStringer<qInt>))]
 [assembly: GoImplement(typeof(rInt), typeof(go.TermMethodIndirectBinding.lib_package.Shower<rInt>))]
+[assembly: GoImplement(typeof(rInt), typeof(numStringer<rInt>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

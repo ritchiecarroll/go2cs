@@ -142,12 +142,13 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 			// set — nothing can implement it at run time, and go2cs-gen emits no interface for it.
 			if typeName.Exported() && iface.NumMethods() > 0 && iface.IsMethodSet() {
 				interfaces = append(interfaces, named)
-			} else if typeName.Exported() && constraintInterfaceTakesImplementer(named) {
+			} else if constraintInterfaceTakesImplementer(named) {
 				// Except one listing methods beside its term (`interface{ ~int; String() string }`): it lifts
 				// to a generic interface over its implementer (`Shower<ΔT>`), and a type argument meets the
 				// clause `where T : Shower<T>` only through a record. An importer can bind this package's
 				// type to it (`lib.Join([]lib.L{1, 2})`), but only THIS assembly can implement it on the type,
-				// so the pair is recorded here (recordSamePackageImplementerConstraints).
+				// so the pair is recorded here (recordSamePackageImplementerConstraints). Exported or not: an
+				// importer binds an unexported one through an exported generic function it constrains.
 				constraints = append(constraints, named)
 			}
 

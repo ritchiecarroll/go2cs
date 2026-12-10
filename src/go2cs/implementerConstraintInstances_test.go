@@ -139,10 +139,11 @@ func main() {
 	}
 }
 
-// TestImplementerConstraintRecordedByTheDeclaringPackage pins that a package's own type satisfying an exported
-// constraint it declares with a method beside a type term is recorded by THAT package, though only an importer
-// instantiates it (`lib.Join([]lib.L{1, 2})`): no other assembly can implement `Shower<L>` on L. The importer records
-// nothing for the pair. The behavioral guard is TermMethodIndirectBinding's lib.Mark.
+// TestImplementerConstraintRecordedByTheDeclaringPackage pins that a package's own type satisfying a
+// constraint it declares with a method beside a type term, exported or not, is recorded by THAT package, though only
+// an importer instantiates it (`lib.Join([]lib.L{1, 2})`, or `lib.Total([]lib.U{3})` through an exported function over
+// an unexported constraint): no other assembly can implement `Shower<L>` on L. The importer records nothing for the
+// pair. The behavioral guard is TermMethodIndirectBinding's lib.Mark.
 func TestImplementerConstraintRecordedByTheDeclaringPackage(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -166,6 +167,17 @@ func (l L) String() string { return fmt.Sprint(int(l)) }
 type plain int
 
 func Join[T Shower](xs []T) string { return xs[0].String() }
+
+type shower interface {
+	~int
+	Count() int
+}
+
+type U int
+
+func (u U) Count() int { return int(u) }
+
+func Total[T shower](xs []T) int { return xs[0].Count() }
 `)
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
@@ -175,7 +187,7 @@ import (
 )
 
 func main() {
-	fmt.Println(lib.Join([]lib.L{1, 2}))
+	fmt.Println(lib.Join([]lib.L{1, 2}), lib.Total([]lib.U{3}))
 }
 `)
 
@@ -211,12 +223,16 @@ func main() {
 		t.Errorf("the declaring package does not record its own type: missing %s", want)
 	}
 
+	if want := "[assembly: GoImplement(typeof(U), typeof(shower<U>))]"; !strings.Contains(libInfo, want) {
+		t.Errorf("the declaring package does not record its own type against its unexported constraint: missing %s", want)
+	}
+
 	if strings.Contains(libInfo, "typeof(plain)") {
 		t.Errorf("a type with no String method is recorded")
 	}
 
 	for _, line := range strings.Split(mainInfo, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "[assembly: GoImplement") && strings.Contains(line, "Shower") {
+		if strings.HasPrefix(strings.TrimSpace(line), "[assembly: GoImplement") && strings.Contains(strings.ToLower(line), "shower") {
 			t.Errorf("the importer records the library's pair: %s", strings.TrimSpace(line))
 		}
 	}

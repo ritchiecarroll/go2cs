@@ -40,7 +40,9 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(Mark), typeof(Shower<Mark>))]
+[assembly: GoImplement(typeof(Mark), typeof(shower<Mark>))]
 [assembly: GoImplement(typeof(Tally), typeof(Shower<Tally>))]
+[assembly: GoImplement(typeof(Tally), typeof(shower<Tally>))]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
