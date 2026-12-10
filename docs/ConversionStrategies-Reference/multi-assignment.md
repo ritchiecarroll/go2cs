@@ -83,6 +83,47 @@ var (ᴛ1, ᴛ2) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
 
 The arm fires only for a statement-position deconstruction (one call RHS, several LHS) where some non-empty-interface target's tuple component is a non-identical, non-interface type; all other deconstructions keep the direct form. (Guarded by the `InterfaceCasting` extension `makeCounter` — a `(*Counter, error)` call deconstructed into an `Incrementer` — runtime-verified against Go.)
 
+**A comma-ok right side reaches the same arm and keeps its two-value form.** `st, okS = mS["a"]`, with
+`var st fmt.Stringer` and a `map[string]str`, converts its value component, so it hoists too. A map index and a
+receive yield two values only in their two-value forms, `m[k, ꟷ]` and `ᐸꟷ(ch, ꟷ)`, so the hoist renders those, read
+through any parentheses; a type assertion keeps its `x._<T>(ᐧ)` form. The temps are numbered per file, as a tuple
+spread's are, so a second such statement, or a spread, in the same scope declares names of its own:
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.go:61-69 -->
+```go
+	mS := map[string]str{"a": "x"}
+	var st fmt.Stringer
+	var okS bool
+	st, okS = mS["a"]
+	fmt.Println("I1", st, okS)
+	st, okS = (mS["zz"])
+	fmt.Println("I2", st == nil, okS)
+	fmt.Println(g())
+```
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.cs.target:67-78 -->
+```csharp
+    var mS = new map<@string, str>{["a"] = (@string)"x"};
+    fmt.Stringer st = default;
+    bool okS = default;
+    var (ᴛ1, ᴛ2) = mS["a", ꟷ];
+    (st, okS) = (ᴛ1, ᴛ2);
+    fmt.Println("I1", st, okS);
+    var (ᴛ3, ᴛ4) = (mS["zz", ꟷ]);
+    (st, okS) = (ᴛ3, ᴛ4);
+    fmt.Println("I2", st == nil, okS);
+    var (ᴛ5, ᴛ6) = g();
+    fmt.Println(ᴛ5, ᴛ6);
+```
+
+Here `str` is a defined `string` type with a `String` method, and `g` returns `(int, string)`. Without the two-value
+form the hoist deconstructed the map's value (it did not compile), and with fixed names every such statement in one
+scope declared `ᴛ1, ᴛ2` again. (Guarded by `ParenSelectRecvIfaceCommaOk`, compared with Go: a map index, a receive and
+a type assertion, each with and without parentheses, a mixed define `st, okN := mS["a"]`, and an interface-valued map
+that needs no conversion as the control.)
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 5, probe p6sshq): visitAssignStmt's
+     tuple-conversion arm passed only a lambda context, and named its temps from 1 each time (CS8129 and CS0128). -->
+
 ## A parallel `:=` of FUNCTION VALUES declares each target on its own
 
 An all-new parallel define normally takes the tuple form, `var (a, b) = (x, y);`, but not when a right-hand side is a
