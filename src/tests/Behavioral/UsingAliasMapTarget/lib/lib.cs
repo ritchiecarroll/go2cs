@@ -1,15 +1,15 @@
 global using PackageName = go.@string;
 global using Symbol = go.@string;
-global using References = go.map<go.UsingAliasMapTarget.lib_package.PackageName, go.map<go.UsingAliasMapTarget.lib_package.Symbol, bool>>;
-global using Hdrs = go.map<go.UsingAliasMapTarget.lib_package.PackageName, go.slice<go.UsingAliasMapTarget.lib_package.Header>>;
-global using Ptrs = go.map<go.UsingAliasMapTarget.lib_package.Symbol, go.ж<go.UsingAliasMapTarget.lib_package.Header>>;
-global using Pairs = go.map<go.UsingAliasMapTarget.lib_package.PackageName, go.array<go.UsingAliasMapTarget.lib_package.Symbol>>;
-global using Chans = go.map<go.UsingAliasMapTarget.lib_package.Symbol, go.channel<go.UsingAliasMapTarget.lib_package.PackageName>>;
-global using Boxes = go.map<go.@string, go.UsingAliasMapTarget.lib_package.Box<go.UsingAliasMapTarget.lib_package.PackageName>>;
-global using Stringers = go.map<go.@string, go.fmt.Stringer>;
-global using Headers = go.http.Header;
-global using Modes = go.fs.FileMode;
-global using Tables = go.slice<go.map<go.UsingAliasMapTarget.lib_package.PackageName, nint>>;
+global using References = go.map<go.@string, go.map<go.@string, bool>>;
+global using Hdrs = go.map<go.@string, go.slice<go.UsingAliasMapTarget.lib_package.Header>>;
+global using Ptrs = go.map<go.@string, go.ж<go.UsingAliasMapTarget.lib_package.Header>>;
+global using Pairs = go.map<go.@string, go.array<go.@string>>;
+global using Chans = go.map<go.@string, go.channel<go.@string>>;
+global using Boxes = go.map<go.@string, go.UsingAliasMapTarget.lib_package.Box<go.@string>>;
+global using Stringers = go.map<go.@string, go.fmt_package.Stringer>;
+global using Headers = go.map<go.@string, go.net.http_package.Header>;
+global using Modes = go.map<go.@string, go.io.fs_package.FileMode>;
+global using Tables = go.slice<go.map<go.@string, nint>>;
 
 namespace go.UsingAliasMapTarget;
 

@@ -1,4 +1,4 @@
-global using Index = go.libꓸPackageName;
+global using Index = go.map<go.@string, go.slice<go.@string>>;
 
 namespace go;
 

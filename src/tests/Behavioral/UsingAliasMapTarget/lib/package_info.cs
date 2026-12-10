@@ -30,18 +30,18 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Boxes", "go.map<go.@string, go.UsingAliasMapTarget.lib_package.Box<go.UsingAliasMapTarget.lib_package.PackageName>>")]
-[assembly: GoTypeAlias("Chans", "go.map<go.UsingAliasMapTarget.lib_package.Symbol, go.channel<go.UsingAliasMapTarget.lib_package.PackageName>>")]
-[assembly: GoTypeAlias("Hdrs", "go.map<go.UsingAliasMapTarget.lib_package.PackageName, go.slice<go.UsingAliasMapTarget.lib_package.Header>>")]
-[assembly: GoTypeAlias("Headers", "go.http.Header")]
-[assembly: GoTypeAlias("Modes", "go.fs.FileMode")]
+[assembly: GoTypeAlias("Boxes", "go.map<go.@string, go.UsingAliasMapTarget.lib_package.Box<go.@string>>")]
+[assembly: GoTypeAlias("Chans", "go.map<go.@string, go.channel<go.@string>>")]
+[assembly: GoTypeAlias("Hdrs", "go.map<go.@string, go.slice<go.UsingAliasMapTarget.lib_package.Header>>")]
+[assembly: GoTypeAlias("Headers", "go.map<go.@string, go.net.http_package.Header>")]
+[assembly: GoTypeAlias("Modes", "go.map<go.@string, go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("PackageName", "go.@string")]
-[assembly: GoTypeAlias("Pairs", "go.map<go.UsingAliasMapTarget.lib_package.PackageName, go.array<go.UsingAliasMapTarget.lib_package.Symbol>>")]
-[assembly: GoTypeAlias("Ptrs", "go.map<go.UsingAliasMapTarget.lib_package.Symbol, go.ж<go.UsingAliasMapTarget.lib_package.Header>>")]
-[assembly: GoTypeAlias("References", "go.map<go.UsingAliasMapTarget.lib_package.PackageName, go.map<go.UsingAliasMapTarget.lib_package.Symbol, bool>>")]
-[assembly: GoTypeAlias("Stringers", "go.map<go.@string, go.fmt.Stringer>")]
+[assembly: GoTypeAlias("Pairs", "go.map<go.@string, go.array<go.@string>>")]
+[assembly: GoTypeAlias("Ptrs", "go.map<go.@string, go.ж<go.UsingAliasMapTarget.lib_package.Header>>")]
+[assembly: GoTypeAlias("References", "go.map<go.@string, go.map<go.@string, bool>>")]
+[assembly: GoTypeAlias("Stringers", "go.map<go.@string, go.fmt_package.Stringer>")]
 [assembly: GoTypeAlias("Symbol", "go.@string")]
-[assembly: GoTypeAlias("Tables", "go.slice<go.map<go.UsingAliasMapTarget.lib_package.PackageName, nint>>")]
+[assembly: GoTypeAlias("Tables", "go.slice<go.map<go.@string, nint>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter

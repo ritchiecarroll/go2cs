@@ -10,9 +10,9 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using libꓸHeaders = go.http.Header;
+global using libꓸHeaders = go.map<go.@string, go.net.http_package.Header>;
 global using libꓸPackageName = go.@string;
-global using libꓸReferences = go.map<go.UsingAliasMapTarget.lib_package.PackageName, go.map<go.UsingAliasMapTarget.lib_package.Symbol, bool>>;
+global using libꓸReferences = go.map<go.@string, go.map<go.@string, bool>>;
 global using libꓸSymbol = go.@string;
 // </ImportedTypeAliases>
 
@@ -31,7 +31,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Index", "go.libꓸPackageName")]
+[assembly: GoTypeAlias("Index", "go.map<go.@string, go.slice<go.@string>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter

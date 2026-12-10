@@ -53,6 +53,18 @@ This is a **user-code** defect rather than a corpus one, and the standard librar
 
 The **substitution** arm is the one with corpus sites. A csproj-alias name reaching the alias RHS as the WHOLE target must be substituted, not rooted — `go.int32` is **CS0234**, which the compiler rejects with "the type or namespace name `int32` does not exist in the namespace `go`", since `int32` is a `<Using Alias=…>` for `System.Int32` and not a member of `go` at all. `getUsingAliasSafeTypeName` could not catch it because that sweep deliberately skips dot-qualified names, exactly so a package type sharing a builtin name is left alone. The sites were all cgo `_C_*` typedefs in **darwin-exclusive** files (`os/user/darwin/cgo_lookup_syscall.cs`, `net/darwin/cgo_unix_syscall.cs`), which a default build never compiles (the default `$(GoTargetOS)` is `windows`). `type _C_int = int32` emits `global using _C_int = int;`, and the neighbours that were already right are unmoved — `_C_char = byte` (a C# keyword) and `_C_size_t = go.uintptr` (`uintptr` IS a real golib struct, so rooting it is correct). (Guarded by the `PackageAliasRootedTypeArgs` behavioral test — twenty-five package-level aliases covering golib element types, keyword element types that must NOT be rooted, same-package named types at one and two levels of nesting, a lifted anonymous struct and interface, a cross-package interface, both directional channel forms, both delegate spellings, and an alias to an alias, output-compared vs Go. Also pinned by `TestRecurseChannelOfHyphenatedModulePath`, whose assertion holds the rooted cross-package form.)
 
+**A map in the RHS is rendered structurally, its key and value each through the same renderer.** The array, slice and channel arms always recursed into their element; a map fell through to `t.String()`, which spells what the map nests as text. Three things went wrong there. A nested alias kept its own name, which is a `global using` of the package and no member of its class: golang.org/x/tools' `internal/imports` declares `type PackageName = string`, `type Symbol = string` and `type References = map[PackageName]map[Symbol]bool`, and the last emitted `go.map<go.<ns>.imports_package.PackageName, …>`, CS0426, in the line itself, in the `GoTypeAlias` record importers declare from, and in every generator file that copies the spelling. A foreign type kept its bare package name (`go.fmt.Stringer`, CS0234). And a foreign type whose package path has a slash lost the map altogether, because the last-segment strip cut everything before the path's last slash, map header included: `map[string]http.Header` emitted `go.http.Header`. Each side now takes the arms every other position takes: an alias resolves to its target at any depth, a same-package name carries its class, and a foreign one its package's class.
+
+<!-- source: src/tests/Behavioral/UsingAliasMapTarget/lib/lib.cs:3, 4, 10 -->
+```csharp
+global using References = go.map<go.@string, go.map<go.@string, bool>>;
+global using Hdrs = go.map<go.@string, go.slice<go.UsingAliasMapTarget.lib_package.Header>>;
+…
+global using Headers = go.map<go.@string, go.net.http_package.Header>;
+```
+
+(Guarded by the `UsingAliasMapTarget` behavioral test: ten map aliases in a library, an alias nested in the key, the value, a slice, an array, a channel and a generic argument, three foreign values, and a root that declares its own map alias over the library's aliases, output-compared vs Go.)
+
 **Rooting is IDEMPOTENT: an already-`global::`-rooted target is not rooted again.** The rooted mode
 above prefixes the root namespace onto every name it renders, and one caller hands it names that are
 already rooted — a **white-box test conversion**, whose test-alias qualifiers build a reference to a
