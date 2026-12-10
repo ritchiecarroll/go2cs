@@ -112,10 +112,11 @@ function Initialize-GoApiCompatTool([Parameter(Mandatory)][string]$RepoRoot) {
     # A native tool's stderr is an error record under Windows PowerShell 5.1, and a terminating one under a caller's
     # Stop: the exit code is what this reads, so the preference is pinned here.
     $ErrorActionPreference = 'Continue'
-    # The restore lands in the user's own packages folder, never in a caller's private NUGET_PACKAGES. dotnet tool restore
+    # The restore lands in the default global packages folder, never in a caller's NUGET_PACKAGES. dotnet tool restore
     # records where it put the tool in the user-wide resolver cache, one entry per SDK target framework; the first restore
     # wins and no later one rewrites it. So an entry naming a caller's temporary folder outlives that folder, and every
-    # later run answers "Run dotnet tool restore" (Test-NugetgoCgo.ps1's gpf: the SDK 11 red of 2026-12-10).
+    # later run answers "Run dotnet tool restore" (Test-NugetgoCgo.ps1's gpf: the SDK 11 red of 2026-12-10). A user who
+    # relocated their global folder with NUGET_PACKAGES on purpose gets this one tool in the default folder too.
     $callerPackages = $env:NUGET_PACKAGES
     Push-Location $RepoRoot
     try {
