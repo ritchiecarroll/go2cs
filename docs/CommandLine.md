@@ -151,7 +151,7 @@ Carry source comments into the output (best effort, see [go/ast comment status](
 
 Common option, converting.
 
-For go2cs development: convert the Go standard library, or only the packages named after it (`go2cs -stdlib fmt strings`), into the `-go2cspath` root, as `core/<package>`. Converting a program does not need it: `-recurse=nuget` takes the standard library from NuGet. Convert into a root copied from a go2cs clone's `src/core`: in any other root the hand-written files are replaced by automatic conversions that compile and do not work. With no `-tags` it applies the build tags `purego,math_big_pure_go`, which select the portable Go implementations over the assembly ones; an explicit `-tags` replaces them, and `-tags=` applies none.
+For go2cs development: convert the Go standard library, or only the packages named after it (`go2cs -stdlib fmt strings`), into the `-go2cspath` root, as `core/<package>`. Converting a program does not need it: `-recurse=nuget` takes the standard library from NuGet. Convert into a root copied from a go2cs clone's `src/core`: in any other root the hand-written files are replaced by automatic conversions that compile and do not work. With no `-tags` it applies the build tags `purego,math_big_pure_go`, which select the portable Go implementations over the assembly ones; an explicit `-tags` replaces them, and `-tags=` applies none. A package that fails to convert is named in the log and listed in `failed_packages.txt`, every other package still converts, and the run ends with exit 1.
 
 #### <a id="option-cgo"></a>`-cgo`
 

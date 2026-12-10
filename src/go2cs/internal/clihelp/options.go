@@ -120,7 +120,9 @@ var options = []Option{
 			"clone's `src/core`: in any other root the hand-written files are replaced by automatic conversions that " +
 			"compile and do not work. With " +
 			"no `-tags` it applies the build tags `purego,math_big_pure_go`, which select the portable Go " +
-			"implementations over the assembly ones; an explicit `-tags` replaces them, and `-tags=` applies none.",
+			"implementations over the assembly ones; an explicit `-tags` replaces them, and `-tags=` applies none. " +
+			"A package that fails to convert is named in the log and listed in `failed_packages.txt`, every other " +
+			"package still converts, and the run ends with exit 1.",
 	},
 	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:

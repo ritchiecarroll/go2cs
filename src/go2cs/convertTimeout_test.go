@@ -284,8 +284,12 @@ func TestStdLibFailedPackageFailsTheRun(t *testing.T) {
 		t.Errorf("packages started: %v, want both: a failure that is not a timeout leaves nothing running, so the run goes on", started)
 	}
 
-	if err == nil || !strings.Contains(err.Error(), "1 of 2") || !strings.Contains(err.Error(), "failed_packages.txt") {
+	if !errors.Is(err, errPackagesFailed) || !strings.Contains(err.Error(), "1 of 2") || !strings.Contains(err.Error(), "failed_packages.txt") {
 		t.Errorf("convertAllPackages = %v, want an error naming 1 of 2 packages failed and failed_packages.txt, so main exits 1", err)
+	}
+
+	if !reflect.DeepEqual(converter.failedPackages, []string{"example.com/first"}) {
+		t.Errorf("failedPackages = %v, want the failed package, for a multi-target run to record", converter.failedPackages)
 	}
 
 	resume, readErr := os.ReadFile(filepath.Join(root, "failed_packages.txt"))
