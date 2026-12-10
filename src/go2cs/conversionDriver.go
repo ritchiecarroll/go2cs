@@ -637,7 +637,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 				if err := writePackageInfoFile(packageInfoPath(packageOutputPath, isDir, options), !isDir); err != nil {
 					restoreUnchangedMarkedSources(autoFileNames)
-					return fmt.Errorf("package %s: %w", pkg.PkgPath, err)
+					return &outputWriteError{pkg.PkgPath, err}
 				}
 
 				// The siblings' deferred pointer-adapter markers resolve now that the GoImplement records are final, as
@@ -907,7 +907,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// 2026-12-10 the error was only logged, and the package counted converted.
 		if len(writeFailures) > 0 {
 			restoreUnchangedMarkedSources(outputFileNames)
-			return fmt.Errorf("package %s did not write %d converted source file(s): %s", pkg.PkgPath, len(writeFailures), strings.Join(writeFailures, "; "))
+			return &outputWriteError{pkg.PkgPath, fmt.Errorf("did not write %d converted source file(s): %s", len(writeFailures), strings.Join(writeFailures, "; "))}
 		}
 
 		// Record the [assembly: GoImplement] pairs this package SATISFIES but never WITNESSES —
@@ -982,7 +982,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// The remembered sources are cleared on the way out, as the hand-owned path's returns do.
 		if err := writePackageInfoFile(packageInfoFileName, !isDir); err != nil {
 			restoreUnchangedMarkedSources(outputFileNames)
-			return fmt.Errorf("package %s: %w", pkg.PkgPath, err)
+			return &outputWriteError{pkg.PkgPath, err}
 		}
 
 		// Resolve the deferred pointer-adapter names now that the GoImplement records are FINAL —
@@ -1006,7 +1006,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			// fails the package too.
 			if err := updateWarningEntries(warningEntriesDir(packageOutputPath, outputFileNames[0], isDir), goosOfTarget(options.targetPlatform), false, facts); err != nil {
 				restoreUnchangedMarkedSources(outputFileNames)
-				return fmt.Errorf("package %s: %w", pkg.PkgPath, err)
+				return &outputWriteError{pkg.PkgPath, err}
 			}
 		}
 
