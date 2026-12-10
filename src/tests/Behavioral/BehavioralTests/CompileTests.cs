@@ -691,6 +691,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
 
     [TestMethod]
+    public void CheckDefinedTypeOwnNamePromotedField() => CheckTarget("DefinedTypeOwnNamePromotedField");
+
+    [TestMethod]
     public void CheckDefinedTypePointerFields() => CheckTarget("DefinedTypePointerFields");
 
     [TestMethod]

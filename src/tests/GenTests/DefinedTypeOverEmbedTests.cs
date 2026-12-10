@@ -96,6 +96,43 @@ public class DefinedTypeOverEmbedTests
 
             public partial struct N /*global::go.dtoelib_package.Outer*/;
 
+            public partial struct T5 {
+                internal nint union;
+            }
+
+            public partial struct S5 {
+                /*embed*/ public T5 T5;
+            }
+
+            public partial struct Δunion /*S5*/;
+
+            public partial struct T6 {
+                internal nint @file;
+            }
+
+            public partial struct S6 {
+                /*embed*/ public T6 T6;
+            }
+
+            public partial struct @file /*S6*/;
+
+            public partial struct S8 {
+                internal nint Lbl;
+            }
+
+            public partial struct Lbl /*S8*/;
+
+            public partial struct T7 {
+                internal nint Mark;
+            }
+
+            public partial struct S7 {
+                /*embed*/ public T7 T7;
+            }
+
+            public partial struct Mark /*S7*/;
+
+
             public static string Probe()
             {
                 D d = new D();
@@ -118,6 +155,13 @@ public class DefinedTypeOverEmbedTests
 
                 return $"{d.n} {d.hits} {d.U.Value.hits} {w.v} {x.N} {x.Hits} {x.Counter.Value.Hits}";
             }
+        }
+
+        // The converter hosts a method named like its type outside the package class (CS0102 otherwise).
+        [GoMethodHost(typeof(dtoe_package.Mark))]
+        public static partial class dtoeᴛMark
+        {
+            public static nint Mark(this dtoe_package.Mark m) => 1;
         }
         """;
 
@@ -268,21 +312,48 @@ public class DefinedTypeOverEmbedTests
     }
 
     [TestMethod]
-    public void APromotedFieldNamedLikeTheDefinedTypeIsNotForwardedOnEitherRoute()
+    public void AFieldNamedLikeTheDefinedTypeIsForwardedUnderTheConvertersMarkedSpelling()
     {
-        // C# forbids a member named like its enclosing type (CS0542), so the wrapper does not forward a promoted field
-        // that shares the defined type's name. It is a stated behaviour, the same on both routes: the wrapper
-        // compiles, and Go's t.Tag has no wrapper member to bind to.
+        // C# forbids a member named like its enclosing type (CS0542), and Go reads the field through the defined type
+        // (`t.Tag` on `type Tag S3`). The converter spells that read t.ΔTag and its address Tag.ᏑΔTag
+        // (typeCollidingFieldName), so the wrapper forwards the field under exactly that name: one marker, or two
+        // when the type is itself marker-renamed (Δunion) or a keyword (@file). A Go METHOD of that name still shadows
+        // the field and drops it (Mark).
         (Dictionary<string, string> generated, _, _, _) = Run();
         string tag = GeneratedFor(generated, "dtoe_package.Tag.g.cs");
         string n = GeneratedFor(generated, "dtoe_package.N.g.cs");
+        string union = GeneratedFor(generated, "dtoe_package.Δunion.g.cs");
+        string file = GeneratedFor(generated, "dtoe_package.file.g.cs");
+        string lbl = GeneratedFor(generated, "dtoe_package.Lbl.g.cs");
+        string mark = GeneratedFor(generated, "dtoe_package.Mark.g.cs");
 
-        Assert.IsFalse(tag.Contains(" Tag => ref m_value.Tag;"), "same-package: the promoted field Tag is not forwarded on Tag");
-        Assert.IsFalse(tag.Contains("ᏑTag("), "same-package: nor its field-box reference");
+        // Same package, promoted.
+        StringAssert.Contains(tag, " ΔTag => ref m_value.Tag;");
+        StringAssert.Contains(tag, "ᏑΔTag(ref Tag instance) => ref S3.ᏑTag(ref instance.m_value);");
+        Assert.IsFalse(tag.Contains(" Tag => ref m_value.Tag;"), "never the unmarked member (CS0542)");
         StringAssert.Contains(tag, " T3 => ref m_value.T3;");
-        Assert.IsFalse(n.Contains(" N => ref m_value.N;"), "foreign: the promoted field N is not forwarded on N");
-        Assert.IsFalse(n.Contains("ᏑN("), "foreign: nor its field-box reference");
+
+        // Another package's struct, promoted.
+        StringAssert.Contains(n, " ΔN => ref m_value.N;");
+        StringAssert.Contains(n, "ᏑΔN(ref N instance) => ref global::go.dtoelib_package.Outer.ᏑN(ref instance.m_value);");
+        Assert.IsFalse(n.Contains(" N => ref m_value.N;"), "never the unmarked member (CS0542)");
         StringAssert.Contains(n, " Hits => ref m_value.Hits;");
+
+        // A marker-renamed type and a keyword type double the marker.
+        StringAssert.Contains(union, " ΔΔunion => ref m_value.union;");
+        StringAssert.Contains(union, "ᏑΔΔunion(ref Δunion instance) => ref S5.Ꮡunion(ref instance.m_value);");
+        StringAssert.Contains(file, " ΔΔfile => ref m_value.@file;");
+        StringAssert.Contains(file, "ᏑΔΔfile(ref @file instance) => ref S6.Ꮡfile(ref instance.m_value);");
+        Assert.IsFalse(file.Contains(" @file => ref m_value.@file;"), "never the unmarked member (CS0542)");
+
+        // A DIRECT field named like the type, and its reflection field box keyed on the Go name.
+        StringAssert.Contains(lbl, " ΔLbl => ref m_value.Lbl;");
+        StringAssert.Contains(lbl, "ᏑΔLbl(ref Lbl instance) => ref instance.m_value.Lbl;");
+        StringAssert.Contains(lbl, "\"Lbl\" => ((global::go.ж<Lbl>)parentBox).of(ᏑΔLbl),");
+
+        // A Go method named like the type (and the field) shadows the promoted field: no forward under either name.
+        Assert.IsFalse(mark.Contains("m_value.Mark;"), "Mark's own method Mark shadows the promoted field");
+        Assert.IsFalse(mark.Contains("ᏑΔMark("), "nor a marked reference");
     }
 
     [TestMethod]

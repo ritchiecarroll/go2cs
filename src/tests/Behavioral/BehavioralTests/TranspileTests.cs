@@ -691,6 +691,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
 
     [TestMethod]
+    public void CheckDefinedTypeOwnNamePromotedField() => CheckTarget("DefinedTypeOwnNamePromotedField");
+
+    [TestMethod]
     public void CheckDefinedTypePointerFields() => CheckTarget("DefinedTypePointerFields");
 
     [TestMethod]

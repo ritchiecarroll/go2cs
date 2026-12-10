@@ -602,6 +602,7 @@ public class TypeGenerator : ISourceGenerator
                             // A type defined over a named array (IArrayViewTypeTemplate) reads the Go method set too: until
                             // R7 this kind passed none, so even its claimed Assign stayed public (NamedSliceArrayClaimedMemberTests).
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            DeclaredGoMethodNames = DeclaredGoMethodNames(semanticModel, targetSyntax),
                             UsingStatements = usingStatements
                         }
                         .Generate();
@@ -1413,12 +1414,23 @@ public class TypeGenerator : ISourceGenerator
     // Set). The templates read this set to yield those names (InheritedTypeTemplate.GoMethodNames).
     private static HashSet<string> GoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
     {
+        HashSet<string> names = DeclaredGoMethodNames(semanticModel, declaration);
+
+        if (semanticModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol { ContainingType: not null } self)
+            names.Add(self.Name);
+
+        return names;
+    }
+
+    // The Go methods declared on the type, WITHOUT its own name: GoMethodNames less the CS0542 claim. A struct wrapper
+    // reads both: a field named like the TYPE is forwarded under the converter's marked spelling
+    // (InheritedTypeTemplate.OwnNameForward), where a field named like a Go METHOD is shadowed and dropped.
+    private static HashSet<string> DeclaredGoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
+    {
         HashSet<string> names = new(StringComparer.Ordinal);
 
         if (semanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol { ContainingType: { } packageClass } self)
             return names;
-
-        names.Add(self.Name);
 
         foreach (IMethodSymbol method in GoMethodHosts.DeclaredMethods(packageClass, self))
         {
