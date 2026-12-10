@@ -30,30 +30,26 @@ public delegate @string V(Session _);
 internal static void commaOk() {
     var ch = new channel<ж<msg>>(1);
     ch.ᐸꟷ(Ꮡ(new msg("hi")));
-    var (m, ok) = (ᐸꟷ(ch));
+    var (m, ok) = (ᐸꟷ(ch, ꟷ));
     fmt.Println("A1", m.s, ok);
     close(ch);
-    (m, ok) = (ᐸꟷ(ch));
+    (m, ok) = (ᐸꟷ(ch, ꟷ));
     fmt.Println("A1=", m == nil, ok);
 
     var mm = new map<@string, nint>{["a"] = 1};
-    nint v = (mm[key()]);
-    var found = (mm[key()]);
+    var (v, found) = (mm[key(), ꟷ]);
     fmt.Println("A2", v, found, calls);
-    (v, found) = (mm["zz"]);
+    (v, found) = (mm["zz", ꟷ]);
     fmt.Println("A2=", v, found);
 
     var ms = new map<@string, @string>{["a"] = "x"};
-    @string s = (ms[key()]);
-    var sfound = (ms[key()]);
+    var (s, sfound) = (ms[key(), ꟷ]);
     fmt.Println("A2s", s, sfound, calls);
 
     any x = (nint)3;
-    nint i = (x._<nint>(ᐧ));
-    var isInt = (x._<nint>(ᐧ));
+    var (i, isInt) = (x._<nint>(ᐧ));
     fmt.Println("A3", i, isInt);
-    @string str = (x._<@string>(ᐧ));
-    var isStr = (x._<@string>(ᐧ));
+    var (str, isStr) = (x._<@string>(ᐧ));
     fmt.Println("A3s", str == ""u8, isStr);
 
     any node = Ꮡ(new msg("n"));
