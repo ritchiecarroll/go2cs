@@ -205,10 +205,10 @@ public class ImplementGenerator : ISourceGenerator
             if (!ValueAdapterRoute(structType, closed, context.Compilation))
                 continue;
 
-            string unqualified = $"{ValueAdapterStructPart(structType, context.Compilation)}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)))}";
+            string groupKey = ValueAdapterGroupKey(structType, interfaceType, context.Compilation);
 
-            if (!valueAdapterNameGroups.TryGetValue(unqualified, out HashSet<string>? interfaces))
-                valueAdapterNameGroups[unqualified] = interfaces = new HashSet<string>(StringComparer.Ordinal);
+            if (!valueAdapterNameGroups.TryGetValue(groupKey, out HashSet<string>? interfaces))
+                valueAdapterNameGroups[groupKey] = interfaces = new HashSet<string>(StringComparer.Ordinal);
 
             interfaces.Add(interfaceType.OriginalDefinition.ToDisplayString());
         }
@@ -2040,12 +2040,28 @@ public class ImplementGenerator : ISourceGenerator
     {
         string structPart = ValueAdapterStructPart(structType, compilation);
         string interfacePart = GetUnsanitizedIdentifier(GetSimpleName(interfaceName));
-        string unqualified = $"{structPart}{ValueAdapterInfix}{interfacePart}";
 
-        if (!collidingNames.Contains(unqualified))
-            return unqualified;
+        if (!collidingNames.Contains(ValueAdapterGroupKey(structType, interfaceType, compilation)))
+            return $"{structPart}{ValueAdapterInfix}{interfacePart}";
 
         return $"{structPart}{ValueAdapterInfix}{AdapterInterfacePrefix(interfaceType, packageClassName)}{interfacePart}";
+    }
+
+    /// <summary>
+    /// Gets the collision-grouping key of a value record: the struct part, the infix, the
+    /// interface's simple name from its SYMBOL and, for a generic interface, its arity ("`1"). Never
+    /// emitted. The arity keeps a closed generic interface (`lib_RealᴠI&lt;nint&gt;`, a class of
+    /// arity 1) apart from a plain interface of the same simple name (`lib_RealᴠI`, arity 0), which
+    /// C# never confuses; the symbol's name keeps a foreign generic's argument list out of the key
+    /// (a display string's last dot falls inside `G&lt;global::go.@string&gt;`). Keep in sync with
+    /// the converter's valueAdapterGroupKey in adapterNameCollisions.go.
+    /// </summary>
+    private static string ValueAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, Compilation compilation)
+    {
+        int arity = interfaceType is INamedTypeSymbol named ? named.Arity : 0;
+        string key = $"{ValueAdapterStructPart(structType, compilation)}{ValueAdapterInfix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
+
+        return arity > 0 ? $"{key}`{arity}" : key;
     }
 
     private static string AdapterStructKey(ITypeSymbol structType, string packageClassName)

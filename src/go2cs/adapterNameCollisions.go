@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -988,9 +989,49 @@ func valueAdapterNameMarkerParts(payload string) (composed string, structSimple 
 }
 
 // valueAdapterGroupKey is the collision-grouping key of a value pair: the normalized struct part,
-// the infix and the interface's simple name. ONLY a key, never emitted.
+// the infix, the interface's simple name and, for a generic interface, its arity ("`1"). ONLY a key,
+// never emitted.
+//
+// ⚠ THE ARITY IS PART OF THE KEY. A closed generic interface composes `lib_RealᴠI<nint>`, a class of
+// generic arity 1, and a plain interface of the same simple name composes `lib_RealᴠI`, arity 0: C#
+// tells those two classes apart, so they never collide, and grouping them qualified a pair go2cs-gen
+// did not (its key carries the arity too: ValueAdapterGroupKey in ImplementGenerator.cs).
 func valueAdapterGroupKey(structBase string, interfaceTypeName string) string {
-	return adapterStructKey(structBase) + ValueAdapterInfix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))
+	key := adapterStructKey(structBase) + ValueAdapterInfix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))
+
+	if arity := adapterInterfaceArity(interfaceTypeName); arity > 0 {
+		key += "`" + strconv.Itoa(arity)
+	}
+
+	return key
+}
+
+// adapterInterfaceArity returns the number of type arguments a CLOSED generic interface reference
+// carries (`I<nint>` 1, `go.p_package.M<K, slice<V>>` 2), counting top-level commas only; 0 for a
+// reference with no argument list.
+func adapterInterfaceArity(interfaceTypeName string) int {
+	open := strings.Index(interfaceTypeName, "<")
+
+	if open <= 0 || !strings.HasSuffix(interfaceTypeName, ">") {
+		return 0
+	}
+
+	arity, depth := 1, 0
+
+	for _, r := range interfaceTypeName[open+1 : len(interfaceTypeName)-1] {
+		switch r {
+		case '<':
+			depth++
+		case '>':
+			depth--
+		case ',':
+			if depth == 0 {
+				arity++
+			}
+		}
+	}
+
+	return arity
 }
 
 // valueAdapterNameCollisionSet returns the group keys that more than one distinct interface maps to
@@ -1021,13 +1062,20 @@ func valueAdapterNameCollisionSet(pairs [][2]string) map[string]bool {
 
 // valueAdapterResolvedName renders a value-adapter reference: the cast site's own composition
 // unless its pair collides, and then the interface side qualified by its package prefix (empty for
-// the LOCAL interface, which keeps the bare name).
+// the LOCAL interface, which keeps the bare name). The prefix is INSERTED after the infix of the
+// composed text, so a closed generic interface's argument list (`lib_RealᴠI<string>` ->
+// `lib_Realᴠlib_I<string>`) survives the qualification.
 func valueAdapterResolvedName(composed string, structSimple string, interfaceTypeName string, colliding map[string]bool) string {
 	if !colliding[valueAdapterGroupKey(structSimple, interfaceTypeName)] {
 		return composed
 	}
 
 	interfaceRef := stripAdapterInterfaceTypeArgs(interfaceTypeName)
+	prefix := adapterInterfacePackagePrefix(interfaceRef)
 
-	return structSimple + ValueAdapterInfix + adapterInterfacePackagePrefix(interfaceRef) + adapterInterfaceSimpleName(interfaceRef)
+	if head := structSimple + ValueAdapterInfix; strings.HasPrefix(composed, head) {
+		return head + prefix + composed[len(head):]
+	}
+
+	return structSimple + ValueAdapterInfix + prefix + adapterInterfaceSimpleName(interfaceRef)
 }
