@@ -2081,8 +2081,25 @@ jobs:
               # MEASUREMENT BRANCH (claude/h-gotest-json, CI-OSX-X64-GOTEST-HEADROOM): -json, kept whole as an
               # artifact, then turned back into the plain log so the summary below reads what it always read.
               $json = Join-Path $art "go-test-$goos-$rid.json"
+              # Sidecar (not windows): every 30 s, each test binary's RSS (KB) and the runner's swap use, so a run
+              # can say whether a test binary's memory grows across the run. It runs in its own process and changes
+              # nothing the tests see.
+              $sampler = $null
+              if ($goos -ne 'windows') {
+                  $rss = Join-Path $art "go-test-$goos-$rid.rss.log"
+                  $loopFile = Join-Path $env:RUNNER_TEMP 'rss-sampler.sh'
+                  Set-Content -LiteralPath $loopFile -Value @(
+                      'while true; do'
+                      '  echo "T $(date -u +%FT%TZ)"'
+                      '  ps -axo pid=,rss=,comm= | awk ''$3 ~ /\.test$/'''
+                      '  if [ "$(uname)" = Darwin ]; then /usr/sbin/sysctl -n vm.swapusage; else free -m | awk ''/Swap/''; fi'
+                      '  sleep 30'
+                      'done')
+                  $sampler = Start-Process -FilePath bash -ArgumentList $loopFile -RedirectStandardOutput $rss -PassThru
+              }
               & go test -json -buildvcs=false -count=1 -timeout 50m ./... *>&1 | Tee-Object -FilePath $json
               $runExit = $LASTEXITCODE
+              if ($sampler) { Stop-Process -Id $sampler.Id -Force -ErrorAction SilentlyContinue }
           }
           finally { Pop-Location }
 
