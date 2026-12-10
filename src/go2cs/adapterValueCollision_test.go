@@ -177,3 +177,48 @@ func TestValueAdapterTypeRefKeepsALiftedSideInline(t *testing.T) {
 		t.Errorf("a plain pair = %q, want a value-adapter marker", got)
 	}
 }
+
+// TestValueAdapterCollisionKeysTheArity is P3's finding on the first cut: a closed generic interface
+// and a plain one sharing a simple name compose classes of different generic arity
+// (`lib_RealᴠI<nint>` and `lib_RealᴠI`), which C# never confuses and go2cs-gen never groups, so the
+// converter must not group them either. Two same-name generic interfaces of ONE arity do collide,
+// and the qualification keeps the argument list. The records are the probe modules' own.
+func TestValueAdapterCollisionKeysTheArity(t *testing.T) {
+	const realRef = "go.r7.lib_package.Real"
+
+	// Each interface reference with the name its cast site composed (the probe's base emission).
+	for _, arm := range []struct {
+		name      string
+		refs      [2]string
+		composeds [2]string
+	}{
+		{"local generic I[T] + foreign plain ifc.I", [2]string{"I<nint>", "go.r7.ifc_package.I"}, [2]string{"lib_RealᴠI<nint>", "lib_RealᴠI"}},
+		{"local plain G + foreign generic ifc.G[string]", [2]string{"G", "go.r7.ifc_package.G<@string>"}, [2]string{"lib_RealᴠG", "lib_RealᴠG<string>"}},
+	} {
+		colliding := valueAdapterNameCollisionSet([][2]string{{realRef, arm.refs[0]}, {realRef, arm.refs[1]}})
+
+		if len(colliding) != 0 {
+			t.Errorf("%s: collision set %v, want none (the arities differ)", arm.name, colliding)
+		}
+
+		for i, ref := range arm.refs {
+			if got := valueAdapterResolvedName(arm.composeds[i], "lib_Real", ref, colliding); got != arm.composeds[i] {
+				t.Errorf("%s: %s resolved %q, want the composed %q", arm.name, ref, got, arm.composeds[i])
+			}
+		}
+	}
+
+	colliding := valueAdapterNameCollisionSet([][2]string{{realRef, "I<nint>"}, {realRef, "go.r7b.lib_package.I<@string>"}})
+
+	if !colliding["lib_RealᴠI`1"] || len(colliding) != 1 {
+		t.Fatalf("same-arity collision set %v, want exactly lib_RealᴠI`1", colliding)
+	}
+
+	if got := valueAdapterResolvedName("lib_RealᴠI<nint>", "lib_Real", "I<nint>", colliding); got != "lib_RealᴠI<nint>" {
+		t.Errorf("local generic resolved %q, want lib_RealᴠI<nint>", got)
+	}
+
+	if got := valueAdapterResolvedName("lib_RealᴠI<string>", "lib_Real", "go.r7b.lib_package.I<@string>", colliding); got != "lib_Realᴠlib_I<string>" {
+		t.Errorf("foreign generic resolved %q, want lib_Realᴠlib_I<string> (argument list kept)", got)
+	}
+}
