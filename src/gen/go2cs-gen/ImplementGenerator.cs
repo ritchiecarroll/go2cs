@@ -1700,11 +1700,10 @@ public class ImplementGenerator : ISourceGenerator
                     // PACKAGE-QUALIFIED (syscall_ΔSignalᴠΔSignal), mirroring the pointer arm's
                     // same-simple-name collision guard; a LOCAL delegate stays bare. Both simple
                     // names compose UNESCAPED (an interior "@" marker lexes as two tokens); keep
-                    // in sync with the converter's valueAdapterTypeRef composition. An OPEN delegate's class carries the
-                    // delegate's type parameters, so a generic interface's argument list stays out of its identifier
-                    // (`valueFuncᴠValue<T>`, not `valueFuncᴠValue<T><T>`), as the pointer arm's adapterInterfaceName does.
-                    // A colliding group (see collidingValueAdapterNames) qualifies a FOREIGN interface.
-                    AdapterName = ValueAdapterName(structType, interfaceType, openDelegate is null ? interfaceName : StripGenericTypeArguments(interfaceName), packageClassName, context.Compilation, collidingValueAdapterNames),
+                    // in sync with the converter's valueAdapterTypeRef composition. A generic interface's argument list
+                    // stays out of the identifier (see ValueAdapterName). A colliding group (see
+                    // collidingValueAdapterNames) qualifies a FOREIGN interface.
+                    AdapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames),
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,
@@ -2034,12 +2033,17 @@ public class ImplementGenerator : ISourceGenerator
     /// Gets a value adapter's class name. In a group of records composing one name for more than
     /// one interface (<paramref name="collidingNames"/>), a FOREIGN interface takes its package
     /// prefix ("clock_RealClockᴠclock_Clock") and the local one stays bare, as the pointer form's
-    /// <see cref="AdapterInterfacePrefix"/> rule does.
+    /// <see cref="AdapterInterfacePrefix"/> rule does. A CLOSED generic interface's argument list is
+    /// dropped BEFORE the last-dot scan, as the pointer form's adapterInterfaceName drops it: the class is
+    /// one non-generic class implementing the closed interface (<c>clock_RealᴠNower : Nower&lt;nint&gt;</c>),
+    /// or, for an OPEN delegate, a class carrying the delegate's own type parameters
+    /// (<c>valueFuncᴠValue&lt;T&gt;</c>). Kept, a dotless argument made the class generic over it and a
+    /// dotted one was cut inside the list. Keep in sync with the converter's valueAdapterTypeRef.
     /// </summary>
     private static string ValueAdapterName(ITypeSymbol structType, ITypeSymbol interfaceType, string interfaceName, string packageClassName, Compilation compilation, HashSet<string> collidingNames)
     {
         string structPart = ValueAdapterStructPart(structType, compilation);
-        string interfacePart = GetUnsanitizedIdentifier(GetSimpleName(interfaceName));
+        string interfacePart = GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(interfaceName)));
 
         if (!collidingNames.Contains(ValueAdapterGroupKey(structType, interfaceType, compilation)))
             return $"{structPart}{ValueAdapterInfix}{interfacePart}";
@@ -2048,21 +2052,18 @@ public class ImplementGenerator : ISourceGenerator
     }
 
     /// <summary>
-    /// Gets the collision-grouping key of a value record: the struct part, the infix, the
-    /// interface's simple name from its SYMBOL and, for a generic interface, its arity ("`1"). Never
-    /// emitted. The arity keeps a closed generic interface (`lib_RealᴠI&lt;nint&gt;`, a class of
-    /// arity 1) apart from a plain interface of the same simple name (`lib_RealᴠI`, arity 0), which
-    /// C# never confuses; the symbol's name keeps a foreign generic's argument list out of the key
-    /// (a display string's last dot falls inside `G&lt;global::go.@string&gt;`). Keep in sync with
-    /// the converter's valueAdapterGroupKey in adapterNameCollisions.go.
+    /// Gets the collision-grouping key of a value record: the struct part, the infix and the
+    /// interface's simple name from its SYMBOL. Never emitted. It carries no arity: a closed generic
+    /// interface's argument list never reaches the name (see <see cref="ValueAdapterName"/>), so
+    /// <c>I&lt;nint&gt;</c> and a plain <c>I</c> of another package compose ONE class name and must group;
+    /// keyed apart, both stayed bare (CS0102). Two instantiations of one interface count once in a
+    /// group and are not qualified, so they compose one name twice: CS0102, the pointer form's ruled
+    /// behaviour. The symbol's name keeps a foreign generic's argument list out of the key (a display
+    /// string's last dot falls inside <c>G&lt;global::go.@string&gt;</c>). Keep in sync with the
+    /// converter's valueAdapterGroupKey in adapterNameCollisions.go.
     /// </summary>
-    private static string ValueAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, Compilation compilation)
-    {
-        int arity = interfaceType is INamedTypeSymbol named ? named.Arity : 0;
-        string key = $"{ValueAdapterStructPart(structType, compilation)}{ValueAdapterInfix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
-
-        return arity > 0 ? $"{key}`{arity}" : key;
-    }
+    private static string ValueAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, Compilation compilation) =>
+        $"{ValueAdapterStructPart(structType, compilation)}{ValueAdapterInfix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
 
     private static string AdapterStructKey(ITypeSymbol structType, string packageClassName)
     {

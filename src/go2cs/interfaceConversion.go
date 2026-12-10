@@ -957,16 +957,11 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		if named, ok := types.Unalias(targetType).(*types.Named); ok {
 			if _, isSig := named.Underlying().(*types.Signature); isSig {
 				typeArgs := v.genericDelegateAdapterTypeArguments(targetType)
-				adapterInterfaceName := interfaceTypeName
 
-				// The generic adapter carries the delegate's type parameters, so a generic interface's own argument
-				// list stays out of the class name (go2cs-gen's AdapterName drops it the same way): the reference is
-				// `new valueFuncᴠValue<T>(…)`, where it once read `valueFuncᴠValue<T><T>` (CS1526).
-				if typeArgs != "" {
-					adapterInterfaceName, _, _ = strings.Cut(interfaceTypeName, "<")
-				}
-
-				return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(closedCarrierBareName(targetTypeName), adapterInterfaceName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
+				// The generic adapter carries the delegate's type parameters, and a generic interface's own argument
+				// list stays out of the class name (valueAdapterTypeRef drops it for every value adapter): the
+				// reference is `new valueFuncᴠValue<T>(…)`, where it once read `valueFuncᴠValue<T><T>` (CS1526).
+				return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(closedCarrierBareName(targetTypeName), interfaceTypeName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 			}
 		}
 	}
@@ -1280,6 +1275,13 @@ func valueAdapterTypeRef(structTypeName string, interfaceTypeName string) string
 	// file) must survive INTACT to the post-barrier resolution — it resolves as one unit
 	// to the already-simple lifted name, so no strip applies.
 	if !strings.Contains(ifaceSimple, dynamicTypeMarkerPrefix) {
+		// A CLOSED generic interface's argument list leaves the name BEFORE the last-dot scan, as it does for
+		// the pointer adapter: the adapter is one non-generic class implementing the closed interface
+		// (`clock_RealᴠNower : Nower<nint>`). Kept, a dotless argument made the class generic over it
+		// (`clock_RealᴠNower<nint>` declares `nint` a type parameter) and a dotted one was cut inside the
+		// list (`clock_StampᴠID>`). go2cs-gen's ValueAdapterName drops it the same way.
+		ifaceSimple = stripAdapterInterfaceTypeArgs(ifaceSimple)
+
 		if idx := strings.LastIndex(ifaceSimple, "."); idx >= 0 {
 			ifaceSimple = ifaceSimple[idx+1:]
 		}
