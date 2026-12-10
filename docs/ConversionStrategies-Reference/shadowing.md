@@ -1603,10 +1603,13 @@ it: a name C# reserves or keeps as a keyword takes its sanitized spelling (`Equa
 object.Equals is reserved). A rename the declaring package makes for a collision of its own is not known
 here, because a file that does not import the package loads none of its metadata.
 
-<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 and dot.cs:10 -->
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 -->
 ```csharp
 var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
-…
+```
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/dot.cs:10 -->
+```csharp
 var e = new Equalities(new map<global::go.reflect_package.Type, global::go.reflect_package.Value>{});
 ```
 
