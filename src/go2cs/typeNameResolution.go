@@ -477,11 +477,16 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 					aliasQualifier = qualifier
 				}
 
+				member := obj.Name()
+
+				// The rooted qualifier names the declaring package's class, so the member is spelled as that package
+				// declares it: a name C# reserves or keeps as a keyword takes its sanitized spelling.
 				if qualifier, ok := v.transitiveImportCollisionQualifier(pkg); ok {
 					aliasQualifier = qualifier
+					member = getCoreSanitizedIdentifier(member)
 				}
 
-				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, obj.Name(), strings.Join(args, ", "))
+				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, member, strings.Join(args, ", "))
 			}
 
 			// A SAME-PACKAGE instantiated generic must ALSO render structurally — each type ARGUMENT
@@ -523,7 +528,9 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				aliasQualifier = qualifier
 			}
 
-			if qualifier, ok := v.transitiveImportCollisionQualifier(pkg); ok {
+			qualifier, transitive := v.transitiveImportCollisionQualifier(pkg)
+
+			if transitive {
 				aliasQualifier = qualifier
 			}
 
@@ -558,6 +565,13 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				// package holds the key and keeps its `pkgꓸName` alias route unchanged.
 				if !importedTypeAliasPublished(key) && foreignUsingAliasOverEmptyInterface(obj) {
 					return v.getAliasQualifiedTypeName(named.Underlying(), isUnderlying)
+				}
+
+				// The rooted qualifier names the declaring package's class, so the member is spelled as that package
+				// declares it: `Equals` is `ΔEquals` there (object.Equals is reserved). A rename the declaring package
+				// decides for a collision of its own has no record in a file that loads none of its metadata.
+				if transitive {
+					return aliasQualifier + "." + getCoreSanitizedIdentifier(obj.Name())
 				}
 			}
 
@@ -1263,11 +1277,36 @@ func (v *Visitor) transitiveImportCollisionQualifier(pkg *types.Package) (string
 	target := rootQualifyIfAmbiguous(convertImportPathToNamespace(pkg.Path(), PackageSuffix))
 	bound, taken := v.importAliasTargets[getSanitizedImport(importQualifier(pkg.Name()))]
 
-	if !taken || bound == target {
+	if taken && bound == target {
+		return "", false
+	}
+
+	// A DOT import binds no name, so it leaves the name unbound here, yet the package it brings in shares the name:
+	// the using that would answer the short form is one name for two reached packages, and visitFile supplies neither.
+	if !taken && !v.dotImportsOtherPackageNamed(pkg) {
 		return "", false
 	}
 
 	return globalQualifyForcingTarget(target), true
+}
+
+// dotImportsOtherPackageNamed reports whether this file dot-imports a package other than pkg that has pkg's name.
+func (v *Visitor) dotImportsOtherPackageNamed(pkg *types.Package) bool {
+	for _, imported := range v.pkg.Imports() {
+		if imported.Path() == pkg.Path() || imported.Name() != pkg.Name() {
+			continue
+		}
+
+		if _, dotImported := v.dotImportTargets[imported.Path()]; dotImported {
+			return true
+		}
+
+		if _, dotImported := v.dotImportTargets[resolveGorootVendoredPath(imported.Path())]; dotImported {
+			return true
+		}
+	}
+
+	return false
 }
 
 // wrapperValueMember names the underlying-value property of the named non-struct wrapper t (slice, map, chan,

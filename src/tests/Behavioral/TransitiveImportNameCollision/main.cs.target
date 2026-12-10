@@ -19,7 +19,7 @@ internal static void main() {
     var m = new os.Modes(new map<@string, fs.FileMode>{["d"] = os.Dir(), ["f"] = 420});
     fmt.Println("alias control:", m.Dirs());
 
-    var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.Equals, nint>{[1] = 2});
+    var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
     fmt.Println("reserved member:", q.Sum());
 
     importedControl();

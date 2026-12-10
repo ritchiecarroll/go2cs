@@ -7,8 +7,8 @@ using TransitiveImportNameCollision.forked;
 partial class main_package {
 
 internal static void dotControl() {
-    var e = new Equalities(new map<reflect.Type, reflect.Value>{});
-    var q = new Eqs(new map<reflect.ΔEquals, nint>{[3] = 4});
+    var e = new Equalities(new map<global::go.reflect_package.Type, global::go.reflect_package.Value>{});
+    var q = new Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[3] = 4});
     fmt.Println("dot control:", e.Add((nint)1).Len(), q.Sum());
 }
 

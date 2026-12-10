@@ -1592,12 +1592,29 @@ var s = new atomic.Slots(new map<@string, ж<global::go.sync.atomic_package.Poin
 ```
 
 A file that imports the package, under any name or as a dot-import, takes its own spelling first, and a
-name no import binds keeps the short form the supplied using answers. An alias such as `os.FileMode` renders
-its target (`fs.FileMode`) and never reaches the rule. The rule lives in
-`transitiveImportCollisionQualifier` (`typeNameResolution.go`), consulted by both arms of
+name no import binds keeps the short form the supplied using answers. A DOT import is the exception to the
+second half: it binds no name, yet the package it brings in has the name, so the supplied using would be one
+name for two reached packages and visitFile supplies neither. A file that dot-imports a package of the same
+name therefore takes the rooted form too. An alias such as `os.FileMode` renders its target (`fs.FileMode`)
+and never reaches the rule.
+
+The rooted qualifier names the declaring package's class, so the member is spelled as that package declares
+it: a name C# reserves or keeps as a keyword takes its sanitized spelling (`Equals` is `ΔEquals`, since
+object.Equals is reserved). A rename the declaring package makes for a collision of its own is not known
+here, because a file that does not import the package loads none of its metadata.
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 and dot.cs:10 -->
+```csharp
+var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
+…
+var e = new Equalities(new map<global::go.reflect_package.Type, global::go.reflect_package.Value>{});
+```
+
+The rule lives in `transitiveImportCollisionQualifier` (`typeNameResolution.go`), consulted by both arms of
 `getAliasQualifiedTypeName` after the dot-import one. Guarded by the behavioral project
 `TransitiveImportNameCollision`: a plain named type and a generic one through same-named forks, the alias
-control, and a file that also imports the standard package under another name.
+control, a file that also imports the standard package under another name, a member C# reserves, and a file
+that dot-imports the fork.
 
 ## A method calls a package function of its own name bare
 
