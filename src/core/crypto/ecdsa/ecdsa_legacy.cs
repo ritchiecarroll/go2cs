@@ -8,13 +8,13 @@ using fips140only = go.crypto.@internal.fips140only_package;
 using errors = errors_package;
 using io = io_package;
 using big = math.big_package;
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using cryptobyte = vendor.golang.org.x.crypto.cryptobyte_package;
 using asn1 = vendor.golang.org.x.crypto.cryptobyte.asn1_package;
 using go.crypto;
 using go.crypto.@internal;
 using math;
-using math.rand;
+using math.rand.v2;
 using vendor.golang.org.x.crypto;
 using vendor.golang.org.x.crypto.cryptobyte;
 

@@ -21,7 +21,7 @@ using System.Buffers.Binary;
 // with the other hand-owned companions.
 [module: go.GoManualConversion]
 
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
 partial class rand_package
 {

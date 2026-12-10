@@ -8,14 +8,14 @@ namespace go.testing;
 using cryptorand = crypto.rand_package;
 using byteorder = @internal.byteorder_package;
 using io = io_package;
-using mathrand = math.rand.rand_package;
+using mathrand = math.rand.v2.rand_package;
 using sync = sync_package;
 using testing = testing_package;
 // import _ "crypto/rand" (init forced in ImportInitializers)
 // import _ "unsafe" (nothing to initialize)
 using @internal;
-using math.rand;
-using rand = math.rand.rand_package;
+using math.rand.v2;
+using rand = math.rand.v2.rand_package;
 
 partial class cryptotest_package {
 

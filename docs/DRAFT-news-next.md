@@ -21,3 +21,26 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+
+## Breaking changes
+
+- SEAT claude/g-yaml-vn-namespace — **A package whose import path ends in a version keeps that directory in its C#
+  namespace.** Two majors of one package are both `package yaml` under one parent, so they were one C# type, and a
+  program that reached both, as `k8s.io/kube-openapi` does through `k8s.io/apimachinery`, stopped with CS0433. Each
+  major is now its own type:
+
+  | Import path | Was | Is |
+  |---|---|---|
+  | `gopkg.in/yaml.v3` (a `name.vN` suffix) | `go.gopkg.@in.yaml_package` | `go.gopkg.@in.yaml.v3.yaml_package` |
+  | `go.yaml.in/yaml/v3` (a `/vN` module major) | `go.go.yaml.@in.yaml.yaml_package` | `go.go.yaml.@in.yaml.v3.yaml_package` |
+  | `math/rand/v2` (the standard library's one) | `go.math.rand.rand_package` | `go.math.rand.v2.rand_package` |
+
+  Converted Go code still reads `yaml.Marshal` and `rand.N`, and re-converts clean. C# written by hand that names the
+  old spelling must name the new one, and an assembly built against `math/rand/v2` or a package that uses its types
+  must be rebuilt. Assembly and NuGet package names do not change. See
+  [package conversion](ConversionStrategies-Reference/package-conversion.md#a-package-named-differently-from-its-directory-keeps-the-directory-in-its-namespace).
+  <!-- 2026-12-10 (G): YAML-VN-NAMESPACE-COLLISION, COORD's ruling D1, train T34 by default; converter commit
+       10e5a22d14 on claude/g-yaml-vn-namespace (the mark SEAT: a seat branch, not yet on a train). Red row
+       VersionedPackagePaths; TestVersionTailedPackagesKeepTheirDirectory. The "was" spellings are master 85f14bbaf4's
+       emission: go.yaml.in/yaml/v2 and /v3 both declared `namespace go.go.yaml.@in.yaml;` with class yaml_package,
+       and gopkg.in/yaml.v2 and yaml.v3 both `namespace go.gopkg.@in;`. -->

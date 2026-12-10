@@ -217,9 +217,6 @@ this section. Each change below is described in full on the
   `text/template`'s `Template.ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` return `ж<T>`; the internal
   `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`.
 - **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
-- **A version-tailed package keeps its version directory in its namespace:** `math/rand/v2` is
-  `go.math.rand.v2.rand_package`, and `gopkg.in/yaml.v3` is `go.gopkg.@in.yaml.v3.yaml_package`, so two majors of one
-  package are two types. Rebuild against `math/rand/v2` and its users.
 - **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
   method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes
   that name, and the wrapper's member is reached through its interface; a generated name for an anonymous Go type can
