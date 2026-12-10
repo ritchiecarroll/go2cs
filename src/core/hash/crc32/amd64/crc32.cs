@@ -75,8 +75,8 @@ partial struct Table /*[256]uint32*/;
 // polynomial. MakeTable will always return this value when asked to make a
 // Castagnoli table so we can compare against it to find when the caller is
 // using this polynomial.
-internal static ж<Table> castagnoliTable;
-internal static ж<slicing8Table> castagnoliTable8;
+internal static ж<Table> castagnoliTable = ж<Table>.NilBoxOfDims(256L);
+internal static ж<slicing8Table> castagnoliTable8 = ж<slicing8Table>.NilBoxOfDims(8L, 256L);
 internal static Func<uint32, slice<byte>, uint32> updateCastagnoli;
 internal static readonly ж<atomic.Bool> ᏑhaveCastagnoli = new StaticBox<atomic.Bool>(default(atomic.Bool));
 internal static ref atomic.Bool haveCastagnoli => ref ((StaticBox<atomic.Bool>)ᏑhaveCastagnoli).ValueSlot;
@@ -101,7 +101,7 @@ internal static void initᴛcastagnoliInitOnce() { castagnoliInitOnce = sync.Onc
 public static ж<Table> IEEETable = simpleMakeTable(IEEE);
 
 // ieeeTable8 is the slicing8Table for IEEE
-internal static ж<slicing8Table> ieeeTable8;
+internal static ж<slicing8Table> ieeeTable8 = ж<slicing8Table>.NilBoxOfDims(8L, 256L);
 internal static Func<uint32, slice<byte>, uint32> updateIEEE;
 
 internal static Action ieeeInitOnce;

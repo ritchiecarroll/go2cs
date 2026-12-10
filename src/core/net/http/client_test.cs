@@ -40,7 +40,7 @@ partial class http_test_package {
 
 internal static Δhttp.HandlerFunc robotsTxtHandler = new Δhttp.HandlerFunc([GoFunc("init.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     w.Header().Set("Last-Modified", "sometime");
-    fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "User-agent: go\nDisallow: /something/"u8);
+    fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "User-agent: go\nDisallow: /something/"u8);
 });
 
 // pedanticReadAll works like io.ReadAll but additionally
@@ -81,7 +81,7 @@ internal static void testClient(ж<testing.T> t, testMode mode) {
     var (r, err) = c.Get(ts.URL);
     slice<byte> b = default;
     if (err == nil) {
-        (b, err) = pedanticReadAll(new http_test_package.io_ReadCloserᴠReader(r.Body));
+        (b, err) = pedanticReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(r.Body));
         r.Body.Close();
     }
     if (err != nil) {
@@ -239,7 +239,7 @@ public static void TestPostFormRequestFormat(ж<testing.T> t) { GoFrame ᒐ = de
             t.Errorf("got ContentLength %d, want %d", g, e);
         }
     }
-    var (bodyb, err) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(tr.req.Body));
+    var (bodyb, err) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(tr.req.Body));
     if (err != nil) {
         t.Fatalf("ReadAll on req.Body: %v", err);
     }
@@ -283,7 +283,7 @@ internal static void testClientRedirects(ж<testing.T> t, testMode mode) {
             Redirect(w, r, fmt.Sprintf("/?n=%d"u8, n + 1), StatusTemporaryRedirect);
             return;
         }
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "n=%d"u8, n);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "n=%d"u8, n);
     }))).ts;
 
     var c = ts.Client();
@@ -534,7 +534,7 @@ internal static void testRedirectsByMethod(ж<testing.T> t, testMode mode, @stri
     ref var ts = ref heap<ж<httptest.Server>>(out var Ꮡts);
     ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testRedirectsByMethod.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         Ꮡlog.of(testRedirectsByMethod_log.ᏑMutex).Lock();
-        var (slurp, _) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(r.Body));
+        var (slurp, _) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(r.Body));
         fmt.Fprintf(new http_test_package.bytes_BufferжWriter(Ꮡlog.of(testRedirectsByMethod_log.ᏑBuffer)), "%s %s %q"u8, r.Method, r.RequestURI, slurp);
         @string cl = r.Header.Get(contentLengthˢ); if (r.Method == "GET"u8 && len(slurp) == 0 && (r.ContentLength != 0 || cl != ""u8)) {
             fmt.Fprintf(new http_test_package.bytes_BufferжWriter(Ꮡlog.of(testRedirectsByMethod_log.ᏑBuffer)), " (but with body=%T, content-length = %v, %q)"u8, r.Body, r.ContentLength, cl);
@@ -621,11 +621,11 @@ internal static void testClientRedirectUseResponse(ж<testing.T> t, testMode mod
     ref var ts = ref heap<ж<httptest.Server>>(out var Ꮡts);
     ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testClientRedirectUseResponse.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         if (strings.Contains(r.URL.Path, otherˢ)) {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), wrongBodyˢ);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), wrongBodyˢ);
         } else {
             w.Header().Set(locationˢ, Ꮡts.ValueSlot.URL + "/other"u8);
             w.WriteHeader(StatusFound);
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), body);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), body);
         }
     }))).ts;
 
@@ -2083,7 +2083,7 @@ internal static void testClientCopyHostOnRedirect(ж<testing.T> t, testMode mode
     var @virtual = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testClientCopyHostOnRedirect.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         t.Errorf("Virtual host received request %v", r.URL.OrTypedNil());
         w.WriteHeader(403);
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), shouldNotSeeThisResponseˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), shouldNotSeeThisResponseˢ);
     }))).ts;
     var virtualʗ1 = @virtual;
     defer(virtualʗ1.Close, ref ᒐ);
@@ -2127,7 +2127,7 @@ internal static void testClientCopyHostOnRedirect(ж<testing.T> t, testMode mode
                 return;
             }
             w.WriteHeader(200);
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), wantBody);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), wantBody);
             break;
         }
         default: {
@@ -2643,10 +2643,10 @@ internal static void testClientDoCanceledVsTimeout(ж<testing.T> t, testMode mod
             Action cancel = default;
             if (name == "timeout"u8) {
                 (ctx, var cancelᴛ1) = context.WithTimeout(context.Background(), -time.Nanosecond);
-                cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+                cancel = (cancelᴛ1 is {} fnᴛ1 ? new Action(fnᴛ1) : null);
             } else {
                 (ctx, var cancelᴛ2) = context.WithCancel(context.Background());
-                cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ2);
+                cancel = (cancelᴛ2 is {} fnᴛ2 ? new Action(fnᴛ2) : null);
                 cancel();
             }
             var cancelʗ1 = cancel;
@@ -2797,7 +2797,7 @@ internal static partial void testProbeZeroLengthBody(ж<testing.T> t, testMode m
     var reqcʗ1 = reqc;
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testProbeZeroLengthBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         close(reqcʗ1);
-        var (_, err) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), r.Body); if (err != nil) {
+        var (_, err) = io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), r.Body); if (err != nil) {
             t.Errorf("error copying request body: %v", err);
         }
     })));

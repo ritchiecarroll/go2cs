@@ -318,6 +318,18 @@
 [assembly: GoImplement<go.math.rand_package.Rand, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<testing_package.T, testing_package.TB>(Pointer = true)]
 
+##crypto.internal.cryptotest@darwin
+// <ExportedTypeAliases>
+// </ExportedTypeAliases>
+[assembly: GoImplement<go.math.rand_package.Rand, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<testing_package.T, testing_package.TB>(Pointer = true)]
+
+##crypto.internal.cryptotest@linux
+// <ExportedTypeAliases>
+// </ExportedTypeAliases>
+[assembly: GoImplement<go.math.rand_package.Rand, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<testing_package.T, testing_package.TB>(Pointer = true)]
+
 ##crypto.internal.entropy
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -633,6 +645,7 @@
 [assembly: GoImplement<newSessionTicketMsg, handshakeMessage>(Pointer = true)]
 [assembly: GoImplement<newSessionTicketMsgTLS13, handshakeMessage>(Pointer = true)]
 [assembly: GoImplement<permanentError, error>(Pointer = true)]
+[assembly: GoImplement<policyError, error>(Pointer = true)]
 [assembly: GoImplement<prefixNonceAEAD, aead>(Pointer = true)]
 [assembly: GoImplement<rsaKeyAgreement, keyAgreement>]
 [assembly: GoImplement<serverHelloDoneMsg, handshakeMessage>(Pointer = true)]
@@ -1738,6 +1751,10 @@
 // </ExportedTypeAliases>
 
 ##internal.lazytemplate
+// <ExportedTypeAliases>
+// </ExportedTypeAliases>
+
+##internal.mediatype
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
 

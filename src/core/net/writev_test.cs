@@ -249,7 +249,7 @@ public static partial void TestWritevError(ж<testing.T> t) { GoFrame ᒐ = defa
     foreach (var i in range(len(buffers))) {
         buffers[i] = buf;
     }
-    var (_, errΔ2) = Ꮡbuffers.WriteTo(new net_test_package.net_ConnᴠWriter(c1)); if (errΔ2 == nil) {
+    var (_, errΔ2) = Ꮡbuffers.WriteTo(net_test_package.net_ConnᴠWriter.ᐧFrom(c1)); if (errΔ2 == nil) {
         t.Fatal(buffersWriteToClosedConnˢ);
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

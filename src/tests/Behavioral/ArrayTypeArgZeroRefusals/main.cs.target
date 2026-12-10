@@ -194,7 +194,7 @@ internal static void main() {
 
     var st = Ꮡ(new Stack<array<nint>>());
     st.Push(array<nint>([3, 4]));
-    var c = Ꮡ(new Cache<@string, array<nint>>(m: new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}));
+    var c = Ꮡ(new Cache<@string, array<nint>>(m: GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2)));
 
     var stʗ1 = st;
     @try("stack pop", [GoFunc("main.func9")] () => {
@@ -230,11 +230,11 @@ internal static void main() {
         return fmt.Sprint(v, ok);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 
-    var m1 = new map<@string, array<nint>>{["a"] = array<nint>([1, 2])};
+    var m1 = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
     var m1ʗ1 = m1;
-    @try("maps.Equal miss", [GoFunc("main.func15")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ1, new map<@string, array<nint>>{["b"] = array<nint>([1, 2])})));
+    @try("maps.Equal miss", [GoFunc("main.func15")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ1, GoReflect.WithMapElemDims(new map<@string, array<nint>>{["b"] = array<nint>([1, 2])}, 2))));
     var m1ʗ2 = m1;
-    @try("maps.Equal hit", [GoFunc("main.func16")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ2, new map<@string, array<nint>>{["a"] = array<nint>([1, 2])})));
+    @try("maps.Equal hit", [GoFunc("main.func16")] () => fmt.Sprint(maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1ʗ2, GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2))));
     var tʗ5 = t;
     @try("var zero", [GoFunc("main.func17")] () => fmt.Sprint(tʗ5.Zero()));
     var tʗ6 = t;

@@ -2163,7 +2163,7 @@ internal static Func<(map<@string, rune>, map<@string, array<rune>>)> entityMaps
         ["yuml"] = '\U000000FF'
     };
 
-    entity2 = new map<@string, array<rune>>{
+    entity2 = GoReflect.WithMapElemDims(new map<@string, array<rune>>{
         // TODO(nigeltao): Handle replacements that are wider than their names.
         // "nLt;":                     {'\u226A', '\u20D2'},
         // "nGt;":                     {'\u226B', '\u20D2'},
@@ -2258,7 +2258,7 @@ internal static Func<(map<@string, rune>, map<@string, array<rune>>)> entityMaps
         ["vsubne;"] = array<rune>(['\u228A', '\uFE00']),
         ["vsupnE;"] = array<rune>(['\u2ACC', '\uFE00']),
         ["vsupne;"] = array<rune>(['\u228B', '\uFE00'])
-    };
+    }, 2);
 
     return (entity, entity2);
 });

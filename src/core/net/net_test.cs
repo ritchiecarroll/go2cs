@@ -440,7 +440,7 @@ public static void TestZeroByteRead(ж<testing.T> t) {
                 // A zero byte read on Windows caused a wait for readability first.
                 // Rather than change that behavior, satisfy it in this test.
                 // See Issue 15735.
-                goǃ((ᴛ1, ᴛ2) => Δio.WriteString(ᴛ1, ᴛ2), new net_test_package.net_ConnᴠWriter(sc), (@string)"a");
+                goǃ((ᴛ1, ᴛ2) => Δio.WriteString(ᴛ1, ᴛ2), net_test_package.net_ConnᴠWriter.ᐧFrom(sc), (@string)"a");
             }
 
             (var n, err) = c.Read(default);
@@ -450,7 +450,7 @@ public static void TestZeroByteRead(ж<testing.T> t) {
 
             if (Δruntime.GOOS == "windows"u8) {
                 // Same as comment above.
-                goǃ((ᴛ1, ᴛ2) => Δio.WriteString(ᴛ1, ᴛ2), new net_test_package.net_ConnᴠWriter(c), (@string)"a");
+                goǃ((ᴛ1, ᴛ2) => Δio.WriteString(ᴛ1, ᴛ2), net_test_package.net_ConnᴠWriter.ᐧFrom(c), (@string)"a");
             }
             (n, err) = sc.Read(default);
             if (n != 0 || err != nil) {

@@ -746,6 +746,13 @@ partial struct Config {
     // [SecP256r1MLKEM768] hybrid post-quantum key exchanges, too. To disable
     // them, set CurvePreferences explicitly or use either the
     // GODEBUG=tlsmlkem=0 or the GODEBUG=tlssecpmlkem=0 environment variable.
+    //
+    // The default order for classical curves is [CurveP384], [CurveP521],
+    // [X25519], then [CurveP256].
+    // In the initial TLS 1.3 ClientHello, clients using the default
+    // CurvePreferences send a [CurveP384] key share alongside [X25519MLKEM768],
+    // or on its own if post-quantum key exchanges are disabled.
+    // Set GODEBUG=tlsdemote256ecc=0 to restore the previous order and key shares.
     public slice<CurveID> CurvePreferences;
     // DynamicRecordSizingDisabled disables adaptive sizing of TLS records.
     // When true, the largest possible TLS record size is always used. When
@@ -1166,6 +1173,10 @@ internal static slice<uint16> supportedVersions⁔(/*this*/ ж<Config> Ꮡc, boo
         if (fips140tls.Required() && !slices.Contains(allowedSupportedVersionsFIPS, v)) {
             continue;
         }
+        if (kexPolicy == "pq"u8 && v < VersionTLS13) {
+            // Post-quantum algorithms are only available in TLS 1.3.
+            continue;
+        }
         if ((Ꮡc == nil || c.MinVersion == 0) && v < VersionTLS12) {
             if (isClient || tls10server.Value() != "1"u8) {
                 continue;
@@ -1208,14 +1219,19 @@ internal static slice<uint16> supportedVersionsFromMax(uint16 maxVersion) {
 }
 
 internal static slice<CurveID> curvePreferences⁔(/*this*/ ж<Config> Ꮡc, uint16 version) {
+    return slices.DeleteFunc(Ꮡc.configuredCurves(version), [GoFunc("(*Config).curvePreferences.func1")] (CurveID x) => !kexPolicyAllowsCurve(x));
+}
+
+// configuredCurves returns the configured curves without applying tlskex.
+internal static slice<CurveID> configuredCurves⁔(/*this*/ ж<Config> Ꮡc, uint16 version) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var curvePreferences = defaultCurvePreferences();
     if (fips140tls.Required()) {
-        curvePreferences = slices.DeleteFunc(curvePreferences, [GoFunc("(*Config).curvePreferences.func1")] (CurveID x) => !slices.Contains(allowedCurvePreferencesFIPS, x));
+        curvePreferences = slices.DeleteFunc(curvePreferences, [GoFunc("(*Config).configuredCurves.func1")] (CurveID x) => !slices.Contains(allowedCurvePreferencesFIPS, x));
     }
     if (Ꮡc != nil && len(c.CurvePreferences) != 0) {
-        curvePreferences = slices.DeleteFunc(curvePreferences, [GoFunc("(*Config).curvePreferences.func2")] (CurveID x) => !slices.Contains(Ꮡc.Value.CurvePreferences, x));
+        curvePreferences = slices.DeleteFunc(curvePreferences, [GoFunc("(*Config).configuredCurves.func2")] (CurveID x) => !slices.Contains(Ꮡc.Value.CurvePreferences, x));
     }
     if (version < VersionTLS13) {
         curvePreferences = slices.DeleteFunc<slice<CurveID>, CurveID>(curvePreferences, isTLS13OnlyKeyExchange);
@@ -1419,6 +1435,12 @@ internal static error SupportsCertificate⁔(/*this*/ ж<ClientHelloInfo> Ꮡchi
     bool ecdsaCipherSuite = default;
     {
         var (priv, okΔ3) = c.PrivateKey._<crypto.Signer>(ᐧ); if (okΔ3) {
+            // Clients that don't send signature_algorithms, like before TLS 1.2,
+            // skip selectSignatureScheme above, so apply the tlsauth GODEBUG
+            // setting here.
+            if (!authPolicyAllowsPublicKey(priv.Public())) {
+                return new policyErrorжerror(Ꮡ(new policyError(setting: "tlsauth", value: authPolicy, msg: "tls: certificate")));
+            }
             var switchᴛ2 = priv.Public();
             switch (switchᴛ2.type()) {
             case ж<ecdsa.PublicKey> pub: {
@@ -1441,7 +1463,7 @@ internal static error SupportsCertificate⁔(/*this*/ ж<ClientHelloInfo> Ꮡchi
                 }}
                 bool curveOk = default;
                 foreach (var (_, cΔ2) in range(chi.SupportedCurves)) {
-                    if (cΔ2 == curve && config.supportsCurve(vers, cΔ2)) {
+                    if (cΔ2 == curve && slices.Contains(config.configuredCurves(vers), cΔ2)) {
                         curveOk = true;
                         break;
                     }
@@ -1758,6 +1780,9 @@ internal static bool isDisabledSignatureAlgorithm(uint16 version, SignatureSchem
     if (fips140tls.Required() && !slices.Contains(allowedSignatureAlgorithmsFIPS, s)) {
         return true;
     }
+    if (!authPolicyAllowsSignatureAlgorithm(version, s)) {
+        return true;
+    }
 
     // For the _cert extension we include all algorithms, including SHA-1 and
     // PKCS#1 v1.5, because it's more likely that something on our side will be
@@ -1788,9 +1813,9 @@ internal static bool isDisabledSignatureAlgorithm(uint16 version, SignatureSchem
 
 // supportedSignatureAlgorithmsCert returns the supported algorithms for
 // signatures in certificates.
-internal static slice<SignatureScheme> supportedSignatureAlgorithmsCert() {
+internal static slice<SignatureScheme> supportedSignatureAlgorithmsCert(uint16 version) {
     var sigAlgs = defaultSupportedSignatureAlgorithms();
-    return slices.DeleteFunc(sigAlgs, [GoFunc("supportedSignatureAlgorithmsCert.func1")] (SignatureScheme s) => isDisabledSignatureAlgorithm(0, s, true));
+    return slices.DeleteFunc(sigAlgs, [GoFunc("supportedSignatureAlgorithmsCert.func1")] (SignatureScheme s) => isDisabledSignatureAlgorithm(version, s, true));
 }
 
 internal static bool isSupportedSignatureAlgorithm(SignatureScheme sigAlg, slice<SignatureScheme> supportedSignatureAlgorithms) {
@@ -1810,6 +1835,17 @@ internal static @string Error⁔(/*this*/ ref CertificateVerificationError e) {
 
 internal static error Unwrap⁔(/*this*/ ref CertificateVerificationError e) {
     return e.Err;
+}
+
+// allowedChains returns chains that are allowed to be used in a TLS connection
+// based on the current fips140tls enforcement setting and on the tlsauth
+// GODEBUG setting. If this results in no chains it returns an error.
+internal static (slice<slice<ж<Δx509.Certificate>>>, error) allowedChains(slice<slice<ж<Δx509.Certificate>>> chains) {
+    (chains, var err) = fipsAllowedChains(chains);
+    if (err != nil) {
+        return (default, err);
+    }
+    return authPolicyAllowedChains(chains);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1874,18 +1910,25 @@ internal static bool anyValidVerifiedChain(slice<slice<ж<Δx509.Certificate>>> 
         // root. On other platforms, we have to do full verification again,
         // because EKU handling might differ. We will want to replace this with
         // CertPool.Contains if/once that is available. See go.dev/issue/77376.
+        var suffix = chain.slice(len(chain) - 1);
         if (runtime.GOOS == "windows"u8 || runtime.GOOS == "darwin"u8 || runtime.GOOS == "ios"u8) {
             opts.Intermediates = Δx509.NewCertPool();
             foreach (var (_, cert) in range(chain.slice(1, max(1, len(chain) - 1)))) {
                 opts.Intermediates.AddCert(cert);
             }
-            var leaf = chain[0];
-            var (_, err) = leaf.Verify(opts); if (err == nil) {
-                return true;
-            }
-        } else {
-            var root = chain[len(chain) - 1];
-            var (_, err) = root.Verify(opts); if (err == nil) {
+            suffix = chain;
+        }
+        var (paths, err) = suffix[0].Verify(opts);
+        if (err != nil) {
+            continue;
+        }
+        if (authPolicy == "all"u8) {
+            return true;
+        }
+        // Verify may have found a different path, with certificates not
+        // checked against tlsauth. Only accept the path we checked.
+        foreach (var (_, path) in range(paths)) {
+            if (slices.EqualFunc<slice<ж<Δx509.Certificate>>, slice<ж<Δx509.Certificate>>, ж<Δx509.Certificate>, ж<Δx509.Certificate>>(path, suffix, ((Func<ж<Δx509.Certificate>, ж<Δx509.Certificate>, bool>)(global::go.crypto.x509ᴛCertificate.Equal)))) {
                 return true;
             }
         }

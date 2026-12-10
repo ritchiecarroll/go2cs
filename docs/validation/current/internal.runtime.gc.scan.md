@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `internal/runtime/gc/scan` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-11-08 · converter `485051f31`*
+*Validated 2026-12-09 · converter `cad88751a`*
 
-**19 matched · 0 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**19 matched · 0 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/internal/runtime/gc/scan`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/internal/runtime/gc/scan).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 4 of the matched tests identically.
 

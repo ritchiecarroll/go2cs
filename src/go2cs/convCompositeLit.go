@@ -1591,6 +1591,24 @@ func (v *Visitor) normalizeMixedKeyedComposite(compositeLit *ast.CompositeLit) {
 // `int` where Go boxes `int`. A pointer element type keeps elidedPointerElemContext. Nil when nothing is
 // marked, so every other elided literal keeps its exact nil-context rendering.
 func (v *Visitor) elidedElemContext(elem types.Type, elts []ast.Expr) *CallExprContext {
+	// A NON-empty interface element type takes the typed path's per-element interface conversion
+	// (interfaceTypes, applied by convExprList through convertToInterfaceType), so the inner
+	// `{proto.TypeEcho}` of a `[][1]Type{…}`, a `map[[1]Type]int{…}` key or a `map[int][1]Type{…}`
+	// value converts each element exactly as the explicit `[1]Type{proto.TypeEcho}` does: a value of a
+	// foreign defined type needs its generated value adapter and a pointer to a local type its pointer
+	// adapter, and the bare element converts to neither (CS0029; ElidedArrayIfaceCrossPackage).
+	if needsCast, isEmpty := isInterface(elem); needsCast && !isEmpty {
+		context := DefaultCallExprContext()
+
+		// Preserve the nil-context default, u8StringOK true per element (see elidedPointerElemContext).
+		for i := range elts {
+			context.u8StringArgOK[i] = true
+			context.interfaceTypes[i] = elem
+		}
+
+		return context
+	}
+
 	if !isEmptyInterfaceTarget(elem) {
 		return v.elidedPointerElemContext(elem, elts)
 	}

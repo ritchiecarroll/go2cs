@@ -322,8 +322,8 @@ internal static readonly ж<array<float64>> Ꮡp0S2 = new StaticBox<array<float6
 internal static ref array<float64> p0S2 => ref ((StaticBox<array<float64>>)Ꮡp0S2).ValueSlot;
 
 internal static float64 pzero(float64 x) {
-    ж<array<float64>> p = default;
-    ж<array<float64>> q = default;
+    ж<array<float64>> p = ж<array<float64>>.NilBoxOfDims(6L);
+    ж<array<float64>> q = ж<array<float64>>.NilBoxOfDims(5L);
     if (x >= 8D) {
         p = Ꮡp0R8;
         q = Ꮡp0S8;
@@ -433,7 +433,7 @@ internal static readonly ж<array<float64>> Ꮡq0S2 = new StaticBox<array<float6
 internal static ref array<float64> q0S2 => ref ((StaticBox<array<float64>>)Ꮡq0S2).ValueSlot;
 
 internal static float64 qzero(float64 x) {
-    ж<array<float64>> p = default, q = default;
+    ж<array<float64>> p = ж<array<float64>>.NilBoxOfDims(6L), q = ж<array<float64>>.NilBoxOfDims(6L);
     if (x >= 8D) {
         p = Ꮡq0R8;
         q = Ꮡq0S8;

@@ -8,9 +8,9 @@ using context = context_package;
 using errors = errors_package;
 using fmt = fmt_package;
 using godebug = go.@internal.godebug_package;
+using mediatype = go.@internal.mediatype_package;
 using io = io_package;
 using log = log_package;
-using mime = mime_package;
 using net = net_package;
 using http = go.net.http_package;
 using httptrace = go.net.http.httptrace_package;
@@ -771,7 +771,7 @@ internal static time.Duration flushInterval⁔(/*this*/ ref ReverseProxy p, ж<h
 
     // For Server-Sent Events responses, flush immediately.
     // The MIME type is defined in https://www.w3.org/TR/eventsource/#text-event-stream
-    var (baseCT, _, _) = mime.ParseMediaType(resCT); if (baseCT == "text/event-stream"u8) {
+    var (baseCT, _, _) = mediatype.Parse(resCT); if (baseCT == "text/event-stream"u8) {
         return -1; // negative means immediately
     }
 

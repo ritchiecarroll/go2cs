@@ -36,12 +36,12 @@ internal static void @try(@string what, Action f) { GoFrame ᒐ = default; try {
 
 internal static void main() {
     @try("map[[1]any] key holding a func", [GoFunc("main.func1")] () => {
-        var m = new map<array<any>, nint>{};
+        var m = GoReflect.WithMapKeyDims(new map<array<any>, nint>{}, 1);
         m[new any[]{[GoFunc("main.func1.1")] () => {
         }}.array()] = 1;
     });
     @try("map[[1]any] key holding a slice", [GoFunc("main.func2")] () => {
-        var m = new map<array<any>, nint>{};
+        var m = GoReflect.WithMapKeyDims(new map<array<any>, nint>{}, 2);
         m[array<any>([(nint)1, slice<nint>([1])])] = 1;
     });
     @try("map[any] key: struct whose interface field holds a slice", [GoFunc("main.func3")] () => {
@@ -65,7 +65,7 @@ internal static void main() {
         m[new wide(X: slice<nint>([1]))] = 2;
     });
     @try("lookup: map[[1]any] with an entry, key holding a func", [GoFunc("main.func8")] () => {
-        var m = new map<array<any>, nint>{[array<any>([(nint)1])] = 1};
+        var m = GoReflect.WithMapKeyDims(new map<array<any>, nint>{[array<any>([(nint)1])] = 1}, 1);
         _ = m[new any[]{[GoFunc("main.func8.1")] () => {
         }}.array()];
     });
@@ -79,7 +79,7 @@ internal static void main() {
     });
 
     @try("map[[2]any] hashable parts", [GoFunc("main.func11")] () => {
-        var m = new map<array<any>, nint>{};
+        var m = GoReflect.WithMapKeyDims(new map<array<any>, nint>{}, 2);
         m[array<any>([(nint)1, (@string)"x"])] = 1;
         m[array<any>([(nint)1, (@string)"x"])] = 2;
         fmt.Println(len(m), m[array<any>([(nint)1, (@string)"x"])]);
