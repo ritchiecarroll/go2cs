@@ -3397,6 +3397,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");
 
     [TestMethod]
+    public void CheckTempNameFamilies() => CheckTarget("TempNameFamilies");
+
+    [TestMethod]
     public void CheckTempNamedAfterIdentifier() => CheckTarget("TempNamedAfterIdentifier");
 
     [TestMethod]

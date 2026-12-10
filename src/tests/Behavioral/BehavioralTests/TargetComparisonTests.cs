@@ -3400,6 +3400,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");
 
     [TestMethod]
+    public void CheckTempNameFamilies() => CheckTarget("TempNameFamilies");
+
+    [TestMethod]
     public void CheckTempNamedAfterIdentifier() => CheckTarget("TempNamedAfterIdentifier");
 
     [TestMethod]
