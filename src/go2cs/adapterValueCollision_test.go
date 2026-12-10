@@ -222,3 +222,19 @@ func TestValueAdapterCollisionKeysTheArity(t *testing.T) {
 		t.Errorf("foreign generic resolved %q, want lib_Realᴠlib_I<string> (argument list kept)", got)
 	}
 }
+
+// TestAdapterInterfaceArity counts top-level type arguments only.
+func TestAdapterInterfaceArity(t *testing.T) {
+	for ref, want := range map[string]int{
+		"Clock":                             0,
+		"go.p.clock_package.Clock":          0,
+		"I<nint>":                           1,
+		"go.p.ifc_package.G<@string>":       1,
+		"M<K, slice<V>>":                    2,
+		"go.p.q_package.T<map<K, V>, E, F>": 3,
+	} {
+		if got := adapterInterfaceArity(ref); got != want {
+			t.Errorf("adapterInterfaceArity(%q) = %d, want %d", ref, got, want)
+		}
+	}
+}
