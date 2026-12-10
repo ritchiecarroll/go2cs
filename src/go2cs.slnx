@@ -582,6 +582,7 @@
     <Project Path="tests/Behavioral/DeferLambdaReceiverCopy/DeferLambdaReceiverCopy.csproj" />
     <Project Path="tests/Behavioral/DeferMultiValueSpread/DeferMultiValueSpread.csproj" />
     <Project Path="tests/Behavioral/DeferPanicArg/DeferPanicArg.csproj" />
+    <Project Path="tests/Behavioral/DeferPointerMethodResults/DeferPointerMethodResults.csproj" />
     <Project Path="tests/Behavioral/DeferPointerReceiver/DeferPointerReceiver.csproj" />
     <Project Path="tests/Behavioral/DeferSimple/DeferSimple.csproj" />
     <Project Path="tests/Behavioral/DeferThunkFrames/DeferThunkFrames.csproj" />

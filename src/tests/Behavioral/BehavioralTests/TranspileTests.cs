@@ -613,6 +613,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]
+    public void CheckDeferPointerMethodResults() => CheckTarget("DeferPointerMethodResults");
+
+    [TestMethod]
     public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
 
     [TestMethod]
