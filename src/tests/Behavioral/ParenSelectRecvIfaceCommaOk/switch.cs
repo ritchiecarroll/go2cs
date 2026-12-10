@@ -25,8 +25,8 @@ internal static void insideSection(any x, any y) {
         switch (y.type()) {
         case {} ᴛ3 when ᴛ3._<fmt.Stringer>(out var _):
         case {} ᴛ4 when ᴛ4._<error>(out var _): {
-            var (ᴛ3, ᴛ4) = mkStr();
-            (st, ok) = (new strжStringer(ᴛ3), ᴛ4);
+            var (ᴛ6, ᴛ7) = mkStr();
+            (st, ok) = (new strжStringer(ᴛ6), ᴛ7);
             fmt.Println("T1", st, ok);
             break;
         }}
@@ -40,8 +40,8 @@ internal static void beforeSection(any x, any y) {
     fmt.Stringer st = default;
     bool ok = default;
 
-    var (ᴛ5, ᴛ6) = mkStr();
-    (st, ok) = (new strжStringer(ᴛ5), ᴛ6);
+    var (ᴛ9, ᴛ10) = mkStr();
+    (st, ok) = (new strжStringer(ᴛ9), ᴛ10);
     fmt.Println("T2", st, ok);
 
     switch (x.type()) {

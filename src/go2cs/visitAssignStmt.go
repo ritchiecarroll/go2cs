@@ -1884,14 +1884,16 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					callExpr := v.renderTupleResultThroughParens(rhsExprs[0], tupleContexts)
 
 					// The temps are numbered per file, as a tuple spread's are (convExprList), so a second
-					// conversion, or a spread, in the same scope declares names of its own.
+					// conversion, or a spread, in the same scope declares names of its own. The numbering starts
+					// past the function's type-switch labels, whose pattern temps share the spelling.
 					tempNames := make([]string, lhsLen)
+					tempBase := max(v.tupleTempIndex, v.typeSwitchLabelCeiling())
 
 					for i := range lhsLen {
-						tempNames[i] = fmt.Sprintf("%s%d", TempVarMarker, v.tupleTempIndex+i+1)
+						tempNames[i] = fmt.Sprintf("%s%d", TempVarMarker, tempBase+i+1)
 					}
 
-					v.tupleTempIndex += lhsLen
+					v.tupleTempIndex = tempBase + lhsLen
 
 					v.hoistedDecls.WriteString(v.newline)
 					v.hoistedDecls.WriteString(v.indent(v.indentLevel))
