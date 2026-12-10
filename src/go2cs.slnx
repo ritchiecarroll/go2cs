@@ -1725,6 +1725,8 @@
     <Project Path="tests/Behavioral/UntypedIntWideShift/UntypedIntWideShift.csproj" />
     <Project Path="tests/Behavioral/UnwitnessedPointerMethodNearMiss/UnwitnessedPointerMethodNearMiss.csproj" />
     <Project Path="tests/Behavioral/UnwitnessedPointerMethodNearMiss/upmlib/UnwitnessedPointerMethodNearMiss.upmlib.csproj" />
+    <Project Path="tests/Behavioral/UsingAliasMapTarget/UsingAliasMapTarget.csproj" />
+    <Project Path="tests/Behavioral/UsingAliasMapTarget/lib/UsingAliasMapTarget.lib.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/UsingStaticNamespaceAlias.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/aliaslib/UsingStaticNamespaceAlias.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />

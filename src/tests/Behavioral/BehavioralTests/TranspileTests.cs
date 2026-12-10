@@ -3727,6 +3727,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnwitnessedPointerMethodNearMiss() => CheckTarget("UnwitnessedPointerMethodNearMiss");
 
     [TestMethod]
+    public void CheckUsingAliasMapTarget() => CheckTarget("UsingAliasMapTarget");
+
+    [TestMethod]
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]

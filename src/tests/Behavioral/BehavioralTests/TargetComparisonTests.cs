@@ -3730,6 +3730,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnwitnessedPointerMethodNearMiss() => CheckTarget("UnwitnessedPointerMethodNearMiss");
 
     [TestMethod]
+    public void CheckUsingAliasMapTarget() => CheckTarget("UsingAliasMapTarget");
+
+    [TestMethod]
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]

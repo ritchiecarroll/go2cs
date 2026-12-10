@@ -3727,6 +3727,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnwitnessedPointerMethodNearMiss() => CheckTarget("UnwitnessedPointerMethodNearMiss");
 
     [TestMethod]
+    public void CheckUsingAliasMapTarget() => CheckTarget("UsingAliasMapTarget");
+
+    [TestMethod]
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]
