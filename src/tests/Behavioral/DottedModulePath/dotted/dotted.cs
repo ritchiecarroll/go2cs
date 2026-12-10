@@ -1,4 +1,4 @@
-namespace go.example.com.dotted;
+namespace go.example.com.dotted.v2;
 
 using runtime = runtime_package;
 

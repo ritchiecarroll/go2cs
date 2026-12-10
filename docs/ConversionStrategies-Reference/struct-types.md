@@ -1855,16 +1855,20 @@ proves the dims cargo threads through.) <!-- banked consumer: net/http/httptrace
 
 ## Major-version import directories
 A `/vN` import path segment (math/rand/v2) hosts a package named for the PARENT segment, so the
-emitted class follows the package NAME: consumers reference `go.math.rand.rand_package`, and the
-namespace is `go.math.rand` — never the path-derived `v2_package` / `go.math.rand.v2`. Go's own
-convention (the directory is a version marker, not the package identifier) means the package name
-equals the second-to-last path segment, and every place the converter derives a class/namespace/
-alias from a `/vN` import path must honor it. There are **four** such derivations, reached by
-different renderers, and each needed the convention applied at its own site:
+emitted class follows the package NAME: consumers reference `go.math.rand.v2.rand_package`, in the
+namespace `go.math.rand.v2` that keeps the version directory — never the path-derived `v2_package`.
+The directory stays because two majors of one package share the parent and the name, and would
+otherwise be one C# type
+([package-conversion](package-conversion.md#a-package-named-differently-from-its-directory-keeps-the-directory-in-its-namespace)).
+Go's own convention (the directory is a version marker, not the package identifier) means the
+package name equals the second-to-last path segment, and every place the converter derives a
+class/namespace/alias from a `/vN` import path must honor it. There are **four** such derivations,
+reached by different renderers, and each needed the convention applied at its own site:
 
 1. **`using`-alias + namespace emission** — `convertImportPathToNamespace` (`visitImportSpec.go`)
-   rewrites the last path part to the parent segment via `majorVersionSegmentRegex`, so the file's
-   `using rand = go.math.rand.rand_package;` and the package's own `namespace go.math.rand` agree.
+   appends the parent segment after the version part when it has no graph metadata
+   (`majorVersionSegmentRegex`), and the graph's package name otherwise, so the file's
+   `using rand = go.math.rand.v2.rand_package;` and the package's own `namespace go.math.rand.v2` agree.
 2. **`t.String()`-based FQ type rendering** — `getAliasQualifiedTypeName` / `getFullyQualifiedTypeName` (`main.go`) build a
    foreign type's name from the type graph's path-qualified string, whose last segment slash-strip
    assumes the path tail IS the package qualifier. For a `/vN` tail it left the version behind
@@ -1880,9 +1884,12 @@ different renderers, and each needed the convention applied at its own site:
    `/vN` tail. `PackageName` stays path-formed — it also names the referenced `.csproj`, which IS
    `math.rand.v2.csproj`.
 4. **Imported type-alias TARGET class** — `loadImportedTypeAliases` (`importOperations.go`) qualifies
-   an imported alias's target as `go.<PackageName>_package.<Type>`; the class path is `PackageName`
-   with its final segment replaced by `RootPackageName`, so a `/vN` producer's exported aliases
-   resolve to `rand_package`, not `v2_package`.
+   an imported alias's target as `go.<class path>_package.<Type>`. `importedPackageClassPath` derives
+   the class path from `PackageName`: the final segment is replaced by `RootPackageName`, or, for a
+   package that keeps its directory segment, `RootPackageName` is appended beneath it. So a `/vN`
+   producer's exported aliases resolve to `math.rand.v2.rand_package`, not `v2_package` nor the
+   parent's `math.rand.rand_package`. Guarded by `TestImportedAliasTargetClassMatchesRenderedClass`,
+   which holds the derivation to the type renderer's spelling of the same package.
 
 The convention is that a package literally named `vN` would instead need the type-graph name; the
 stdlib has none, so the regex/parent-segment rule holds corpus-wide. Guarded by the `VersionedImport`
@@ -1890,7 +1897,7 @@ behavioral test — a `main` importing a sibling `vlib/v2` module (`package vlib
 math/rand/v2's shape: a struct field `ж<Δvlib.Rand>` (renderer #2) and a `*PCG → Source` pointer cast, output-compared vs
 `go run` across all four phases. The producer records that pair itself (`GoImplement<PCG, Source>(Pointer = true)` in
 `vlib`'s `package_info.cs`), so the consumer emits the producer's adapter `new Δvlib.PCGжSource(…)` through the
-`using Δvlib = go.vlib.vlib_package;` alias and records no foreign pair of its own.
+`using Δvlib = go.vlib.v2.vlib_package;` alias and records no foreign pair of its own.
 (sort's test suite imports math/rand/v2, so it needs this to validate.)
 
 ## A C# keyword inside a dotted import-path element

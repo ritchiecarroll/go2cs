@@ -3734,6 +3734,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckVersionedImport() => CheckTarget("VersionedImport");
 
     [TestMethod]
+    public void CheckVersionedPackagePaths() => CheckTarget("VersionedPackagePaths");
+
+    [TestMethod]
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
 
     [TestMethod]

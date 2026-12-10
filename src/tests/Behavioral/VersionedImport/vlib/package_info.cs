@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.vlib.vlib_package;
+using static go.vlib.v2.vlib_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -56,9 +56,9 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("vlib.go", "vlib.cs", "AAwggqaCgoKCAAYQgqaC")]
 // </GoSourcePositionMaps>
 
-namespace go.vlib;
+namespace go.vlib.v2;
 
-using static go.vlib.vlib_package;
+using static go.vlib.v2.vlib_package;
 
 [GoPackage("vlib", ImportPath = "vlib/v2")]
 public static partial class vlib_package

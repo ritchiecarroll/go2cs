@@ -23,9 +23,11 @@ import (
 // package's name differs from its last path segment, the namespace keeps the whole import path: on the
 // declaration side and in every importer's alias alike, since both derive it from the path and the name.
 //
-// Three differences keep today's spelling, because they cannot collide: a /vN tail (`math/rand/v2`), a
-// name.vN tail (`gopkg.in/yaml.v3`), and a difference in case only (`crypto/x509/internal/macos` is
-// `package macOS`), which Go's module rules already forbid within one module.
+// A version tail is such a difference: a /vN tail (`math/rand/v2`) and a name.vN tail (`gopkg.in/yaml.v3`)
+// keep their directory, because two majors of one package share the parent and the name (go.yaml.in/yaml/v2
+// and /v3, gopkg.in/yaml.v2 and yaml.v3). One difference keeps today's spelling, because it cannot collide:
+// a difference in case only (a directory `macos` holding `package macOS`), which Go's module rules already
+// forbid within one module.
 
 func convertSiblingPackageFixture(t *testing.T) string {
 	t.Helper()
@@ -48,9 +50,18 @@ func convertSiblingPackageFixture(t *testing.T) string {
 	writeModuleFile(t, filepath.Join(appDir, "teststructs", "bar", "lib.go"),
 		"package bar\n\nimport foo1 \"example.com/sib/teststructs/foo1\"\n\nfunc Use() string { return foo1.Name() }\n")
 
-	// The exempt shapes, as controls: none of them may move.
+	// Two majors of one package, in both version spellings: each pair shares the parent and the name.
 	writeModuleFile(t, filepath.Join(appDir, "codec", "v2", "lib.go"), "package codec\n\nfunc Version() int { return 2 }\n")
+	writeModuleFile(t, filepath.Join(appDir, "codec", "v3", "lib.go"), "package codec\n\nfunc Version() int { return 3 }\n")
+	writeModuleFile(t, filepath.Join(appDir, "yaml.v2", "lib.go"), "package yaml\n\nfunc Version() int { return 2 }\n")
 	writeModuleFile(t, filepath.Join(appDir, "yaml.v3", "lib.go"), "package yaml\n\nfunc Version() int { return 3 }\n")
+
+	// A package declared in the majors' parent namespace (cfg, `package cfg`, so namespace <parent>) importing
+	// yaml.v3 as `yaml`: yaml.v3's namespace makes <parent>.yaml a namespace, so the alias collides with it.
+	writeModuleFile(t, filepath.Join(appDir, "cfg", "lib.go"),
+		"package cfg\n\nimport \"example.com/sib/yaml.v3\"\n\nfunc Use() int { return yaml.Version() }\n")
+
+	// The exempt shape, as a control: it may not move.
 	writeModuleFile(t, filepath.Join(appDir, "macos", "lib.go"), "package macOS\n\nfunc Version() int { return 14 }\n")
 
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
@@ -58,11 +69,14 @@ func convertSiblingPackageFixture(t *testing.T) string {
 import (
 	"fmt"
 
+	"example.com/sib/cfg"
 	"example.com/sib/codec/v2"
+	codec3 "example.com/sib/codec/v3"
 	"example.com/sib/macos"
 	"example.com/sib/teststructs/bar"
 	foo1 "example.com/sib/teststructs/foo1"
 	foo2 "example.com/sib/teststructs/foo2"
+	yaml2 "example.com/sib/yaml.v2"
 	"example.com/sib/yaml.v3"
 )
 
@@ -70,6 +84,7 @@ func main() {
 	var a foo1.Alias = foo1.Pair{Left: 1, Right: 2}
 	var b foo2.Alias = foo2.Triple{A: "x"}
 	fmt.Println(foo1.Name(), foo2.Name(), a, b, codec.Version(), yaml.Version(), macOS.Version(), bar.Use())
+	fmt.Println(codec3.Version(), yaml2.Version(), cfg.Use())
 }
 `)
 
@@ -119,17 +134,38 @@ func TestSiblingPackagesSharingANameAreDistinctTypes(t *testing.T) {
 	}
 }
 
+// Two majors of one package, in either version spelling, are two types: each keeps its directory, and an
+// alias in the majors' parent namespace that spells the package name collides with the dotted tail's first
+// level (CS0576) and is renamed.
+func TestVersionTailedPackagesKeepTheirDirectory(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	out := convertSiblingPackageFixture(t)
+
+	for _, check := range []struct{ file, want string }{
+		{"codec/v2/lib.cs", "namespace go.example.com.sib.codec.v2;"}, // a /vN tail
+		{"codec/v3/lib.cs", "namespace go.example.com.sib.codec.v3;"},
+		{"yaml.v2/lib.cs", "namespace go.example.com.sib.yaml.v2;"}, // a name.vN tail
+		{"yaml.v3/lib.cs", "namespace go.example.com.sib.yaml.v3;"},
+		{"main.cs", "sib.codec.v2.codec_package;"},
+		{"main.cs", "sib.codec.v3.codec_package;"},
+		{"main.cs", "sib.yaml.v2.yaml_package;"},
+		{"main.cs", "sib.yaml.v3.yaml_package;"},
+		{"cfg/lib.cs", "namespace go.example.com.sib;"},
+		{"cfg/lib.cs", "using Δyaml = "},
+	} {
+		if text := readGenerated(t, filepath.Join(out, filepath.FromSlash(check.file))); !strings.Contains(text, check.want) {
+			t.Errorf("%s: missing %q in:\n%s", check.file, check.want, text)
+		}
+	}
+}
+
 func TestExemptPackageNameDifferencesKeepTheirNamespace(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	out := convertSiblingPackageFixture(t)
 
 	for _, check := range []struct{ file, want string }{
-		{"codec/v2/lib.cs", "namespace go.example.com.sib.codec;"}, // a /vN tail
-		{"yaml.v3/lib.cs", "namespace go.example.com.sib;"},        // a name.vN tail
-		{"macos/lib.cs", "namespace go.example.com.sib;"},          // case only
-		{"main.cs", "namespace go.example.com;"},                   // package main is never referenced
-		{"main.cs", "sib.codec.codec_package;"},
-		{"main.cs", "sib.yaml_package;"},
+		{"macos/lib.cs", "namespace go.example.com.sib;"}, // case only
+		{"main.cs", "namespace go.example.com;"},          // package main is never referenced
 		{"main.cs", "sib.macOS_package;"},
 	} {
 		if text := readGenerated(t, filepath.Join(out, filepath.FromSlash(check.file))); !strings.Contains(text, check.want) {

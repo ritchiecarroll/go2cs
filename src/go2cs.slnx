@@ -1760,6 +1760,13 @@
     <Project Path="tests/Behavioral/VendoredPathModuleImport/text/transform/golang.org.x.text.transform.csproj" />
     <Project Path="tests/Behavioral/VersionedImport/VersionedImport.csproj" />
     <Project Path="tests/Behavioral/VersionedImport/vlib/vlib.v2.csproj" />
+    <Project Path="tests/Behavioral/VersionedPackagePaths/VersionedPackagePaths.csproj" />
+    <Project Path="tests/Behavioral/VersionedPackagePaths/closure/VersionedPackagePaths.closure.csproj" />
+    <Project Path="tests/Behavioral/VersionedPackagePaths/codec/v2/VersionedPackagePaths.codec.v2.csproj" />
+    <Project Path="tests/Behavioral/VersionedPackagePaths/codec/v3/VersionedPackagePaths.codec.v3.csproj" />
+    <Project Path="tests/Behavioral/VersionedPackagePaths/holder/VersionedPackagePaths.holder.csproj" />
+    <Project Path="tests/Behavioral/VersionedPackagePaths/yaml.v2/VersionedPackagePaths.yaml.v2.csproj" />
+    <Project Path="tests/Behavioral/VersionedPackagePaths/yaml.v3/VersionedPackagePaths.yaml.v3.csproj" />
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />

@@ -762,6 +762,17 @@
   <!-- 2026-12-03 (H): the cure 730008ab2e (claude/h-named-foreign-basic, train 22 merge 80f1bfb249, regen
        fb7cac1744); push-nuget's binary-compatibility guard read the eight CP0002 against 1.26.11.1 at 199442ba5b,
        suppressed in src/core/internal/syscall/windows/registry/CompatibilitySuppressions.xml (COORD 2026-12-03). -->
+- **A package whose import path ends in a version keeps that directory in its C# namespace.** `math/rand/v2` is
+  `rand_package` in namespace `go.math.rand.v2`, where it was `go.math.rand`. `gopkg.in/yaml.v3` is
+  `go.gopkg.@in.yaml.v3.yaml_package`, and `go.yaml.in/yaml/v3` is `go.go.yaml.@in.yaml.v3.yaml_package`. Two majors
+  of one package are both `package yaml` under one parent, so they used to be one C# type. A program that reached both,
+  as `k8s.io/kube-openapi` does through `k8s.io/apimachinery`, stopped with CS0433. Converted Go code still reads
+  `rand.N` and `yaml.Marshal`, and re-converts clean. C# written by hand that names `go.math.rand.rand_package` must
+  name `go.math.rand.v2.rand_package`, and an assembly built against `math/rand/v2` or a package that uses its types
+  must be rebuilt. The assembly and NuGet package names do not change. See
+  [package conversion](../ConversionStrategies-Reference/package-conversion.md#a-package-named-differently-from-its-directory-keeps-the-directory-in-its-namespace).
+  <!-- 2026-12-10 (G): YAML-VN-NAMESPACE-COLLISION, COORD's ruling D1; behavioral VersionedPackagePaths,
+       TestVersionTailedPackagesKeepTheirDirectory, TestImportedAliasTargetClassMatchesRenderedClass. -->
 
 ## Every change since 1.26.11.1, merge by merge
 

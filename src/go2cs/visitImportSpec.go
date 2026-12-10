@@ -1129,7 +1129,8 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 	// internal/trace/internal/testgen/go122 and runtime/internal/wasitest (every target). The
 	// second reaches the identical answer through the /vN branch below, and nothing in the corpus
 	// imports the last two — so trusting the graph everywhere keeps the promise the exclusion was
-	// making, instead of asserting it.
+	// making, instead of asserting it. (That census predates the version-tail rule below, under
+	// which math/rand/v2 keeps its directory: see packageKeepsDirectorySegment.)
 	//
 	// When the name differs from the tail in a way that could COLLIDE, the tail stays in the namespace and
 	// the name is appended as the class segment instead: see packageKeepsDirectorySegment.
@@ -1141,13 +1142,13 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 		}
 	} else if len(importPathParts) > 1 {
 		// A MAJOR-VERSION directory (`math/rand/v2`): the Go package is named for the PARENT
-		// segment (`rand`), and the emitted class follows the package NAME — namespace
-		// go.math.rand + class rand_package. The path-derived v2_package exists nowhere
-		// (CS0234, internal/concurrent importing math/rand/v2). Convention-based: a /vN dir
-		// hosts the parent-named package (true stdlib-wide; a package literally named vN
-		// would need the type-graph name instead).
+		// segment (`rand`), and the emitted class follows the package NAME, beneath the whole
+		// path as packageKeepsDirectorySegment keeps it — namespace go.math.rand.v2 + class
+		// rand_package. The path-derived v2_package exists nowhere (CS0234, internal/concurrent
+		// importing math/rand/v2). Convention-based: a /vN dir hosts the parent-named package
+		// (true stdlib-wide; a package literally named vN would need the type-graph name instead).
 		if last := importPathParts[len(importPathParts)-1]; majorVersionSegmentRegex.MatchString(last) {
-			importPathParts[len(importPathParts)-1] = importPathParts[len(importPathParts)-2]
+			importPathParts = append(importPathParts, importPathParts[len(importPathParts)-2])
 		}
 	}
 
@@ -1171,7 +1172,7 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 // segment the package's emitted C# class (`<name>_package`) is named for. The two agree for nearly
 // every package (a Go package is named for its directory), so this normally returns pkgPath
 // unchanged; they differ when the path tail is a major-version directory (math/rand/v2 is
-// `package rand`: class rand_package under namespace go.math.rand, so a string-path renderer that
+// `package rand`: class rand_package under namespace go.math.rand.v2, so a string-path renderer that
 // composes a `<path>_package.<Type>` intermediate from the raw path targets the nonexistent
 // `v2_package` — CS0426/CS0234, sort's test suite importing math/rand/v2) or a module directory
 // named differently from its package (github.com/mattn/go-isatty is `package isatty`). Unlike the
@@ -1203,11 +1204,15 @@ func packageClassPath(pkgPath string, pkgName string) string {
 // identity for a package is its import path, so the path is what keeps them apart. Producer and consumer
 // both decide from the import path and the package name alone, so they agree with no registry.
 //
-// Three differences keep today's spelling, because none of them can collide:
-//   - a major-version tail (`math/rand/v2` is `package rand`), the convention a /vN directory follows;
-//   - a name.vN tail (`gopkg.in/yaml.v3` is `package yaml`), the same convention spelled as a suffix;
-//   - a difference in case only (`crypto/x509/internal/macos` is `package macOS`): Go's module rules forbid
-//     two paths in one module that differ only by case, so the parent cannot hold a second such sibling.
+// A VERSION tail is such a difference and keeps its directory too: two majors of one package share the
+// parent and the name, so they collide exactly as siblings do. go.yaml.in/yaml/v2 and /v3 are both
+// `package yaml`, and k8s.io/apimachinery imports both; so are gopkg.in/yaml.v2 and yaml.v3, and
+// go-ethereum imports both. So `math/rand/v2` is namespace `go.math.rand.v2` with class `rand_package`, and
+// `gopkg.in/yaml.v3` is `go.gopkg.@in.yaml.v3.yaml_package`.
+//
+// One difference keeps today's spelling, because it cannot collide: a difference in case only (a directory
+// `macos` holding `package macOS`, as crypto/x509/internal/macos did through Go 1.24). Go's module rules
+// forbid two paths in one module that differ only by case, so the parent cannot hold a second such sibling.
 //
 // `package main` never moves either: it emits as its own executable and is never referenced. An
 // external test package is decided by the name of the package it tests (`foo_test` → `foo`), so it
@@ -1219,10 +1224,6 @@ func packageKeepsDirectorySegment(tail, name string) bool {
 	case name == "" || name == tail || name == "main":
 		return false
 	case strings.EqualFold(name, tail):
-		return false
-	case majorVersionSegmentRegex.MatchString(tail):
-		return false
-	case strings.HasPrefix(tail, name+".") && majorVersionSegmentRegex.MatchString(tail[len(name)+1:]):
 		return false
 	}
 

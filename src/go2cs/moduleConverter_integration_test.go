@@ -780,7 +780,8 @@ func TestRecurseKeywordNamespaceSegment(t *testing.T) {
 
 	// The PRODUCER side — unchanged by the fix, and the reference the consumer has to match.
 	greetingCs := readGenerated(t, filepath.Join(options.recurseOutputRoot, "pkg", "gopkg.in", "lib.v3", "greeting.cs"))
-	wantNamespace := RootNamespace + ".gopkg.@in"
+	// gopkg.in/lib.v3 is `package lib`: a version tail, so it keeps its directory (packageKeepsDirectorySegment).
+	wantNamespace := RootNamespace + ".gopkg.@in.lib.v3"
 
 	if !strings.Contains(greetingCs, "namespace "+wantNamespace+";") {
 		t.Fatalf("dependency did not declare %s:\n%s", wantNamespace, greetingCs)
@@ -789,7 +790,7 @@ func TestRecurseKeywordNamespaceSegment(t *testing.T) {
 	// The CONSUMER side — both emissions an unaliased import produces, naming that same namespace.
 	mainCs := readGenerated(t, filepath.Join(options.recurseOutputRoot, "src", "example.com", "app", "main.cs"))
 
-	for _, want := range []string{"using lib = gopkg.@in.lib" + PackageSuffix + ";", "using gopkg.@in;"} {
+	for _, want := range []string{"using lib = gopkg.@in.lib.v3.lib" + PackageSuffix + ";", "using gopkg.@in.lib.v3;"} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("app main.cs missing %q:\n%s", want, mainCs)
 		}

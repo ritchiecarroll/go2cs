@@ -907,6 +907,37 @@ func isCSharpBuiltinTypeName(name string) bool {
 	return false
 }
 
+// importedPackageClassPath is the dotted path, without the `_package` suffix, of an imported package's
+// converted class: the class packageClassPath and the namespace builder name. It is info.PackageName with
+// its final segment replaced by the Go package NAME, or, when the package keeps its directory segment
+// (packageKeepsDirectorySegment), with the name appended beneath it. So math/rand/v2 is math.rand.v2.rand
+// (class rand_package in namespace go.math.rand.v2), and the path-formed math.rand.v2 alone would target
+// the nonexistent v2_package (CS0426). info.PackageName itself stays path-formed: it also names the
+// referenced .csproj.
+//
+// Only a PATH-FORMED PackageName carries its ImportPath. A module-cache or local module's PackageName is
+// already qualified (packageQualifiedName over namespaceWithDirectorySegment) and ends in the package
+// name, so it carries no ImportPath and the replacement below leaves it as it is.
+func importedPackageClassPath(info PackageInfo) string {
+	if info.ImportPath != "" {
+		tail := info.ImportPath
+
+		if idx := strings.LastIndex(tail, "/"); idx != -1 {
+			tail = tail[idx+1:]
+		}
+
+		if tail != info.RootPackageName && packageKeepsDirectorySegment(tail, info.RootPackageName) {
+			return info.PackageName + "." + info.RootPackageName
+		}
+	}
+
+	if idx := strings.LastIndex(info.PackageName, "."); idx != -1 {
+		return info.PackageName[:idx+1] + info.RootPackageName
+	}
+
+	return info.RootPackageName
+}
+
 func loadImportedTypeAliases(info PackageInfo, options Options) {
 	// A substituted third-party package (-recurse=nuget, nugetSubstitution.go) is a published assembly with
 	// no converted source in this root; its package_info.cs records travel in the package's self-description
@@ -1049,20 +1080,9 @@ func applyExportedTypeAliases(results [][2]string, info PackageInfo) {
 
 	rootPackageName := getSanitizedIdentifier(info.RootPackageName)
 
-	// The alias TARGET names the imported package's converted CLASS — `go.<N>_package` where N is
-	// info.PackageName with its final segment replaced by the Go package NAME. The two agree except
-	// for a major-version path tail: math/rand/v2's class path is math.rand.rand (class
-	// rand_package), while the path-derived math.rand.v2 targets the nonexistent v2_package
-	// (CS0426). info.PackageName itself stays path-formed — it also names the referenced .csproj.
-	classPath := info.PackageName
-
-	if idx := strings.LastIndex(classPath, "."); idx != -1 {
-		classPath = classPath[:idx+1] + info.RootPackageName
-	} else {
-		classPath = info.RootPackageName
-	}
-
-	packageName := getCoreSanitizedIdentifier(classPath)
+	// The alias TARGET names the imported package's converted CLASS: `go.<N>_package`, N from
+	// importedPackageClassPath.
+	packageName := getCoreSanitizedIdentifier(importedPackageClassPath(info))
 
 	// The namespace this package's OWN types render under, so renderCSFullTypeName can tell its keys
 	// from a same-named package's (importedTypeAliasTargetsByNamespace). Empty when the loader does

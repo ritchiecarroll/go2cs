@@ -1,8 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
-using Δvlib = go.vlib.vlib_package;
-using go.vlib;
+using Δvlib = go.vlib.v2.vlib_package;
+using go.vlib.v2;
 
 partial class main_package {
 

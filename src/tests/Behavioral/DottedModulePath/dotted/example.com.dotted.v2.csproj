@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
-    <RootNamespace>go.example.com.dotted</RootNamespace>
+    <RootNamespace>go.example.com.dotted.v2</RootNamespace>
     <AssemblyName>example.com.dotted.v2</AssemblyName>
     <Product>go2cs</Product>
     <Description>$(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>

@@ -1,4 +1,4 @@
-namespace go.vlib;
+namespace go.vlib.v2;
 
 partial class vlib_package {
 

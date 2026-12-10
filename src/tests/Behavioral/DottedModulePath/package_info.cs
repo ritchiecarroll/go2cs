@@ -78,7 +78,7 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸgob() => builtin.initPackage(typeof(encoding.gob_package));
-    [GoInit] internal static void initᴛᴛimportꓸexample_comꓸdottedꓸv2() => builtin.initPackage(typeof(example.com.dotted.dotted_package));
+    [GoInit] internal static void initᴛᴛimportꓸexample_comꓸdottedꓸv2() => builtin.initPackage(typeof(example.com.dotted.v2.dotted_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));

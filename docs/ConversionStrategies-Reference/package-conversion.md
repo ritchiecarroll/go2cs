@@ -441,7 +441,7 @@ Censused across `windows`, `linux` and `darwin` at Go 1.26.10 (`go list std`, 20
 
 | Import path | Package | Targets | Disposition |
 |---|---|---|---|
-| `math/rand/v2` | `rand` | all | already correct via the `/vN` branch |
+| `math/rand/v2` | `rand` | all | keeps its directory segment (`go.math.rand.v2`): a version tail, the next section's rule |
 | `crypto/internal/entropy/v1.0.0` | `entropy` | all | keeps its directory segment (`go.crypto.@internal.entropy.v1_0_0`) |
 | `crypto/internal/fips140deps` | `fipsdeps` | all | keeps its directory segment; no std production package imports it |
 | `crypto/internal/fips140test` | `fipstest` | all | keeps its directory segment; test-only |
@@ -488,13 +488,35 @@ using foo1 = go.github.com.google.go_cmp.cmp.@internal.teststructs.foo1.foo_pack
 
 Producer and consumer each derive the spelling from the import path and the package name alone (`packageKeepsDirectorySegment`), so there is no registry and no directory scan. A scheme that disambiguated only on an actual collision would need one: the consumer cannot tell from an import path that a same-named sibling exists. Spelling the directory into the CLASS name instead (`fooꓸfoo1_package`) was declined because every path that parses `*_package` would have to learn the compound form.
 
-Three differences keep today's spelling, because none of them can collide:
+**A version tail is such a difference, and keeps its directory too.** Two majors of one package share the parent and
+the name, so they collide exactly as same-named siblings do. `go.yaml.in/yaml/v2` and `/v3` are both `package yaml`,
+and so are `gopkg.in/yaml.v2` and `yaml.v3`. A compilation that names `yaml_package` with both majors in its reference
+closure reads CS0433, even when its own source imports only one of them:
+
+| Import path | Namespace | Class |
+|---|---|---|
+| `math/rand/v2` | `go.math.rand.v2` | `rand_package` |
+| `go.yaml.in/yaml/v3` | `go.go.yaml.@in.yaml.v3` | `yaml_package` |
+| `gopkg.in/yaml.v3` | `go.gopkg.@in.yaml.v3` | `yaml_package` |
+
+A use site still reads `yaml.Marshal` or `rand.N`, as in Go. A dotted tail declares one namespace level per part, so
+`yaml.v3` also makes `<parent>.yaml` a namespace. An import alias `yaml` in a package whose namespace is that parent would
+collide with it (CS0576), so that alias is Δ-renamed, as any alias that collides with a child namespace is. The
+assembly and NuGet names were always the dotted import path (`gopkg.in.yaml.v3`, `go.math.rand.v2`) and do not move.
+Guarded by `TestVersionTailedPackagesKeepTheirDirectory` and the `VersionedPackagePaths` behavioral test.
+
+One difference keeps today's spelling, because it cannot collide:
 
 | Difference | Example | Why it cannot collide |
 |---|---|---|
-| a `/vN` tail | `math/rand/v2` → `rand` | the major-version convention: the directory hosts the parent-named package |
-| a `name.vN` tail | `gopkg.in/yaml.v3` → `yaml` | the same convention spelled as a suffix |
 | case only | a directory `macos` holding `package macOS` | Go's module rules forbid two paths in one module that differ only by case |
+
+<!-- version tails, 2026-12-10 (YAML-VN-NAMESPACE-COLLISION, ruling D1): both version exemptions were deleted. The
+     table above this comment used to exempt a `/vN` tail and a `name.vN` tail as "the major-version convention", on
+     the claim that neither could collide. Measured false at master 85f14bbaf4: a probe module whose main imports only
+     yaml/v3 plus a package that reaches yaml/v2 through sigs.k8s.io/yaml read CS0433 x3, and one importing both majors
+     read CS0433 x2. The ranked instance is k8s.io/kube-openapi/pkg/util/proto (document.go and document_v3.go), reached
+     through k8s.io/apimachinery and controller-runtime. -->
 
 `package main` never moves (it is its own executable and is never referenced), and an external test package is decided by the package it tests (`foo_test` → `foo`), so it shares its production package's namespace. Every other difference moves, a hyphenated module directory included: `github.com/mattn/go-isatty` (`package isatty`) is `go.github.com.mattn.go_isatty.isatty_package`.
 
