@@ -255,8 +255,9 @@ func TestStallWatchCoversTheBatchDrivers(t *testing.T) {
 
 	stdlib := &StdLibConverter{go2csPath: root, options: options, graph: graph(), totalCount: 1, startTime: time.Now()}
 
-	if err := stdlib.convertAllPackages(); err != nil {
-		t.Fatalf("convertAllPackages: %v", err)
+	// The recorder fails the one package, so the run must report it (TestStdLibFailedPackageFailsTheRun).
+	if err := stdlib.convertAllPackages(); err == nil || !strings.Contains(err.Error(), "failed to convert") {
+		t.Fatalf("convertAllPackages = %v, want the failed package reported", err)
 	}
 
 	if err := convertAndActOnPackageTests(root, filepath.Join(root, "out"), Options{testAction: "convert", targetPlatform: "linux/amd64"}, "example.com/tested"); err == nil {
