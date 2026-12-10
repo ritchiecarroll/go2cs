@@ -9,8 +9,14 @@ import (
 // A defined type over a struct that EMBEDS (`type D S`, S embedding T by value and *U by pointer) has S's
 // promoted fields and methods: d.n, d.hits, d.set(), d.bump(). Every arm is read through a value receiver,
 // a pointer receiver, an addressable local and a pointer, and once more with S in another package.
+// T embeds V, so d.z is promoted from depth 2.
 
-type T struct{ n int }
+type V struct{ z int }
+
+type T struct {
+	V
+	n int
+}
 
 func (t *T) set(v int) { t.n = v }
 
@@ -37,6 +43,20 @@ func (d *D) poke() {
 	d.hits += 10
 	d.own = 2
 }
+
+// E is a second defined type over S that declares a METHOD named like S's promoted field hits: at depth 0
+// the method shadows the field, so e.hits() is E's method and e.n is still S's promoted field.
+type E S
+
+func (e E) hits() int { return e.n * 100 }
+
+// S2 is a same-package struct over a FOREIGN embed, and D2 a defined type over it.
+type S2 struct {
+	doelib.Inner
+	k int
+}
+
+type D2 S2
 
 // X is the cross-package arm: its underlying struct, and both embeds, live in doelib.
 type X doelib.Outer
@@ -70,6 +90,22 @@ func main() {
 	pn, ph := &d.n, &d.hits
 	*pn, *ph = 40, 50
 	fmt.Println(d.n, d.hits)
+
+	d.z = 13
+	pz := &d.z
+	*pz += 1
+	fmt.Println("depth2", d.z, d.T.V.z)
+
+	e := E{U: &U{hits: 4}}
+	e.n = 2
+	fmt.Println("shadow", e.hits(), e.n, e.U.hits)
+
+	d2 := D2{k: 1}
+	d2.N = 5
+	d2.Set(d2.N + 1)
+	pN := &d2.N
+	*pN *= 3
+	fmt.Println("foreign", d2.N, d2.Get(), d2.k)
 
 	x := X{Counter: &doelib.Counter{}}
 	x.Set(6)

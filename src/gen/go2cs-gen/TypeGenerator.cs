@@ -1367,13 +1367,6 @@ public class TypeGenerator : ISourceGenerator
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
-    // The member names a wrapper type may not declare publicly: the Go methods declared on it, and its
-    // own name. The converter emits each Go method as an extension method in the type's own package
-    // class -- `this T` for a value receiver, `[GoRecv] this ref T` for a pointer receiver -- and C#
-    // binds an applicable INSTANCE member before it considers extensions, so a public wrapper member of
-    // the same name and shape would run in place of the Go method, silently. And a member may not share
-    // its enclosing type's name (CS0542: `type Set[T comparable] map[T]struct{}` against the wrapper's
-    // Set). The templates read this set to yield those names (InheritedTypeTemplate.GoMethodNames).
     // The promoted field surface a same-compilation underlying struct's own StructTypeTemplate generates, for a defined
     // type over it to forward (InheritedTypeTemplate.PromotedForwards), spelled in that defined type's type arguments.
     // The template is built with exactly the inputs its promotion walk reads, and only that walk runs.
@@ -1411,6 +1404,13 @@ public class TypeGenerator : ISourceGenerator
             underlying.PromotedFieldReferences.Select(reference => (instantiated(reference.typeName), reference.referenceName, reference.scope, reference.returnsBox)).ToList());
     }
 
+    // The member names a wrapper type may not declare publicly: the Go methods declared on it, and its
+    // own name. The converter emits each Go method as an extension method in the type's own package
+    // class -- `this T` for a value receiver, `[GoRecv] this ref T` for a pointer receiver -- and C#
+    // binds an applicable INSTANCE member before it considers extensions, so a public wrapper member of
+    // the same name and shape would run in place of the Go method, silently. And a member may not share
+    // its enclosing type's name (CS0542: `type Set[T comparable] map[T]struct{}` against the wrapper's
+    // Set). The templates read this set to yield those names (InheritedTypeTemplate.GoMethodNames).
     private static HashSet<string> GoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
     {
         HashSet<string> names = new(StringComparer.Ordinal);

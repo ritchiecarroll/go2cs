@@ -6,7 +6,12 @@ using DefinedTypeOverEmbed;
 
 partial class main_package {
 
+partial struct V {
+    internal nint z;
+}
+
 partial struct T {
+    /*embed*/ public V V;
     internal nint n;
 }
 
@@ -46,6 +51,32 @@ internal static void poke(this ref D d) {
     d.hits += 10;
     d.own = 2;
 }
+
+partial struct E /*S*/;
+
+// Go method set entry for 'E.bump()', which S promotes from an embedded field; E is defined over it.
+internal static void bump(this E recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).U.Value.bump();
+
+// Go method set entry for 'E.get()', which S promotes from an embedded field; E is defined over it.
+internal static nint get(this E recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).T.get();
+
+// Go method set entry for 'E.set()', which S promotes from an embedded field; E is defined over it.
+internal static void set(this ref E recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).T.set(v);
+
+internal static nint hits(this E e) { return e.n * 100; }
+
+partial struct S2 {
+    /*embed*/ public DefinedTypeOverEmbed.doelib_package.Inner Inner;
+    internal nint k;
+}
+
+partial struct D2 /*S2*/;
+
+// Go method set entry for 'D2.Get()', which S2 promotes from an embedded field; D2 is defined over it.
+public static nint Get(this D2 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D2, S2>(ref recvᴛ).Inner.Get();
+
+// Go method set entry for 'D2.Set()', which S2 promotes from an embedded field; D2 is defined over it.
+public static void Set(this ref D2 recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<D2, S2>(ref recvᴛ).Inner.Set(v);
 
 partial struct X /*global::go.DefinedTypeOverEmbed.doelib_package.Outer*/;
 
@@ -89,6 +120,23 @@ internal static void main() {
     (pn.Value, ph.Value) = (40, 50);
     fmt.Println(d.n, d.hits);
 
+    d.z = 13;
+    var pz = Ꮡd.of(D.Ꮡz);
+    pz.Value += 1;
+    fmt.Println("depth2", d.z, d.T.V.z);
+
+    var e = new E(new S(U: Ꮡ(new U(hits: 4))));
+    e.n = 2;
+    fmt.Println("shadow", e.hits(), e.n, e.U.hits);
+
+    ref var d2 = ref heap<D2>(new D2(new S2(k: 1)), out var Ꮡd2);
+    d2.N = 5;
+    Ꮡd2.of(D2.ᏑInner).Set(d2.N + 1);
+    var pN = Ꮡd2.of(D2.ᏑN);
+    pN.Value *= 3;
+    var evalᴛ2 = d2.Inner.Get();
+    fmt.Println("foreign", d2.N, evalᴛ2, d2.k);
+
     ref var x = ref heap<X>(new X(new doelib.Outer(Counter: Ꮡ(new doelib.Counter()))), out var Ꮡx);
     Ꮡx.of(X.ᏑInner).Set(6);
     fmt.Println(x.Get(), x.N);
@@ -100,8 +148,8 @@ internal static void main() {
     var q = Ꮡx;
     q.of(X.ᏑInner).Set(12);
     q.Value.Counter.Value.Bump();
-    var evalᴛ2 = q.Get();
-    fmt.Println((~q).N, (~q).Hits, evalᴛ2);
+    var evalᴛ3 = q.Get();
+    fmt.Println((~q).N, (~q).Hits, evalᴛ3);
     var (qn, qh) = (Ꮡx.of(X.ᏑN), Ꮡx.of(X.ᏑHits));
     (qn.Value, qh.Value) = (60, 70);
     fmt.Println(x.N, x.Hits);

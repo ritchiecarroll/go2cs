@@ -4,9 +4,9 @@
      1053fcf9ce), on the precedent of the draft that became the 1.26.11.2 entry (d4e8291bec, moved into docs/NEWS.md by
      f9607b7984). Nothing here is published. The release this draft is for is the first one built from Go 1.26.12; its
      version number and date are set at release. Every bullet opens with a status mark: LANDED <sha> is on master;
-     HOP <branch> is on the hop branch and lands with it. At release, drop the marks and merge what is left into the
-     entry's prose (GoCorpusMigration.md, the release ritual, item 1). Each bullet names its source in an HTML comment
-     beside it. -->
+     HOP <branch> is on the hop branch and lands with it; T<n> <branch> is a seat of train n and lands with the
+     train. At release, drop the marks and merge what is left into the entry's prose (GoCorpusMigration.md, the
+     release ritual, item 1). Each bullet names its source in an HTML comment beside it. -->
 
 - HOP coord/hop-1.26.12 — **The standard library moves to Go 1.26.12**, Go's December 2026 security release. The
   converted `mime`, `mime/multipart`, `net/http`, `net/http/httputil`, `crypto/tls`, `net`, `time` and `internal/poll`
@@ -21,3 +21,8 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T33 claude/h-defined-over-embed — **A defined type over a struct that embeds another reads and addresses the promoted
+  fields.** For `type D S`, where S embeds T, `d.n` and `&d.n` now compile as in Go, whether S is in the same package or
+  another one. They used to fail with CS1061 or CS0117.
+  <!-- go2cs-gen InheritedTypeTemplate + TypeGenerator, behavioral row DefinedTypeOverEmbed; COORD's ruling on P3's
+       verdict of 2026-12-10: a user-visible fix that rides T33 owes one line here. -->
