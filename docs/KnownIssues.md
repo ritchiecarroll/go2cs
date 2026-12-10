@@ -1455,10 +1455,10 @@ of the parameter's own type (`show(m)`). In 1.26.11.2, bound any other way, the 
 explicit type argument (`zero[Level]()`), or a generic type (`Box[Level]`) and its methods; also where the constraint
 and the generic function are in another package. Fixed on the master branch for the next release: the record is
 written for every instantiation, however the type parameter is bound, by the package that instantiates; and a
-package that declares such a constraint, exported, records each of its own types that satisfies it, so an importer
-can bind that type too (`lib.Join([]lib.Level{1, 2})`). With 1.26.11.2, one more call beside them that passes the
-type directly to a function constrained the same way (`show(Level(0))`), in the package that declares the type,
-makes them compile; otherwise, use the workaround below.
+package that declares such a constraint, exported or not, records each of its own types that satisfies it, so an
+importer can bind that type too (`lib.Join([]lib.Level{1, 2})`). With 1.26.11.2, one more call beside them that
+passes the type directly to a function constrained the same way (`show(Level(0))`), in the package that declares the
+type, makes them compile; otherwise, use the workaround below.
 <!-- 2026-12-10, P1 (seat TERMMETHOD-INDIRECT-BINDING, COORD 20261210T025129Z, found by the AOT reach batch at
      85f14bbaf4). The record was minted only by convertToInterfaceType from the argument whose parameter type is T
      (convExprList.go); the instantiation hook recordValueConstraintImplementation returned early for a term.
@@ -1468,7 +1468,9 @@ makes them compile; otherwise, use the workaround below.
      (made red once by removing the walk's call). P3's review of db7fd466cd (finding 1): a type declared beside the
      constraint and bound only from an importer was recorded in the importer, which cannot implement it; the
      declaring package now records it (samePackageImplements.go, recordSamePackageImplementerConstraints). Row arm
-     lib.Mark; pin TestImplementerConstraintRecordedByTheDeclaringPackage (made red once the same way). -->
+     lib.Mark; pin TestImplementerConstraintRecordedByTheDeclaringPackage (made red once the same way). P3's review
+     of 2fc0ac5448: the declaring package gathered only EXPORTED constraints, though an importer binds an unexported
+     one through an exported generic function; row arm lib.Tally, the pin's U arm (each red once). -->
 
 **Workaround.** Keep the type term in the constraint and pass the method as a function value:
 `func show[T ~string](t T, str func(T) string)`, called as `show(m, Mode.String)`. Or constrain on the method alone
