@@ -2932,6 +2932,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectShellAccessors() => CheckTarget("ReflectShellAccessors");
 
     [TestMethod]
+    public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
+
+    [TestMethod]
     public void CheckReflectSizedArrayNamedElem() => CheckTarget("ReflectSizedArrayNamedElem");
 
     [TestMethod]
