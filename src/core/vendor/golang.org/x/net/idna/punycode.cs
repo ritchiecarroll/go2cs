@@ -24,6 +24,10 @@ internal const int32 skew = 38;
 internal const int32 tmax = 26;
 internal const int32 tmin = 1;
 
+// maxPunycodeLen is the maximum number of runes allowed in a Punycode-encoded
+// or decoded label, preventing quadratic behavior on large inputs.
+internal static UntypedInt maxPunycodeLen => 256;
+
 internal static error punyError(@string s) { return new labelErrorжerror(Ꮡ(new labelError(s, "A3"))); }
 
 // decode decodes a string as specified in section 6.2.
@@ -38,11 +42,20 @@ internal static (@string, error) decode(@string encoded) {
         return ("", punyError(encoded));
     }
     if (pos == len(encoded)) {
+        if (utf8.RuneCountInString(encoded.slice(0, len(encoded) - 1)) > maxPunycodeLen) {
+            return ("", punyError(encoded));
+        }
         return (encoded.slice(0, len(encoded) - 1), default);
     }
-    var output = new slice<rune>(0, len(encoded));
+    // [64]rune is enough to hold any DNS-valid label, and will live on the stack.
+    // Longer, invalid labels may move the buffer to the heap on append.
+    array<rune> outputBuf = new(64);
+    var output = outputBuf[..0];
     if (pos != 0) {
         foreach (var (_, r) in encoded.slice(0, pos - 1)) {
+            if (len(output) >= maxPunycodeLen) {
+                return ("", punyError(encoded));
+            }
             output = append(outputᴷ, output, r);
         }
     }
@@ -77,7 +90,7 @@ internal static (@string, error) decode(@string encoded) {
                 return ("", punyError(encoded));
             }
         }
-        if (len(output) >= 1024) {
+        if (len(output) >= maxPunycodeLen) {
             return ("", punyError(encoded));
         }
         var x = (int32)(len(output) + 1);
@@ -101,13 +114,22 @@ internal static (@string, error) decode(@string encoded) {
 // The "while h < length(input)" line in the specification becomes "for
 // remaining != 0" in the Go code, because len(s) in Go is in bytes, not runes.
 internal static (@string, error) encode(@string prefix, @string s) {
+    var inputᴷ = new stackAppend<rune>();
     var outputᴷ = new stackAppend<byte>();
 
-    var output = new slice<byte>(len(prefix), len(prefix) + 1 + 2 * len(s));
+    var output = new slice<byte>(len(prefix), min(len(prefix) + 1 + 2 * len(s), (nint)(maxPunycodeLen)));
     copy(output, prefix);
     var (delta, n, bias) = ((int32)0, initialN, initialBias);
     var (b, remaining) = ((int32)0, (int32)0);
+    // [64]rune is enough to hold any DNS-valid label, and will live on the stack.
+    // Longer, invalid labels may move the buffer to the heap on append.
+    array<rune> inputBuf = new(64);
+    var input = inputBuf[..0];
     foreach (var (_, r) in s) {
+        if (len(input) >= maxPunycodeLen) {
+            return ("", punyError(s));
+        }
+        input = append(inputᴷ, input, r);
         if (r < 0x80) {
             b++;
             output = append(outputᴷ, output, (byte)r);
@@ -122,7 +144,7 @@ internal static (@string, error) encode(@string prefix, @string s) {
     var overflow = false;
     while (remaining != 0) {
         var m = (int32)0x7fffffff;
-        foreach (var (_, r) in s) {
+        foreach (var (_, r) in range(input)) {
             if (m > r && r >= n) {
                 m = r;
             }
@@ -132,7 +154,7 @@ internal static (@string, error) encode(@string prefix, @string s) {
             return ("", punyError(s));
         }
         n = m;
-        foreach (var (_, r) in s) {
+        foreach (var (_, r) in range(input)) {
             if (r < n) {
                 delta++;
                 if (delta < 0) {

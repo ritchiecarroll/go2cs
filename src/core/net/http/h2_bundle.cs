@@ -7052,9 +7052,7 @@ internal static void declareTrailer⁔(/*this*/ ref http2responseWriterState rws
         rws.conn.logf("ignoring invalid trailer %q", k);
         return;
     }
-    if (!http2strSliceContains(rws.trailers, k)) {
-        rws.trailers = append(rws.trailers, k);
-    }
+    rws.trailers = append(rws.trailers, k);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -7157,7 +7155,7 @@ internal static (nint n, error err) writeChunk⁔(/*this*/ ж<http2responseWrite
 
     // only send trailers if they have actually been defined by the
     // server handler.
-    var hasNonemptyTrailers = rws.hasNonemptyTrailers();
+    var hasNonemptyTrailers = rws.handlerDone && rws.hasNonemptyTrailers();
     var endStream = rws.handlerDone && !hasNonemptyTrailers;
     if (len(p) > 0 || endStream) {
         // only send a 0 byte DATA frame if we're ending the stream.
@@ -7166,7 +7164,11 @@ internal static (nint n, error err) writeChunk⁔(/*this*/ ж<http2responseWrite
         }
     }
 
-    if (rws.handlerDone && hasNonemptyTrailers) {
+    if (hasNonemptyTrailers) {
+        if (len(rws.trailers) > 1) {
+            slices.Sort<slice<@string>, @string>(rws.trailers);
+            rws.trailers = slices.Compact<slice<@string>, @string>(rws.trailers);
+        }
         err = rws.conn.writeHeaders(rws.stream, Ꮡ(new http2writeResHeaders(
             streamID: rws.stream.id,
             h: rws.handlerHeader,
@@ -7224,12 +7226,6 @@ internal static void promoteUndeclaredTrailers⁔(/*this*/ ref http2responseWrit
         rws.declareTrailer(trailerKey);
         var evalᴛ1 = CanonicalHeaderKey(trailerKey);
         rws.handlerHeader[evalᴛ1] = vv;
-    }
-
-    if (len(rws.trailers) > 1) {
-        var sorter = Ꮡhttp2sorterPool.Get()._<ж<http2sorter>>();
-        sorter.SortStrings(rws.trailers);
-        Ꮡhttp2sorterPool.Put(sorter.OrTypedNil());
     }
 }
 

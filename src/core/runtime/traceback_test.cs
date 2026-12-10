@@ -802,7 +802,7 @@ internal static ref array<nint> testTracebackArgsSliceBackingStore => ref ((Stat
 // Poison the arg area with deterministic values.
 //
 //go:noinline
-internal static partial array<nint> poisonStack() {
+internal static partial /*[20]*/ array<nint> poisonStack() {
     return array<nint>([-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
 }
 

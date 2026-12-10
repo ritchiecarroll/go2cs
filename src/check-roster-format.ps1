@@ -2749,7 +2749,11 @@ function Get-DarwinSegmentRefusal {
 # dispatch after their segments were set (run 43591880062, net with ;dns=1.1.1.1,8.8.8.8). The TSV is collected from the
 # run's artifacts by docs/phase4/la64-s7/collect_darwin.py (collect.py's darwin twin), controlled first against run
 # 43588192951, whose log it reproduced on every row and RID.
-$DarwinEvidenceWaves = @('', 'dw2', 'e1', 'reread', 'native-oracle', 'h10-go1.26.11')
+# 'h10-go1.26.12' (the go1.26.12 patch hop's H10, COORD 2026-12-09): the seven rows whose darwin segments 4418a5b0c5 set
+# from the COUNT read at 3c47b1b885 (run 48239769132), re-read on both mac RIDs at 4418a5b0c5 and every row PASS
+# (run 48278092142): crypto/sha1, crypto/subtle, crypto/tls, mime, net/http, crypto/cipher and internal/mediatype, new at
+# go1.26.12. Collected from the run's artifacts by docs/phase4/la64-s7/collect_darwin.py, as the 'h10-go1.26.11' wave was.
+$DarwinEvidenceWaves = @('', 'dw2', 'e1', 'reread', 'native-oracle', 'h10-go1.26.11', 'h10-go1.26.12')
 
 # THE EVIDENCE DIRECTORY (COORD, 2026-10-27, PLAN-release-1-26-10-2.md, Rulings 1). The ONE place the darwin evidence
 # is named: relative to the repository root, with `{pin}` standing for the corpus pin (src/version.props'
@@ -3729,7 +3733,12 @@ $LinuxRidEvidenceDirectory = 'docs/phase4/rebank-1.26.10.4/linux-arm64/evidence'
 # (crypto/internal/fips140test, net, net/http) were re-read in ONE arch-both dispatch (43588190175), collected by
 # collect.py into h10-go1.26.11/H10-L1.tsv. Their originals sit in three different W2 files, so a stem extension cannot
 # supersede them; a later declared wave is the row's reading of record, as for darwin's waves.
-$LinuxRidEvidenceWaves = @('', 'h10-go1.26.11')
+# The go1.26.12 patch hop's H10 (2026-12-09) is its own wave: the twelve rows whose tests changed at go1.26.12 (crypto/tls,
+# crypto/cipher, net/http, crypto/sha1, mime, net, the cryptotest importers crypto/hmac, md5, sha256, sha3 and sha512, and
+# internal/mediatype, new) were re-read in ONE arch-both dispatch at 40e1022b87 (48297473413), every row validated on both
+# RIDs, collected by collect.py into h10-go1.26.12/H10-L1.tsv. An earlier linux-arm64-only read (48278078083) could not
+# bank: a linux-arm64 reading banks only beside the same dispatch's linux-x64 line.
+$LinuxRidEvidenceWaves = @('', 'h10-go1.26.11', 'h10-go1.26.12')
 
 # RULED ARCH-COUNTS (Get-LinuxRuledArchCountReading): row -> '<verdict names, ;-separated> -- <citations>'. A row here
 # banks linux-arm64 at the roster's linux-x64 reading less exactly these verdicts, beside a hosted linux-x64 line that is

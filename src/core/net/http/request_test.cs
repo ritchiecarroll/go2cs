@@ -421,7 +421,7 @@ internal static void testRequestRedirect(ж<testing.T> t, testMode mode) {
             break;
         }
         case {} when exprᴛ1 == "/foo/"u8: {
-            fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "foo"u8);
+            fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "foo"u8);
             break;
         }
         default: {

@@ -125,7 +125,7 @@ public static void TestResolveUDPAddr(ж<testing.T> t) { GoFrame ᒐ = default; 
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestWriteToUDP(ж<testing.T> t) { GoFrame ᒐ = default; try {
+public static void TestWriteToUDP(ж<testing.T> t) {
     var exprᴛ1 = Δruntime.GOOS;
     switch (ᐧ) {
     case {} when exprᴛ1 == "plan9"u8: {
@@ -133,30 +133,38 @@ public static void TestWriteToUDP(ж<testing.T> t) { GoFrame ᒐ = default; try 
         break;
     }}
 
-    if (!testableNetwork(udpˢ)) {
-        t.Skipf("skipping: udp not supported");
-    }
+    foreach (var (_, network) in range(slice<@string>(["udp4", "udp6"]))) {
+        t.Run(network, [GoFunc("TestWriteToUDP.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            if (!testableNetwork(network)) {
+                tΔ1.Skipf("skipping: %s not supported", network);
+            }
 
-    var (c, err) = ListenPacket(udpˢ, "127.0.0.1:0");
+            var (c, err) = ListenPacket(network, JoinHostPort(loopbackIP(network).String(), "0"));
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+            var cʗ1 = c;
+            defer(() => cʗ1.Close(), ref ᒐ);
+
+            var evalᴛ1 = c.LocalAddr();
+            var evalᴛ2 = evalᴛ1.String();
+            testWriteToConn(tΔ1, network, evalᴛ2);
+            var evalᴛ3 = c.LocalAddr();
+            var evalᴛ4 = evalᴛ3.String();
+            testWriteToPacketConn(tΔ1, network, evalᴛ4);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+}
+
+internal static void testWriteToConn(ж<testing.T> t, @string network, @string raddr) { GoFrame ᒐ = default; try {
+    var (c, err) = Dial(network, raddr);
     if (err != nil) {
         t.Fatal(err);
     }
     var cʗ1 = c;
     defer(() => cʗ1.Close(), ref ᒐ);
 
-    testWriteToConn(t, c.LocalAddr().String());
-    testWriteToPacketConn(t, c.LocalAddr().String());
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
-
-internal static void testWriteToConn(ж<testing.T> t, @string raddr) { GoFrame ᒐ = default; try {
-    var (c, err) = Dial(udpˢ, raddr);
-    if (err != nil) {
-        t.Fatal(err);
-    }
-    var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
-
-    (var ra, err) = ResolveUDPAddr(udpˢ, raddr);
+    (var ra, err) = ResolveUDPAddr(network, raddr);
     if (err != nil) {
         t.Fatal(err);
     }
@@ -182,27 +190,33 @@ internal static void testWriteToConn(ж<testing.T> t, @string raddr) { GoFrame �
     }
     (_, _, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDP(b, default, ra);
     assertErrWriteToConnected(t, err);
-    (_, _, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDP(b, default, nil);
+    (var n, var oobn, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDP(b, default, nil);
     if (err != nil) {
         t.Errorf("c.WriteMsgUDP(b, nil, nil) = %v; want nil", err);
     }
+    if (n != len(b) || oobn != 0) {
+        t.Errorf("c.WriteMsgUDP(b, nil, nil) = %d, %d; want %d, 0", n, oobn, len(b));
+    }
     (_, _, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDPAddrPort(b, default, rap);
     assertErrWriteToConnected(t, err);
-    (_, _, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDPAddrPort(b, default, new netip.AddrPort());
+    (n, oobn, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDPAddrPort(b, default, new netip.AddrPort());
     if (err != nil) {
         t.Errorf("c.WriteMsgUDPAddrPort(b, nil, netip.AddrPort{}) = %v; want nil", err);
     }
+    if (n != len(b) || oobn != 0) {
+        t.Errorf("c.WriteMsgUDPAddrPort(b, nil, netip.AddrPort{}) = %d, %d; want %d, 0", n, oobn, len(b));
+    }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void testWriteToPacketConn(ж<testing.T> t, @string raddr) { GoFrame ᒐ = default; try {
-    var (c, err) = ListenPacket(udpˢ, "127.0.0.1:0");
+internal static void testWriteToPacketConn(ж<testing.T> t, @string network, @string raddr) { GoFrame ᒐ = default; try {
+    var (c, err) = ListenPacket(network, JoinHostPort(loopbackIP(network).String(), "0"));
     if (err != nil) {
         t.Fatal(err);
     }
     var cʗ1 = c;
     defer(() => cʗ1.Close(), ref ᒐ);
 
-    (var ra, err) = ResolveUDPAddr(udpˢ, raddr);
+    (var ra, err) = ResolveUDPAddr(network, raddr);
     if (err != nil) {
         t.Fatal(err);
     }
@@ -227,9 +241,19 @@ internal static void testWriteToPacketConn(ж<testing.T> t, @string raddr) { GoF
     if (err != nil && !AreEqual(err._<ж<global::go.net_package.OpError>>().Err, errMissingAddress)) {
         t.Fatalf("should fail as errMissingAddress: %v", err);
     }
-    (_, _, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDP(b, default, ra);
+    (var n, var oobn, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDP(b, default, ra);
     if (err != nil) {
         t.Fatal(err);
+    }
+    if (n != len(b) || oobn != 0) {
+        t.Errorf("c.WriteMsgUDP(b, nil, ra) = %d, %d; want %d, 0", n, oobn, len(b));
+    }
+    (n, oobn, err) = c._<ж<global::go.net_package.UDPConn>>().WriteMsgUDPAddrPort(b, default, ra.AddrPort());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (n != len(b) || oobn != 0) {
+        t.Errorf("c.WriteMsgUDPAddrPort(b, nil, ra.AddrPort()) = %d, %d; want %d, 0", n, oobn, len(b));
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 

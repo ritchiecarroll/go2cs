@@ -13,7 +13,7 @@
 // license that can be found in the LICENSE file.
 //
 // PROVENANCE:
-// - The whole file below cgoSecWith: DERIVED FROM src/cmd/go/internal/work/security.go, Go 1.26.11, every rule and check
+// - The whole file below cgoSecWith: DERIVED FROM src/cmd/go/internal/work/security.go, Go 1.26.12, every rule and check
 //   as there, its top-level names prefixed cgoSec. cmd/go state comes from the conversion's load through cgoSecWith,
 //   and an XCOFF linker input is refused, where cmd/go reads it with internal/xcoff.
 //   cgoSecCheckPkgConfigFlags and cgoSecCheckCompilerFlagsForInternalLink are carried whole and unused in production: go2cs
@@ -164,7 +164,7 @@ func cgoFlagsAllowed(load cgoLoad, listed cgoSideListing, goos string) error {
 }
 
 // cgoLinkDirsAllowed scans the -L directories of cmd/cgo's //go:cgo_ldflag record that did not come from the
-// environment, with cmd/go's 1.26.11 linker search-directory scan (checkLinkerLibDir: no GCC .spec file, and no
+// environment, with cmd/go's 1.26.12 linker search-directory scan (checkLinkerLibDir: no GCC .spec file, and no
 // "library" that is a GNU ld script or an object carrying linker options or LTO sections). The record holds the
 // environment's CGO_LDFLAGS (exempt, as in cmd/go), the package's #cgo LDFLAGS (which cgoFlagsAllowed checks), and
 // pkg-config --libs output, which cmd/go checks as "pkg-config --libs" before cmd/cgo runs and which go2cs never
@@ -206,7 +206,7 @@ func cgoLinkDirsAllowed(load cgoLoad, flags cgoLinkFlags, goos string) error {
 				continue
 			}
 
-			if err := cgoSecCheckLinkerLibDir("//go:cgo_ldflag", dir); err != nil {
+			if err := cgoSecCheckLinkerLibDir("//go:cgo_ldflag", dir, nil); err != nil {
 				return fmt.Errorf("cgo: %w", err)
 			}
 		}
@@ -565,9 +565,20 @@ var cgoSecValidPkgConfigFlags = []*regexp.Regexp{
 // -fopenacc) or %:include(libsanitizer.spec) (-fsanitize=* combined with
 // -static or -static-lib*).
 func cgoSecHasGCCSpecFlags(list []string) bool {
+	var allow *regexp.Regexp
+	if env := cgoSecGetenv("CGO_LDFLAGS_ALLOW"); env != "" {
+		allow, _ = regexp.Compile(env)
+	}
+	return cgoSecHasGCCSpecFlagsAllow(list, allow)
+}
+
+func cgoSecHasGCCSpecFlagsAllow(list []string, allow *regexp.Regexp) bool {
 	hasSanitize := false
 	hasStatic := false
 	for _, arg := range list {
+		if cgoSecMatchAllow(allow, arg) {
+			continue
+		}
 		if arg == "-fopenmp" || arg == "-fopenacc" {
 			return true
 		}
@@ -581,6 +592,10 @@ func cgoSecHasGCCSpecFlags(list []string) bool {
 	return hasSanitize && hasStatic
 }
 
+func cgoSecMatchAllow(allow *regexp.Regexp, s string) bool {
+	return allow != nil && allow.FindString(s) == s
+}
+
 func cgoSecCheckCompilerFlags(name, source string, list []string) error {
 	checkOverrides := true
 	return cgoSecCheckFlags(name, source, list, cgoSecInvalidCompilerFlags, cgoSecValidCompilerFlags, nil, cgoSecValidCompilerFlagsWithNextArg, checkOverrides)
@@ -591,8 +606,16 @@ func cgoSecCheckLinkerFlags(name, source string, list []string) error {
 	if err := cgoSecCheckFlags(name, source, list, cgoSecInvalidLinkerFlags, cgoSecValidLinkerFlags, cgoSecRecombinedLinkerFlagsWithNextArg, cgoSecValidLinkerFlagsWithNextArg, checkOverrides); err != nil {
 		return err
 	}
-	if cgoSecHasGCCSpecFlags(list) {
-		if err := cgoSecCheckLinkerSpecDir(source, "."); err != nil {
+	var allow *regexp.Regexp
+	if env := cgoSecGetenv("CGO_" + name + "_ALLOW"); env != "" {
+		r, err := regexp.Compile(env)
+		if err != nil {
+			return fmt.Errorf("parsing $CGO_%s_ALLOW: %v", name, err)
+		}
+		allow = r
+	}
+	if cgoSecHasGCCSpecFlagsAllow(list, allow) {
+		if err := cgoSecScanLinkerSearchDir(source, ".", false, allow); err != nil {
 			return err
 		}
 	}
@@ -600,13 +623,15 @@ func cgoSecCheckLinkerFlags(name, source string, list []string) error {
 		arg := list[i]
 		switch {
 		case strings.HasPrefix(arg, "-L"):
+			raw := arg
 			dir := arg[2:]
 			if dir == "" && i+1 < len(list) {
 				i++
 				dir = list[i]
+				raw = arg + " " + dir
 			}
-			if dir != "" {
-				if err := cgoSecCheckLinkerLibDir(source, dir); err != nil {
+			if dir != "" && !cgoSecMatchAllow(allow, raw) && !cgoSecMatchAllow(allow, "-L"+dir) && !cgoSecMatchAllow(allow, dir) {
+				if err := cgoSecCheckLinkerLibDir(source, dir, allow); err != nil {
 					return err
 				}
 			}
@@ -615,13 +640,19 @@ func cgoSecCheckLinkerFlags(name, source string, list []string) error {
 		// and we include it in cgoSecValidLinkerFlagsWithNextArg on all platforms.
 		case arg == "-isysroot" && i+1 < len(list):
 			i++ // consume next argument
-			if err := cgoSecCheckLinkerSysroot(source, arg+" "+list[i], list[i]); err != nil {
-				return err
+			raw := arg + " " + list[i]
+			if !cgoSecMatchAllow(allow, raw) && !cgoSecMatchAllow(allow, arg+list[i]) && !cgoSecMatchAllow(allow, list[i]) {
+				if err := cgoSecCheckLinkerSysroot(source, raw, list[i], allow); err != nil {
+					return err
+				}
 			}
 		case arg == "-framework" && i+1 < len(list):
 			i++
-			if err := cgoSecCheckLinkerNonPathNonFile(source, arg+" "+list[i], list[i]); err != nil {
-				return err
+			raw := arg + " " + list[i]
+			if !cgoSecMatchAllow(allow, raw) && !cgoSecMatchAllow(allow, arg+list[i]) && !cgoSecMatchAllow(allow, list[i]) {
+				if err := cgoSecCheckLinkerNonPathNonFile(source, raw, list[i]); err != nil {
+					return err
+				}
 			}
 		case strings.HasPrefix(arg, "-Wl,"):
 			raw := arg
@@ -631,12 +662,16 @@ func cgoSecCheckLinkerFlags(name, source string, list []string) error {
 				raw = arg + " " + list[i]
 				warg = arg + "," + strings.TrimPrefix(list[i], "-Wl,")
 			}
-			if err := cgoSecCheckLinkerWlFlag(source, raw, warg); err != nil {
-				return err
+			if !cgoSecMatchAllow(allow, raw) && !cgoSecMatchAllow(allow, warg) {
+				if err := cgoSecCheckLinkerWlFlag(source, raw, warg, allow); err != nil {
+					return err
+				}
 			}
 		case cgoSecReDirectLinkerInput.MatchString(arg) && cgoSecIsLocalLinkerPath(arg):
-			if err := cgoSecCheckLinkerInputFile(source, arg); err != nil {
-				return err
+			if !cgoSecMatchAllow(allow, arg) && !cgoSecMatchAllow(allow, filepath.Base(arg)) {
+				if err := cgoSecCheckLinkerInputFile(source, arg); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -646,11 +681,11 @@ func cgoSecCheckLinkerFlags(name, source string, list []string) error {
 // cgoSecCheckLinkerSysroot verifies that the target of -isysroot or -Wl,-syslibroot
 // does not name a regular file on disk, which GNU ld.bfd would treat as a
 // positional linker script.
-func cgoSecCheckLinkerSysroot(source, flag, dir string) error {
+func cgoSecCheckLinkerSysroot(source, flag, dir string, allow *regexp.Regexp) error {
 	if fi, err := os.Stat(dir); err == nil && !fi.IsDir() {
 		return fmt.Errorf("invalid flag in %s: %s (not a directory)", source, flag)
 	}
-	return cgoSecCheckLinkerSpecDir(source, dir)
+	return cgoSecScanLinkerSearchDir(source, dir, false, allow)
 }
 
 // cgoSecCheckLinkerNonPathNonFile verifies that val (such as a framework or symbol
@@ -672,8 +707,8 @@ func cgoSecCheckLinkerNonPathNonFile(source, raw, val string) error {
 	return nil
 }
 
-func cgoSecCheckLinkerObjOrDir(source, raw, val string) error {
-	if !cgoSecIsLocalLinkerPath(val) {
+func cgoSecCheckLinkerObjOrDir(source, raw, val string, allow *regexp.Regexp) error {
+	if !cgoSecIsLocalLinkerPath(val) || cgoSecMatchAllow(allow, val) || cgoSecMatchAllow(allow, filepath.Base(val)) {
 		return nil
 	}
 	if fi, err := os.Stat(val); err == nil && !fi.IsDir() {
@@ -684,7 +719,7 @@ func cgoSecCheckLinkerObjOrDir(source, raw, val string) error {
 	return nil
 }
 
-func cgoSecCheckLinkerWlFlag(source, raw, arg string) error {
+func cgoSecCheckLinkerWlFlag(source, raw, arg string, allow *regexp.Regexp) error {
 	wargs := []string{arg}
 	if strings.HasPrefix(arg, "-Wl,--push-state,") {
 		for _, sub := range strings.Split(arg, ",")[2:] {
@@ -692,11 +727,16 @@ func cgoSecCheckLinkerWlFlag(source, raw, arg string) error {
 		}
 	}
 	for _, warg := range wargs {
+		if cgoSecMatchAllow(allow, warg) {
+			continue
+		}
 		switch {
 		case strings.HasPrefix(warg, "-Wl,-syslibroot,"), strings.HasPrefix(warg, "-Wl,-syslibroot="):
 			dir := warg[len("-Wl,-syslibroot,"):]
-			if err := cgoSecCheckLinkerSysroot(source, raw, dir); err != nil {
-				return err
+			if !cgoSecMatchAllow(allow, dir) {
+				if err := cgoSecCheckLinkerSysroot(source, raw, dir, allow); err != nil {
+					return err
+				}
 			}
 		case strings.HasPrefix(warg, "-Wl,-framework,"):
 			if err := cgoSecCheckLinkerNonPathNonFile(source, raw, warg[len("-Wl,-framework,"):]); err != nil {
@@ -707,7 +747,7 @@ func cgoSecCheckLinkerWlFlag(source, raw, arg string) error {
 				return err
 			}
 		case strings.HasPrefix(warg, "-Wl,--just-symbols,"), strings.HasPrefix(warg, "-Wl,--just-symbols="):
-			if err := cgoSecCheckLinkerObjOrDir(source, raw, warg[len("-Wl,--just-symbols,"):]); err != nil {
+			if err := cgoSecCheckLinkerObjOrDir(source, raw, warg[len("-Wl,--just-symbols,"):], allow); err != nil {
 				return err
 			}
 		case strings.HasPrefix(warg, "-Wl,-R"):
@@ -717,7 +757,7 @@ func cgoSecCheckLinkerWlFlag(source, raw, arg string) error {
 			} else if after, ok := strings.CutPrefix(val, "="); ok {
 				val = after
 			}
-			if err := cgoSecCheckLinkerObjOrDir(source, raw, val); err != nil {
+			if err := cgoSecCheckLinkerObjOrDir(source, raw, val, allow); err != nil {
 				return err
 			}
 		case strings.HasPrefix(warg, "-Wl,-subsystem,"):
@@ -796,11 +836,15 @@ func cgoSecIsLocalLinkerPath(path string) bool {
 }
 
 func cgoSecCheckLinkerSpecDir(source, dir string) error {
-	return cgoSecScanLinkerSearchDir(source, dir, false)
+	var allow *regexp.Regexp
+	if env := cgoSecGetenv("CGO_LDFLAGS_ALLOW"); env != "" {
+		allow, _ = regexp.Compile(env)
+	}
+	return cgoSecScanLinkerSearchDir(source, dir, false, allow)
 }
 
-func cgoSecCheckLinkerLibDir(source, dir string) error {
-	return cgoSecScanLinkerSearchDir(source, dir, true)
+func cgoSecCheckLinkerLibDir(source, dir string, allow *regexp.Regexp) error {
+	return cgoSecScanLinkerSearchDir(source, dir, true, allow)
 }
 
 // cgoSecScanLinkerSearchDir walks the directory rooted at dir and looks for .spec files,
@@ -818,7 +862,7 @@ func cgoSecCheckLinkerLibDir(source, dir string) error {
 // and just walk the directory looking for a spec file. In theory this can cause
 // failure when we find a spec file that GCC wouldn't load, but it seems better to
 // be safe here.
-func cgoSecScanLinkerSearchDir(source, rawDir string, checkLibs bool) error {
+func cgoSecScanLinkerSearchDir(source, rawDir string, checkLibs bool, allow *regexp.Regexp) error {
 	dir := cgoSecTrimLinkerSysrootPrefix(rawDir)
 	if dir == "" || !cgoSecIsLocalLinkerPath(dir) {
 		return nil
@@ -861,11 +905,15 @@ func cgoSecScanLinkerSearchDir(source, rawDir string, checkLibs bool) error {
 			}
 			lower := strings.ToLower(d.Name())
 			if lower == "specs" || strings.HasSuffix(lower, ".spec") {
-				return fmt.Errorf("disallowed GCC spec file in %s: %s", source, path)
+				if !cgoSecMatchAllow(allow, path) && !cgoSecMatchAllow(allow, d.Name()) {
+					return fmt.Errorf("disallowed GCC spec file in %s: %s", source, path)
+				}
 			}
 			if checkLibs && cgoSecReLinkerLibFile.MatchString(lower) {
-				if err := cgoSecCheckLinkerInputFile(source, path); err != nil {
-					return err
+				if !cgoSecMatchAllow(allow, path) && !cgoSecMatchAllow(allow, d.Name()) {
+					if err := cgoSecCheckLinkerInputFile(source, path); err != nil {
+						return err
+					}
 				}
 			}
 			return nil
@@ -942,12 +990,17 @@ func cgoSecCheckLinkerInputFile(source, path string) error {
 	return cgoSecCheckLinkerObjectRegion(source, path, io.NewSectionReader(f, 0, fi.Size()), 0)
 }
 
+// cgoSecIsDisallowedLTOSection reports whether name is a section that triggers LTO
+// code generation during linking. Note that passive embedded LLVM bitcode
+// sections (.llvmbc and .llvmcmd, or Mach-O __LLVM,__bitcode and __LLVM,__cmdline
+// emitted by clang -fembed-bitcode and rustc -C embed-bitcode=yes inside native
+// relocatable object files) are ignored by ld/lld/ld64 unless LTO is active and
+// are therefore permitted; standalone LLVM bitcode files and .llvm.lto
+// (SHT_LLVM_LTO) sections remain disallowed.
 func cgoSecIsDisallowedLTOSection(name string) bool {
 	return strings.HasPrefix(name, ".gnu.lto_") ||
 		strings.HasPrefix(name, ".gnu.debuglto_") ||
-		strings.HasPrefix(name, ".llvm.lto") ||
-		name == ".llvmbc" ||
-		name == ".llvmcmd"
+		strings.HasPrefix(name, ".llvm.lto")
 }
 
 func cgoSecIsCOFFMachine(mach uint16) bool {
@@ -1367,13 +1420,13 @@ func cgoSecCheckLinkerObjectRegion(source, path string, r *io.SectionReader, dep
 				}
 			}
 			if seg, ok := l.(*macho.Segment); ok {
-				if seg.Name == "__LLVM" || seg.Name == "__GNU_LTO" {
+				if seg.Name == "__GNU_LTO" {
 					return fmt.Errorf("disallowed LTO segment %q in %s: %s", seg.Name, source, path)
 				}
 			}
 		}
 		for _, sec := range mf.Sections {
-			if sec.Seg == "__LLVM" || sec.Seg == "__GNU_LTO" || cgoSecIsDisallowedLTOSection(sec.Name) {
+			if sec.Seg == "__GNU_LTO" || cgoSecIsDisallowedLTOSection(sec.Name) {
 				return fmt.Errorf("disallowed LTO section %s,%s in %s: %s", sec.Seg, sec.Name, source, path)
 			}
 		}
@@ -1705,10 +1758,19 @@ func cgoSecCheckFlags(name, source string, list []string, invalid, valid []*rege
 Args:
 	for i := 0; i < len(list); i++ {
 		arg := list[i]
-		if disallow != nil && disallow.FindString(arg) == arg {
+		if cgoSecMatchAllow(disallow, arg) {
 			goto Bad
 		}
-		if allow != nil && allow.FindString(arg) == arg {
+		if slices.Contains(validNext, arg) && i+1 < len(list) {
+			next := list[i+1]
+			if cgoSecMatchAllow(disallow, next) || cgoSecMatchAllow(disallow, arg+" "+next) || cgoSecMatchAllow(disallow, arg+next) {
+				goto Bad
+			}
+			if cgoSecMatchAllow(allow, arg+" "+next) || cgoSecMatchAllow(allow, arg+next) {
+				i++
+				continue Args
+			}
+		} else if cgoSecMatchAllow(allow, arg) {
 			continue Args
 		}
 		for _, cgoSecRe := range invalid {

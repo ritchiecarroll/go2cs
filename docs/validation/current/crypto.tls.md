@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `crypto/tls` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-11-08 · converter `30ad20e17`*
+*Validated 2026-12-09 · converter `cad88751a`*
 
-**4920 matched · 1 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**5030 matched · 1 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/crypto/tls`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/crypto/tls).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 2211 of the matched tests identically.
 
@@ -4688,20 +4688,26 @@ Both runtimes skip 2211 of the matched tests identically.
 | `TestHandshakeGetConfigForClientDifferentClientCAs/TLS1.2` | pass | pass |
 | `TestHandshakeGetConfigForClientDifferentClientCAs/TLS1.3` | pass | pass |
 | `TestHandshakeMLKEM` | pass | pass |
+| `TestHandshakeMLKEM/ClientClassicalCurvePreferences` | pass | pass |
 | `TestHandshakeMLKEM/ClientCurvePreferences` | pass | pass |
 | `TestHandshakeMLKEM/ClientMLKEMOnly` | pass | pass |
 | `TestHandshakeMLKEM/ClientSortedCurvePreferences` | pass | pass |
 | `TestHandshakeMLKEM/ClientTLSv12` | pass | pass |
 | `TestHandshakeMLKEM/CurveP256NoHRR` | pass | pass |
 | `TestHandshakeMLKEM/Default` | pass | pass |
+| `TestHandshakeMLKEM/GODEBUG_tlsdemote256ecc=0` | pass | pass |
 | `TestHandshakeMLKEM/GODEBUG_tlsmlkem=0` | pass | pass |
+| `TestHandshakeMLKEM/GODEBUG_tlsmlkem=0_tlsdemote256ecc=0` | pass | pass |
 | `TestHandshakeMLKEM/GODEBUG_tlssecpmlkem=0` | pass | pass |
 | `TestHandshakeMLKEM/SecP256r1MLKEM768-HRR` | pass | pass |
 | `TestHandshakeMLKEM/SecP256r1MLKEM768-Only` | pass | pass |
 | `TestHandshakeMLKEM/SecP384r1MLKEM1024` | pass | pass |
 | `TestHandshakeMLKEM/ServerCurvePreferencesHRR` | pass | pass |
+| `TestHandshakeMLKEM/ServerCurvePreferencesP384` | pass | pass |
 | `TestHandshakeMLKEM/ServerCurvePreferencesX25519` | pass | pass |
+| `TestHandshakeMLKEM/ServerPrefersP521OverP256` | pass | pass |
 | `TestHandshakeMLKEM/ServerTLSv12` | pass | pass |
+| `TestHandshakeMLKEM/ServerWithoutPQ` | pass | pass |
 | `TestHandshakeRSATooBig` | pass | pass |
 | `TestHandshakeRace` | pass | pass |
 | `TestHandshakeServerAES128SHA256` | pass | pass |
@@ -4816,6 +4822,110 @@ Both runtimes skip 2211 of the matched tests identically.
 | `TestNoRC4ByDefault` | pass | pass |
 | `TestNoSuiteOverlap` | pass | pass |
 | `TestPKCS1OnlyCert` | pass | pass |
+| `TestPolicyCertificateSelection` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.0` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.0/fips140tls` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.1` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.1/fips140tls` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.2` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.2/fips140tls` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.3` | pass | pass |
+| `TestPolicyCertificateSelection/TLS_1.3/fips140tls` | pass | pass |
+| `TestPolicyCertificates` | pass | pass |
+| `TestPolicyCertificates/Client/P256/TLS_1.2` | pass | pass |
+| `TestPolicyCertificates/Client/P256/TLS_1.3` | pass | pass |
+| `TestPolicyCertificates/Client/P384/TLS_1.2` | pass | pass |
+| `TestPolicyCertificates/Client/P384/TLS_1.3` | pass | pass |
+| `TestPolicyCertificates/Client/P384UnderP256/TLS_1.2` | pass | pass |
+| `TestPolicyCertificates/Client/P384UnderP256/TLS_1.3` | pass | pass |
+| `TestPolicyCertificates/Server/P384/TLS_1.2` | pass | pass |
+| `TestPolicyCertificates/Server/P384/TLS_1.3` | pass | pass |
+| `TestPolicyCertificates/Server/P384UnderP256/TLS_1.2` | pass | pass |
+| `TestPolicyCertificates/Server/P384UnderP256/TLS_1.3` | pass | pass |
+| `TestPolicyCertificates/fips140tls` | pass | pass |
+| `TestPolicyCertificates/fips140tls#01` | pass | pass |
+| `TestPolicyCertificates/fips140tls#02` | pass | pass |
+| `TestPolicyCertificates/fips140tls#03` | pass | pass |
+| `TestPolicyCertificates/fips140tls#04` | pass | pass |
+| `TestPolicyClientHelloSignatureAlgorithms` | pass | pass |
+| `TestPolicyCurves` | pass | pass |
+| `TestPolicyCurves/tlskex=all/tlsauth=all/TLS_1.3` | pass | pass |
+| `TestPolicyCurves/tlskex=no256ecc/tlsauth=all/TLS_1.2` | pass | pass |
+| `TestPolicyCurves/tlskex=no256ecc/tlsauth=all/TLS_1.3` | pass | pass |
+| `TestPolicyCurves/tlskex=pq/tlsauth=all/TLS_1.2` | pass | pass |
+| `TestPolicyCurves/tlskex=pq/tlsauth=all/TLS_1.3` | pass | pass |
+| `TestPolicyECH` | pass | pass |
+| `TestPolicyECH/all` | pass | pass |
+| `TestPolicyECH/no256ecc` | pass | pass |
+| `TestPolicyECH/pq` | pass | pass |
+| `TestPolicyECH/pq/Classical` | pass | pass |
+| `TestPolicyECH/retry/invalid` | pass | pass |
+| `TestPolicyECH/server` | pass | pass |
+| `TestPolicyEarlyData` | pass | pass |
+| `TestPolicyEarlyData/client` | pass | pass |
+| `TestPolicyEarlyData/client/unrecorded` | pass | pass |
+| `TestPolicyEarlyData/server` | pass | pass |
+| `TestPolicyGODEBUG` | pass | pass |
+| `TestPolicyGODEBUG/#00` | pass | pass |
+| `TestPolicyGODEBUG/tlsauth=1` | pass | pass |
+| `TestPolicyGODEBUG/tlsauth=pq` | pass | pass |
+| `TestPolicyGODEBUG/tlskex=,tlsauth=` | pass | pass |
+| `TestPolicyGODEBUG/tlskex=all` | pass | pass |
+| `TestPolicyGODEBUG/tlskex=bogus` | pass | pass |
+| `TestPolicyGODEBUG/tlskex=pq,tlsauth=no256ecc` | pass | pass |
+| `TestPolicyHandshake` | pass | pass |
+| `TestPolicyHandshake/fips140tls` | pass | pass |
+| `TestPolicyHandshake/kexpq/TLSv12` | pass | pass |
+| `TestPolicyHandshake/kexpq/TLSv13` | pass | pass |
+| `TestPolicyHandshake/no256ecc/Ed25519/TLSv13` | pass | pass |
+| `TestPolicyHandshake/no256ecc/P256/TLSv11` | pass | pass |
+| `TestPolicyHandshake/no256ecc/P256/TLSv12` | pass | pass |
+| `TestPolicyHandshake/no256ecc/P256/TLSv13` | pass | pass |
+| `TestPolicyHandshake/no256ecc/P384/TLSv12` | pass | pass |
+| `TestPolicyHandshake/no256ecc/P384/TLSv13` | pass | pass |
+| `TestPolicyHandshake/no256ecc/RSA/TLSv12` | pass | pass |
+| `TestPolicyKEXCertificateCurve` | pass | pass |
+| `TestPolicyLegacyClientCertificate` | pass | pass |
+| `TestPolicyPeerLeaf` | pass | pass |
+| `TestPolicyPeerLeaf/fips140tls` | pass | pass |
+| `TestPolicyResumption` | pass | pass |
+| `TestPolicyResumption/ClientAllowed/TLS_1.3` | pass | pass |
+| `TestPolicyResumption/ClientChain/TLS_1.2` | pass | pass |
+| `TestPolicyResumption/ClientChain/TLS_1.3` | pass | pass |
+| `TestPolicyResumption/ServerAllowed/TLS_1.2` | pass | pass |
+| `TestPolicyResumption/ServerChain/TLS_1.3` | pass | pass |
+| `TestPolicyResumption/ServerLeaf/TLS_1.2` | pass | pass |
+| `TestPolicyResumption/fips140tls` | pass | pass |
+| `TestPolicyResumption/fips140tls#01` | pass | pass |
+| `TestPolicyResumption/fips140tls#02` | pass | pass |
+| `TestPolicyResumption/fips140tls#03` | pass | pass |
+| `TestPolicyResumption/fips140tls#04` | pass | pass |
+| `TestPolicyResumption/tlskex=no256ecc/Allowed/TLS_1.2` | pass | pass |
+| `TestPolicyResumption/tlskex=no256ecc/Client/TLS_1.2` | pass | pass |
+| `TestPolicyResumption/tlskex=no256ecc/RSA/TLS_1.2` | pass | pass |
+| `TestPolicyResumption/tlskex=no256ecc/Server/TLS_1.2` | pass | pass |
+| `TestPolicyResumption/tlskex=no256ecc/TLS_1.3` | pass | pass |
+| `TestPolicyResumption/tlskex=pq/TLS_1.3` | pass | pass |
+| `TestPolicyResumptionChains` | pass | pass |
+| `TestPolicyResumptionChains/RebuiltChain` | pass | pass |
+| `TestPolicyResumptionChains/TLS_1.2` | pass | pass |
+| `TestPolicyResumptionChains/TLS_1.2/Client` | pass | pass |
+| `TestPolicyResumptionChains/TLS_1.2/Server` | pass | pass |
+| `TestPolicyResumptionChains/TLS_1.3` | pass | pass |
+| `TestPolicyResumptionChains/TLS_1.3/Client` | pass | pass |
+| `TestPolicyResumptionChains/TLS_1.3/Server` | pass | pass |
+| `TestPolicyResumptionChains/fips140tls` | pass | pass |
+| `TestPolicyResumptionChains/fips140tls#01` | pass | pass |
+| `TestPolicyResumptionChains/fips140tls#02` | pass | pass |
+| `TestPolicyResumptionChains/fips140tls#03` | pass | pass |
+| `TestPolicyResumptionChains/fips140tls#04` | pass | pass |
+| `TestPolicySignatureAlgorithms` | pass | pass |
+| `TestPolicySignatureAlgorithms/fips140tls` | pass | pass |
+| `TestPolicySignatureAlgorithms/tlskex=all/tlsauth=all/TLS_1.2` | pass | pass |
+| `TestPolicySignatureAlgorithms/tlskex=all/tlsauth=all/TLS_1.3` | pass | pass |
+| `TestPolicySignatureAlgorithms/tlskex=all/tlsauth=no256ecc/TLS_1.2` | pass | pass |
+| `TestPolicySignatureAlgorithms/tlskex=all/tlsauth=no256ecc/TLS_1.3` | pass | pass |
+| `TestPolicySignatureAlgorithms/tlskex=pq/tlsauth=all/TLS_1.3` | pass | pass |
 | `TestQUICCanceledWaitingForData` | pass | pass |
 | `TestQUICCanceledWaitingForTransportParams` | pass | pass |
 | `TestQUICConnection` | pass | pass |

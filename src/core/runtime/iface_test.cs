@@ -185,7 +185,7 @@ public static void BenchmarkConvI2I(ж<testing.B> Ꮡb) {
 
     i2 = tm;
     for (nint i = 0; i < b.N; i++) {
-        i1 = new runtime_test_package.I2ᴠI1(i2);
+        i1 = runtime_test_package.I2ᴠI1.ᐧFrom(i2);
     }
 }
 

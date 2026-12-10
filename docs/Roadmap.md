@@ -270,7 +270,7 @@ Go hop re-validates every package against that release's own tests.
 
 ## Go releases
 
-**In short.** The converted standard library is on Go 1.26.11, a release Go supports. The next move is
+**In short.** The converted standard library is on Go 1.26.12, a release Go supports. The next move is
 Go 1.27, before the 1.26 series leaves support.
 
 The published packages are 1.26.11.2, from Go 1.26.11

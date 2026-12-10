@@ -567,7 +567,7 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
         if (errΔ3 != nil) {
             t.Fatal(errΔ3);
         }
-        (_, errΔ3) = Δio.ReadFull(new net_test_package.net_ConnᴠReader(clientʗ2), bufʗ1[..]);
+        (_, errΔ3) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(clientʗ2), bufʗ1[..]);
         if (errΔ3 != nil) {
             t.Fatal(errΔ3);
         }
@@ -594,7 +594,7 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
     var errcʗ3 = errc;
     allocs = testing.AllocsPerRun(1000, [GoFunc("TestTCPReadWriteAllocs.func4")] () => {
         chʗ2.ᐸꟷ(true);
-        (_, Ꮡerr.ValueSlot) = Δio.ReadFull(new net_test_package.net_ConnᴠReader(clientʗ3), bufʗ2[..]); if (Ꮡerr.ValueSlot != nil) {
+        (_, Ꮡerr.ValueSlot) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(clientʗ3), bufʗ2[..]); if (Ꮡerr.ValueSlot != nil) {
             t.Fatal(Ꮡerr.ValueSlot);
         }
         var errΔ5 = ᐸꟷ(errcʗ3); if (errΔ5 != nil) {
@@ -733,7 +733,7 @@ public static void TestTCPBig(ж<testing.T> t) {
                 nint nΔ1 = default;
                 if (writev) {
                     int64 n64 = default;
-                    (n64, errΔ1) = (Ꮡ(new Buffers(new slice<byte>[]{bufΔ1}.slice()))).WriteTo(new net_test_package.net_ConnᴠWriter(cΔ1));
+                    (n64, errΔ1) = (Ꮡ(new Buffers(new slice<byte>[]{bufΔ1}.slice()))).WriteTo(net_test_package.net_ConnᴠWriter.ᐧFrom(cΔ1));
                     nΔ1 = (nint)n64;
                 } else {
                     (nΔ1, errΔ1) = cΔ1.Write(bufΔ1);
@@ -749,7 +749,7 @@ public static void TestTCPBig(ж<testing.T> t) {
                 tΔ1.Fatal(err);
             }
             var buf = new slice<byte>(x);
-            (var n, err) = Δio.ReadFull(new net_test_package.net_ConnᴠReader(c), buf);
+            (var n, err) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(c), buf);
             if (n != len(buf) || err != nil) {
                 tΔ1.Errorf("Read(buf) = %d, %v, want %d, nil", n, err, x);
             }
@@ -790,7 +790,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
         defer(() => cʗ1.Close(), ref ᒐ);
 
         var buf = new slice<byte>(100);
-        (var n, errΔ2) = Δio.ReadFull(new net_test_package.net_ConnᴠReader(cΔ1), buf);
+        (var n, errΔ2) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(cΔ1), buf);
         if (!AreEqual(errΔ2, Δio.ErrUnexpectedEOF) || n != 2) {
             var evalᴛ1 = fmt.Errorf("got err=%q n=%v; want err=%q n=2"u8, errΔ2, n, Δio.ErrUnexpectedEOF);
             errcʗ2.ᐸꟷ(evalᴛ1);
@@ -829,7 +829,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
     var errc2ʗ2 = errc2;
     var rʗ2 = r;
     goǃ([GoFunc("TestCopyPipeIntoTCP.func4")] () => {
-        var (_, errΔ4) = Δio.Copy(new net_test_package.net_ConnᴠWriter(cʗ3), new net_test_package.os_FileжReader(rʗ2));
+        var (_, errΔ4) = Δio.Copy(net_test_package.net_ConnᴠWriter.ᐧFrom(cʗ3), new net_test_package.os_FileжReader(rʗ2));
         errc2ʗ2.ᐸꟷ(errΔ4);
     });
 

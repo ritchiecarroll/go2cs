@@ -44,6 +44,8 @@ internal static class Go2CsTestHost
             "key_schedule.go",
             "key_schedule_test.go",
             "link_test.go",
+            "policy.go",
+            "policy_test.go",
             "prf.go",
             "prf_test.go",
             "quic.go",
@@ -181,11 +183,11 @@ internal static class Go2CsTestHost
             "testdata",
         });
         registry.Add("TestACVPVectors", tls_internal_test_package.TestACVPVectors, "key_schedule_test.go", 17);
-        registry.Add("TestAESCipherReordering", tls_internal_test_package.TestAESCipherReordering, "handshake_server_test.go", 1812);
-        registry.Add("TestAESCipherReorderingTLS13", tls_internal_test_package.TestAESCipherReorderingTLS13, "handshake_server_test.go", 1957);
+        registry.Add("TestAESCipherReordering", tls_internal_test_package.TestAESCipherReordering, "handshake_server_test.go", 1810);
+        registry.Add("TestAESCipherReorderingTLS13", tls_internal_test_package.TestAESCipherReorderingTLS13, "handshake_server_test.go", 1955);
         registry.Add("TestAlertFlushing", tls_internal_test_package.TestAlertFlushing, "handshake_client_test.go", 2189);
         registry.Add("TestAlertForwarding", tls_internal_test_package.TestAlertForwarding, "handshake_server_test.go", 398);
-        registry.Add("TestBogoSuite", tls_internal_test_package.TestBogoSuite, "bogo_shim_test.go", 544);
+        registry.Add("TestBogoSuite", tls_internal_test_package.TestBogoSuite, "bogo_shim_test.go", 549);
         registry.Add("TestBuffering", tls_internal_test_package.TestBuffering, "handshake_client_test.go", 2144);
         registry.Add("TestBuildNameToCertificate_doesntModifyCertificates", tls_internal_test_package.TestBuildNameToCertificate_doesntModifyCertificates, "tls_test.go", 1392);
         registry.Add("TestCertificateSelection", tls_internal_test_package.TestCertificateSelection, "conn_test.go", 75);
@@ -194,15 +196,15 @@ internal static class Go2CsTestHost
         registry.Add("TestClientAuth", tls_internal_test_package.TestClientAuth, "handshake_server_test.go", 1460);
         registry.Add("TestClientHandshakeContextCancellation", tls_internal_test_package.TestClientHandshakeContextCancellation, "handshake_client_test.go", 2638);
         registry.Add("TestClientHelloInfo_SupportsCertificate", tls_internal_test_package.TestClientHelloInfo_SupportsCertificate, "tls_test.go", 1414);
-        registry.Add("TestClientHelloTrailingMessage", tls_internal_test_package.TestClientHelloTrailingMessage, "handshake_test.go", 700);
+        registry.Add("TestClientHelloTrailingMessage", tls_internal_test_package.TestClientHelloTrailingMessage, "handshake_test.go", 702);
         registry.Add("TestClientKeyUpdate", tls_internal_test_package.TestClientKeyUpdate, "handshake_client_test.go", 834);
         registry.Add("TestCloneFuncFields", tls_internal_test_package.TestCloneFuncFields, "tls_test.go", 856);
-        registry.Add("TestCloneHash", tls_internal_test_package.TestCloneHash, "handshake_server_test.go", 1730);
+        registry.Add("TestCloneHash", tls_internal_test_package.TestCloneHash, "handshake_server_test.go", 1728);
         registry.Add("TestCloneNilConfig", tls_internal_test_package.TestCloneNilConfig, "tls_test.go", 990);
         registry.Add("TestCloneNonFuncFields", tls_internal_test_package.TestCloneNonFuncFields, "tls_test.go", 921);
         registry.Add("TestClose", tls_internal_test_package.TestClose, "handshake_server_test.go", 412);
         registry.Add("TestCloseClientConnectionOnIdleServer", tls_internal_test_package.TestCloseClientConnectionOnIdleServer, "handshake_client_test.go", 2484);
-        registry.Add("TestCloseServerConnectionOnIdleClient", tls_internal_test_package.TestCloseServerConnectionOnIdleClient, "handshake_server_test.go", 1712);
+        registry.Add("TestCloseServerConnectionOnIdleClient", tls_internal_test_package.TestCloseServerConnectionOnIdleClient, "handshake_server_test.go", 1710);
         registry.Add("TestConnCloseBreakingWrite", tls_internal_test_package.TestConnCloseBreakingWrite, "tls_test.go", 618);
         registry.Add("TestConnCloseWrite", tls_internal_test_package.TestConnCloseWrite, "tls_test.go", 697);
         registry.Add("TestConnReadNonzeroAndEOF", tls_internal_test_package.TestConnReadNonzeroAndEOF, "tls_test.go", 406);
@@ -216,31 +218,31 @@ internal static class Go2CsTestHost
         registry.Add("TestDialer", tls_internal_test_package.TestDialer, "tls_test.go", 362);
         registry.Add("TestDontSelectECDSAWithRSAKey", tls_internal_test_package.TestDontSelectECDSAWithRSAKey, "handshake_server_test.go", 164);
         registry.Add("TestDontSelectRSAWithECDSAKey", tls_internal_test_package.TestDontSelectRSAWithECDSAKey, "handshake_server_test.go", 190);
-        registry.Add("TestDoubleClientHelloHRR", tls_internal_test_package.TestDoubleClientHelloHRR, "handshake_test.go", 732);
+        registry.Add("TestDoubleClientHelloHRR", tls_internal_test_package.TestDoubleClientHelloHRR, "handshake_test.go", 734);
         registry.Add("TestDowngradeCanary", tls_internal_test_package.TestDowngradeCanary, "handshake_client_test.go", 2515);
         registry.Add("TestDynamicRecordSizingWithAEAD", tls_internal_test_package.TestDynamicRecordSizingWithAEAD, "conn_test.go", 250);
         registry.Add("TestDynamicRecordSizingWithCBC", tls_internal_test_package.TestDynamicRecordSizingWithCBC, "conn_test.go", 241);
         registry.Add("TestDynamicRecordSizingWithStreamCipher", tls_internal_test_package.TestDynamicRecordSizingWithStreamCipher, "conn_test.go", 232);
         registry.Add("TestDynamicRecordSizingWithTLSv13", tls_internal_test_package.TestDynamicRecordSizingWithTLSv13, "conn_test.go", 257);
-        registry.Add("TestECH", tls_internal_test_package.TestECH, "tls_test.go", 2307);
+        registry.Add("TestECH", tls_internal_test_package.TestECH, "tls_test.go", 2363);
         registry.Add("TestECHRemoveOuterPSK", tls_internal_test_package.TestECHRemoveOuterPSK, "handshake_messages_test.go", 597);
-        registry.Add("TestECHTLS12Server", tls_internal_test_package.TestECHTLS12Server, "handshake_client_test.go", 2916);
-        registry.Add("TestEarlyLargeCertMsg", tls_internal_test_package.TestEarlyLargeCertMsg, "tls_test.go", 2252);
-        registry.Add("TestFIPSCertAlgs", tls_internal_test_package.TestFIPSCertAlgs, "fips140_test.go", 419);
-        registry.Add("TestFIPSClientHello", tls_internal_test_package.TestFIPSClientHello, "fips140_test.go", 364);
+        registry.Add("TestECHTLS12Server", tls_internal_test_package.TestECHTLS12Server, "handshake_client_test.go", 2918);
+        registry.Add("TestEarlyLargeCertMsg", tls_internal_test_package.TestEarlyLargeCertMsg, "tls_test.go", 2308);
+        registry.Add("TestFIPSCertAlgs", tls_internal_test_package.TestFIPSCertAlgs, "fips140_test.go", 421);
+        registry.Add("TestFIPSClientHello", tls_internal_test_package.TestFIPSClientHello, "fips140_test.go", 366);
         registry.Add("TestFIPSServerCipherSuites", tls_internal_test_package.TestFIPSServerCipherSuites, "fips140_test.go", 204);
         registry.Add("TestFIPSServerCurves", tls_internal_test_package.TestFIPSServerCurves, "fips140_test.go", 252);
         registry.Add("TestFIPSServerProtocolVersion", tls_internal_test_package.TestFIPSServerProtocolVersion, "fips140_test.go", 77);
-        registry.Add("TestFIPSServerSignatureAndHash", tls_internal_test_package.TestFIPSServerSignatureAndHash, "fips140_test.go", 300);
+        registry.Add("TestFIPSServerSignatureAndHash", tls_internal_test_package.TestFIPSServerSignatureAndHash, "fips140_test.go", 302);
         registry.Add("TestFailedWrite", tls_internal_test_package.TestFailedWrite, "handshake_client_test.go", 2108);
         registry.Add("TestFallbackSCSV", tls_internal_test_package.TestFallbackSCSV, "handshake_server_test.go", 1298);
         registry.Add("TestFuzz", tls_internal_test_package.TestFuzz, "handshake_messages_test.go", 122);
         registry.Add("TestGetClientCertificate", tls_internal_test_package.TestGetClientCertificate, "handshake_client_test.go", 2368);
-        registry.Add("TestGetConfigForClient", tls_internal_test_package.TestGetConfigForClient, "handshake_server_test.go", 1664);
+        registry.Add("TestGetConfigForClient", tls_internal_test_package.TestGetConfigForClient, "handshake_server_test.go", 1662);
         registry.Add("TestHairpinInClose", tls_internal_test_package.TestHairpinInClose, "conn_test.go", 274);
         registry.Add("TestHandshakClientSCTs", tls_internal_test_package.TestHandshakClientSCTs, "handshake_client_test.go", 1327);
-        registry.Add("TestHandshakeChainExpiryResumption", tls_internal_test_package.TestHandshakeChainExpiryResumption, "handshake_server_test.go", 2158);
-        registry.Add("TestHandshakeChangeRootCAsResumption", tls_internal_test_package.TestHandshakeChangeRootCAsResumption, "handshake_server_test.go", 2397);
+        registry.Add("TestHandshakeChainExpiryResumption", tls_internal_test_package.TestHandshakeChainExpiryResumption, "handshake_server_test.go", 2156);
+        registry.Add("TestHandshakeChangeRootCAsResumption", tls_internal_test_package.TestHandshakeChangeRootCAsResumption, "handshake_server_test.go", 2395);
         registry.Add("TestHandshakeClientAES128CBCSHA256", tls_internal_test_package.TestHandshakeClientAES128CBCSHA256, "handshake_client_test.go", 566);
         registry.Add("TestHandshakeClientAES128SHA256", tls_internal_test_package.TestHandshakeClientAES128SHA256, "handshake_client_test.go", 667);
         registry.Add("TestHandshakeClientAES256GCMSHA384", tls_internal_test_package.TestHandshakeClientAES256GCMSHA384, "handshake_client_test.go", 556);
@@ -267,8 +269,8 @@ internal static class Go2CsTestHost
         registry.Add("TestHandshakeClientRSAAES256GCM", tls_internal_test_package.TestHandshakeClientRSAAES256GCM, "handshake_client_test.go", 516);
         registry.Add("TestHandshakeClientRSARC4", tls_internal_test_package.TestHandshakeClientRSARC4, "handshake_client_test.go", 498);
         registry.Add("TestHandshakeClientX25519", tls_internal_test_package.TestHandshakeClientX25519, "handshake_client_test.go", 592);
-        registry.Add("TestHandshakeContextHierarchy", tls_internal_test_package.TestHandshakeContextHierarchy, "handshake_server_test.go", 2094);
-        registry.Add("TestHandshakeGetConfigForClientDifferentClientCAs", tls_internal_test_package.TestHandshakeGetConfigForClientDifferentClientCAs, "handshake_server_test.go", 2279);
+        registry.Add("TestHandshakeContextHierarchy", tls_internal_test_package.TestHandshakeContextHierarchy, "handshake_server_test.go", 2092);
+        registry.Add("TestHandshakeGetConfigForClientDifferentClientCAs", tls_internal_test_package.TestHandshakeGetConfigForClientDifferentClientCAs, "handshake_server_test.go", 2277);
         registry.Add("TestHandshakeMLKEM", tls_internal_test_package.TestHandshakeMLKEM, "tls_test.go", 2010);
         registry.Add("TestHandshakeRSATooBig", tls_internal_test_package.TestHandshakeRSATooBig, "handshake_client_test.go", 2793);
         registry.Add("TestHandshakeRace", tls_internal_test_package.TestHandshakeRace, "handshake_client_test.go", 2229);
@@ -302,21 +304,35 @@ internal static class Go2CsTestHost
         registry.Add("TestHostnameInSNI", tls_internal_test_package.TestHostnameInSNI, "handshake_client_test.go", 1481);
         registry.Add("TestKeyLogTLS12", tls_internal_test_package.TestKeyLogTLS12, "handshake_client_test.go", 1158);
         registry.Add("TestKeyLogTLS13", tls_internal_test_package.TestKeyLogTLS13, "handshake_client_test.go", 1211);
-        registry.Add("TestKeyTooSmallForRSAPSS", tls_internal_test_package.TestKeyTooSmallForRSAPSS, "handshake_server_test.go", 1749);
+        registry.Add("TestKeyTooSmallForRSAPSS", tls_internal_test_package.TestKeyTooSmallForRSAPSS, "handshake_server_test.go", 1747);
         registry.Add("TestKeyUpdateSpamPostHandshakeTLS13", tls_internal_test_package.TestKeyUpdateSpamPostHandshakeTLS13, "conn_test.go", 327);
         registry.Add("TestKeysFromPreMasterSecret", tls_internal_test_package.TestKeysFromPreMasterSecret, "prf_test.go", 48);
         registry.Add("TestLRUClientSessionCache", tls_internal_test_package.TestLRUClientSessionCache, "handshake_client_test.go", 1101);
-        registry.Add("TestLargeCertMsg", tls_internal_test_package.TestLargeCertMsg, "tls_test.go", 2272);
+        registry.Add("TestLargeCertMsg", tls_internal_test_package.TestLargeCertMsg, "tls_test.go", 2328);
         registry.Add("TestLegacyTypeAndHash", tls_internal_test_package.TestLegacyTypeAndHash, "auth_test.go", 143);
         registry.Add("TestLinkerGC", tls_internal_test_package.TestLinkerGC, "link_test.go", 16);
         registry.Add("TestMarshalUnmarshal", tls_internal_test_package.TestMarshalUnmarshal, "handshake_messages_test.go", 51);
-        registry.Add("TestMessageSigner", tls_internal_test_package.TestMessageSigner, "tls_test.go", 2438);
-        registry.Add("TestMultipleCertificates", tls_internal_test_package.TestMultipleCertificates, "handshake_server_test.go", 1789);
-        registry.Add("TestMultipleKeyUpdate", tls_internal_test_package.TestMultipleKeyUpdate, "handshake_test.go", 791);
+        registry.Add("TestMessageSigner", tls_internal_test_package.TestMessageSigner, "tls_test.go", 2496);
+        registry.Add("TestMultipleCertificates", tls_internal_test_package.TestMultipleCertificates, "handshake_server_test.go", 1787);
+        registry.Add("TestMultipleKeyUpdate", tls_internal_test_package.TestMultipleKeyUpdate, "handshake_test.go", 793);
         registry.Add("TestNoCompressionOverlap", tls_internal_test_package.TestNoCompressionOverlap, "handshake_server_test.go", 132);
         registry.Add("TestNoRC4ByDefault", tls_internal_test_package.TestNoRC4ByDefault, "handshake_server_test.go", 142);
         registry.Add("TestNoSuiteOverlap", tls_internal_test_package.TestNoSuiteOverlap, "handshake_server_test.go", 122);
         registry.Add("TestPKCS1OnlyCert", tls_internal_test_package.TestPKCS1OnlyCert, "tls_test.go", 1840);
+        registry.Add("TestPolicyCertificateSelection", tls_internal_test_package.TestPolicyCertificateSelection, "policy_test.go", 284);
+        registry.Add("TestPolicyCertificates", tls_internal_test_package.TestPolicyCertificates, "policy_test.go", 361);
+        registry.Add("TestPolicyClientHelloSignatureAlgorithms", tls_internal_test_package.TestPolicyClientHelloSignatureAlgorithms, "policy_test.go", 268);
+        registry.Add("TestPolicyCurves", tls_internal_test_package.TestPolicyCurves, "policy_test.go", 118);
+        registry.Add("TestPolicyECH", tls_internal_test_package.TestPolicyECH, "policy_test.go", 765);
+        registry.Add("TestPolicyEarlyData", tls_internal_test_package.TestPolicyEarlyData, "policy_test.go", 643);
+        registry.Add("TestPolicyGODEBUG", tls_internal_test_package.TestPolicyGODEBUG, "policy_test.go", 889);
+        registry.Add("TestPolicyHandshake", tls_internal_test_package.TestPolicyHandshake, "policy_test.go", 199);
+        registry.Add("TestPolicyKEXCertificateCurve", tls_internal_test_package.TestPolicyKEXCertificateCurve, "policy_test.go", 249);
+        registry.Add("TestPolicyLegacyClientCertificate", tls_internal_test_package.TestPolicyLegacyClientCertificate, "policy_test.go", 402);
+        registry.Add("TestPolicyPeerLeaf", tls_internal_test_package.TestPolicyPeerLeaf, "policy_test.go", 430);
+        registry.Add("TestPolicyResumption", tls_internal_test_package.TestPolicyResumption, "policy_test.go", 460);
+        registry.Add("TestPolicyResumptionChains", tls_internal_test_package.TestPolicyResumptionChains, "policy_test.go", 551);
+        registry.Add("TestPolicySignatureAlgorithms", tls_internal_test_package.TestPolicySignatureAlgorithms, "policy_test.go", 149);
         registry.Add("TestQUICCanceledWaitingForData", tls_internal_test_package.TestQUICCanceledWaitingForData, "quic_test.go", 562);
         registry.Add("TestQUICCanceledWaitingForTransportParams", tls_internal_test_package.TestQUICCanceledWaitingForTransportParams, "quic_test.go", 576);
         registry.Add("TestQUICConnection", tls_internal_test_package.TestQUICConnection, "quic_test.go", 173);
@@ -352,9 +368,9 @@ internal static class Go2CsTestHost
         registry.Add("TestResumptionKeepsOCSPAndSCT", tls_internal_test_package.TestResumptionKeepsOCSPAndSCT, "handshake_client_test.go", 2552);
         registry.Add("TestRoundUp", tls_internal_test_package.TestRoundUp, "conn_test.go", 14);
         registry.Add("TestSCTHandshake", tls_internal_test_package.TestSCTHandshake, "handshake_server_test.go", 479);
-        registry.Add("TestSNIGivenOnFailure", tls_internal_test_package.TestSNIGivenOnFailure, "handshake_server_test.go", 1531);
-        registry.Add("TestServerHandshakeContextCancellation", tls_internal_test_package.TestServerHandshakeContextCancellation, "handshake_server_test.go", 2060);
-        registry.Add("TestServerHelloTrailingMessage", tls_internal_test_package.TestServerHelloTrailingMessage, "handshake_test.go", 652);
+        registry.Add("TestSNIGivenOnFailure", tls_internal_test_package.TestSNIGivenOnFailure, "handshake_server_test.go", 1529);
+        registry.Add("TestServerHandshakeContextCancellation", tls_internal_test_package.TestServerHandshakeContextCancellation, "handshake_server_test.go", 2058);
+        registry.Add("TestServerHelloTrailingMessage", tls_internal_test_package.TestServerHelloTrailingMessage, "handshake_test.go", 654);
         registry.Add("TestServerResumption", tls_internal_test_package.TestServerResumption, "handshake_server_test.go", 1218);
         registry.Add("TestServerResumptionDisabled", tls_internal_test_package.TestServerResumptionDisabled, "handshake_server_test.go", 1263);
         registry.Add("TestServerSelectingUnconfiguredApplicationProtocol", tls_internal_test_package.TestServerSelectingUnconfiguredApplicationProtocol, "handshake_client_test.go", 1274);
@@ -380,7 +396,7 @@ internal static class Go2CsTestHost
         registry.Add("TestWeakCertCache", tls_internal_test_package.TestWeakCertCache, "cache_test.go", 13);
         registry.Add("TestX509KeyPair", tls_internal_test_package.TestX509KeyPair, "tls_test.go", 115);
         registry.Add("TestX509KeyPairErrors", tls_internal_test_package.TestX509KeyPairErrors, "tls_test.go", 130);
-        registry.Add("TestX509KeyPairPopulateCertificate", tls_internal_test_package.TestX509KeyPairPopulateCertificate, "tls_test.go", 2201);
+        registry.Add("TestX509KeyPairPopulateCertificate", tls_internal_test_package.TestX509KeyPairPopulateCertificate, "tls_test.go", 2257);
         registry.Add("TestX509MixedKeyPair", tls_internal_test_package.TestX509MixedKeyPair, "tls_test.go", 162);
         registry.SetTestMain(tls_internal_test_package.TestMain);
         return TestHost.Run(registry, args);

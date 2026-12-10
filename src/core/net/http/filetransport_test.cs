@@ -64,7 +64,7 @@ public static void TestFileTransport(ж<testing.T> t) { GoFrame ᒐ = default; t
         if (resΔ1.Body == nil) {
             t.Fatalf("for %s, nil Body", urlstr);
         }
-        (var slurp, errΔ1) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(resΔ1.Body));
+        (var slurp, errΔ1) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(resΔ1.Body));
         resΔ1.Body.Close();
         check("ReadAll "u8 + urlstr, errΔ1);
         if (((sstring)slurp) != "Bar"u8) {
@@ -112,7 +112,7 @@ public static void TestFileTransportFS(ж<testing.T> t) {
         if (resΔ1.Body == nil) {
             t.Fatalf("for %s, nil Body", urlstr);
         }
-        (var slurp, errΔ1) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(resΔ1.Body));
+        (var slurp, errΔ1) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(resΔ1.Body));
         resΔ1.Body.Close();
         check("ReadAll "u8 + urlstr, errΔ1);
         if (((sstring)slurp) != ((sstring)mfile.Data)) {

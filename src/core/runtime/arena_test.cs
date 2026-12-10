@@ -377,7 +377,7 @@ public static void TestUserArenaClearsPointerBits(ж<testing.T> t) {
     var x = Ꮡ(new array<byte>(8388608));
     var xp = (uintptr)x.at<byte>(124);
     ref var finalized = ref heap(new atomic.Bool(), out var Ꮡfinalized);
-    SetFinalizer(x.OrTypedNil(), [GoFunc("TestUserArenaClearsPointerBits.func1")] ([GoArrayDims(8388608)] ж<array<byte>> _) => {
+    SetFinalizer(x.OrTypedNil(8388608L), [GoFunc("TestUserArenaClearsPointerBits.func1")] ([GoArrayDims(8388608)] ж<array<byte>> _) => {
         Ꮡfinalized.Store(true);
     });
 
@@ -405,7 +405,7 @@ public static void TestUserArenaClearsPointerBits(ж<testing.T> t) {
         // Write a pointer that should not keep x alive.
         v.Value = new smallScalar(xp);
     }
-    KeepAlive(x.OrTypedNil());
+    KeepAlive(x.OrTypedNil(8388608L));
     x = ж<array<byte>>.NilBoxOfDims(8388608L);
 
     // Try to free x.

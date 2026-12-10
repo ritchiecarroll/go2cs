@@ -11,9 +11,9 @@ using tls = crypto.tls_package;
 using base64 = encoding.base64_package;
 using errors = errors_package;
 using fmt = fmt_package;
+using mediatype = go.@internal.mediatype_package;
 using io = io_package;
 using maps = maps_package;
-using mime = mime_package;
 using multipart = go.mime.multipart_package;
 using httptrace = go.net.http.httptrace_package;
 using ascii = go.net.http.@internal.ascii_package;
@@ -28,6 +28,7 @@ using httpguts = vendor.golang.org.x.net.http.httpguts_package;
 using idna = vendor.golang.org.x.net.idna_package;
 using crypto;
 using encoding;
+using go.@internal;
 using go.mime;
 using go.net;
 using go.net.http;
@@ -503,8 +504,6 @@ internal static (ж<multipart.Reader>, error) MultipartReader⁔(/*this*/ ref Re
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string missingFormBodyˢ => ref missingFormBodyˢᵇ;
 private static readonly @string missingFormBodyˢᵇ = "missing form body"u8;
-internal static ref readonly @string boundaryˢ => ref boundaryˢᵇ;
-private static readonly @string boundaryˢᵇ = "boundary"u8;
 
 internal static (ж<multipart.Reader>, error) multipartReader⁔(/*this*/ ref Request r, bool allowMixed) {
     @string v = r.Header.Get(contentTypeˢ);
@@ -514,15 +513,18 @@ internal static (ж<multipart.Reader>, error) multipartReader⁔(/*this*/ ref Re
     if (r.Body == nil) {
         return (default, errors.New(missingFormBodyˢ));
     }
-    var (d, @params, err) = mime.ParseMediaType(v);
+    var (d, @params, err) = mediatype.Parse(v);
     if (err != nil || !(d == "multipart/form-data"u8 || allowMixed && d == "multipart/mixed"u8)) {
         return (default, new ProtocolErrorжerror(ErrNotMultipart));
     }
-    var (boundary, ok) = @params[boundaryˢ, ꟷ];
-    if (!ok) {
+    var paramset = slice<mediatype.Param>([new(Name: "boundary")]);
+    var errΔ1 = mediatype.ParseParams(@params, paramset); if (errΔ1 != nil) {
+        return (default, new ProtocolErrorжerror(ErrNotMultipart));
+    }
+    if (!paramset[0].IsSet) {
         return (default, new ProtocolErrorжerror(ErrMissingBoundary));
     }
-    return (multipart.NewReader(r.Body, boundary), default);
+    return (multipart.NewReader(r.Body, paramset[0].Value), default);
 }
 
 // isH2Upgrade reports whether r represents the http2 "client preface"
@@ -1349,7 +1351,11 @@ internal static (urlpkg.Values vs, error err) parsePostForm(ref Request r) {
     if (ct == ""u8) {
         ct = applicationOctetStreamˢ;
     }
-    (ct, _, err) = mime.ParseMediaType(ct);
+    @string @params = default;
+    (ct, @params, err) = mediatype.Parse(ct);
+    if (err == nil) {
+        err = mediatype.ParseParams(@params, default);
+    }
     switch (ᐧ) {
     case {} when ct == "application/x-www-form-urlencoded"u8: {
         io.Reader reader = r.Body;

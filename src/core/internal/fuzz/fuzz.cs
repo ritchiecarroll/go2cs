@@ -136,10 +136,14 @@ public static partial error /*err*/ CoordinateFuzzing(context.Context ctx, Coord
             }
         }
 
-        if (AreEqual(errΔ2, fuzzCtxʗ1.Err()) || isInterruptError(errΔ2)) {
+        if (AreEqual(errΔ2, ctx.Err()) || AreEqual(errΔ2, fuzzCtxʗ1.Err()) || isInterruptError(errΔ2)) {
             // Suppress cancellation errors and terminations due to SIGINT.
             // The messages are not helpful since either the user triggered the error
             // (with ^C) or another more helpful message will be printed (a crasher).
+            //
+            // Also check ctx.Err() because when ctx's deadline expires, there
+            // is a window where ctx.Err() is set but fuzzCtx (a child) has
+            // not yet been canceled. See go.dev/issue/75804.
             errΔ2 = default;
         }
         if (errΔ2 != nil && (ᏑfuzzErr.ValueSlot == nil || AreEqual(ᏑfuzzErr.ValueSlot, ctx.Err()))) {

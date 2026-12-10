@@ -604,12 +604,20 @@ internal static error checkForResumption⁔(/*this*/ ж<serverHandshakeState> �
     if (sessionHasClientCerts && c.config.time().After(sessionState.peerCertificates[0].NotAfter)) {
         return default;
     }
+    sessionState = authPolicySession(sessionState);
+    if (sessionState == nil) {
+        return default;
+    }
     var opts = new Δx509.VerifyOptions(
         CurrentTime: c.config.time(),
         Roots: c.config.ClientCAs,
         KeyUsages: [Δx509.ExtKeyUsageClientAuth]
     );
     if (sessionHasClientCerts && c.config.ClientAuth >= VerifyClientCertIfGiven && !anyValidVerifiedChain(sessionState.verifiedChains, opts)) {
+        return default;
+    }
+
+    if (!kexPolicyAllowsSession(sessionState.version, sessionState.curveID)) {
         return default;
     }
 
@@ -1111,7 +1119,7 @@ internal static error processCertsFromClient⁔(/*this*/ ж<Conn> Ꮡc, Certific
             return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: errΔ1)));
         }
 
-        (c.verifiedChains, errΔ1) = fipsAllowedChains(chains);
+        (c.verifiedChains, errΔ1) = allowedChains(chains);
         if (errΔ1 != nil) {
             Ꮡc.sendAlert(alertBadCertificate);
             return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: errΔ1)));
@@ -1123,6 +1131,12 @@ internal static error processCertsFromClient⁔(/*this*/ ж<Conn> Ꮡc, Certific
     c.scts = certificate.SignedCertificateTimestamps;
 
     if (len(certs) > 0) {
+        if (!authPolicyAllowsPublicKey(certs[0].PublicKey)) {
+            Ꮡc.sendAlert(alertBadCertificate);
+            var errΔ2 = Ꮡ(new policyError(setting: "tlsauth", value: authPolicy, msg: "client's certificate"));
+            return new CertificateVerificationErrorжerror(Ꮡ(new CertificateVerificationError(UnverifiedCertificates: certs, Err: new policyErrorжerror(errΔ2))));
+        }
+
         switch (certs[0].PublicKey.type()) {
         case ж<ecdsa.PublicKey> _:
         case ж<rsa.PublicKey> _:
@@ -1136,9 +1150,9 @@ internal static error processCertsFromClient⁔(/*this*/ ж<Conn> Ꮡc, Certific
     }
 
     if (c.config.VerifyPeerCertificate != nil) {
-        var errΔ2 = c.config.VerifyPeerCertificate(certificates, c.verifiedChains); if (errΔ2 != nil) {
+        var errΔ3 = c.config.VerifyPeerCertificate(certificates, c.verifiedChains); if (errΔ3 != nil) {
             Ꮡc.sendAlert(alertBadCertificate);
-            return errΔ2;
+            return errΔ3;
         }
     }
 

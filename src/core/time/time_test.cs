@@ -2203,7 +2203,7 @@ public static void TestZoneBounds(ж<Δtesting.T> t) { GoFrame ᒐ = default; tr
     var boundTwo = Date(1991, April, 14, 3, 0, 0, 0, loc);
     var boundThree = Date(1991, September, 15, 1, 0, 0, 0, loc);
     [GoFunc("TestZoneBounds.func1")] Δtime.Time makeLocalTime(int64 sec) => Unix(sec, 0);
-    var realTests = new array<TestZoneBounds_realTests>(23){
+    var realTests = new array<TestZoneBounds_realTests>(24){
         // The ZoneBounds of "Asia/Shanghai" Daylight Saving Time
         [0] = new(Date(1991, April, 13, 17, 50, 0, 0, loc), boundOne, boundTwo),
         [1] = new(Date(1991, April, 13, 18, 0, 0, 0, loc), boundOne, boundTwo),
@@ -2232,7 +2232,8 @@ public static void TestZoneBounds(ж<Δtesting.T> t) { GoFrame ᒐ = default; tr
         [19] = new(makeLocalTime(2152173601L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
         [20] = new(makeLocalTime(2159200800L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
         [21] = new(makeLocalTime(2172733199L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
-        [22] = new(makeLocalTime(2172733200L), makeLocalTime(2172733200L), makeLocalTime(2177452800L))
+        [22] = new(makeLocalTime(2172733200L), makeLocalTime(2172733200L), makeLocalTime(2177452800L)),
+        [23] = new(makeLocalTime(2240568000L), makeLocalTime(2235632400L), makeLocalTime(2240611200L))
     };
     foreach (var (i, tt) in range(realTests.ΔRangeSnapshot())) {
         var (startΔ2, endΔ2) = tt.giveTime.ZoneBounds();
