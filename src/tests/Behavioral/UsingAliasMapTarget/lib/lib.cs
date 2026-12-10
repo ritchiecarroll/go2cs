@@ -10,8 +10,8 @@ global using Stringers = go.map<go.@string, go.fmt_package.Stringer>;
 global using Headers = go.map<go.@string, go.net.http_package.Header>;
 global using Modes = go.map<go.@string, go.io.fs_package.FileMode>;
 global using Tables = go.slice<go.map<go.@string, nint>>;
-global using Visitors = go.map<go.@string, System.Func<go.UsingAliasMapTarget.lib_package.PackageName, nint>>;
-global using Variadics = go.slice<System.Func<go.@string, go..UsingAliasMapTarget.lib_package.Symbol, (nint n, go.error err)>>;
+global using Visitors = go.map<go.@string, System.Func<go.@string, nint>>;
+global using Variadics = go.slice<go.Funcꓸꓸꓸ<go.@string, go.@string, (nint n, go.error err)>>;
 
 namespace go.UsingAliasMapTarget;
 

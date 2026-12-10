@@ -402,6 +402,13 @@ func (v *Visitor) usingAliasDelegateType(sig *types.Signature) string {
 // mirroring iifeDelegateType. Parameter and result NAMES are preserved so a named multi-result
 // signature keeps its named C# tuple (see convertToCSResultList).
 func (v *Visitor) signatureTypeName(sig *types.Signature, isUnderlying bool) string {
+	return signatureText(sig, func(t types.Type) string { return v.getAliasQualifiedTypeName(t, isUnderlying) })
+}
+
+// signatureText writes a func type in Go syntax with each parameter and result type rendered by render.
+// signatureTypeName renders through getAliasQualifiedTypeName; a `global using` RHS renders through
+// getFullyQualifiedTypeName, which replaces a nested alias by its target.
+func signatureText(sig *types.Signature, render func(types.Type) string) string {
 	result := strings.Builder{}
 	result.WriteString("func(")
 
@@ -422,12 +429,12 @@ func (v *Visitor) signatureTypeName(sig *types.Signature, isUnderlying bool) str
 		if sig.Variadic() && i == params.Len()-1 {
 			if sliceType, ok := param.Type().Underlying().(*types.Slice); ok {
 				result.WriteString("...")
-				result.WriteString(v.getAliasQualifiedTypeName(sliceType.Elem(), isUnderlying))
+				result.WriteString(render(sliceType.Elem()))
 				continue
 			}
 		}
 
-		result.WriteString(v.getAliasQualifiedTypeName(param.Type(), isUnderlying))
+		result.WriteString(render(param.Type()))
 	}
 
 	result.WriteByte(')')
@@ -436,7 +443,7 @@ func (v *Visitor) signatureTypeName(sig *types.Signature, isUnderlying bool) str
 
 	if results.Len() == 1 && results.At(0).Name() == "" {
 		result.WriteByte(' ')
-		result.WriteString(v.getAliasQualifiedTypeName(results.At(0).Type(), isUnderlying))
+		result.WriteString(render(results.At(0).Type()))
 	} else if results.Len() > 0 {
 		result.WriteString(" (")
 
@@ -452,7 +459,7 @@ func (v *Visitor) signatureTypeName(sig *types.Signature, isUnderlying bool) str
 				result.WriteByte(' ')
 			}
 
-			result.WriteString(v.getAliasQualifiedTypeName(resultVar.Type(), isUnderlying))
+			result.WriteString(render(resultVar.Type()))
 		}
 
 		result.WriteByte(')')

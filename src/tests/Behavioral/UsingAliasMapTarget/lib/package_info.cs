@@ -42,8 +42,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoTypeAlias("Stringers", "go.map<go.@string, go.fmt_package.Stringer>")]
 [assembly: GoTypeAlias("Symbol", "go.@string")]
 [assembly: GoTypeAlias("Tables", "go.slice<go.map<go.@string, nint>>")]
-[assembly: GoTypeAlias("Variadics", "go.slice<System.Func<go.@string, go..UsingAliasMapTarget.lib_package.Symbol, (nint n, go.error err)>>")]
-[assembly: GoTypeAlias("Visitors", "go.map<go.@string, System.Func<go.UsingAliasMapTarget.lib_package.PackageName, nint>>")]
+[assembly: GoTypeAlias("Variadics", "go.slice<go.Funcꓸꓸꓸ<go.@string, go.@string, (nint n, go.error err)>>")]
+[assembly: GoTypeAlias("Visitors", "go.map<go.@string, System.Func<go.@string, nint>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter

@@ -722,6 +722,14 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		if m, ok := t.(*types.Map); ok {
 			return "map[" + v.getFullyQualifiedTypeName(m.Key(), isUnderlying) + "]" + v.getFullyQualifiedTypeName(m.Elem(), isUnderlying)
 		}
+
+		// A func type nested in a composite (`map[PackageName]func(PackageName) int`) takes the same
+		// structural render, each parameter and result through this function: its t.String() tail spelled
+		// the nested alias by its own name, CS0426 like the map's. A top-level func alias is built from its
+		// signature by usingAliasDelegateType, which reads its elements through this function too.
+		if sig, ok := t.(*types.Signature); ok {
+			return signatureText(sig, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
+		}
 	}
 
 	// getAliasQualifiedTypeName's ambiguous-alias arm, kept in lockstep: an alias name two
