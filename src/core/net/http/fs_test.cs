@@ -895,12 +895,12 @@ internal static void testFileServerZeroByte(ж<testing.T> t, testMode mode) { Go
     }
     var cʗ1 = c;
     defer(() => cʗ1.Close(), ref ᒐ);
-    (_, err) = fmt.Fprintf(new http_test_package.net_ConnᴠWriter(c), "GET /..\x00 HTTP/1.0\r\n\r\n"u8);
+    (_, err) = fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(c), "GET /..\x00 HTTP/1.0\r\n\r\n"u8);
     if (err != nil) {
         t.Fatal(err);
     }
     ref var got = ref heap(new bytes.Buffer(), out var Ꮡgot);
-    var bufr = bufio.NewReader(io.TeeReader(new http_test_package.net_ConnᴠReader(c), new http_test_package.bytes_BufferжWriter(Ꮡgot)));
+    var bufr = bufio.NewReader(io.TeeReader(http_test_package.net_ConnᴠReader.ᐧFrom(c), new http_test_package.bytes_BufferжWriter(Ꮡgot)));
     (var res, err) = ReadResponse(bufr, nil);
     if (err != nil) {
         t.Fatal(readResponseˢ, err);
@@ -1514,7 +1514,7 @@ internal static void testFileServerErrorMessages(ж<testing.T> t, testMode mode,
         w.Header().Set(lastModifiedˢ, yesterdayˢ);
         serverʗ1.ServeHTTP(w, r);
     };
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(h))).ts;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler((h is {} fnᴛ1 ? new Δhttp.HandlerFunc(fnᴛ1) : null))).ts;
     var c = ts.Client();
     foreach (var (_, code) in range(slice<nint>([403, 404, 500]))) {
         var (res, err) = c.Get(fmt.Sprintf("%s/%d"u8, ts.URL, code));
@@ -1992,7 +1992,7 @@ public static void TestServeFileZippingResponseWriter(ж<testing.T> t) { GoFrame
     var fsysʗ1 = fsys;
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("TestServeFileZippingResponseWriter.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
         w.Header().Set(contentEncodingˢ, gzipˢ);
-        var gzw = gzip.NewWriter(new http_test_package.http_ResponseWriterᴠWriter(w));
+        var gzw = gzip.NewWriter(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w));
         var gzwʗ1 = gzw;
         defer(() => gzwʗ1.Close(), ref ᒐ);
         ServeFileFS(new gzipResponseWriter(w: gzw, ResponseWriter: w), r, new http_test_package.fstest_MapFSᴠFS(fsysʗ1), filename);

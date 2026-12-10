@@ -384,6 +384,7 @@ internal static class Go2CsTestHost
             "race/testdata/issue12225_test.go",
             "race/testdata/issue12664_test.go",
             "race/testdata/issue13264_test.go",
+            "race/testdata/issue82771_test.go",
             "race/testdata/main_test.go",
             "race/testdata/map_test.go",
             "race/testdata/mop_test.go",

@@ -292,6 +292,50 @@ wrapped (`TestQUICHandshakeError`).<!-- history: error<T> joined the IInterfaceA
 `GolibTests.ErrorShellCarrierEqualityTests` — two shells over one value, the
 pointer-identity flavor, and the protocol membership itself.)
 
+## A map literal's INTERFACE key converts to the key type, as its value does
+
+A keyed element of a `map[I]V{…}` literal stores into two slots, and both are typed: the key slot is `I`,
+exactly as the value slot is `V`. When `I` is a non-empty interface, the key is converted to it the way
+every other interface slot converts its operand. That matters when the key's dynamic type is declared in
+**another** package: that type satisfies `I` by method set only, so C# needs the generated value adapter.
+A bare key has no conversion to the interface type, and the initializer does not compile (CS1503).
+
+```go
+type Type interface{ Protocol() int }           // declared here, in the importer
+
+var names = map[Type]string{
+    proto.TypeEcho:      "echo",                 // proto.ICMPType, a named int in another package
+    proto.TypeEchoReply: "echo reply",
+    local(3):            "local",                // a local type implements Type directly
+    lp:                  "local pointer",        // lp is a *lptr; only the pointer has Protocol
+}
+```
+<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:26-31 -->
+```csharp
+[GoLazy] partial class lazyᴛnames { internal static map<Type, @string> names = new map<Type, @string>{
+    [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo",
+    [new proto_ICMPTypeᴠType(proto.TypeEchoReply)] = "echo reply",
+    [((local)3)] = "local",
+    [new lptrжType(lp)] = "local pointer"
+}; }
+```
+
+A key of THIS package's types converts as well: a pointer key whose method set alone satisfies `I` takes the
+pointer adapter (`lptrжType`), which a bare `[lp]` lacked (CS1503) just as the foreign keys did. A key whose
+value type implements `I` itself (`local(3)`) needs no adapter and emits unchanged. (`names` reads `lp`, so the
+map is a lazily initialized package variable; that is the ordinary init-order emission.)
+
+The same value in a map VALUE, a slice element, a struct field, an index expression, an assignment or a
+call argument was already converted. Only the literal's key slot was left to "the map-index adapter
+machinery", which a composite literal never reaches. A lookup such as `names[proto.ICMPType(8)]` wraps its
+index in the same adapter, and the stored key and the probe then compare by Go equality (see the section
+above), so the entry is found. golang.org/x/net/icmp's `parseFns`, a `map[Type]func(…)` keyed by
+`ipv4.ICMPType` and `ipv6.ICMPType` constants, failed with CS1503 ×30 on its 15 keys.<!-- history: measured 2026-12-07 in
+the x/net module-root run at 272b346768, where the production project golang.org.x.net.icmp.csproj failed to build with
+exactly these 30 errors in message.cs; the base converter's emission of the guard row fails with the same CS1503 on its two
+foreign keys. --> (Guarded by the `IfaceMapKeyCrossPackage` behavioral test: foreign, local and local-pointer keys, lookup by a
+freshly converted key, a missing key, iteration, and the value, slice, field, assignment and argument controls.)
+
 ## Named map types and constrained map access
 
 A defined map type — `type Grades map[string]int` — emits the `partial struct … /*map[K, V]*/` forward declaration, implemented by go2cs-gen's Map template: full forwarding of `IMap<K, V>` (including the two-value comma-ok indexer), `IDictionary<K, V>`, enumeration, and the `ISupportMake` factory through the wrapped `map<K, V>`. Its composite literal wraps the concrete map literal in the named constructor — `new Grades(new map<@string, nint>{["a"] = 1})` — mirroring named arrays/slices (a direct indexer-initializer would target a default wrapper with no backing dictionary).<!-- history: visitMapType was a stub before this; the old emission produced Go-style `key: value` inside C# braces (CS1513). --> Comma-ok indexing works through a **constrained map type parameter** too: `v, ok := m[k]` where `M ~map[K]V` detects the map CORE of the constraint (both at the assignment's tuple gate and in the index emission) and routes the same `m[k, ꟷ]` two-value indexer, which lives on `IMap<K, V>` itself. The **nil comparison** `m == nil` — Go's only legal map comparison, maps.Clone's nil-preserve guard — emits the `IMap.IsNil` property (`if (m.IsNil)`; backing-store null, distinct from an allocated empty map — no operator exists on a type parameter, CS8761), and `delete(m, k)` on a constrained map binds a golib `delete(IMap<K, V>, K)` overload (key/value types infer from the interface conversion). (Guarded by the `GenericTypeInference` extension `EqualMaps` — a maps.Equal clone over a named map type through the constraint, comma-ok + comparable-erased equality, values vs Go.)
@@ -825,7 +869,7 @@ fmt.Println("map of arrays:", arrs[1], len(arrs))
 
 <!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:110-119 -->
 ```csharp
-var arrs = new map<nint, array<nint>>{};
+var arrs = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2);
 var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
 ac.ᐸꟷ(array<nint>([8, 9]));
 var acᴛ1 = ac;
@@ -989,7 +1033,7 @@ local's form). A plain `out var result` in the comm-clause label would leave `�
 (`visitSelectStmt.go`) receives into a uniquely-numbered temp and opens the clause body with the
 entry-time box pattern proven by the escaping-parameter preamble:
 
-<!-- source: src/core/internal/fuzz/fuzz.cs:264-265 -->
+<!-- source: src/core/internal/fuzz/fuzz.cs:268-269 -->
 ```csharp
 case 2 when selᴛ3.ꟷᐳ(out var resultᴛ1): {
     ref var result = ref heap(resultᴛ1, out var Ꮡresult);

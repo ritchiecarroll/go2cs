@@ -370,10 +370,10 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 <!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
      package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
      READING). Read at master 4e3850f0b8. make:
-     src/core/golib/slice.cs:737 `if (length < 0 || length > Array.MaxLength)`
-     and :740 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :716 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2045 `if (neededLength > Array.MaxLength)`.
-     A zero-size slice read as a span: :1159 `if (m_length > Array.MaxLength)`. String concatenation:
+     src/core/golib/slice.cs:772 `if (length < 0 || length > Array.MaxLength)`
+     and :775 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :751 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2080 `if (neededLength > Array.MaxLength)`.
+     A zero-size slice read as a span: :1194 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:850 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
@@ -1380,25 +1380,35 @@ with what the conversion records beside it, never with the C# type. Reflection r
 rather than answer 0. These types carry no length:
 
 - `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
-- the element of an empty map literal of arrays, `reflect.TypeOf(map[string][4]int{}).Elem()`;
-- the pointee of a nil pointer declared with its zero value (`var p *[4]int`, `var p *[4]int = nil`);
-- the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
-  `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
-- the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
-  for `s` of type `[][4]int32`, however `s` was declared;
+- the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number when the array's element is an
+  array or holds a reference, `(*[2][3]int32)(unsafe.Pointer(nil))` or `(*[2]string)(unsafe.Pointer(u))` with `u` zero;
+- the element of a nil slice of arrays taken from its value, `reflect.TypeOf(s).Elem()` for
+  `var s [][4]int32`;
+- the key or element of a nil map of arrays taken from its value, `reflect.TypeOf(m).Elem()` for
+  `var m map[string][4]int`;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
   `var g func([8]byte)`.
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
-such an array type then panic, and so does package code that reads the length. In `encoding/gob`, decoding into a slice of arrays through its
-address (`dec.Decode(&s)`) panics where Go fills it. go2cs 1.26.11.2 returns an error there instead,
-`gob: decoding into local type *[][]int32`, which a program could handle; the panic replaces it.
+such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
+nil slice of arrays (`enc.Encode(s)` for `var s [][4]int32`) panics where Go encodes it. A nil slice has no
+element and no box to carry the length, and carrying it in every slice value is a cost every program would pay,
+so that case waits on a design decision.
+
+Decoding into a slice of arrays through its address (`dec.Decode(&s)`), into a struct field of one, or into a
+named slice of arrays fills it as in Go. go2cs 1.26.11.2 returns an error there instead,
+`gob: decoding into local type *[][]int32`.
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
 are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
-passed or assigned. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
+passed or assigned, declared with its zero value or with `= nil`, inside a function or at package level, or read
+from a struct field, an element or a channel into `any`, or converted from a nil `unsafe.Pointer` or a zero number to
+any other unnamed array pointer (`(*[4]byte)(unsafe.Pointer(nil))`). So does the key or element of a map of arrays
+made empty, `reflect.TypeOf(map[string][4]int{}).Elem()`, and the element of a slice of arrays reached through a
+pointer to its variable, `reflect.TypeOf(&s).Elem().Elem()`, however `s`
+was declared, and `new([][4]int)`. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
 of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
 of a func type built by `reflect.FuncOf`.
 
@@ -1406,9 +1416,9 @@ In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. Th
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
 and `reflect.Zero` build a 0-length array.
 
-**Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`), use a named array type, or write a nil
-pointer as a conversion (`p := (*[4]int)(nil)`). There is no workaround yet for `encoding/gob` decoding into a slice
-of arrays.
+**Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
+element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`). To send a nil
+slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which decodes to the same nil slice.
 <!-- 2026-12-06, i9 G5 (claude/i9-g5-nil-array-dims), COORD rulings G5 = A + B and the uniform refusal; the gob
      error-to-panic sentence is COORD's request of the same day ("name this one explicitly in KnownIssues beside the
      dims-less-array refusal, with what triggers it"). Two converted probes, Go 1.26.11 against the G5 converter and
@@ -1437,10 +1447,38 @@ of arrays.
      (P2, the next seat, owed for .5), a func-typed struct field (P3) and a func var behind a pointer (P4, a separate
      mechanism). Each refuses by name in the guard's last section; census: 0 func-typed struct fields with an
      array in std on five flavours or in the behavioral tree. -->
+<!-- 2026-12-07, P5 door A (claude/p5-door-a-nil-dims), COORD order 211822Z: unsafe.Pointer.ToArray<E>(p, N), the
+     converter's emission for an unnamed array pointer whose element holds no reference (keptArrayDoor.go), answers a nil
+     p with NilBoxOfDims(N), so (*[4]byte)(unsafe.Pointer(nil)), a nil variable and a zero uintptr read Len 4 as under go
+     run (GolibTests ANilArrayPointerThroughTheArrayDoorCarriesItsLength and behavioral NilArrayPointerFromUnsafePointer, red at 235de739d3). The bullet keeps the forms
+     emitted as To<T>, which is not handed N, measured with go2cs at 235de739d3: (*[4]*int)(p), (*[2]string)(p) and
+     (*[2][3]int32)(p) refuse where go run reads 4, 2 and 2 (pinned in ANilArrayPointerFromANumberCarriesNoLength...). -->
 <!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
      results are carried (a declaration's per-result comments recorded at position -1, a func literal's
      [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The
      field (P3) and the pointer route (P4) stay here, ruled KnownIssues rather than code. -->
+<!-- 2026-12-07, i9 (claude/i9-slice-array-addr-dims, M1 + M3 + M2 stacked on P2 0cfecfb64c), COORD ruling
+     2026-12-07T07:20Z. M1: a pointer to a slice, map or pointer reports what its pointee's value carries. M3:
+     reflect.MakeSlice and the grow tail build array elements at the type's length (the struct-field gob decode,
+     finding 3). M2: a zero-value variable's heap box carries the arrays its type reaches (heap<T>(out ж<T>,
+     params long[]) and @newOfDims), and a local or named-result `var p *[N]T` takes NilBoxOfDims(N). So the
+     `var p *[4]int` half of the zero-value bullet and the whole "reached through a pointer to a variable" bullet
+     are gone, and gob decoding into &s, a struct field or a named slice matches go run (the
+     SliceArrayAddrDims guard, 23 lines output-compared). BOUNDARY, ruled to this entry rather than code: the
+     type of a nil slice VALUE and gob Encode of a nil [][4]int32 refuse by name; growing the slice header to
+     carry it is a design call with an every-slice cost, queued as a design scout after .5 unless real code hits
+     it. Measured by the boundary probe g5sadprobe3, prediction written before its run and MET at 7 of 11 lines
+     equal to go run: `var p2 *[4]int32 = nil` and a package var still refuse (not M2's emission sites, kept in
+     the first bullet); the nil slice value and the nil gob Encode refuse; gob Encode of an empty [][4]int32
+     answers "0 true" exactly as Go's nil encode does, which is the workaround. -->
+
+<!-- 2026-12-07, P2 I9-NILPTR-DIMS (claude/p2-nilptr-dims on df695f89bd), COORD ruling 2026-12-07T21:50Z: a local or
+     package `var p *[N]T = nil` and a package `var p *[N]T` take NilBoxOfDims(N); the empty-interface boundary
+     names the lengths (OrTypedNil(dims)) for a nil read from a field, an element, a map miss or a receive; a map
+     literal or make records its key and value lengths on the store. So the empty-map and the `= nil`/package
+     bullets are gone. Guard: NilPtrArrayDimsProducers, 22 lines output-compared, 17 red at df695f89bd. Filed for
+     after the seat, still refusing: the nil element of a []*[N]T read as TypeOf(s).Elem().Elem() (a type, not a
+     value, so no boundary), a nil inside a non-empty interface, a defined pointer type, and a nil map. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
@@ -1762,6 +1800,26 @@ Linux and macOS read the system's zone files, as Go does, and are not affected.
      Go controls, same machine and environment: `go build` finds the zone (the linker records the build-time GOROOT,
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
      error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
+
+## `reflect.StructOf` never returns the program's own struct type {#reflect-structof-never-returns-the-programs-own-struct-type}
+
+**Symptom.** The type `reflect.StructOf` builds is never equal to an unnamed struct type written in the program,
+even with the same fields. With `f := reflect.StructField{Name: "F", Type: reflect.TypeFor[int]()}`, the comparison
+`reflect.StructOf([]reflect.StructField{f}) == reflect.TypeOf(struct{ F int }{})` is false, where Go answers true.
+
+**Cause.** `reflect.StructOf` creates a .NET type for each field list it is given, and returns that same type when
+given the same list again. A struct type written in the program is a different .NET type, so the two
+`reflect.Type` values differ. Their fields and layout agree, so `AssignableTo`, `ConvertibleTo`, `Convert` and
+assignment between the two work as in Go; only `==` on the types differs.
+
+**Workaround.** Where code compares a built struct type with a declared one, test assignability both ways instead:
+`a.AssignableTo(b) && b.AssignableTo(a)` is true for two unnamed struct types with the same fields.
+<!-- 2026-12-08, P1 (R-NADIM G1 seat, P3's NIT on 66e48d53e5; COORD 20261208T063206Z). Tracking id R-STRUCTOF-EQ.
+     Recorded at reflect.StructOf in src/core/reflect/value_impl.cs ("this interning is StructOf-LOCAL"), present at
+     nuget-1.26.11.1 and on the seat's base d3cd00b55d. The ReflectNamedArrayIdentity behavioral row keeps StructOf in
+     its own group for this reason. Pinned by NamedArrayIdentityTests.StructOfIsNotYetTheProgramsOwnStructTypeKnownIssue
+     (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
+     ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 

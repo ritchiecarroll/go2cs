@@ -31,8 +31,8 @@ using bufio = bufio_package;
 using bytes = bytes_package;
 using fmt = fmt_package;
 using godebug = @internal.godebug_package;
+using mediatype = @internal.mediatype_package;
 using io = io_package;
-using mime = mime_package;
 using quotedprintable = go.mime.quotedprintable_package;
 using textproto = net.textproto_package;
 using filepath = path.filepath_package;
@@ -44,8 +44,6 @@ using net;
 using path;
 
 partial class multipart_package {
-
-internal static map<@string, @string> emptyParams = new map<@string, @string>();
 
 // This constant needs to be at least 76 for this package to work correctly.
 // This is because \r\n--separator_of_len_70- would fill the buffer and it
@@ -59,8 +57,9 @@ partial struct Part {
     // For example, "foo-bar" changes case to "Foo-Bar"
     public textproto.MIMEHeader Header;
     internal ж<Reader> mr;
-    internal @string disposition;
-    internal map<@string, @string> dispositionParams;
+    internal bool dispositionParsed;
+    internal @string formName;
+    internal @string fileName;
     // r is either a reader directly reading from mr, or it's a
     // wrapper around such a reader, decoding the
     // Content-Transfer-Encoding
@@ -71,42 +70,25 @@ partial struct Part {
     internal error readErr; // read error observed from mr.bufReader
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string nameˢ => ref nameˢᵇ;
-private static readonly @string nameˢᵇ = "name"u8;
-
 // FormName returns the name parameter if p has a Content-Disposition
 // of type "form-data".  Otherwise it returns the empty string.
 internal static @string FormName⁔(/*this*/ ref Part p) {
     // See https://tools.ietf.org/html/rfc2183 section 2 for EBNF
     // of Content-Disposition value format.
-    if (p.dispositionParams == nil) {
+    if (!p.dispositionParsed) {
         p.parseContentDisposition();
     }
-    if (p.disposition != "form-data"u8) {
-        return ""u8;
-    }
-    return p.dispositionParams[nameˢ];
+    return p.formName;
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string filenameˢ => ref filenameˢᵇ;
-private static readonly @string filenameˢᵇ = "filename"u8;
 
 // FileName returns the filename parameter of the [Part]'s Content-Disposition
 // header. If not empty, the filename is passed through filepath.Base (which is
 // platform dependent) before being returned.
 internal static @string FileName⁔(/*this*/ ref Part p) {
-    if (p.dispositionParams == nil) {
+    if (!p.dispositionParsed) {
         p.parseContentDisposition();
     }
-    @string filename = p.dispositionParams[filenameˢ];
-    if (filename == ""u8) {
-        return ""u8;
-    }
-    // RFC 7578, Section 4.2 requires that if a filename is provided, the
-    // directory path information must not be used.
-    return filepath.Base(filename);
+    return p.fileName;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -114,11 +96,33 @@ internal static ref readonly @string contentDispositionˢ => ref contentDisposit
 private static readonly @string contentDispositionˢᵇ = "Content-Disposition"u8;
 
 internal static void parseContentDisposition⁔(/*this*/ ref Part p) {
+    p.dispositionParsed = true;
     @string v = p.Header.Get(contentDispositionˢ);
-    error err = default;
-    (p.disposition, p.dispositionParams, err) = mime.ParseMediaType(v);
+    var (d, @params, err) = mediatype.Parse(v);
     if (err != nil) {
-        p.dispositionParams = emptyParams;
+        return;
+    }
+    var paramset = slice<mediatype.Param>([
+        new(Name: "name"),
+        new(Name: "filename", AllowExt: true)
+    ]);
+    var errΔ1 = mediatype.ParseParams(@params, paramset); if (errΔ1 != nil) {
+        return;
+    }
+    if (d == "form-data"u8) {
+        p.formName = paramset[0].Value;
+    }
+    @string fileName = paramset[1].Value; if (fileName != ""u8) {
+        // RFC 7578, Section 4.2 requires that if a filename is provided, the
+        // directory path information must not be used.
+        p.fileName = filepath.Base(fileName);
+    }
+    // Don't let a small name pin a large header value.
+    if (len(v) - len(p.formName) > 64) {
+        p.formName = strings.Clone(p.formName);
+    }
+    if (len(v) - len(p.fileName) > 64) {
+        p.fileName = strings.Clone(p.fileName);
     }
 }
 

@@ -157,22 +157,22 @@ partial struct UncommonType {
     internal uint32 _;
 }
 
-public static unsafe slice<Method> Methods(this ж<UncommonType> Ꮡt) {
+public static slice<Method> Methods(this ж<UncommonType> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Mcount == 0) {
         return default;
     }
-    return new slice<Method>(new ReadOnlySpan<Method>((Method*)(uintptr)(addChecked((uintptr)@unsafe.Pointer.FromRef(ref t), (uintptr)t.Moff, "t.mcount > 0")), (int)(t.Mcount)));
+    return @unsafe.Pointer.View<Method>(addChecked(@unsafe.Pointer.FromPinnedBox(Ꮡt), (uintptr)t.Moff, "t.mcount > 0"), 0, t.Mcount, t.Mcount, 65536);
 }
 
-public static unsafe slice<Method> ExportedMethods(this ж<UncommonType> Ꮡt) {
+public static slice<Method> ExportedMethods(this ж<UncommonType> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Xcount == 0) {
         return default;
     }
-    return new slice<Method>(new ReadOnlySpan<Method>((Method*)(uintptr)(addChecked((uintptr)@unsafe.Pointer.FromRef(ref t), (uintptr)t.Moff, "t.xcount > 0")), (int)(t.Xcount)));
+    return @unsafe.Pointer.View<Method>(addChecked(@unsafe.Pointer.FromPinnedBox(Ꮡt), (uintptr)t.Moff, "t.xcount > 0"), 0, t.Xcount, t.Xcount, 65536);
 }
 
 internal static @unsafe.Pointer addChecked(@unsafe.Pointer p, uintptr x, @string whySafe) {

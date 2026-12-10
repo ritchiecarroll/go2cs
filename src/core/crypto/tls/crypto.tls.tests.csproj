@@ -130,6 +130,7 @@
     <Compile Include="package_info_internal_test.cs" />
     <Compile Include="package_init_internal_test.cs" />
     <Compile Include="package_test_info.cs" />
+    <Compile Include="policy_test.cs" />
     <Compile Include="prf_test.cs" />
     <Compile Include="quic_test.cs" />
     <Compile Include="ticket_test.cs" />
@@ -172,6 +173,8 @@
     <None Include="key_schedule.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="key_schedule_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="link_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="policy.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="policy_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="prf.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="prf_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="quic.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
@@ -410,6 +413,7 @@
     <ProjectReference Include="$(go2csPath)core/internal/godebugs/internal.godebugs.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/goexperiment/internal.goexperiment.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/goos/internal.goos.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/mediatype/internal.mediatype.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/msan/internal.msan.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/nettrace/internal.nettrace.csproj" />
     <ProjectReference Include="$(go2csPath)core/internal/obscuretestdata/internal.obscuretestdata.csproj" />

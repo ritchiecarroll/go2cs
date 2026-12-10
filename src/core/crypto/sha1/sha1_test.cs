@@ -278,6 +278,18 @@ internal static any maybeCloner(hash.Hash hʗp) {
     return Ꮡh;
 }
 
+public static void TestOutOfBoundsRead(ж<testing.T> t) {
+    cryptotest.TestAllImplementations(t, sha1ˢ, [GoFunc("TestOutOfBoundsRead.func1")] (ж<testing.T> tΔ1) => {
+        var (start, end) = cryptotest.BoundarySlices(tΔ1, 1000);
+        foreach (var i in range(len(start) + 1)) {
+            Sum(start.slice(0, i));
+            Sum(start.slice(len(start) - i));
+            Sum(end.slice(0, i));
+            Sum(end.slice(len(end) - i));
+        }
+    });
+}
+
 internal static hash.Hash bench = New();
 internal static slice<byte> buf = new slice<byte>(8192);
 

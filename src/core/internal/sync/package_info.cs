@@ -69,7 +69,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/sync/mutex.go", "mutex.cs", "ADl65IKClKas0oKC3IKmgpTmooKCgoKCpriElIKCgpSUgpSC3IKUpoKUlIKCpoKClIKCgsqClILclIKUgpS4gr7SgoK4gqb4ooKUgoLugqaCgoKUAAcQ", "", "", "118=CompareAndSwapInt32/1/1/1")]
+[assembly: GoPositionMap("internal/sync/mutex.go", "mutex.cs", "ADl6xIKClKas0oKC3IKmgpTmooKCgoKCpriElIKCgpSUgpSC3IKUpoKUlIKCpoKClIKCgsqClILclIKUgpS4gr7SgoK4gqb4ooKUgoLugqaCgoKUAAcQ", "", "", "116=CompareAndSwapInt32/1/1/1")]
 [assembly: GoPositionMap("internal/sync/runtime.go", "runtime.cs", "AAkqAA0WAAoM2sampg==")]
 // </GoSourcePositionMaps>
 

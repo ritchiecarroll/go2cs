@@ -8,6 +8,9 @@ partial class tls_internal_test_package {
     static tls_internal_test_package() {
         initᴛgetConfigForClientTests();
         initᴛgetClientCertificateTests();
+        initᴛtestRSA2048Cert();
+        initᴛtestECDSAP256Cert();
+        initᴛtestEd25519Cert();
         initᴛtestKeysFromTests();
     }
 } // end tls_internal_test_package

@@ -367,11 +367,15 @@ internal static (@string name, nint offset, int64 start, int64 end, bool isDST, 
     // The start and end values that we return are accurate
     // close to a daylight savings transition, but are otherwise
     // just the start and end of the year. That suffices for
-    // the only caller that cares, which is Date.
+    // the callers that care about it, Date and Time.ZoneBounds.
     if (ysec < startSec) {
         return (stdName, stdOffset, ystart, startSec + ystart, stdIsDST, true);
     } else if (ysec >= endSec) {
-        return (stdName, stdOffset, endSec + ystart, ystart + (int64)(365 * secondsPerDay), stdIsDST, true);
+        var yend = ystart + (int64)(365 * secondsPerDay);
+        if (isLeap(year)) {
+            yend += secondsPerDay;
+        }
+        return (stdName, stdOffset, endSec + ystart, yend, stdIsDST, true);
     } else {
         return (dstName, dstOffset, startSec + ystart, endSec + ystart, dstIsDST, true);
     }

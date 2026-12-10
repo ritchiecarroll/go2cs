@@ -122,7 +122,7 @@ public static void ExampleServeMux_Handle() {
             Δhttp.NotFound(w, req);
             return;
         }
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "Welcome to the home page!"u8);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "Welcome to the home page!"u8);
     });
 }
 
@@ -164,7 +164,7 @@ public static void ExampleResponseWriter_trailers() {
         w.WriteHeader(Δhttp.StatusOK);
 
         w.Header().Set(atEnd1ˢ, value1ˢ);
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), thisHttpResponseHasBothˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), thisHttpResponseHasBothˢ);
         w.Header().Set(atEnd2ˢ, value2ˢ);
         w.Header().Set(atEnd3ˢ, value3ˢ); // These will appear as trailers.
     });
@@ -208,7 +208,7 @@ private static readonly @string keyPemˢᵇ = "key.pem"u8;
 
 public static void ExampleListenAndServeTLS() {
     Δhttp.HandleFunc("/", [GoFunc("ExampleListenAndServeTLS.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloTlsˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), helloTlsˢ);
     });
 
     // One can use generate_cert.go in crypto/tls to generate cert.pem and key.pem.
@@ -227,7 +227,7 @@ public static void ExampleListenAndServe() {
     // Hello world, the web server
 
     var helloHandler = [GoFunc("ExampleListenAndServe.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloWorldˢ2);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), helloWorldˢ2);
     };
 
     Δhttp.HandleFunc(helloˢ4, helloHandler);
@@ -244,10 +244,10 @@ private static readonly @string endpointˢᵇ = "/endpoint"u8;
 
 public static void ExampleHandleFunc() {
     var h1 = [GoFunc("ExampleHandleFunc.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> _) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloFromAHandleFunc1ˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), helloFromAHandleFunc1ˢ);
     };
     var h2 = [GoFunc("ExampleHandleFunc.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> _) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloFromAHandleFunc2ˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), helloFromAHandleFunc2ˢ);
     };
 
     Δhttp.HandleFunc("/", h1);
@@ -261,7 +261,7 @@ internal static readonly object thisIsThePeopleHandlerˢ = (@string)"This is the
 
 internal static Δhttp.Handler newPeopleHandler() {
     return new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("newPeopleHandler.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        fmt.Fprintln(new http_test_package.http_ResponseWriterᴠWriter(w), thisIsThePeopleHandlerˢ);
+        fmt.Fprintln(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), thisIsThePeopleHandlerˢ);
     }));
 }
 
@@ -319,7 +319,7 @@ public static void ExampleCrossOriginProtection() {
     var mux = Δhttp.NewServeMux();
 
     mux.HandleFunc(helloˢ4, [GoFunc("ExampleCrossOriginProtection.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), requestAllowedˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), requestAllowedˢ);
     });
 
     ref var srv = ref heap<Δhttp.Server>(new Δhttp.Server(

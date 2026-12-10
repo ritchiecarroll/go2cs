@@ -988,23 +988,23 @@ internal static slice<byte> http2getDataBufferChunk(int64 size) {
 internal static void http2putDataBufferChunk(slice<byte> p) {
     switch (len(p)) {
     case var ᴛ when ᴛ == (1 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Put(Ꮡ(array<byte>.Alias(p, 1024)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Put(Ꮡ(array<byte>.Alias(p, 1024)).OrTypedNil(1024L));
         break;
     }
     case var ᴛ when ᴛ == (2 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Put(Ꮡ(array<byte>.Alias(p, 2048)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Put(Ꮡ(array<byte>.Alias(p, 2048)).OrTypedNil(2048L));
         break;
     }
     case var ᴛ when ᴛ == (4 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Put(Ꮡ(array<byte>.Alias(p, 4096)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Put(Ꮡ(array<byte>.Alias(p, 4096)).OrTypedNil(4096L));
         break;
     }
     case var ᴛ when ᴛ == (8 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Put(Ꮡ(array<byte>.Alias(p, 8192)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Put(Ꮡ(array<byte>.Alias(p, 8192)).OrTypedNil(8192L));
         break;
     }
     case var ᴛ when ᴛ == (16 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Put(Ꮡ(array<byte>.Alias(p, 16384)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Put(Ꮡ(array<byte>.Alias(p, 16384)).OrTypedNil(16384L));
         break;
     }
     default: {
@@ -7052,9 +7052,7 @@ internal static void declareTrailer⁔(/*this*/ ref http2responseWriterState rws
         rws.conn.logf("ignoring invalid trailer %q", k);
         return;
     }
-    if (!http2strSliceContains(rws.trailers, k)) {
-        rws.trailers = append(rws.trailers, k);
-    }
+    rws.trailers = append(rws.trailers, k);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -7157,7 +7155,7 @@ internal static (nint n, error err) writeChunk⁔(/*this*/ ж<http2responseWrite
 
     // only send trailers if they have actually been defined by the
     // server handler.
-    var hasNonemptyTrailers = rws.hasNonemptyTrailers();
+    var hasNonemptyTrailers = rws.handlerDone && rws.hasNonemptyTrailers();
     var endStream = rws.handlerDone && !hasNonemptyTrailers;
     if (len(p) > 0 || endStream) {
         // only send a 0 byte DATA frame if we're ending the stream.
@@ -7166,7 +7164,11 @@ internal static (nint n, error err) writeChunk⁔(/*this*/ ж<http2responseWrite
         }
     }
 
-    if (rws.handlerDone && hasNonemptyTrailers) {
+    if (hasNonemptyTrailers) {
+        if (len(rws.trailers) > 1) {
+            slices.Sort<slice<@string>, @string>(rws.trailers);
+            rws.trailers = slices.Compact<slice<@string>, @string>(rws.trailers);
+        }
         err = rws.conn.writeHeaders(rws.stream, Ꮡ(new http2writeResHeaders(
             streamID: rws.stream.id,
             h: rws.handlerHeader,
@@ -7224,12 +7226,6 @@ internal static void promoteUndeclaredTrailers⁔(/*this*/ ref http2responseWrit
         rws.declareTrailer(trailerKey);
         var evalᴛ1 = CanonicalHeaderKey(trailerKey);
         rws.handlerHeader[evalᴛ1] = vv;
-    }
-
-    if (len(rws.trailers) > 1) {
-        var sorter = Ꮡhttp2sorterPool.Get()._<ж<http2sorter>>();
-        sorter.SortStrings(rws.trailers);
-        Ꮡhttp2sorterPool.Put(sorter.OrTypedNil());
     }
 }
 
@@ -8637,7 +8633,7 @@ internal static partial (ж<http2ClientConn>, error) newClientConn⁔(/*this*/ �
         wantSettingsAck: true,
         readIdleTimeout: conf.SendPingTimeout,
         pingTimeout: conf.PingTimeout,
-        pings: new map<array<byte>, channel<EmptyStruct>>(),
+        pings: GoReflect.WithMapKeyDims(new map<array<byte>, channel<EmptyStruct>>(), 8),
         reqHeaderMu: new channel<EmptyStruct>(1),
         lastActive: time.Now(),
         internalStateHook: internalStateHook

@@ -656,15 +656,30 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     //   THE ROOT. Where the conversion would mint a native box that keeps nothing, it keeps what p carried.
     //
     // A pointer whose source is itself a pointer to T is that pointer: it names its source at offset 0, which is
-    // what the registry answered for a pinned source and what nothing answered for one that was never pinned.
+    // what the registry answered for a pinned source and what nothing answered for one that was never pinned. That
+    // holds by the source's current order token as by its address: a view of the same storage pinned since (reflect's
+    // rtype over an abi.Type, pinned by W11's receiver mint) became the root's current box, and the registry then
+    // answered a view of the storage, not the box p carries (ReflectOffsetResolutionTests, 2026-12-07).
+    //
+    // A pointer whose source is a STRUCT whose first Go field is T BY DEFINITION is Go's prefix upcast through a
+    // defined type, protobuf's MessageStateOf: `(*messageState)(unsafe.Pointer(p))`, p a protoimpl.Pointer to a
+    // message whose first field is a MessageState, and `type messageState MessageState`. It answers the view
+    // Reinterpret<S, T> answers for the same pair (PointerExtensions.FirstFieldDefinitionOf), so the two forms are one
+    // pointer and a write through either is seen through the other. The number conversion had no such answer: a
+    // message holds a reference, so p's number is its order token, and a native box over a token reads nothing.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<T> To<T>(Pointer? p)
     {
         if (p is null || p.IsNull)
             return ж<T>.FromNumber(default, carried: null);
 
-        if (p.m_retainedSource is ж<T> itself && NamesAManagedSourceByAddress(p, out _))
+        bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
+
+        if (p.m_retainedSource is ж<T> itself && (atOffsetZero || NamesAManagedSourceByAddress(p, out _)))
             return itself;
+
+        if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
+            return definitionView;
 
         uintptr number = BaseOf(p);
 
@@ -936,13 +951,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // fall-through box. A window over storage the collector may move would read and write whatever lies at the old
     // address once it moves (measured 2026-11-20: a write through such a window after a collection was lost).
     //
-    // An E that holds a reference passes no opener, so it answers exactly what To<array<E>>(p) answers; the converter
-    // keeps such an E, a named array and a FromRef operand off this door.
+    // An E holding a reference passes no opener (it answers as To<array<E>>(p)); the converter keeps it, a named array and
+    // a FromRef operand off this door, and To<T>'s nil of an unnamed array has no N (KnownIssues). A nil p is Go's nil of N.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<array<E>> ToArray<E>(Pointer? p, long length)
     {
         if (p is null || p.IsNull)
-            return ж<array<E>>.FromNumber(default, carried: null);
+            return ж<array<E>>.NilBoxOfDims(length);
 
         if (p.m_retainedSource is ж<array<E>> itself && NamesAManagedSourceByAddress(p, out _))
             return itself;
@@ -1267,6 +1282,22 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         source = p.m_retainedSource as IGoReflectBox;
 
         return source is { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } && !ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value);
+    }
+
+    // Whether p names its MANAGED source at offset 0, by address (NamesAManagedSourceByAddress) or by the source's own
+    // ORDER TOKEN: a pointee that holds a reference has no address, so its mint is the token, and token arithmetic keeps
+    // the source (see Add), so only the token itself, never a sum on it, is offset 0. The same test FromNumber's
+    // reinterpret step makes of a resolved token.
+    private static bool NamesAManagedSourceAtOffsetZero(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source)
+    {
+        source = p.m_retainedSource as IGoReflectBox;
+
+        if (source is not { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
+            return false;
+
+        nuint number = (nuint)p.Value.Value;
+
+        return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number;
     }
 
     // The number a derivation from p starts at (design 10.1): for a pointer that names a managed box by address, the

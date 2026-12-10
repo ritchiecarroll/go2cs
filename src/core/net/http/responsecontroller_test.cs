@@ -84,7 +84,7 @@ internal static void testResponseControllerHijack(ж<testing.T> t, testMode mode
             t.Errorf("ctl.Hijack = _, _, %v, want _, _, nil", errΔ1);
             return;
         }
-        fmt.Fprintf(new http_test_package.net_ConnᴠWriter(c), "HTTP/1.0 200 OK\r\n%v: %v\r\nContent-Length: 0\r\n\r\n"u8, header, value);
+        fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(c), "HTTP/1.0 200 OK\r\n%v: %v\r\nContent-Length: 0\r\n\r\n"u8, header, value);
     })));
     var (res, err) = cst.c.Get(cst.ts.URL);
     if (err != nil) {
@@ -157,7 +157,7 @@ internal static void testResponseControllerSetFutureWriteDeadline(ж<testing.T> 
         var errΔ2 = ctl.SetWriteDeadline(time.Now().Add(1 * time.Millisecond)); if (errΔ2 != nil) {
             t.Errorf("ctl.SetWriteDeadline() = %v, want nil", errΔ2);
         }
-        var (_, errΔ3) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), (neverEnding)(rune)'a');
+        var (_, errΔ3) = io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), (neverEnding)(rune)'a');
         errcʗ1.ᐸꟷ(errΔ3);
     })));
 

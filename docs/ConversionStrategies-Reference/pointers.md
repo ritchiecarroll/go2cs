@@ -858,7 +858,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:1915-1923 -->
+<!-- source: src/core/unsafe/unsafe.cs:1946-1954 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -996,7 +996,7 @@ The remedy is smaller than the blittable-mirror and byte-buffer answers above, b
 
 The mint depends on how the pointer argument **renders**. A genuine box — an address-of expression, a local pointer variable, a pointer field, a call result, and a pointer *parameter*, which renders as its box `Ꮡp` in pointer context — mints through a retaining door (`FromBox` / `FromPinnedBox`). A **deref-aliased** pointer *receiver* — a `this ref T` receiver, which has no box and renders as the pointed-to value alias — takes its ref directly: `FromRef(ref p)`. <!-- history: that arm was first written for pointer parameters under the earlier FromRef(ref (box).Value) mint, where .Value on a deref alias was CS1061 (runtime select.go unsafe.Pointer(pc0) and heapdump.go unsafe.Pointer(pstk), both *uintptr parameters, which take the element-aliasing AliasPointer route). --> Detection reuses `exprIsDerefAliasedPointer` (the same discriminator the pointer-reinterpret block uses). The `guintptr`/`muintptr` receiver family (`runtime2.go` `(*uintptr)(unsafe.Pointer(gp))` inside `guintptr.cas`) takes this form too — `ref (gp).Value` would bind the generated wrapper's `Value` *property* (CS0206); the CAS it feeds (`atomic.Casuintptr`) is a `partial` asm stub, so the copy-box semantics match the established reinterpret precedent (compile-milestone bar; the faithful managed-referent `ж<T>` model for those types remains a separate effort). (The bare `unsafe.Pointer(p)` pin stays exercised across the stdlib — runtime `select.go`/`heapdump.go`, and `runtime2.go`'s genuine `*guintptr`→`*uintptr` reinterpret here, whose differing element types keep it off the identity path. The `UnsafePointerParamPin` behavioral **output** test guards the same-type **identity collapse** of the `(*uintptr)(unsafe.Pointer(p))` shape it originally used — see *A SAME-TYPE reinterpret … collapses to the pointer itself* below — where the whole conversion elides to the box; a `(*byte)(unsafe.Pointer(&value))`-style DIFFERENT-type reinterpret still pins through `FromRef`.)
 
-**Inside a pointer-receiver method, only the receiver and a pointer parameter take `FromRef` when the conversion is consumed as a number.** `convCallExpr`'s receiver arm (an `unsafe.Pointer(x)` whose result is consumed as a number, in a method whose receiver is `*T`, with `x` a `*T`) emits `(uintptr)@unsafe.Pointer.FromRef(ref x)`. That is right only when `x` renders as the pointed-to value: the receiver (`ref var h = ref Ꮡh.DerefOrNull()`) and a pointer parameter. Keyed on the TYPE alone, it also took a local copy, `p := h; poke(unsafe.Pointer(p), 8)`: `p` holds the BOX, so `FromRef(ref p)` was the address of the local's own slot and the write never reached `h` (Go `7 8`, converted `7 0`, compiling and silent). The arm now asks `exprIsReceiverOrDerefdPointerParam` first: the receiver matched by OBJECT identity, so a receiver whose C# name was renamed (`Δp` in runtime's `notInHeap.add`, where `p` is also a type and a method) still takes it, or a pointer parameter. A local, a field or anything else falls through to the retaining door above: `poke(@unsafe.Pointer.FromPinnedBox(p), 8)`. Guarded by the `UnsafePointerReceiverCopy` behavioral output test (the receiver, a parameter, the folded `(*int)(unsafe.Pointer(p))`, a field, a renamed receiver, and two local copies). At three uses the converter emits the receiver's box in place of `FromRef`: see [a pointer receiver inside its own method](#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries).
+**Inside a pointer-receiver method, only the receiver and a pointer parameter take `FromRef` when the conversion is consumed as a number.** `convCallExpr`'s receiver arm (an `unsafe.Pointer(x)` whose result is consumed as a number, in a method whose receiver is `*T`, with `x` a `*T`) emits `(uintptr)@unsafe.Pointer.FromRef(ref x)`. That is right only when `x` renders as the pointed-to value: the receiver (`ref var h = ref Ꮡh.DerefOrNull()`) and a pointer parameter. Keyed on the TYPE alone, it also took a local copy, `p := h; poke(unsafe.Pointer(p), 8)`: `p` holds the BOX, so `FromRef(ref p)` was the address of the local's own slot and the write never reached `h` (Go `7 8`, converted `7 0`, compiling and silent). The arm now asks `exprIsReceiverOrDerefdPointerParam` first: the receiver matched by OBJECT identity, so a receiver whose C# name was renamed (`Δp` in runtime's `notInHeap.add`, where `p` is also a type and a method) still takes it, or a pointer parameter. A local, a field or anything else falls through to the retaining door above: `poke(@unsafe.Pointer.FromPinnedBox(p), 8)`. Guarded by the `UnsafePointerReceiverCopy` behavioral output test (the receiver, a parameter, the folded `(*int)(unsafe.Pointer(p))`, a field, a renamed receiver, and two local copies). Wherever the receiver's box is in scope the converter emits the box in place of `FromRef`: see [a pointer receiver inside its own method](#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries).
 
 **Returning an `unsafe.Pointer` parameter whole is a plain value return.** The return path boxes a *pointer parameter* returned whole (`return p` → `return Ꮡp` — the value alias cannot bind the pointer result), and the pointer-result check counts the `UnsafePointer` basic as a pointer. But an `unsafe.Pointer` parameter renders as a plain **value** param (`@unsafe.Pointer zero`) with *no* box, so a `Ꮡ` prefix would reference a nonexistent `Ꮡzero`/`Ꮡv`/`Ꮡfd` (CS0103 — runtime `map.go` `mapaccess1_fat`/`mapaccess2_fat`'s `return zero`, `mem_windows.go`, and `panic.go` `readvarintUnsafe`'s tuple return). The box form applies only when the returned parameter's own type is a **genuine `*T`** (deref-aliased, so `Ꮡp` exists); an `unsafe.Pointer` param returns as-is. (Guarded by the `UnsafePointerParamPin` extension — the whole-return, tuple-return, and genuine-`*T`-control shapes, values vs Go.) <!-- cleared 4 runtime CS0103, 63 → 59 -->
 
@@ -1285,19 +1285,20 @@ internal static ж<nih> add⁔(/*this*/ ж<nih> Ꮡp, uintptr bytes) {
 
 **Why.** The form this replaces made the pointer from the sum, `(@unsafe.Pointer)((uintptr)p + n)`, and a number carries nothing. The pointer then kept nothing alive, and a typed pointer converted from it named storage the collector could move or free. <!-- 2026-11-14, docs/phase4/DESIGN-interior-pointer-root.md 4.2 and 10.7. The leftmost-term rule is go vet's unsafeptr check (isSafeArith); at the cut no corpus site had the pointer anywhere else in a sum. -->
 
-**A pointer receiver inside its own method.** `unsafe.Pointer(recv)` in a method normally renders from the receiver's value alias, [`FromRef(ref recv)`](#converting-a-go-pointer-to-unsafepointer), which is an address and keeps nothing. At three uses the converter emits the receiver's box instead, because the use is known at the conversion itself:
+**A pointer receiver inside its own method.** `unsafe.Pointer(recv)` in a method is emitted from the receiver's box, `@unsafe.Pointer.FromPinnedBox(Ꮡrecv)`, with no cast. That is the pointer that keeps the receiver alive and names it for as long as the pointer lives, as Go's does, so it holds wherever the conversion goes:
 
 - as the first argument of `unsafe.Add`: `@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡrecv), n)`;
 - as the `p` of the arithmetic form, as in the sample above;
-- as the operand of Go's own `uintptr(...)`: `uintptr(unsafe.Pointer(recv))` is `(uintptr)Ꮡrecv`.
+- as a call argument, a return, or a value stored in a struct field that outlives the method: protobuf's `pointer{p: unsafe.Pointer(ms)}` is `new pointer(p: @unsafe.Pointer.FromPinnedBox(Ꮡms))`;
+- as the operand of Go's own `uintptr(...)`: `uintptr(unsafe.Pointer(recv))` is `(uintptr)Ꮡrecv`, the one use that is a number in Go too.
 
-A pointer parameter that the method dereferences is emitted the same way. Every other use, such as a call argument, a return or an assignment, keeps `FromRef`. When the conversion was the method's only use of the value alias, the alias line (`ref var recv = ref Ꮡrecv.DerefOrNull();`) is not emitted. <!-- 2026-11-14, DESIGN-interior-pointer-root.md 4.3 as ruled (the node rule). The kept sites are named in the repoguard mint guard with the reason "use not provable at the node". -->
+A pointer parameter that the method dereferences is emitted the same way. Only a receiver with no box, a `this ref T` receiver, still renders from its value alias as [`FromRef(ref recv)`](#converting-a-go-pointer-to-unsafepointer), an address that keeps nothing. When the conversion was the method's only use of the value alias, the alias line (`ref var recv = ref Ꮡrecv.DerefOrNull();`) is not emitted. <!-- 2026-11-14, DESIGN-interior-pointer-root.md 4.3 as ruled (the node rule): the box at three uses known at the node. 2026-12-07, 10.12's dated line (W11): the box at every use, after protobuf's messageState.pointer() stored the receiver's FromRef number in a struct and read the message through it after a collection. The repoguard mint guard names any FromRef site that comes back. -->
 
 **Equality.** A moved pointer equals any pointer to the same place, as in Go: `unsafe.Add(p, 0) == p`, and `unsafe.Add(unsafe.Pointer(&a[0]), 8) == unsafe.Pointer(&a[1])` for an array of 8-byte elements. Equal pointers hash alike, so a `map[unsafe.Pointer]T` finds a key by either. A pointer moved over a struct that holds references is token arithmetic, and it equals only a pointer moved the same distance. One pair is not mapped: a field's address taken through a typed view of memory of another type (`&h.f`, with `h := (*T)(p)`) against `unsafe.Add(p, off)` to the same place. That pair may compare unequal; it never compares equal with unlike hashes.
 
 **Limits.** Three forms stay numbers, and a pointer made from one keeps nothing: a sum whose first term is not the pointer (`unsafe.Pointer(n + uintptr(p))`), a masked or rounded number (`unsafe.Pointer(uintptr(p) &^ 7)`), and a sum over a number held in a variable (`u := uintptr(p)`, then `unsafe.Pointer(u + n)`), which Go also says keeps nothing. Over a nil pointer the result is the offset as a number, as in Go: `uintptr(unsafe.Add(nil, 24))` is 24.
 
-Guarded by: `TestPointerArithmeticFormEmitsUnsafeAdd`; `TestReceiverPointerEmitsItsBoxAtAProvenUse`; `TestInteriorPointerMintCensus` (every converted method that keeps `FromRef`, by name); `InteriorPointerRootTests` (`AMovedPointerEqualsAPointerAtTheSameAddress`, `EqualPointersHashAlikeAndFindEachOtherInAMap`, `AddOverANilPointerAnswersTheOffset`); the behavioral programs `InteriorPointerShapes` (reads and writes at a computed address inside a variable, a slice and an array field, and an interior pointer held across a collection as the only reference), `UnsafeOperations`, `UintptrUnsafePointerIdiom`, `FuncVsMethodOverload`, `UnsafePointerKeywordParam` and `ReflectNewAtField`.
+Guarded by: `TestPointerArithmeticFormEmitsUnsafeAdd`; `TestReceiverPointerEmitsItsBoxAtEveryUse`; `TestInteriorPointerMintCensus` (any converted method that emits `FromRef`, by name); `InteriorPointerRootTests` (`AMovedPointerEqualsAPointerAtTheSameAddress`, `EqualPointersHashAlikeAndFindEachOtherInAMap`, `AddOverANilPointerAnswersTheOffset`); the behavioral programs `InteriorPointerShapes` (reads and writes at a computed address inside a variable, a slice and an array field, and an interior pointer held across a collection as the only reference), `UnsafeOperations`, `UintptrUnsafePointerIdiom`, `FuncVsMethodOverload`, `UnsafePointerKeywordParam`, `ReflectNewAtField` and `UnsafePointerReceiverOutlives` (a receiver's pointer stored in a struct, returned and handed on, read after a collection).
 
 ## A numeric value pun READ is a bitcast — `*(*uint64)(unsafe.Pointer(&f))` boxes nothing
 
@@ -1660,7 +1661,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:674 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1163 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:689 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1163 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -1864,9 +1865,25 @@ the first field, keeps today's refusal at the dereference. The first field's own
 is not served this way. (COORD ruling 2026-12-06, the keying ruled; `ж.PointerExtensions.cs`,
 `FirstFieldDefinition`.)
 
+The same upcast reaches the same view when the pointer is an `unsafe.Pointer` VALUE. impl's MessageStateOf is
+`(*messageState)(unsafe.Pointer(p))` with `p` a `protoimpl.Pointer`, which the converter emits as
+`unsafe.Pointer.To<messageState>(p)`, and there the message's type is known only at run time. When `p` names a
+managed struct box at offset 0, and that struct's first Go field is the destination by definition, `To` answers the
+view the typed form answers, so the two spellings are one pointer. Offset 0 means the box's own address, or, for a
+struct that holds a reference, the box's own order token (never a sum on it). The answer for each struct type is
+cached, and nothing in it is a generic virtual method, so Native AOT closes nothing new. Every other `To` keeps the
+number conversion. (`unsafe.cs`, `To<T>`; `ж.PointerExtensions.cs`, `FirstFieldDefinitionOf`.)
+
 Guarded by: GolibTests' `FirstFieldDefinitionViewTests` (both directions, a chain, the reverse identity, the two
-refused lookalikes, the relation itself) and the behavioral `InterfaceHeaderWords` (the message-state shape against
-Go).
+refused lookalikes, the relation itself; through `To`, the token and the address forms, `To` and the typed form as one
+pointer, a layout-only first field and a second field refused) and the behavioral `InterfaceHeaderWords` and
+`UnsafePointerToFirstFieldDefinition` (the message-state shape against Go, typed and through a pointer value).
+<!-- 2026-12-07, claude/g-unsafe-to-first-field-view, COORD W10 ruling (protobuf's runtime wall past TypeLoad:
+     ProtoReflect -> LoadMessageInfo -> atomic.LoadPointer(nil)). Red at f452b7c77e: the row exits 2 with a nil
+     dereference where Go exits 0; three of the To tests fail at the base, the two refusals pass. Census of the To
+     shape: protobuf 56 sites, 3 whose target is related by definition, 1 reached (MessageStateOf); std 718, 1
+     related (runtime getPinnerBits, whose source is already a *pinnerBits), 0 reached. The whole-struct definition
+     form (`type D S`, (*D)(p) over an *S) is not served: no live site reaches it. -->
 <!-- 2026-12-06, claude/g-iface-header-box. Census of std emission: of 188 Reinterpret pairs, 0 are first-field
      definition pairs (the script found the probe's 2); the exact first-field upcasts are 2 (rtype -> Type, which
      already aliases as a one-field wrapper, and runtime's specialPinCounter -> special, cold) and are not served.
@@ -2057,6 +2074,17 @@ so the value form still copies exactly once and the pointer form still shares th
 both directions. Guarded by `SliceToNamedArray`.
 <!-- before 2026-12-06 a defined target fell through to a plain `(T)s` cast, CS0030 (x/net v0.58.0 quic/conn_id.go:248);
      the arm and its definedArrayTargetName helper are in src/go2cs/convCallExpr.go. -->
+
+**A nil slice converts to a nil pointer.** Go's spec: "if the slice is nil, the result is a nil
+pointer". Only a ZERO-length target can meet a nil slice, since its length is 0 and any longer target
+panics on the length check first, so `(*[0]T)(s)` emits `array<T>.AliasPointer(s, 0)`, which returns
+nil for a nil slice and the boxed (empty) window otherwise, evaluating `s` once. A defined target
+passes its own conversion: `(*z0)(s)` emits `array<T>.AliasPointer(s, 0, static ᴛ => (z0)ᴛ)`. Every
+other length keeps `Ꮡ(array<T>.Alias(s, N))`. Guarded by `NilZeroArrayPointer`.
+<!-- 2026-12-07: before this, the zero-length pointer form boxed Alias's empty array, so (*[0]T)(nilSlice) == nil read
+     false, silently. Census (go/types) the same day: 0 zero-length sites in std on four targets and in every behavioral
+     row. Ruled 2026-12-07T06:50Z (golib surface: PublicSurface.golib.txt). A NAMED POINTER type target,
+     `type p0 *[0]int; p0(s)`, is a separate latent CS0030 (a plain `(p0)s` cast), logged and out of scope. -->
 
 ## An element pointer reinterpreted as an array pointer ALIASES the element's storage
 `(*[N]T)(unsafe.Pointer(p))` with `p` a `*T` is the same conversion reached from a POINTER instead
@@ -3526,8 +3554,9 @@ rule: a conversion back to the pointer's own type slices the box; two array type
 a same-element view of an unnamed array is `array<T>.AliasPointer`; and a view of one field's bytes is
 [the field view](#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view),
 `@unsafe.ArrayPointer<T>.Of(field, N)`. One operand keeps the copying span: a `FromRef` mint, whose address
-is true for one statement only, so a window over it would outlive the statement that made it true
-(`internal/abi`'s `Methods` and `ExportedMethods`, which only read). A function whose spans all became doors
+is true for one statement only, so a window over it would outlive the statement that made it true. No Go
+operand reaches it today: a pointer receiver, the last one, mints from its own box (see *A pointer receiver
+inside its own method*), so `internal/abi`'s `Methods` and `ExportedMethods` take the view door. A function whose spans all became doors
 no longer needs the `unsafe` modifier and loses it.
 <!-- history: until 2026-11-15 every form here was `new slice<E>(new ReadOnlySpan<E>((E*)(uintptr)p + lo, n))`,
 a COPY: a write through the slice never reached the memory, the open form built nothing usable, and a named
@@ -4666,7 +4695,8 @@ by the scan described under *A pointer parameter used only through its box gets 
 and the entry deref disappears with it. This holds for every pointee shape, including a named-numeric
 pointee (`*Handle`) and a pointer-to-pointer (`**uint16`).
 
-A pointer **receiver** keeps the `FromRef` form — a `this ref T` receiver has no box to address.
+A pointer **receiver** with a box renders it the same way. Only a `this ref T` receiver keeps the `FromRef`
+form, because it has no box to address.
 Guarded by `NilPointerParamUnsafePointer` (nil and non-nil arguments across all three pointee shapes,
 plus a case where the value alias stays genuinely live so the box rendering must not drop it).
 

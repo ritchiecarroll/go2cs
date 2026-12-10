@@ -1998,7 +1998,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
 - a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:830-846 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:845-861 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2020,13 +2020,19 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 ```
 
 `MakeSlice` fills the **whole capacity** through `GoReflect.FillElementZeros`, as the `make` factory does, using the
-element dims from the slice descriptor. `MakeSizedArray` applies the same factory at its innermost level:
+element dims from the slice descriptor, and records those dims on the new backing so a `TypeOf` with no element in
+hand still reads them. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:1985-1987 -->
+<!-- source: src/core/reflect/value_impl.cs:1985-1986, 1990-1994 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
-return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
+…
+nint[]? dims = arrayDimsOfReflectType(typ);
+if (dims is { Length: > 0 } && made is IGoReflectSlice recordable) {
+    made = recordable.ReflectWithElemDims(dims);
+}
+return makeTypedValue(made, st, dims, default);
 ```
 
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,

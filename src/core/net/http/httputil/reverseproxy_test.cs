@@ -282,7 +282,7 @@ public static void TestReverseProxyStripHeadersPresentInConnection(ж<testing.T>
         w.Header().Add(connectionˢ, someConnHeader);
         w.Header().Set(someConnHeader, shouldBeDeletedˢ);
         w.Header().Set(fakeConnectionToken, shouldBeDeletedˢ);
-        io.WriteString(new httputil_test_package.http_ResponseWriterᴠWriter(w), backendResponse);
+        io.WriteString(httputil_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), backendResponse);
     })));
     var backendʗ1 = backend;
     defer(backendʗ1.Close, ref ᒐ);
@@ -391,7 +391,7 @@ public static void TestReverseProxyStripEmptyConnection(ж<testing.T> t) { GoFra
         w.Header().Add(connectionˢ, ""u8);
         w.Header().Add(connectionˢ, someConnHeader);
         w.Header().Set(someConnHeader, shouldBeDeletedˢ);
-        io.WriteString(new httputil_test_package.http_ResponseWriterᴠWriter(w), backendResponse);
+        io.WriteString(httputil_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), backendResponse);
     })));
     var backendʗ1 = backend;
     defer(backendʗ1.Close, ref ᒐ);
@@ -963,7 +963,7 @@ private static readonly @string msgᶜᵇ = "hi"u8;
 public static void TestReverseProxyGetPutBuffer(ж<testing.T> t) { GoFrame ᒐ = default; try {
     @string msg = msgᶜ;
     var backend = httptest.NewServer(new httputil_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("TestReverseProxyGetPutBuffer.func1")] (http.ResponseWriter w, ж<http.Request> r) => {
-        io.WriteString(new httputil_test_package.http_ResponseWriterᴠWriter(w), msg);
+        io.WriteString(httputil_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), msg);
     })));
     var backendʗ1 = backend;
     defer(backendʗ1.Close, ref ᒐ);
@@ -1317,7 +1317,7 @@ public static void TestReverseProxy_CopyBuffer(ж<testing.T> t) { GoFrame ᒐ = 
         @string @out = thisCallWasRelayedByTheˢ;
         // Coerce a wrong content length to induce io.UnexpectedEOF
         w.Header().Set(contentLengthˢ, fmt.Sprintf("%d"u8, len(@out) * 2));
-        fmt.Fprintln(new httputil_test_package.http_ResponseWriterᴠWriter(w), @out);
+        fmt.Fprintln(httputil_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), @out);
     })));
     var backendServerʗ1 = backendServer;
     defer(backendServerʗ1.Close, ref ᒐ);
@@ -1545,7 +1545,7 @@ public static void TestReverseProxy_PanicBodyError(ж<testing.T> t) { GoFrame �
         @string @out = thisCallWasRelayedByTheˢ;
         // Coerce a wrong content length to induce io.ErrUnexpectedEOF
         w.Header().Set(contentLengthˢ, fmt.Sprintf("%d"u8, len(@out) * 2));
-        fmt.Fprintln(new httputil_test_package.http_ResponseWriterᴠWriter(w), @out);
+        fmt.Fprintln(httputil_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), @out);
     })));
     var backendServerʗ1 = backendServer;
     defer(backendServerʗ1.Close, ref ᒐ);
@@ -1578,7 +1578,7 @@ public static partial void TestReverseProxy_PanicClosesIncomingBody(ж<testing.T
         @string @out = thisCallWasRelayedByTheˢ;
         // Coerce a wrong content length to induce io.ErrUnexpectedEOF
         w.Header().Set(contentLengthˢ, fmt.Sprintf("%d"u8, len(@out) * 2));
-        fmt.Fprintln(new httputil_test_package.http_ResponseWriterᴠWriter(w), @out);
+        fmt.Fprintln(httputil_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), @out);
     })));
     var backendʗ1 = backend;
     defer(backendʗ1.Close, ref ᒐ);
@@ -1736,14 +1736,14 @@ public static void TestReverseProxyWebSocket(ж<testing.T> t) { GoFrame ᒐ = de
         }
         var cʗ1 = cΔ1;
         defer(() => cʗ1.Close(), ref ᒐ);
-        io.WriteString(new httputil_test_package.net_ConnᴠWriter(cΔ1), http11101Switchingˢ);
-        var bsΔ1 = bufio.NewScanner(new httputil_test_package.net_ConnᴠReader(cΔ1));
+        io.WriteString(httputil_test_package.net_ConnᴠWriter.ᐧFrom(cΔ1), http11101Switchingˢ);
+        var bsΔ1 = bufio.NewScanner(httputil_test_package.net_ConnᴠReader.ᐧFrom(cΔ1));
         if (!bsΔ1.Scan()) {
             var evalᴛ1 = bsΔ1.Err();
             t.Errorf("backend failed to read line from client: %v", evalᴛ1);
             return;
         }
-        fmt.Fprintf(new httputil_test_package.net_ConnᴠWriter(cΔ1), "backend got %q\n"u8, bsΔ1.Text());
+        fmt.Fprintf(httputil_test_package.net_ConnᴠWriter.ᐧFrom(cΔ1), "backend got %q\n"u8, bsΔ1.Text());
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
     var backendServerʗ1 = backendServer;
     defer(backendServerʗ1.Close, ref ᒐ);
@@ -1848,7 +1848,7 @@ public static void TestReverseProxyWebSocketCancellation(ж<testing.T> t) { GoFr
         defer(() => connʗ1.Close(), ref ᒐ);
 
         @string upgradeMsg = http11101Switchingˢ;
-        var (_, errΔ2) = io.WriteString(new httputil_test_package.net_ConnᴠWriter(conn), upgradeMsg); if (errΔ2 != nil) {
+        var (_, errΔ2) = io.WriteString(httputil_test_package.net_ConnᴠWriter.ᐧFrom(conn), upgradeMsg); if (errΔ2 != nil) {
             t.Error(errΔ2);
             return;
         }
@@ -2198,7 +2198,7 @@ public static void TestReverseProxyUpgradeNoCloseWrite(ж<testing.T> t) { GoFram
         if (errΔ1 != nil) {
             t.Errorf("Hijack: %v", errΔ1);
         }
-        io.Copy(io.Discard, new httputil_test_package.net_ConnᴠReader(conn));
+        io.Copy(io.Discard, httputil_test_package.net_ConnᴠReader.ᐧFrom(conn));
         close(backendDoneʗ1);
     })));
     var (backendURL, err) = url.Parse(backend.URL);
@@ -2699,8 +2699,8 @@ public static void TestReverseProxyHijackCopyError(ж<testing.T> t) { GoFrame �
         hijack: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestReverseProxyHijackCopyError.func5")] () => {
             hijacked = true;
             var (cli, srv) = net.Pipe();
-            goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), io.Discard, new httputil_test_package.net_ConnᴠReader(cli));
-            return (srv, bufio.NewReadWriter(bufio.NewReader(new httputil_test_package.net_ConnᴠReader(srv)), bufio.NewWriter(new httputil_test_package.net_ConnᴠWriter(srv))), default);
+            goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), io.Discard, httputil_test_package.net_ConnᴠReader.ᐧFrom(cli));
+            return (srv, bufio.NewReadWriter(bufio.NewReader(httputil_test_package.net_ConnᴠReader.ᐧFrom(srv)), bufio.NewWriter(httputil_test_package.net_ConnᴠWriter.ᐧFrom(srv))), default);
         }
     ));
     var (req, _) = http.NewRequest(getˢ, httpExampleTldˢ, default);

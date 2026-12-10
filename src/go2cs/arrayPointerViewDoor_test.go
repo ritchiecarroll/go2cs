@@ -118,7 +118,8 @@ func managed(p unsafe.Pointer) []*int {
 	return (*refs)(p)[:2]
 }
 
-// CONTROL 3: an operand that holds a FromRef mint keeps the span.
+// A pointer receiver mints from its own box (10.12, W11), so it takes the door. It was CONTROL 3, the one operand
+// that held a FromRef mint and kept the copying span; no Go operand mints FromRef since.
 func (h *hdr) bytes() []byte {
 	return (*[12]byte)(unsafe.Pointer(h))[:4]
 }
@@ -241,6 +242,7 @@ func TestArrayPointerViewDoorReplacesTheCopyingSpan(t *testing.T) {
 		{"openUnnamed", "return @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(x), 0, 4);"},
 		{"intoUnnamed", "return @unsafe.Pointer.CopyInto<byte>(@unsafe.Pointer.FromPinnedBox(n), 0, 4, src);"},
 		{"fromUnnamed", "return @unsafe.Pointer.CopyFrom<byte>(dst, p, 2, 8);"},
+		{"bytes", "return @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡh), 0, 4, 12);"},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)
 
@@ -261,7 +263,6 @@ func TestArrayPointerViewDoorReplacesTheCopyingSpan(t *testing.T) {
 	}{
 		{"fieldOpen", "return @unsafe.ArrayPointer<byte>.Of(h.Ꮡn, 2).slice();", "the open form over a field of another type keeps the native field view"},
 		{"managed", "", "an element that holds references takes no door"},
-		{"bytes", "new ReadOnlySpan<byte>((byte*)(uintptr)(@unsafe.Pointer.FromRef(ref h)), 4)", "an operand that holds a FromRef mint keeps the span"},
 		{"sameElem", "return array<uint16>.AliasPointer(buf, 10000).slice(0, n, n);", "the same-element alias conversion keeps the alias route"},
 		{"identity", "return a.slice(1, 3);", "the identity conversion keeps the box"},
 		{"identityNamed", "return len(a.Value[2..]) + copy(a.Value[..], src);", "the identity conversion of a named array keeps the box in the open form and under copy"},

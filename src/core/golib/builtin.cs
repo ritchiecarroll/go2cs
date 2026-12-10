@@ -3092,6 +3092,41 @@ public static partial class builtin
     }
 
     /// <summary>
+    /// Creates a new heap allocated instance of the zero value for type <typeparamref name="T"/> whose
+    /// pointer carries the Go array dimensions of <typeparamref name="T"/>'s element chain.
+    /// </summary>
+    /// <param name="pointer">Out reference to pointer to heap allocated zero value.</param>
+    /// <param name="dims">The Go array lengths along <typeparamref name="T"/>'s element chain, outermost first.</param>
+    /// <typeparam name="T">Target type of reference: a slice, map or channel with arrays on its element chain.</typeparam>
+    /// <returns>Reference to heap allocated instance of the zero value for type <typeparamref name="T"/>.</returns>
+    /// <remarks>
+    /// The converter emits this form, and only this form, for an address-taken zero-value local whose
+    /// type holds an array under a slice, map or channel: <c>var s [][4]int32</c> becomes
+    /// <c>heap&lt;slice&lt;array&lt;int32&gt;&gt;&gt;(out var Ꮡs, 4L)</c>. The zero value is nil, so nothing
+    /// in it can say 4, and <c>array&lt;int32&gt;</c> cannot either: the box carries it, for
+    /// <c>reflect.TypeOf(&amp;s)</c> and for encoding/gob decoding into <c>&amp;s</c>
+    /// (slice-array-addr-dims M2, ruled 2026-12-07T07:20Z). With no dims it is
+    /// <see cref="heap{T}(out ж{T})"/>.
+    /// </remarks>
+    public static ref T heap<T>(out ж<T> pointer, params long[] dims)
+    {
+        pointer = dimsBoxOf(GoZeroUnchecked<T>(), dims);
+        return ref pointer.ValueSlot;
+    }
+
+    // The zero-value box for heap(out, dims) and @newOfDims: an ArrayDimsBox when there are dims and the type's box
+    // carries no view slot (a slotted box is a struct consumer's, and the stamp is emitted for container pointees).
+    private static ж<T> dimsBoxOf<T>(T value, long[]? dims)
+    {
+        ж<T> box = dims is { Length: > 0 } && !BoxShape<T>.Slotted ? new ArrayDimsBox<T>(value, dims) :
+            BoxShape<T>.Slotted ? new SlottedStandardBox<T>(value) : new StandardBox<T>(value);
+
+        // `&T{}` / `new(T)` of an escaping zero: a Go allocation (GoMemProfile), charged as Ꮡ and @new charge it.
+        GoMemProfile.Charge<T>(box, 1, GoAllocEntry.NewObject);
+        return box;
+    }
+
+    /// <summary>
     /// Creates a new heap allocated copy of existing <paramref name="target"/> value.
     /// </summary>
     /// <typeparam name="T">Target type of reference.</typeparam>
@@ -3203,6 +3238,24 @@ public static partial class builtin
         // `new(T)`: a Go allocation (GoMemProfile).
         GoMemProfile.Charge<T>(box, 1, GoAllocEntry.NewObject);
         return box;
+    }
+
+    /// <summary>
+    /// <c>new(T)</c> for a <typeparamref name="T"/> with arrays on its element chain, whose pointer carries their Go
+    /// lengths.
+    /// </summary>
+    /// <param name="dims">The Go array lengths along <typeparamref name="T"/>'s element chain, outermost first.</param>
+    /// <typeparam name="T">A slice, map or channel with arrays on its element chain.</typeparam>
+    /// <returns>A pointer to a new zero value of <typeparamref name="T"/>.</returns>
+    /// <remarks>
+    /// The converter emits <c>@newOfDims&lt;slice&lt;array&lt;int32&gt;&gt;&gt;(4L)</c> for <c>new([][4]int32)</c>: the zero
+    /// value is nil, so only the pointer can carry the length (slice-array-addr-dims M2, ruled 2026-12-07T07:20Z). A
+    /// distinct NAME rather than an overload, because <see cref="@new{T}(object[])"/> already takes a params list. With
+    /// no dims it is <see cref="@new{T}()"/>.
+    /// </remarks>
+    public static ж<T> @newOfDims<T>(params long[] dims)
+    {
+        return dimsBoxOf(GoZero<T>(), dims);
     }
 
     /// <summary>
