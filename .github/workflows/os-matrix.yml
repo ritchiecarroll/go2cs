@@ -730,9 +730,14 @@ jobs:
               'golib-tests'      = 90    # one Release build of GolibTests and its core closure for this GOOS from
                                          # cold, then `dotnet test` (whole suite, or a --filter). PROVISIONAL until
                                          # the first run; added for the AES seat's osx-arm64 guard (C1, 2026-11-06).
-              'go-test'          = 60    # `go test ./...` in src/go2cs with this leg's .NET SDK installed: about 11 min of
+              'go-test'          = 120   # `go test ./...` in src/go2cs with this leg's .NET SDK installed: about 11 min of
                                          # tests on a cloud box without .NET (GO2CS_GUARD_NO_DOTNET=1, 2026-11-22), and the
                                          # dotnet-gated arms run here too. PROVISIONAL until the first run (C1, 2026-11-22).
+                                         # 60 until the go2cs package ran as two shards, each with its own -timeout 50m:
+                                         # the job must outlast BOTH deadlines plus setup and the summary, or a shard-1
+                                         # hang leaves shard 2 too little time and the runner cancels before the summary
+                                         # names the hung test (P3, CI-GOTEST-SHARD, 2026-12-10). Mac and arm take 180
+                                         # through the 1.5x below; kept, since a timeout is a safety net, not an estimate.
               'reconvert-footprint' = 60 # two converter go builds and two full -stdlib conversions, one after the other,
                                          # plus two seeded roots extracted from git and one diff. Measured whole jobs
                                          # (C2, 2026-11-23): linux 8-9 min, windows 15, darwin osx-arm64 18.
@@ -2109,9 +2114,13 @@ jobs:
               $othersOut = Join-Path $art "go-test-$goos-$rid.others.out.txt"
               $othersErr = Join-Path $art "go-test-$goos-$rid.others.err.txt"
               $othersArgs = @('test', '-buildvcs=false', '-count=1', '-timeout', '50m') + $others
-              $othersProc = Start-Process -FilePath go -ArgumentList $othersArgs -RedirectStandardOutput $othersOut `
-                  -RedirectStandardError $othersErr -NoNewWindow -PassThru
-              $null = $othersProc.Handle   # without it, a -PassThru process can report a null ExitCode
+              $othersProc = $null
+              # With no other package, `go test` with no package arguments would test `.`, the whole go2cs package.
+              if ($others.Count) {
+                  $othersProc = Start-Process -FilePath go -ArgumentList $othersArgs -RedirectStandardOutput $othersOut `
+                      -RedirectStandardError $othersErr -NoNewWindow -PassThru
+                  $null = $othersProc.Handle   # without it, a -PassThru process can report a null ExitCode
+              }
 
               $runExit = 0
               foreach ($pattern in $shards) {
