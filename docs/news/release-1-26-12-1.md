@@ -796,19 +796,34 @@
        fb7cac1744); push-nuget's binary-compatibility guard read the eight CP0002 against 1.26.11.1 at 199442ba5b,
        suppressed in src/core/internal/syscall/windows/registry/CompatibilitySuppressions.xml (COORD 2026-12-03). -->
 
-- **A converted interface inherits the interfaces it embeds, so twelve interface adapters are gone.** A Go interface
-  that embeds another (`io.ReadWriteCloser` embeds `io.Reader`, `io.Writer` and `io.Closer`) now converts to a C#
-  interface that inherits the embedded ones, so a value of the larger interface already is the smaller one and go2cs no
-  longer generates an adapter between them. 1.26.11.1 published twelve such adapters as public types:
-  `flate_ReaderᴠReader` in compress/zlib, `net_Errorᴠerror` in crypto/tls, `io_ReadSeekerᴠReader` in debug/elf,
-  `io_WriteCloserᴠWriter` in net/http/httputil, `io_ReadCloserᴠReader` in net/http/pprof, and the
+- **Interface adapters are no longer public, and twelve of them are gone.** Where a value meets an interface its C#
+  type does not implement directly, go2cs generates an adapter type, `SourceᴠTarget`, from one interface to another or
+  from a struct, function or other named type to an interface. Only the converted package itself names an adapter, so
+  adapters are now internal. 1.26.11.1 published 57 of them as public types, in 27 packages.
+  Twelve are gone altogether, because a converted interface now inherits the interfaces it embeds: a Go interface that
+  embeds another (`io.ReadWriteCloser` embeds `io.Reader`, `io.Writer` and `io.Closer`) converts to a C# interface
+  that inherits the embedded ones, so a value of the larger interface already is the smaller one and needs no adapter.
+  They are `flate_ReaderᴠReader` in compress/zlib, `net_Errorᴠerror` in crypto/tls, `io_ReadSeekerᴠReader` in
+  debug/elf, `io_WriteCloserᴠWriter` in net/http/httputil, `io_ReadCloserᴠReader` in net/http/pprof, and the
   `io_ReadWriteCloserᴠ…` adapters in net/rpc (`Reader`, `Writer`), net/rpc/jsonrpc (`Closer`, `Reader`, `Writer`) and
-  net/textproto (`Reader`, `Writer`). Code compiled against 1.26.11.1 that names one of these types fails with
-  `TypeLoadException`. Rebuild it with this release; the nugetgo packages are rebuilt with it.
+  net/textproto (`Reader`, `Writer`).
+  The other 45 are still generated, as internal types. Among them are `net_ConnᴠReader` and its `Writer`,
+  `ReadWriter` and `ReadWriteCloser` siblings across net, net/http, net/rpc, net/smtp and x/net/nettest;
+  `http_ResponseWriterᴠWriter` and `http_HandlerFuncᴠHandler` across the net/http packages; `syscall_SignalᴠSignal` in
+  os and os/signal; and `fs_FileᴠReader` in os, archive/tar, archive/zip and testing/fstest.
+  Code compiled against 1.26.11.1 that names one of these 57 types fails when it reaches that type at run time
+  (`TypeLoadException` for one that is gone). Rebuild it with this release; the nugetgo packages are rebuilt with it.
   <!-- 2026-12-11 (H): the change is IFACE-INHERIT-ORDER (claude/h-iface-inherit-order 4ae2ee6e5c, train 33 merge
        548446bdfa; std regen 72167b4d55). push-nuget's binary-compatibility guard read the twelve CP0001 against
        1.26.11.1 at the T33 union d1bc96ab80 (release-smoke 48738230905, aot-smoke 48738197904), suppressed in the
        CompatibilitySuppressions.xml of those eight packages (COORD 2026-12-11). -->
+  <!-- 2026-12-11 (H): widened by ADAPTER-TIER-INTERNAL (claude/h-adapter-tier-internal; COORD ruling (c): one entry,
+       the same rebuild sentence, wider scope). go2cs-gen's AdapterTierScope makes the interface-sourced and value
+       adapters internal; the Sж pointer-form adapters and the constraint proxies keep their scope. The 57 / 27 / 45
+       counts are the guard's CP0001 list from the pack at the cut bf38970531 (ci.hati1, baseline 1.26.11.1): 103
+       entries, 57 distinct types, T33's twelve all inside; New-GoApiCompatAdapterSuppressions.ps1 wrote the same
+       set. Re-read at the merged tip before READY. The run-time exception for an INTERNAL adapter was not measured,
+       so only the gone case is named. -->
 
 ## Every change since 1.26.11.1, merge by merge
 
