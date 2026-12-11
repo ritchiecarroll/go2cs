@@ -1,0 +1,63 @@
+namespace go;
+
+using fmt = fmt_package;
+using clock = ValueAdapterIfaceSourceGeneric.clock_package;
+using ifc = ValueAdapterIfaceSourceGeneric.ifc_package;
+using ValueAdapterIfaceSourceGeneric;
+
+partial class main_package {
+
+partial interface Nower<T> {
+    T Get();
+}
+
+partial interface LGetter<T> {
+    T Get();
+    @string Name();
+}
+
+partial interface Namer {
+    @string Name();
+}
+
+partial interface IntGetter {
+    nint Get();
+}
+
+internal static Nower<T> conv<T>(ifc.Getter<T> b) { return b; }
+
+internal static void main() {
+    ifc.Getter<nint> b = new clock_RealᴠGetter(new clock.Real(V: 1));
+    ifc.Getter<@string> s = new clock_TextᴠGetter(new clock.Text(S: "two"));
+    ifc.Getter<clock.ID> d = new clock_StampᴠGetter(new clock.Stamp(V: 3));
+
+    Nower<nint> i = ifc_Getter<nint>ᴠNower.ᐧFrom(b);
+    Nower<@string> j = ifc_Getter<string>ᴠNower.ᐧFrom(s);
+    Nower<clock.ID> k = ifc_ID>ᴠNower.ᐧFrom(d);
+    fmt.Println("foreign source:", i.Get(), j.Get(), k.Get());
+
+    LGetter<nint> lb = new clock_RealᴠLGetter(new clock.Real(V: 4));
+    LGetter<@string> ls = new clock_TextᴠLGetter(new clock.Text(S: "five"));
+    Nower<nint> li = LGetter<nint>ᴠNower.ᐧFrom(lb);
+    Nower<@string> lj = LGetter<string>ᴠNower.ᐧFrom(ls);
+    fmt.Println("local source:", li.Get(), lj.Get());
+
+    Namer n1 = ifc_Getter<nint>ᴠNamer.ᐧFrom(b);
+    Namer n2 = ifc_Getter<string>ᴠNamer.ᐧFrom(s);
+    fmt.Println("plain target:", n1.Name(), n2.Name());
+
+    IntGetter g = ifc_Getter<nint>ᴠIntGetter.ᐧFrom(b);
+    fmt.Println("closed pair:", g.Get());
+
+    fmt.Println("generic function:", conv<nint>(b).Get(), conv<@string>(s).Get());
+
+    ifc.Plain p = new clock_TextᴠPlain(new clock.Text(S: "six"));
+    Nower<@string> q = ifc_PlainᴠNower.ᐧFrom(p);
+    fmt.Println("plain source:", q.Get());
+
+    var (back, ok) = i._<ifc.Getter<nint>>(ᐧ); if (ok) {
+        fmt.Println("assert back:", back.Name());
+    }
+}
+
+} // end main_package

@@ -3739,6 +3739,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
+    public void CheckValueAdapterIfaceSourceGeneric() => CheckTarget("ValueAdapterIfaceSourceGeneric");
+
+    [TestMethod]
     public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
 
     [TestMethod]

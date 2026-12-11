@@ -3739,6 +3739,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
+    public void CheckValueAdapterIfaceSourceGeneric() => CheckTarget("ValueAdapterIfaceSourceGeneric");
+
+    [TestMethod]
     public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
 
     [TestMethod]

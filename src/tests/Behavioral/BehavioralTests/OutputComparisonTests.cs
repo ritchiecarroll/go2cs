@@ -3668,6 +3668,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
+    public void CheckValueAdapterIfaceSourceGeneric() => CheckTarget("ValueAdapterIfaceSourceGeneric");
+
+    [TestMethod]
     public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
 
     [TestMethod]

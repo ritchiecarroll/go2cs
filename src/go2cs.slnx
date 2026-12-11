@@ -1733,6 +1733,9 @@
     <Project Path="tests/Behavioral/ValueAdapterClosedGeneric/ifc/ValueAdapterClosedGeneric.ifc.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/colorlike/ValueAdapterDynamicType.colorlike.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterIfaceSourceGeneric/ValueAdapterIfaceSourceGeneric.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterIfaceSourceGeneric/clock/ValueAdapterIfaceSourceGeneric.clock.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterIfaceSourceGeneric/ifc/ValueAdapterIfaceSourceGeneric.ifc.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterNameCollision/ValueAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterNameCollision/clock/ValueAdapterNameCollision.clock.csproj" />
     <Project Path="tests/Behavioral/ValuePunBits/ValuePunBits.csproj" />
