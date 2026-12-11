@@ -2493,7 +2493,9 @@ public class ImplementGenerator : ISourceGenerator
     /// The embed may sit below struct embeds (<c>type outer struct{ inner }</c> over <c>type inner struct{ ExtensionDescriptor }</c>):
     /// TypeGenerator declares the promoted accessor on the outer struct under the field's own name, so the walk takes
     /// the shallowest depth holding such an embed, as Go's selector does, and answers only when exactly one is there
-    /// and no shallower level declares a member of that name.
+    /// and no shallower level declares a FIELD of that name. Only a field can shadow it: a Go method is an extension
+    /// method, never a struct member, and a promoted accessor TypeGenerator declared (visible on a struct read from
+    /// metadata) is a property under the very name the walk is looking for.
     /// </remarks>
     private static string? AliasEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType)
     {
@@ -2511,7 +2513,7 @@ public class ImplementGenerator : ISourceGenerator
             if (embeds.Count > 0)
             {
                 return embeds is [var embed] && embed.Name != interfaceType.Name &&
-                       !shallower.Any(type => type.GetMembers(embed.Name).Any(member => !member.IsStatic)) ? embed.Name : null;
+                       !shallower.Any(type => type.GetMembers(embed.Name).OfType<IFieldSymbol>().Any(field => !field.IsStatic)) ? embed.Name : null;
             }
 
             shallower.AddRange(level);
@@ -2564,7 +2566,9 @@ public class ImplementGenerator : ISourceGenerator
     /// <remarks>
     /// Go's rule, walked over symbols: the shallowest depth holding a member of that name decides, and it selects only
     /// when exactly one member there carries the name. Embeds are value struct fields named after their type (the
-    /// converter's `/*embed*/` fields, the Δ-escaped spelling included). A pointer embed is not walked: no case
+    /// converter's `/*embed*/` fields, the Δ-escaped spelling included), or marked embedded under another name (an
+    /// embed declared through an alias, MemberMarkers.IsGoEmbedded). A Go NAMED field spelled like its type
+    /// (`inner inner`) still passes the name test, as before. A pointer embed is not walked: no case
     /// needs it, and leaving it out can only keep today's derivation, never bind a wrong field.
     /// </remarks>
     private static bool PromotesFieldThroughStructEmbeds(ITypeSymbol structType, ITypeSymbol interfaceType)
@@ -2590,7 +2594,7 @@ public class ImplementGenerator : ISourceGenerator
         structType.GetMembers()
             .OfType<IFieldSymbol>()
             .Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } &&
-                            (field.Name == field.Type.Name || field.Name == ShadowVarMarker + field.Type.Name))
+                            (field.Name == field.Type.Name || field.Name == ShadowVarMarker + field.Type.Name || MemberMarkers.IsGoEmbedded(field)))
             .Select(field => (INamedTypeSymbol)field.Type);
 
     /// <summary>
