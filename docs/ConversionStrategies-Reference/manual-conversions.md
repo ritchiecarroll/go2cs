@@ -5313,23 +5313,42 @@ field is minted **inside** a synthesized container class `<pkg>_package` in name
 `go.encoding.gob.gob_package` is measurably wrong and yields `"encoding/gob/gob"`. The container is
 minted only when a field actually carries a `PkgPath`, so the common all-exported case pays nothing.
 
+<!-- attribute-shown: go2cs-gen re-emits it on a lift's generated part, where reflect reads it at run time -->
+**`StructOf` answers the program's own struct type when the program declares one.** Go's `StructOf`
+looks the new type up among the binary's own types first, so `StructOf(f) == TypeOf(struct{F int}{})` is
+`true` and a value it builds asserts to `struct{ F int }`. The intern does the same before it mints: on a
+miss it asks `programStructOfShape` for a converter-lifted anonymous struct (a value type marked
+`[GoType("dyn")]` with no Go name) whose shape key equals the key it would mint under. The key of each
+lift comes from the same field rendering `StructOf` applies to its argument, so the two keys agree exactly
+when Go's two types are identical. Only a shape the program does not declare is minted. The one shape
+answered before either is `struct{}`, whose managed form golib already declares (`EmptyStruct` *is* Go's
+empty struct).
+
+The lookup indexes each assembly that references golib once, on the first `StructOf` call that misses
+the intern; a program that never calls `StructOf` never builds it. Before indexing, it loads the program's
+reference closure (every assembly a golib-referencing assembly references, framework assemblies aside),
+because go2cs loads an imported package's assembly at startup only when the package initializes something:
+a package with no init can still be unloaded when `StructOf` first sees its struct type. Loading runs none
+of the assembly's code, so Go's init order is unchanged. Where a program lifts one shape
+twice, in two contexts, the lift with the ordinal-least assembly-qualified name is the answer, so the
+result does not depend on load order; `==` between those two lifts already splits (the cross-context
+anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
+values and is not a candidate, so minting is the right answer for it.
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4250 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+     the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
+     "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
+     where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
+
 **Narrowings this hand-own ships with, recorded so they are met knowingly:**
 
-1. **Interning is `StructOf`-local.** A converter-lifted anonymous struct of the same shape is a
-   different CLR type, so `StructOf(f) == TypeOf(struct{F int}{})` is `false` here and `true` in Go —
-   the same class as the cross-context anonymous-lift identity split. `haveIdenticalUnderlyingType`
-   still answers `true` for the pair, so `AssignableTo`, `ConvertibleTo`, `Convert` and assignment
-   all behave; only `==` on the `Type` splits. The one shape exempt is `struct{}`, whose managed form
-   golib already declares (`EmptyStruct` *is* Go's empty struct), so the degenerate call reaches the
-   type a declaration produces.
-2. **A directional-channel field keeps its identity but not its description.** The direction is in
+1. **A directional-channel field keeps its identity but not its description.** The direction is in
    the shape key, so `struct{C chan<- T}` and `struct{C chan T}` are distinct types; the minted field
    is a plain `channel<T>`, so `Field(i).Type.ChanDir()` answers bidirectional. Carrying it is one
    more seeded field in a constructor that already exists.
-3. **Embedded fields with methods panic**, matching Go's own documented gap (*"StructOf currently
+2. **Embedded fields with methods panic**, matching Go's own documented gap (*"StructOf currently
    does not support promoted methods of embedded fields"*) — and using Go's exact message wherever
    Go's own condition matches.
-4. **The type's own `PkgPath()` and its `StructField.PkgPath` are answered by different rules.**
+3. **The type's own `PkgPath()` and its `StructField.PkgPath` are answered by different rules.**
    `structFieldOf` uses `f.Exported ? "" : GoPackagePath(st)` and is exactly right; `rtype.PkgPath()`
    reads the same call with no `HasGoName` gate, so a synthesized struct that needed a container
    reports a package path for the TYPE where Go answers `""` for an unnamed type. That is
@@ -5337,7 +5356,10 @@ minted only when a field actually carries a `PkgPath`, so the common all-exporte
    is pinned rather than changed here.
 
 Guarded by the **`ReflectStructOf`** behavioral test — the only gate that checks the answer against
-Go rather than against our own expectation — and by `GolibTests`' `GoStructSynthesisTests`, which
+Go rather than against our own expectation — by the `structof` rows of **`ReflectNamedArrayIdentity`**
+(the program's own type, plain and embedded), by **`ReflectStructOfLateAssembly`** (a type declared only
+in a package whose assembly has not loaded yet), by `GolibTests`' `NamedArrayIdentityTests` (the declared
+type found, and a shape the program does not declare minted), and by `GolibTests`' `GoStructSynthesisTests`, which
 pins the three mechanisms that fail *silently*: the constructor, the shape key, and the `ʗ` prefix.
 The last of those is asserted on `.Anonymous` and never on `Type.String()` on purpose: an embedded
 field and a same-named regular field render **identically**, so a `String()`-based check could not go

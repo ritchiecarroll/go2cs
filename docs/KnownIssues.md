@@ -1923,26 +1923,6 @@ dynamic-type gate catches the raw text and refuses the package by name, so nothi
      TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
      and its control; a cure turns it red and retires this entry. -->
 
-## `reflect.StructOf` never returns the program's own struct type {#reflect-structof-never-returns-the-programs-own-struct-type}
-
-**Symptom.** The type `reflect.StructOf` builds is never equal to an unnamed struct type written in the program,
-even with the same fields. With `f := reflect.StructField{Name: "F", Type: reflect.TypeFor[int]()}`, the comparison
-`reflect.StructOf([]reflect.StructField{f}) == reflect.TypeOf(struct{ F int }{})` is false, where Go answers true.
-
-**Cause.** `reflect.StructOf` creates a .NET type for each field list it is given, and returns that same type when
-given the same list again. A struct type written in the program is a different .NET type, so the two
-`reflect.Type` values differ. Their fields and layout agree, so `AssignableTo`, `ConvertibleTo`, `Convert` and
-assignment between the two work as in Go; only `==` on the types differs.
-
-**Workaround.** Where code compares a built struct type with a declared one, test assignability both ways instead:
-`a.AssignableTo(b) && b.AssignableTo(a)` is true for two unnamed struct types with the same fields.
-<!-- 2026-12-08, P1 (R-NADIM G1 seat, P3's NIT on 66e48d53e5; COORD 20261208T063206Z). Tracking id R-STRUCTOF-EQ.
-     Recorded at reflect.StructOf in src/core/reflect/value_impl.cs ("this interning is StructOf-LOCAL"), present at
-     nuget-1.26.11.1 and on the seat's base d3cd00b55d. The ReflectNamedArrayIdentity behavioral row keeps StructOf in
-     its own group for this reason. Pinned by NamedArrayIdentityTests.StructOfIsNotYetTheProgramsOwnStructTypeKnownIssue
-     (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
-     ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
-
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
 **Symptom.** A defined slice, map or channel type reports the length of an array inside it as 0 in three shapes:
@@ -2132,6 +2112,38 @@ pointer type, `var a *[8]byte = bp` and then `a[2:5]`, or `var a *A8 = bpa` and 
      array's wrapper member, as the anonymous-array route already did (convSliceExpr.go sliceReceiver). The workaround
      `var a *A8 = bpa` was run at master for both forms and matches go run. Held by NamedUnsafePointerArrayView's bpa
      arms (CS0030 at both lines without the parentheses) and by arrayPointerViewDoor_test.go's controls 13. -->
+
+## With the go.* 1.26.11.1 packages or earlier, `reflect.StructOf` never returns the program's own struct type {#reflect-structof-never-returns-the-programs-own-struct-type}
+
+**Symptom.** The type `reflect.StructOf` builds is never equal to an unnamed struct type written in the program,
+even with the same fields. With `f := reflect.StructField{Name: "F", Type: reflect.TypeFor[int]()}`, the comparison
+`reflect.StructOf([]reflect.StructField{f}) == reflect.TypeOf(struct{ F int }{})` is false, where Go answers true,
+and a value built from the result does not assert to `struct{ F int }`.
+
+**Cause.** `reflect.StructOf` created a .NET type for each field list it was given. A struct type written in the
+program is a different .NET type, so the two `reflect.Type` values differed. `AssignableTo`, `ConvertibleTo`,
+`Convert` and assignment between the two worked as in Go.
+
+**Fix.** Use the go.* packages after 1.26.11.1. `reflect.StructOf` returns the program's own type when the program
+declares an unnamed struct with the same fields, as Go does, and builds a new type only otherwise.
+
+**Workaround.** Where code compares a built struct type with a declared one, test assignability both ways instead:
+`a.AssignableTo(b) && b.AssignableTo(a)` is true for two unnamed struct types with the same fields.
+
+<!-- 2026-12-08, P1 (R-NADIM G1 seat, P3's NIT on 66e48d53e5; COORD 20261208T063206Z). Tracking id R-STRUCTOF-EQ.
+     Recorded at reflect.StructOf in src/core/reflect/value_impl.cs ("this interning is StructOf-LOCAL"), present at
+     nuget-1.26.11.1 and on the seat's base d3cd00b55d. The ReflectNamedArrayIdentity behavioral row keeps StructOf in
+     its own group for this reason. Pinned by NamedArrayIdentityTests.StructOfIsNotYetTheProgramsOwnStructTypeKnownIssue
+     (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
+     ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
+<!-- 2026-12-09 (P4, claude/p4-structof-eq; COORD 20261209T071205Z): cured, and moved here from the current issues.
+     StructOf's intern asks reflect's programStructOfShape for a converter-lifted anonymous struct of the same shape
+     before it mints (src/core/reflect/value_impl.cs, the GoStructSynthesis resolver overload in golib). Held by
+     NamedArrayIdentityTests.StructOfReturnsTheProgramsOwnStructType (the pin above, flipped; red at base 1053fcf9ce)
+     and the structof rows of the ReflectNamedArrayIdentity behavioral test, plain and embedded, both equal to go run.
+     The workaround still holds on both sides of the fix. P3's review (20261209T091312Z) added the case of a type declared
+     only in a package whose assembly has not loaded yet: the lookup loads the program's reference closure first, held
+     by the ReflectStructOfLateAssembly behavioral test (red at 58c16d7e0c6). -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64

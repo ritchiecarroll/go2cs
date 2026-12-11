@@ -10794,10 +10794,12 @@ Any other generic function, including one that calls `reflect.TypeOf` on a value
 parameters ([Generics](#generics)).
 
 **Types built at run time are real CLR types.** `SliceOf`, `MapOf`, `ChanOf` and `PointerTo` return the
-matching golib generic type, such as `slice<T>`, and `StructOf` emits a new .NET value type. So code that
+matching golib generic type, such as `slice<T>`. `StructOf` returns the program's own struct type when the program
+declares an unnamed struct with the same fields, as Go does, and otherwise emits a new .NET value type. So code that
 receives such a type treats it like a converted one. Emitting a type needs the JIT: a Native AOT program cannot
 generate code at run time ([FAQ: Native AOT](FAQ.md#does-it-work-with-native-aot)).
-<!-- StructOf: src/core/golib/GoStructSynthesis.cs:336#d2751c (module.DefineType ... typeof(ValueType)). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
+<!-- StructOf: src/core/golib/GoStructSynthesis.cs:363#d2751c (module.DefineType ... typeof(ValueType)). The program's own type:
+     src/core/reflect/value_impl.cs:4250 `SynthesizeStructType(synth, pkgpath, programStructOfShape)` (2026-12-09, R-STRUCTOF-EQ). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
 
 **`Call` and `MakeFunc` on a variadic func also work under Native AOT.** A converted Go variadic takes its
 tail as a C# `Span<T>`, so `reflect` reaches it through a typed trampoline closed over the func's signature.

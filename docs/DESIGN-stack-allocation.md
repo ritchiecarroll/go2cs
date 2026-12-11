@@ -184,7 +184,7 @@ its buffer comes from S2. <!-- src/core/golib/stackAppend.cs:47-48
 
 **S4 — inline the callee in the converter.** **Rejected**, because it breaks the one-for-one function boundaries the
 emitted code keeps so it reads like the Go source. reflect's TestMapIterSet disclosure argues from the same premise.
-<!-- src/core/reflect/go2cs_test_disclosures.json:90 (`The only route is inlining MapRange into its callers`). -->
+<!-- src/core/reflect/go2cs_test_disclosures.json:78 (`The only route is inlining MapRange into its callers`). -->
 
 ### The INLINED seam
 

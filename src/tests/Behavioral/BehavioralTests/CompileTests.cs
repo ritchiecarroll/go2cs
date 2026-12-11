@@ -2980,6 +2980,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectStructOf() => CheckTarget("ReflectStructOf");
 
     [TestMethod]
+    public void CheckReflectStructOfLateAssembly() => CheckTarget("ReflectStructOfLateAssembly");
+
+    [TestMethod]
     public void CheckReflectStructTagCopy() => CheckTarget("ReflectStructTagCopy");
 
     [TestMethod]
