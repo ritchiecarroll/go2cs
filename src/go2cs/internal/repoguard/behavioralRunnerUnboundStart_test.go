@@ -23,6 +23,9 @@ import (
 
 const behavioralRunnerProgram = "src/tests/Behavioral/BehavioralRunner/Program.cs"
 
+// The refusal's condition, verbatim: the start passes on a windows host, or when GoTargetOS is set to anything.
+const unboundStartCondition = "hostIsWindows || !string.IsNullOrWhiteSpace(goTargetOS)"
+
 // unboundStartViolations lists, one per problem, how the runner's text fails to refuse an unbound non-windows start.
 func unboundStartViolations(text string) []string {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
@@ -39,6 +42,12 @@ func unboundStartViolations(text string) []string {
 	body := text[declAt:]
 	if end := strings.Index(body, "public static int Main("); end > 0 {
 		body = body[:end]
+	}
+
+	// The condition itself: refuse only off windows AND with GoTargetOS unset. An inverted or narrowed condition still
+	// names the wrapper and still compiles, so the guard pins the decision text (P3, 2026-12-11).
+	if !strings.Contains(body, unboundStartCondition) {
+		violations = append(violations, "the decision's condition is not "+unboundStartCondition)
 	}
 
 	if !strings.Contains(body, "run-behavioral.ps1") {
@@ -103,6 +112,7 @@ func TestBehavioralRunnerUnboundStartGuardFires(t *testing.T) {
 	cases := []struct {
 		name, old, new, want string
 	}{
+		{"condition inverted", unboundStartCondition, "hostIsWindows && !string.IsNullOrWhiteSpace(goTargetOS)", "the decision's condition is not"},
 		{"no entry point named", "src/tests/Behavioral/run-behavioral.ps1", "the wrapper", "does not name run-behavioral.ps1"},
 		{"call removed", `UnboundNonWindowsStart(OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable("GoTargetOS")) is { } refusal`, "false", "does not call UnboundNonWindowsStart"},
 		{"warn only", "Console.Error.WriteLine(refusal);\n                return 2;", "Console.Error.WriteLine(refusal);", "does not return nonzero"},

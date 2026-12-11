@@ -1821,6 +1821,8 @@ namespace BehavioralRunner
                   --list                List matched projects and exit.
                   -h, --help            Show this help.
 
+                Off windows, start through src/tests/Behavioral/run-behavioral.ps1 (it binds GoTargetOS); a bare start with GoTargetOS unset exits 2.
+
                 Timeout budgets (SECONDS; flag > environment variable > default):
                   --build-timeout       One-shot parallel build of every C# target.
                                         Env GO2CS_BUILD_TIMEOUT, default {DefaultBuildAllTimeoutMs / 1000}.

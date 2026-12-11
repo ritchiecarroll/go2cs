@@ -1,6 +1,6 @@
 # PROPOSAL: should BehavioralRunner refuse a non-windows start with no corpus flavour bound?
 
-**2026-12-11: ruled REFUSE (COORD), cut as `claude/h-runner-nonwindows-refuse`.** BehavioralRunner on a non-windows host with `GoTargetOS` unset exits 2 naming `run-behavioral.ps1`; this record is kept as the evidence. `claude/h-linux-local-target-os` (18ba4f8ffb) is superseded by that seat.
+**2026-12-11: ruled REFUSE (COORD), cut as `claude/h-runner-nonwindows-refuse`.** BehavioralRunner on a non-windows host with `GoTargetOS` unset exits 2 naming `run-behavioral.ps1`; this record is kept as the evidence. `claude/h-linux-local-target-os` (18ba4f8ffb) is superseded by that seat. Part 2 below (warn on an unset `GO2CSPATH`) is **DEFERRED** to the post-.5 harness queue; the "Size" section's usage-text line is **IN**, one line in `PrintUsage` naming `run-behavioral.ps1` (both COORD, after P3's read, 2026-12-11).
 
 Lane H, 2026-12-05. Routed by COORD as part (b) of `claude/h-linux-local-target-os`: a measured proposal, **not a cut**.
 Read at master `826f66143c`. `src/_paths.ps1` stays the single owner of the defaults; nothing here moves them.
