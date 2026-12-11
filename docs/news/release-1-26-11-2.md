@@ -503,8 +503,9 @@
   failed a package, and `-platform-census` writes its manifest and then exits 1
   ([Command line](../CommandLine.md#option-stdlib)). A converted file that cannot be written, on a full disk or over
   a read-only file, now fails its package in every kind of conversion; the error was only printed, and the package
-  counted as converted. So does a `package_info.cs` or `.editorconfig` the conversion cannot read back or write: the
-  first ended the whole run, before the list of failed packages, and the second was only a warning.
+  counted as converted. So does a project file, `package_init.cs`, `package_info.cs`, `.editorconfig` or earlier
+  output file that the conversion cannot read back or write: `.editorconfig` was only a warning, and the others ended
+  the whole run, before the list of failed packages.
   <!-- 2026-12-10 (R): the last sentence is STDLIB-WRITE-ERROR-FAILS-PACKAGE, claude/r-stdlib-write-error, COORD
        ruling 20261210T143754Z: conversionDriver.go only logged a failed writeOutputFile. Red at 62b6f66048 with
        TestUnwritableSourceFailsThePackage (a read-only output file holding other text). -->
@@ -512,6 +513,10 @@
        20261210T171139Z: writePackageInfoFile's read and write failures were log.Fatal (packageInfoWriter.go) and
        updateWarningEntries' failure a showWarning, on both the production and the -tests path. Red at 604a3c3066
        with TestUnwritablePackageMetadataFailsThePackage. -->
+  <!-- 2026-12-11 (R): STDLIB-WRITE-ERROR-3, claude/r-stdlib-write-error-3, COORD ruling 20261211T093828Z on P3's
+       SHOULD-FIX 1: "a converted file that cannot be written" also covers the project file (both conversion paths),
+       package_init.cs and an output file the hand-own marker check cannot read, each log.Fatal until then. Red at
+       e03ca79b7c with four rows of TestUnwritablePackageMetadataFailsThePackage. -->
   <!-- 2026-12-10 (R): claude/r-stdlib-failed-exit, COORD ruling 20261210T115152Z. Found by P4: a two-seeded A/B read
        differ=0 on a full disk while 294 of 366 packages had emitted. Measured with a plain-error failure forced in a
        scratch seed (sync's hand-own no longer declaring a registered primary): the converter before the fix exited 0
