@@ -25,7 +25,9 @@
     in place during the convert (the converter reads their declarations) and are never a verdict.
 
     A PRODUCTION file the -tests convert rewrites is CNR's verdict, not this one: it is printed on its
-    own PRODUCTION line and does not fail this gate, so neither gate owns the other's diff.
+    own PRODUCTION line and does not fail this gate, so neither gate owns the other's diff. That scan is
+    advisory and covers only a row's top-level files that existed before the convert: a production file
+    rewritten in a sub-directory (an L3 <goos>/ folder) or newly emitted is never listed; CNR owns that verdict.
 
     METHOD (G's design note, COORD-accepted 2026-12-10):
       1. The seed is `git archive HEAD` of src/core plus src/version.props, extracted into a fresh
@@ -54,9 +56,11 @@
     GO2CS_PROBE_CACHE or -probe-cache names another. A bad entry there makes the probe report no
     qualifying site SILENTLY: the convert exits 0 with no warning, and this gate then reads a wholesale
     red of stack-append lines that belongs to the box, not the tree (H, 2026-12-11, at 5fbef45921: 124
-    DIFF in 48 rows on the default cache; 0 in 243 rows with a fresh one, same binary). So on a lane box
-    run this gate with GO2CS_PROBE_CACHE set to a fresh empty directory, and treat any red made only of
-    stack-append lines as the cache until shown otherwise. A hosted runner starts with an empty one.
+    DIFF in 48 rows on the default cache; 0 in 243 rows with a fresh one, same binary). So when
+    GO2CS_PROBE_CACHE is unset this run sets it to <SeedRoot>/probe-cache, created fresh with the root and
+    removed with it: every box converts on an empty cache, as the green run did, at the cost of a cold
+    probe per run (P3's nit 1, ruled by COORD 2026-12-11). A GO2CS_PROBE_CACHE the caller set is used as
+    given; treat any red made only of stack-append lines there as the cache until shown otherwise.
 
 .PARAMETER Rows
     DIAGNOSTIC: check only these rows (exact package paths, e.g. reflect,net/http). A filtered run is
@@ -140,6 +144,14 @@ $seedCore = Join-Path $seedSrc 'core'
 Write-Host "==> TESTS-CNR at $head" -ForegroundColor Cyan
 Write-Host "    GOROOT $goroot"
 Write-Host "    seed   $SeedRoot (git archive HEAD: src/core, src/version.props)"
+
+# The probe cache (PROBE-CACHE HAZARD above): a fresh one under the root unless the caller named one.
+if (-not $env:GO2CS_PROBE_CACHE) {
+    $env:GO2CS_PROBE_CACHE = Join-Path $SeedRoot 'probe-cache'
+    [void](New-Item -ItemType Directory -Path $env:GO2CS_PROBE_CACHE -Force)
+    Write-Host "    probe  $env:GO2CS_PROBE_CACHE (fresh, removed with the root)"
+}
+else { Write-Host "    probe  $env:GO2CS_PROBE_CACHE (GO2CS_PROBE_CACHE, as given)" }
 
 # ---- 1. seed from the committed tree -------------------------------------------------------------
 $archive = Join-Path $SeedRoot 'seed.tar'
