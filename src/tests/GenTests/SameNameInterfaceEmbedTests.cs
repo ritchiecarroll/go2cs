@@ -58,9 +58,17 @@ public class SameNameInterfaceEmbedTests
         [GoPackage("a")]
         public static partial class a_package
         {
-            [GoType] public partial struct Encoding { /*embed*/ public enc_package.Encoding ΔEncoding; public @string Name; }
+            [GoType] public partial struct Encoding
+            {
+                /*embed*/ public enc_package.Encoding ΔEncoding;
+                public @string Name;
+            }
 
-            [GoType] public partial struct Wrapper { /*embed*/ public enc_package.Encoding Encoding; public @string Name; }
+            [GoType] public partial struct Wrapper
+            {
+                /*embed*/ public enc_package.Encoding Encoding;
+                public @string Name;
+            }
         }
         """;
 

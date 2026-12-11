@@ -586,12 +586,15 @@ public class ParkCutTests
     // embeds the lock is written through the embedded field, `Ꮡw.of(W.ᏑMutex).Lock()`, in the same package and across
     // packages alike, so it reaches the weak member itself and never the generated [GoPromoted] forwarder. Here `lk` is
     // the weak member, `E` the embedded field, and `w.E.lk()` the walked call a twin turns into the field box's twin.
+    // `E` carries no /*embed*/ mark: the walked call is what is under test, not promotion, and a marked field would make
+    // TypeGenerator emit W's promoted members, which need golib's `nil` this stub compilation does not declare. (The mark
+    // this fixture carried sat after `{` on the same line, where no embed reader sees it, so the compilation is unchanged.)
     private const string Embedded = """
             public partial struct E { public nint v; }
 
             public static void lk(this ref E e) { ᐸꟷ(ch); e.v++; }
 
-            [GoType] public partial struct W { /*embed*/ public E E; }
+            [GoType] public partial struct W { public E E; }
 
             internal static void onlyEmbedded(ж<W> Ꮡw)
             {
