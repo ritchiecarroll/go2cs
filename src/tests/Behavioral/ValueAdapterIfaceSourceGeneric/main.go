@@ -72,4 +72,26 @@ func main() {
 	if back, ok := i.(ifc.Getter[int]); ok {
 		fmt.Println("assert back:", back.Name())
 	}
+
+	// A generic target whose type parameter is constrained more than the source's: the one adapter class carries
+	// the target's constraint too, at a conversion and inside a generic function.
+	var gl ifc.Getter[label] = tagged{}
+	var sl Stringed[label] = gl
+	fmt.Println("constrained target:", sl.Get().String(), convS(gl).Get().String())
 }
+
+// Str and Stringed: Stringed constrains T where ifc.Getter does not.
+type Str interface{ String() string }
+
+type Stringed[T Str] interface{ Get() T }
+
+type label string
+
+func (l label) String() string { return "label " + string(l) }
+
+type tagged struct{}
+
+func (tagged) Get() label   { return "x" }
+func (tagged) Name() string { return "tagged" }
+
+func convS[T Str](g ifc.Getter[T]) Stringed[T] { return g }

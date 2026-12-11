@@ -39,6 +39,7 @@ using static go.main_package;
 [assembly: GoImplement(typeof(LGetter<>), typeof(Nower<>))]
 [assembly: GoImplement(typeof(go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<>), typeof(Namer))]
 [assembly: GoImplement(typeof(go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<>), typeof(Nower<>))]
+[assembly: GoImplement(typeof(go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<>), typeof(Stringed<>))]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Real, LGetter<nint>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Real, go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<nint>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Stamp, go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<go.ValueAdapterIfaceSourceGeneric.clock_package.ID>>]
@@ -47,6 +48,9 @@ using static go.main_package;
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Text, go.ValueAdapterIfaceSourceGeneric.ifc_package.Plain>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<nint>, IntGetter>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Plain, Nower<@string>>]
+[assembly: GoImplement<label, Str>]
+[assembly: GoImplement<tagged, Namer>]
+[assembly: GoImplement<tagged, go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<label>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABpElIKCgpaCgoKWgoKCgpaCgpaClpaCgpaC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABpElIKCgpaCgoKWgoKCgpaCgpaClpaCgpaCqoKCAA0UyIKUkA==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,10 +80,14 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct label {}
+    internal partial struct tagged {}
     public partial interface IntGetter {}
     public partial interface LGetter<T> {}
     public partial interface Namer {}
     public partial interface Nower<T> {}
+    public partial interface Str {}
+    public partial interface Stringed<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

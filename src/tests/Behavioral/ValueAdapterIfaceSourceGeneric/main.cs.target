@@ -58,6 +58,33 @@ internal static void main() {
     var (back, ok) = i._<ifc.Getter<nint>>(ᐧ); if (ok) {
         fmt.Println("assert back:", back.Name());
     }
+
+    ifc.Getter<label> gl = new tagged();
+    Stringed<label> sl = ifc_GetterᴠStringed<label>.ᐧFrom(gl);
+    fmt.Println("constrained target:", sl.Get().String(), convS<label>(gl).Get().String());
 }
+
+partial interface Str {
+    @string String();
+}
+
+partial interface Stringed<T> 
+    where T : Str{
+    T Get();
+}
+
+partial struct label /*@string*/;
+
+internal static @string String(this label l) { return "label "u8 + ((@string)l); }
+
+partial struct tagged {
+}
+
+internal static label Get(this tagged _) { return (@string)"x"; }
+internal static @string Name(this tagged _) { return "tagged"; }
+
+internal static Stringed<T> convS<T>(ifc.Getter<T> g)
+    where T : Str
+{ return ifc_GetterᴠStringed<T>.ᐧFrom(g); }
 
 } // end main_package
