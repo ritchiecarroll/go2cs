@@ -538,7 +538,14 @@ public static ж<Type> TypeOf(any a) {
     if (kind == GoReflect.Slice && !chainKey && dims is [nint elemLength]) {
         return s_oneDimDescriptors.GetOrAdd((dyn, elemLength), static key => synthType(key.type, [key.length], null, null, null, null, null));
     }
-    nint[]? keyDims = kind == GoReflect.Map ? GoReflect.MapKeyArrayDims(a) : chainKey ? GoReflect.ElemChainKeyDims(a) : null;
+    // A POINTER carries the key dims of the map it reaches, as it carries its pointee's array dims: Elem()
+    // hands them down to the map descriptor. The element-chain walk reads a live chain (a pointer to a map, or
+    // through a slice, array or channel to one); a typed nil minted with its key lengths (NilBoxOfKeyDims) has no
+    // map to ask, so a pointer the walk leaves unanswered reads the carrier (PointeeMapKeyDims). On a live pointer
+    // to a map both read the same map's record.
+    nint[]? keyDims = kind == GoReflect.Map ? GoReflect.MapKeyArrayDims(a)
+                    : chainKey ? GoReflect.ElemChainKeyDims(a) ?? (kind == GoReflect.Pointer ? GoReflect.PointeeMapKeyDims(a) : null)
+                    : null;
     nint[]?[]? paramDims = kind == GoReflect.Func ? GoReflect.FuncParamDims(a) : null;
     // A CHANNEL value carries the direction of the type it was made with, and a POINTER carries its
     // pointee's unshifted — the same two positions the array dims occupy, for the same reason.

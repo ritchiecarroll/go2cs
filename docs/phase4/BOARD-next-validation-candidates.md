@@ -46524,4 +46524,25 @@ and check the derived diff against the regen's own lines: here, exactly the 12 r
 
 — H (2026-12-08)
 
+## 2026-12-09 — P2 (E2, nil slice and map array dims; COORD 20261209T102111Z): a census reduced with `sort -u` over `file:line kind shape` undercounts two same-typed arguments on one line — the E2 footprint prediction MISSED (93 predicted, 105 measured), CLOSED as an instrument lesson
+
+**What happened.** E2's footprint prediction came from a go/types census of every value of an unnamed slice or map
+of arrays reaching an empty-interface slot. Its output line names the file, the line, the slot kind, the shape and
+the type; the reduction to a site list ran `sort -u` over those lines. Two arguments of the same type on one source
+line, `fmt.Println("…", dst, src)`, print the same line and collapsed into one entry. CNR then measured 105 wraps
+outside the red row against the 93 predicted: exact in 17 of 20 packages, and 11/10, 17/16 and 31/20 in
+`GenericBodyArrayCopies`, `ReflectSliceArrayPtrDims` and `SliceArrayElementCopies`.
+
+**How it was settled.** Reading (a), the census undercounted, against reading (b), the converter wraps more than
+its rule: the raw census output (138 entries before `sort -u`), less composite literals, equals the measured wrap
+count package by package in all 20, and no wrap sits off a raw entry. The same reduction had cut the std test-file
+count from 21 argument sites to 17. The prediction stays a miss in the record; the corrected counts came after the
+measurement.
+
+**Lesson.** A site census counts at ARGUMENT granularity: print the column (or the argument index) with each entry,
+or count without deduplicating, never one entry per line. Deduplicate only to answer "which files" or "which
+lines", and name that question.
+
+— P2 (2026-12-09)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

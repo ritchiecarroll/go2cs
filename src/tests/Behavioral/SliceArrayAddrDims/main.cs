@@ -55,7 +55,7 @@ internal static void main() {
     ref var s5 = ref heap<slice<array<int32>>>(out var Ꮡs5, 4L);
     s5 = append(s5, array<int32>(4, [7]));
     @try("&s5 appended Elem.Elem", [GoFunc("main.func5")] () => lenOf(reflect.TypeOf(Ꮡs5).Elem().Elem()));
-    @try("s3 value Elem", [GoFunc("main.func6")] () => lenOf(reflect.TypeOf(Ꮡs3.ValueSlot).Elem()));
+    @try("s3 value Elem", [GoFunc("main.func6")] () => lenOf(reflect.TypeOf(Ꮡs3.ValueSlot.OrTypedNil(4L)).Elem()));
     ref var m = ref heap<map<@string, array<int32>>>(out var Ꮡm, 4L);
     @try("&m nil map Elem.Elem", [GoFunc("main.func7")] () => lenOf(reflect.TypeOf(Ꮡm).Elem().Elem()));
     ж<slice<array<int32>>> pp = Ꮡs3;
@@ -71,10 +71,10 @@ internal static void main() {
     var data = GoReflect.WithElemDims(new array<int32>[]{array<int32>([1, 2, 3, 4]), array<int32>([5, 6, 7, 8])}.slice(), 4);
     ref var g1 = ref heap<slice<array<int32>>>(out var Ꮡg1, 4L);
     var dataʗ1 = data;
-    @try("gob [][4]int32 into nil var", [GoFunc("main.func12")] () => dec(enc(dataʗ1), Ꮡg1));
+    @try("gob [][4]int32 into nil var", [GoFunc("main.func12")] () => dec(enc(dataʗ1.OrTypedNil(4L)), Ꮡg1));
     ref var g2 = ref heap<slice<array<int32>>>(GoReflect.WithElemDims(new array<int32>[]{}.slice(), 4), out var Ꮡg2);
     var dataʗ2 = data;
-    @try("gob [][4]int32 into empty literal", [GoFunc("main.func13")] () => dec(enc(dataʗ2), Ꮡg2));
+    @try("gob [][4]int32 into empty literal", [GoFunc("main.func13")] () => dec(enc(dataʗ2.OrTypedNil(4L)), Ꮡg2));
     ref var g3 = ref heap<slice<array<int32>>>(out var Ꮡg3, 4L);
     @try("gob empty into nil var", [GoFunc("main.func14")] () => dec(enc(GoReflect.WithElemDims(new array<int32>[]{}.slice(), 4)), Ꮡg3));
     ref var g4 = ref heap(new Holder(), out var Ꮡg4);
@@ -98,8 +98,8 @@ internal static void main() {
     var dataʗ6 = data;
     @try("reflect Set field A", [GoFunc("main.func21")] () => {
         var v = reflect.ValueOf(Ꮡr).Elem().Field(0);
-        v.Set(reflect.ValueOf(dataʗ6));
-        return fmt.Sprint(Ꮡr.Value.A);
+        v.Set(reflect.ValueOf(dataʗ6.OrTypedNil(4L)));
+        return fmt.Sprint(Ꮡr.Value.A.OrTypedNil(4L));
     });
     ref var r2 = ref heap(new Holder(), out var Ꮡr2);
     @try("reflect MakeSlice+Index.Set into A", [GoFunc("main.func22")] () => {
@@ -112,7 +112,7 @@ internal static void main() {
         var evalᴛ3 = v.Index(0);
         var evalᴛ4 = evalᴛ3.Index(2);
         var evalᴛ5 = evalᴛ4.CanAddr();
-        return fmt.Sprint(Ꮡr2.Value.A, evalᴛ2, evalᴛ5);
+        return fmt.Sprint(Ꮡr2.Value.A.OrTypedNil(4L), evalᴛ2, evalᴛ5);
     });
     ref var r3 = ref heap<slice<array<int32>>>(out var Ꮡr3, 4L);
     @try("reflect MakeSlice+Index.Set into &var", [GoFunc("main.func23")] () => {
@@ -121,7 +121,7 @@ internal static void main() {
         v.Index(1).Index(3).SetInt(4);
         var evalᴛ6 = v.Index(1);
         var evalᴛ7 = evalᴛ6.CanAddr();
-        return fmt.Sprint(Ꮡr3.ValueSlot, evalᴛ7);
+        return fmt.Sprint(Ꮡr3.ValueSlot.OrTypedNil(4L), evalᴛ7);
     });
 }
 

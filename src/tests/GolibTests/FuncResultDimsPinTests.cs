@@ -126,11 +126,11 @@ public class FuncResultDimsPinTests
     // The spelling pins, the one SILENT shape: the name of an unnamed func type prints its array result with no length,
     // from the type (a type argument, a struct field) where Go prints func() [3]int; from a value it now prints Go's. P2-DIMS-FOLLOWON 3b (20d027bbff) renames a
     // length-less array [?]T, so at its tip these arms read "func() [?]int" (measured): whichever of the two lands
-    // second updates these expected texts.
+    // second updates these expected texts. 3b landed second, with E2's restack onto T33: they read [?] now.
     [TestMethod]
     public void AnUnnamedFuncTypeArgumentsNamePrintsItsArrayResultWithoutALength()
     {
-        Assert.AreEqual("func() []int", (string)reflect.TypeFor<Func<array<nint>>>().String(), "TypeFor[func() [3]int]().String()");
+        Assert.AreEqual("func() [?]int", (string)reflect.TypeFor<Func<array<nint>>>().String(), "TypeFor[func() [3]int]().String()");
     }
 
     // A func VALUE's name carries its result length since i9 FUNC-SIG-STRING (rtype.String passes the carried
@@ -150,6 +150,6 @@ public class FuncResultDimsPinTests
     [TestMethod]
     public void AFuncTypedStructFieldsNamePrintsItsArrayResultWithoutALength()
     {
-        Assert.AreEqual("func() []int", (string)reflect.TypeFor<Holder>().Field(0).Type.String(), "TypeFor[Holder]().Field(0).Type.String()");
+        Assert.AreEqual("func() [?]int", (string)reflect.TypeFor<Holder>().Field(0).Type.String(), "TypeFor[Holder]().Field(0).Type.String()");
     }
 }

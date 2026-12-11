@@ -1444,6 +1444,7 @@
     <Project Path="tests/Behavioral/ReflectNestedFuncSigDims/ReflectNestedFuncSigDims.csproj" />
     <Project Path="tests/Behavioral/ReflectNewAtField/ReflectNewAtField.csproj" />
     <Project Path="tests/Behavioral/RefusalDowngradeProxy/RefusalDowngradeProxy.csproj" />
+    <Project Path="tests/Behavioral/ReflectArrayDimsCarriers/ReflectArrayDimsCarriers.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayDimsThroughPointer/ReflectArrayDimsThroughPointer.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayOf/ReflectArrayOf.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayStoreCopies/ReflectArrayStoreCopies.csproj" />
@@ -1471,11 +1472,13 @@
     <Project Path="tests/Behavioral/ReflectNewAtSharedAddress/ReflectNewAtSharedAddress.csproj" />
     <Project Path="tests/Behavioral/ReflectNilArrayDimsThroughContainers/ReflectNilArrayDimsThroughContainers.csproj" />
     <Project Path="tests/Behavioral/ReflectNilMapKey/ReflectNilMapKey.csproj" />
+    <Project Path="tests/Behavioral/ReflectNilSliceDims/ReflectNilSliceDims.csproj" />
     <Project Path="tests/Behavioral/ReflectPointerWordView/ReflectPointerWordView.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/ReflectShellAccessors.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/typelib/ReflectShellAccessors.typelib.csproj" />
     <Project Path="tests/Behavioral/ReflectSliceAtShapes/ReflectSliceAtShapes.csproj" />
     <Project Path="tests/Behavioral/ReflectSizedArrayNamedElem/ReflectSizedArrayNamedElem.csproj" />
+    <Project Path="tests/Behavioral/ReflectSliceArrayPtrDims/ReflectSliceArrayPtrDims.csproj" />
     <Project Path="tests/Behavioral/ReflectStringWindow/ReflectStringWindow.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOf/ReflectStructOf.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOfLateAssembly/ReflectStructOfLateAssembly.csproj" />

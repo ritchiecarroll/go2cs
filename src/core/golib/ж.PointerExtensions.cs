@@ -63,7 +63,7 @@ namespace go;
 /// <summary>
 /// Extension methods for <see cref="ж{T}"/> pointer references.
 /// </summary>
-[EditorBrowsable(EditorBrowsableState.Never)] public static class PointerExtensions
+[EditorBrowsable(EditorBrowsableState.Never)] public static partial class PointerExtensions
 {
     /// <summary>
     /// Yields this pointer in the form that carries its Go TYPE into interface space — itself when
@@ -136,6 +136,25 @@ namespace go;
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
             return ж<T>.NilBoxOfDims(dim0, dim1);
+
+        return box;
+    }
+
+    /// <summary>
+    /// <see cref="OrTypedNil{T}(ж{T}?, long[])"/> for a pointer that reaches a MAP whose key holds an array: a nil
+    /// one crosses as the typed nil that carries the key's lengths as well (<see cref="ж{T}.NilBoxOfKeyDims"/>).
+    /// </summary>
+    /// <param name="box">The pointer, which may be <c>null</c>.</param>
+    /// <param name="keyDims">The reached map key's Go array dimensions, outermost first.</param>
+    /// <param name="dims">The pointer's element chain's Go array dimensions, outermost first.</param>
+    /// <remarks>
+    /// No standard library site has this shape (a pointer to a map with an array key), so the key lengths ride
+    /// one array the call site builds, live pointer or not.
+    /// </remarks>
+    public static ж<T> OrTypedNilKeyDims<T>(this ж<T>? box, long[] keyDims, params long[] dims)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfKeyDims(keyDims, dims);
 
         return box;
     }
