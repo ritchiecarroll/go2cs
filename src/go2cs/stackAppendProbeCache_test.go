@@ -84,7 +84,7 @@ func TestStackAppendHarvestWritesNothingIntoGOCACHE(t *testing.T) {
 	probeCacheFlag = probeCache
 	t.Cleanup(func() { probeCacheFlag = saved })
 
-	if output := stackAppendHarvest(dir, false, "linux/amd64", options); !strings.Contains(output, "does not escape") {
+	if output, err := stackAppendHarvest(dir, false, "linux/amd64", options, false); err != nil || !strings.Contains(output, "does not escape") {
 		t.Fatalf("the harvest reported no escape answers, so this test measured nothing:\n%s", output)
 	}
 

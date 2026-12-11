@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -61,7 +62,8 @@ import (
 // census run once from GOROOT/src replayed every later `strings` test build as `strings/...`, so none of its sites
 // joined and the package read as a target disagreement. So the harvest runs go from the package's own directory,
 // with -trimpath (whose positions are import-path relative and independent of any working directory), and joins
-// positions by file base name, line and column, which every form of the path agrees on.
+// positions by file base name, line and column, which every form of the path agrees on. The replay can also be EMPTY,
+// with exit 0, when the cache's record of that output is damaged: stackAppendHarvestAnswer checks for it.
 
 // stackAppendHarvestTargets are the targets every harvest reads: the corpus's (platformUniverse, platformLattice.go).
 var stackAppendHarvestTargets = platformUniverse
@@ -704,27 +706,38 @@ func newStackAppendHarvestCommand(tests bool, target string, options Options) st
 }
 
 // stackAppendHarvest runs one target's harvest: the compiler's -m output for the package in dir, from `go build`, or
-// for its test packages from `go test -c`. A build that fails reports nothing for that target.
-var stackAppendHarvest = func(dir string, tests bool, target string, options Options) string {
+// for its test packages from `go test -c`, and the go command's error. With force it passes -a, which rebuilds the
+// package and its dependencies instead of taking them from the probe cache, and so writes every record again.
+var stackAppendHarvest = func(dir string, tests bool, target string, options Options, force bool) (string, error) {
 	command := newStackAppendHarvestCommand(tests, target, options)
+	args := command.args
+
+	if force {
+		// -a goes after the subcommand words: "build", or "test -c".
+		words := 1
+
+		if tests {
+			words = 2
+		}
+
+		args = append(append(append([]string{}, args[:words]...), "-a"), args[words:]...)
+	}
 
 	// The package's own directory, always: see the file comment.
-	cmd := exec.Command(command.goTool, command.args...)
+	cmd := exec.Command(command.goTool, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), command.env...)
 
 	var output bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &output, &output
+	err := cmd.Run()
 
-	if err := cmd.Run(); err != nil {
-		return ""
-	}
-
-	return output.String()
+	return output.String(), err
 }
 
-// stackAppendHarvests holds every harvest this process has run, by stackAppendHarvestKey. A multi-target -stdlib run
-// converts each package once per target, and each pass reads the same three harvests, so each runs once.
+// stackAppendHarvests holds every harvest this process has run, by stackAppendHarvestKey (and a forced harvest under
+// that key marked -a). A multi-target -stdlib run converts each package once per target, and each pass reads the same
+// three harvests, so each runs once.
 var (
 	stackAppendHarvestsLock sync.Mutex
 	stackAppendHarvests     = map[string]*stackAppendHarvestResult{}
@@ -733,6 +746,7 @@ var (
 type stackAppendHarvestResult struct {
 	once   sync.Once
 	output string
+	err    error
 }
 
 // stackAppendHarvestKey holds every input that changes the compiler's -m answer for a package: its directory, the
@@ -751,9 +765,13 @@ func stackAppendHarvestKey(dir string, tests bool, target string, options Option
 	return strings.Join(fields, "\x00")
 }
 
-// cachedStackAppendHarvest is stackAppendHarvest, run at most once per key.
-func cachedStackAppendHarvest(dir string, tests bool, target string, options Options) string {
+// cachedStackAppendHarvest is stackAppendHarvest, run at most once per key and force.
+func cachedStackAppendHarvest(dir string, tests bool, target string, options Options, force bool) (string, error) {
 	key := stackAppendHarvestKey(dir, tests, target, options)
+
+	if force {
+		key += "\x00-a"
+	}
 
 	stackAppendHarvestsLock.Lock()
 	result := stackAppendHarvests[key]
@@ -765,9 +783,168 @@ func cachedStackAppendHarvest(dir string, tests bool, target string, options Opt
 
 	stackAppendHarvestsLock.Unlock()
 
-	result.once.Do(func() { result.output = stackAppendHarvest(dir, tests, target, options) })
+	result.once.Do(func() { result.output, result.err = stackAppendHarvest(dir, tests, target, options, force) })
 
-	return result.output
+	return result.output, result.err
+}
+
+// The compile units a harvest reports, by the header cmd/go prints above each one's compiler output: "# p" for the
+// package a `go build` compiles, "# p [p.test]" for the package with its internal test files, and "# p_test [p.test]"
+// for the external test package.
+const (
+	stackAppendUnitPackage      = "package"
+	stackAppendUnitInternalTest = "internal test package"
+	stackAppendUnitExternalTest = "external test package"
+)
+
+// stackAppendUnitHeader matches cmd/go's header above a compile unit's output, with the test binary it is built for.
+var stackAppendUnitHeader = regexp.MustCompile(`^# (\S+)(?: \[(\S+)\.test\])?$`)
+
+// stackAppendExpectedUnits is the compile units a harvest must report: the ones that compile a candidate site. A unit
+// the compiler runs on prints the -d=variablemakehash line of every slice local, so a unit that compiles a candidate
+// always has output.
+func stackAppendExpectedUnits(subset []FileEntry, sites []*appendSite, fset *token.FileSet, tests bool) []string {
+	if !tests {
+		return []string{stackAppendUnitPackage}
+	}
+
+	external := map[string]bool{}
+
+	for _, entry := range subset {
+		external[filepath.Base(entry.filePath)] = strings.HasSuffix(entry.file.Name.Name, "_test")
+	}
+
+	var units []string
+
+	for _, site := range sites {
+		if !site.candidate {
+			continue
+		}
+
+		unit := stackAppendUnitInternalTest
+
+		if external[filepath.Base(fset.Position(site.call.Pos()).Filename)] {
+			unit = stackAppendUnitExternalTest
+		}
+
+		if !slices.Contains(units, unit) {
+			units = append(units, unit)
+		}
+	}
+
+	return units
+}
+
+// missingStackAppendUnits is the units of want for which output carries no header, so no compiler output.
+func missingStackAppendUnits(output string, want []string) []string {
+	reported := map[string]bool{}
+
+	for _, line := range strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+		m := stackAppendUnitHeader.FindStringSubmatch(line)
+
+		switch {
+		case m == nil:
+		case m[2] == "":
+			reported[stackAppendUnitPackage] = true
+		case m[1] == m[2]:
+			reported[stackAppendUnitInternalTest] = true
+		case m[1] == m[2]+"_test":
+			reported[stackAppendUnitExternalTest] = true
+		}
+	}
+
+	var missing []string
+
+	for _, unit := range want {
+		if !reported[unit] {
+			missing = append(missing, unit)
+		}
+	}
+
+	return missing
+}
+
+// stackAppendBuildsNothing reports a harvest that failed because the target compiles none of the package's files, or
+// none but its test files.
+func stackAppendBuildsNothing(output string) bool {
+	return strings.Contains(output, "build constraints exclude all Go files") || strings.Contains(output, "no non-test Go files")
+}
+
+// stackAppendFailure is the first line of a failed harvest's output that is not a unit header.
+func stackAppendFailure(output string) string {
+	for _, line := range strings.Split(strings.ReplaceAll(output, "\r\n", "\n"), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			return line
+		}
+	}
+
+	return "no output"
+}
+
+// stackAppendHarvestRefuse ends the run: a harvest whose answers contradict each other cannot be trusted for any
+// hint. Tests replace it.
+var stackAppendHarvestRefuse = func(message string) {
+	fmt.Fprintln(os.Stderr, message)
+	os.Exit(1)
+}
+
+// stackAppendHarvestWarned holds each harvest warning printed, so a multi-target run names a package's once.
+var stackAppendHarvestWarned sync.Map
+
+func warnStackAppendHarvest(format string, args ...any) {
+	message := fmt.Sprintf(format, args...)
+
+	if _, seen := stackAppendHarvestWarned.LoadOrStore(message, true); !seen {
+		fmt.Fprintln(os.Stderr, message)
+	}
+}
+
+// stackAppendHarvestAnswer is the harvest one target contributes, checked against the probe's own invariant: a harvest
+// that succeeded reports every unit that compiles a candidate (stackAppendExpectedUnits). cmd/go replays a cached
+// compile's output from a "stdout" record kept apart from the compile's own entry, and when that record is missing or
+// fails its checksum it replays nothing and still exits 0 (cmd/go/internal/work/buildid.go, showStdout, whose error
+// every caller discards); the compile entry keeps hitting, so the record is never written again. Such a target read
+// "" and every site it reports lost its hint, silently. So a harvest that is missing a unit, or that failed for any
+// reason but a target compiling none of the package's files, runs again with -a, which rewrites the records:
+//
+//   - a forced harvest that reports what the first did not is used, and the probe cache is named on stderr;
+//   - a forced harvest that still reports nothing for the unit is the compiler's own answer (a target that compiles
+//     no candidate there), used as is;
+//   - a harvest that succeeded from the probe cache but fails with -a refuses the run by name;
+//   - a harvest that fails both ways is a package the target cannot build, named on stderr, and contributes nothing.
+func stackAppendHarvestAnswer(dir string, tests bool, target string, options Options, units []string) string {
+	output, err := cachedStackAppendHarvest(dir, tests, target, options, false)
+
+	if err != nil && stackAppendBuildsNothing(output) {
+		return ""
+	}
+
+	missing := missingStackAppendUnits(output, units)
+
+	if err == nil && len(missing) == 0 {
+		return output
+	}
+
+	forced, forcedErr := cachedStackAppendHarvest(dir, tests, target, options, true)
+	probeCache := probeCacheDirOrExit()
+
+	switch {
+	case err != nil && forcedErr != nil:
+		warnStackAppendHarvest("WARNING: the escape probe cannot build %s for %s (%s); its append sites take no hint from that target", dir, target, stackAppendFailure(forced))
+		return ""
+	case err != nil:
+		warnStackAppendHarvest("WARNING: the escape probe's build of %s for %s failed from the probe cache %s (%s) and succeeded with -a: a cached record was bad; recomputed, and the records are rewritten", dir, target, probeCache, stackAppendFailure(output))
+		return forced
+	case forcedErr != nil:
+		stackAppendHarvestRefuse(fmt.Sprintf("the escape probe's build of %s for %s succeeded from the probe cache %s without reporting its %s, and fails with -a (%s): no stack-append hint from that cache can be trusted; clear it or pass -probe-cache <dir>", dir, target, probeCache, strings.Join(missing, " and "), stackAppendFailure(forced)))
+		return ""
+	}
+
+	if still := missingStackAppendUnits(forced, units); len(still) < len(missing) {
+		warnStackAppendHarvest("WARNING: the probe cache %s replayed no compiler output for the %s of %s for %s (a missing or corrupt cached record); recomputed with -a, which rewrote the records", probeCache, strings.Join(missing, " and "), dir, target)
+	}
+
+	return forced
 }
 
 // collectStackAppendHints decides the package's hinted append sites and the buffers each function declares. The
@@ -805,9 +982,10 @@ func collectStackAppendHints(files []FileEntry, fset *token.FileSet, pkg *types.
 
 		var perTarget []map[*appendSite]stackAppendStatus
 		var verdicts []*appendVerdicts
+		units := stackAppendExpectedUnits(subset, sites, fset, tests)
 
 		for _, target := range stackAppendHarvestTargets {
-			output := cachedStackAppendHarvest(dir, tests, target, options)
+			output := stackAppendHarvestAnswer(dir, tests, target, options, units)
 
 			if output == "" {
 				continue
@@ -1058,7 +1236,7 @@ func probeCacheTempFallback() (string, error) {
 // probeCacheDirOrExit is the GOCACHE of every harvest command, resolved when the command is built rather than at
 // start-up, so only a run that would probe can be refused: a mode that converts nothing (the ref-lowering census,
 // -test-action build, run or compare) never resolves the cache. The refusal ends the run before the first probe,
-// because a harvest whose go commands fail reports nothing, which would change the emission silently.
+// because without a cache every harvest's go command fails, and every target would contribute no hint.
 func probeCacheDirOrExit() string {
 	dir, err := resolveProbeCacheDir()
 

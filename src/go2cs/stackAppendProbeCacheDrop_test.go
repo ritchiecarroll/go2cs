@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"go/build"
 	"io"
 	"io/fs"
@@ -20,6 +21,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -212,4 +214,75 @@ func captureStderrWhile(t *testing.T, fn func()) string {
 	reader.Close()
 
 	return captured.String()
+}
+
+// TestStackAppendHarvestAnswerChecksItsInvariant drives each branch of stackAppendHarvestAnswer with a scripted
+// harvest: what it returns, what it prints, and whether it refuses the run.
+func TestStackAppendHarvestAnswerChecksItsInvariant(t *testing.T) {
+	savedHarvest, savedResults, savedRefuse, savedFlag := stackAppendHarvest, stackAppendHarvests, stackAppendHarvestRefuse, probeCacheFlag
+	t.Cleanup(func() {
+		stackAppendHarvest, stackAppendHarvests, stackAppendHarvestRefuse, probeCacheFlag = savedHarvest, savedResults, savedRefuse, savedFlag
+		stackAppendHarvestWarned = sync.Map{}
+	})
+
+	probeCacheFlag = t.TempDir()
+	failed := errors.New("exit status 1")
+	const unit = "# example.com/sa\nsa.go:4:6: can inline f\n"
+
+	type run struct {
+		output string
+		err    error
+	}
+
+	for _, arm := range []struct {
+		name           string
+		plain, forced  run
+		units          []string
+		want           string
+		warn, refuse   string
+		forcedExpected bool
+	}{
+		{name: "reported", plain: run{unit, nil}, units: []string{stackAppendUnitPackage}, want: unit},
+		{name: "target builds nothing", plain: run{"package example.com/sa: build constraints exclude all Go files in /w\n", failed}, units: []string{stackAppendUnitPackage}},
+		{name: "dropped replay", plain: run{"", nil}, forced: run{unit, nil}, units: []string{stackAppendUnitPackage}, want: unit, warn: "recomputed with -a", forcedExpected: true},
+		{name: "compiler reports nothing", plain: run{"", nil}, forced: run{"", nil}, units: []string{stackAppendUnitPackage}, forcedExpected: true},
+		{name: "bad record fails the build", plain: run{"go: corrupt\n", failed}, forced: run{unit, nil}, units: []string{stackAppendUnitPackage}, want: unit, warn: "succeeded with -a", forcedExpected: true},
+		{name: "cannot build", plain: run{"sa.go:3:2: undefined: g\n", failed}, forced: run{"sa.go:3:2: undefined: g\n", failed}, units: []string{stackAppendUnitPackage}, warn: "cannot build", forcedExpected: true},
+		{name: "contradiction", plain: run{"", nil}, forced: run{"sa.go:3:2: undefined: g\n", failed}, units: []string{stackAppendUnitPackage}, refuse: "fails with -a", forcedExpected: true},
+		{name: "external unit dropped", plain: run{"# example.com/sa [example.com/sa.test]\n", nil}, forced: run{"# example.com/sa [example.com/sa.test]\n# example.com/sa_test [example.com/sa.test]\n", nil}, units: []string{stackAppendUnitInternalTest, stackAppendUnitExternalTest}, want: "# example.com/sa [example.com/sa.test]\n# example.com/sa_test [example.com/sa.test]\n", warn: "external test package", forcedExpected: true},
+	} {
+		stackAppendHarvests = map[string]*stackAppendHarvestResult{}
+		stackAppendHarvestWarned = sync.Map{}
+		forcedRan, refused := false, ""
+
+		stackAppendHarvest = func(dir string, tests bool, target string, options Options, force bool) (string, error) {
+			if force {
+				forcedRan = true
+				return arm.forced.output, arm.forced.err
+			}
+
+			return arm.plain.output, arm.plain.err
+		}
+
+		stackAppendHarvestRefuse = func(message string) { refused = message }
+
+		var got string
+		stderr := captureStderrWhile(t, func() { got = stackAppendHarvestAnswer("/w/sa", false, "linux/amd64", Options{}, arm.units) })
+
+		if got != arm.want {
+			t.Errorf("%s: answered %q, want %q", arm.name, got, arm.want)
+		}
+
+		if forcedRan != arm.forcedExpected {
+			t.Errorf("%s: forced harvest ran %v, want %v", arm.name, forcedRan, arm.forcedExpected)
+		}
+
+		if arm.warn == "" && stderr != "" || arm.warn != "" && !strings.Contains(stderr, arm.warn) {
+			t.Errorf("%s: stderr %q, want it to hold %q", arm.name, stderr, arm.warn)
+		}
+
+		if arm.refuse == "" && refused != "" || arm.refuse != "" && !strings.Contains(refused, arm.refuse) {
+			t.Errorf("%s: refusal %q, want it to hold %q", arm.name, refused, arm.refuse)
+		}
+	}
 }
