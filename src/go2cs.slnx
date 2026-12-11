@@ -631,6 +631,8 @@
     <Project Path="tests/Behavioral/DefinedTypeEmbedFields/dteflib/go.dteflib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverEmbed/DefinedTypeOverEmbed.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverEmbed/doelib/DefinedTypeOverEmbed.doelib.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverLiteralAlias/DefinedTypeOverLiteralAlias.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverLiteralAlias/lib/DefinedTypeOverLiteralAlias.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/DefinedTypeOverForeignStruct.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/ptlike/DefinedTypeOverForeignStruct.ptlike.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInstantiation/DefinedTypeOverInstantiation.csproj" />

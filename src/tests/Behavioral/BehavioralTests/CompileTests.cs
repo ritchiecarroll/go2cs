@@ -709,6 +709,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]
+    public void CheckDefinedTypeOverLiteralAlias() => CheckTarget("DefinedTypeOverLiteralAlias");
+
+    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]

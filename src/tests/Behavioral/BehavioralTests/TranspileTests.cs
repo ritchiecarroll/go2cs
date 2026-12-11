@@ -709,6 +709,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]
+    public void CheckDefinedTypeOverLiteralAlias() => CheckTarget("DefinedTypeOverLiteralAlias");
+
+    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
