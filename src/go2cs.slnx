@@ -566,6 +566,7 @@
     <Project Path="tests/Behavioral/DeadPointerParamAlias/DeadPointerParamAlias.csproj" />
     <Project Path="tests/Behavioral/DeclaredTypeNamedFloat/DeclaredTypeNamedFloat.csproj" />
     <Project Path="tests/Behavioral/DeepEqual/DeepEqual.csproj" />
+    <Project Path="tests/Behavioral/DeepEqualScalarSlices/DeepEqualScalarSlices.csproj" />
     <Project Path="tests/Behavioral/DeepSelectRecursion/DeepSelectRecursion.csproj" />
     <Project Path="tests/Behavioral/DeferArgEnclosingCapture/DeferArgEnclosingCapture.csproj" />
     <Project Path="tests/Behavioral/DeferCallFuncLitArgCapture/DeferCallFuncLitArgCapture.csproj" />

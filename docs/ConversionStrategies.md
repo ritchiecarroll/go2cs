@@ -4735,7 +4735,7 @@ omitted low bound is written as the `0` it means, so `arr[:n:n]` starts at 0. `.
 `zero == nil` stays `zero == nil`, which binds `slice<T>`'s `operator ==(slice<T>, NilType)`. `default` is
 C#'s default value for the type. For `slice<T>` that is a slice with no backing array, which is Go's nil.
 <!-- source: src/tests/Behavioral/SliceNilVsEmpty/main.go:15-16 and src/tests/Behavioral/SliceNilVsEmpty/main.cs.target:13-14 -->
-<!-- slice<T> is a struct (src/core/golib/slice.cs:282#09652a); IsNil is `m_array is null` (slice.cs:306#4db499). -->
+<!-- slice<T> is a struct (src/core/golib/slice.cs:282#f2a80c); IsNil is `m_array is null` (slice.cs:306#4db499). -->
 
 An empty literal such as `[]byte{}` becomes `slice<byte>([])`. It has a backing array, a shared empty one,
 so it is not nil, as in Go, and allocates nothing. See [Nil and Zero Values](#nil-and-zero-values).

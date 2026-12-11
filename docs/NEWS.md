@@ -202,6 +202,16 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   ([Known issues](KnownIssues.md#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function)).
 - **Fixed: under Native AOT, a type assertion to `error` that the method set decides answers as Go's does.**
   <!-- Train 3, merges a9ee17b1eb, 82110652f9 (the draft's bullet, on the companion page). -->
+- **Fixed: under Native AOT, `reflect.DeepEqual` over a slice of a basic type answers as Go's does**, where the go.*
+  1.26.11.1 packages and earlier exit with status 2
+  ([Known issues](KnownIssues.md#under-native-aot-reflectdeepequal-over-a-slice-of-a-basic-type-exits-with-status-2)).
+  <!-- Seat P5-AOT-DEEPEQUAL (COORD 20261209T094101Z), branch claude/p5-aot-deepequal; the Known issues entry carries the
+       measurement. The fix ships in 1.26.12.1, the release this held section announces (COORD 20261209T134736Z). -->
+- **Fixed: under Native AOT, a slice of `complex128` works**, where the go.* 1.26.11.1 packages and earlier exit with
+  status 2 at its first use
+  ([Known issues](KnownIssues.md#under-native-aot-a-slice-of-complex128-exits-with-status-2)).
+  <!-- Seat P5-AOT-DEEPEQUAL, unmasked by the DeepEqual fix (COORD 20261209T143348Z); the Known issues entry carries
+       the measurement. -->
 
 **Documentation.** A page answers [Did AI write this?](AIAssistance.md), [Async twins](AsyncTwins.md) explains the
 experimental scheduler, and [Command line](CommandLine.md) explains every option.
