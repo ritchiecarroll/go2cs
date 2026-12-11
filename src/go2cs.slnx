@@ -1329,6 +1329,7 @@
     <Project Path="tests/Behavioral/PointerParamClosureRepoint/PointerParamClosureRepoint.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverIndexedElement/PointerReceiverIndexedElement.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverRepoint/PointerReceiverRepoint.csproj" />
+    <Project Path="tests/Behavioral/RepointTypeParamPointer/RepointTypeParamPointer.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverSliceSwap/PointerReceiverSliceSwap.csproj" />
     <Project Path="tests/Behavioral/PointerCoreConstraints/PointerCoreConstraints.csproj" />
     <Project Path="tests/Behavioral/PointerCoreTypeDynamic/PointerCoreTypeDynamic.csproj" />

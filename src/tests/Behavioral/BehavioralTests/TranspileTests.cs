@@ -3043,6 +3043,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRenamedTypeAliasReexportRecords() => CheckTarget("RenamedTypeAliasReexportRecords");
 
     [TestMethod]
+    public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
+
+    [TestMethod]
     public void CheckReservedNameShadows() => CheckTarget("ReservedNameShadows");
 
     [TestMethod]
