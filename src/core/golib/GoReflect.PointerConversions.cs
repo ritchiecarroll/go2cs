@@ -213,8 +213,9 @@ public static partial class GoReflect
         {
             object inner = src;
 
-            for (Type type = from; type != to; type = GoFieldMetadata.InstanceFields(type)[0].FieldType)
-                inner = GoFieldMetadata.InstanceFields(type)[0].GetValue(inner)!;
+            // A layout-twin field is read as the generic struct it stores (GoReflect.TwinFields.cs).
+            for (Type type = from; type != to; type = GoFieldTypeOf(GoFieldMetadata.InstanceFields(type)[0]))
+                inner = GetGoFieldValue(GoFieldMetadata.InstanceFields(type)[0], inner)!;
 
             result = inner;
             return true;
@@ -236,16 +237,19 @@ public static partial class GoReflect
 
         for (int i = 0; i < fromFields.Length; i++)
         {
-            object? value = fromFields[i].GetValue(src);
+            // Fields compare and copy as their Go types: a layout twin (one side or both) as the generic struct it
+            // stores, never as its cell.
+            object? value = GetGoFieldValue(fromFields[i], src);
+            Type fromType = GoFieldTypeOf(fromFields[i]), toType = GoFieldTypeOf(toFields[i]);
 
-            if (fromFields[i].FieldType != toFields[i].FieldType)
+            if (fromType != toType)
             {
                 // A differing field must be a compatible value type; a reference field of another type never is.
-                if (value is null || !tryCopyFieldWise(value, fromFields[i].FieldType, toFields[i].FieldType, out value))
+                if (value is null || !tryCopyFieldWise(value, fromType, toType, out value))
                     return false;
             }
 
-            toFields[i].SetValue(destination, value);
+            SetGoFieldValue(toFields[i], destination, value);
         }
 
         result = destination;
@@ -261,7 +265,7 @@ public static partial class GoReflect
         FieldInfo field = GoFieldMetadata.InstanceFields(to)[0];
         object wrapper = uninitializedValue(to);
 
-        field.SetValue(wrapper, wrapFieldWise(src, from, field.FieldType));
+        SetGoFieldValue(field, wrapper, wrapFieldWise(src, from, GoFieldTypeOf(field)));
 
         return wrapper;
     }
@@ -271,7 +275,7 @@ public static partial class GoReflect
     {
         // Bounded: each hop strictly descends into a field's type, and a struct cannot contain itself.
         while (type.IsValueType && !type.IsPrimitive && !type.IsEnum && GoFieldMetadata.InstanceFields(type) is [var only])
-            type = only.FieldType;
+            type = GoFieldTypeOf(only);
 
         return type;
     }

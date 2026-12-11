@@ -661,13 +661,16 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
 
     [TestMethod]
-    public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
-
-    [TestMethod]
     public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
 
     [TestMethod]
+    public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
+
+    [TestMethod]
+    public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]
     public void CheckDefinedStructArrayFields() => CheckTarget("DefinedStructArrayFields");
@@ -772,13 +775,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEmbedDirectiveForms() => CheckTarget("EmbedDirectiveForms");
 
     [TestMethod]
+    public void CheckEmbedIfacePartialPromotion() => CheckTarget("EmbedIfacePartialPromotion");
+
+    [TestMethod]
     public void CheckEmbedKeywordFieldName() => CheckTarget("EmbedKeywordFieldName");
 
     [TestMethod]
     public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
-
-    [TestMethod]
-    public void CheckEmbedIfacePartialPromotion() => CheckTarget("EmbedIfacePartialPromotion");
 
     [TestMethod]
     public void CheckEmbeddedArrayCopy() => CheckTarget("EmbeddedArrayCopy");
@@ -2122,6 +2125,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedValueTypeClash() => CheckTarget("NamedValueTypeClash");
 
     [TestMethod]
+    public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
+
+    [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
 
     [TestMethod]
@@ -3322,6 +3328,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStructFieldNamedOther() => CheckTarget("StructFieldNamedOther");
 
     [TestMethod]
+    public void CheckStructLoadCycleFieldTwins() => CheckTarget("StructLoadCycleFieldTwins");
+
+    [TestMethod]
     public void CheckStructPointerPromotionWithInterface() => CheckTarget("StructPointerPromotionWithInterface");
 
     [TestMethod]
@@ -3428,6 +3437,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTupleSpreadIntoCall() => CheckTarget("TupleSpreadIntoCall");
+
+    [TestMethod]
+    public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
 
     [TestMethod]
     public void CheckTwoLevelDefinedStruct() => CheckTarget("TwoLevelDefinedStruct");

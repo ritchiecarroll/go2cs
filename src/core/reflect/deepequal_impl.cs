@@ -675,7 +675,16 @@ private static (object? data, nint low) sliceData(object? boxed) {
         return (null, null);
     });
     if (array is null) {
-        return nested is null ? (null, 0) : sliceData(nested.GetValue(boxed));
+        if (nested is not null) {
+            return sliceData(nested.GetValue(boxed));
+        }
+        // A named slice whose own value closes a struct load cycle stores it as golib's layout twin, a GoSliceCell
+        // (GoTwinValueAttribute), not a slice<E> field: golib's wrapper door finds it and reboxes it as the slice<E>.
+        // The nested value is a slice<E>, whose m_array the step above reads, so this recurses once.
+        if (boxed is ISlice && GoReflect.TryUnwrapWrapperValue(boxed, out object? underlying) && underlying is ISlice && underlying.GetType() != boxed.GetType()) {
+            return sliceData(underlying);
+        }
+        return (null, 0);
     }
     // A slice<E> answers its own window through golib's reflect door. Reading m_low by
     // FieldInfo.GetValue boxed the nint on every call, twice in a DeepEqual of two slices.

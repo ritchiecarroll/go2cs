@@ -113,6 +113,11 @@ public static class StructDeclarationSyntaxExtensions
         SemanticModel semanticModel = compilation.GetSemanticModel(structDeclaration.SyntaxTree);
         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)> members = [];
 
+        // A layout twin's Go field is listed once, as the twin (below). The converter also declares a by-value property
+        // under the Go name beside the twin's storage; that property IS the twin, so it is not listed a second time
+        // (a defined type over the struct forwarded it twice, CS0102). A ref-only listing never sees it.
+        Dictionary<string, (string door, string storage)>? twins = filterToRefProperties ? null : TwinFields.Of(structDeclaration, semanticModel);
+
         foreach (MemberDeclarationSyntax member in structDeclaration.Members)
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -125,6 +130,9 @@ public static class StructDeclarationSyntaxExtensions
                         if (filterToRefProperties && propertyDeclaration.Type.Kind() != SyntaxKind.RefType)
                             continue;
 
+                        if (twins is not null && twins.ContainsKey(propertyDeclaration.Identifier.ValueText))
+                            continue;
+
                         TypeSyntax propertyType = propertyDeclaration.Type is RefTypeSyntax refType ? refType.Type : propertyDeclaration.Type;
                         TypeInfo typeInfo = semanticModel.GetTypeInfo(propertyType);
                         ITypeSymbol? typeSymbol = typeInfo.Type;
@@ -134,6 +142,14 @@ public static class StructDeclarationSyntaxExtensions
                         bool isReferenceType = IsReferenceTypeOrUnconstrainedGeneric(typeSymbol);
 
                         members.Add((fullyQualifiedTypeName, propertyDeclaration.Identifier.Text, isReferenceType, true, IsMemberTypePublic(typeSymbol)));
+
+                        break;
+                    }
+                case FieldDeclarationSyntax fieldDeclaration when TwinFields.TryGet(fieldDeclaration, semanticModel, out ITypeSymbol? twinType, out _, out string twinMember):
+                    {
+                        // A layout twin is the Go field it stores: its generic struct type, never an embed (TwinFields).
+                        // Code generated into the struct reaches it by its C# name, the property beside the storage.
+                        members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinMember), false, false, IsMemberTypePublic(twinType)));
 
                         break;
                     }
@@ -562,6 +578,16 @@ public static class StructDeclarationSyntaxExtensions
         {
             if (member.IsStatic || member.IsImplicitlyDeclared || Common.GetSimpleName(member.Name) == "_")
                 continue;
+
+            // A layout twin is the Go field it stores (TwinFields): its storage is internal, and its C# name is reached
+            // through the declaring assembly's extension property, public when the Go field is exported.
+            if (member is IFieldSymbol twinField && TwinFields.TryGet(twinField, out ITypeSymbol? twinType, out string twinName, out string twinMember))
+            {
+                if (char.IsUpper(twinName[0]) || compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
+                    members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinMember), false, false, IsMemberTypePublic(twinType)));
+
+                continue;
+            }
 
             if (!compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
                 continue;

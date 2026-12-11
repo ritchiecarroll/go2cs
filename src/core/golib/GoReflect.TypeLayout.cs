@@ -898,7 +898,7 @@ public static partial class GoReflect
         // only one whose element is an array can hold a record (the per-type cached field is null for
         // any other), so the one box GetValue costs lands only on values that had no answer before.
         if (box is ISlice { Length: 0 } && box is not ISliceBacking && namedSliceValueField(box.GetType()) is { } valueField &&
-            valueField.GetValue(box) is ISliceBacking { Backing: { } innerBacking } &&
+            GetGoFieldValue(valueField, box!) is ISliceBacking { Backing: { } innerBacking } &&
             s_sliceElemDims.TryGetValue(innerBacking, out nint[]? innerRecorded))
             return innerRecorded;
 
@@ -930,10 +930,10 @@ public static partial class GoReflect
         {
             FieldInfo[] fields = t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
-            return fields is [{ Name: "m_value" } valueField] &&
-                   typeof(ISliceBacking).IsAssignableFrom(valueField.FieldType) &&
-                   valueField.FieldType.IsGenericType &&
-                   KindOf(valueField.FieldType.GetGenericArguments()[0]) == Array
+            return fields is [var valueField] && GoFieldNameOf(valueField) == "m_value" &&
+                   typeof(ISliceBacking).IsAssignableFrom(GoFieldTypeOf(valueField)) &&
+                   GoFieldTypeOf(valueField).IsGenericType &&
+                   KindOf(GoFieldTypeOf(valueField).GetGenericArguments()[0]) == Array
                 ? valueField
                 : null;
         });

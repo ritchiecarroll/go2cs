@@ -71,6 +71,11 @@ internal class InheritedTypeTemplate : TemplateBase
     // (mutable) `m_value`. Null/empty for every other inherited kind (slice/map/array/numeric/…).
     public List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? ForwardedStructMembers = null;
 
+    // The layout twins (TwinFields) of the struct `m_value` holds DIRECTLY, by Go name: a twin's Go field is a by-value
+    // property, which has no reference, so its forward reaches the storage through GoTwin's door instead
+    // (TwinFields.RefTo). Null when m_value is another defined type: that wrapper's own forward is already a ref.
+    public IReadOnlyDictionary<string, (string door, string storage)>? ForwardedTwins = null;
+
     // The forwarded fields carrying a [GoName] stamp on the underlying struct, by unescaped C# name: the Go name
     // (StructDeclarationSyntaxExtensions.GetGoNameMembers), which keys the field-box table.
     public Dictionary<string, string> GoNameMembers = new(StringComparer.Ordinal);
@@ -108,6 +113,16 @@ internal class InheritedTypeTemplate : TemplateBase
     // IStrongBox step), so the Go value seen through reflect is the map itself.
     public bool HoldsMapInHolder = false;
 
+    // A named slice or channel type whose OWN value closes a struct cycle .NET cannot load ([GoTwinValue], stamped by the
+    // converter's structTwinFieldsOf; `type Nodes []Node` under `type Node struct{ Kids Nodes }`). Holding the value in a
+    // class, as HoldsMapInHolder does, would share one slice header between two copies of the wrapper; instead the value
+    // is stored as golib's non-generic layout twin of the same layout (GoSliceCell, GoChanCell), reinterpreted in place,
+    // so the cycle no longer passes through a generic struct and copies stay copies. A PRIVATE [UnscopedRef] ref property
+    // named m_value stands for the field: only this template's own code names it, so every site below (`ref m_value`,
+    // `m_value = v`, `source.m_value`) is unchanged, and the write-to-a-temporary hazard of a ref property (the reason a
+    // twinned struct FIELD is a value property, structTwinEmission.go) needs a Go-visible name an rvalue can reach.
+    public bool TwinValue = false;
+
     // A defined type over a struct that contributes fields (`type CacheHashKey key`). Without its own
     // equality the wrapper falls back to ValueType.Equals and ValueType.GetHashCode, which box it and
     // read m_value by reflection (the inner struct overrides Equals, so the runtime cannot compare bits)
@@ -123,6 +138,14 @@ internal class InheritedTypeTemplate : TemplateBase
     public ICollection<string> GoMethodNames = [];
 
     private bool UsesHolder => TypeClass == "Array" || HoldsMapInHolder;
+
+    // The wrapper's one field (TwinValue above). A generic wrapper's [GoTwinField] names the unbound generic, which golib
+    // closes through the m_value property's type (CS0416 refuses a type parameter in an attribute argument). The
+    // property is readonly, so a readonly member reads the storage itself rather than a defensive copy.
+    private string ValueFieldDeclaration => TwinValue && TypeClass is "Slice" or "Channel" ?
+        $"[global::go.golib.GoTwinField(typeof({(ObjectName.Contains('<') ? (TypeClass == "Slice" ? "slice<>" : "channel<>") : TypeName)}), \"m_value\")] private global::go.golib.{(TypeClass == "Slice" ? "GoSliceCell" : "GoChanCell")} ᵂm_value;\r\n" +
+        $"        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] private readonly ref {TypeName} m_value => ref global::go.golib.GoTwin.{(TypeClass == "Slice" ? "Slice" : "Chan")}<{TargetTypeName}>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂm_value));" :
+        $"private {ReadOnly}{ValueFieldType}{Nullable} m_value;";
 
     private string ImplementedInterface => TypeClass switch
     {
@@ -836,7 +859,7 @@ internal class InheritedTypeTemplate : TemplateBase
 
             IEnumerable<string> props = ForwardedStructMembers
                 .Where(member => GetSimpleName(member.memberName) != "_")
-                .Select(member => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(member)} ref {member.typeName} {member.memberName} => ref m_value.{member.memberName};");
+                .Select(member => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(member)} ref {member.typeName} {member.memberName} => ref {TwinFields.RefTo("m_value", member.memberName, ForwardedTwins)};");
 
             // The field-box accessors (`Ꮡfield`) that a plain struct's partial generates (used by the
             // converter's `receiver.of(Type.Ꮡfield)` field-address form — `&p.x` on a *pinnerBits, where
@@ -848,7 +871,7 @@ internal class InheritedTypeTemplate : TemplateBase
             // accessor (matching the plain-struct template, which only emits them for fields).
             IEnumerable<string> fieldRefs = ForwardedStructMembers
                 .Where(member => GetSimpleName(member.memberName) != "_" && !member.isProperty)
-                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}(ref {ObjectName} instance) => ref instance.m_value.{member.memberName};");
+                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}(ref {ObjectName} instance) => ref {TwinFields.RefTo("instance.m_value", member.memberName, ForwardedTwins)};");
 
             return $"\r\n\r\n        // Forwarded fields of the underlying '{TypeName}'{string.Concat(props)}{string.Concat(fieldRefs)}";
         }
@@ -959,7 +982,7 @@ internal class InheritedTypeTemplate : TemplateBase
             {{Scope}} partial {{ObjectKind}} {{ObjectName}}{{ImplementedInterface}}{{ValueCloneInterface}}{{ZeroConstructionInterface}}{{FieldBoxInterface}}{{TypeOpsSourceInterface}}
             {
                 // Value of the {{ObjectKind}} '{{ObjectName}}'
-                private {{ReadOnly}}{{ValueFieldType}}{{Nullable}} m_value;
+                {{ValueFieldDeclaration}}
                 {{InterfaceImplementation}}{{ForwardedMembers}}{{ValueCloneImplementation}}
 
                 {{MemberScope}} {{ConstructorName}}({{TypeName}} value) => m_value = {{ValueConstructorArgument}};

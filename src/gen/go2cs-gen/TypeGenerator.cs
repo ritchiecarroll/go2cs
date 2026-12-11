@@ -222,6 +222,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Slice",
                             // A Go method named Clone takes ICloneable's member explicit (ISliceTypeTemplate).
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             ReadOnlyValue = false
                         }
                         .Generate();
@@ -270,6 +271,7 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = "Channel",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             UsingStatements = usingStatements
                         }
                         .Generate();
@@ -350,6 +352,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Slice",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             NamedBaseTypeName = typeDefinition,
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             // The base is this compilation's source, or another package's metadata (ForeignSliceElementType).
                             NamedBaseIsPublic = (context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) ?
                                     baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) as ITypeSymbol :
@@ -406,6 +409,7 @@ public class TypeGenerator : ISourceGenerator
                         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? forwardedMembers = null;
                         string? underlyingArrayElem = null;
                         bool mutableValue = false;
+                        Dictionary<string, (string door, string storage)>? forwardedTwins = null;
 
                         (StructDeclarationSyntax? underlyingStruct, Compilation? underlyingCompilation) = context.GetStructDeclaration(typeDefinition);
 
@@ -464,6 +468,23 @@ public class TypeGenerator : ISourceGenerator
                             {
                                 forwardedMembers = members;
                                 mutableValue = true;
+
+                                // A twin field of the struct m_value holds DIRECTLY is forwarded through its storage
+                                // (TwinFields.RefTo), read at the instantiation's types like the members. Over a chain
+                                // of definitions, m_value is the next wrapper, whose own forward is a ref already. Same
+                                // compilation only: over a struct in a CompilationReference (GenTests, the IDE) the storage
+                                // is internal to the other assembly, so the forward reads the by-value property by name,
+                                // CS8156 if reached (pinned by GenTests DefinedOverTwinFieldForwardTests).
+                                if (followedDefinitions.Count == 1 && underlyingCompilation == context.Compilation)
+                                {
+                                    string[] structParameters = TypeArgumentSubstitution.TypeParameters(underlyingStruct);
+
+                                    forwardedTwins = TwinFields.Of(underlyingStruct, underlyingCompilation.GetSemanticModel(underlyingStruct.SyntaxTree))
+                                        .ToDictionary(
+                                            twin => twin.Key,
+                                            twin => (structParameters.Length == 0 ? twin.Value.door : TypeArgumentSubstitution.Substitute(twin.Value.door, structParameters, typeArguments), twin.Value.storage),
+                                            StringComparer.Ordinal);
+                                }
                             }
                             else
                             {
@@ -564,6 +585,7 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = NamedUnderlyingTypeClass(typeDefinition),
                             ForwardedStructMembers = forwardedMembers,
+                            ForwardedTwins = forwardedTwins is { Count: > 0 } ? forwardedTwins : null,
                             GoNameMembers = underlyingStruct is not null ? underlyingStruct.GetGoNameMembers() :
                                 foreignUnderlyingSymbol is not null ? StructDeclarationSyntaxExtensions.GetGoNameMembers(foreignUnderlyingSymbol) : [],
                             StructEquality = forwardedMembers is { Count: > 0 },
@@ -919,6 +941,25 @@ public class TypeGenerator : ISourceGenerator
         return inner is null ?
             $"new({dimension})" :
             $"new({dimension}, static () => {inner})";
+    }
+
+    // Whether the converter stamped a named slice or channel type [GoTwinValue]: its own value closes a struct cycle .NET
+    // cannot load, so the wrapper stores it as its layout twin (InheritedTypeTemplate.TwinValue).
+    private static bool HasTwinValueStamp(BaseTypeDeclarationSyntax targetSyntax, SemanticModel semanticModel)
+    {
+        foreach (BaseTypeDeclarationSyntax declaration in GetPartialDeclarations(targetSyntax, semanticModel))
+        {
+            foreach (AttributeListSyntax attributeList in declaration.AttributeLists)
+            {
+                foreach (AttributeSyntax attribute in attributeList.Attributes)
+                {
+                    if (GetSimpleName(attribute.Name.ToString()) is "GoTwinValue" or "GoTwinValueAttribute")
+                        return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // The array dims cargo on a type declaration, outermost first, or empty when absent: the converter's

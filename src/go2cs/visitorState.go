@@ -196,6 +196,7 @@ type Visitor struct {
 	globalIdentNames   map[*ast.Ident]string // Global identifiers to adjusted names map
 	globalScope        map[string]*types.Var // Global variable scope
 	needsNoInlining    map[types.Object]bool // package-wide computeNoInliningClosure result — see callerInliningAnalysis.go
+	rangeIterationVars map[types.Object]bool // the variables range clauses declare — see twinMapElemStore.go
 
 	// pendingSyscallKeepAlive names the temps a syscall-funnel call's pointer-derived arguments
 	// were routed through (see convSyscallFunnelCall, syscallKeepAliveAnalysis.go) — populated
