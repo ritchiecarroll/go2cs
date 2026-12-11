@@ -2569,7 +2569,9 @@ public class ImplementGenerator : ISourceGenerator
     /// converter's `/*embed*/` fields, the Δ-escaped spelling included), or marked embedded under another name (an
     /// embed declared through an alias, MemberMarkers.IsGoEmbedded). A Go NAMED field spelled like its type
     /// (`inner inner`) still passes the name test, as before. A pointer embed is not walked: no case
-    /// needs it, and leaving it out can only keep today's derivation, never bind a wrong field.
+    /// needs it, and leaving it out can only keep today's derivation, never bind a wrong field. Only a FIELD counts at a
+    /// level, as in AliasEmbedFieldName: Go methods are extension methods, and a TypeGenerator promoted accessor on a
+    /// struct read from metadata is a property that stands for a DEEPER field, so it must not veto a real one here.
     /// </remarks>
     private static bool PromotesFieldThroughStructEmbeds(ITypeSymbol structType, ITypeSymbol interfaceType)
     {
@@ -2579,7 +2581,7 @@ public class ImplementGenerator : ISourceGenerator
 
         while (level.Count > 0)
         {
-            List<ISymbol> named = level.SelectMany(type => type.GetMembers(fieldName)).Where(member => !member.IsStatic).ToList();
+            List<IFieldSymbol> named = level.SelectMany(type => type.GetMembers(fieldName)).OfType<IFieldSymbol>().Where(field => !field.IsStatic).ToList();
 
             if (named.Count > 0)
                 return named is [IFieldSymbol only] && SymbolEqualityComparer.Default.Equals(only.Type, interfaceType);
