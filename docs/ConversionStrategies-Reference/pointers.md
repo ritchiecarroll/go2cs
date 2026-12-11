@@ -355,6 +355,19 @@ nint c2 = digits(10, ref ((ж<nint>)default).DerefOrNull());
 
 **The counter-examples are guarded beside the lowered ones** (`RefLoweredParams`), so the boundary is itself under test: a parameter compared to `nil` keeps its box (its *identity* is observed); one used as a func value keeps it (a method group cannot close over a `ref`); a `defer`/`go` site keeps it and derives the ref at invoke time (`defer(ᴛ1 => bump(ref ᴛ1.DerefOrNull()), Ꮡresult, ref ᒐ);`); in-lambda call sites are uniformly boxed-fallback wrapped `.DerefOrNull()`; string/numeric wrapper reinterprets sit outside row 5's family; and a blank or unnamed pointer parameter is never a candidate.
 
+## A parenthesized dereference is the same dereference — `*(p)`
+
+The converter reads a dereference's operand through its parentheses, so `*(p)` takes every rule `*p` takes. This matters most for a ref-lowered or deref-aliased pointer parameter, whose `*p` is the alias itself. gnostic-models' jsonschema writer ranges over `*(array)`, with `array *[]*NamedSchema`; before, the parenthesized operand missed the parameter rule and fell to the generic accessor, which applied the box's `ValueSlot` to the already-dereferenced alias (`range((Δarray).ValueSlot)`, CS1061 with CS8130/CS8183 behind it). The source's parentheses stay in the output:
+
+<!-- source: src/tests/Behavioral/DefinedMapAliasParenDeref/lib/lib.cs:62, 71 -->
+```csharp
+    foreach (var (_, pair) in range((Δarray))) {
+…
+    nint n = len((Δarray));
+```
+
+(Guarded by the `DefinedMapAliasParenDeref` behavioral test: `range *(array)` and `len(*(array))` beside an unparenthesized `range *array` on the same parameter; output-compared vs Go.)
+
 ## Pointer-typed globals and double-pointer walks (`&head`, `*pp`, `ValueSlot`)
 A package-level global of **pointer type** whose address is taken — `var head *node` with `pp := &head` — is heap-boxed like any addressed global, yielding a **double box**: `ж<ж<node>> Ꮡhead`. Three rules make the classic linked-list walk (`for pp := &head; *pp != nil; pp = &(*pp).next { … *pp = n }`) faithful:
 

@@ -54,7 +54,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		return emission
 	}
 
-	ident := getIdentifier(starExpr.X)
+	// The operand is read through its parentheses: `*(p)` is `*p`. Gnostic's jsonschema writer.go ranges over
+	// `*(array)`, a pointer parameter: the shortcut below missed it and the generic accessor applied the box's
+	// `.ValueSlot` to the already-dereferenced ref local (`(Δarray).ValueSlot`, CS1061 with CS8130/CS8183 behind it).
+	operand := ast.Unparen(starExpr.X)
+	ident := getIdentifier(operand)
 	pointerRecv, recvName := v.isPointerReceiver()
 
 	// A deref whose RESULT is still a reference-like value (pointer/slice/map/chan/func/
@@ -81,12 +85,12 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 	// the shortcut returned the field pointer un-dereferenced (`gp.ancestors` instead of
 	// `gp.ancestors.Value`), e.g. `for _, a := range *gp.ancestors` → a Span/slice mismatch (CS8130). A
 	// selector operand falls through to the selector handling below, which derefs via `.Value`.
-	_, starXIsSelector := starExpr.X.(*ast.SelectorExpr)
+	_, starXIsSelector := operand.(*ast.SelectorExpr)
 
 	if ident != nil && v.isDerefdPointerParamIdent(ident) && !starXIsSelector {
 		// Check if the star expression is a pointer to pointer dereference
 		if v.isPointer(ident) {
-			if _, ok := starExpr.X.(*ast.StarExpr); ok {
+			if _, ok := operand.(*ast.StarExpr); ok {
 				return v.convExpr(starExpr.X, nil) + derefAccessor
 			}
 		}
@@ -97,7 +101,7 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		// slice-of-pointers ELEMENT deref) — is a distinct lvalue that still needs its own
 		// dereference; eliding it left the raw ж<nat> flowing into every use (CS1929/CS1503
 		// ×29). Mirrors the earlier `*p.field` selector exclusion.
-		if _, isDirectIdent := starExpr.X.(*ast.Ident); isDirectIdent {
+		if _, isDirectIdent := operand.(*ast.Ident); isDirectIdent {
 			// A pointer parameter is dereferenced in the function body via a `ref var p = ref
 			// Ꮡp.Value` local. That ref-local cannot be captured by a lambda/closure (CS8175 —
 			// "cannot use ref local inside an anonymous method"), so inside a lambda dereference

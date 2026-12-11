@@ -10,7 +10,7 @@ using io;
 
 partial class main_package {
 
-partial struct modes /*map<@string, io.fs.FileMode>*/;
+partial struct modes /*map[@string, fs.FileMode]*/;
 
 internal static nint dirs(this modes m) {
     nint n = 0;

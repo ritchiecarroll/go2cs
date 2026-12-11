@@ -8,7 +8,7 @@ using io;
 
 partial class lib_package {
 
-partial struct fields /*map<DefinedMapAliasParenDeref.lib.Key, io.fs.FileMode>*/;
+partial struct fields /*map[Key, fs.FileMode]*/;
 
 internal static (fs.FileMode, bool) get⁔(/*this*/ fields f, Key n) {
     var (m, ok) = f[n, ꟷ];
@@ -59,7 +59,7 @@ public static slice<@string> Names(ж<slice<ж<Named>>> Ꮡarray) {
     ref var Δarray = ref Ꮡarray.DerefOrNull();
 
     var @out = new slice<@string>(0);
-    foreach (var (_, pair) in range((Δarray).ValueSlot)) {
+    foreach (var (_, pair) in range((Δarray))) {
         @out = append(@out, pair.Name);
     }
     return @out;
@@ -68,7 +68,7 @@ public static slice<@string> Names(ж<slice<ж<Named>>> Ꮡarray) {
 public static nint Total(ж<slice<ж<Named>>> Ꮡarray) {
     ref var Δarray = ref Ꮡarray.DerefOrNull();
 
-    nint n = len((Δarray).ValueSlot);
+    nint n = len((Δarray));
     foreach (var i in range(len(Δarray))) {
         n += i;
     }
