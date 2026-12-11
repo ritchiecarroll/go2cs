@@ -2476,7 +2476,7 @@ or assert it back to its concrete type first.
 <!-- 2026-12-11, P4, re-derived at T34 assembly on landed master d9b1b9f4d5 (COORD FLEET 20261211T164957Z): 1.26.11.2
      never ships (the W12 ruling above), so the heading names 1.26.11.1 or earlier and the fix 1.26.12.1, the release
      the next-release draft (docs/DRAFT-news-next.md, its T34 bullets) is for. The 1.26.11.1 half is read at the tag,
-     not run: nuget-1.26.11.1's valueAdapterTypeRef (src/go2cs/interfaceConversion.go:1086-1112 at that tag) composes
+     not run: nuget-1.26.11.1's valueAdapterTypeRef (interfaceConversion.go, lines 1086 to 1112 at that tag) composes
      the adapter's class name from the source type name with its type arguments, the spelling measured red (CS1002)
      at the seat base. -->
 ## With go2cs 1.26.11.1 or earlier, views of an array through a defined pointer type do not follow Go {#with-go2cs-126111-or-earlier-array-views-through-a-defined-pointer-type}
