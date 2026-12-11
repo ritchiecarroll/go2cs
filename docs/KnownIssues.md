@@ -1596,9 +1596,11 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      fold-probe, 7 of 8 lines red against go run (the control, `&m2` of a live unnamed map literal, reads 2). Its cure
      is a declaration stamp, a later step of this seat after E2; the converter unit test
      TestDefinedMapTypeCarriesNoKeyLengthsYet pins today's emission. 2026-12-11, P2 (E2 restack onto T33): P1's
-     R-NADIM-ELEM declaration stamp `/*key[2]*/` cures the defined map type M (a3, a4, a6, a7 of fold-probe read 2 at
-     the restack; a1, a2 and a5 still refuse), so the bullet keeps only the nil PM, and the pin, renamed
-     TestDefinedPointerToMapCarriesNoKeyLengthsYet, keeps PM's declaration and takes M's stamp as its control. -->
+     R-NADIM-ELEM declaration stamp `/*key[2]*/` cures the defined map type M: fold-probe a3 TypeFor[*M], a4
+     TypeFor[M], a6 TypeOf(&dm) and a7 TypeOf(M{}) read 2 at the restack. Three lines still refuse, each under a
+     bullet: a1 `&m` of a nil unnamed map and a2 `new(map[[2]int32]bool)` under the NIL-map-behind-a-pointer bullet,
+     and a5 the nil PM under the narrowed bullet. The pin, renamed TestDefinedPointerToMapCarriesNoKeyLengthsYet,
+     keeps PM's declaration and takes M's stamp as its control. -->
 <!-- P2-DIMS-FOLLOWON E1, 2026-12-08 (COORD rulings 2026-12-08T08:55Z and 09:42Z, i9's reflect2 probe table relayed
      08:38Z): reflect.New of a type whose zero value cannot say its array lengths -- a nil slice, map, pointer or
      channel -- mints a box that carries them (GoReflect.NewPointerBox with dims, an ArrayDimsBox with key dims), and the
