@@ -1663,7 +1663,10 @@ or convert through a type of the converting package that forwards the methods th
      interfaceConversion.go names the adapter by closedCarrierBareName on the source and the stripped target, and
      go2cs-gen's ValueAdapterStructPart takes the bare name of a generic interface. Measured at the seat cure 9c9b6b568cd
      with a built probe (linux): CS0102 x2 on ifc_GetterᴠLister, with CS0111 and CS0579 beside it; go run prints
-     `[1 2] [a]`. The assert-back workaround built and printed `[1 2] [a]` in a second probe with the same converter. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
+     `[1 2] [a]`. The assert-back workaround built and printed `[1 2] [a]` in a second probe with the same converter.
+     Pinned by KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned (src/tests/GenTests,
+     GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
+     turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
 
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
