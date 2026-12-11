@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.compiler_package;
+using static go.MainGoLibraryName.compiler_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -56,11 +56,11 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("main.go", "main.cs", "AAYQooKU")]
 // </GoSourcePositionMaps>
 
-namespace go;
+namespace go.MainGoLibraryName;
 
-using static go.compiler_package;
+using static go.MainGoLibraryName.compiler_package;
 
-[GoPackage("compiler", ImportPath = "MainGoLibraryName/compiler")]
+[GoPackage("compiler")]
 public static partial class compiler_package
 {
     // C# nested types declared with no access modifier are always private, and the

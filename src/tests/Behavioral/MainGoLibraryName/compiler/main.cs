@@ -1,4 +1,4 @@
-namespace go;
+namespace go.MainGoLibraryName;
 
 partial class compiler_package {
 

@@ -273,6 +273,69 @@ func TestProjectNameFallsBackWhenNoModuleRoot(t *testing.T) {
 	}
 }
 
+// TestProjectNameLibraryMainGoIsNoRoot pins that only a COMMAND's main.go marks a project root. A
+// library may keep code in a file named main.go — gnostic-models' compiler package (`package compiler`)
+// does — and taking that file as a root named the project after the leaf directory alone: compiler.csproj
+// in `namespace go`, which its importer (spelling the import path) could not resolve. Both sites are
+// covered: the package's own directory and an ancestor met on the walk up, with a `package main` control
+// for each, whose behavior is unchanged.
+func TestProjectNameLibraryMainGoIsNoRoot(t *testing.T) {
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	root := t.TempDir()
+
+	write := func(rel, content string) {
+		path := filepath.Join(root, rel)
+
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write("go.mod", "module example.com/m\n\ngo 1.23\n")
+	write(filepath.Join("compiler", "context.go"), "package compiler\n")
+	write(filepath.Join("compiler", "main.go"), "// Package compiler keeps helpers in main.go.\npackage compiler\n")
+	write(filepath.Join("helpers", "main.go"), "package helpers\n")
+	write(filepath.Join("helpers", "deep", "deep.go"), "package deep\n")
+	write(filepath.Join("tool", "main.go"), "package main\n")
+	write(filepath.Join("cmd", "main.go"), "package main\n")
+	write(filepath.Join("cmd", "sub", "sub.go"), "package sub\n")
+
+	cases := []struct {
+		dir    string
+		want   string
+		wantNS string
+	}{
+		// The package's own main.go is a library file: the walk reaches go.mod.
+		{filepath.Join(root, "compiler"), "example.com.m.compiler", RootNamespace + ".example.com.m"},
+		// An ancestor's library main.go is no stop either.
+		{filepath.Join(root, "helpers", "deep"), "example.com.m.helpers.deep", RootNamespace + ".example.com.m.helpers"},
+		// Controls: a command's main.go still names its project, at both sites.
+		{filepath.Join(root, "tool"), "tool", RootNamespace},
+		{filepath.Join(root, "cmd", "sub"), "cmd.sub", RootNamespace},
+	}
+
+	for _, tc := range cases {
+		projectName, namespace := getProjectName(tc.dir, Options{goRoot: goRoot})
+
+		if projectName != tc.want {
+			t.Errorf("getProjectName(%q) project name = %q, want %q", tc.dir, projectName, tc.want)
+		}
+
+		if namespace != tc.wantNS {
+			t.Errorf("getProjectName(%q) namespace = %q, want %q", tc.dir, namespace, tc.wantNS)
+		}
+	}
+}
+
 // TestStdLibImportPathFromTargetDir pins the recovery itself: a core-rooted directory yields the
 // ON-DISK import path (vendored spelling included), and anything else yields nothing so the caller
 // stays on the import path as written.

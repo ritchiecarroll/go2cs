@@ -1010,7 +1010,7 @@
     <Project Path="tests/Behavioral/LoopVarPreGo122Captures/LoopVarPreGo122Captures.csproj" />
     <Project Path="tests/Behavioral/MainDeepRecursion/MainDeepRecursion.csproj" />
     <Project Path="tests/Behavioral/MainGoLibraryName/MainGoLibraryName.csproj" />
-    <Project Path="tests/Behavioral/MainGoLibraryName/compiler/compiler.csproj" />
+    <Project Path="tests/Behavioral/MainGoLibraryName/compiler/MainGoLibraryName.compiler.csproj" />
     <Project Path="tests/Behavioral/MainNameReservation/MainNameReservation.csproj" />
     <Project Path="tests/Behavioral/MainNameReservation/mnrlib/go.mnrlib.csproj" />
     <Project Path="tests/Behavioral/MainNameReservation/mnrvar/go.mnrvar.csproj" />

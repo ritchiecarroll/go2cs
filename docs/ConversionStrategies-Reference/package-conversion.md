@@ -133,6 +133,16 @@ fresh output directory, or clear the old one first. <!-- history: until the issu
 the first go-file-free ancestor and named the project after the leaf; the fix renamed 743 of the 1,727
 packages in the reported conversion. -->
 
+A `main.go` stops the walk only when it is a **command's**: its package clause must read `package main`
+(`hasMainPackageFile`, which parses the clause alone). A library may keep code in a file named `main.go` —
+gnostic-models' `compiler` package does — and taking that file as a root named the project after its leaf
+directory: `compiler.csproj` in `namespace go;`, while every importer spelled the import path
+(`using compiler = MainGoLibraryName.compiler_package;`) and failed CS0234. With the clause check the walk
+goes on to `go.mod`, so the declaration lands on `namespace go.MainGoLibraryName;` beside its importer's
+spelling. Guarded by `TestProjectNameLibraryMainGoIsNoRoot` (both sites, each with a `package main`
+control) and the `MainGoLibraryName` behavioral test. <!-- kube-openapi: the last wall behind protobuf
+impl was this shape, three CS0234 in gnostic-models openapiv2. -->
+
 Guarded by `TestProjectNameSurvivesGoFileFreeContainerDir` and
 `TestProjectNameFallsBackWhenNoModuleRoot` (the unit invariant, including the fallback arm) and
 `TestRecurseGoFileFreeContainerDirsKeepDistinctProjectNames` (the whole `-recurse` conversion: distinct
