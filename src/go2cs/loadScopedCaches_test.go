@@ -45,6 +45,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 
 	named := types.NewNamed(types.NewTypeName(0, stale, "T", nil), types.NewStruct(nil, nil), nil)
 	packageClassMethodTypes.Store(named, true)
+	shapeWitnessForeign[stale.Path()] = map[types.Object]*shapeWitnessDecl{fn: {obj: fn}}
 
 	resetLoadScopedCaches()
 
@@ -59,6 +60,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 		"descriptorCompanionCache":    len(descriptorCompanionCache),
 		"declaredInterfacesByPackage": len(declaredInterfacesByPackage),
 		"packageClassMethodTypes":     packageClassMethodTypeCount,
+		"shapeWitnessForeign":         len(shapeWitnessForeign),
 	}
 
 	for name, size := range sizes {

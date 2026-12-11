@@ -83,8 +83,9 @@ var packageDirectBoxReceiverMethods map[*types.Func]bool
 // No entry is needed across the boundary between roots. foreignDerivedAliases, declaredStructsByPackage and
 // declaredInterfacesByPackage are pure functions of their key. The others are derived through the current
 // root's state: the two generic-function maps through currentLoadedPackage, descriptorCompanionCache through
-// descriptorCarrierPackage (currentPackageSource, importedPackages), and packageClassMethodTypes through the
-// root's test-file names (mainTestScopeNames, mainTestMethodTypes). A -stdlib or single-package run makes one
+// descriptorCarrierPackage (currentPackageSource, importedPackages), packageClassMethodTypes through the
+// root's test-file names (mainTestScopeNames, mainTestMethodTypes), and shapeWitnessForeign, keyed by a package
+// path, through that package's syntax in the current load (loadedPackageSource). A -stdlib or single-package run makes one
 // load per root, so its keys never repeat across roots. declaredInterfacesByPackage and packageClassMethodTypes
 // were added after this reset and missed it, and the go test went back to a 5.3 GB peak (cured 2026-12-11);
 // TestEveryLoadObjectCacheIsEmptied now fails on a package-level cache of load objects that nothing empties.
@@ -104,6 +105,10 @@ func resetLoadScopedCaches() {
 	declaredInterfacesLock.Unlock()
 
 	packageClassMethodTypes.Clear()
+
+	// A foreign package's witness selection is read from that package's syntax in THIS load and matched to objects
+	// by name and token.Pos, which mean nothing against another load's file set.
+	shapeWitnessForeign = map[string]map[types.Object]*shapeWitnessDecl{}
 
 	descriptorCompanionCacheLock.Lock()
 	descriptorCompanionCache = map[*types.Func][]int{}
