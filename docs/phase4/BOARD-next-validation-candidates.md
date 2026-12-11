@@ -46466,4 +46466,27 @@ crypto/tls, mime and net/http.
 
 — COORD fork (2026-12-09)
 
+## 2026-12-11 — P1 (WINDOWS-GOTEST-RUNTIME-FATAL, measure first): the converter test that faulted on purpose; worker hardware faults are not contained on Windows
+
+**Reading.** Three hosted windows `go test` legs in src/go2cs died with a runtime fatal and passed on rerun. Each
+log stops right after TestUntypedPackageConvertsWithoutPanic's output; the logs are not `-v`, so the next test,
+TestEscapeAnalysisPanicReachesCaller, was running. That test injected its worker fault as a nil `*types.Info`, a
+hardware nil dereference on a fresh worker goroutine. Windows delivers the exception on the faulting goroutine's
+own stack; in all three logs the exception came from the same system-DLL return address with the stack pointer
+about 7 KB below an 8 KB goroutine stack, and the runtime threw "exception dispatched below goroutine stack bottom"
+(runtime/signal_windows.go). The `unsafe.Slice` text in the fatal is the runtime's dump of that range, a symptom.
+Why only some runners: inferred, a host-dependent exception frame size; the logs name no CPU.
+
+**The cure (test only).** The fixture is type-checked, `x` escapes, and its file entry carries a nil escape set,
+so the worker's first escape mark panics in Go code ("assignment to entry in nil map") and no OS exception is
+raised. A new check fails if the recovered value is a hardware fault. The windows link is confirmed only by a
+hosted run of the test alone, repeated, on master.
+
+**Not cured: a real hardware fault on a converter worker.** A nil dereference inside a converter worker goroutine
+(the escape analysis runs one per file) is recovered and re-raised on the caller on Linux, but on such a Windows
+host it can end the process before the recover runs. So the per-package recover added for issue #33 does not
+cover hardware faults there, and one bad package can still end a long `-recurse` or `-stdlib` run.
+
+— P1 (2026-12-11)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

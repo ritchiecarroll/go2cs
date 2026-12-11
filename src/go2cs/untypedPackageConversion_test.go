@@ -167,8 +167,10 @@ func main() {
 // package. A panic left on a worker goroutine is unrecoverable by anyone and ends the process.
 //
 // The fault is injected as a Go panic: the fixture's `x` escapes (`return &x`), and its file entry
-// carries a nil escape set, so the worker's first escape mark is an assignment to a nil map. That
-// keeps proving the mechanism no matter which nil-type sites get guarded later. It is deliberately
+// carries a nil escape set, so the worker's first escape mark is an assignment to a nil map. The
+// injection rides on that one site: if the escape-mark write ever becomes nil-safe (a lazy
+// allocation), recovered is nil and this test fails with its "swallowed" message, so the fixture
+// needs a new injection point; it can never pass vacuously. It is deliberately
 // NOT a nil dereference: a hardware fault is delivered on the worker's own small stack, which on
 // some Windows hosts ends the test process before the recover runs (see the last check below).
 func TestEscapeAnalysisPanicReachesCaller(t *testing.T) {
