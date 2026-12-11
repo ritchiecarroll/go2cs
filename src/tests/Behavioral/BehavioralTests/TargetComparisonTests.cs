@@ -700,6 +700,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
 
     [TestMethod]
+    public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
+
+    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
@@ -710,6 +713,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
+
+    [TestMethod]
+    public void CheckDefinedTypeOwnNamePromotedField() => CheckTarget("DefinedTypeOwnNamePromotedField");
 
     [TestMethod]
     public void CheckDefinedTypePointerFields() => CheckTarget("DefinedTypePointerFields");

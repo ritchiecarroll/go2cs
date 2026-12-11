@@ -671,6 +671,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
 
     [TestMethod]
+    public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
+
+    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
@@ -681,6 +684,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
+
+    [TestMethod]
+    public void CheckDefinedTypeOwnNamePromotedField() => CheckTarget("DefinedTypeOwnNamePromotedField");
 
     [TestMethod]
     public void CheckDefinedTypePointerFields() => CheckTarget("DefinedTypePointerFields");

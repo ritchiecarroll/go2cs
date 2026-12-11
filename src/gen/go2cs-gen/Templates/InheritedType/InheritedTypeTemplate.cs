@@ -75,6 +75,19 @@ internal class InheritedTypeTemplate : TemplateBase
     // property, which has no reference, so its forward reaches the storage through GoTwin's door instead
     // (TwinFields.RefTo). Null when m_value is another defined type: that wrapper's own forward is already a ref.
     public IReadOnlyDictionary<string, (string door, string storage)>? ForwardedTwins = null;
+    // The EMBEDS among ForwardedStructMembers, by C# name. Both an embed and a by-value property report isProperty, and
+    // only the embed is a field Go can take the address of (`&d.T`, and the `Ꮡd.of(D.ᏑT)` a promoted pointer method
+    // through it lowers to), so only the embed gains a field-box accessor beside the plain fields.
+    public HashSet<string> EmbedMembers = new(StringComparer.Ordinal);
+
+    // The underlying struct's PROMOTED fields (`type D S`, S embedding T{n} and *U{hits}: Go's `d.n`, `d.hits`), which
+    // the underlying's own template GENERATES, so a syntax read of its declaration never sees them: the accessors
+    // (`n`) and their field-box references (`Ꮡn`), already in this wrapper's type arguments. A same-package underlying
+    // supplies both from its StructTypeTemplate (PromotedFieldAccessors / PromotedFieldReferences); a foreign one
+    // supplies the references from metadata, where its accessors already arrive among ForwardedStructMembers.
+    public List<(string typeName, string accessorName, string scope)> PromotedFieldAccessors = [];
+
+    public List<(string typeName, string referenceName, string scope, bool returnsBox)> PromotedFieldReferences = [];
 
     // The forwarded fields carrying a [GoName] stamp on the underlying struct, by unescaped C# name: the Go name
     // (StructDeclarationSyntaxExtensions.GetGoNameMembers), which keys the field-box table.
@@ -136,6 +149,50 @@ internal class InheritedTypeTemplate : TemplateBase
     // dropped for its door (Symbols.MapWrapperSet). IChannelTypeTemplate's explicit-only Close is the
     // same rule, applied before there was a census.
     public ICollection<string> GoMethodNames = [];
+
+    // The Go methods declared on this type WITHOUT its own name (TypeGenerator.DeclaredGoMethodNames); set only for a
+    // defined type over a struct, whose forwarded fields tell the two apart (ForwardName).
+    public ICollection<string> DeclaredGoMethodNames = [];
+
+    // The name a forwarded struct field (its simple name, '@'-escaped for a keyword) is declared under on this wrapper,
+    // or null when the wrapper must not carry it:
+    // - "_" is never forwarded;
+    // - a Go method of this type shadows the field (the method is at depth 0), so it is dropped;
+    // - a field named like this TYPE cannot be declared as itself (CS0542), so it takes the converter's marked spelling
+    //   (typeCollidingFieldName in convSelectorExpr.go): one marker, or two when the field arrived '@'-escaped (a
+    //   keyword, `type file` over a struct with a promoted `file`) or this type is itself marker-renamed (`type union`,
+    //   emitted as Δunion). The converter spells the read `t.ΔTag` and the address `Tag.ᏑΔTag` the same way.
+    private string? ForwardName(string simpleName)
+    {
+        if (simpleName == "_" || DeclaredGoMethodNames.Contains(simpleName.TrimStart('@')))
+            return null;
+
+        return OwnNameSpelling(simpleName) ?? (GoMethodNames.Contains(simpleName) ? null : simpleName);
+    }
+
+    // The marked spelling of a field named like this type, or null for any other name. It reads the TYPE's escape, not
+    // the field's: a field-box reference arrives unescaped (Ꮡfile), and a field equal to an '@'-escaped type name is
+    // that same keyword.
+    private string? OwnNameSpelling(string simpleName)
+    {
+        string raw = simpleName.TrimStart('@');
+        string ownName = GetSimpleName(ObjectName, dropGeneric: true);
+        string own = ownName.TrimStart('@');
+
+        if (own == raw)
+            return ownName.StartsWith("@", StringComparison.Ordinal) ? $"{ShadowVarMarker}{ShadowVarMarker}{raw}" : $"{ShadowVarMarker}{raw}";
+
+        return own == $"{ShadowVarMarker}{raw}" ? $"{ShadowVarMarker}{ShadowVarMarker}{raw}" : null;
+    }
+
+    // The name a forwarded member is declared under: its own (simple or qualified) name, or ForwardName's marked one.
+    private static string DeclaredName(string memberName, string forwardName) =>
+        forwardName == GetSimpleName(memberName) ? memberName : forwardName;
+
+    // The suffix of a forwarded field's box reference (Ꮡ + suffix): the unescaped name, or the marked one for a field
+    // named like this type (the converter's `Tag.ᏑΔTag`).
+    private string ReferenceSuffix(string memberName) =>
+        OwnNameSpelling(GetSimpleName(memberName)) ?? GetUnsanitizedIdentifier(memberName);
 
     private bool UsesHolder => TypeClass == "Array" || HoldsMapInHolder;
 
@@ -861,9 +918,18 @@ internal class InheritedTypeTemplate : TemplateBase
             string MemberScope((string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic) member) =>
                 Scope == "public" && member.isPublic ? "public" : "internal";
 
+            // A Go method of this type shadows a PROMOTED field of the same name (depth 0 against depth 1 or more), so the
+            // wrapper must not carry that field: it would be a member Go says the type does not have, visible to
+            // reflection, a ref read, or a method value converted as a property read. (A converted CALL still binds the
+            // method: C# drops a non-invocable property when the member is invoked.) Go forbids a method and a direct
+            // field of one name, so only a promoted accessor -- the foreign route's metadata carries those -- can match
+            // here; PromotedForwards applies the same rule on the same-package route. A field named like the TYPE is a
+            // different case: Go reads it (`t.Tag` on `type Tag S`), so it is forwarded under the converter's marked
+            // spelling (ForwardName), on both routes and for a direct field too.
             IEnumerable<string> props = ForwardedStructMembers
-                .Where(member => GetSimpleName(member.memberName) != "_")
-                .Select(member => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(member)} ref {member.typeName} {member.memberName} => ref {TwinFields.RefTo("m_value", member.memberName, ForwardedTwins)};");
+                .Select(member => (member, name: ForwardName(GetSimpleName(member.memberName))))
+                .Where(forward => forward.name is not null)
+                .Select(forward => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(forward.member)} ref {forward.member.typeName} {DeclaredName(forward.member.memberName, forward.name!)} => ref {TwinFields.RefTo("m_value", forward.member.memberName, ForwardedTwins)};");
 
             // The field-box accessors (`Ꮡfield`) that a plain struct's partial generates (used by the
             // converter's `receiver.of(Type.Ꮡfield)` field-address form — `&p.x` on a *pinnerBits, where
@@ -873,12 +939,55 @@ internal class InheritedTypeTemplate : TemplateBase
             // the wrapper's own storage (no copy, so writes through the resulting box persist; `m_value`
             // is mutable whenever members are forwarded). Property members cannot be ref'd and get no
             // accessor (matching the plain-struct template, which only emits them for fields).
-            IEnumerable<string> fieldRefs = ForwardedStructMembers
-                .Where(member => GetSimpleName(member.memberName) != "_" && !member.isProperty)
-                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}(ref {ObjectName} instance) => ref {TwinFields.RefTo("instance.m_value", member.memberName, ForwardedTwins)};");
+            // An EMBED is a field too (`&d.T`), so it takes an accessor as well; a by-value property does not.
+            HashSet<string> referenceNames = new(StringComparer.Ordinal);
 
-            return $"\r\n\r\n        // Forwarded fields of the underlying '{TypeName}'{string.Concat(props)}{string.Concat(fieldRefs)}";
+            IEnumerable<string> fieldRefs = ForwardedStructMembers
+                .Where(member => GetSimpleName(member.memberName) != "_" && (!member.isProperty || EmbedMembers.Contains(member.memberName)))
+                .Where(member => referenceNames.Add($"{AddressPrefix}{ReferenceSuffix(member.memberName)}"))
+                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{ReferenceSuffix(member.memberName)}(ref {ObjectName} instance) => ref {TwinFields.RefTo("instance.m_value", member.memberName, ForwardedTwins)};")
+                .ToList();
+
+            return $"\r\n\r\n        // Forwarded fields of the underlying '{TypeName}'{string.Concat(props)}{string.Concat(fieldRefs)}{PromotedForwards(referenceNames)}";
         }
+    }
+
+    // The underlying struct's PROMOTED fields, forwarded through `m_value` to the underlying's own generated members, so
+    // the promotion rules (depth, ambiguity, own-field shadowing, a path through a pointer embed) are decided once, by
+    // the template that generates them. A name this wrapper declares a Go method with is skipped: the method is at
+    // depth 0 and shadows the promoted field in Go, and a C# instance property would bind ahead of the extension method
+    // the converter emits for it. A reference keeps the underlying's shape — a ref into this wrapper's own storage, or a
+    // box rooted in the pointed-to allocation for a path through a pointer embed (StructTypeTemplate explains why).
+    private string PromotedForwards(HashSet<string> referenceNames)
+    {
+        StringBuilder result = new();
+
+        string ForwardScope(string scope) => Scope == "public" && scope == "public" ? "public" : "internal";
+
+        foreach ((string typeName, string accessorName, string scope) in PromotedFieldAccessors)
+        {
+            if (ForwardName(GetSimpleName(accessorName)) is not { } name)
+                continue;
+
+            result.Append($"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {ForwardScope(scope)} ref {typeName} {DeclaredName(accessorName, name)} => ref m_value.{accessorName};");
+        }
+
+        foreach ((string typeName, string referenceName, string scope, bool returnsBox) in PromotedFieldReferences)
+        {
+            if (ForwardName(referenceName.Substring(AddressPrefix.Length)) is not { } name)
+                continue;
+
+            string declared = $"{AddressPrefix}{name}";
+
+            if (!referenceNames.Add(declared))
+                continue;
+
+            result.Append(returnsBox
+                ? $"\r\n        {ForwardScope(scope)} static {PointerPrefix}<{typeName}> {declared}(ref {ObjectName} instance) => {TypeName}.{referenceName}(ref instance.m_value);"
+                : $"\r\n        {ForwardScope(scope)} static ref {typeName} {declared}(ref {ObjectName} instance) => ref {TypeName}.{referenceName}(ref instance.m_value);");
+        }
+
+        return result.Length == 0 ? "" : $"\r\n\r\n        // Promoted fields of the underlying '{TypeName}'{result}";
     }
 
     // The nil-constructed value of a defined-type-over-STRUCT wrapper must construct the wrapped
@@ -948,8 +1057,9 @@ internal class InheritedTypeTemplate : TemplateBase
                 string goName = GoNameMembers.TryGetValue(csName, out string? stamped) ? stamped :
                     csName.StartsWith(ShadowVarMarker, StringComparison.Ordinal) ? csName.Substring(ShadowVarMarker.Length) : csName;
 
+                // A field named like this type keys on its Go name and boxes through its marked reference (ReferenceSuffix).
                 if (keys.Add(goName))
-                    arms.Append($"\r\n            {Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(goName, true)} => ((global::go.{PointerPrefix}<{ObjectName}>)parentBox).of({AddressPrefix}{csName}),");
+                    arms.Append($"\r\n            {Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(goName, true)} => ((global::go.{PointerPrefix}<{ObjectName}>)parentBox).of({AddressPrefix}{OwnNameSpelling(csName) ?? csName}),");
             }
 
             return $"\r\n\r\n        object? global::go.IGoFieldBoxSource.FieldBox(string field, object parentBox) => field switch\r\n        {{{arms}\r\n            _ => null\r\n        }};";
