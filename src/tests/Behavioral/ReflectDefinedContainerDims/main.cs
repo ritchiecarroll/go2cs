@@ -53,7 +53,7 @@ internal static void main() {
 
     row("S", reflect.TypeOf(new S(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2, 3])}.slice(), 3))), reflect.TypeFor<S>(), elem);
     row("S nil", reflect.TypeOf((S)default), reflect.TypeFor<S>(), elem);
-    row("SP", reflect.TypeOf(new SP(new ж<array<array<nint>>>[]{default}.slice())), reflect.TypeFor<SP>(), elem3);
+    row("SP", reflect.TypeOf(new SP(GoReflect.WithElemDims(new ж<array<array<nint>>>[]{default}.slice(), 2, 3))), reflect.TypeFor<SP>(), elem3);
     row("MS", reflect.TypeOf(new MS(new map<@string, slice<ж<array<nint>>>>{["a"] = default})), reflect.TypeFor<MS>(), elem3);
     row("MK", reflect.TypeOf(new MK(new map<array<nint>, nint>{[array<nint>([1, 2])] = 3})), reflect.TypeFor<MK>(), key);
     row("MK nil", reflect.TypeOf((MK)default), reflect.TypeFor<MK>(), key);
@@ -82,7 +82,7 @@ internal static void main() {
     s.Index(1).Index(2).SetInt(7);
     fmt.Println("MakeSlice(S)", s.Index(0).Len(), s.Interface());
     var m = reflect.MakeMap(reflect.TypeFor<MS>());
-    m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf(slice<ж<array<nint>>>([Ꮡ(array<nint>([4, 5, 6]))])));
+    m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(array<nint>([4, 5, 6]))]), 3)));
     fmt.Println("MakeMap(MS)", m.Len(), m.Interface()._<MS>()["k"][0].Value.Clone());
     fmt.Println("Zero(T)", reflect.Zero(reflect.TypeFor<T>()).Interface());
 }

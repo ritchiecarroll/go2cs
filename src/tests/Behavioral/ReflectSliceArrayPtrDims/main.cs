@@ -7,9 +7,9 @@ partial class main_package {
 
 partial struct quad /*[4]int32*/;
 
-partial struct PS /*[]ж<array<nint>>*/;
+/*[4]*/ partial struct PS /*[]ж<array<nint>>*/;
 
-partial struct NS /*[]array<nint>*/;
+/*[4]*/ partial struct NS /*[]array<nint>*/;
 
 partial struct holder {
     public /*[4]*/ slice<ж<array<nint>>> S;

@@ -242,15 +242,16 @@ func firstLine(body string) string {
 }
 
 // PINNED, out of scope (KnownIssues, "Reflection refuses the length of an unnamed array type built without a value";
-// P3's step-1 FOUND 3, COORD ruling 2026-12-08T13:36:56Z): a DEFINED map type with an array key carries no key
-// lengths. Its declaration has no stamp, its literal records nothing on the store, and TypeFor of a pointer to it keeps
-// the plain call, so reflect.TypeFor[*M]().Elem().Key().Len() and reflect.TypeOf(M{}).Key().Len() refuse where Go reads
-// 2. A defined pointer to such a map, `type PM *map[[2]int32]bool`, is a declaration of its own and is pinned beside M.
-// The control is the same key on an unnamed map, whose literal records its key length. The cure, a declaration stamp
-// like namedArrayElemDimsAttr's, is a PREFIX comment or an attribute line, so each declaration is compared as a whole
-// line with nothing stamped above it, and the check is shown to catch both shapes before it is trusted. The cure flips
-// these asserts and goes with them.
-func TestDefinedMapTypeCarriesNoKeyLengthsYet(t *testing.T) {
+// P3's step-1 FOUND 3, COORD ruling 2026-12-08T13:36:56Z): a DEFINED pointer to a map with an array key,
+// `type PM *map[[2]int32]bool`, carries no key lengths, so a nil PM's reflect.TypeOf(pm).Elem().Key().Len() refuses
+// where Go reads 2. Its declaration has no stamp. The defined map type itself, `type M map[[2]int32]bool`, was pinned
+// here too until the T33 union met E2: P1's R-NADIM-ELEM stamps its declaration `/*key[2]*/`, which cures it (TypeFor
+// of M and of *M, TypeOf(M{}) and TypeOf(&dm) read 2, measured at the E2 restack), so M is now the check's positive
+// control. The control is also the same key on an unnamed map, whose literal records its key length. The cure, a
+// declaration stamp, is a PREFIX comment or an attribute line, so the declaration is compared as a whole line with
+// nothing stamped above it, and the check is shown to catch both shapes before it is trusted. The cure flips these
+// asserts and goes with them.
+func TestDefinedPointerToMapCarriesNoKeyLengthsYet(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
@@ -275,39 +276,41 @@ func Lens() (any, any, any, any) {
 		t.Fatalf("the control: an unnamed map literal must record its key length; emitted:\n%s", cs)
 	}
 
-	declarations := []string{
-		"partial struct M /*map[array<int32>, bool]*/;",
-		"partial class PM /*ж<map<array<int32>, bool>>*/;",
+	const stampedM = "/*key[2]*/ partial struct M /*map[array<int32>, bool]*/;"
+	if !hasWholeLine(cs, stampedM) {
+		t.Fatalf("the control: the defined map type's declaration must carry its key stamp; emitted:\n%s", cs)
 	}
+
+	const declaration = "partial class PM /*ж<map<array<int32>, bool>>*/;"
 
 	// The check's own controls: a prefix stamp and an attribute line above the declaration must both read as stamped.
 	for _, stamped := range []string{
-		strings.Replace(cs, declarations[0], "/*[2]*/ "+declarations[0], 1),
-		strings.Replace(cs, declarations[0], "[GoMapKeyDims(2)]\n"+declarations[0], 1),
+		strings.Replace(cs, declaration, "/*key[2]*/ "+declaration, 1),
+		strings.Replace(cs, declaration, "[GoMapKeyDims(2)]\n"+declaration, 1),
 	} {
-		if unstampedDeclaration(stamped, declarations[0]) {
+		if unstampedDeclaration(stamped, declaration) {
 			t.Fatalf("the pin's control: a stamped declaration must not read as unstamped")
 		}
 	}
 
-	for _, declaration := range declarations {
-		if !unstampedDeclaration(cs, declaration) {
-			t.Errorf("pinned: %q is today's whole declaration line, with no stamp above it; a change here may be the cure, so flip this pin; emitted:\n%s", declaration, cs)
-		}
-	}
-
-	for _, pinned := range []string{
-		"var defined = new M(new map<array<int32>, bool>{});",
-		"reflect.TypeFor<ж<M>>()",
-	} {
-		if !strings.Contains(cs, pinned) {
-			t.Errorf("pinned: today's emission %q carries no key length; a change here may be the cure, so flip this pin; emitted:\n%s", pinned, cs)
-		}
+	if !unstampedDeclaration(cs, declaration) {
+		t.Errorf("pinned: %q is today's whole declaration line, with no stamp above it; a change here may be the cure, so flip this pin; emitted:\n%s", declaration, cs)
 	}
 
 	if strings.Count(cs, "WithMapKeyDims") != 1 || strings.Contains(cs, "NilBoxOfKeyDims") {
 		t.Errorf("pinned: only the unnamed literal carries a key length today; emitted:\n%s", cs)
 	}
+}
+
+// hasWholeLine reports whether line is a whole line of cs, trimmed.
+func hasWholeLine(cs string, line string) bool {
+	for _, l := range strings.Split(cs, "\n") {
+		if strings.TrimSpace(l) == line {
+			return true
+		}
+	}
+
+	return false
 }
 
 // unstampedDeclaration reports whether declaration is a whole line of cs, trimmed, and the line above it is not an

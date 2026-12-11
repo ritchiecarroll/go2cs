@@ -1436,8 +1436,8 @@ rather than answer 0. These types carry no length:
   `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a NIL map behind a pointer the program made:
   the address of a nil map, `reflect.TypeOf(&m).Elem().Key()` for `var m map[[2]int]bool`, and
   `new(map[[2]int]bool)`;
-- the key of a defined map type with an array key, `reflect.TypeFor[*M]().Elem().Key()` or `reflect.TypeOf(M{}).Key()`
-  for `type M map[[2]int32]bool`, and the key under a defined pointer to such a map, `type PM *map[[2]int32]bool`;
+- the key under a nil defined pointer to a map with an array key, `reflect.TypeOf(pm).Elem().Key()` for `var pm PM`
+  and `type PM *map[[2]int32]bool`;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
@@ -1595,7 +1595,10 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      `reflect.TypeOf(&dm).Elem().Key()` for `var dm M`, and a nil `type PM *map[[2]int32]bool`; measured with probe
      fold-probe, 7 of 8 lines red against go run (the control, `&m2` of a live unnamed map literal, reads 2). Its cure
      is a declaration stamp, a later step of this seat after E2; the converter unit test
-     TestDefinedMapTypeCarriesNoKeyLengthsYet pins today's emission. -->
+     TestDefinedMapTypeCarriesNoKeyLengthsYet pins today's emission. 2026-12-11, P2 (E2 restack onto T33): P1's
+     R-NADIM-ELEM declaration stamp `/*key[2]*/` cures the defined map type M (a3, a4, a6, a7 of fold-probe read 2 at
+     the restack; a1, a2 and a5 still refuse), so the bullet keeps only the nil PM, and the pin, renamed
+     TestDefinedPointerToMapCarriesNoKeyLengthsYet, keeps PM's declaration and takes M's stamp as its control. -->
 <!-- P2-DIMS-FOLLOWON E1, 2026-12-08 (COORD rulings 2026-12-08T08:55Z and 09:42Z, i9's reflect2 probe table relayed
      08:38Z): reflect.New of a type whose zero value cannot say its array lengths -- a nil slice, map, pointer or
      channel -- mints a box that carries them (GoReflect.NewPointerBox with dims, an ArrayDimsBox with key dims), and the
@@ -2155,7 +2158,7 @@ The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Le
 unnamed func type named only as a type argument.
 
 The type's name also drops the length, with no panic, where the type is reached without a func value:
-`reflect.TypeFor[func() [3]int]().String()` and a func-typed struct field's `Type.String()` print `func() []int`
+`reflect.TypeFor[func() [3]int]().String()` and a func-typed struct field's `Type.String()` print `func() [?]int`
 where Go prints `func() [3]int`. Through a func value, `fmt.Sprintf("%T", f)` and `reflect.TypeOf(f).String()` print
 Go's `func() [3]int`.
 
@@ -2182,7 +2185,8 @@ returns (`len(f())`).
      sites, all value-stamped; module atlas 1-25 0 sites. Pinned by GolibTests FuncResultDimsPinTests (result and
      parameter refusals by name, the value route's length, and the spelling) beside the converter pin above. The cure
      ([return: GoSigDims] read through the delegate's Invoke.ReturnParameter for a defined type) is post-.5 work with
-     array<T, N>. -->
+     array<T, N>. 2026-12-11, P2 (E2 restack onto T33): 3b lands second, so the type-argument and struct-field arms
+     and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure. -->
 
 ## Under Native AOT, `reflect.New`, `MakeChan` and `MakeMap` can exit with status 2 for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
