@@ -198,7 +198,11 @@ try {
         if ($ReportOnly) { continue }
 
         $lines = New-Object System.Collections.Generic.List[string]
+        $encoding = $utf8Bom
         if (Test-Path -LiteralPath $path) {
+            # A file the tree already holds keeps its own preamble: a BOM added or dropped is a line of churn in its diff.
+            $head = [System.IO.File]::ReadAllBytes($path)
+            if (-not ($head.Length -ge 3 -and $head[0] -eq 0xEF -and $head[1] -eq 0xBB -and $head[2] -eq 0xBF)) { $encoding = New-Object System.Text.UTF8Encoding $false }
             $text = [System.IO.File]::ReadAllText($path)
             $close = $text.LastIndexOf('</Suppressions>')
             if ($close -lt 0) { $problems.Add("${path}: no </Suppressions> to add the entries before"); continue }
@@ -217,7 +221,7 @@ try {
         }
         foreach ($entry in $new) { foreach ($line in (Format-Entry $entry.Target $entry.Asset)) { $lines.Add($line) } }
         $lines.Add('</Suppressions>')
-        [System.IO.File]::WriteAllText($path, (($lines -join "`r`n") + "`r`n"), $utf8Bom)
+        [System.IO.File]::WriteAllText($path, (($lines -join "`r`n") + "`r`n"), $encoding)
     }
 }
 finally {
