@@ -1261,6 +1261,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGoCallVariations() => CheckTarget("GoCallVariations");
 
     [TestMethod]
+    public void CheckGoDeferBoxedInterfaceArg() => CheckTarget("GoDeferBoxedInterfaceArg");
+
+    [TestMethod]
     public void CheckGoDeferConstArgs() => CheckTarget("GoDeferConstArgs");
 
     [TestMethod]

@@ -131,6 +131,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		if paramCount > 0 && v.callSStringTwinCallee(deferStmt.Call) != nil {
 			renderLambdaParams = true
 		}
+
+		// A VALUE argument to an INTERFACE parameter (`defer AppendInvoke(&err, RemoveAll(dir))`): the
+		// method group cannot convert, so take the temp-param lambda form (goDeferValueToInterfaceArg).
+		if paramCount > 0 && v.goDeferValueToInterfaceArg(deferStmt.Call) {
+			renderLambdaParams = true
+		}
 	}
 
 	// A VALUE-receiver method callee has no C# method group to pass: every Go named type emits a C#
@@ -553,6 +559,92 @@ func (v *Visitor) getFunctionParamCount(expr ast.Expr) int {
 	}
 
 	return sig.Params().Len()
+}
+
+// goDeferValueToInterfaceArg reports whether a go or defer call passes a VALUE argument to an INTERFACE
+// parameter: a non-interface argument whose C# form is a value type (a named or basic number, a string, a
+// struct, an array, a slice, a map, a channel) where the parameter is an interface or `any`. The method-group
+// form infers its delegate from the ARGUMENT types (`defer(AppendInvoke, Ꮡerr, (RemoveAll)dir, ref ᒐ)` asks for
+// `Action<ж<error>, RemoveAll>`), and C# converts a method group only through identity or reference
+// conversions, never a boxing one, so the group does not match (CS0123, go.uber.org/multierr's
+// ExampleAppendInvoke; the non-constant case C2 seat #33 left open). The temp-param form keeps the argument
+// eager and converts it at the call, as an ordinary call does. A pointer, func or interface argument is a
+// reference type (a pointer to an interface parameter arrives already wrapped in its adapter class), so it is
+// not counted. A type parameter is a value at the CLR (no reference conversion to object), so it counts: a
+// constrained T is passed as the T itself (Action<T>), and an unconstrained one takes the same form for one rule
+// rather than leaning on which conversion the argument renderer chose. A constant argument is counted like any
+// value: a package function with one already takes the thunk form (goDeferInlineForm), and a method now takes it
+// too, its constants moving into the thunk. Only a method group is counted: a func literal or a func value is a
+// delegate whose own type converts the argument.
+func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
+	// Only a METHOD GROUP is affected: a function or a method named directly (possibly instantiated). A func
+	// VALUE (a variable, a field, a call result) is already a delegate, whose own type fixes the parameter
+	// types, so `goǃ(fʗ1, (@string)"via func value")` converts the argument at the call and keeps its form.
+	fun := ast.Unparen(call.Fun)
+
+	switch index := fun.(type) {
+	case *ast.IndexExpr:
+		fun = ast.Unparen(index.X)
+	case *ast.IndexListExpr:
+		fun = ast.Unparen(index.X)
+	}
+
+	var callee types.Object
+
+	switch name := fun.(type) {
+	case *ast.Ident:
+		callee = v.info.Uses[name]
+	case *ast.SelectorExpr:
+		callee = v.info.Uses[name.Sel]
+	}
+
+	if _, isFunc := callee.(*types.Func); !isFunc {
+		return false
+	}
+
+	sig, ok := v.getType(call.Fun, false).(*types.Signature)
+
+	if !ok {
+		if t := v.getType(call.Fun, false); t != nil {
+			sig, ok = t.Underlying().(*types.Signature)
+		}
+	}
+
+	if !ok || sig == nil || sig.Variadic() || sig.Params().Len() != len(call.Args) {
+		return false
+	}
+
+	for i, arg := range call.Args {
+		paramType := sig.Params().At(i).Type()
+
+		if _, isIface := paramType.Underlying().(*types.Interface); !isIface {
+			continue
+		}
+
+		argType := v.info.TypeOf(arg)
+
+		if argType == nil || types.Identical(argType, paramType) {
+			continue
+		}
+
+		// A type parameter's Underlying is its constraint interface, which the switch below would skip.
+		if _, isTypeParam := types.Unalias(argType).(*types.TypeParam); isTypeParam {
+			return true
+		}
+
+		switch t := argType.Underlying().(type) {
+		case *types.Interface, *types.Pointer, *types.Signature:
+			continue
+		case *types.Basic:
+			if t.Info()&types.IsUntyped != 0 || t.Kind() == types.UnsafePointer {
+				continue
+			}
+		}
+
+		return true
+	}
+
+	return false
 }
 
 // pointerReceiverBoxMethodGroup renders `X.M` as a BOX-bound method group for a nullary
