@@ -201,7 +201,9 @@ public static partial class reflect_test_package
     [GoLocalName("T")] internal partial class TestArrayOfGC_T {}
     [GoLocalName("T")] internal partial class TestChanOfGC_T {}
     [GoLocalName("BigP")] internal partial class TestExported_BigP {}
+    [GoLocalName("P2")] internal partial class TestExported_P2 {}
     [GoLocalName("p")] internal partial class TestExported_p {}
+    [GoLocalName("p3")] internal partial class TestExported_p3 {}
     [GoLocalName("T")] internal partial class TestMapOfGCKeys_T {}
     [GoLocalName("T")] internal partial class TestMapOfGCValues_T {}
     [GoLocalName("T")] internal partial class TestPtrToGC_T {}
@@ -289,9 +291,7 @@ public static partial class reflect_test_package
     internal partial struct TestClear_tests {}
     [GoLocalName("myFloat32")] internal partial struct TestConvertNaNs_myFloat32 {}
     [GoLocalName("P")] internal partial struct TestExported_P {}
-    [GoLocalName("P2")] internal partial struct TestExported_P2 {}
     [GoLocalName("exportTest")] internal partial struct TestExported_exportTest {}
-    [GoLocalName("p3")] internal partial struct TestExported_p3 {}
     [GoLocalName("ΦExported")] internal partial struct TestExported_ΦExported {}
     [GoLocalName("φUnexported")] internal partial struct TestExported_φUnexported {}
     [GoLocalName("A")] internal partial struct TestFieldByIndexErr_A {}
@@ -818,7 +818,7 @@ partial class reflect_testᴛStructIPtr {
 }
 partial class reflect_testᴛStructWithMethods {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static StructFewRegs AllRegsCall(this ref StructWithMethods m, StructFewRegs s, MagicLastTypeNameForTestingRegisterABI _) => reflect_test_package.AllRegsCall⁔(ref m, s, _);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (StructFewRegs, array<uint64>) RegsAndStackCall(this ref StructWithMethods m, StructFewRegs s, /*[4]*/ array<uint64> a, MagicLastTypeNameForTestingRegisterABI _) => reflect_test_package.RegsAndStackCall⁔(ref m, s, a, _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (StructFewRegs, /*[4]*/ array<uint64>) RegsAndStackCall(this ref StructWithMethods m, StructFewRegs s, /*[4]*/ array<uint64> a, MagicLastTypeNameForTestingRegisterABI _) => reflect_test_package.RegsAndStackCall⁔(ref m, s, a, _);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static StructFillRegs SpillStructCall(this ref StructWithMethods m, StructFillRegs s, MagicLastTypeNameForTestingRegisterABI _) => reflect_test_package.SpillStructCall⁔(ref m, s, _);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (StructFillRegs, nint) ValueRegMethodSpillInt(this ref StructWithMethods m, StructFillRegs s, nint i, MagicLastTypeNameForTestingRegisterABI _) => reflect_test_package.ValueRegMethodSpillInt⁔(ref m, s, i, _);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (StructFillRegs, ж<byte>) ValueRegMethodSpillPtr(this ref StructWithMethods m, StructFillRegs s, ж<byte> Ꮡi, MagicLastTypeNameForTestingRegisterABI _) => reflect_test_package.ValueRegMethodSpillPtr⁔(ref m, s, Ꮡi, _);

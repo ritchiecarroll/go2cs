@@ -881,9 +881,96 @@ public static partial class GoReflect
         return s;
     }
 
+    // ==== a NIL slice or map in an interface (P2-DIMS-FOLLOWON E2) ===================================
+    //
+    // A nil slice<T> or map<K, V> has no backing or store to record its lengths against (the boundary the two tables
+    // above state), so reflect.TypeOf of a nil [][2]byte read [][?]uint8. Every such nil reaches an interface at a
+    // conversion the converter writes, where its static type still names the lengths, so the converter passes them
+    // there (PointerExtensions.OrTypedNil on a slice or map) and the nil crosses as ONE interned box per (CLR type, lengths). The
+    // box IS a boxed default slice<T> or map<K, V>: a type assertion, a type switch and `x == nil` read it exactly as
+    // before, and nothing in golib unboxes in place, so sharing it is safe. The lengths are recorded against the box
+    // object, and only a nil slice or map ever looks them up, so a non-nil value pays nothing on TypeOf.
+    private sealed record NilContainerDims(nint[]? Elem, nint[]? Key);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, NilContainerDims> s_nilContainerDims = new();
+    private static readonly ConcurrentDictionary<(Type, string), object> s_nilContainerBoxes = new();
+
+    /// <summary>
+    /// The interned box of a NIL slice or map that carries array lengths into an interface: <paramref name="nilBox"/>
+    /// itself the first time a (type, lengths) pair is seen, the box interned then every time after.
+    /// </summary>
+    /// <param name="nilBox">A boxed nil <c>slice&lt;T&gt;</c> or <c>map&lt;K, V&gt;</c>.</param>
+    /// <param name="elemDims">The element's (a map's value's) array lengths, outermost first, or <c>null</c>.</param>
+    /// <param name="keyDims">A map key's array lengths, outermost first, or <c>null</c>.</param>
+    public static object NilContainerBoxOfDims(object nilBox, nint[]? elemDims, nint[]? keyDims)
+    {
+        if (elemDims is not { Length: > 0 } && keyDims is not { Length: > 0 })
+            return nilBox;
+
+        string key = (elemDims is null ? "" : string.Join(",", elemDims)) + "|" + (keyDims is null ? "" : string.Join(",", keyDims));
+
+        return s_nilContainerBoxes.GetOrAdd((nilBox.GetType(), key), static (_, arg) =>
+        {
+            s_nilContainerDims.AddOrUpdate(arg.box, new NilContainerDims(arg.elem, arg.key));
+            return arg.box;
+        }, (box: nilBox, elem: elemDims is { Length: > 0 } ? elemDims : null, key: keyDims is { Length: > 0 } ? keyDims : null));
+    }
+
+    /// <summary>
+    /// <see cref="NilContainerBoxOfDims(object, nint[], nint[])"/> for the lengths the converter writes, which it spells
+    /// as <c>long</c>: the same intern table, and the lengths become the box's record only when it is first interned.
+    /// </summary>
+    /// <param name="nilBox">A boxed nil <c>slice&lt;T&gt;</c> or <c>map&lt;K, V&gt;</c>.</param>
+    /// <param name="elemDims">The element's (a map's value's) array lengths, outermost first, or <c>null</c>.</param>
+    /// <param name="keyDims">A map key's array lengths, outermost first, or <c>null</c>.</param>
+    public static object NilContainerBoxOfDims(object nilBox, long[]? elemDims, long[]? keyDims)
+    {
+        if (elemDims is not { Length: > 0 } && keyDims is not { Length: > 0 })
+            return nilBox;
+
+        string key = (elemDims is null ? "" : string.Join(",", elemDims)) + "|" + (keyDims is null ? "" : string.Join(",", keyDims));
+
+        return s_nilContainerBoxes.GetOrAdd((nilBox.GetType(), key), static (_, arg) =>
+        {
+            s_nilContainerDims.AddOrUpdate(arg.box, new NilContainerDims(nilContainerLengths(arg.elem), nilContainerLengths(arg.key)));
+            return arg.box;
+        }, (box: nilBox, elem: elemDims, key: keyDims));
+    }
+
+    // A nil container box's lengths record, made once per interned (type, lengths) pair.
+    private static nint[]? nilContainerLengths(long[]? dims)
+    {
+        if (dims is not { Length: > 0 })
+            return null;
+
+        nint[] lengths = new nint[dims.Length];
+
+        for (int i = 0; i < dims.Length; i++)
+            lengths[i] = (nint)dims[i];
+
+        return lengths;
+    }
+
+    // The lengths an interned nil container box carries, or null: asked only for a NIL slice or map.
+    private static NilContainerDims? nilContainerDims(object? box)
+    {
+        bool isNil = box switch
+        {
+            ISlice slice => slice.IsNil,
+            IMap map => map.IsNil,
+            _ => false
+        };
+
+        return isNil && s_nilContainerDims.TryGetValue(box!, out NilContainerDims? recorded) ? recorded : null;
+    }
+
     public static nint[]? SliceElemArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        // A nil slice crossing into an interface carries its lengths on its interned box (NilContainerBoxOfDims).
+        if (nilContainerDims(box)?.Elem is { } nilRecorded)
+            return nilRecorded;
 
         // The recorded length first, observation as the fallback: a slice that HAS an element still
         // answers from it, so nothing that was already right becomes wrong.
@@ -894,11 +981,14 @@ public static partial class GoReflect
         // one private `m_value` -- not itself an ISliceBacking, so the record the converter makes on the
         // inner slice<T> it wraps and SHARES was unreachable through it: TypeOf(UUIDs{}).Elem().Len()
         // read 0 where Go reads 16. Project through `m_value`, the defined-type-over-struct precedent in
-        // GoReflect.FieldAccess.cs. Only an EMPTY one needs it (observation below answers the rest) and
-        // only one whose element is an array can hold a record (the per-type cached field is null for
-        // any other), so the one box GetValue costs lands only on values that had no answer before.
-        if (box is ISlice { Length: 0 } && box is not ISliceBacking && namedSliceValueField(box.GetType()) is { } valueField &&
-            valueField.GetValue(box) is ISliceBacking { Backing: { } innerBacking } &&
+        // GoReflect.FieldAccess.cs. Only one whose element is an array, or a pointer that reaches one, can
+        // hold a record (the per-type cached field is null for any other). An array element needs it only
+        // when EMPTY (observation below answers the rest); a pointer element at any length, since its
+        // element may be nil (`type PS []*[4]int` and `PS{nil}`). So the one box GetValue costs lands only
+        // on values that had no answer before.
+        if (box is ISlice sliceBox && (sliceBox.Length == 0 || KindOf(ElementType(box.GetType())) == Pointer) && box is not ISliceBacking &&
+            namedSliceValueField(box.GetType()) is { } valueField &&
+            GetGoFieldValue(valueField, box!) is ISliceBacking { Backing: { } innerBacking } &&
             s_sliceElemDims.TryGetValue(innerBacking, out nint[]? innerRecorded))
             return innerRecorded;
 
@@ -921,8 +1011,18 @@ public static partial class GoReflect
 
     private static readonly ConcurrentDictionary<Type, FieldInfo?> s_namedSliceValueFields = new();
 
-    // The `m_value` of a named slice-of-ARRAY wrapper, or null for every other type: a single instance
-    // field of that name whose type is a slice<E> (the only ISliceBacking) with an array element.
+    // The type a chain of pointers reaches: array<T> for ж<ж<array<T>>>, the type itself for a non-pointer.
+    private static Type throughPointers(Type type)
+    {
+        while (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
+            type = type.GetGenericArguments()[0];
+
+        return type;
+    }
+
+    // The `m_value` of a named slice-of-ARRAY wrapper, or of a slice whose element is a pointer that reaches
+    // an array through pointers alone, or null for every other type: a single instance field of that name
+    // whose type is a slice<E> (the only ISliceBacking) with such an element.
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     private static FieldInfo? namedSliceValueField(Type type)
     {
@@ -930,10 +1030,10 @@ public static partial class GoReflect
         {
             FieldInfo[] fields = t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
-            return fields is [{ Name: "m_value" } valueField] &&
-                   typeof(ISliceBacking).IsAssignableFrom(valueField.FieldType) &&
-                   valueField.FieldType.IsGenericType &&
-                   KindOf(valueField.FieldType.GetGenericArguments()[0]) == Array
+            return fields is [var valueField] && GoFieldNameOf(valueField) == "m_value" &&
+                   typeof(ISliceBacking).IsAssignableFrom(GoFieldTypeOf(valueField)) &&
+                   GoFieldTypeOf(valueField).IsGenericType &&
+                   KindOf(throughPointers(GoFieldTypeOf(valueField).GetGenericArguments()[0])) == Array
                 ? valueField
                 : null;
         });
@@ -987,6 +1087,9 @@ public static partial class GoReflect
     {
         object? box = unwrapAdapters(value);
 
+        if (nilContainerDims(box)?.Key is { } nilRecorded)
+            return nilRecorded;
+
         if (recordedMapDims(box, KeyType(box?.GetType()), s_mapKeyDims) is { } recordedKey)
             return recordedKey;
 
@@ -999,6 +1102,9 @@ public static partial class GoReflect
     public static nint[]? MapElemArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        if (nilContainerDims(box)?.Elem is { } nilRecorded)
+            return nilRecorded;
 
         // The recorded lengths first, observation as the fallback, as SliceElemArrayDims orders them.
         if (recordedMapDims(box, ElementType(box?.GetType()), s_mapElemDims) is { } recordedElem)
@@ -1109,6 +1215,39 @@ public static partial class GoReflect
             Slice => SliceElemArrayDims(ReadPointerSlot(box)),
             Map => MapElemArrayDims(ReadPointerSlot(box)),
             Pointer => pointeeArrayDims(ReadPointerSlot(box), depth + 1),
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// The array dims of the KEY of the map a pointer reaches through pointers alone, or null: the key twin of
+    /// <see cref="PointeeArrayDims"/>, read into a pointer descriptor's key cargo, which Elem() hands down.
+    /// </summary>
+    /// <remarks>
+    /// A typed nil minted as <c>ж&lt;T&gt;.NilBoxOfKeyDims</c> carries them, because there is no map to ask;
+    /// a live pointer asks the map it points at, as <see cref="MapKeyArrayDims"/> asks a map value. Before this
+    /// a pointer descriptor's key cargo was never filled, so <c>reflect.TypeOf(&amp;m).Elem().Key().Len()</c> of
+    /// <c>m := make(map[[2]int32]bool)</c> refused where Go reads 2.
+    /// </remarks>
+    public static nint[]? PointeeMapKeyDims(object? value) => pointeeMapKeyDims(value, 0);
+
+    private static nint[]? pointeeMapKeyDims(object? value, int depth)
+    {
+        object? box = unwrapAdapters(value);
+
+        if (box is IGoArrayDimsPointer { KeyDims.Length: > 0 } carrier)
+            return toNintDims(carrier.KeyDims!);
+
+        if (box is null || box is INilPointer { IsNilPointer: true } || depth > MaxLayoutDepth ||
+            !TryPointerBoxElement(box.GetType(), out Type? pointee))
+        {
+            return null;
+        }
+
+        return KindOf(pointee) switch
+        {
+            Map => MapKeyArrayDims(ReadPointerSlot(box)),
+            Pointer => pointeeMapKeyDims(ReadPointerSlot(box), depth + 1),
             _ => null
         };
     }
@@ -1369,6 +1508,41 @@ public static partial class GoReflect
         return s_typeStampedDims.GetOrAdd(t, static type =>
             type.GetCustomAttributes(typeof(GoArrayDimsAttribute), false) is [GoArrayDimsAttribute { Dims.Length: > 0 } stamped]
                 ? toNintDims(stamped.Dims)
+                : null);
+    }
+
+    private static readonly ConcurrentDictionary<Type, nint[]?> s_typeStampedKeyDims = new();
+
+    /// <summary>
+    /// The map KEY dims a DEFINED map type carries on itself -- <c>[GoMapKeyDims(2)]</c> on the wrapper of
+    /// <c>type MK map[[2]int]int</c> -- or null when the type carries none. The key twin of
+    /// <see cref="TypeStampedDims"/>.
+    /// </summary>
+    public static nint[]? TypeStampedKeyDims(Type t)
+    {
+        return s_typeStampedKeyDims.GetOrAdd(t, static type =>
+            type.GetCustomAttributes(typeof(GoMapKeyDimsAttribute), false) is [GoMapKeyDimsAttribute { Dims.Length: > 0 } stamped]
+                ? toNintDims(stamped.Dims)
+                : null);
+    }
+
+    private static readonly ConcurrentDictionary<Type, nint[]?[]?> s_delegateTypeParamDims = new();
+
+    /// <summary>
+    /// The per-parameter array dims a converted DELEGATE TYPE declares on its own <c>Invoke</c> -- the
+    /// <c>[GoArrayDims(3)]</c> the converter writes on <c>public delegate void F([GoArrayDims(3)] array&lt;nint&gt; _)</c>
+    /// for <c>type F func([3]int)</c> -- or null when it declares none (every <c>Func&lt;&gt;</c> and <c>Action&lt;&gt;</c>).
+    /// </summary>
+    /// <remarks>
+    /// <see cref="FuncParamDims"/> reads the same cargo off a func VALUE's target method; a route with no value
+    /// (TypeFor, a nil F) reads it here, so both intern to one descriptor and <c>In(0).Len()</c> answers 3.
+    /// </remarks>
+    public static nint[]?[]? DelegateTypeParamDims(Type t)
+    {
+        return s_delegateTypeParamDims.GetOrAdd(t, static type =>
+            typeof(Delegate).IsAssignableFrom(type) && type != typeof(Delegate) && type != typeof(MulticastDelegate) &&
+            type.GetMethod("Invoke") is { } invoke && invoke.GetParameters() is { Length: > 0 } parameters
+                ? paramDims(invoke, parameters)
                 : null);
     }
 

@@ -150,8 +150,8 @@ internal static void testRanges(ж<testing.T> t, @string name, slice<wantRange> 
             t.Errorf("%s: %v", name, err);
             continue;
         }
-        if (!reflect.DeepEqual(ranges, w.ranges)) {
-            t.Errorf("%s: for %#x got %x, expected %x", name, w.pc, ranges, w.ranges);
+        if (!reflect.DeepEqual(ranges.OrTypedNil(2L), w.ranges.OrTypedNil(2L))) {
+            t.Errorf("%s: for %#x got %x, expected %x", name, w.pc, ranges.OrTypedNil(2L), w.ranges.OrTypedNil(2L));
         }
     }
 }
@@ -228,8 +228,8 @@ public static void TestReaderRanges(ж<testing.T> t) {
                 t.Errorf("%s: subprogram %d: %v", test.filename, i, errΔ1);
                 continue;
             }
-            if (!reflect.DeepEqual(ranges, subprograms[i].ranges)) {
-                t.Errorf("%s: subprogram %d ranges are %x, expected %x", test.filename, i, ranges, subprograms[i].ranges);
+            if (!reflect.DeepEqual(ranges.OrTypedNil(2L), (subprograms[i].ranges).OrTypedNil(2L))) {
+                t.Errorf("%s: subprogram %d ranges are %x, expected %x", test.filename, i, ranges.OrTypedNil(2L), (subprograms[i].ranges).OrTypedNil(2L));
             }
             i++;
         }

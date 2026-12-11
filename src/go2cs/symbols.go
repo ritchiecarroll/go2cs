@@ -84,6 +84,7 @@ const TrueMarker = "\u1427"                      // Variants: ᐧ true
 const OpaqueTrueMarker = TrueMarker + TrueMarker // golib static readonly true - NOT compiler-foldable (leading constant-true case, CS8120)
 const ValueAdapterInfix = "\u1D20"               // ᴠ - value-form foreign adapter infix ({Struct}ᴠ{Iface})
 const NonSelfConstraintProxySuffix = "\u1D3E"    // ᴾ - non-self-referential constraint proxy suffix ({Elem}ж{Iface}ᴾ)
+const TwinFieldMarker = "\u1D42"                 // ᵂ - prefixes a layout-twin field's storage (ᵂList), the cell behind a Go field that closes a struct load cycle
 const OverloadDiscriminator = "\uA7F7"           // Variants: ꟷ false
 const ChannelLeftOp = "\u1438\uA7F7"             // Example: `ch.ᐸꟷ(val)` for `ch <- val`
 const ChannelRightOp = "\uA7F7\u1433"            // Example: `ch.ꟷᐳ(out var val)` for `val := <-ch`

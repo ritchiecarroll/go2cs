@@ -77,8 +77,8 @@ A subtler case: a newly-declared tuple element can be flagged *escaping* by anal
 
 <!-- source: src/core/net/darwin/dial.cs:884-885 -->
 ```csharp
-var (ᴛ1, ᴛ2) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
-(c, err) = (new TCPConnжConn(ᴛ1), ᴛ2);
+var (ᴛ7, ᴛ8) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
+(c, err) = (new TCPConnжConn(ᴛ7), ᴛ8);
 ```
 
 The arm fires only for a statement-position deconstruction (one call RHS, several LHS) where some non-empty-interface target's tuple component is a non-identical, non-interface type; all other deconstructions keep the direct form. (Guarded by the `InterfaceCasting` extension `makeCounter` — a `(*Counter, error)` call deconstructed into an `Incrementer` — runtime-verified against Go.)

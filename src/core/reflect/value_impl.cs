@@ -331,6 +331,13 @@ internal static any /*i*/ packInterfaceValue(Value v) {
             // it and testing.AllocsPerRun reported 24 BYTES against Go's count of 1. It is charged here, once.
             AllocationCounter.Count();
         }
+        // A NIL slice or map whose type carries array lengths packs as the interned box that carries them, the one a
+        // converted conversion of the same nil into an interface yields (GoReflect.NilContainerBoxOfDims): a fresh box
+        // of a nil slice<T> or map<K, V> has no backing or store to measure, so the interface value read [][?]uint8.
+        if (v.typ_ != nil && (v.typ_.Value.arrayDims is { Length: > 0 } || v.typ_.Value.keyDims is { Length: > 0 }) &&
+            cur is ISlice { IsNil: true } or IMap { IsNil: true }) {
+            return GoReflect.NilContainerBoxOfDims(cur, v.typ_.Value.arrayDims, v.typ_.Value.keyDims);
+        }
         return cur;
     }
     Kind k = v.kind();
@@ -790,6 +797,7 @@ public static Value Slice(this Value v, nint i, nint j) {
         throw panic("reflect.Value.Slice: slice of nil container");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice over a value-type struct nothing else instantiates
     return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
 }
 
@@ -830,6 +838,7 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice3 over a value-type struct nothing else instantiates
     return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, kind), v.flag.ro());
 }
 
@@ -1008,6 +1017,7 @@ internal static Value extendSlice(this Value v, nint n) {
     if (st is not null && GoReflect.TryConvertTo(window, st, out object? named)) {
         window = named;
     }
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed reflect.Append (extendSlice) over a value-type struct nothing else instantiates
     return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), v.typ_ == nil ? null : v.typ_.Value.arrayDims, (flag)(v.flag & flagRO));
 }
 
@@ -1149,8 +1159,8 @@ public static Value Elem(this Value v) {
         // A CHANNEL pointee reveals its direction the same way — off the value behind the box,
         // which for `new(chan<- string)` is the direction-carrying nil the converter seeded.
         GoChanDir pointeeDir = GoReflect.KindOf(pointee) == GoReflect.Chan ? GoReflect.ChanDirOfValue(GoReflect.ReadPointerSlot(cur)) : GoChanDir.Unstamped;
-        // A MAP pointee's KEY dims have no live source at all — a map value cannot carry them — so
-        // they descend from the descriptor or not at all.
+        // A MAP pointee's KEY dims descend from the descriptor: abi.TypeOf filled them from the carrier
+        // or, for a live pointer, from the map itself (GoReflect.PointeeMapKeyDims).
         nint[]? pointeeKeyDims = v.typ_ == nil ? null : v.typ_.Value.keyDims;
         var t = abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
         var elem = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(pointee)) | flagAddr | flagIndir | ((flag)(v.flag & flagRO)));
@@ -1690,6 +1700,12 @@ partial struct MapIter {
     [GoReflectCompanion] internal System.Type? mapValueType;
     [GoReflectCompanion] internal flag mapRO;
 
+    // The declared types' ARRAY LENGTHS, which the managed key and value types do not carry (array<T> has no length
+    // in its type): the map descriptor's keyDims and arrayDims, read as Type().Key() and Type().Elem() read them.
+    // Without them a `map[[3]int]V` key or a `map[K][2]T` value reads `[]int` / `[]T` (see mapEntryDims).
+    [GoReflectCompanion] internal nint[]? mapKeyDims;
+    [GoReflectCompanion] internal nint[]? mapValueDims;
+
     // Go's three iterator states, which `mapEnum` alone cannot express. Go reads them off the hiter:
     // `iter.m.IsValid()` (is a map associated at all), `iter.hiter.initialized()` (has Next run yet),
     // and `mapiterkey(&iter.hiter) == nil` (has iteration passed the end). Each gates a DIFFERENT
@@ -1720,11 +1736,20 @@ internal static void bindMapIter(ref MapIter it, Value v) {
     System.Type? mapType = v.typ_ == nil ? null : v.typ_.Value.sysType;
     it.mapKeyType = GoReflect.KeyType(mapType);
     it.mapValueType = GoReflect.ElementType(mapType);
+    (it.mapKeyDims, it.mapValueDims) = mapEntryDims(v);
     it.mapRO = (flag)(v.flag & flagRO);
     // A NIL map is valid and associated; its enumerator is simply null (Next answers false).
     it.mapAssociated = v.IsValid();
     it.mapStarted = false;
     it.mapExhausted = false;
+}
+
+// mapEntryDims is a map Value's declared KEY and ELEMENT array lengths, the cargo its descriptor carries: keyDims for
+// the key, and arrayDims, which a map passes to its element unshifted, exactly as Type().Key() and Type().Elem() read
+// them. A Value read out of the map (MapIndex, MapIter.Key, MapIter.Value, MapKeys) is typed with them, so a
+// `map[string][2]int` entry is a `[2]int` and Len reads 2, as in Go; typed by the managed type alone it read `[]int`.
+internal static (nint[]? keyDims, nint[]? elemDims) mapEntryDims(Value v) {
+    return v.typ_ == nil ? (null, null) : (v.typ_.Value.keyDims, v.typ_.Value.arrayDims);
 }
 
 } partial class reflectᴛValue {
@@ -1811,8 +1836,8 @@ public static Value MapIndex(this Value v, Value key) {
     }
     // Typed by the map's DECLARED element type, inheriting BOTH operands' read-only bits (Go's
     // `fl := (v.flag | key.flag).ro()`) — the same slot rule MapIter.Value follows, so a lookup and
-    // a range over one map agree.
-    return makeTypedValue(e, elemType, null, (flag)(v.flag | key.flag));
+    // a range over one map agree. The element's array lengths ride along (mapEntryDims).
+    return makeTypedValue(e, elemType, mapEntryDims(v).elemDims, (flag)(v.flag | key.flag));
 }
 
 // ==== Phase-3 write-back: Set, Zero, methodName ====
@@ -1879,7 +1904,8 @@ public static Value Zero(Type typ) {
     // sized from its array dims: the value must describe itself the way the type does, or the
     // cargo dies the moment it is boxed and re-described.
     GoChanDir chanDir = chanDirOfReflectType(typ);
-    return makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir);
+    // And its map-key dims: a map's own, or those of the map a slice, array, channel or pointer's element chain reaches.
+    return makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir, keyDimsOfReflectType(typ));
 }
 
 // New returns a Value representing a pointer to a new zero value for the specified type —
@@ -1902,12 +1928,19 @@ public static Value New(Type typ) {
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     GoChanDir chanDir = chanDirOfReflectType(typ);
-    object box = GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
+    // The box carries the type's array lengths whenever its zero value cannot: a nil slice, map, pointer or channel
+    // has no element to measure, so Interface() would hand out a box whose CLR type names no length (*[][]uint8 for
+    // New([][2]byte)). An array pointee says its own length, so it keeps the plain box.
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    object? zero = GoReflect.ZeroValueOf(st, dims, chanDir);
+    object box = typ.Kind() == Array
+        ? GoReflect.NewPointerBox(st, zero)
+        : GoReflect.NewPointerBox(st, zero, dims, keyDims);
     // The POINTER descriptor carries its pointee's direction AND dims unshifted, so Elem() hands
     // them back: New(t).Elem().Type() is t for a pointer-to-array t (TestConvert's Set rows read
     // `New(t2).Elem().Type() != tt.out.Type()` -- true with a dims-less pointer, the descriptor
     // spelled *[]uint8 beside the box's own *[0]uint8).
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir);
+    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);
 }
 
 // NewAt returns a Value representing a pointer to a value of the specified type, using p as that
@@ -1948,12 +1981,17 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // E no compilation spells (G's ruling, 2026-10-19; GoReflect.OpenNewAtPointerArray). Every other
     // miss keeps the zero box, so gcbits' path is unchanged: its p is a tagged storage token.
     // A pointer that carries its source (an interface header's Data word, a FromBox mint) names that source first: its
-    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource).
+    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource). A carried source of ANOTHER
+    // pointee type is read as this type through Go's own pointer conversion, after the number's registrants have been
+    // asked, and refused by name where the two have no one representation (GoReflect.ReinterpretNewAtSource).
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed NewAt over a value-type struct nothing else instantiates
+    System.Type pt = typeof(ж<>).MakeGenericType(st);
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+                 GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDir);
+    return makeTypedValue(box, pt, null, default, chanDir);
 }
 
 // MakeSlice creates a new zero-initialized slice value for the specified slice type, length,
@@ -1987,7 +2025,12 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     if (dims is { Length: > 0 } && made is IGoReflectSlice recordable) {
         made = recordable.ReflectWithElemDims(dims);
     }
-    return makeTypedValue(made, st, dims, default);
+    // And the key dims of the map its element chain reaches, the record the converter's slice creations make.
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    if (keyDims is { Length: > 0 } && made is IGoReflectSlice keyRecordable) {
+        made = keyRecordable.ReflectWithElemKeyDims(keyDims);
+    }
+    return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length
@@ -1999,10 +2042,10 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
 // not a {ptr,len,cap} header). This hand-own does Go runtime.unsafeslice's VALIDATION -- len < 0, a
 // nil pointer with positive length, and elemSize*len (plus the base pointer) overflowing the address
 // space all panic -- then builds the ALIASING slice<T> over the pointer's storage through the same
-// machinery Go's own unsafe.Slice rides: `(ж<T>)(uintptr)p` recovers the managed box the reflect
-// projection handed out (or a native box), and `@unsafe.Slice<T>` windows it, so `s.Pointer()` is the
-// input address exactly. `SliceAt(t, nil, 0)` is the nil slice. TestSliceAt guards it with
-// shouldPanic(""), which accepts any message, so the panics read as reflect.SliceAt.
+// machinery Go's own unsafe.Slice rides: `unsafe.Pointer.To<T>(p)` recovers the box p carries (or a
+// native box), and `@unsafe.Slice<T>` windows it (see sliceAtOverPointer). `SliceAt(t, nil, 0)` is
+// the nil slice. TestSliceAt guards it with shouldPanic(""), which accepts any message, so the panics
+// read as reflect.SliceAt.
 public static Value SliceAt(Type typ, @unsafe.Pointer p, nint n) {
     System.Type? elem = sysTypeOfReflectType(typ);
     if (elem is null) {
@@ -2033,23 +2076,31 @@ public static Value SliceAt(Type typ, @unsafe.Pointer p, nint n) {
         // Go builds a {nil,0,0} header here; the managed twin is the type's own nil slice.
         return makeTypedValue(GoReflect.ZeroValueOf(sliceType, null), sliceType, null, default);
     }
-    return makeTypedValue(sliceAtOverPointer(elem, (uintptr)p, n), sliceType, null, default);
+    return makeTypedValue(sliceAtOverPointer(sliceType, p, n), sliceType, null, default);
 }
 
-private static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, System.Func<uintptr, nint, object>> s_sliceAtMakers = new();
-
-// Builds `@unsafe.Slice<T>((ж<T>)addr, n)` for a RUNTIME element type -- unsafe.Slice's own
-// negative/nil checks and its native / managed-window / snapshot arms, dispatched on T.
-private static object sliceAtOverPointer(System.Type elem, uintptr addr, nint n) {
-    return s_sliceAtMakers.GetOrAdd(elem, static et =>
-        typeof(reflect_package).GetMethod(nameof(sliceAtOverPointerT),
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-            .MakeGenericMethod(et).CreateDelegate<System.Func<uintptr, nint, object>>())(addr, n);
+// Builds `unsafe.Slice((*T)(p), n)` for the element type T of sliceType, a type known only at run time. The slice type
+// answers through its own face, golib's IGoReflectSliceAt, which every slice type the program has carries (as MakeSlice's
+// IGoReflectMake), and it hands its T to SliceAtBuilder's generic method. Nothing generic is made at run time, so a
+// Native AOT image has the code; the MakeGenericMethod this replaced exited 2 there for every element type.
+// `(*T)(p)` is unsafe.Pointer.To<T>, Go's conversion of the pointer VALUE: it keeps the storage p names. The cast
+// through uintptr it replaces lost that storage for a pointer element type, whose array cannot be pinned, so the number
+// read as foreign memory and unsafe.Slice refused it by name ("native pointer array"), under the JIT too.
+private static object sliceAtOverPointer(System.Type sliceType, @unsafe.Pointer p, nint n) {
+    go.golib.IGoReflectSliceAt face = (go.golib.IGoReflectSliceAt)GoReflect.ZeroValueOf(sliceType, null)!;
+    return face.ReflectSliceAt(new SliceAtBuilder(p), n);
 }
 
-private static object sliceAtOverPointerT<T>(uintptr addr, nint n) {
-    ж<T> typed = (ж<T>)addr;
-    return @unsafe.Slice<T>(typed, (uintptr)n);
+private sealed class SliceAtBuilder : go.golib.IGoSliceAtBuilder {
+    private readonly @unsafe.Pointer m_pointer;
+
+    public SliceAtBuilder(@unsafe.Pointer pointer) {
+        m_pointer = pointer;
+    }
+
+    public object SliceAt<T>(nint length) {
+        return @unsafe.Slice<T>(@unsafe.Pointer.To<T>(m_pointer), (uintptr)length);
+    }
 }
 
 // MakeMap creates a new empty map value of the specified map type.
@@ -2106,7 +2157,13 @@ public static Value MakeChan(Type typ, nint buffer) {
         throw panic("reflect.MakeChan: negative buffer size");
     }
     // A MADE channel is bidirectional whatever the descriptor it came from carried.
-    return makeTypedValue(GoReflect.MakeContainer(st, buffer), st, null, default, GoChanDir.Both);
+    // It carries the key dims of the map its element chain reaches, as a converted `make` does in its cargo.
+    object made = GoReflect.MakeContainer(st, buffer);
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    if (keyDims is { Length: > 0 }) {
+        made = GoReflect.WithChanCargo(made, ChanCargo.Of(null, arrayDimsOfReflectType(typ), keyDims));
+    }
+    return makeTypedValue(made, st, null, default, GoChanDir.Both, keyDims);
 }
 
 public static Value MakeMapWithSize(Type typ, nint n) {
@@ -2114,7 +2171,11 @@ public static Value MakeMapWithSize(Type typ, nint n) {
     if (st is null || GoReflect.KindOf(st) != GoReflect.Map) {
         throw panic("reflect.MakeMapWithSize of non-map type");
     }
-    return makeTypedValue(GoReflect.MakeContainer(st, n), st, null, default);
+    // The made map records its key dims as the converter's map creations do, so the value names its type's descriptor.
+    object made = GoReflect.MakeContainer(st, n);
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    GoReflect.RecordMapKeyDims(made, keyDims);
+    return makeTypedValue(made, st, null, default, GoChanDir.Unstamped, keyDims);
 }
 
 } partial class reflectᴛValue {
@@ -2335,6 +2396,7 @@ internal static slice<Value> callVariadic(Delegate del, slice<Value> @in, System
     // ins[^1] is the Go tail type `[]T`; its element is what each trailing argument marshals to.
     System.Type tailElem = ins[^1].GetGenericArguments()[0];
     // `Array` alone is reflect.Array (a Kind constant is in scope here), so this one is qualified.
+    // AOT-CONSTRUCT: closed-set -- tailElem is the T of the callee's own emitted `params variadic<T>` signature, which roots variadic<T> and slice<T>; i9 measured H's repro 6/6 PASS under win-x64 Native AOT on 85f14bbaf4 (COORD ruling 2026-12-09). Unmeasured residual: a func type built at run time (reflect.FuncOf over a StructOf element, through MakeFunc)
     System.Array tail = System.Array.CreateInstance(tailElem, (int)(len(@in) - fixedCount));
     for (nint i = fixedCount; i < len(@in); i++) {
         tail.SetValue(marshalCallArg(@in[i], tailElem), (int)(i - fixedCount));
@@ -2588,7 +2650,7 @@ internal static @string methodName() {
     if (key is IArray and not ISlice || key is IGoValueClone) {
         key = ((ICloneable)key).Clone();
     }
-    return iter.mapKeyType is null ? makeReflectValue(key) : makeTypedValue(key, iter.mapKeyType, null, iter.mapRO);
+    return iter.mapKeyType is null ? makeReflectValue(key) : makeTypedValue(key, iter.mapKeyType, iter.mapKeyDims, iter.mapRO);
 }
 
 // Value returns the value of the iterator's current map entry, typed by the map's declared value
@@ -2597,7 +2659,7 @@ internal static @string methodName() {
     iter.mustBeStarted("MapIter.Value");
     object? cur = iter.mapEnum?.Current;
     object? value = cur?.GetType().GetProperty("Value")?.GetValue(cur);
-    return iter.mapValueType is null ? makeReflectValue(value) : makeTypedValue(value, iter.mapValueType, null, iter.mapRO);
+    return iter.mapValueType is null ? makeReflectValue(value) : makeTypedValue(value, iter.mapValueType, iter.mapValueDims, iter.mapRO);
 }
 
 // Reset modifies iter to iterate over v — Go's own contract, including Reset(Value{}) detaching the
@@ -2911,7 +2973,7 @@ public static Type TypeFor<T>() {
 // String returns the Go source type string (`main.Point`, `[]int`, `*T`) — the value of %T.
 internal static @string String(this ж<rtype> Ꮡt) {
     return (@string)GoReflect.GoTypeName(Ꮡt.Value.t.sysType, Ꮡt.Value.t.arrayDims, Ꮡt.Value.t.chanDirChain, Ꮡt.Value.t.keyDims,
-        Ꮡt.Value.t.funcInChanDirs, Ꮡt.Value.t.funcOutChanDirs);
+        Ꮡt.Value.t.funcInChanDirs, Ꮡt.Value.t.funcOutChanDirs, Ꮡt.Value.t.funcParamDims, Ꮡt.Value.t.funcSig);
 }
 
 // Name returns the type's name within its package (empty for an unnamed composite). The gate is
@@ -2982,7 +3044,11 @@ internal static Type Elem(this ж<rtype> Ꮡt) {
     GoChanDir[]? elemChanDirChain = throughPointer ? chain
                                  : kind == GoReflect.Chan && chain is { Length: > 1 } ? chain[1..]
                                  : null;
-    nint[]? elemKeyDims = throughPointer ? Ꮡt.Value.t.keyDims : null;
+    // The key dims descend through a slice, an array and a channel too, as abi.Elem hands them down: on those
+    // kinds the cargo can only be the key of the map the element chain reaches (SliceOf carries its
+    // element's; a defined `type SM []map[[2]int]bool` is stamped [2]).
+    nint[]? elemKeyDims = throughPointer || kind == GoReflect.Slice || kind == GoReflect.Array || kind == GoReflect.Chan
+        ? Ꮡt.Value.t.keyDims : null;
     return toType(abi.synthType(GoReflect.ElementType(st), elemDims, null, elemChanDirChain, elemKeyDims));
 }
 
@@ -3735,7 +3801,10 @@ private static ж<abi.Type> structFieldDescriptor(GoReflect.GoFieldInfo f) {
     nint[]? dims = kind == GoReflect.Array || GoReflect.KindCarriesElementCargo((int)kind)
         ? f.ArrayDims
         : null;
-    nint[]? keyDims = kind == GoReflect.Map || kind == GoReflect.Pointer ? f.KeyDims : null;
+    // A map's KEY dims are its own; a pointer's, a slice's, an array's and a channel's are the key of the first map their
+    // element chain reaches, handed down by Elem() (the converter's field stamp; abi's synthesizeStructType twin).
+    nint[]? keyDims = kind == GoReflect.Map || kind == GoReflect.Pointer || kind == GoReflect.Slice || kind == GoReflect.Array ||
+        kind == GoReflect.Chan ? f.KeyDims : null;
     // A channel field carries its DIRECTION the same way an array field carries its length: off
     // the initializer the converter emitted, read from the declaring struct's zero instance.
     // Increment D: the cargo's CHAIN, not the scalar head, or a nested field type's inner
@@ -3765,6 +3834,7 @@ public static Type PointerTo(Type t) {
     if (st is null) {
         throw panic("reflect: PointerTo of non-synthesized type");
     }
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed PointerTo over a value-type struct nothing else instantiates
     return toType(abi.synthType(typeof(ж<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
 }
 
@@ -3817,6 +3887,7 @@ public static Type ArrayOf(nint length, Type elem) {
         (nuint)length > nuint.MaxValue / elemSize) {
         throw panic("reflect.ArrayOf: array size would exceed virtual address space");
     }
+    // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later New); that instance is its own site
     return toType(abi.synthType(typeof(array<>).MakeGenericType(st), dims));
 }
 
@@ -3842,6 +3913,7 @@ public static Type SliceOf(Type t) {
     if (st is null) {
         throw panic("reflect: SliceOf of non-synthesized type");
     }
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed SliceOf over a value-type struct nothing else instantiates
     return toType(abi.synthType(typeof(slice<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
 }
 
@@ -4022,6 +4094,7 @@ public static Type ChanOf(ChanDir dir, Type t) {
     GoChanDir head = (GoChanDir)(byte)(nint)dir;
     GoChanDir[]? elemChain = chanDirChainOfReflectType(t);
     GoChanDir[] chain = elemChain is { Length: > 0 } ? [head, .. elemChain] : [head];
+    // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later MakeChan); that instance is its own site
     return toType(abi.synthType(typeof(channel<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chain, keyDimsOfReflectType(t)));
 }
 
@@ -4055,6 +4128,7 @@ public static Type MapOf(Type key, Type elem) {
     }
     // An ARRAY key carries its dimensions as keyDims — the cargo slot a map descriptor already
     // keeps, and what rtype.Key() hands back down.
+    // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later MakeMap); that instance is its own site
     return toType(abi.synthType(typeof(map<,>).MakeGenericType(kst, est), arrayDimsOfReflectType(elem), null,
         GoChanDir.Unstamped, arrayDimsOfReflectType(key)));
 }
@@ -4089,14 +4163,13 @@ public static Type MapOf(Type key, Type elem) {
 // descriptor and canonType intern on — because a System.Type alone cannot separate them: `[1]int`
 // and `[2]int` are one array<nint>, and `chan<- T` and `chan T` are one channel<T>.
 //
-// Recorded, not worked around: this interning is StructOf-LOCAL. A converter-lifted anonymous
-// struct of the same shape is a different CLR type, so `StructOf(f) == TypeOf(struct{F int}{})` is
-// false here and true in Go — the same class as the board's cross-context anonymous-lift identity
-// split. haveIdenticalUnderlyingType still answers TRUE for the pair, so AssignableTo,
-// ConvertibleTo, Convert and assignment all behave; only `==` on the Type splits, and no measured
-// consumer compares the two. The one shape exempt from it is `struct{}`, whose managed form golib
-// already declares (EmptyStruct IS Go's empty struct, and GoTypeName/HasGoName both special-case
-// it), so the degenerate call reaches the type a declaration produces rather than a twin of it.
+// The program's own type first: before minting, the intern asks programStructOfShape for a
+// converter-lifted anonymous struct of the same shape, so `StructOf(f) == TypeOf(struct{F int}{})`
+// is true here as in Go and a value StructOf builds asserts to the program's type (reflect's
+// TestStructOf "type already in binary is found" and TestStructOfAnonymous). Only a shape the
+// program does not declare is minted. `struct{}` is answered before either, by the managed form
+// golib already declares (EmptyStruct IS Go's empty struct, and GoTypeName/HasGoName both
+// special-case it).
 //
 // Also recorded: a directional-channel FIELD keeps its identity (the direction is in the shape key)
 // but not its description — the minted field is a plain channel<T>, so Field(i).Type.ChanDir()
@@ -4230,10 +4303,7 @@ public static Type StructOf(slice<StructField> fields) {
                 lastzero = size;
             }
         }
-        // The dims rendering comes from abi.descriptorDimsKey and is not restated, so a shape key
-        // and the descriptor it stands for can never separate the same two types differently.
-        string dimsKey = abi.descriptorDimsKey(dims, null, chanDirOfReflectType(field.Type), keyDims);
-        synth[(int)i] = new GoSynthField(name, ft, (@string)field.Tag, field.Anonymous, dims, keyDims, dimsKey);
+        synth[(int)i] = synthFieldOf(field, ft);
     }
     // Go's trailing byte for a non-zero struct ending in a zero-sized field, so that a pointer
     // past the last field cannot escape the object -- and its own wrap test, which is the third
@@ -4251,7 +4321,173 @@ public static Type StructOf(slice<StructField> fields) {
         throw panic("reflect.StructOf: struct size would exceed virtual address space");
     }
 
-    return toType(abi.synthType(GoStructSynthesis.SynthesizeStructType(synth, pkgpath)));
+    return toType(abi.synthType(GoStructSynthesis.SynthesizeStructType(synth, pkgpath, programStructOfShape)));
+}
+
+// The program's own unnamed struct types, by shape: Go's StructOf answers the binary's type when the program declares
+// one with the same fields (typesByString over typelinks), so `StructOf([F int]) == TypeOf(struct{ F int }{})` and a
+// value built from it asserts to `struct{ F int }`. A converter-lifted anonymous struct is a value type marked
+// [GoType("dyn")] with no [GoLocalName], the same test GoReflect.HasGoName answers "unnamed" on. Each one is described
+// through the same reflect machinery as any struct and its shape key computed from the same field rendering StructOf
+// applies to its argument (synthFieldOf), so the two keys agree exactly when Go's two types are identical.
+//
+// The index is built lazily, only on a StructOf call that misses the intern, and at most once per loaded assembly
+// that references golib; an assembly loaded later is indexed at the next miss. Before indexing, loadProgramClosure loads
+// every assembly that a loaded golib-referencing assembly references, transitively: go2cs loads an imported package's
+// assembly at startup only when the package initializes something, so a package with no init and no variables loads
+// when the JIT first compiles a method that calls into it, which can be after StructOf has answered (the
+// ReflectStructOfLateAssembly behavioral test). Loading an assembly runs none of its code, so it runs no module
+// initializer and Go's init order is unchanged; the assemblies only this walk loads belong to packages with no init.
+// Framework assemblies (System*, Microsoft*, netstandard, mscorlib) never reference golib and are not loaded for it.
+// Under Native AOT the program is one image whose assemblies are all loaded, so the walk finds nothing to load. A
+// converted package's init functions and variable initializers run from its importer's initialization chain (ᴛᴛinit),
+// not from a module initializer, so loading an assembly or describing a lift runs none of them. The
+// ReflectStructOfLateAssembly test calls StructOf from one package's init for a type only a later-initialized package
+// declares, and the two inits print in Go's order.
+//
+// Where the program lifts one shape twice (in two packages, the board's cross-context lift split), the ordinal-least
+// assembly-qualified name is taken, so the answer does not depend on load order; == between the two lifts already
+// splits.
+//
+// Trimming and Native AOT: the index roots nothing new. It holds System.Type values of types the program compiled,
+// never an instance, for the life of the process as every Type-keyed cache in this bridge does, and it adds no
+// reflection requirement a trimmer must keep. A lift the trimmer removed is not returned by GetTypes, so it is not a
+// candidate: no value of that type exists, and minting is the correct answer. A lift kept without its [GoType]
+// metadata is answered as before this lookup existed, with a mint. Where assembly references are not available
+// (Native AOT), the assembly is scanned rather than skipped.
+private static readonly object s_programStructsLock = new();
+private static readonly System.Collections.Generic.Dictionary<string, System.Type> s_programStructs = new(StringComparer.Ordinal);
+private static readonly System.Collections.Generic.HashSet<System.Reflection.Assembly> s_programStructsIndexed = [];
+private static readonly System.Collections.Generic.HashSet<System.Reflection.Assembly> s_programStructsWalked = [];
+// An assembly whose types could not be listed at all, with the reason; it is not retried.
+private static readonly System.Collections.Generic.Dictionary<System.Reflection.Assembly, string> s_programStructsFailed = [];
+
+private static System.Type? programStructOfShape(string shape) {
+    lock (s_programStructsLock) {
+        System.Reflection.Assembly golib = typeof(GoStructSynthesis).Assembly;
+        string? golibName = golib.GetName().Name;
+        loadProgramClosure(golib, golibName);
+        foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies()) {
+            if (assembly.IsDynamic || s_programStructsIndexed.Contains(assembly) || s_programStructsFailed.ContainsKey(assembly)) {
+                continue;
+            }
+            if (assembly != golib && !referencesGolib(assembly, golibName)) {
+                s_programStructsIndexed.Add(assembly);
+                continue;
+            }
+            System.Type?[] types;
+            try {
+                types = assembly.GetTypes();
+            } catch (ReflectionTypeLoadException e) {
+                types = e.Types;
+            } catch (Exception e) {
+                s_programStructsFailed[assembly] = e.GetType().Name + ": " + e.Message;
+                continue;
+            }
+            foreach (System.Type? candidate in types) {
+                // A type whose metadata does not load (an attribute, a field type) is not a candidate; it never takes
+                // the rest of its assembly, or StructOf, down with it.
+                try {
+                    if (candidate is null || !candidate.IsValueType || candidate.IsGenericType || candidate == typeof(EmptyStruct) ||
+                        candidate.GetCustomAttribute<GoTypeAttribute>(false) is not { Definition: "dyn" } || GoReflect.HasGoName(candidate)) {
+                        continue;
+                    }
+                } catch (Exception) {
+                    continue;
+                }
+                string? key = programStructShapeKey(candidate);
+                if (key is null) {
+                    continue;
+                }
+                if (!s_programStructs.TryGetValue(key, out System.Type? held) ||
+                    string.CompareOrdinal(candidate.AssemblyQualifiedName, held.AssemblyQualifiedName) < 0) {
+                    s_programStructs[key] = candidate;
+                }
+            }
+            s_programStructsIndexed.Add(assembly);
+        }
+        return s_programStructs.TryGetValue(shape, out System.Type? declared) ? declared : null;
+    }
+}
+
+// Loads the references of every loaded assembly that is golib or references it, transitively, so a lift in a package
+// whose code has not run yet is indexed (see programStructOfShape). Each assembly is walked once. A reference that does
+// not load, or an assembly whose references are not available (Native AOT, where the program is one image), is skipped.
+private static void loadProgramClosure(System.Reflection.Assembly golib, string? golibName) {
+    var pending = new System.Collections.Generic.Stack<System.Reflection.Assembly>(AppDomain.CurrentDomain.GetAssemblies());
+    while (pending.Count > 0) {
+        System.Reflection.Assembly assembly = pending.Pop();
+        if (assembly.IsDynamic || !s_programStructsWalked.Add(assembly)) {
+            continue;
+        }
+        System.Reflection.AssemblyName[] references;
+        try {
+            references = assembly.GetReferencedAssemblies();
+        } catch (Exception) {
+            continue;
+        }
+        if (assembly != golib && System.Array.FindIndex(references, name => name.Name == golibName) < 0) {
+            continue;
+        }
+        foreach (System.Reflection.AssemblyName reference in references) {
+            if (isFrameworkAssemblyName(reference.Name)) {
+                continue;
+            }
+            try {
+                pending.Push(System.Reflection.Assembly.Load(reference));
+            } catch (Exception) {
+            }
+        }
+    }
+}
+
+private static bool isFrameworkAssemblyName(string? name) =>
+    name is null || name is "System" or "mscorlib" or "netstandard" ||
+    name.StartsWith("System.", StringComparison.Ordinal) || name.StartsWith("Microsoft.", StringComparison.Ordinal);
+
+private static bool referencesGolib(System.Reflection.Assembly assembly, string? golibName) {
+    try {
+        return System.Array.FindIndex(assembly.GetReferencedAssemblies(), name => name.Name == golibName) >= 0;
+    } catch (Exception) {
+        return true;
+    }
+}
+
+// A lifted struct's shape key, or null when it cannot be described as a StructOf argument could (no fields, a field
+// whose type has no synthesized form) or the description throws: such a type is simply not a candidate.
+private static string? programStructShapeKey(System.Type lifted) {
+    try {
+        Type rt = toType(abi.synthType(lifted));
+        nint n = rt.NumField();
+        if (n == 0) {
+            return null;
+        }
+        var synth = new GoSynthField[(int)n];
+        @string pkgpath = ""u8;
+        for (nint i = 0; i < n; i++) {
+            StructField field = rt.Field((nint)i);
+            if (!field.IsExported() && pkgpath == ""u8) {
+                pkgpath = field.PkgPath;
+            }
+            System.Type? ft = sysTypeOfReflectType(field.Type);
+            if (ft is null) {
+                return null;
+            }
+            synth[(int)i] = synthFieldOf(field, ft);
+        }
+        return GoStructSynthesis.ShapeKey(synth, pkgpath);
+    } catch (Exception) {
+        return null;
+    }
+}
+
+// One field as GoStructSynthesis keys and mints it. The dims rendering comes from abi.descriptorDimsKey and is not
+// restated, so a shape key and the descriptor it stands for can never separate the same two types differently.
+private static GoSynthField synthFieldOf(StructField field, System.Type ft) {
+    nint[]? dims = arrayDimsOfReflectType(field.Type);
+    nint[]? keyDims = keyDimsOfReflectType(field.Type);
+    string dimsKey = abi.descriptorDimsKey(dims, null, chanDirOfReflectType(field.Type), keyDims);
+    return new GoSynthField(field.Name, ft, (@string)field.Tag, field.Anonymous, dims, keyDims, dimsKey);
 }
 
 } partial class reflectᴛValue {
@@ -4443,13 +4679,22 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // destination's nil. A pointee the model cannot alias -- a defined pointer TYPE as the pointee,
     // `**uintptr` as `*T` -- is refused below with Go's own text rather than answered with a copy
     // (TestPtrToGC stays on that boundary, recorded in the mailbox).
+    //
+    // Go's own convertOp decides the PAIR first, before the nil branch and before the managed door: identical
+    // underlying types, or two unnamed pointers whose pointees have identical underlying types (struct tags ignored).
+    // The door aliases any pair of one storage (`*int` as `*float64`), so asked alone it converts pairs Go refuses, nil
+    // included, and Convert would answer where CanConvert and ConvertibleTo, which run convertOp, say no. One predicate
+    // for all three (I9-VALUECONVERT-PTR-OVERREACH, COORD 2026-12-08).
     if (srcKind == Pointer && dstKind == Pointer) {
+        if (convertOp(t.common(), v.typ()) is null) {
+            throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
+        }
         if (v.IsNil()) {
             result = Zero(t);
             result.flag |= v.flag.ro();
             return true;
         }
-        if (GoReflect.TryConvertPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
+        if (GoReflect.TryConvertTypedPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
             result = makeTypedValue(convertedPointer, dstType, arrayDimsOfReflectType(t), v.flag.ro());
             return true;
         }

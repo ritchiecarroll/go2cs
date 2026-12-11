@@ -83,6 +83,23 @@ $script:UnnecessaryLine = 'Unnecessary suppressions found.'
 #>
 $script:AssemblyRenameRelease = '1.26.11.1'
 
+# Why a successful restore can still leave the tool unrunnable: an entry of the user-wide resolver cache naming a tool
+# path that no longer exists, which no restore rewrites. Returns '' when no entry is stale. It only reads: the cache
+# is the user's, so it names the file and the repair and deletes nothing.
+function Get-GoApiCompatStaleCacheNote {
+    $cliHome = if ($env:DOTNET_CLI_HOME) { $env:DOTNET_CLI_HOME } else { [Environment]::GetFolderPath('UserProfile') }
+    $notes = New-Object System.Collections.Generic.List[string]
+    foreach ($file in @(Get-ChildItem -Path (Join-Path $cliHome '.dotnet/toolResolverCache') -Recurse -File -Filter 'microsoft.dotnet.apicompat.tool' -ErrorAction SilentlyContinue)) {
+        try { $entries = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json } catch { continue }
+        $dead = @(foreach ($e in $entries) { if ($e.PathToExecutable -and -not (Test-Path -LiteralPath $e.PathToExecutable)) { "$($e.TargetFramework) -> $($e.PathToExecutable)" } })
+        if ($dead.Count) {
+            $notes.Add("$($file.FullName) names a tool that no longer exists ($($dead -join '; ')); repair: Rename-Item -LiteralPath '$($file.FullName)' -NewName '$($file.Name).bak', then dotnet tool restore")
+        }
+    }
+    if (-not $notes.Count) { return '' }
+    " -- the user-wide tool resolver cache is stale, and no restore rewrites an existing entry: $($notes -join ' | ')"
+}
+
 # Restores the pinned tool from the repository's local manifest and returns the version it answers. Throws when the
 # restore fails or the tool answers another version than the manifest pins.
 function Initialize-GoApiCompatTool([Parameter(Mandatory)][string]$RepoRoot) {
@@ -95,15 +112,28 @@ function Initialize-GoApiCompatTool([Parameter(Mandatory)][string]$RepoRoot) {
     # A native tool's stderr is an error record under Windows PowerShell 5.1, and a terminating one under a caller's
     # Stop: the exit code is what this reads, so the preference is pinned here.
     $ErrorActionPreference = 'Continue'
+    # The restore lands in the default global packages folder, never in a caller's NUGET_PACKAGES. dotnet tool restore
+    # records where it put the tool in the user-wide resolver cache, one entry per SDK target framework; the first restore
+    # wins and no later one rewrites it. So an entry naming a caller's temporary folder outlives that folder, and every
+    # later run answers "Run dotnet tool restore" (Test-NugetgoCgo.ps1's gpf: the SDK 11 red of 2026-12-10). A user who
+    # relocated their global folder with NUGET_PACKAGES on purpose gets this one tool in the default folder too.
+    $callerPackages = $env:NUGET_PACKAGES
     Push-Location $RepoRoot
     try {
+        Remove-Item Env:NUGET_PACKAGES -ErrorAction SilentlyContinue
         $restore = (& dotnet tool restore --tool-manifest $manifest 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed ($LASTEXITCODE): $restore" }
 
         $answer = "$(& dotnet tool run apicompat --version 2>&1 | Select-Object -Last 1)".Trim()
-        if ($LASTEXITCODE -ne 0) { throw "apicompat --version failed ($LASTEXITCODE): $answer" }
+        if ($LASTEXITCODE -ne 0) {
+            $stale = if ($answer.Contains('dotnet tool restore')) { Get-GoApiCompatStaleCacheNote } else { '' }
+            throw "apicompat --version failed ($LASTEXITCODE): $answer$stale"
+        }
     }
-    finally { Pop-Location }
+    finally {
+        Pop-Location
+        if ($null -ne $callerPackages) { $env:NUGET_PACKAGES = $callerPackages }
+    }
 
     # The tool answers <version>+<commit>.
     if (($answer -split '\+', 2)[0] -cne $pinned) { throw "apicompat answers '$answer', not the pinned $pinned" }

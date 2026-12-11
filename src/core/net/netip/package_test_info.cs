@@ -200,8 +200,8 @@ partial class netipᴛAddr {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsPrivate(this Addr ip) => netip_package.IsPrivate⁔(ip);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsUnspecified(this Addr ip) => netip_package.IsUnspecified⁔(ip);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Prefix, error) Prefix(this Addr ip, nint b) => netip_package.Prefix⁔(ip, b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> /*a16*/ As16(this Addr ip) => netip_package.As16⁔(ip);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> /*a4*/ As4(this Addr ip) => netip_package.As4⁔(ip);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[16]*/ array<byte> /*a16*/ As16(this Addr ip) => netip_package.As16⁔(ip);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[4]*/ array<byte> /*a4*/ As4(this Addr ip) => netip_package.As4⁔(ip);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> AsSlice(this Addr ip) => netip_package.AsSlice⁔(ip);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Addr Next(this Addr ip) => netip_package.Next⁔(ip);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Addr Prev(this Addr ip) => netip_package.Prev⁔(ip);
@@ -275,7 +275,7 @@ partial class netipᴛuint128 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint128 not(this uint128 u) => netip_package.not⁔(u);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint128 subOne(this uint128 u) => netip_package.subOne⁔(u);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint128 addOne(this uint128 u) => netip_package.addOne⁔(u);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static array<ж<uint64>> halves(this ж<uint128> Ꮡu) => netip_package.halves⁔(Ꮡu);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[2]*/ array<ж<uint64>> halves(this ж<uint128> Ꮡu) => netip_package.halves⁔(Ꮡu);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint128 bitsSetFrom(this uint128 u, uint8 bit) => netip_package.bitsSetFrom⁔(u, bit);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint128 bitsClearedFrom(this uint128 u, uint8 bit) => netip_package.bitsClearedFrom⁔(u, bit);
 }
