@@ -2533,6 +2533,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckParallelDerefCastAssign() => CheckTarget("ParallelDerefCastAssign");
 
     [TestMethod]
+    public void CheckParenCommaOkMethodExprElems() => CheckTarget("ParenCommaOkMethodExprElems");
+
+    [TestMethod]
     public void CheckParenFuncLitGoDefer() => CheckTarget("ParenFuncLitGoDefer");
 
     [TestMethod]
@@ -2540,6 +2543,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckParenPointerMethodOperand() => CheckTarget("ParenPointerMethodOperand");
+
+    [TestMethod]
+    public void CheckParenSelectRecvIfaceCommaOk() => CheckTarget("ParenSelectRecvIfaceCommaOk");
 
     [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");

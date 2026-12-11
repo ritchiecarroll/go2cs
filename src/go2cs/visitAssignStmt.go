@@ -1040,7 +1040,14 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	var tupleResult bool
 
 	if rhsLen == 1 {
-		if callExpr, ok := rhsExprs[0].(*ast.CallExpr); ok {
+		// The decision reads through parentheses: `m, ok := (<-ch)` is the same comma-ok receive as
+		// `m, ok := <-ch` (golang.org/x/crypto/ssh channel.go), and `v, found := (m[k])` with an int
+		// LHS otherwise fell to the per-element split, which indexed the map twice and assigned the
+		// VALUE to `found` with no compile error. The render keeps the parentheses
+		// (renderTupleResultThroughParens).
+		rhs0 := ast.Unparen(rhsExprs[0])
+
+		if callExpr, ok := rhs0.(*ast.CallExpr); ok {
 			funType := v.info.TypeOf(callExpr.Fun)
 
 			// A CONVERSION to a func type — `f := (func(...) (T, bool))(g)` — has a Fun that IS
@@ -1068,13 +1075,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					tupleResult = results.Len() > 1
 				}
 			}
-		} else if unaryExpr, ok := rhsExprs[0].(*ast.UnaryExpr); ok {
+		} else if unaryExpr, ok := rhs0.(*ast.UnaryExpr); ok {
 			if unaryExpr.Op == token.ARROW {
 				tupleResult = lhsLen > 1
 			}
-		} else if _, ok := rhsExprs[0].(*ast.TypeAssertExpr); ok {
+		} else if _, ok := rhs0.(*ast.TypeAssertExpr); ok {
 			tupleResult = lhsLen > 1
-		} else if indexExpr, ok := rhsExprs[0].(*ast.IndexExpr); ok && lhsLen > 1 {
+		} else if indexExpr, ok := rhs0.(*ast.IndexExpr); ok && lhsLen > 1 {
 			// Comma-ok map access: `v, ok := m[k]`. Detecting it as a tuple result routes
 			// the RHS through golib's two-value map indexer `m[key, ꟷ]` (see convIndexExpr).
 			// A CONSTRAINED TYPE PARAMETER with a map core (`M ~map[K]V`, the maps package)
@@ -1874,13 +1881,32 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if needsConversion {
 					tupleLambdaContext := DefaultLambdaContext()
 					tupleLambdaContext.isAssignment = true
-					callExpr := v.convExpr(rhsExprs[0], []ExprContext{tupleLambdaContext})
+					tupleContexts := []ExprContext{tupleLambdaContext}
 
+					// A comma-ok right side (a map index, a receive, a type assertion) is a tuple only in its
+					// two-value form, `m[k, ꟷ]` or `ᐸꟷ(ch, ꟷ)`, which the same flags as the plain deconstruction
+					// below select, read through any parentheses. A call is a tuple as it stands.
+					if _, isCall := ast.Unparen(rhsExprs[0]).(*ast.CallExpr); tupleResult && !isCall {
+						tupleResultContext := DefaultUnaryExprContext()
+						tupleResultContext.isTupleResult = true
+						indexResultContext := DefaultIndexExprContext()
+						indexResultContext.isTupleResult = true
+						tupleContexts = append(tupleContexts, tupleResultContext, indexResultContext)
+					}
+
+					callExpr := v.renderTupleResultThroughParens(rhsExprs[0], tupleContexts)
+
+					// The temps are numbered per file, as a tuple spread's are (convExprList), so a second
+					// conversion, or a spread, in the same scope declares names of its own. The numbering starts
+					// past the function's type-switch labels, whose pattern temps share the spelling.
 					tempNames := make([]string, lhsLen)
+					tempBase := max(v.tupleTempIndex, v.typeSwitchLabelCeiling())
 
 					for i := range lhsLen {
-						tempNames[i] = fmt.Sprintf("%s%d", TempVarMarker, i+1)
+						tempNames[i] = fmt.Sprintf("%s%d", TempVarMarker, tempBase+i+1)
 					}
+
+					v.tupleTempIndex = tempBase + lhsLen
 
 					v.hoistedDecls.WriteString(v.newline)
 					v.hoistedDecls.WriteString(v.indent(v.indentLevel))
@@ -2063,7 +2089,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				contexts = append(contexts, indexResultContext)
 			}
 
-			rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
+			var rhsExpr string
+
+			if tupleResult {
+				rhsExpr = v.renderTupleResultThroughParens(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
+			} else {
+				rhsExpr = v.convExpr(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
+			}
 
 			if signedAssignOmitOperand {
 				rhsExpr = ""
@@ -3059,4 +3091,18 @@ func commaOkOperands(lhsLen int, rhsExprs []ast.Expr) []ast.Expr {
 	}
 
 	return nil
+}
+
+// renderTupleResultThroughParens renders a tuple-result right side with the tuple contexts applied to the expression
+// inside any parentheses, keeping each pair of parentheses in the text. convExpr's ParenExpr arm forwards only the
+// lambda and literal contexts, so `m, ok := (<-ch)` reached the receive without its tuple flag and emitted the
+// one-value `ᐸꟷ(ch)` into a deconstruction (CS8130, golang.org/x/crypto/ssh channel.go). A tuple-yielding operand —
+// a call, receive, map index or type assertion — takes none of convParenExpr's own rewrites, so peeling the pair
+// here loses nothing.
+func (v *Visitor) renderTupleResultThroughParens(rhs ast.Expr, contexts []ExprContext) string {
+	if paren, ok := rhs.(*ast.ParenExpr); ok {
+		return "(" + v.renderTupleResultThroughParens(paren.X, contexts) + ")"
+	}
+
+	return v.convExpr(rhs, contexts)
 }

@@ -2530,6 +2530,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckParallelDerefCastAssign() => CheckTarget("ParallelDerefCastAssign");
 
     [TestMethod]
+    public void CheckParenCommaOkMethodExprElems() => CheckTarget("ParenCommaOkMethodExprElems");
+
+    [TestMethod]
     public void CheckParenFuncLitGoDefer() => CheckTarget("ParenFuncLitGoDefer");
 
     [TestMethod]
@@ -2537,6 +2540,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckParenPointerMethodOperand() => CheckTarget("ParenPointerMethodOperand");
+
+    [TestMethod]
+    public void CheckParenSelectRecvIfaceCommaOk() => CheckTarget("ParenSelectRecvIfaceCommaOk");
 
     [TestMethod]
     public void CheckParenTypeConversionCall() => CheckTarget("ParenTypeConversionCall");

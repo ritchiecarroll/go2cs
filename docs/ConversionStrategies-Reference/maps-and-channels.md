@@ -804,6 +804,42 @@ by construction — exactly one case can ever be ready — so the uniform-random
 the output. Inline send operands print `3:recv-chan 1:send-chan 2:send-val` where Go prints
 `1:send-chan 2:send-val 3:recv-chan`.)
 
+## A case's receive may sit in parentheses
+
+Go's grammar takes a select case's receive as a "(possibly parenthesized) receive operation", so
+`case r, ok := (<-ch):` means `case r, ok := <-ch:`. Every part of the lowering that finds a case's receive (the
+operand hoist, the registration list and the case guard) reads through the parentheses, so the case lowers as the
+plain form does:
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.go:20-24 -->
+```go
+	ch <- 7
+	select {
+	case r, ok := (<-ch):
+		fmt.Println("S1", r, ok)
+	}
+```
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.cs.target:15-21 -->
+```csharp
+    ch.ᐸꟷ(7);
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var rΔ1, out var ok): {
+        fmt.Println("S1", rΔ1, ok);
+        break;
+    }}
+```
+
+Without this, the case matched none of the receive shapes: the converter warned of an unexpected statement and
+emitted `select()` with no case, while the clause body still read `r` and `ok`.
+
+Guarded by `ParenSelectRecvIfaceCommaOk`, compared with Go: the define, assign, single-name and bare forms, a receive
+from a closed channel, and the same receive without parentheses as the control.
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 4): visitSelectStmt matched the case's
+     right side as *ast.UnaryExpr without ast.Unparen, so the hoist, the registration list and the guard all missed it
+     (CS0103 on every binding). selectCaseChannel and bodyUsesBlankDiscard read through parentheses too. -->
+
 ## A receive into a map element binds a temp and stores it in the clause body
 
 A receive case may assign to any addressable target or to a map index expression. The guard binds the received value
