@@ -622,6 +622,11 @@ func (m *ModuleConverter) outputDirFor(pkgPath string) string {
 	return filepath.Join(m.recurseRoot(), root, filepath.FromSlash(pkgPath))
 }
 
+// convertPackageFaultHook, when set, is called before each package's conversion in convertAll; an error from it fails
+// that package as a load failure does. Tests set it to fail a chosen package without depending on a converter defect,
+// as visitFileFaultHook drops a chosen file (droppedFiles.go): no known source shape fails a whole package there.
+var convertPackageFaultHook func(pkgPath string) error
+
 // convertAll converts every convert-set package in the sorted (least-dependencies-first) order,
 // surviving a panic OR a load failure in any single package so the rest still convert (partial
 // compile acceptable) — one unloadable dependency must not discard the packages queued behind it.
@@ -667,6 +672,12 @@ func (m *ModuleConverter) convertAll() {
 			// A refused package is skipped and the run goes on (recurseRefusal.go), under -tests -recurse too: its
 			// phase B then names each tested package the refusal reaches (moduleTestsDriver.go).
 			packageOptions.skipRefusedPackages = true
+
+			if convertPackageFaultHook != nil {
+				if err := convertPackageFaultHook(pkgPath); err != nil {
+					return err
+				}
+			}
 
 			return processConversion(pkg.Dir, true, outputDir, packageOptions)
 		})

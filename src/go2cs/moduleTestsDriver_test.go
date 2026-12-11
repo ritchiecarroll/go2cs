@@ -9,6 +9,7 @@
 package main
 
 import (
+	"errors"
 	"go/build"
 	"path/filepath"
 	"runtime"
@@ -94,5 +95,195 @@ func TestTestClosureDiscoveryAddsNoOrderEdges(t *testing.T) {
 		if deps := converter.graph.packages[from].Dependencies; slices.Contains(deps, testImport) {
 			t.Errorf("a test-only import became an ORDER edge %s -> %s (dependencies %v): a test variant stood in for production", from, testImport, deps)
 		}
+	}
+}
+
+// A package that fails in -tests -recurse's phase A is named by the run and fails it, as `go test ./...` fails the
+// build of every package that imports one it cannot compile (R-RECURSE-TESTCLOSURE-FAILED-EXIT, P6's arms A1-A6).
+// Before, phase B named a failed package only when it had tests and re-converted it; an untested or third-party
+// package that failed was never named, its tested importer converted against output that was not there, and with no
+// tested importer the run exited 0. And a file dropped in phase A (GO2CS2008) was blamed on the first package phase B
+// converted.
+
+// testClosureFailureModule writes the fixture: a imports the untested b; c is an untested orphan; d is tested and
+// imports nothing; e imports the third-party example.com/dep (a local replace). Every one converts as written.
+func testClosureFailureModule(t *testing.T) string {
+	t.Helper()
+
+	root := t.TempDir()
+	app := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(app, "go.mod"), "module example.com/rtc\n\ngo 1.23\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ../dep\n")
+	writeModuleFile(t, filepath.Join(app, "a", "a.go"), "package a\n\nimport \"example.com/rtc/b\"\n\nfunc A() int { return b.B() }\n")
+	writeModuleFile(t, filepath.Join(app, "a", "a_test.go"), "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {\n\tif A() != 1 {\n\t\tt.Fatal(A())\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(app, "b", "b.go"), "package b\n\nfunc B() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(app, "c", "c.go"), "package c\n\nfunc C() int { return 2 }\n")
+	writeModuleFile(t, filepath.Join(app, "d", "d.go"), "package d\n\nfunc D() int { return 3 }\n")
+	writeModuleFile(t, filepath.Join(app, "d", "d_test.go"), "package d\n\nimport \"testing\"\n\nfunc TestD(t *testing.T) {\n\tif D() != 3 {\n\t\tt.Fatal(D())\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(app, "e", "e.go"), "package e\n\nimport \"example.com/dep\"\n\nfunc E() int { return dep.Dep() }\n")
+	writeModuleFile(t, filepath.Join(app, "e", "e_test.go"), "package e\n\nimport \"testing\"\n\nfunc TestE(t *testing.T) {\n\tif E() != 4 {\n\t\tt.Fatal(E())\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(root, "dep", "go.mod"), "module example.com/dep\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(root, "dep", "dep.go"), "package dep\n\nfunc Dep() int { return 4 }\n")
+
+	return app
+}
+
+// runTestClosureFailureModule runs -tests -recurse -test-action convert over the fixture.
+func runTestClosureFailureModule(t *testing.T, app string) error {
+	t.Helper()
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(filepath.Dir(app), "out"),
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		testAction:          "convert",
+	}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	return runModuleTests(app, filepath.Join(filepath.Dir(app), "out"), options, "")
+}
+
+// checkTestClosureFailureError asserts err names every string in want, each on one line with the others in its
+// group, and names none of the packages in clean as failed.
+func checkTestClosureFailureError(t *testing.T, err error, want [][]string, clean []string) {
+	t.Helper()
+
+	if err == nil {
+		t.Fatal("runModuleTests = nil: the run must fail and name the failed package")
+	}
+
+	var refusal *refusalError
+
+	if errors.As(err, &refusal) {
+		t.Errorf("a failed package is not a refusal: %v", err)
+	}
+
+	text := err.Error()
+	lines := strings.Split(text, "\n")
+
+	for _, group := range want {
+		if !slices.ContainsFunc(lines, func(line string) bool {
+			return !slices.ContainsFunc(group, func(part string) bool { return !strings.Contains(line, part) })
+		}) {
+			t.Errorf("no line names %q together:\n%s", group, text)
+		}
+	}
+
+	for _, pkg := range clean {
+		if strings.Contains(text, pkg+":") {
+			t.Errorf("%s converted and must not be named as failed:\n%s", pkg, text)
+		}
+	}
+}
+
+// TestTestsRecurseNamesAPackageThatFailedInPhaseA fails one package in phase A, as a load failure would, and wants it
+// named, and each tested package whose test closure imports it named as not converted, with the run failing.
+func TestTestsRecurseNamesAPackageThatFailedInPhaseA(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	t.Cleanup(func() { convertPackageFaultHook = nil })
+
+	t.Run("no fault", func(t *testing.T) {
+		convertPackageFaultHook = nil
+
+		if err := runTestClosureFailureModule(t, testClosureFailureModule(t)); err != nil {
+			t.Fatalf("the fixture converts as written: %v", err)
+		}
+	})
+
+	cases := []struct {
+		name  string
+		fault string
+		want  [][]string
+		clean []string
+	}{
+		{"untested package with a tested importer", "example.com/rtc/b",
+			[][]string{{"example.com/rtc/b", "planted package fault"}, {"example.com/rtc/a: not converted", "example.com/rtc/b"}},
+			[]string{"example.com/rtc/d", "example.com/rtc/e"}},
+		{"untested package nothing imports", "example.com/rtc/c",
+			[][]string{{"example.com/rtc/c", "planted package fault"}},
+			[]string{"example.com/rtc/a", "example.com/rtc/d", "example.com/rtc/e"}},
+		{"third-party package with a tested importer", "example.com/dep",
+			[][]string{{"example.com/dep", "planted package fault"}, {"example.com/rtc/e: not converted", "example.com/dep"}},
+			[]string{"example.com/rtc/a", "example.com/rtc/d"}},
+		{"tested package", "example.com/rtc/d",
+			[][]string{{"example.com/rtc/d: not converted", "planted package fault"}},
+			[]string{"example.com/rtc/a", "example.com/rtc/e"}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			fault := c.fault
+			convertPackageFaultHook = func(pkgPath string) error {
+				if pkgPath == fault {
+					return errors.New("planted package fault")
+				}
+
+				return nil
+			}
+
+			checkTestClosureFailureError(t, runTestClosureFailureModule(t, testClosureFailureModule(t)), c.want, c.clean)
+		})
+	}
+}
+
+// TestTestsRecurseAttributesAFileDroppedInPhaseA drops one file in phase A and wants it charged to the package that
+// dropped it, once, rather than to the first package phase B converts.
+func TestTestsRecurseAttributesAFileDroppedInPhaseA(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	takeDroppedFiles()
+	t.Cleanup(func() { takeDroppedFiles(); visitFileFaultHook = nil })
+
+	cases := []struct {
+		name  string
+		file  string
+		want  [][]string
+		clean []string
+	}{
+		{"untested package", "c.go",
+			[][]string{{"example.com/rtc/c", diagnosticFileDropped, "c.go", "planted visitor fault"}},
+			[]string{"example.com/rtc/a", "example.com/rtc/d", "example.com/rtc/e"}},
+		{"tested package", "d.go",
+			[][]string{{"example.com/rtc/d: not converted", diagnosticFileDropped, "d.go", "planted visitor fault"}},
+			[]string{"example.com/rtc/a", "example.com/rtc/e"}},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			file := c.file
+			visitFileFaultHook = func(filePath string) {
+				if filepath.Base(filePath) == file {
+					panic("planted visitor fault")
+				}
+			}
+
+			err := runTestClosureFailureModule(t, testClosureFailureModule(t))
+			checkTestClosureFailureError(t, err, c.want, c.clean)
+
+			if err != nil {
+				if n := strings.Count(err.Error(), "/"+file); n != 1 {
+					t.Errorf("the dropped file is named %d times, want once:\n%v", n, err)
+				}
+			}
+
+			if left := takeDroppedFiles(); len(left) != 0 {
+				t.Errorf("the run leaves %d dropped file(s) recorded for the next run", len(left))
+			}
+		})
 	}
 }
