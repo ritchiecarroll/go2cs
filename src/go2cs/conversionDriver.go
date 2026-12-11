@@ -255,6 +255,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		pkgs, err = packages.Load(cfg, inputFilePath)
 	}
 
+	resetStructTwinFields()
+
 	// A package that loads WITH errors still converts, best-effort — but say so, and name it. Every
 	// expression downstream of one of these errors is left untyped by go/types, so the emitted C# for
 	// that region cannot compile no matter how the converter behaves; the surrounding declarations
