@@ -97,11 +97,13 @@ internal static class PointerTypeTemplate
                 // token refuses by design (Q44 §10.3 arm 2a) although the token IS its address, and
                 // for managed storage it is an unpinned, unregistered `fixed` address. The box's
                 // operator returns a native address unread, 0 for nil, and pins and registers the rest.
-                public static unsafe implicit operator uintptr({{className}} value) => (uintptr)value.m_value;
+                // A nil wrapper can be a C# null (`P np = default;`), so both read the box with `?.`:
+                // the box's operators answer a null box as nil (0 and null), where `value.m_value` faulted.
+                public static unsafe implicit operator uintptr({{className}} value) => (uintptr)value?.m_value;
                 
                 public static unsafe implicit operator {{className}}(void* value) => new {{className}}(({{PointerPrefix}}<{{targetTypeName}}>)value);
                 
-                public static unsafe implicit operator void*({{className}} value) => (void*)value.m_value;
+                public static unsafe implicit operator void*({{className}} value) => (void*)value?.m_value;
         """;
 
     // The box's field-element address overloads (ж<T>.at(field, index)), forwarded: the converter spells `&q.a[1]` off

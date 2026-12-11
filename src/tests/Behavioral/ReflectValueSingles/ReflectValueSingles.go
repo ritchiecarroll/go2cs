@@ -190,6 +190,11 @@ func main() {
 	fmt.Println("array pointer aliases the slice:", src[2] == 99)
 	sh := reflect.ValueOf([]byte{1, 2, 3, 4})
 	expectPanic("Convert short slice", "cannot convert slice with length 4 to pointer to array with length 8", func() { sh.Convert(reflect.TypeOf((*[8]byte)(nil))) })
+	// a pointer to an unrelated pointee is refused whatever the value, nil included, and CanConvert agrees
+	pf := reflect.TypeOf((*float64)(nil))
+	expectPanic("Convert *int -> *float64", "cannot be converted", func() { reflect.ValueOf(new(int)).Convert(pf) })
+	expectPanic("Convert nil *int -> *float64", "cannot be converted", func() { reflect.ValueOf((*int)(nil)).Convert(pf) })
+	fmt.Println("CanConvert *int -> *float64:", reflect.ValueOf(new(int)).CanConvert(pf))
 
 	// --- root 5 follow-up 7e: Convert between channel types carries the destination's direction ---
 	convRow("IntChan(nil) -> chan<- int", IntChan(nil), (chan<- int)(nil))
