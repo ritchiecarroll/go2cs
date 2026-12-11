@@ -838,6 +838,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckEscapedLoopVarSiblingIndex() => CheckTarget("EscapedLoopVarSiblingIndex");
 
     [TestMethod]
+    public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
+
+    [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]
