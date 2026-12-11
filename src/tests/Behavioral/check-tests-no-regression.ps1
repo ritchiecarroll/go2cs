@@ -48,6 +48,16 @@
 
     The DIFF/UNTRACKED/NOT-EMITTED list it writes (-ReportPath) is also a TEST-REGEN's sizing.
 
+    PROBE-CACHE HAZARD (until the T34 seat PROBE-CACHE-SILENT-DROP lands): the -tests convert takes its
+    stack-append hints (the `new stackAppend<T>(...)` buffers) from the escape probe, whose Go build
+    cache is the per-user probe cache (go2cs/probe-cache under the user cache directory) unless
+    GO2CS_PROBE_CACHE or -probe-cache names another. A bad entry there makes the probe report no
+    qualifying site SILENTLY: the convert exits 0 with no warning, and this gate then reads a wholesale
+    red of stack-append lines that belongs to the box, not the tree (H, 2026-12-11, at 5fbef45921: 124
+    DIFF in 48 rows on the default cache; 0 in 243 rows with a fresh one, same binary). So on a lane box
+    run this gate with GO2CS_PROBE_CACHE set to a fresh empty directory, and treat any red made only of
+    stack-append lines as the cache until shown otherwise. A hosted runner starts with an empty one.
+
 .PARAMETER Rows
     DIAGNOSTIC: check only these rows (exact package paths, e.g. reflect,net/http). A filtered run is
     not the gate, and says so on its verdict line.
