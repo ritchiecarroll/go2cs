@@ -452,6 +452,11 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			resultExpr = v.applyTypedNilNamedPointerBox(v.getType(expr, false), v.namedPointerExprNeverRendersNull(expr), resultExpr)
 		}
 
+		// The CONTAINER sibling: a nil slice or map whose element, key or value reaches an array.
+		if callContext != nil && callContext.anyBoxedContainerArgs[i] && !spreadArg && !totalReplacement {
+			resultExpr = v.applyTypedNilContainerBox(expr, resultExpr)
+		}
+
 		// The TYPE-PARAMETER sibling: `fmt.Sprintf("%T", e)` and `[]any{e}` inside a generic body, where E may be a nil
 		// pointer or func at run time (errors_test's testAsType named its subtests by `%T` of a nil *fs.PathError).
 		if callContext != nil && callContext.anyBoxedTypeParamArgs[i] && !spreadArg && !totalReplacement {

@@ -1080,7 +1080,7 @@ public static void TestReverseProxy_Post(ж<testing.T> t) { GoFrame ᒐ = defaul
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public delegate (ж<http.Response>, error) RoundTripperFunc(ж<http.Request> _Δp0);
+public delegate (ж<http.Response>, error) RoundTripperFunc(ж<http.Request> _);
 
 internal static partial (ж<http.Response>, error) RoundTrip⁔(/*this*/ RoundTripperFunc fn, ж<http.Request> req) {
     return fn(req);

@@ -298,6 +298,10 @@ func runPlatformCensus(options Options, censusDir string, packageFilter []string
 
 	printPlatformCensusSummary(manifest, manifestPath)
 
+	if err := failedTargetsError(emissions); err != nil {
+		return fmt.Errorf("%w; the manifest records them: %s", err, manifestPath)
+	}
+
 	return nil
 }
 
@@ -379,7 +383,9 @@ func runCensusTarget(options Options, seedRoot, censusDir, target string, packag
 
 	converter := NewStdLibConverter(targetOptions)
 
-	if err := converter.ScanAndConvertFiltered(packageFilter); err != nil {
+	// Packages that failed on their own are recorded on the emission, not fatal here: the census writes them into its
+	// manifest and then fails, and the emission refuses to merge (failedTargetsError).
+	if err := converter.ScanAndConvertFiltered(packageFilter); err != nil && !errors.Is(err, errPackagesFailed) {
 		// An empty filter match emits nothing for this target and the caller skips it; the seeded copy
 		// would only sit in a kept staging directory looking like an emission, so it goes.
 		if errors.Is(err, errNoMatchingPackages) {
@@ -402,7 +408,7 @@ func runCensusTarget(options Options, seedRoot, censusDir, target string, packag
 		root:                outputRoot,
 		artifacts:           artifacts,
 		packagesQueued:      converter.totalCount,
-		failedPackages:      readFailedPackages(outputRoot),
+		failedPackages:      sortedFailedPackages(converter.failedPackages),
 		seedMarkedFileCount: len(seed.markedFiles),
 	}
 
@@ -766,24 +772,35 @@ func markerGateViolations(marked []string, artifacts map[string]artifactState) [
 	return violations
 }
 
-// readFailedPackages reads the resume list a conversion writes when packages fail; an absent file
-// means none did.
-func readFailedPackages(root string) []string {
-	contents, err := os.ReadFile(filepath.Join(root, "failed_packages.txt"))
-
-	if err != nil {
+// sortedFailedPackages is a target's failed packages in name order, as the manifest lists them. The list comes from the
+// conversion itself: it used to be read back from failed_packages.txt, which is written with no error check, so on a
+// full disk -- the case that showed the -stdlib exit code ignored failures -- it could read none.
+func sortedFailedPackages(failed []string) []string {
+	if len(failed) == 0 {
 		return nil
 	}
 
+	sorted := append([]string(nil), failed...)
+	sort.Strings(sorted)
+
+	return sorted
+}
+
+// failedTargetsError names the targets whose conversion failed packages, or returns nil when none did. A failed package
+// keeps its seed bytes in the staging root, so a census reads it as unchanged and a merge reads it as a package the
+// target does not build (convertedPackages); a run with one must not exit 0, the -stdlib driver's own rule.
+func failedTargetsError(emissions []*platformEmission) error {
 	var failed []string
 
-	for _, line := range strings.Split(string(contents), "\n") {
-		if line = strings.TrimSpace(line); line != "" {
-			failed = append(failed, line)
+	for _, emission := range emissions {
+		if emission.packagesFailed > 0 {
+			failed = append(failed, fmt.Sprintf("%s (%d, first %s)", emission.target, emission.packagesFailed, emission.failedPackages[0]))
 		}
 	}
 
-	sort.Strings(failed)
+	if len(failed) == 0 {
+		return nil
+	}
 
-	return failed
+	return fmt.Errorf("%w: packages failed to convert on %d target(s): %s", errPackagesFailed, len(failed), strings.Join(failed, "; "))
 }

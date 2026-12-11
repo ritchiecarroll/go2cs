@@ -353,7 +353,7 @@ public static void TestSplitError(ж<Δtesting.T> t) {
     @string text = textᶜ4;
     var buf = strings.NewReader(text);
     var s = NewScanner(new bufio_test_package.slowReaderжReader(Ꮡ(new slowReader(1, new bufio_test_package.strings_ReaderжReader(buf)))));
-    s.Split(builtin.NilSafeDelegateConversion<bufio.SplitFunc, Func<slice<byte>, bool, (nint, slice<byte>, error)>>(errorSplit));
+    s.Split((errorSplit is {} fnᴛ1 ? new bufio.SplitFunc(fnᴛ1) : null));
     nint i = default;
     for (i = 0; s.Scan(); i++) {
         if (len(s.Bytes()) != 1 || text[i] != s.Bytes()[0]) {
@@ -392,7 +392,7 @@ public static void TestErrAtEOF(ж<Δtesting.T> t) {
         }
         return (advance, token, err);
     };
-    s.Split(builtin.NilSafeDelegateConversion<bufio.SplitFunc, Func<slice<byte>, bool, (nint, slice<byte>, error)>>(split));
+    s.Split((split is {} fnᴛ1 ? new bufio.SplitFunc(fnᴛ1) : null));
     while (s.Scan()) {
     }
     if (!AreEqual(s.Err(), testError)) {

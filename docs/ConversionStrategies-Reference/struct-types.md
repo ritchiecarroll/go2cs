@@ -1795,7 +1795,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2126-2127 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2300-2301 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -1806,8 +1806,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2086-2094#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:1994#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2260-2268#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2168#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.
@@ -2173,6 +2173,77 @@ internal static gotime.Duration timeout(nint n) {
 ```
 
 A member a package does not rename keeps its spelling, and neither arm is reached by a plain import, whose qualifier already is the declared name. (Guarded by the `AliasedImportRenamedMember` behavioral test, Output compared with Go.) <!-- P2 W4, 2026-11-14: census over std found 0 such sites on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, test files included; libc v1.80.1 has 10 on windows and darwin, 0 on linux. -->
+
+## A field that closes a struct cycle .NET cannot load is stored as its layout twin
+
+Go lets a struct reach itself through a slice, array, map or channel held by another struct:
+
+```go
+type Message struct{ L1 MessageL1 }
+type MessageL1 struct{ Messages Messages }
+type Messages struct{ List []Message }
+```
+
+As plain C# structs, `Messages` holds a `slice<Message>` while `Message` is being loaded, and .NET's type loader
+refuses that: a value type may not reach itself through another value type and a generic struct, whatever the generic
+struct holds (dotnet/runtime#130068; a struct reaching only itself, `struct{ kids []S }`, loads). go2cs chooses the
+fields that close such cycles, each a field of a named, non-generic struct whose type is a slice, array, map or
+channel, and stores each as golib's non-generic LAYOUT TWIN of its type (`GoSliceCell`, `GoArrayCell`, `GoMapCell`,
+`GoChanCell`: the generic struct's own fields, in its own order, so the two layouts are one), reached under the field's
+C# name as a get/set property:
+
+<!-- source: src/tests/Behavioral/StructLoadCycleFieldTwins/main.cs.target:22-25 -->
+```csharp
+partial struct Messages {
+    [global::go.golib.GoTwinField(typeof(slice<Message>), "List")] internal global::go.golib.GoSliceCell ᵂList;
+    public slice<Message> List { readonly get => global::go.golib.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.golib.GoTwin.Slice<Message>(ref ᵂList) = value; }
+}
+```
+
+The cycle no longer passes through a generic struct, so the type loads, and converted code reads and writes `List` as
+before. The property is a get/set VALUE property, not one returning `ref`: a ref-returning property binds on a struct a
+call returned and writes to a temporary copy, silently, where the plain field is a compile error; the value property
+keeps every such write a compile error (CS1612, CS0206), and a read of a field of a returned struct
+(`getMessages(p).List[0].Name = "x"`, which writes into the shared backing array as Go's does) is the field's own.
+What needs the field by reference reaches the twin through `GoTwin`'s typed door, `Slice<T>(ref GoSliceCell)` and its
+siblings, which pair each twin with its own generic only: go2cs-gen's field references and tokens, its promoted
+accessors, its value-clone assignment and the pointer accessors on `ж<T>`. golib reads the field through its
+`[GoTwinField]`: reflection reports the Go name and type and reboxes the value, and comparability is decided by the
+type the field stores. The layout identity is pinned field by field by `GoTwinCellsLayoutTests`. The attribute carries
+the Go name; the storage carries the C# name behind its marker. The two differ for a field named like its own struct,
+which C# renames (a member cannot share its type's name: `ᵂΔKids` beside `ΔKids` for Go's `Kids` in `Kids`), so
+go2cs-gen names every generated member, and golib finds the property, from the storage. The field's dims comment
+sits before the cell type, where a plain field's sits; a map key's dims sit in the property's type.
+
+A field of a GENERIC struct is twinned the same way. C# refuses a type parameter in an attribute argument (CS0416),
+so its `[GoTwinField]` names the unbound generic, `typeof(slice<>)`, and golib and go2cs-gen close it through the
+property beside the storage. A field of an ANONYMOUS struct is twinned in the C# struct its lift declares.
+
+A named slice or channel type whose OWN value closes a cycle (`type Node struct{ kids Nodes }` with
+`type Nodes []Node`) is stamped `[GoTwinValue]`, and go2cs-gen stores the wrapper's value as its twin:
+
+<!-- illustration: go2cs-gen's generated wrapper part for the NamedWrapperLoadCycle row, which no tracked file holds -->
+```csharp
+[global::go.golib.GoTwinField(typeof(slice<Node>), "m_value")] private global::go.golib.GoSliceCell ᵂm_value;
+[global::System.Diagnostics.CodeAnalysis.UnscopedRef] private readonly ref slice<Node> m_value => ref global::go.golib.GoTwin.Slice<Node>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂm_value));
+```
+
+Here the property returns a reference, unlike a struct field's twin. It is private, and only the wrapper's own
+generated code names it, so no Go-visible name can bind it on a temporary, and every member of the wrapper reads and
+writes it as the field it replaces. golib's readers of a wrapper's value find the cell under the name `m_value`. A
+named map needs no twin: a cycle through it returns through its value, so go2cs-gen already holds that map by
+reference. A named array's wrapper always holds its value in a class, so it is no by-value link at all.
+
+What no twin can cure stays refused at conversion (`GO2CS2021`, see
+[Known issues](../KnownIssues.md#struct-load-cycle-refused)): a field whose type is a generic type of the package's own
+(`kids Wrap[A]`), since .NET refuses the field's declared instantiation itself, and a blank field (`_ []A`), which go2cs
+never stores apart. (Guarded by the
+`StructLoadCycleFieldTwins` and `NamedWrapperLoadCycle` behavioral tests, Output compared with Go,
+`TestStructTwinFieldsChosen` and `TestNamedWrapperTwinEmission`.)
+<!-- 2026-12-06 (G, O2a of W9, claude/g-clr-struct-twin-fields). The value-property choice was probed: an instance
+     [UnscopedRef] ref property compiled a write, a ref local and a ref-receiver call on a struct a call returned (the
+     plain field: CS1612 each); a C# 14 extension property with a ref receiver refused all three (CS1510) but also
+     refused every read, and generated code resolves members by simple name, which an extension never answers. -->
 
 ---
 

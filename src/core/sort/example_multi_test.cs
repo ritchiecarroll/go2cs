@@ -113,20 +113,20 @@ public static void Example_sortMultiKeys() {
     };
 
     // Simple use: Sort by user.
-    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user)).Sort(changes);
+    OrderedBy((user is {} fnᴛ1 ? new lessFunc(fnᴛ1) : null)).Sort(changes);
     fmt.Println(byUserˢ, changes);
 
     // More examples.
-    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(increasingLines)).Sort(changes);
+    OrderedBy((user is {} fnᴛ2 ? new lessFunc(fnᴛ2) : null), (increasingLines is {} fnᴛ3 ? new lessFunc(fnᴛ3) : null)).Sort(changes);
     fmt.Println(byUserLinesˢ, changes);
 
-    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(decreasingLines)).Sort(changes);
+    OrderedBy((user is {} fnᴛ4 ? new lessFunc(fnᴛ4) : null), (decreasingLines is {} fnᴛ5 ? new lessFunc(fnᴛ5) : null)).Sort(changes);
     fmt.Println(byUserLinesˢ2, changes);
 
-    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(language), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(increasingLines)).Sort(changes);
+    OrderedBy((language is {} fnᴛ6 ? new lessFunc(fnᴛ6) : null), (increasingLines is {} fnᴛ7 ? new lessFunc(fnᴛ7) : null)).Sort(changes);
     fmt.Println(byLanguageLinesˢ, changes);
 
-    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(language), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(increasingLines), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user)).Sort(changes);
+    OrderedBy((language is {} fnᴛ8 ? new lessFunc(fnᴛ8) : null), (increasingLines is {} fnᴛ9 ? new lessFunc(fnᴛ9) : null), (user is {} fnᴛ10 ? new lessFunc(fnᴛ10) : null)).Sort(changes);
     fmt.Println(byLanguageLinesUserˢ, changes);
 
     // Output:

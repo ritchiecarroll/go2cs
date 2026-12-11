@@ -519,9 +519,14 @@ func (v *Visitor) manualSignatureLiftPrefix(funcDecl *ast.FuncDecl) string {
 	v.currentFuncName = getSanitizedFunctionName(funcDecl.Name.Name)
 	v.currentFuncPrefix = &strings.Builder{}
 
+	if fn, ok := v.info.ObjectOf(funcDecl.Name).(*types.Func); ok {
+		v.currentFuncSignature = fn.Signature()
+	}
+
 	v.liftSignatureDynamicTypes(funcDecl)
 
 	v.inFunction = false
+	v.leaveFuncDecl()
 
 	if v.currentFuncPrefix.Len() == 0 {
 		return ""
@@ -543,6 +548,14 @@ const funcPlaceholderFormat = "// go2cs generated this placeholder — func %s i
 // than render it. Kept as its own constant rather than derived, and pinned to the format by
 // TestFuncPlaceholderLeadMatchesTheFormat so the two cannot drift apart silently.
 const funcPlaceholderLead = "// go2cs generated this placeholder — func "
+
+// leaveFuncDecl ends the function context visitFuncDecl opened: nothing converted after the declaration
+// is inside it.
+func (v *Visitor) leaveFuncDecl() {
+	v.currentFuncDecl = nil
+	v.currentFuncSignature = nil
+	v.funcSignatureIsLiteralSeed = false
+}
 
 func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	// A declaration owned by a manual conversion (see manualTypeOperations.go) emits only a
@@ -607,6 +620,14 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.currentFuncName = csFunctionName
 	v.currentFuncPrefix = &strings.Builder{}
 	v.currentFuncHoists = nil
+
+	// The declaration and its signature name the function being converted, so neither outlives it. A
+	// package-level var initializer converted after this function has no enclosing declaration, and its func
+	// literal must read no function here rather than this one: left set, the readers that walk
+	// currentFuncDecl's body looked for the initializer's locals in this function's body, and the absence
+	// proofs among them (only called, never addressed or re-pointed, no local named elem) held vacuously.
+	// Registered first, so it runs after every other deferred call of this function.
+	defer v.leaveFuncDecl()
 	// Every Go method's body is a member of the file's own class (funcDeclClass). A method with a holder
 	// takes the suffix form (GlyphMethodSuffix): its body is `<Name>⁔` beside its type, and the Go-named
 	// extension method its holder declares is a forwarder package_info.cs carries (recordMethodForwarder).

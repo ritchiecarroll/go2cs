@@ -1634,13 +1634,26 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// runtime mgcstack.go / `(pp, _) = pidleget(0)`, proc.go — a pointer param reassigned
 			// INSIDE a tuple otherwise misses the box-reassignment triggers below, assigning the
 			// tuple's ж<T> component into the deref'd value alias → CS0029).
+			// pointerValued is isPointer widened to an ERASED pointer-core type parameter of the current declaration
+			// (`other P` under `[P *T]`, see paramPointerType), which renders as the box `ж<T>` and is a pointer value
+			// though its underlying type is the constraint interface. Without it `p = other` on such a parameter
+			// missed the repoint and assigned the box into the parameter's deref'd value alias (CS0029).
+			pointerValued := func(t types.Type) bool {
+				if isPointer(t) {
+					return true
+				}
+
+				_, erased := v.paramPointerType(t)
+				return erased
+			}
+
 			rhsElemIsPointer := func(i int) bool {
 				// A tuple DECONSTRUCTION (one call RHS, several LHS) probes the call's result
 				// tuple for every element — including element 0, whose raw expression type is
 				// the whole *types.Tuple (never a pointer), not its first component.
 				if rhsLen == 1 && lhsLen > 1 {
 					if tuple, ok := v.getExprType(rhsExprs[0]).(*types.Tuple); ok && i < tuple.Len() {
-						return isPointer(tuple.At(i).Type())
+						return pointerValued(tuple.At(i).Type())
 					}
 
 					return false
@@ -1655,10 +1668,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					// (regexp's `makeOnePass`, whose `p = nil` gave compileOnePass an
 					// onePassProg with an empty Inst slice → index-out-of-range in cleanupOnePass).
 					if argIsUntypedNil(rhsExprs[i], v.info) {
-						return i < lhsLen && isPointer(v.getExprType(lhsExprs[i]))
+						return i < lhsLen && pointerValued(v.getExprType(lhsExprs[i]))
 					}
 
-					return isPointer(v.getExprType(rhsExprs[i]))
+					return pointerValued(v.getExprType(rhsExprs[i]))
 				}
 
 				return false

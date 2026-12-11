@@ -187,7 +187,10 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
     <ProjectReference Include="$(go2csPath)core/sort/sort.csproj" />
+    <ProjectReference Include="$(go2csPath)core/syscall/syscall.csproj" />
+    <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
     <ProjectReference Include="proto/IfaceMapKeyCrossPackage.proto.csproj" />
   </ItemGroup>
 

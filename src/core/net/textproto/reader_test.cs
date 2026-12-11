@@ -539,7 +539,7 @@ public static partial void TestIssue46363(ж<testing.T> t) {
     var rʗ1 = r;
     goǃ([GoFunc("TestIssue46363.func1")] () => {
         // ReadMIMEHeader calls canonicalMIMEHeaderKey, which reads from commonHeader
-        NewConn(new textproto_internal_test_package.net_ConnᴠReadWriteCloser(rʗ1)).of(global::go.net.textproto_package.Conn.ᏑReader).ReadMIMEHeader();
+        NewConn(textproto_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(rʗ1)).of(global::go.net.textproto_package.Conn.ᏑReader).ReadMIMEHeader();
     });
     w.Write(slice<byte>("A: 1\r\nB: 2\r\nC: 3\r\n\r\n"u8));
 
