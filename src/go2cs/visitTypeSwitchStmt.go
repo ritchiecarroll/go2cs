@@ -188,6 +188,12 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				v.writeRebindBinding(caseClause, guardIdent, targetIdent, typeVar, guardExpr)
 			}
 
+			// Reset, as the case arms below do: an EMPTY default (no statements, or only a comment)
+			// runs no visitStmt, so lastStatementWasReturn would stay STALE from an earlier case's
+			// `return` and drop the `break;` below; the default then falls out of the switch
+			// (CS8070, two of spf13/viper's type switches on a map value).
+			v.lastStatementWasReturn = false
+
 			v.visitTypeSwitchClauseBody(caseClause)
 
 			v.outputBuilder.WriteString(v.newline)

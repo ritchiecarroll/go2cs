@@ -11,6 +11,7 @@ internal static @string bound(any x) {
     }
     default: {
         var n = x;
+        break;
     }}
     return "none";
 }
@@ -21,6 +22,7 @@ internal static @string unbound(any x) {
         return "int";
     }
     default: {
+        break;
     }}
 
     return "none";
@@ -38,6 +40,7 @@ internal static @string commented(any x) {
     }
     default: {
         var n = x;
+        break;
     }}
     return "none";
 }
