@@ -77,11 +77,105 @@ A subtler case: a newly-declared tuple element can be flagged *escaping* by anal
 
 <!-- source: src/core/net/darwin/dial.cs:884-885 -->
 ```csharp
-var (ᴛ1, ᴛ2) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
-(c, err) = (new TCPConnжConn(ᴛ1), ᴛ2);
+var (ᴛ7, ᴛ8) = Ꮡsd.dialTCP(ctx, laΔ1, raΔ1);
+(c, err) = (new TCPConnжConn(ᴛ7), ᴛ8);
 ```
 
 The arm fires only for a statement-position deconstruction (one call RHS, several LHS) where some non-empty-interface target's tuple component is a non-identical, non-interface type; all other deconstructions keep the direct form. (Guarded by the `InterfaceCasting` extension `makeCounter` — a `(*Counter, error)` call deconstructed into an `Incrementer` — runtime-verified against Go.)
+
+**A comma-ok right side reaches the same arm and keeps its two-value form.** `st, okS = mS["a"]`, with
+`var st fmt.Stringer` and a `map[string]str`, converts its value component, so it hoists too. A map index and a
+receive yield two values only in their two-value forms, `m[k, ꟷ]` and `ᐸꟷ(ch, ꟷ)`, so the hoist renders those, read
+through any parentheses; a type assertion keeps its `x._<T>(ᐧ)` form. The temps are numbered per file, as a tuple
+spread's are, so a second such statement, or a spread, in the same scope declares names of its own:
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.go:61-69 -->
+```go
+	mS := map[string]str{"a": "x"}
+	var st fmt.Stringer
+	var okS bool
+	st, okS = mS["a"]
+	fmt.Println("I1", st, okS)
+	st, okS = (mS["zz"])
+	fmt.Println("I2", st == nil, okS)
+	fmt.Println(g())
+```
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.cs.target:67-78 -->
+```csharp
+    var mS = new map<@string, str>{["a"] = (@string)"x"};
+    fmt.Stringer st = default;
+    bool okS = default;
+    var (ᴛ1, ᴛ2) = mS["a", ꟷ];
+    (st, okS) = (ᴛ1, ᴛ2);
+    fmt.Println("I1", st, okS);
+    var (ᴛ3, ᴛ4) = (mS["zz", ꟷ]);
+    (st, okS) = (ᴛ3, ᴛ4);
+    fmt.Println("I2", st == nil, okS);
+    var (ᴛ5, ᴛ6) = g();
+    fmt.Println(ᴛ5, ᴛ6);
+```
+
+Here `str` is a defined `string` type with a `String` method, and `g` returns `(int, string)`. Without the two-value
+form the hoist deconstructed the map's value (it did not compile), and with fixed names every such statement in one
+scope declared `ᴛ1, ᴛ2` again. (Guarded by `ParenSelectRecvIfaceCommaOk`, compared with Go: a map index, a receive and
+a type assertion, each with and without parentheses, a mixed define `st, okN := mS["a"]`, and an interface-valued map
+that needs no conversion as the control.)
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 5, probe p6sshq): visitAssignStmt's
+     tuple-conversion arm passed only a lambda context, and named its temps from 1 each time (CS8129 and CS0128). -->
+
+The numbering starts past the number of type-switch case labels in the enclosing function. A binding-less interface
+label declares its own temp of the same spelling, `case {} ᴛ1 when ᴛ1._<error>(out var _):`, numbered by its position
+among the labels of the enclosing clauses, and that temp is in scope for the whole section. So a hoist inside a
+section, or before one, takes names no label of the function can take:
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/switch.go:11-20 -->
+```go
+func firstInFile(x any) {
+	var st fmt.Stringer
+	var ok bool
+
+	switch x.(type) {
+	case fmt.Stringer, error:
+		st, ok = mkStr()
+		fmt.Println("T0", st, ok)
+	}
+}
+```
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/switch.cs.target:12-25 -->
+```csharp
+internal static void firstInFile(any x) {
+    fmt.Stringer st = default;
+    bool ok = default;
+
+    switch (x.type()) {
+    case {} ᴛ0 when ᴛ0._<fmt.Stringer>(out var _):
+    case {} ᴛ1 when ᴛ1._<error>(out var _): {
+        var (ᴛ3, ᴛ4) = mkStr();
+        (st, ok) = (new strжStringer(ᴛ3), ᴛ4);
+        fmt.Println("T0", st, ok);
+        break;
+    }}
+
+}
+```
+
+Here `mkStr` returns `(*str, bool)`, and the section's labels declare `ᴛ0` and `ᴛ1`, so the hoist starts past the
+function's two labels, at `ᴛ3`. Numbered from 1, the hoist took `ᴛ1, ᴛ2` and declared `ᴛ1` a second time (it did not
+compile). (Guarded by `ParenSelectRecvIfaceCommaOk`'s `switch.go`, compared with Go: the file's first hoist in a
+multi-label section, a hoist inside a nested section, and one at function level before a nested section.)
+
+A hoist inside a func literal in a loop condition still counts as a spill of that condition, so the loop takes the
+form a spilling condition takes, `for (;;) { if (!(…)) break; … }`, rather than `while (…)`. The hoist itself stays
+inside the literal's body, and the loop behaves the same in either form.
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON fold (FINDING 20261210T094848Z; COORD 20261210T101828Z): numbering from the
+     per-file counter let the hoist land on a type switch's pattern temp, in both directions (CS0136); fixed `ᴛ1..ᴛn`
+     collided too when the section's labels reached ᴛ1 (P3's FOUND 2, CS0136 at f4eba507fd and ce45cd1a1b). The arm
+     now starts at max(tupleTempIndex, the function's type-switch label count). The tuple spread, return and
+     ref-lowering temps share the exposure and are queued as P6-TEMP-FAMILY-UNIFY (T34). P3 NIT 1: the arm advances
+     tupleTempIndex, which visitForStmt reads as a condition spill even when the temps go to a func literal's own
+     hoist; no instance in the std footprint at three targets, taken as documented. -->
 
 ## A parallel `:=` of FUNCTION VALUES declares each target on its own
 

@@ -29,7 +29,7 @@ on Windows, on Linux (x64 and Arm64) and on macOS (Intel and Apple silicon); the
      "december-xx" both become the publish date as the last change before the release tag. This block quotes no roster
      figure (check-roster-format 2e). Written by the .5 release docs seat (claude/g-dot5-release-docs), from the
      block docs/DRAFT-news-next.md held, rewritten for the entry's new lead; it replaces the 1.26.11.1 block. -->
-**December XX, 2026, NuGet 1.26.11.2.** The fifth release on the Go 1.26 line makes converted programs behave more
+**December XX, 2026, NuGet 1.26.12.1.** The fifth release on the Go 1.26 line makes converted programs behave more
 like Go's: packages initialize in Go's order before `main`, a program whose goroutines are all blocked stops with Go's
 deadlock error instead of hanging, and many programs that compiled but computed something different from Go now match
 it. Generic code that Go programs commonly write converts, `go2cs -cgo` builds a package's own C code with the rest of

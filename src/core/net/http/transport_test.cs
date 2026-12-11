@@ -7205,7 +7205,7 @@ internal static void testNoBodyOnChunked304Response(ж<testing.T> t, testMode mo
     }
 }
 
-internal delegate (nint, error) funcWriter(slice<byte> _Δp0);
+internal delegate (nint, error) funcWriter(slice<byte> _);
 
 internal static partial (nint, error) Write⁔(/*this*/ funcWriter f, slice<byte> p) { return f(p); }
 

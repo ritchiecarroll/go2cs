@@ -59,7 +59,7 @@ internal static void main() {
     var p = growGeneric<slice<point>, point>(slice<point>([new(1, 2)]), 1);
     fmt.Println("generic struct:", p);
 
-    fmt.Println("refused:", withCap([1], 2), named([1], 1), arrays(default, 2));
+    fmt.Println("refused:", withCap([1], 2), named([1], 1), (arrays(default, 2)).OrTypedNil(2L));
 
     var sʗ1 = s;
     func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {

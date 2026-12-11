@@ -374,6 +374,13 @@ func TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet(t *testing.T) {
 	var program strings.Builder
 	program.WriteString("using U = global::System.Runtime.CompilerServices.Unsafe;\n\nnamespace mirrors\n{\n    public static class Program\n    {\n        public static void Main()\n        {\n")
 
+	// The readings name each mirror with its ᴍ glyph, so the program writes UTF-8 through its own stdout stream. Console
+	// output otherwise takes the console's output code page, which on Windows is per-console state shared by every process
+	// attached to it: `dotnet run` sets it to 65001 for its child and restores the old one on exit, so a sibling dotnet run
+	// in a parallel test can restore 437 under this program, and ᴍ prints as '?'. Setting Console.OutputEncoding would call
+	// SetConsoleOutputCP and disturb those siblings in turn; a StreamWriter over the raw stdout stream changes nothing shared.
+	program.WriteString("            global::System.Console.SetOut(new global::System.IO.StreamWriter(global::System.Console.OpenStandardOutput(), new global::System.Text.UTF8Encoding(false)) { AutoFlush = true });\n")
+
 	for _, mirror := range built {
 		fmt.Fprintf(&program, "            global::System.Console.WriteLine(\"SIZE %s \" + U.SizeOf<%s>());\n", mirror.name, mirror.name)
 		fmt.Fprintf(&program, "            { var v = default(%s);\n", mirror.name)
@@ -416,6 +423,12 @@ func TestCgoMirrorsCompileAndHoldTheirLayoutUnderDotnet(t *testing.T) {
 			t.Logf("the mirrors program printed (quoted, last 60 lines):\n%q", lastLines(string(output), 60))
 		}
 	}()
+
+	// A reading whose glyph was lost to an encoding would read every SIZE and OFFSET as missing and blame the mirrors (the
+	// 2026-12-08 reading printed _Ctype_struct_x? for _Ctype_struct_xᴍ). Name the cause instead.
+	if lost := regexp.MustCompile(`(?m)^(SIZE|OFFSET|CHECKED) \S*(\?|\x{FFFD})`).FindString(strings.ReplaceAll(string(output), "\r\n", "\n")); lost != "" {
+		t.Fatalf("the mirrors program's output lost the ᴍ glyph to its stdout encoding (%q): its readings cannot be parsed", lost)
+	}
 
 	readings := map[string]string{}
 

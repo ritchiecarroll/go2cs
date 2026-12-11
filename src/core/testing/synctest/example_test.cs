@@ -152,7 +152,7 @@ public static void TestHTTPTransport100Continue(ж<testing.T> t) {
         });
 
         // Read the request headers sent by the client.
-        var (req, err) = http.ReadRequest(bufio.NewReader(new net_ConnᴠReader(srvConn)));
+        var (req, err) = http.ReadRequest(bufio.NewReader(net_ConnᴠReader.ᐧFrom(srvConn)));
         if (err != nil) {
             t.Fatalf("ReadRequest: %v\n", err);
         }
@@ -161,7 +161,7 @@ public static void TestHTTPTransport100Continue(ж<testing.T> t) {
         // Wait for all goroutines in the bubble to block and verify that we haven't
         // read anything from the client yet.
         ref var gotBody = ref heap(new bytes.Buffer(), out var ᏑgotBody);
-        goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new bytes_BufferжWriter(ᏑgotBody), new io_ReadCloserᴠReader(req.Body));
+        goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new bytes_BufferжWriter(ᏑgotBody), req.Body);
         synctest.Wait();
         {
             @string got = ᏑgotBody.String();
