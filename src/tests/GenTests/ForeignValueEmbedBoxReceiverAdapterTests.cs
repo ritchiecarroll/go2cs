@@ -113,9 +113,31 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
                 // `func (l Label) Describe() string`: a value receiver.
                 public static long Describe(this meta_package.Label l) => l.Text;
             }
+
+            // P5's "P2" shape, the pointer arm's decline: X and E each declare a box-receiver M.
+            public static partial class meta_package
+            {
+                public partial struct X { public long V; }
+
+                public partial struct E { public long V; }
+            }
+
+            [go.GoMethodHost(typeof(meta_package.X))]
+            public static partial class metaᴛX
+            {
+                public static long M(this go.ж<meta_package.X> Ꮡx) => 1;
+            }
+
+            [go.GoMethodHost(typeof(meta_package.E))]
+            public static partial class metaᴛE
+            {
+                public static long M(this go.ж<meta_package.E> Ꮡe) => 2;
+            }
         }
 
-        // k8s.io/api/core/v1: Pod embeds TypeMeta by value; its cross-package class holds the promoted forwarders.
+        // k8s.io/api/core/v1: Pod embeds TypeMeta by value; its cross-package class holds the promoted forwarders. The
+        // xpkg classes below are HAND-WRITTEN: this fixture proves the adapter binds them; that StructTypeTemplate mints
+        // them (name, ж<S> first parameter, public) is ForeignValueEmbedBoxReceiverMintTests.
         namespace go.example.api
         {
             public static partial class api_package
@@ -132,6 +154,16 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
                 {
                     public global::go.example.meta.meta_package.Label Label;
                 }
+
+                // `type Pair struct { X *meta.X; *meta.E }`: a NAMED pointer field and a real pointer embed, both declaring
+                // M. Go promotes only the embed's M (a named field promotes nothing); by spelling the pointer arm sees two
+                // candidates and declines.
+                [go.GoMemberRecord("E", go.GoMemberFact.Embedded)]
+                public partial struct Pair
+                {
+                    public go.ж<global::go.example.meta.meta_package.X> X;
+                    public go.ж<global::go.example.meta.meta_package.E> E;
+                }
             }
 
             public static class apiᴛPodᴛxpkg
@@ -146,6 +178,12 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
                 public static long Describe(this api_package.Tagged target) => target.Label.Text;
                 public static long Describe(this go.ж<api_package.Tagged> Ꮡtarget) => Ꮡtarget.Value.Label.Text;
             }
+
+            // StructTypeTemplate mints this from Pair's promoted-member list, which reads only the marked embed E.
+            public static class apiᴛPairᴛxpkg
+            {
+                public static long M(this go.ж<api_package.Pair> Ꮡtarget) => 2;
+            }
         }
         """;
 
@@ -157,6 +195,7 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
         [assembly: GoImplement<global::go.example.api.api_package.Pod, global::go.example.client_package.Object>(Pointer = true)]
         [assembly: GoImplement<global::go.example.api.api_package.Pod, global::go.example.client_package.KindedObject>(Pointer = true)]
         [assembly: GoImplement<global::go.example.api.api_package.Tagged, global::go.example.client_package.Describer>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.api.api_package.Pair, global::go.example.client_package.Mer>(Pointer = true)]
 
         namespace go.example;
 
@@ -171,6 +210,8 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
             }
 
             public interface Describer { long Describe(); }
+
+            public interface Mer { long M(); }
         }
         """;
 
@@ -262,5 +303,20 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
         StringAssert.Contains(tagged, "Describe(m_box.Value.Label)", "Describe is forwarded through the embed by value");
         Assert.IsFalse(tagged.Contains("xpkg"), $"a value-receiver promotion does not move\n{tagged}");
         Assert.AreEqual(0, BindFailures(updated, taggedHint).Count, tagged);
+    }
+
+    // The older loud failure the arm also cures (P3's NIT 3 on F1b): a named pointer field and a real pointer embed both
+    // declare M, so the pointer arm, which reads the struct's members by spelling, sees two candidates and declines, and M
+    // stayed on the m_box.Value fallback (CS1061). It now binds through the struct's forwarder for the real embed, Go's answer.
+    [TestMethod]
+    public void ANamedPointerFieldBesideAPointerEmbedBindsTheEmbedsForwarder()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = Run();
+
+        (string hintName, string adapter) = PointerAdapter(sources, "Pair", "Mer");
+        StringAssert.Contains(adapter, "global::go.example.api.apiᴛPairᴛxpkg.M(m_box)", $"M binds Pair's forwarder for the embed E\n{adapter}");
+        Assert.IsFalse(adapter.Contains("m_box.Value.M("), $"no fallback call remains\n{adapter}");
+        Assert.IsFalse(adapter.Contains("m_box.Value.X."), $"the named field X is never the route\n{adapter}");
+        Assert.AreEqual(0, BindFailures(updated, hintName).Count, $"{string.Join("; ", BindFailures(updated, hintName))}\n{adapter}");
     }
 }

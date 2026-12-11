@@ -933,14 +933,18 @@ public class ImplementGenerator : ISourceGenerator
                         }
                     }
 
-                    // A member the foreign struct PROMOTES through a VALUE embed whose own declaration takes a heap
-                    // BOX (`M⁔(/*this*/ ж<E>)`, a pointer receiver that escapes) is in neither the value-embed arm's
-                    // value/ref set nor the struct's package class, so it is still on the m_box.Value fallback, which is
-                    // CS1929: apimachinery's TypeMeta.GetObjectKind returns its receiver, and every k8s API type converted
-                    // to runtime.Object outside its own package reached it (bytes.Buffer.String is the same shape). The
-                    // struct's own TypeGenerator already mints the forwarder that takes the box, in its cross-package
-                    // class: `{pkg}ᴛ{S}ᴛxpkg.M(this ж<S>) => Ꮡtarget.of(S.ᏑE).M()`. Bind that, statically, with the box.
-                    // Last, so a member any arm above resolved keeps its route.
+                    // Any member STILL on the m_box.Value fallback after the arms above binds, when the foreign struct's
+                    // cross-package class has one, to the forwarder StructTypeTemplate minted there that takes the box:
+                    // `{pkg}ᴛ{S}ᴛxpkg.M(this ж<S>)`. That class holds a ж<S> overload for EVERY promoted method, value-,
+                    // ref- and box-receiver alike, and its promoted-member list reads only marked embeds, so the arm
+                    // binds whatever Go promotes that no arm above resolved, through the real embed path, and never a
+                    // named field. The case it was written for is a method whose own declaration takes a heap BOX
+                    // (`M⁔(/*this*/ ж<E>)`, a pointer receiver that escapes), which the value-embed arm cannot route:
+                    // apimachinery's TypeMeta.GetObjectKind returns its receiver, and every k8s API type converted to
+                    // runtime.Object outside its own package was CS1929 (bytes.Buffer.String is the same shape). By the
+                    // same rule it binds a promotion two levels down through value embeds from other packages, and a
+                    // member the pointer-embed arm declines because a named *X field and a real *E embed both declare
+                    // it (that member was CS1061). Last, so a member any arm above resolved keeps its route.
                     if (CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
                     {
                         string xpkgName = xpkgClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
