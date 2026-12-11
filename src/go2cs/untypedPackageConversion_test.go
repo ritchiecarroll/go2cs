@@ -166,21 +166,39 @@ func main() {
 // ModuleConverter.convertAll and StdLibConverter.convertPackage can turn it into one failed
 // package. A panic left on a worker goroutine is unrecoverable by anyone and ends the process.
 //
-// The fault is injected with a nil *types.Info — the analysis' first object lookup dereferences it
-// — so this test keeps proving the mechanism no matter which nil-type sites get guarded later.
+// The fault is injected as a Go panic: the fixture's `x` escapes (`return &x`), and its file entry
+// carries a nil escape set, so the worker's first escape mark is an assignment to a nil map. That
+// keeps proving the mechanism no matter which nil-type sites get guarded later. It is deliberately
+// NOT a nil dereference: a hardware fault is delivered on the worker's own small stack, which on
+// some Windows hosts ends the test process before the recover runs (see the last check below).
 func TestEscapeAnalysisPanicReachesCaller(t *testing.T) {
 	fset := token.NewFileSet()
 
-	file, err := parser.ParseFile(fset, "fault.go", "package fault\n\nfunc f() {\n\tx := 1\n\t_ = x\n}\n", 0)
+	file, err := parser.ParseFile(fset, "fault.go", "package fault\n\nfunc f() *int {\n\tx := 1\n\treturn &x\n}\n", 0)
 
 	if err != nil {
 		t.Fatalf("parse fixture: %v", err)
 	}
 
+	info := &types.Info{
+		Types:      map[ast.Expr]types.TypeAndValue{},
+		Defs:       map[*ast.Ident]types.Object{},
+		Uses:       map[*ast.Ident]types.Object{},
+		Implicits:  map[ast.Node]types.Object{},
+		Selections: map[*ast.SelectorExpr]*types.Selection{},
+		Scopes:     map[ast.Node]*types.Scope{},
+	}
+
+	pkg, err := (&types.Config{}).Check("example.com/fault", fset, []*ast.File{file}, info)
+
+	if err != nil {
+		t.Fatalf("type-check fixture: %v", err)
+	}
+
 	files := []FileEntry{{
 		file:             file,
 		filePath:         "fault.go",
-		identEscapesHeap: map[types.Object]bool{},
+		identEscapesHeap: nil,
 		sstringEligible:  map[types.Object]bool{},
 		ssliceEligible:   map[types.Object]bool{},
 		sstringConvExprs: map[*ast.CallExpr]bool{},
@@ -189,7 +207,7 @@ func TestEscapeAnalysisPanicReachesCaller(t *testing.T) {
 	recovered := func() (r any) {
 		defer func() { r = recover() }()
 
-		performEscapeAnalysis(files, fset, types.NewPackage("example.com/fault", "fault"), nil)
+		performEscapeAnalysis(files, fset, pkg, info)
 
 		return nil
 	}()
