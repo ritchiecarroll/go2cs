@@ -487,7 +487,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				// Trustworthy only if the production assembly realized the pair as a partial struct
 				// (valueRecordRealizesAsPartialStruct).
 				packageLock.Lock()
-				productionImplements := importedValueImplements.Contains(key)
+				productionImplements := importedValueImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 
 				recordableValueForeign = !(productionImplements && valueRecordRealizesAsPartialStruct(targetType))
@@ -539,7 +539,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					getCoreSanitizedIdentifier(named.Obj().Name()), recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				productionPointerImplemented = importedPointerImplements.Contains(key)
+				productionPointerImplemented = importedPointerImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 			}
 		}
@@ -589,7 +589,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				foreignValueImplExists := importedValueImplements.Contains(key)
+				foreignValueImplExists := importedValueImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 
 				// A record the declaring assembly realized as an adapter CLASS rather than as a
@@ -625,7 +625,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				recordableValueSameAssembly = !(importedValueImplements.Contains(key) && valueRecordRealizesAsPartialStruct(targetType))
+				recordableValueSameAssembly = !(importedValueImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key) && valueRecordRealizesAsPartialStruct(targetType))
 				packageLock.Unlock()
 			}
 		}
@@ -981,7 +981,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				foreignAdapterExists := importedPointerImplements.Contains(key)
+				foreignAdapterExists := importedPointerImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 
 				if foreignAdapterExists {
