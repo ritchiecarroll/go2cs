@@ -212,6 +212,11 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   ([Known issues](KnownIssues.md#under-native-aot-a-slice-of-complex128-exits-with-status-2)).
   <!-- Seat P5-AOT-DEEPEQUAL, unmasked by the DeepEqual fix (COORD 20261209T143348Z); the Known issues entry carries
        the measurement. -->
+- **Fixed: `reflect.SliceAt` works under Native AOT and over a pointer element type**, where the go.* 1.26.11.1
+  packages and earlier exit with status 2 under Native AOT and refuse a pointer element type in every build
+  ([Known issues](KnownIssues.md#with-the-go-126111-packages-or-earlier-reflectsliceat-exits-with-status-2-under-native-aot)).
+  <!-- Seat P5-AOT-SLICEAT (COORD 20261209T121551Z (a), 124149Z), branch claude/p5-aot-sliceat; the Known issues entry
+       carries the measurement. The fix ships in 1.26.12.1, the release this held section announces. -->
 
 **Documentation.** A page answers [Did AI write this?](AIAssistance.md), [Async twins](AsyncTwins.md) explains the
 experimental scheduler, and [Command line](CommandLine.md) explains every option.
