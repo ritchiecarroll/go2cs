@@ -228,6 +228,12 @@ func valueCloneSuffix(t types.Type) string {
 // for it, so it assigns the existing `a`). The caller decides the emission shape (a single assignment, a tuple's
 // temporaries, a range or select binding).
 func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) bool {
+	// An array literal stored into an inline array is the go.arrays member's constructor, assigned whole
+	// (inlineArrayLiteralStore): the member is a value type, so a plain C# assignment is the in-place copy.
+	if v.inlineArrayLiteralStore(assignStmt, lhs) {
+		return false
+	}
+
 	ident, isIdent := ast.Unparen(lhs).(*ast.Ident)
 
 	if isIdent && ident.Name == "_" {

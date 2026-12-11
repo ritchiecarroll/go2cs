@@ -112,8 +112,8 @@ internal static void main() {
 
     ref var mq = ref heap(new mreqn.Mreqn(), out var Ꮡmq);
     var grp = slice<byte>([224, 0, 0, 1]);
-    mq.Multiaddr.Assign(array<byte>([grp[0], grp[1], grp[2], grp[3]]));
-    mq.Address.Assign(new array<byte>(4){[3] = 9});
+    mq.Multiaddr = new array4<byte>(grp[0], grp[1], grp[2], grp[3]);
+    mq.Address = new array4<byte>(default, default, default, 9);
     mq.Ifindex = 2;
     var mb = mreqn.Bytes(Ꮡmq);
     fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb));
