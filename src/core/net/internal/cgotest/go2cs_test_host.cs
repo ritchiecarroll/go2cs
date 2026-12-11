@@ -11,6 +11,8 @@ internal static class Go2CsTestHost
         {
             "empty_test.go",
             "resstate.go",
+            "sockaddr_len.go",
+            "sockaddr_unix.go",
         });
         registry.Add("Test", cgotest_internal_test_package.Test, "empty_test.go", 12);
         return TestHost.Run(registry, args);

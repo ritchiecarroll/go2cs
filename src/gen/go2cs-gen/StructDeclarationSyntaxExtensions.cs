@@ -113,6 +113,11 @@ public static class StructDeclarationSyntaxExtensions
         SemanticModel semanticModel = compilation.GetSemanticModel(structDeclaration.SyntaxTree);
         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)> members = [];
 
+        // A layout twin's Go field is listed once, as the twin (below). The converter also declares a by-value property
+        // under the Go name beside the twin's storage; that property IS the twin, so it is not listed a second time
+        // (a defined type over the struct forwarded it twice, CS0102). A ref-only listing never sees it.
+        Dictionary<string, (string door, string storage)>? twins = filterToRefProperties ? null : TwinFields.Of(structDeclaration, semanticModel);
+
         foreach (MemberDeclarationSyntax member in structDeclaration.Members)
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -125,6 +130,9 @@ public static class StructDeclarationSyntaxExtensions
                         if (filterToRefProperties && propertyDeclaration.Type.Kind() != SyntaxKind.RefType)
                             continue;
 
+                        if (twins is not null && twins.ContainsKey(propertyDeclaration.Identifier.ValueText))
+                            continue;
+
                         TypeSyntax propertyType = propertyDeclaration.Type is RefTypeSyntax refType ? refType.Type : propertyDeclaration.Type;
                         TypeInfo typeInfo = semanticModel.GetTypeInfo(propertyType);
                         ITypeSymbol? typeSymbol = typeInfo.Type;
@@ -134,6 +142,14 @@ public static class StructDeclarationSyntaxExtensions
                         bool isReferenceType = IsReferenceTypeOrUnconstrainedGeneric(typeSymbol);
 
                         members.Add((fullyQualifiedTypeName, propertyDeclaration.Identifier.Text, isReferenceType, true, IsMemberTypePublic(typeSymbol)));
+
+                        break;
+                    }
+                case FieldDeclarationSyntax fieldDeclaration when TwinFields.TryGet(fieldDeclaration, semanticModel, out ITypeSymbol? twinType, out _, out string twinMember):
+                    {
+                        // A layout twin is the Go field it stores: its generic struct type, never an embed (TwinFields).
+                        // Code generated into the struct reaches it by its C# name, the property beside the storage.
+                        members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinMember), false, false, IsMemberTypePublic(twinType)));
 
                         break;
                     }
@@ -563,6 +579,16 @@ public static class StructDeclarationSyntaxExtensions
             if (member.IsStatic || member.IsImplicitlyDeclared || Common.GetSimpleName(member.Name) == "_")
                 continue;
 
+            // A layout twin is the Go field it stores (TwinFields): its storage is internal, and its C# name is reached
+            // through the declaring assembly's extension property, public when the Go field is exported.
+            if (member is IFieldSymbol twinField && TwinFields.TryGet(twinField, out ITypeSymbol? twinType, out string twinName, out string twinMember))
+            {
+                if (char.IsUpper(twinName[0]) || compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
+                    members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinMember), false, false, IsMemberTypePublic(twinType)));
+
+                continue;
+            }
+
             if (!compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
                 continue;
 
@@ -596,6 +622,44 @@ public static class StructDeclarationSyntaxExtensions
         }
 
         return members;
+    }
+
+    /// <summary>
+    /// The field-box references (<c>Ꮡfield(ref S instance)</c> statics) a FOREIGN struct's generated part declares, read
+    /// from metadata: its own fields', its embeds' and its PROMOTED fields', each with the shape it was generated with —
+    /// a ref into the struct, or a <c>ж&lt;T&gt;</c> box rooted in the allocation a pointer embed points to. A defined
+    /// type over the struct forwards them (<c>InheritedTypeTemplate.PromotedForwards</c>), since a Go <c>&amp;d.f</c>
+    /// lowers to one, and <see cref="GetForeignStructMembers"/> reads instance members only.
+    /// </summary>
+    public static List<(string typeName, string referenceName, string scope, bool returnsBox)> GetForeignFieldReferences(
+        INamedTypeSymbol structType,
+        Compilation compilation)
+    {
+        List<(string typeName, string referenceName, string scope, bool returnsBox)> references = [];
+
+        foreach (IMethodSymbol method in structType.GetMembers().OfType<IMethodSymbol>())
+        {
+            if (!method.IsStatic || method.MethodKind != MethodKind.Ordinary || !method.Name.StartsWith(AddressPrefix, StringComparison.Ordinal) ||
+                method.Parameters.Length != 1 || method.Parameters[0].RefKind != RefKind.Ref || method.IsGenericMethod ||
+                !SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type.OriginalDefinition, structType.OriginalDefinition) ||
+                !compilation.IsSymbolAccessibleWithin(method, compilation.Assembly))
+            {
+                continue;
+            }
+
+            string scope = method.DeclaredAccessibility == Accessibility.Public ? "public" : "internal";
+
+            if (method.ReturnsByRef)
+            {
+                references.Add((method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), method.Name, scope, false));
+            }
+            else if (method.ReturnType is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } box)
+            {
+                references.Add((box.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), method.Name, scope, true));
+            }
+        }
+
+        return references;
     }
 
     // Determine if type is a reference type or unconstrained generic type parameter

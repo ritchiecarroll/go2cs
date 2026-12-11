@@ -2701,6 +2701,7 @@ public sealed partial class TestExecution
                 stamp.Host != host || stamp.Name != method.Name)
                 return null;
 
+            // AOT-CONSTRUCT: closed-set -- a non-generic method; the delegate type is spelled in source
             return twin.CreateDelegate<Func<ж<testing_package.T>, GoTask>>();
         });
 

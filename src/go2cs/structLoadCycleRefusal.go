@@ -24,10 +24,13 @@
 // and a pointer, interface or func anywhere on the path makes the link a reference. simulateLoad is that rule over the
 // Go types, one fresh load per type the package declares.
 //
-// go2cs-gen already holds one shape by reference: a named map whose value reaches the map itself by value keeps its
-// map in a holder class (TypeGenerator.MapValueContainsSelf, behavioral SelfContainingMapHolder), so such a map has no
-// by-value field here. The cure for the rest is a non-generic field layout (docs/KnownIssues.md); until it lands, the
-// conversion is refused rather than written to fail at load.
+// go2cs-gen already holds two shapes by reference: a named map whose value reaches the map itself by value keeps its
+// map in a holder class (TypeGenerator.MapValueContainsSelf, behavioral SelfContainingMapHolder), and a named array
+// always keeps its value in a StrongBox (InheritedTypeTemplate.UsesHolder), so neither has a by-value field here. The
+// cure for the rest is a non-generic layout twin of the slice, array, map or channel that closes the cycle
+// (structTwinFieldsOf, structTwinEmission.go): a field of any struct, or a named slice or channel type's own value.
+// What no twin cures, a field whose type is a generic type of the package's own (genericStructHop), is refused rather
+// than written to fail at load.
 
 package main
 
@@ -37,6 +40,7 @@ import (
 	"go/types"
 	"sort"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -91,6 +95,27 @@ type loadSimulation struct {
 	on     map[any]int
 	loaded map[any]bool
 	found  *loadCycle
+	twins  map[twinFieldKey]bool
+}
+
+// fields is loadFields less the fields stored as layout twins: a twin is a non-generic struct, so the loader neither
+// checks nor loads anything through it.
+func (sim *loadSimulation) fields(t types.Type) []loadField {
+	fields := loadFields(t)
+
+	if len(sim.twins) == 0 {
+		return fields
+	}
+
+	kept := fields[:0:0]
+
+	for _, field := range fields {
+		if !sim.twins[twinKeyOf(field)] {
+			kept = append(kept, field)
+		}
+	}
+
+	return kept
 }
 
 // valueKey names the C# value-type definition a Go type emits as: a named type's origin, or an anonymous struct's
@@ -184,7 +209,9 @@ func loadFields(t types.Type) []loadField {
 	case *types.Named:
 		origin := u.Origin()
 
-		if mapHeldByReference(origin) {
+		// go2cs-gen holds a named array's value in a StrongBox class (InheritedTypeTemplate.UsesHolder) and a named map
+		// whose value reaches the map itself in a holder class too: either wrapper's one field is a reference.
+		if _, isArray := origin.Underlying().(*types.Array); isArray || mapHeldByReference(origin) {
 			return nil
 		}
 
@@ -283,7 +310,7 @@ func (sim *loadSimulation) load(t types.Type) {
 
 	sim.on[key] = len(sim.stack)
 	sim.stack = append(sim.stack, loadFrame{key: key, t: t})
-	fields := loadFields(t)
+	fields := sim.fields(t)
 
 	for _, field := range fields {
 		var mentioned []any
@@ -355,31 +382,82 @@ func isGenericInstance(t types.Type) bool {
 	return ok && n.Origin().TypeParams().Len() > 0
 }
 
-// refuseStructLoadCycles finds every struct cycle the package declares that .NET cannot load. It returns nil when
-// there is none.
-func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
-	if pkg == nil || pkg.Types == nil || pkg.TypesInfo == nil {
-		return nil
+// twinFieldKey names one value stored as a layout twin: a struct field, by its declaring type and its Go name, or a
+// named slice or channel type's own value (its wrapper's m_value), by the named type and the empty name. The owner is
+// a named type's *types.TypeName, or an anonymous struct's lift key (valueKey's "struct ..." string), so a field of a
+// lifted anonymous struct is keyed by the one C# struct every occurrence lifts to.
+type twinFieldKey struct {
+	owner any
+	name  string
+}
+
+func twinKeyOf(field loadField) twinFieldKey {
+	switch owner := field.owner.(type) {
+	case *types.Named:
+		return twinFieldKey{owner: owner.Origin().Obj(), name: field.name}
+	case *types.Struct:
+		if key, ok := valueKey(owner); ok && field.name != "" {
+			return twinFieldKey{owner: key, name: field.name}
+		}
 	}
 
+	return twinFieldKey{}
+}
+
+// ownerName is a twin key's owner as the tests and diagnostics spell it.
+func (key twinFieldKey) ownerName() string {
+	if typeName, ok := key.owner.(*types.TypeName); ok {
+		return typeName.Name()
+	}
+
+	return fmt.Sprint(key.owner)
+}
+
+// foundLoadCycle is one distinct refused cycle: its members, named by the non-generic ones.
+type foundLoadCycle struct {
+	root       *types.TypeName
+	members    []loadFrame
+	memberKeys map[any]bool
+	names      []string
+}
+
+// structLoadRoots lists the value types a package declares, in source order: from the package's type-check info when
+// it is the package being converted (function-local types included), else from its package scope.
+func structLoadRoots(pkg *types.Package, info *types.Info) []*types.TypeName {
 	var roots []*types.TypeName
 
-	for _, obj := range pkg.TypesInfo.Defs {
-		if typeName, ok := obj.(*types.TypeName); ok && !typeName.IsAlias() && typeName.Pkg() == pkg.Types {
+	add := func(obj types.Object) {
+		if typeName, ok := obj.(*types.TypeName); ok && !typeName.IsAlias() && typeName.Pkg() == pkg {
 			if _, ok := valueKey(typeName.Type()); ok {
 				roots = append(roots, typeName)
 			}
 		}
 	}
 
+	if info != nil {
+		for _, obj := range info.Defs {
+			add(obj)
+		}
+	} else {
+		for _, name := range pkg.Scope().Names() {
+			add(pkg.Scope().Lookup(name))
+		}
+	}
+
 	sort.Slice(roots, func(i, j int) bool { return roots[i].Pos() < roots[j].Pos() })
 
-	qualifier := types.RelativeTo(pkg.Types)
+	return roots
+}
+
+// findStructLoadCycles simulates one fresh load per root, with the given fields stored as twins, and returns each
+// distinct cycle a type of the package declares.
+func findStructLoadCycles(pkg *types.Package, roots []*types.TypeName, twins map[twinFieldKey]bool) []foundLoadCycle {
+	qualifier := types.RelativeTo(pkg)
 	seen := map[string]bool{}
-	var sites []structLoadCycleSite
+	var cycles []foundLoadCycle
 
 	for _, root := range roots {
-		sim := &loadSimulation{on: map[any]int{}, loaded: map[any]bool{}}
+		sim := &loadSimulation{on: map[any]int{}, loaded: map[any]bool{}, twins: twins}
 		sim.load(root.Type())
 
 		if sim.found == nil {
@@ -399,7 +477,7 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 
 			if typeName, ok := member.key.(*types.TypeName); ok {
 				name = typeName.Name()
-				declaredHere = declaredHere || typeName.Pkg() == pkg.Types
+				declaredHere = declaredHere || typeName.Pkg() == pkg
 			}
 
 			if isGenericInstance(member.t) {
@@ -421,13 +499,154 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 		}
 
 		seen[cycleID] = true
+		cycles = append(cycles, foundLoadCycle{root: root, members: sim.found.members, memberKeys: memberKeys, names: names})
+	}
+
+	return cycles
+}
+
+// twinEligible reports whether a value closing a cycle is stored as a layout twin, when its declared type is golib's
+// slice, array, map or channel naming a cycle member through its type argument:
+//   - a field of a struct the package declares, generic or not (O2a, O2b), or of an anonymous struct, whose lift is a
+//     declared C# struct;
+//   - a named slice or channel type's own value, its wrapper's m_value (O2b). A named map in a cycle already holds its
+//     map by reference (mapHeldByReference), and a named array always does (loadFields).
+//
+// A blank field (`_ []Node`) stays refused: emission never stores one as a twin (structFieldTwin), so counting it here
+// would pass the cycle through to a plain field the loader refuses at first load.
+//
+// A field whose declared type is a generic struct of the package's own (`kids Wrap[A]`) stays refused: the loader
+// refuses the instantiation itself, so no layout of Wrap's cures it (genericStructHop).
+func twinEligible(pkg *types.Package, field loadField, memberKeys map[any]bool) bool {
+	switch owner := field.owner.(type) {
+	case *types.Named:
+		if owner.Obj().Pkg() != pkg {
+			return false
+		}
+
+		switch owner.Underlying().(type) {
+		case *types.Struct:
+			if field.name == "" || field.name == "_" {
+				return false
+			}
+		case *types.Slice, *types.Chan:
+			if field.name != "" {
+				return false
+			}
+		default:
+			return false
+		}
+	case *types.Struct:
+		if field.name == "" || field.name == "_" {
+			return false
+		}
+	default:
+		return false
+	}
+
+	switch types.Unalias(field.open).(type) {
+	case *types.Slice, *types.Array, *types.Map, *types.Chan:
+	default:
+		return false
+	}
+
+	var mentioned []any
+	argumentValueTypes(field.open, &mentioned)
+
+	for _, m := range mentioned {
+		if memberKeys[m] {
+			return true
+		}
+	}
+
+	return false
+}
+
+// structTwinFieldsCache holds each package's twin fields, computed once (structTwinFieldsOf).
+var structTwinFieldsCache sync.Map
+
+// structTwinFieldsOf returns the fields of a package that are stored as layout twins: every eligible field closing a
+// refused cycle, chosen to a fixpoint (twinning a field can expose no new cycle, but a cycle can close through more
+// than one field). The package being converted passes its type-check info, so its function-local types count; a
+// package read as an import passes nil.
+func structTwinFieldsOf(pkg *types.Package, info *types.Info) map[twinFieldKey]bool {
+	if pkg == nil {
+		return nil
+	}
+
+	if cached, ok := structTwinFieldsCache.Load(pkg); ok {
+		return cached.(map[twinFieldKey]bool)
+	}
+
+	roots := structLoadRoots(pkg, info)
+	twins := map[twinFieldKey]bool{}
+
+	for {
+		added := 0
+
+		for _, cycle := range findStructLoadCycles(pkg, roots, twins) {
+			for _, member := range cycle.members {
+				for _, field := range loadFields(member.t) {
+					if key := twinKeyOf(field); !twins[key] && twinEligible(pkg, field, cycle.memberKeys) {
+						twins[key] = true
+						added++
+					}
+				}
+			}
+		}
+
+		if added == 0 {
+			break
+		}
+	}
+
+	actual, _ := structTwinFieldsCache.LoadOrStore(pkg, twins)
+
+	return actual.(map[twinFieldKey]bool)
+}
+
+// isStructTwinField reports whether owner's field name is stored as a layout twin.
+//
+// owner is the declaring struct type (a named struct, or the anonymous struct a lift declares, whose twins the current
+// package chose) or a named slice or channel type with the empty name, which asks about its own value.
+func isStructTwinField(current *types.Package, owner types.Type, name string) bool {
+	switch o := types.Unalias(owner).(type) {
+	case *types.Named:
+		if o.Obj().Pkg() == nil {
+			return false
+		}
+
+		return structTwinFieldsOf(o.Obj().Pkg(), nil)[twinFieldKey{owner: o.Origin().Obj(), name: name}]
+	case *types.Struct:
+		key, ok := valueKey(o)
+
+		return ok && current != nil && name != "" && structTwinFieldsOf(current, nil)[twinFieldKey{owner: key, name: name}]
+	}
+
+	return false
+}
+
+// refuseStructLoadCycles finds every struct cycle the package declares that .NET cannot load, after the fields
+// stored as layout twins are taken out. It returns nil when there is none.
+func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
+	if pkg == nil || pkg.Types == nil || pkg.TypesInfo == nil {
+		return nil
+	}
+
+	twins := structTwinFieldsOf(pkg.Types, pkg.TypesInfo)
+	qualifier := types.RelativeTo(pkg.Types)
+	var sites []structLoadCycleSite
+
+	for _, cycle := range findStructLoadCycles(pkg.Types, structLoadRoots(pkg.Types, pkg.TypesInfo), twins) {
+		root, memberKeys, names := cycle.root, cycle.memberKeys, cycle.names
+		sim := &loadSimulation{twins: twins}
 
 		// The link to name is a field whose C# type is a generic struct naming a member through a type argument: the one
 		// to change.
 		var edge *loadField
 
-		for _, member := range sim.found.members {
-			for _, field := range loadFields(member.t) {
+		for _, member := range cycle.members {
+			for _, field := range sim.fields(member.t) {
 				var mentioned []any
 				argumentValueTypes(field.open, &mentioned)
 
@@ -459,6 +678,19 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 			}
 		}
 
+		if hop := genericStructHop(pkg.Types, edge); hop != "" {
+			sites = append(sites, structLoadCycleSite{
+				position: position,
+				text: fmt.Sprintf("the types %s reach one another by value, and %s closes the cycle through %s, a generic type the "+
+					"package declares. .NET's type loader refuses the instantiation itself, whatever the generic type stores "+
+					"(TypeLoadException, dotnet/runtime#130068), so no stored-apart field cures it; go2cs does not store such a "+
+					"generic-type hop apart yet (O2c). Make one link a pointer; see docs/KnownIssues.md#struct-load-cycle-refused",
+					joinNames(names), edgeText, hop),
+			})
+
+			continue
+		}
+
 		sites = append(sites, structLoadCycleSite{
 			position: position,
 			text: fmt.Sprintf("the types %s reach one another by value, and %s closes the cycle through a generic struct. "+
@@ -474,6 +706,23 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 	}
 
 	return &structLoadCycleRefusal{pkgPath: pkg.PkgPath, sites: sites}
+}
+
+// genericStructHop names the generic type of the package's own through which a cycle's closing field passes
+// (`kids Wrap[A]`), or "" when the field's type is anything else. No layout twin cures such a hop: the loader refuses
+// the field's declared instantiation, not anything Wrap stores.
+func genericStructHop(pkg *types.Package, edge *loadField) string {
+	if edge == nil {
+		return ""
+	}
+
+	named, ok := types.Unalias(edge.open).(*types.Named)
+
+	if !ok || named.TypeArgs().Len() == 0 || named.Obj().Pkg() != pkg || !namedIsValue(named) {
+		return ""
+	}
+
+	return types.TypeString(named, types.RelativeTo(pkg))
 }
 
 // joinNames lists names as "A, B and C".

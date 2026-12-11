@@ -204,6 +204,17 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 		}
 
 		packageQualifiedNamespaces[RootNamespace+"."+convertImportPathToNamespace(ownPath, PackageSuffix)] = true
+
+		// The key above names the class only when the import graph knows this package's NAME, and
+		// that graph holds the package's imports, not the package itself: a package whose name
+		// differs from its directory keys the directory's spelling. unet declaring `package net` keys
+		// go.pkgdirshadow.unet_package while its class is go.pkgdirshadow.unet.net_package (the
+		// directory segment stays, packageKeepsDirectorySegment), so its import of the standard
+		// library's net emitted a bare `using net = net_package;` that bound to the package's own
+		// class (CS0426 on net.IP). The declaring namespace and the class name are what the class
+		// is emitted with, so they key it whatever the graph knows. An external test package is
+		// keyed by the package it tests, whose class is the one in this namespace.
+		packageQualifiedNamespaces[packageNS+"."+getSanitizedImport(strings.TrimSuffix(pkg.Name(), "_test")+PackageSuffix)] = true
 	}
 
 	collides := func(qualifier string) bool {

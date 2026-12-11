@@ -102,10 +102,10 @@ public static partial void TestServerNoParams(ж<testing.T> t) { GoFrame ᒐ = d
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
     defer(() => cliʗ1.Close(), ref ᒐ);
-    goǃ(ServeConn, new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(srv));
-    var dec = json.NewDecoder(new jsonrpc_internal_test_package.net_ConnᴠReader(cli));
+    goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
+    var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
-    fmt.Fprintf(new jsonrpc_internal_test_package.net_ConnᴠWriter(cli), @"{""method"": ""Arith.Add"", ""id"": ""123""}"u8);
+    fmt.Fprintf(jsonrpc_internal_test_package.net_ConnᴠWriter.ᐧFrom(cli), @"{""method"": ""Arith.Add"", ""id"": ""123""}"u8);
     ref var resp = ref heap(new ArithAddResp(), out var Ꮡresp);
     var err = dec.Decode(Ꮡresp); if (err != nil) {
         t.Fatalf("Decode after no params: %s", err);
@@ -119,10 +119,10 @@ public static partial void TestServerEmptyMessage(ж<testing.T> t) { GoFrame ᒐ
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
     defer(() => cliʗ1.Close(), ref ᒐ);
-    goǃ(ServeConn, new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(srv));
-    var dec = json.NewDecoder(new jsonrpc_internal_test_package.net_ConnᴠReader(cli));
+    goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
+    var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
-    fmt.Fprintf(new jsonrpc_internal_test_package.net_ConnᴠWriter(cli), "{}"u8);
+    fmt.Fprintf(jsonrpc_internal_test_package.net_ConnᴠWriter.ᐧFrom(cli), "{}"u8);
     ref var resp = ref heap(new ArithAddResp(), out var Ꮡresp);
     var err = dec.Decode(Ꮡresp); if (err != nil) {
         t.Fatalf("Decode after empty: %s", err);
@@ -136,12 +136,12 @@ public static partial void TestServer(ж<testing.T> t) { GoFrame ᒐ = default; 
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
     defer(() => cliʗ1.Close(), ref ᒐ);
-    goǃ(ServeConn, new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(srv));
-    var dec = json.NewDecoder(new jsonrpc_internal_test_package.net_ConnᴠReader(cli));
+    goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
+    var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
     // Send hand-coded requests to server, parse responses.
     for (nint i = 0; i < 10; i++) {
-        fmt.Fprintf(new jsonrpc_internal_test_package.net_ConnᴠWriter(cli), @"{""method"": ""Arith.Add"", ""id"": ""\u%04d"", ""params"": [{""A"": %d, ""B"": %d}]}"u8, i, i, i + 1);
+        fmt.Fprintf(jsonrpc_internal_test_package.net_ConnᴠWriter.ᐧFrom(cli), @"{""method"": ""Arith.Add"", ""id"": ""\u%04d"", ""params"": [{""A"": %d, ""B"": %d}]}"u8, i, i, i + 1);
         ref var resp = ref heap(new ArithAddResp(), out var Ꮡresp);
         var err = dec.Decode(Ꮡresp);
         if (err != nil) {
@@ -173,9 +173,9 @@ public static partial void TestClient(ж<testing.T> t) { GoFrame ᒐ = default; 
     // Assume server is okay (TestServer is above).
     // Test client against server.
     var (cli, srv) = net.Pipe();
-    goǃ(ServeConn, new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(srv));
+    goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
 
-    var client = NewClient(new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(cli));
+    var client = NewClient(jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(cli));
     var clientʗ1 = client;
     defer(() => clientʗ1.Close(), ref ᒐ);
 
@@ -245,9 +245,9 @@ private static readonly @string builtinTypesArrayˢᵇ = "BuiltinTypes.Array"u8;
 
 public static partial void TestBuiltinTypes(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
-    goǃ(ServeConn, new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(srv));
+    goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
 
-    var client = NewClient(new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(cli));
+    var client = NewClient(jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(cli));
     var clientʗ1 = client;
     defer(() => clientʗ1.Close(), ref ᒐ);
 
@@ -290,8 +290,8 @@ public static partial void TestBuiltinTypes(ж<testing.T> t) { GoFrame ᒐ = def
 public static partial void TestMalformedInput(ж<testing.T> t) {
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
-    goǃ(ᴛ1 => cliʗ1.Write(ᴛ1), slice<byte>(@"{id:1}"u8));                       // invalid json
-    ServeConn(new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(srv)); // must return, not loop
+    goǃ(ᴛ1 => cliʗ1.Write(ᴛ1), slice<byte>(@"{id:1}"u8));                         // invalid json
+    ServeConn(jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv)); // must return, not loop
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -301,9 +301,9 @@ public static partial void TestMalformedOutput(ж<testing.T> t) { GoFrame ᒐ = 
     var (cli, srv) = net.Pipe();
     var srvʗ1 = srv;
     goǃ(ᴛ1 => srvʗ1.Write(ᴛ1), slice<byte>(@"{""id"":0,""result"":null,""error"":null}"u8));
-    goǃ(ᴛ1 => io.ReadAll(ᴛ1), new jsonrpc_internal_test_package.net_ConnᴠReader(srv));
+    goǃ(ᴛ1 => io.ReadAll(ᴛ1), jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(srv));
 
-    var client = NewClient(new jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser(cli));
+    var client = NewClient(jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(cli));
     var clientʗ1 = client;
     defer(() => clientʗ1.Close(), ref ᒐ);
 
@@ -338,7 +338,7 @@ public static void TestServerErrorHasNullResult(ж<testing.T> t) {
     var sc = NewServerCodec(new TestServerErrorHasNullResult_conn(
         Reader: new jsonrpc_internal_test_package.strings_ReaderжReader(strings.NewReader(methodArithAddId123ˢ)),
         Writer: new jsonrpc_internal_test_package.strings_BuilderжWriter(Ꮡout),
-        Closer: new jsonrpc_internal_test_package.io_ReadCloserᴠCloser(io.NopCloser(default))
+        Closer: io.NopCloser(default)
     ));
     var r = @new<rpc.Request>();
     var errΔ1 = sc.ReadRequestHeader(r); if (errΔ1 != nil) {

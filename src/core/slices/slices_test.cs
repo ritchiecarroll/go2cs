@@ -1764,8 +1764,8 @@ public static void TestNilness(ж<testing.T> t) {
     // The update functions
     //    Insert, AppendSeq, Delete, DeleteFunc, Clone, Compact, CompactFunc
     // preserve nilness, like s[i:j].
-    wantNil(AppendSeq(nilSlice, builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), appendSeqNilEmptyˢ);
-    wantNonNil(AppendSeq(emptySlice, builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), appendSeqNilEmptyˢ);
+    wantNil(AppendSeq(nilSlice, (emptySeq is {} fnᴛ1 ? new iter.Seq<nint>(fnᴛ1) : null)), appendSeqNilEmptyˢ);
+    wantNonNil(AppendSeq(emptySlice, (emptySeq is {} fnᴛ2 ? new iter.Seq<nint>(fnᴛ2) : null)), appendSeqNilEmptyˢ);
 
     wantNil(Insert<slice<nint>, nint>(nilSlice, 0), insertNil0ˢ);
     wantNonNil(Insert<slice<nint>, nint>(emptySlice, 0), insertEmpty0ˢ);
@@ -1813,11 +1813,11 @@ public static void TestNilness(ж<testing.T> t) {
     // The collection functions
     //     Collect, Sorted, SortedFunc, SortedStableFunc
     // return nil given an empty sequence.
-    wantNil(Collect(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), collectEmptyˢ);
+    wantNil(Collect((emptySeq is {} fnᴛ3 ? new iter.Seq<nint>(fnᴛ3) : null)), collectEmptyˢ);
 
-    wantNil(Sorted(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), sortedEmptyˢ);
-    wantNil(SortedFunc<nint>(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq), cmp.Compare<nint>), sortedFuncEmptyˢ);
-    wantNil(SortedStableFunc<nint>(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq), cmp.Compare<nint>), sortedStableFuncEmptyˢ);
+    wantNil(Sorted((emptySeq is {} fnᴛ4 ? new iter.Seq<nint>(fnᴛ4) : null)), sortedEmptyˢ);
+    wantNil(SortedFunc<nint>((emptySeq is {} fnᴛ5 ? new iter.Seq<nint>(fnᴛ5) : null), cmp.Compare<nint>), sortedFuncEmptyˢ);
+    wantNil(SortedStableFunc<nint>((emptySeq is {} fnᴛ6 ? new iter.Seq<nint>(fnᴛ6) : null), cmp.Compare<nint>), sortedStableFuncEmptyˢ);
 }
 
 } // end slices_test_package

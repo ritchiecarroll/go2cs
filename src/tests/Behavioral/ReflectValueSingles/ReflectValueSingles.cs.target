@@ -228,6 +228,16 @@ internal static void main() {
         var evalᴛ1 = reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(8L));
         shʗ1.Convert(evalᴛ1);
     });
+    var pf = reflect.TypeOf((ж<float64>)nil);
+    var pfʗ1 = pf;
+    expectPanic("Convert *int -> *float64", "cannot be converted", [GoFunc("main.func17")] () => {
+        reflect.ValueOf(@new<nint>()).Convert(pfʗ1);
+    });
+    var pfʗ2 = pf;
+    expectPanic("Convert nil *int -> *float64", "cannot be converted", [GoFunc("main.func18")] () => {
+        reflect.ValueOf((ж<nint>)nil).Convert(pfʗ2);
+    });
+    fmt.Println("CanConvert *int -> *float64:", reflect.ValueOf(@new<nint>()).CanConvert(pf));
 
     convRow("IntChan(nil) -> chan<- int", (IntChan)default, channel/*<-*/<nint>.SendOnly);
     convRow("IntChan(nil) -> <-chan int", (IntChan)default, /*<-*/channel<nint>.RecvOnly);
@@ -243,8 +253,8 @@ internal static void main() {
     sendOnly.Interface()._<channel/*<-*/<nint>>().ᐸꟷ(7);
     fmt.Println("converted send-only view type:", sendOnly.Type(), " interface type:", reflect.TypeOf(sendOnly.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
-    [GoFunc("main.func17")] void setRow(@string label, reflect.Type slotΔ1, reflect.Value xΔ1) { GoFrame ᒐ = default; try {
-        defer([GoFunc("main.func17.1")] () => {
+    [GoFunc("main.func19")] void setRow(@string label, reflect.Type slotΔ1, reflect.Value xΔ1) { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func19.1")] () => {
             var r = recover(); if (r != nil) {
                 fmt.Printf("%-38s PANIC: %v\n"u8, label, r);
             }
@@ -270,7 +280,7 @@ internal static void main() {
     fmt.Println("send-only slot value type:", reflect.TypeOf(slot.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
     fmt.Println("IntChanRecv dir:", reflect.TypeOf((IntChanRecv)default).ChanDir(), " IntChanSend dir:", reflect.TypeOf((IntChanSend)default).ChanDir(), " IntChan dir:", reflect.TypeOf((IntChan)default).ChanDir());
-    [GoFunc("main.func18")] void canRow(any xΔ2, any yΔ1) {
+    [GoFunc("main.func20")] void canRow(any xΔ2, any yΔ1) {
         fmt.Printf("%-14v -> %-14v convertible=%v assignable=%v\n"u8, reflect.TypeOf(xΔ2), reflect.TypeOf(yΔ1), reflect.TypeOf(xΔ2).ConvertibleTo(reflect.TypeOf(yΔ1)), reflect.TypeOf(xΔ2).AssignableTo(reflect.TypeOf(yΔ1)));
     }
     canRow(/*<-*/channel<nint>.RecvOnly, (IntChanRecv)default);

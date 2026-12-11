@@ -152,3 +152,28 @@ func main() {
 		t.Errorf("a record names log/slog's interface as the CONCRETE type in:\n%s", packageInfo)
 	}
 }
+
+// TestImplementRecordNamesForeignInterface holds the spelling rule the same-name record lookup reads
+// (implementRecordKeyNamesAnotherPackage): a record that names its own package's interface spells it
+// bare or under its own class, and one naming another package's interface qualifies it. The first two
+// rows are encoding/json's own Marshaler record, which the ForeignAdapterSameNamePackage row must not
+// take for a same-named package's interface; the third is this file's lib `slog` record for
+// log/slog.Handler, which it must still take.
+func TestImplementRecordNamesForeignInterface(t *testing.T) {
+	for _, row := range []struct {
+		interfaceName string
+		importPath    string
+		want          bool
+	}{
+		{"Marshaler", "encoding/json", false},
+		{"go.encoding.json_package.Marshaler", "encoding/json", false},
+		{"log.slog_package.Handler", "example.com/samehandler/lib", true},
+		{"go.log.slog_package.Handler", "example.com/samehandler/lib", true},
+		{"global::go.encoding.json_package.Marshaler", "example.com/m/json", true},
+		{"Lesser<go.other_package.Point>", "example.com/m/sort", false},
+	} {
+		if got := implementRecordNamesForeignInterface(row.interfaceName, row.importPath); got != row.want {
+			t.Errorf("implementRecordNamesForeignInterface(%q, %q) = %v, want %v", row.interfaceName, row.importPath, got, row.want)
+		}
+	}
+}

@@ -313,25 +313,80 @@ public static class MemberMarkers
 
     /// <summary>
     /// The map KEY dims comment of <paramref name="field"/>: the dims comment directly before the key type argument of
-    /// the field's map type, reached through any pointers (<c>ж&lt;map&lt;/*[2]*/ array&lt;@string&gt;, nint&gt;&gt;</c>), or
-    /// null when there is none. That is the one position the converter writes it in (docs/PLAN-marker-comment-parity.md,
-    /// section 11).
+    /// the first map the field's type reaches through pointers, slices, arrays and channels
+    /// (<c>ж&lt;map&lt;/*[2]*/ array&lt;@string&gt;, nint&gt;&gt;</c>, <c>slice&lt;map&lt;/*[2]*/ array&lt;nint&gt;, bool&gt;&gt;</c>), or null when
+    /// there is none. That is the one position the converter writes it in (docs/PLAN-marker-comment-parity.md,
+    /// section 11); a container has no key of its own, so the map below it lends it its key's (fieldDimsCargo.go).
+    /// A layout twin's storage is a non-generic cell with no type arguments (TwinFields): its map type, key dims
+    /// comment included, is the type of the property beside it, and the record still names the storage.
     /// </summary>
     public static long[]? KeyDimsOf(FieldDeclarationSyntax field)
     {
-        TypeSyntax type = field.Declaration.Type;
+        TypeSyntax type = TwinPropertyType(field) ?? field.Declaration.Type;
 
-        while (type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } pointer && pointer.Identifier.ValueText == "ж")
-            type = pointer.TypeArgumentList.Arguments[0];
+        while (type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 1 } hop && s_keyDimsHops.Contains(hop.Identifier.ValueText))
+            type = hop.TypeArgumentList.Arguments[0];
 
         return type is GenericNameSyntax { TypeArgumentList.Arguments.Count: 2 } map && map.Identifier.ValueText == "map"
             ? DimsBefore(map.TypeArgumentList.Arguments[0].GetFirstToken())
             : null;
     }
 
+    // The one-argument types a field's map key dims comment is read through: a pointer, a slice, an array and a channel.
+    private static readonly string[] s_keyDimsHops = ["ж", "slice", "array", "channel"];
+
+    // The type of the property a layout twin's storage stands behind, or null when the field is not a twin's storage.
+    private static TypeSyntax? TwinPropertyType(FieldDeclarationSyntax field)
+    {
+        if (field.Parent is not TypeDeclarationSyntax owner ||
+            !field.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => TwinFields.IsTwinAttributeName(attribute.Name.ToString())))
+        {
+            return null;
+        }
+
+        string member = TwinFields.MemberNameOf(field.Declaration.Variables[0].Identifier.ValueText, "");
+
+        return owner.Members.OfType<PropertyDeclarationSyntax>().FirstOrDefault(property => property.Identifier.ValueText == member)?.Type;
+    }
+
     /// <summary>The dims comment before a type declaration's first modifier (or its keyword).</summary>
     public static long[]? DimsOf(BaseTypeDeclarationSyntax declaration) =>
         DimsBefore(declaration.Modifiers.Count > 0 ? declaration.Modifiers[0] : declaration.GetFirstToken());
+
+    /// <summary>
+    /// The KEY dims comment of a defined map type's declaration (<c>/*key[2]*/ partial struct MK</c>), or null when
+    /// there is none. The converter writes it directly before the declaration's first modifier, ahead of the
+    /// element's dims comment when there is one (<c>/*key[2]*/ /*[3]*/ partial struct MKS</c>): a declaration spells
+    /// its own type only in a trailing comment, which cannot hold another (docs/PLAN-marker-comment-parity.md,
+    /// section 11). Read from the same trivia <see cref="DimsBefore"/> reads.
+    /// </summary>
+    public static long[]? KeyDimsOf(BaseTypeDeclarationSyntax declaration)
+    {
+        SyntaxToken first = declaration.Modifiers.Count > 0 ? declaration.Modifiers[0] : declaration.GetFirstToken();
+        SyntaxTriviaList leading = first.LeadingTrivia;
+
+        SyntaxTriviaList trivia = leading.Count > 0 && !leading.All(item => item.IsKind(SyntaxKind.WhitespaceTrivia) || item.IsKind(SyntaxKind.EndOfLineTrivia))
+            ? leading
+            : first.GetPreviousToken().TrailingTrivia;
+
+        // Step over the element's dims comment, with the one space after it, when it is there.
+        int end = trivia.Count;
+
+        if (DimsAtEnd(trivia) is not null)
+            end -= 2;
+
+        if (end < 2 || !trivia[end - 1].IsKind(SyntaxKind.WhitespaceTrivia) || trivia[end - 1].ToString() != " " ||
+            !trivia[end - 2].IsKind(SyntaxKind.MultiLineCommentTrivia))
+        {
+            return null;
+        }
+
+        return ParseKeyDims(trivia[end - 2].ToString());
+    }
+
+    /// <summary>The dims of a <c>/*key[N]...*/</c> comment, outermost first, or null when it is not one.</summary>
+    public static long[]? ParseKeyDims(string comment) =>
+        comment.StartsWith("/*key[", StringComparison.Ordinal) ? ParseDims("/*" + comment.Substring(5)) : null;
 
     private static long[]? DimsAtEnd(SyntaxTriviaList trivia)
     {
@@ -383,7 +438,7 @@ public sealed class MemberMarkerFinder : ISyntaxReceiver
             case FieldDeclarationSyntax field when MemberMarkers.HasEmbed(field) || MemberMarkers.TagOf(field) is not null || MemberMarkers.DimsOf(field) is not null || MemberMarkers.KeyDimsOf(field) is not null:
             case PropertyDeclarationSyntax property when MemberMarkers.TagOf(property) is not null:
             case MethodDeclarationSyntax method when method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null || MemberMarkers.SigOf(parameter) is not null) || MemberMarkers.ResultSig(method) is not null:
-            case StructDeclarationSyntax or ClassDeclarationSyntax when MemberMarkers.DimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null:
+            case StructDeclarationSyntax or ClassDeclarationSyntax when MemberMarkers.DimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null || MemberMarkers.KeyDimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null:
                 Members.Add((MemberDeclarationSyntax)syntaxNode);
                 break;
         }
@@ -573,9 +628,14 @@ public class MemberRecordGenerator : ISourceGenerator
                     break;
 
                 // A type's dims ride a generated partial as the attribute itself, where golib's TypeStampedDims and
-                // TypeGenerator read them.
-                case BaseTypeDeclarationSyntax typeDeclaration when MemberMarkers.DimsOf(typeDeclaration) is { } typeDims:
-                    add(typeDeclaration, semanticModel.GetDeclaredSymbol(typeDeclaration), $"[global::go.GoArrayDims({MemberMarkers.DimsArguments(typeDims)})]");
+                // TypeGenerator read them; a defined map's key dims likewise, where TypeStampedKeyDims reads them.
+                case BaseTypeDeclarationSyntax typeDeclaration:
+                    if (MemberMarkers.DimsOf(typeDeclaration) is { } typeDims)
+                        add(typeDeclaration, semanticModel.GetDeclaredSymbol(typeDeclaration), $"[global::go.GoArrayDims({MemberMarkers.DimsArguments(typeDims)})]");
+
+                    if (MemberMarkers.KeyDimsOf(typeDeclaration) is { } typeKeyDims)
+                        add(typeDeclaration, semanticModel.GetDeclaredSymbol(typeDeclaration), $"[global::go.GoMapKeyDims({MemberMarkers.DimsArguments(typeKeyDims)})]");
+
                     break;
             }
         }

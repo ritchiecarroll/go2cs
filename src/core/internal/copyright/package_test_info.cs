@@ -35,7 +35,7 @@ using static global::go.@internal.copyright_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/copyright/copyright_test.go", "copyright_test.cs", "ABIilAATIIKCsoKUpOqCgoKUkoKCgpSCgpSCgqaCgg==", "37-71:1", "", "", "66:25")]
+[assembly: GoPositionMap("internal/copyright/copyright_test.go", "copyright_test.cs", "ABIilAATIIKCkoKUpOqCgoKUkoKCgpSCgpSCgqaCgg==", "37-71:1", "", "", "64:21")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
