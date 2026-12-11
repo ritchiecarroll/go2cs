@@ -490,7 +490,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		packageHoistsLiterals = literalsHoistedFor(packageInputPath, options)
 
 		if projectFileName, projectFileContents, err = prepareProjectFiles(projectName, packageNamespace, packageOutputPath); err != nil {
-			log.Fatalf("Failed to write project files for directory \"%s\": %s\n", packageOutputPath, err)
+			// The package's first write (its directory and icon) fails the package as a later write does; none of its
+			// sources is written yet, so nothing is restored. Until 2026-12-11 this was fatal.
+			return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to write project files for directory \"%s\": %w", packageOutputPath, err)}
 		} else {
 			// A selected cgo source never reaches here (refused above, before any file is written), so
 			// what remains is a toolchain-GENERATED file that is not a cgo intermediate. Its content
@@ -546,7 +548,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 				manualConv, err := containsManualConversionMarker(outputFileName)
 
-				// An output file the check cannot read fails this package before it writes anything, as a write failure
+				// An output file the check cannot read fails this package before it writes any source, as a write failure
 				// does (outputWriteError); until 2026-12-11 it was fatal, ending a -stdlib or -recurse run here.
 				if err != nil {
 					return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to check for manual conversion in file \"%s\": %w", outputFileName, err)}

@@ -267,8 +267,8 @@ func TestUnwritableSourceFailsThePackage(t *testing.T) {
 // (STDLIB-WRITE-ERROR-2, COORD 2026-12-10): package_info.cs's failure was log.Fatal, which ended the whole run before
 // -stdlib's failed_packages.txt and its last steps, and .editorconfig's was a warning, with the package counted converted.
 // The same holds for the project file, on both the normal and the hand-owned path, for package_init.cs, and for an
-// output file the hand-own marker check cannot read: each was log.Fatal (STDLIB-WRITE-ERROR-3, P3's SHOULD-FIX 1 on
-// e03ca79b7c, ruled by COORD 2026-12-11).
+// output file the hand-own marker check cannot read, and for the project icon, the package's first write: each was
+// log.Fatal (STDLIB-WRITE-ERROR-3, P3's SHOULD-FIX 1 on e03ca79b7c and on 3ece0feaac, ruled by COORD 2026-12-11).
 func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
@@ -314,6 +314,7 @@ func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
 		{"hand-owned package's .csproj a directory", projectFile, directory, "", true},
 		{"package_init.cs a directory", PackageInitFileName, directory, "\nvar counter = 1\n\nfunc init() { counter++ }\n", false},
 		{"lib.cs a directory, so the hand-own marker check cannot read it", "lib.cs", directory, "", false},
+		{"go2cs.ico a directory, the package's first write", "go2cs.ico", directory, "", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			isolateConverterPathGlobals(t)

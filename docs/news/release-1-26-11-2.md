@@ -516,7 +516,9 @@
   <!-- 2026-12-11 (R): STDLIB-WRITE-ERROR-3, claude/r-stdlib-write-error-3, COORD ruling 20261211T093828Z on P3's
        SHOULD-FIX 1: "a converted file that cannot be written" also covers the project file (both conversion paths),
        package_init.cs and an output file the hand-own marker check cannot read, each log.Fatal until then. Red at
-       e03ca79b7c with four rows of TestUnwritablePackageMetadataFailsThePackage. -->
+       e03ca79b7c with four rows of TestUnwritablePackageMetadataFailsThePackage. The package's first write (its
+       directory and go2cs.ico, prepareProjectFiles) followed on P3's SHOULD-FIX 1 on 3ece0feaac; red there with a fifth
+       row, "go2cs.ico a directory". -->
   <!-- 2026-12-10 (R): claude/r-stdlib-failed-exit, COORD ruling 20261210T115152Z. Found by P4: a two-seeded A/B read
        differ=0 on a full disk while 294 of 366 packages had emitted. Measured with a plain-error failure forced in a
        scratch seed (sync's hand-own no longer declaring a registered primary): the converter before the fix exited 0
