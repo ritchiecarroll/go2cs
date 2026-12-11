@@ -774,12 +774,21 @@ On Windows, the directory is `%LocalAppData%\go2cs\probe-cache`; on macOS, `~/Li
 If an entry in the cache is damaged, `go build` can replay no compiler output for a package and still succeed. go2cs
 checks each answer for the output it must hold; when it is missing, or the build fails for any reason but the target
 compiling none of the package's files, go2cs builds that package again with `go build -a`, which rewrites the entry,
-and prints a WARNING that names the cache. In go2cs 1.26.12.1 and earlier, a damaged entry removed that package's
-stack-append buffers with no warning.
+and prints a WARNING that names the cache. If that build fails where the first one answered, the cache cannot be
+trusted, and the conversion stops with an error asking you to clear the cache or pass `-probe-cache <dir>`. A package
+that does not build for some target, which a `-recurse` module can have and the standard library does not, pays the
+`go build -a` on every conversion, because the go command caches no failed build: several seconds for a large
+package. In go2cs 1.26.11.1 and earlier, where these builds use your own `GOCACHE`, a damaged entry removed that
+package's stack-append buffers with no warning.
 <!-- 2026-12-11, seat PROBE-CACHE-SILENT-DROP (T34), claude/p4-probe-cache-silent-drop: stackAppendHarvestAnswer in
      src/go2cs/stackAppendHints.go; .claude/rules/converter.md route #9 has the measurements.
-     The release named changed from 1.26.11.2 to 1.26.12.1 at the T34 merge of master d9b1b9f4d5, which names
-     that the current release. -->
+     The release named: 1.26.11.2 at the seat, 1.26.12.1 after the T34 merge of master d9b1b9f4d5, and 1.26.11.1 after
+     P3's full read (20261211T210037Z): 1.26.11.2 never ships and 1.26.12.1 carries the fix, as the ISG entry rules.
+     Read at nuget-1.26.11.1: its stackAppendHarvest returns "" on any cmd.Run error and sets no GOCACHE, so the
+     same drop applies there through the user's cache. The cost sentence is P3's measurement of -a on net/http
+     (8.5 s go build, 14.4 s go test -c, 4 cores). P4 kept one rule for every non-exclusion failure rather than skip
+     -a on an error positioned inside the package: an import error is positioned there too, and whether a damaged
+     dependency entry can surface that way is not measured, so the cost is disclosed instead. -->
 
 With no user cache directory (neither `HOME` nor `XDG_CACHE_HOME` set), the cache is `go2cs-probe-cache-<uid>` under
 the temporary directory, created with mode 0700. Because that directory is shared, go2cs uses it only while it is a
