@@ -822,7 +822,9 @@
        adapters internal; the Sж pointer-form adapters and the constraint proxies keep their scope. The 57 / 27 / 45
        counts are the guard's CP0001 list from the pack at the cut bf38970531 (ci.hati1, baseline 1.26.11.1): 103
        entries, 57 distinct types, T33's twelve all inside; New-GoApiCompatAdapterSuppressions.ps1 wrote the same
-       set. Re-read at the merged tip before READY. The run-time exception for an INTERNAL adapter was not measured,
+       set. Re-read at the merged tip d09690e454 (pack ci.hati2): the guard listed 91 CP0001 failures, the
+       generator wrote exactly those 91 (45 types, 25 files) and found T33's 12 already held, and the tree then
+       carries 57 adapter types in 27 packages. The run-time exception for an INTERNAL adapter was not measured,
        so only the gone case is named. -->
 
 ## Every change since 1.26.11.1, merge by merge

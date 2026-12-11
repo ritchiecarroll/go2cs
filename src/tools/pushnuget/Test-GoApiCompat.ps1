@@ -495,7 +495,8 @@ try {
     # once .5 is published, as the other .5 files do. The ASCII spelling of the target: tee is [char]0x1D1B.
     $known += 'go.net.http.fcgi'
     if ($real.Contains('go.net.http.fcgi')) {
-        $fcgiRead = @(Read-GoApiCompatSuppressions $real['go.net.http.fcgi'])
+        # The adapter tier's entry in the same file is bounded below with the tier's.
+        $fcgiRead = @(Read-GoApiCompatSuppressions $real['go.net.http.fcgi'] | Where-Object { -not ($_.DiagnosticId -ceq 'CP0001' -and $_.Target.Contains([string][char]0x1D20)) })
         $fcgiTarget = 'T:go.net.http.fcgi' + [char]0x1D1B + 'record'
         $fcgiText = [System.IO.File]::ReadAllText($real['go.net.http.fcgi'])
         Check 'fcgi carries only the record rename''s CP0001 and cites its section' (
@@ -574,17 +575,52 @@ try {
     foreach ($cap in $embedCaps.Values) { $capTotal += $cap }
     Check 'the caps are the embed coverage''s 12 entries in 8 files' ($capTotal -eq 12 -and $embedCaps.Count -eq 8) "$capTotal in $($embedCaps.Count)"
     $known += @($embedCaps.Keys | Where-Object { $known -cnotcontains $_ })
+    # The adapter tier (H ADAPTER-TIER-INTERNAL, train 34; COORD ruling 2026-12-11): go2cs-gen makes the interface-sourced
+    # and value adapters internal, so every other adapter 1.26.11.1 published as a public type leaves every asset that
+    # carried it. 91 CP0001, the failures push-nuget's guard read against 1.26.11.1 at the merged tip d09690e454 (pack
+    # ci.hati2), written by New-GoApiCompatAdapterSuppressions.ps1, which found the embed coverage's twelve already held;
+    # 45 types, so 57 adapter types in 27 files with the embed coverage's. Each file says its entries go once 1.26.12.1
+    # is published. A package both reach carries both counts of adapter entries.
+    Write-Host 'the tree carries at most the adapter tier''s and the embed coverage''s adapter entries'
+    $adapterTierCaps = [ordered]@{
+        'go.archive.tar' = 6; 'go.archive.zip' = 1; 'go.crypto.rand' = 1; 'go.crypto.tls' = 1; 'go.expvar' = 2;
+        'go.go.build' = 6; 'go.internal.fuzz' = 6; 'go.internal.testenv' = 4; 'go.internal.trace.traceviewer' = 3;
+        'go.log.syslog' = 4; 'go.math.big' = 1; 'go.net' = 6; 'go.net.http' = 8; 'go.net.http.cgi' = 2;
+        'go.net.http.fcgi' = 1; 'go.net.http.httputil' = 5; 'go.net.http.pprof' = 1; 'go.net.rpc' = 4;
+        'go.net.rpc.jsonrpc' = 1; 'go.net.smtp' = 1; 'go.net.textproto' = 1; 'go.os' = 12; 'go.os.signal' = 1;
+        'go.testing.fstest' = 1; 'go.vendor.golang.org.x.net.nettest' = 12
+    }
+    $capTotal = 0
+    foreach ($cap in $adapterTierCaps.Values) { $capTotal += $cap }
+    Check 'the caps are the adapter tier''s 91 entries in 25 files' ($capTotal -eq 91 -and $adapterTierCaps.Count -eq 25) "$capTotal in $($adapterTierCaps.Count)"
+    $known += @($adapterTierCaps.Keys | Where-Object { $known -cnotcontains $_ })
+    # Packages whose files other breaks also reach: their other entries are bounded by those breaks' own checks.
+    $shared = @($variadicCaps.Keys) + @($retypeCaps.Keys) + @($hopCaps.Keys) + @($darwinArmCaps.Keys) + @('go.net.http.fcgi', 'go.net.http.httptest', 'go.internal.syscall.windows.registry')
+    $isAdapter = { param($e, $id) $e.DiagnosticId -ceq 'CP0001' -and $e.Target.StartsWith("T:$id" + '_package.') -and $e.Target.Contains([string][char]0x1D20) }
     $embedOver = New-Object System.Collections.Generic.List[string]
-    foreach ($id in @($embedCaps.Keys)) {
+    $adapterTypes = @{}
+    $adapterEntries = 0
+    foreach ($id in @(@($embedCaps.Keys) + @($adapterTierCaps.Keys | Where-Object { -not $embedCaps.Contains($_) }))) {
         if (-not $real.Contains($id)) { $embedOver.Add("$id carries no suppression file"); continue }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
-        $mine = @($read | Where-Object { $_.DiagnosticId -ceq 'CP0001' -and $_.Target.StartsWith("T:$id" + '_package.') -and $_.Target.Contains([string][char]0x1D20) -and $_.Asset -ceq "lib/net10.0/$id.dll" })
-        if ($mine.Count -ne $embedCaps[$id]) { $embedOver.Add("$id has $($mine.Count) adapter CP0001 entries on its lib/ asset, not its $($embedCaps[$id])") }
-        if (-not $variadicCaps.Contains($id) -and $read.Count -ne $mine.Count) { $embedOver.Add("$id has $($read.Count - $mine.Count) entries that are not the embed coverage's") }
+        $mine = @($read | Where-Object { & $isAdapter $_ $id })
+        $cap = 0
+        if ($embedCaps.Contains($id)) { $cap += $embedCaps[$id] }
+        if ($adapterTierCaps.Contains($id)) { $cap += $adapterTierCaps[$id] }
+        if ($mine.Count -ne $cap) { $embedOver.Add("$id has $($mine.Count) adapter CP0001 entries, not its $cap") }
+        if ($embedCaps.Contains($id)) {
+            $embedLib = @($mine | Where-Object { $_.Asset -ceq "lib/net10.0/$id.dll" })
+            if ($embedLib.Count -lt $embedCaps[$id]) { $embedOver.Add("$id has $($embedLib.Count) adapter CP0001 entries on its lib/ asset, under the embed coverage's $($embedCaps[$id])") }
+        }
+        if ($shared -cnotcontains $id -and $read.Count -ne $mine.Count) { $embedOver.Add("$id has $($read.Count - $mine.Count) entries that are not adapters'") }
+        foreach ($e in $mine) { $adapterTypes[$e.Target] = $true }
+        $adapterEntries += $mine.Count
         $text = [System.IO.File]::ReadAllText($real[$id])
-        if (-not ($text.Contains('IFACE-INHERIT-ORDER') -and $text.Contains('72167b4d55'))) { $embedOver.Add("$id does not cite the embed coverage and its regen") }
+        if ($embedCaps.Contains($id) -and -not ($text.Contains('IFACE-INHERIT-ORDER') -and $text.Contains('72167b4d55'))) { $embedOver.Add("$id does not cite the embed coverage and its regen") }
+        if ($adapterTierCaps.Contains($id) -and -not ($text.Contains('ADAPTER-TIER-INTERNAL') -and $text.Contains('New-GoApiCompatAdapterSuppressions.ps1'))) { $embedOver.Add("$id does not cite the adapter tier and its generator") }
     }
-    Check 'each embed coverage file holds exactly its adapter CP0001 entries on lib/ and cites the change' ($embedOver.Count -eq 0) ($embedOver -join '; ')
+    Check 'each adapter file holds exactly its adapter CP0001 entries (the embed coverage''s on lib/) and cites each change that reaches it' ($embedOver.Count -eq 0) ($embedOver -join '; ')
+    Check 'the adapter entries are 103 naming 57 types' ($adapterEntries -eq 103 -and $adapterTypes.Count -eq 57) "$adapterEntries entries naming $($adapterTypes.Count) types"
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')
@@ -596,9 +632,10 @@ try {
         if ($hopCaps.Contains($id)) { $cap += $hopCaps[$id] }
         if ($darwinArmCaps.Contains($id)) { $cap += $darwinArmCaps[$id] }
         if ($embedCaps.Contains($id)) { $cap += $embedCaps[$id] }
+        if ($adapterTierCaps.Contains($id)) { $cap += $adapterTierCaps[$id] }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
         if ($read.Count -gt $cap) { $over.Add("$id has $($read.Count) entries, over its $cap") }
-        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not ($embedCaps.Contains($id) -and $_.DiagnosticId -ceq 'CP0001') } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
+        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not (($embedCaps.Contains($id) -or $adapterTierCaps.Contains($id)) -and $_.DiagnosticId -ceq 'CP0001') } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
         if ($foreign.Count) { $over.Add("$id has an entry neither generator writes: $($foreign -join ', ')") }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if ($variadicCaps.Contains($id) -and -not ($text.Contains('2026-11-20T13:50:29Z') -and $text.Contains('New-GoApiCompatMoveSuppressions.ps1'))) { $over.Add("$id does not cite the wall E ruling and its generator") }
