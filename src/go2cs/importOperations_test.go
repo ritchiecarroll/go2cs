@@ -308,6 +308,8 @@ func TestProjectNameLibraryMainGoIsNoRoot(t *testing.T) {
 	write(filepath.Join("tool", "main.go"), "package main\n")
 	write(filepath.Join("cmd", "main.go"), "package main\n")
 	write(filepath.Join("cmd", "sub", "sub.go"), "package sub\n")
+	write(filepath.Join("gen", "gen.go"), "package gen\n")
+	write(filepath.Join("gen", "main.go"), "//go:build ignore\n\n// A generator script, never built with the package.\npackage main\n")
 
 	cases := []struct {
 		dir    string
@@ -318,6 +320,8 @@ func TestProjectNameLibraryMainGoIsNoRoot(t *testing.T) {
 		{filepath.Join(root, "compiler"), "example.com.m.compiler", RootNamespace + ".example.com.m"},
 		// An ancestor's library main.go is no stop either.
 		{filepath.Join(root, "helpers", "deep"), "example.com.m.helpers.deep", RootNamespace + ".example.com.m.helpers"},
+		// A `package main` main.go the build never selects (`//go:build ignore`) is no command either.
+		{filepath.Join(root, "gen"), "example.com.m.gen", RootNamespace + ".example.com.m"},
 		// Controls: a command's main.go still names its project, at both sites.
 		{filepath.Join(root, "tool"), "tool", RootNamespace},
 		{filepath.Join(root, "cmd", "sub"), "cmd.sub", RootNamespace},

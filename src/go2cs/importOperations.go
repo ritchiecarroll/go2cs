@@ -103,7 +103,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 			} else {
 				importPath = filepath.Base(importPath)
 			}
-		} else if hasMainPackageFile(importPath) {
+		} else if hasMainPackageFile(importPath, options) {
 			importPath = filepath.Base(importPath)
 		} else {
 			// Check if current folder has no go files
@@ -174,7 +174,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 						}
 
 						break
-					} else if hasMainPackageFile(currentPath) {
+					} else if hasMainPackageFile(currentPath, options) {
 						// Found a command main.go, get relative path from its directory to import path
 						relPath := getRelativePath(importPath, currentPath)
 
@@ -392,11 +392,26 @@ func getRelativePath(targetPath, basePath string) string {
 	return rel
 }
 
-// hasMainPackageFile reports whether dirPath holds a main.go whose package clause is `package main`.
-// Only a command's main.go marks a project root. A library package may also name a file main.go
-// (gnostic-models' compiler package does), and treating that one as a root named the project after
-// the leaf directory alone, so its namespace lost the module path and no importer could resolve it.
-func hasMainPackageFile(dirPath string) bool {
+// hasMainPackageFile reports whether dirPath holds a main.go that the conversion's build selects and whose
+// package clause is `package main`. Only a command's main.go marks a project root. A library package may
+// also name a file main.go (gnostic-models' compiler package does), and treating that one as a root named
+// the project after the leaf directory alone, so its namespace lost the module path and no importer could
+// resolve it. A `package main` file the build does not select is no command either: a generator script
+// tagged `//go:build ignore` beside a library's own files. The constraints are read with the context the
+// conversion selects files with (asmBuildContext: target platform, -tags, the loader's release tags).
+func hasMainPackageFile(dirPath string, options Options) bool {
+	platform := options.targetPlatform
+
+	if platform == "" {
+		platform = build.Default.GOOS + "/" + build.Default.GOARCH
+	}
+
+	context := asmBuildContext(dirPath, platform, options.buildTags)
+
+	if included, err := context.MatchFile(dirPath, "main.go"); err != nil || !included {
+		return false
+	}
+
 	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dirPath, "main.go"), nil, parser.PackageClauseOnly)
 
 	return err == nil && file.Name.Name == "main"
