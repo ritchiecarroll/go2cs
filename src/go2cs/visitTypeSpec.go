@@ -879,7 +879,11 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 		return aliasName + DescriptorCarrierSuffix
 	}
 
-	return fmt.Sprintf("%s.%s_package.%s%s", RootNamespace, convertToCSTypeName(obj.Pkg().Path()), aliasName, DescriptorCarrierSuffix)
+	// Another package's carrier is spelled from the root namespace, so it takes `global::` where a
+	// `go` namespace in this package's closure or chain would capture the leading `go` (spf13/viper's
+	// record for its decodeHook field, typed by go-viper/mapstructure's DecodeHookFunc, beside the
+	// go.yaml.in/yaml/v3 import: CS0234).
+	return globalQualifyRooted(fmt.Sprintf("%s.%s_package.%s%s", RootNamespace, convertToCSTypeName(obj.Pkg().Path()), aliasName, DescriptorCarrierSuffix))
 }
 
 // descriptorCarrierPackage resolves the loaded handle whose SYNTAX the predicate above reads - the

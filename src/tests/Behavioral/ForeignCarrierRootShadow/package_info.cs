@@ -66,7 +66,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoMemberRecord("hook", GoMemberFact.Descriptor, typeof(go.ForeignCarrierRootShadow.hooklib_package.Hookᴅ))] public partial struct Config {}
+    [GoMemberRecord("hook", GoMemberFact.Descriptor, typeof(global::go.ForeignCarrierRootShadow.hooklib_package.Hookᴅ))] public partial struct Config {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
