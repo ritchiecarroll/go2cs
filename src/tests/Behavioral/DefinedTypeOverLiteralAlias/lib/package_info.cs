@@ -32,6 +32,7 @@ using static go.DefinedTypeOverLiteralAlias.lib_package;
 [assembly: GoTypeAlias("CH", "go.channel<go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("IA", "go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1")]
 [assembly: GoTypeAlias("MA", "go.map<go.@string, go.io.fs_package.FileMode>")]
+[assembly: GoTypeAlias("PA", "go.ж<go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("SA", "go.slice<go.io.fs_package.FileMode>")]
 // </ExportedTypeAliases>
 

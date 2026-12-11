@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using libꓸSA = go.slice<go.io.fs_package.FileMode>;
 // </ImportedTypeAliases>
 
 using go;
@@ -27,12 +28,14 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b696f2f66732e446972456e7472797d", "EIAᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4d20696f2f66732e46696c654d6f64657d", "STAᴛ1")]
 [assembly: GoTypeAlias("AA", "go.slice<go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("AR", "go.array<go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("CH", "go.channel<go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("DE", "object")]
 [assembly: GoTypeAlias("EA", "object")]
+[assembly: GoTypeAlias("EIA", "go.main_package.EIAᴛ1")]
 [assembly: GoTypeAlias("FA", "System.Func<go.io.fs_package.FileMode, bool>")]
 [assembly: GoTypeAlias("IA", "go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1")]
 [assembly: GoTypeAlias("LI", "go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1")]
@@ -51,6 +54,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<dirent, DI>]
+[assembly: GoImplement<dirent, REI>]
+[assembly: GoImplement<dirent, XI>]
+[assembly: GoImplement<dirent, go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1>]
 [assembly: GoImplement<go.io.fs_package.FileMode, DI>]
 [assembly: GoImplement<go.io.fs_package.FileMode, XI>]
 [assembly: GoImplement<go.io.fs_package.FileMode, go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1>]
@@ -67,7 +74,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AEJ0ooKCpqaUlIKCtIKCgpSCgoLUgoKCgpSClLKCgoKUgoKClIKCgpSCgpSCgoKUgoKCgoKC", "91-91:1;91-91:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AEt8goKClqKCgqamlJSCgrSCgoKUgoKC1IKCgoKUgpSygoKClIKCgpSCgoKUgoKUgoKClIKCgoKCgoKCggAJBIKCgg==", "101-101:1;101-101:2")]
+[assembly: GoPositionMap("rebound.go", "rebound.cs", "AAwU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,11 +91,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct dirent {}
     public partial class DP {}
+    public partial class LP {}
+    public partial class RP {}
     public partial class XP {}
     [GoLocalName("DE")] public partial interface DEᴅ {}
     public partial interface DI {}
+    public partial interface EIAᴛ1 {}
     [GoLocalName("LI")] public partial interface LIᴅ {}
+    public partial interface REI {}
     [GoLocalName("XE")] public partial interface XEᴅ {}
     public partial interface XI {}
     public partial struct DAA {}

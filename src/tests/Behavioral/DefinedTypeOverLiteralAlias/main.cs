@@ -6,6 +6,7 @@ global using FA = System.Func<go.io.fs_package.FileMode, bool>;
 global using PA = go.ж<go.io.fs_package.FileMode>;
 global using STA = go.main_package.STAᴛ1;
 global using IA = go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1;
+global using EIA = go.main_package.EIAᴛ1;
 global using EA = object;
 global using AA = go.slice<go.io.fs_package.FileMode>;
 global using NA = go.array<nint>;
@@ -27,6 +28,11 @@ partial struct STAᴛ1 /*dyn*/ {
     public fs.FileMode M;
 }
 
+partial interface EIAᴛ1 /*dyn*/ :
+    fs.DirEntry
+{
+}
+
 public static UntypedInt N => 3;
 
 partial struct DS /*[]global::go.io.fs_package.FileMode*/;
@@ -34,7 +40,7 @@ partial struct DAR /*[2]global::go.io.fs_package.FileMode*/;
 partial struct DM /*map[@string, fs.FileMode]*/;
 partial struct DCH /*chan fs.FileMode*/;
 public delegate bool DF(fs.FileMode _);
-partial class DP /*ж<fs.FileMode>*/;
+partial class DP /*ж<global::go.io.fs_package.FileMode>*/;
 partial struct DST {
     public fs.FileMode M;
 }
@@ -63,6 +69,14 @@ partial struct LS /*[]global::go.io.fs_package.FileMode*/;
 partial struct LAR /*[2]global::go.io.fs_package.FileMode*/;
 partial struct LM /*map[@string, fs.FileMode]*/;
 partial struct LCH /*chan fs.FileMode*/;
+partial class LP /*ж<global::go.io.fs_package.FileMode>*/;
+
+partial struct dirent /*@string*/;
+
+internal static @string Name(this dirent d) { return (@string)d; }
+internal static bool IsDir(this dirent d) { return true; }
+internal static fs.FileMode Type(this dirent d) { return fs.ModeDir; }
+internal static (fs.FileInfo, error) Info(this dirent d) { return (default, default); }
 
 internal static nint /*n*/ dirs(this DS d) {
     nint n = default;
@@ -141,8 +155,30 @@ internal static void main() {
     var lm = new LM(new map<@string, fs.FileMode>{["d"] = fs.ModeDir});
     var lch = new LCH(1);
     lch.ᐸꟷ(fs.ModeDir);
+    ref var m3 = ref heap<fs.FileMode>((fs.FileMode)0, out var Ꮡm3);
+    var lp = new LP(Ꮡm3);
+    lp.Value = (fs.FileMode)(fs.ModeDir | 457);
     LI li = new fs_FileModeᴠIAᴛ1(((fs.FileMode)fs.ModeDir));
-    fmt.Println("another package's:", len(ls), ls.last().IsDir(), lar[1], lm["d"].IsDir(), (ᐸꟷ<fs.FileMode>(lch)).IsDir(), li.IsDir());
+    var evalᴛ7 = len(ls);
+    var evalᴛ8 = ls.last();
+    var evalᴛ9 = evalᴛ8.IsDir();
+    var evalᴛ10 = lm["d"].IsDir();
+    var evalᴛ11 = ᐸꟷ<fs.FileMode>(lch);
+    var evalᴛ12 = (evalᴛ11).IsDir();
+    var evalᴛ13 = lp.Value == m3;
+    var evalᴛ14 = li.IsDir();
+    fmt.Println("another package's:", evalᴛ7, evalᴛ9, lar[1], evalᴛ10, evalᴛ12, m3, evalᴛ13, evalᴛ14);
+
+    ref var m4 = ref heap<fs.FileMode>((fs.FileMode)0, out var Ꮡm4);
+    var (rp, rei) = (new RP(Ꮡm4), ((REI)((dirent)(@string)"d")));
+    rp.Value = 416;
+    var evalᴛ15 = rp.Value == m4;
+    var evalᴛ16 = rei.Name();
+    var evalᴛ17 = rei.IsDir();
+    var evalᴛ18 = rei.Type();
+    var evalᴛ19 = evalᴛ18.IsDir();
+    var evalᴛ20 = reboundLib();
+    fmt.Println("another file's qualifier:", m4, evalᴛ15, evalᴛ16, evalᴛ17, evalᴛ19, evalᴛ20);
 }
 
 } // end main_package

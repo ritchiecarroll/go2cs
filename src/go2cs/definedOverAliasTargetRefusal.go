@@ -6,15 +6,16 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// A defined type over an alias of a FUNC, POINTER or STRUCT literal type is declared from the literal itself, the way
-// `type D <literal>` declares it: a delegate with the parameter names, a pointer class, a struct with its fields
+// A defined type over an alias of a FUNC or STRUCT literal type is declared from the literal itself, the way
+// `type D <literal>` declares it: a delegate with the parameter names, a struct with its fields
 // (definedAliasTypeExpr.go). Those emitters read the literal's syntax. A same-package alias leads to that syntax; another
 // package's alias (`type DF lib.FA`), one reached through a dot import or through an alias of such an alias, and an
-// instantiated generic alias do not, and no emitter builds these three kinds from a go/types type. Declared from the
-// alias's spelling instead, each was a wrapper struct that cannot be called, written through or have its fields read
-// (CS0149, CS0200, CS1061). Rather than convert such a package to C# that does not compile, the conversion refuses it,
-// naming each declaration (GO2CS2023). Slice, array, map and chan targets convert (emitDefinedOverAliasTarget), and so
-// does an interface target (a `global using`, visitTypeSpec).
+// instantiated generic alias do not, and no emitter builds these two kinds from a go/types type. Declared from the
+// alias's spelling instead, each was a wrapper struct that cannot be called or have its fields read (CS0149,
+// CS1061). Rather than convert such a package to C# that does not compile, the conversion refuses it, naming each
+// declaration (GO2CS2023). Slice, array, map and chan targets convert (emitDefinedOverAliasTarget), a pointer target
+// declares the pointer class from its go/types target (visitIdent's definedOverNamedPointer), and an interface target
+// converts too (a `global using`, visitTypeSpec).
 
 package main
 
@@ -38,7 +39,7 @@ type definedOverAliasTargetSite struct {
 }
 
 func (refusal *definedOverAliasTargetRefusal) Error() string {
-	return fmt.Sprintf("package %s declares a defined type over another package's alias of a func, pointer or struct type (%d site(s)); see the %s diagnostics",
+	return fmt.Sprintf("package %s declares a defined type over another package's alias of a func or struct type (%d site(s)); see the %s diagnostics",
 		refusal.pkgPath, len(refusal.sites), diagnosticDefinedOverAliasTargetRefused)
 }
 
@@ -49,7 +50,7 @@ func (refusal *definedOverAliasTargetRefusal) report() {
 }
 
 // refuseDefinedOverAliasTargets returns the refusal for pkg's defined types whose right-hand side is an alias of a
-// func, pointer or struct literal that no declaration in pkg spells, or nil when there are none.
+// func or struct literal that no declaration in pkg spells, or nil when there are none.
 func refuseDefinedOverAliasTargets(pkg *packages.Package) *definedOverAliasTargetRefusal {
 	if pkg.Types == nil || pkg.TypesInfo == nil {
 		return nil
@@ -80,8 +81,6 @@ func refuseDefinedOverAliasTargets(pkg *packages.Package) *definedOverAliasTarge
 			switch types.Unalias(alias).(type) {
 			case *types.Signature:
 				kind = "func"
-			case *types.Pointer:
-				kind = "pointer"
 			case *types.Struct:
 				kind = "struct"
 			default:

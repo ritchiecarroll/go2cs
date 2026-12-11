@@ -18,6 +18,7 @@ type FA = func(fs.FileMode) bool
 type PA = *fs.FileMode
 type STA = struct{ M fs.FileMode }
 type IA = interface{ IsDir() bool }
+type EIA = interface{ fs.DirEntry } // rebound.go binds `fs` to another package
 type EA = interface{}
 type AA = SA // an alias of an alias
 
@@ -47,12 +48,21 @@ type XST struct{ M fs.FileMode }
 type XI interface{ IsDir() bool }
 type XE interface{}
 
-// Another package's alias of a slice, array, map, chan or interface: declared from the alias's target.
+// Another package's alias of a slice, array, map, chan, pointer or interface: declared from the alias's target.
 type LS lib.SA
 type LAR lib.AR
 type LM lib.MA
 type LCH lib.CH
+type LP lib.PA
 type LI lib.IA
+
+// A directory entry for the interface that embeds fs.DirEntry.
+type dirent string
+
+func (d dirent) Name() string               { return string(d) }
+func (d dirent) IsDir() bool                { return true }
+func (d dirent) Type() fs.FileMode          { return fs.ModeDir }
+func (d dirent) Info() (fs.FileInfo, error) { return nil, nil }
 
 // A method on a defined type over an alias: the declaration is a type of its own, not the alias.
 func (d DS) dirs() (n int) {
@@ -121,6 +131,14 @@ func main() {
 	lm := LM{"d": fs.ModeDir}
 	lch := make(LCH, 1)
 	lch <- fs.ModeDir
+	m3 := fs.FileMode(0)
+	lp := LP(&m3)
+	*lp = fs.ModeDir | 0o711
 	var li LI = fs.ModeDir
-	fmt.Println("another package's:", len(ls), ls.last().IsDir(), lar[1], lm["d"].IsDir(), (<-lch).IsDir(), li.IsDir())
+	fmt.Println("another package's:", len(ls), ls.last().IsDir(), lar[1], lm["d"].IsDir(), (<-lch).IsDir(), m3, *lp == m3, li.IsDir())
+
+	m4 := fs.FileMode(0)
+	rp, rei := RP(&m4), REI(dirent("d"))
+	*rp = 0o640
+	fmt.Println("another file's qualifier:", m4, *rp == m4, rei.Name(), rei.IsDir(), rei.Type().IsDir(), reboundLib())
 }

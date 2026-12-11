@@ -513,7 +513,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 				}
 
 				if embedName == "" {
-					embedName = v.convExpr(method.Type, nil)
+					embedName = v.rootedForeignFileEmbed(method.Type, v.convExpr(method.Type, nil))
 				}
 
 				inheritedInterfaces = append(inheritedInterfaces, embedName)

@@ -13,9 +13,9 @@ import (
 	"testing"
 )
 
-// TestDefinedOverAliasTargetRefused pins GO2CS2023 per kind: a defined type over an alias of a func, pointer or struct
-// literal that no declaration of the package spells is refused by name, and every shape that converts is not: the
-// same kinds through a same-package alias, and slice, array, map, chan and interface targets through any route.
+// TestDefinedOverAliasTargetRefused pins GO2CS2023 per kind: a defined type over an alias of a func or struct literal
+// that no declaration of the package spells is refused by name, and every shape that converts is not: the same kinds
+// through a same-package alias, and slice, array, map, chan, pointer and interface targets through any route.
 func TestDefinedOverAliasTargetRefused(t *testing.T) {
 	lib := "package lib\n\ntype FA = func(int) bool\ntype PA = *int\ntype STA = struct{ M int }\n" +
 		"type SA = []int\ntype AR = [2]int\ntype MA = map[string]int\ntype CH = chan int\ntype IA = interface{ M() }\n" +
@@ -27,11 +27,10 @@ func TestDefinedOverAliasTargetRefused(t *testing.T) {
 		refused []string // the kind each refused site names, in order
 	}{
 		{"another package's func alias", `type D lib.FA`, []string{"func"}},
-		{"another package's pointer alias", `type D lib.PA`, []string{"pointer"}},
 		{"another package's struct alias", `type D lib.STA`, []string{"struct"}},
 		{"a same-package alias of another package's alias", `type A = lib.FA; type D A`, []string{"func"}},
 		{"an instantiated generic alias", `type D lib.G[int]`, []string{"func"}},
-		{"inside a function", `func f() { type D lib.PA; var d D; _ = d }`, []string{"pointer"}},
+		{"inside a function", `func f() { type D lib.STA; var d D; _ = d }`, []string{"struct"}},
 
 		// Near misses: the same kinds through a same-package alias of the literal, the literal itself, and the kinds
 		// an emitter declares from the alias's target.
@@ -44,6 +43,8 @@ func TestDefinedOverAliasTargetRefused(t *testing.T) {
 		{"another package's map alias", `type D lib.MA`, nil},
 		{"another package's chan alias", `type D lib.CH`, nil},
 		{"another package's interface alias", `type D lib.IA`, nil},
+		{"another package's pointer alias", `type D lib.PA`, nil},
+		{"another package's pointer alias inside a function", `func f() { type D lib.PA; var d D; _ = d }`, nil},
 		{"an alias declaration", `type D = lib.FA`, nil},
 	}
 

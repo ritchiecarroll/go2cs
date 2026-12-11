@@ -7,4 +7,5 @@ type SA = []fs.FileMode
 type AR = [2]fs.FileMode
 type MA = map[string]fs.FileMode
 type CH = chan fs.FileMode
+type PA = *fs.FileMode
 type IA = interface{ IsDir() bool }

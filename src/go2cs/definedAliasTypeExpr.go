@@ -12,16 +12,25 @@
 //	type DS SA              // declares what `type DS []fs.FileMode` declares
 //
 // The alias is no type of its own, so the declaration takes the type expression the alias chain ends at, and every
-// kind (slice, array, map, chan, func, pointer, struct, interface) then takes exactly the path its direct
+// literal kind (slice, array, map, chan, func, struct, interface) then takes exactly the path its direct
 // `type D <literal>` spelling takes (visitTypeSpec). Read through the alias's own name instead, each kind fell to the
 // alias's C# spelling, where a foreign element's package path read as a namespace (`/*slice<io.fs.FileMode>*/`), a
 // channel declared a `channel<T>` go2cs-gen never implements, and an interface declared nothing at all.
 //
+// A POINTER literal is not followed: a defined type over a named pointer type, alias or not, already declares the
+// pointer class from the go/types target (visitIdent's definedOverNamedPointer), with a rooted element.
+//
+// The literal is written in the defined type's file, while its syntax was written in the alias's: a qualifier there
+// may name another package here (`fs` for io/fs there, for a module package here). The kinds above spell their
+// element, key, field, parameter and method types from go/types, rooted where needed; an interface's EMBEDS are
+// spelled from the syntax, so an embed whose qualifier this file does not bind to the same package is spelled through
+// its own namespace instead (rootedForeignFileEmbed).
+//
 // Only a SAME-package chain is followed to its declaration. An alias declared in another package has no TypeSpec in
 // this package's syntax, nor has a generic alias's instantiation a literal of its own: those are declared from the
-// alias's go/types target where an emitter takes one (slice, array, map, chan: emitDefinedOverAliasTarget), and
-// refused by name where none does (func, pointer, struct: definedOverAliasTargetRefusal.go). A chain that ends at a
-// NAMED type keeps its current route.
+// alias's go/types target where an emitter takes one (slice, array, map, chan: emitDefinedOverAliasTarget; pointer:
+// definedOverNamedPointer), and refused by name where none does (func, struct: definedOverAliasTargetRefusal.go). A
+// chain that ends at a NAMED type keeps its current route.
 
 package main
 
@@ -30,6 +39,7 @@ import (
 	"go/token"
 	"go/types"
 	"strconv"
+	"strings"
 )
 
 // packageAliasTypeSpecs maps each alias declared in the package being converted, at package level or inside a
@@ -101,7 +111,7 @@ func definedOverAliasLiteral(rhs ast.Expr, info *types.Info, specOf func(*types.
 	}
 
 	switch literal := ast.Unparen(expr).(type) {
-	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.FuncType, *ast.StarExpr, *ast.StructType, *ast.InterfaceType:
+	case *ast.ArrayType, *ast.MapType, *ast.ChanType, *ast.FuncType, *ast.StructType, *ast.InterfaceType:
 		return literal
 	}
 
@@ -142,8 +152,9 @@ func packageLevelAliasSpec(syntax []*ast.File, info *types.Info) func(*types.Typ
 // channel literal that definedOverAliasLiteral could not follow to a literal of this package: another package's alias
 // (`type DS lib.SA`), one reached through a dot import, a same-package alias of such an alias, or an instantiated
 // generic alias. The declaration is built from the alias's go/types target by the emitter the literal itself uses.
-// It reports whether it declared the type. A func, pointer or struct target is refused before conversion
-// (definedOverAliasTargetRefusal.go), and an interface target takes visitTypeSpec's interface-alias route.
+// It reports whether it declared the type. A func or struct target is refused before conversion
+// (definedOverAliasTargetRefusal.go), a pointer target takes visitIdent's named-pointer route, and an interface
+// target takes visitTypeSpec's interface-alias route.
 func (v *Visitor) emitDefinedOverAliasTarget(rhs ast.Expr, identType types.Type, name string) bool {
 	alias, ok := v.info.TypeOf(rhs).(*types.Alias)
 
@@ -174,4 +185,89 @@ func (v *Visitor) emitDefinedOverAliasTarget(rhs ast.Expr, identType types.Type,
 func (v *Visitor) emitDefinedAliasedArrayType(eltType types.Type, length func() (value, expr string), identType types.Type, name string) {
 	csTypeName := canonicalizeQualifierRename(convertToCSTypeName(v.getFullyQualifiedTypeName(eltType, false)))
 	v.emitDefinedArrayType(csTypeName, csTypeName, eltType, length, identType, name, nil, token.NoPos)
+}
+
+// rootedForeignFileEmbed answers the C# spelling of an interface embed, given as text, for the file being converted.
+// An embed written in another file of this package (an alias's literal, reached by definedOverAliasLiteral) and
+// qualified by a name this file does not bind to the same package is spelled through that package's own namespace
+// (`global::go.io.fs_package.DirEntry`): through the qualifier it bound a different package here, or none. Every other
+// embed keeps its text.
+func (v *Visitor) rootedForeignFileEmbed(embed ast.Expr, text string) string {
+	file := v.astFile
+
+	if file == nil || v.info == nil || (embed.Pos() >= file.FileStart && embed.Pos() <= file.FileEnd) {
+		return text
+	}
+
+	qualified := ast.Unparen(embed)
+
+	switch generic := qualified.(type) {
+	case *ast.IndexExpr:
+		qualified = generic.X
+	case *ast.IndexListExpr:
+		qualified = generic.X
+	}
+
+	var (
+		imported *types.Package
+		bound    string
+	)
+
+	switch expr := qualified.(type) {
+	case *ast.SelectorExpr:
+		qualifier, ok := expr.X.(*ast.Ident)
+
+		if !ok {
+			return text
+		}
+
+		pkgName, ok := v.info.Uses[qualifier].(*types.PkgName)
+
+		if !ok {
+			return text
+		}
+
+		imported, bound = pkgName.Imported(), qualifier.Name
+	case *ast.Ident:
+		// A dot-imported embed: this file binds it only through the same dot import.
+		obj := v.info.Uses[expr]
+
+		if obj == nil || obj.Pkg() == nil || obj.Pkg() == v.pkg {
+			return text
+		}
+
+		imported, bound = obj.Pkg(), "."
+	default:
+		return text
+	}
+
+	for _, spec := range file.Imports {
+		pkgName := v.info.PkgNameOf(spec)
+
+		if pkgName == nil || pkgName.Imported() != imported {
+			continue
+		}
+
+		name := pkgName.Name()
+
+		if spec.Name != nil {
+			name = spec.Name.Name
+		}
+
+		if name == bound {
+			return text
+		}
+	}
+
+	namespace := "global::" + RootNamespace + "." + convertImportPathToNamespace(imported.Path(), PackageSuffix)
+
+	if bound == "." {
+		return namespace + "." + text
+	}
+
+	if _, rest, found := strings.Cut(text, "."); found {
+		return namespace + "." + rest
+	}
+
+	return text
 }
