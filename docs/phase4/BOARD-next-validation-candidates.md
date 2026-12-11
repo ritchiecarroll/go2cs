@@ -46485,7 +46485,9 @@ hosted run of the test alone, repeated, on master.
 **Not cured: a real hardware fault on a converter worker.** A nil dereference inside a converter worker goroutine
 (the escape analysis runs one per file) is recovered and re-raised on the caller on Linux, but on such a Windows
 host it can end the process before the recover runs. So the per-package recover added for issue #33 does not
-cover hardware faults there, and one bad package can still end a long `-recurse` or `-stdlib` run.
+cover hardware faults there, and one bad package can still end a long `-recurse` or `-stdlib` run. This is a
+candidate upstream Go report (the runtime's 4 KB exception reserve on a goroutine stack), unconfirmed: the windows
+link above is inferred until a run of the test alone reproduces the fatal on master.
 
 — P1 (2026-12-11)
 
