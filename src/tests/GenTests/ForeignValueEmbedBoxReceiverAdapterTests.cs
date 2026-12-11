@@ -73,6 +73,16 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
             {
                 public System.Type Receiver { get; } = receiver;
             }
+
+            // What MemberRecordGenerator writes on a struct for each `/*embed*/` field, read back from METADATA: a
+            // foreign FIELD is an embed only when so marked (GetForeignValueEmbeds).
+            public enum GoMemberFact : byte { Embedded = 1 }
+
+            [System.AttributeUsage(System.AttributeTargets.Struct, AllowMultiple = true)]
+            public sealed class GoMemberRecordAttribute : System.Attribute
+            {
+                public GoMemberRecordAttribute(string member, GoMemberFact fact) { }
+            }
         }
 
         // apimachinery's meta/v1, in a nested namespace.
@@ -110,12 +120,14 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
         {
             public static partial class api_package
             {
+                [go.GoMemberRecord("TypeMeta", go.GoMemberFact.Embedded)]
                 public partial struct Pod
                 {
                     public global::go.example.meta.meta_package.TypeMeta TypeMeta;
                     public long Name;
                 }
 
+                [go.GoMemberRecord("Label", go.GoMemberFact.Embedded)]
                 public partial struct Tagged
                 {
                     public global::go.example.meta.meta_package.Label Label;
