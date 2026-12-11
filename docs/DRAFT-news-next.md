@@ -27,3 +27,9 @@
   <!-- P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T215809Z, cut GO 20261210T224606Z), branch
        claude/p1-value-adapter-closed-generic on P4's union; row ValueAdapterClosedGeneric. Found by P4's probes
        r7/r7b. -->
+- T34 — **An interface value of a generic interface converts to another interface.** `var i Nower[int] = b`, with
+  `b` an `ifc.Getter[int]`, failed the C# build (CS1002, or CS0708 and CS0246 in the adapter, and CS0266 inside a
+  generic function); the adapter is now one generic class over the source's type parameters,
+  `ifc_GetterᴠNower<nint>`, when every instantiation of the source satisfies the target.
+  <!-- P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z, GO 032235Z), branch
+       claude/p4-iface-source-generic-adapter on P1's VACG tip; row ValueAdapterIfaceSourceGeneric. -->

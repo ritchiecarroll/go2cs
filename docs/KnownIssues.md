@@ -4,8 +4,11 @@ This page lists specific bugs, each with a workaround. For the limits that come 
 the rough spots real code hits today, see [Limitations](Limitations.md).
 
 Each entry describes go2cs 1.26.11.2, the current release. Where an earlier release differs, the entry says so.
-Issues fixed in 1.26.11.2 that remain only in earlier releases are at the end of the page, under
+Issues that are fixed, and remain only in the releases each entry names, are at the end of the page, under
 [Issues in older versions](#issues-in-older-versions).
+<!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
+     remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
+     the end by COORD 20261211T032235Z, so the sentence now says what every entry there shares. -->
 <!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 3): the page flips from "the master branch and 1.26.11.1" to 1.26.11.2, in the present
      tense. Moved under Issues in older versions, each with an explicit id so inbound links resolve: the Apple-silicon
@@ -1640,24 +1643,27 @@ interface needs, as for the entry above.
      beside it. Guarded the other way by ValueAdapterClosedGeneric, whose main.go names this as the shape it
      refuses. -->
 
-## An interface value of a generic interface, converted to another interface, does not build {#an-interface-value-of-a-generic-interface-converted-to-another-interface-does-not-build}
+## Two instantiations of one generic interface, converted to one interface through a closed adapter, do not build {#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build}
 
-**Symptom.** A value whose static type is an instantiation of another package's generic interface is converted to
-an interface of the converting package (`var b ifc.Getter[int] = ...`, then `var i Nower[int] = b`), and the
-converted project fails to build with CS0708, CS0246 and CS0548 in the generated adapter.
+**Symptom.** A package converts interface values of two instantiations of one generic interface to two instantiations
+of another generic interface whose type arguments are not the source's own (`var a ifc.Getter[[]int]` and
+`var b ifc.Getter[[]string]`, then `var la Lister[int] = a` and `var lb Lister[string] = b`, with
+`type Lister[T any] interface{ Get() []T }`), and the converted project fails to build with CS0102: the type already
+contains a definition for `ifc_GetterᴠLister`.
 
-**Cause.** The C# adapter that carries an interface value over to another interface is named from the source
-interface with its type arguments, and its source side is not spelled as a type the generated code can name.
+**Cause.** When the target's type arguments are not the source's, the C# adapter that carries an interface value over
+to another interface is one class per conversion, named from the two interfaces without their type arguments, so
+both conversions get one adapter name. A target that takes the source's type arguments in order, or a non-generic
+target every instantiation satisfies, is one generic adapter and does not collide.
 
-**Workaround.** Convert the underlying value to the target interface directly (`var i Nower[int] = clock.Real{}`),
-or assert it back to its concrete type first.
-<!-- 2026-12-10, P1 (FINDING 20261210T224745Z during VALUE-ADAPTER-CLOSED-GENERIC; P4 and COORD keep it a separate
-     item, measure first). The cast site emits `ifc_Getter<nint>ᴠNower.ᐧFrom(b)` at the seat tip
-     (`ifc_Getter<nint>ᴠNower<nint>` before it): interfaceConversion.go's interface-sourced arm cuts the source at its
-     last dot with the list attached, and go2cs-gen's ValueAdapterStructPart takes a bare symbol name for a generic
-     struct or delegate but not an interface. Stripping the source alone would make Getter[int] and Getter[string]
-     to one target compose one class. Measured at the seat tip with a built probe (linux): CS0708, CS0246 (Getter<>),
-     CS0548 and CS0540. Population: std 0, behavioral 0. -->
+**Workaround.** Assert the value back to its concrete type and convert that (`var la Lister[int] = a.(clock.Ints)`),
+or convert through a type of the converting package that forwards the methods the target needs.
+<!-- 2026-12-11, P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z ruled the closed case loud
+     CS0102, as the value and pointer adapters of a closed generic interface are). The closed arm of
+     interfaceConversion.go names the adapter by closedCarrierBareName on the source and the stripped target, and
+     go2cs-gen's ValueAdapterStructPart takes the bare name of a generic interface. Measured at the seat cure 9c9b6b568cd
+     with a built probe (linux): CS0102 x2 on ifc_GetterᴠLister, with CS0111 and CS0579 beside it; go run prints
+     `[1 2] [a]`. The assert-back workaround built and printed `[1 2] [a]` in a second probe with the same converter. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
 
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
@@ -1792,7 +1798,7 @@ assignment between the two work as in Go; only `==` on the types differs.
 
 ## Issues in older versions {#issues-in-older-versions}
 
-These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
+These issues are fixed and affect only the releases each entry names.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the three entries below moved here unchanged, in their old
      order, by the owner rule of 2026-11-22. Each fix is in nuget-1.26.11.1: the no-solution local-reference output
      (1.26.10.3), golib's AOT-safe system-call marshalling (1.26.10.2, seat #18) and golib's generic-cycle fix (e2move,
@@ -1801,6 +1807,38 @@ These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the release
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.11.2 or earlier, an interface value of a generic interface, converted to another interface, does not build {#an-interface-value-of-a-generic-interface-converted-to-another-interface-does-not-build}
+
+**Symptom.** A value whose static type is an instantiation of a generic interface is converted to another
+interface (`var b ifc.Getter[int] = ...`, then `var i Nower[int] = b`), and the converted project fails to build:
+CS1002 at the conversion, or CS0708, CS0246 and CS0548 in the generated adapter. Inside a generic function
+(`func conv[T any](b ifc.Getter[T]) Nower[T] { return b }`) the conversion fails with CS0266.
+
+**Cause.** The C# adapter that carries an interface value over to another interface was named from the source
+interface with its type arguments, which no C# type name can carry, and a conversion between two open
+instantiations wrote no adapter at all.
+
+**Fix.** Re-convert with a go2cs release after 1.26.11.2. When every instantiation of the source satisfies the
+target, the adapter is one generic class over the source's type parameters (`ifc_GetterᴠNower<nint>.ᐧFrom(b)`);
+otherwise it is one class per conversion, named without the source's arguments (`ifc_GetterᴠIntGetter`).
+
+**Workaround.** Convert the underlying value to the target interface directly (`var i Nower[int] = clock.Real{}`),
+or assert it back to its concrete type first.
+<!-- 2026-12-10, P1 (FINDING 20261210T224745Z during VALUE-ADAPTER-CLOSED-GENERIC; P4 and COORD keep it a separate
+     item, measure first). The cast site emits `ifc_Getter<nint>ᴠNower.ᐧFrom(b)` at the seat tip
+     (`ifc_Getter<nint>ᴠNower<nint>` before it): interfaceConversion.go's interface-sourced arm cuts the source at its
+     last dot with the list attached, and go2cs-gen's ValueAdapterStructPart takes a bare symbol name for a generic
+     struct or delegate but not an interface. Stripping the source alone would make Getter[int] and Getter[string]
+     to one target compose one class. Measured at the seat tip with a built probe (linux): CS0708, CS0246 (Getter<>),
+     CS0548 and CS0540. Population: std 0, behavioral 0. -->
+<!-- 2026-12-11, P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z, GO 032235Z): moved here
+     from the current list and restated as fixed. Measured at the seat base 8dd08203fd with built probes (linux):
+     CS1002 for a local target, CS0708/CS0246/CS0540/CS0548 where the source and target names met in the generator,
+     CS0266 inside a generic function. Cured in interfaceConversion.go (genericSourceAdapterIsOpen) and go2cs-gen
+     (the generic InterfaceAdapter arm). Held by src/tests/Behavioral/ValueAdapterIfaceSourceGeneric (red at its base:
+     CS1002 x4) and TestGenericSourceAdapterOpenness. The heading reads 1.26.11.2 as the release this fix
+     follows (untagged at the seat base); 1.26.11.1, whose interface-sourced arm had no ᐧFrom, was not measured. -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
