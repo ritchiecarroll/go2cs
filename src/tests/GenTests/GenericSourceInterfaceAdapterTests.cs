@@ -51,6 +51,23 @@ public class GenericSourceInterfaceAdapterTests
 
             partial interface Lister<T> { slice<T> Get(); }
 
+            partial interface Lenner { nint Len(); }
+
+            // Lenned constrains T where Getter does not: Go's `type Lenned[T Lenner] interface{ Get() T }`.
+            partial interface Lenned<T> where T : Lenner { T Get(); }
+
+            public sealed class Box : Lenner
+            {
+                public nint Len() => 3;
+            }
+
+            public sealed class BoxImpl : Getter<Box>
+            {
+                public Box Get() => new();
+
+                public nint Size() => 1;
+            }
+
             // A dynamic value whose C# type implements Getter<nint> only.
             public sealed class IntImpl : Getter<nint>
             {
@@ -74,6 +91,24 @@ public class GenericSourceInterfaceAdapterTests
             public partial interface Getter<T> {}
             public partial interface Nower<T> {}
             public partial interface Lister<T> {}
+        }
+        """;
+
+    // Getter[T] to Lenned[T]: every instantiation of Getter that Lenned admits converts, so the record is open, and the
+    // adapter must carry Lenned's `where T : Lenner` or the class it implements is CS0314.
+    private const string ConstrainedTargetPackageInfo =
+        """
+        using go;
+
+        [assembly: GoImplement(typeof(global::go.gsrc_package.Getter<>), typeof(global::go.gsrc_package.Lenned<>))]
+
+        namespace go;
+
+        public static partial class gsrc_package
+        {
+            public partial interface Getter<T> {}
+            public partial interface Lenner {}
+            public partial interface Lenned<T> {}
         }
         """;
 
@@ -153,6 +188,34 @@ public class GenericSourceInterfaceAdapterTests
         Assert.IsNotNull(adapted, "a non-nil Getter[int] converts to a non-nil Nower[int]");
         Assert.IsTrue(nower.IsInstanceOfType(adapted), "the adapter closed at nint implements Nower<nint>");
         Assert.AreEqual((nint)7, nower.GetMethod("Get")!.Invoke(adapted, null), "Get forwards to the source value");
+    }
+
+    [TestMethod]
+    public void AnOpenAdapterCarriesTheTargetsConstraintsOnTheSourceTypeParameters()
+    {
+        (Compilation output, string generated) = Generate(ConstrainedTargetPackageInfo);
+
+        using MemoryStream image = new();
+        EmitResult emitted = output.Emit(image);
+
+        Assert.IsTrue(emitted.Success, string.Join("\n", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)) + "\n" + generated);
+
+        Assembly assembly = Assembly.Load(image.ToArray());
+        Type package = assembly.GetType("go.gsrc_package")!;
+        Type adapter = package.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).Single(type => type.Name == "GetterᴠLenned`1");
+        Type lenner = package.GetNestedType("Lenner", BindingFlags.Public | BindingFlags.NonPublic)!;
+
+        CollectionAssert.AreEqual(new[] { lenner }, adapter.GetGenericArguments()[0].GetGenericParameterConstraints(),
+            "the adapter's T carries Lenned's constraint");
+
+        Type box = package.GetNestedType("Box")!;
+        Type lenned = package.GetNestedType("Lenned`1", BindingFlags.Public | BindingFlags.NonPublic)!.MakeGenericType(box);
+        System.Reflection.MethodInfo from = adapter.MakeGenericType(box).GetMethod("ᐧFrom", BindingFlags.Public | BindingFlags.Static)!;
+        object? adapted = from.Invoke(null, [Activator.CreateInstance(package.GetNestedType("BoxImpl")!)]);
+
+        Assert.IsTrue(lenned.IsInstanceOfType(adapted), "the adapter closed at Box implements Lenned<Box>");
+        Assert.AreEqual((nint)3, lenner.GetMethod("Len")!.Invoke(lenned.GetMethod("Get")!.Invoke(adapted, null), null),
+            "Get forwards to the source value");
     }
 
     [TestMethod]

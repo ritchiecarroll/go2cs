@@ -417,18 +417,31 @@ public class ImplementGenerator : ISourceGenerator
                 if (structType is INamedTypeSymbol { IsGenericType: true } sourceDefinition &&
                     SymbolEqualityComparer.Default.Equals(sourceDefinition, sourceDefinition.OriginalDefinition))
                 {
+                    INamedTypeSymbol? openTargetDefinition = null;
+
                     if (interfaceType is INamedTypeSymbol { IsGenericType: true } targetDefinition &&
                         SymbolEqualityComparer.Default.Equals(targetDefinition, targetDefinition.OriginalDefinition))
                     {
+                        // The converter writes a definition record only for a target of the source's arity, so a
+                        // mismatch is a malformed record: name it here rather than leave the cast site's CS0246.
                         if (targetDefinition.TypeParameters.Length != sourceDefinition.TypeParameters.Length)
-                            continue;
+                        {
+                            context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.MalformedRecord, attributeSyntax.GetLocation(), attributeSyntax.ToString(),
+                                $"its source '{sourceDefinition.ToDisplayString()}' and target '{targetDefinition.ToDisplayString()}' take different numbers of type parameters"));
 
+                            continue;
+                        }
+
+                        openTargetDefinition = targetDefinition;
                         interfaceType = targetDefinition.Construct(sourceDefinition.TypeParameters.Cast<ITypeSymbol>().ToArray());
                         interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                     }
 
+                    // The adapter wraps Getter<T> and IS a Stringed<T>, so each type parameter carries the source's
+                    // constraints and the target's, the latter moved onto the source's parameters: `Stringed<T> where
+                    // T : Str` from a `Getter<T>` with none gives `ifc_GetterᴠStringed<T> ... where T : Str`.
                     interfaceAdapterTypeParameters = $"<{string.Join(", ", sourceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
-                    interfaceAdapterConstraintClause = GetGenericConstraintClause(sourceDefinition.TypeParameters);
+                    interfaceAdapterConstraintClause = GetAdapterConstraintClause(context.Compilation, sourceDefinition.TypeParameters, openTargetDefinition);
                 }
 
                 List<MethodInfo> interfaceAdapterMethods = ((INamedTypeSymbol)interfaceType).GetAllBaseInterfaces(context.Compilation)
@@ -2167,6 +2180,82 @@ public class ImplementGenerator : ISourceGenerator
     // Constraint ORDER follows C#'s required sequence: the class/struct/unmanaged/notnull primary
     // constraint first, then base + interface types, then new() last. Interface constraints (the
     // Go case) are global::-qualified like every other generated type reference.
+    // The constraint clause of an open interface-to-interface adapter over the source's type parameters: for each
+    // parameter, the source's own constraints, then the target definition's for the parameter at the same position,
+    // its type parameters replaced by the source's. A constraint both carry is written once; a primary constraint
+    // (class, struct, unmanaged, notnull) comes first and new() last, as C# requires.
+    internal static string GetAdapterConstraintClause(Compilation compilation, ImmutableArray<ITypeParameterSymbol> sourceParameters, INamedTypeSymbol? targetDefinition)
+    {
+        if (targetDefinition is null || targetDefinition.TypeParameters.Length != sourceParameters.Length)
+            return GetGenericConstraintClause(sourceParameters);
+
+        ITypeSymbol[] sourceArguments = sourceParameters.Cast<ITypeSymbol>().ToArray();
+        List<string> clauses = new();
+
+        for (int index = 0; index < sourceParameters.Length; index++)
+        {
+            ITypeParameterSymbol source = sourceParameters[index];
+            ITypeParameterSymbol target = targetDefinition.TypeParameters[index];
+            string? primary = PrimaryConstraint(source) ?? PrimaryConstraint(target);
+            List<string> constraints = new();
+
+            if (primary is not null)
+                constraints.Add(primary);
+
+            foreach (ITypeSymbol constraintType in source.ConstraintTypes)
+                AddDistinct(constraints, GlobalQualify(constraintType.ToDisplayString()));
+
+            foreach (ITypeSymbol constraintType in target.ConstraintTypes)
+                AddDistinct(constraints, GlobalQualify(SubstituteTypeParameters(compilation, constraintType, targetDefinition.TypeParameters, sourceArguments).ToDisplayString()));
+
+            if (source.HasConstructorConstraint || target.HasConstructorConstraint)
+                constraints.Add("new()");
+
+            if (constraints.Count > 0)
+                clauses.Add($"where {source.Name} : {string.Join(", ", constraints)}");
+        }
+
+        return clauses.Count > 0 ? $" {string.Join(" ", clauses)}" : string.Empty;
+
+        static string? PrimaryConstraint(ITypeParameterSymbol typeParameter) =>
+            typeParameter.HasReferenceTypeConstraint ? "class" :
+            typeParameter.HasValueTypeConstraint ? "struct" :
+            typeParameter.HasUnmanagedTypeConstraint ? "unmanaged" :
+            typeParameter.HasNotNullConstraint ? "notnull" : null;
+
+        static void AddDistinct(List<string> constraints, string constraint)
+        {
+            if (!constraints.Contains(constraint))
+                constraints.Add(constraint);
+        }
+    }
+
+    // Replaces each of `from`'s type parameters in `type` by the type at the same position in `to`, through
+    // constructed generics and arrays: `Lesser<T>` over a target's T becomes `Lesser<U>` over the source's U.
+    private static ITypeSymbol SubstituteTypeParameters(Compilation compilation, ITypeSymbol type, ImmutableArray<ITypeParameterSymbol> from, ITypeSymbol[] to)
+    {
+        switch (type)
+        {
+            case ITypeParameterSymbol typeParameter:
+                for (int index = 0; index < from.Length; index++)
+                {
+                    if (SymbolEqualityComparer.Default.Equals(typeParameter, from[index]))
+                        return to[index];
+                }
+
+                return typeParameter;
+
+            case INamedTypeSymbol { IsGenericType: true } named:
+                return named.OriginalDefinition.Construct(named.TypeArguments.Select(argument => SubstituteTypeParameters(compilation, argument, from, to)).ToArray());
+
+            case IArrayTypeSymbol array:
+                return compilation.CreateArrayTypeSymbol(SubstituteTypeParameters(compilation, array.ElementType, from, to), array.Rank);
+
+            default:
+                return type;
+        }
+    }
+
     internal static string GetGenericConstraintClause(IEnumerable<ITypeParameterSymbol> typeParameters)
     {
         List<string> clauses = new();

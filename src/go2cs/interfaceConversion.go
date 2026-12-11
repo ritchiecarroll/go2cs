@@ -363,6 +363,8 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	genericSourceRecord, genericSourceOpen := "", false
 
 	if targetIsIface && !targetIfaceEmpty && !pointerTarget {
+		// In this function targetType is the converted VALUE's own type, the adapter's source interface, and
+		// interfaceType is the interface it converts TO, so they pass in that order as (sourceType, targetType).
 		genericSourceRecord, genericSourceOpen = genericSourceAdapterIsOpen(targetType, interfaceType, interfaceTypeName)
 	}
 
