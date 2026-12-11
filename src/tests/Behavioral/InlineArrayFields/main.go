@@ -4,12 +4,18 @@
 // ranges, an array literal (keyed too) and fmt of a boxed array all read as Go's. An inline array boxed into an
 // interface crosses as a copy in the one representation every Go [N]T has there, nested arrays deep: a type switch,
 // interface ==, a map key and reflect see it, and a later write to the field does not reach the box.
+//
+// An array literal STORED into another package's inline field (`m.Multiaddr = [4]byte{…}`, x/net ipv4 over x/sys/unix's
+// IPMreqn) is the member's constructor, as a struct literal's field init already is: golib's array<T> in-place copy,
+// `.Assign(array<byte>(…))`, is no member of a go.arrays type (CS1929). Positional and keyed literals both.
 package main
 
 import (
 	"fmt"
 	"reflect"
 	"unsafe"
+
+	"InlineArrayFields/mreqn"
 )
 
 type Plain struct{ N int32 }
@@ -98,4 +104,12 @@ func main() {
 	pr := [12]byte{1, 0, 0, 0, 2, 0, 0, 0, 9, 8, 7, 6}
 	ph := pairView(unsafe.Pointer(&pr[0]))
 	fmt.Println(ph.P.X, ph.P.Y, ph.B[0], ph.B[3], unsafe.Sizeof(*ph))
+
+	var mq mreqn.Mreqn
+	grp := []byte{224, 0, 0, 1}
+	mq.Multiaddr = [4]byte{grp[0], grp[1], grp[2], grp[3]}
+	mq.Address = [4]byte{3: 9}
+	mq.Ifindex = 2
+	mb := mreqn.Bytes(&mq)
+	fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb))
 }

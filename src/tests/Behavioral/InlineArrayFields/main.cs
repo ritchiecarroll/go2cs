@@ -3,6 +3,8 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using @unsafe = unsafe_package;
+using mreqn = InlineArrayFields.mreqn_package;
+using InlineArrayFields;
 using System.Runtime.InteropServices;
 using go.arrays;
 using go.golib;
@@ -107,6 +109,14 @@ internal static void main() {
     ref var pr = ref heap<array<byte>>(array<byte>([1, 0, 0, 0, 2, 0, 0, 0, 9, 8, 7, 6]), out var Ꮡpr);
     var ph = pairView(@unsafe.Pointer.FromPinnedBox(Ꮡpr.at<byte>(0)));
     fmt.Println(ph.P.X, ph.P.Y, ph.B[0], ph.B[3], /* unsafe.Sizeof(*ph) */ (uintptr)12);
+
+    ref var mq = ref heap(new mreqn.Mreqn(), out var Ꮡmq);
+    var grp = slice<byte>([224, 0, 0, 1]);
+    mq.Multiaddr.Assign(array<byte>([grp[0], grp[1], grp[2], grp[3]]));
+    mq.Address.Assign(new array<byte>(4){[3] = 9});
+    mq.Ifindex = 2;
+    var mb = mreqn.Bytes(Ꮡmq);
+    fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb));
 }
 
 } // end main_package

@@ -46,7 +46,7 @@ using static go.main_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(7, "09f0b7c4507fa444")]
+[assembly: go.golib.GoInlineArrayKeys(7, "a4219227fa13c633")]
 [assembly: go.golib.GoInlineArrayType("Grid")]
 [assembly: go.golib.GoInlineArrayType("Holder")]
 [assembly: go.golib.GoInlineArrayType("Named")]
@@ -73,7 +73,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACVOlJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACdalJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
