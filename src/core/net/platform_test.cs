@@ -101,18 +101,18 @@ internal static bool testableListenArgs(@string network, @string address, @strin
     var (net, _, _) = strings.Cut(network, ":");
     switch (ᐧ) {
     case {} when net == "tcp"u8 || net == "tcp4"u8 || net == "tcp6"u8: {
-        var (ᴛ1, ᴛ2) = ResolveTCPAddr(tcpˢ, address);
-        (addr, err) = (new global::go.net_package.TCPAddrжAddr(ᴛ1), ᴛ2);
+        var (ᴛ4, ᴛ5) = ResolveTCPAddr(tcpˢ, address);
+        (addr, err) = (new global::go.net_package.TCPAddrжAddr(ᴛ4), ᴛ5);
         break;
     }
     case {} when net == "udp"u8 || net == "udp4"u8 || net == "udp6"u8: {
-        var (ᴛ1, ᴛ2) = ResolveUDPAddr(udpˢ, address);
-        (addr, err) = (new global::go.net_package.UDPAddrжAddr(ᴛ1), ᴛ2);
+        var (ᴛ6, ᴛ7) = ResolveUDPAddr(udpˢ, address);
+        (addr, err) = (new global::go.net_package.UDPAddrжAddr(ᴛ6), ᴛ7);
         break;
     }
     case {} when net == "ip"u8 || net == "ip4"u8 || net == "ip6"u8: {
-        var (ᴛ1, ᴛ2) = ResolveIPAddr("ip", address);
-        (addr, err) = (new global::go.net_package.IPAddrжAddr(ᴛ1), ᴛ2);
+        var (ᴛ8, ᴛ9) = ResolveIPAddr("ip", address);
+        (addr, err) = (new global::go.net_package.IPAddrжAddr(ᴛ8), ᴛ9);
         break;
     }
     default: {

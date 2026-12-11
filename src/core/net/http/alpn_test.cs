@@ -63,7 +63,7 @@ public static void TestNextProtoUpgrade(ж<testing.T> t) { GoFrame ᒐ = default
         if (err != nil) {
             t.Fatal(err);
         }
-        (var body, err) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(res.Body));
+        (var body, err) = io.ReadAll(res.Body);
         if (err != nil) {
             t.Fatal(err);
         }

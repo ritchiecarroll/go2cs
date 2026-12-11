@@ -592,6 +592,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A conversion between two NAMED pointer types over one pointer type — `P2(np)` and `P(q)` under
+		// `type P *pair; type P2 P` — passes the box from one wrapper class to the other: the operand
+		// hands out its `ж<pair>` (nil-safely, a nil wrapper giving a nil box) and the target wraps it.
+		// The two classes are unrelated in C#, so a plain cast is CS0030.
+		if converted, ok := v.namedPointerToNamedPointer(callExpr, arg, targetTypeName); ok {
+			return converted
+		}
+
 		// A nil→POINTER conversion — `(*T)(nil)` or `NamedPtr(nil)` — renders the nil in
 		// POINTER context (golib `nil`), so the target's implicit NilType conversion yields its
 		// CANONICAL typed nil instance (ж<T>.NilBox / the named wrapper's NilInstance). The boxed
@@ -3695,6 +3703,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.markAnyBoxedNamedPointerArg(i)
 								}
 
+								if typedNilContainerAccessorFor(argType) != "" {
+									callExprContext.markAnyBoxedContainerArg(i)
+								}
+
 								// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
 								// An ERASED pointer-core type parameter is its pointer's ж<T> and takes the pointer arm below.
 								if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
@@ -5958,16 +5970,10 @@ const typedPointerDoor = "@unsafe.Pointer.To"
 // The door takes the pointer itself, mints the one box the cast minted, and where that box would keep nothing it
 // keeps what p carried (docs/phase4/DESIGN-interior-pointer-root.md 4.1).
 //
-// Three sources keep the cast. A TYPED pointer source that reached this route (see the note at the call site) is
-// a box, not an unsafe.Pointer, and has no door. A conversion convSliceExpr reads as a span view
-// (`(*[N]T)(p)[lo:hi]`) is never rendered as a conversion at all: that lowering cuts the `(ж<…>)` prefix off the
-// text and reads the memory through a raw C# pointer, so its text stays what the cut expects. And a target that
-// is not spelled `ж<…>` has no pointee to name.
+// Two sources keep the cast. A TYPED pointer source that reached this route (see the note at the call site) is
+// a box, not an unsafe.Pointer, and has no door. And a target that is not spelled `ж<…>` has no pointee to name.
+// (A conversion convSliceExpr read as a copying span view once kept the cast too; W12 retired that lowering.)
 func (v *Visitor) typedPointerDoorEmission(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName, expr string) (string, bool) {
-	if v.spanViewConversions[callExpr] {
-		return "", false
-	}
-
 	argType := v.info.TypeOf(arg)
 
 	if argType == nil {
@@ -6078,11 +6084,11 @@ func (v *Visitor) pointerReinterpretIdentitySource(callExpr *ast.CallExpr, arg a
 // gate, because `Reinterpret` can never take the managed arm for one: `array<X>` is an 8-byte struct
 // holding a backing-store REFERENCE, so it fails the size gate against any smaller pointee and the
 // reference gate against any numeric one — the emission would fall through to exactly the address
-// route it replaced. And the address route's TEXT is not inert: the slice-of-pointer-cast fusion in
-// convSliceExpr keys on a leading `(ж<…>` (isPointerCast) to render `(*[N]T)(ptr)[:n]` as a
-// `slice<T>` over a `ReadOnlySpan<T>` of the pointed-to memory — the only lowering available for an
-// array an `array<T>` can neither view (native memory) nor be fabricated from (a scalar's bytes).
-// Emitting `Reinterpret` instead silently defeats that match and leaves `(~box).slice(…)` over an
+// route it replaced. And the address route's TEXT was not inert when this was measured: a slice-of-pointer-cast
+// fusion in convSliceExpr keyed on a leading `(ж<…>` to render `(*[N]T)(ptr)[:n]` as a `slice<T>` over a
+// `ReadOnlySpan<T>` of the pointed-to memory (W12 retired that lowering: such a slice now takes a view door or
+// a refusal by name, on the AST, never on this text). Emitting `Reinterpret` defeated that match and left
+// `(~box).slice(…)` over an
 // `array<T>` whose backing reference was punned out of the pointee's data: a fabricated managed
 // reference, i.e. an AccessViolation rather than the previous correct slice. Measured on
 // internal/syscall/windows/registry.GetStringValue — the read behind time.initLocalFromTZI and
@@ -6475,6 +6481,12 @@ func (v *Visitor) arrayPointerAliasSource(callExpr *ast.CallExpr, arg ast.Expr) 
 	targetArr, ok := types.Unalias(targetPtr.Elem()).(*types.Array)
 
 	if !ok || !types.Identical(srcPtr.Elem(), targetArr.Elem()) {
+		return nil, nil, false
+	}
+
+	// A field's address is no element storage, so the alias window never opens over it: the field view serves that
+	// shape, and this route declines it through the view's own predicate (nativeFieldArrayView.go).
+	if _, fieldView := v.nativeFieldArrayViewOf(callExpr, arg); fieldView {
 		return nil, nil, false
 	}
 
@@ -8930,6 +8942,11 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 				callExprContext.markAnyBoxedNamedPointerArg(j)
 			}
 
+			// The container sibling: a nil slice or map of arrays has nothing to carry its lengths.
+			if typedNilContainerAccessorFor(argType) != "" && isEmptyInterfaceTarget(paramType) {
+				callExprContext.markAnyBoxedContainerArg(j)
+			}
+
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time. An ERASED
 			// pointer-core type parameter is not one: it renders as its pointer's ж<T> and takes the pointer arm below.
 			if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && isEmptyInterfaceTarget(paramType) && !v.typeIsErasedPointerCore(argType) {
@@ -8990,4 +9007,25 @@ func isSliceOrMapType(t types.Type) bool {
 	}
 
 	return false
+}
+
+// namedPointerToNamedPointer renders a conversion between two distinct named pointer types whose underlying
+// pointer types are identical (`type P *pair; type P2 P`, `P2(np)`): both emit as pointer wrapper classes
+// over the same box, so the operand's box is handed to the target's constructor. The operand's outbound
+// conversion answers a nil box for a nil wrapper, so a nil P converts to a nil P2 and back.
+func (v *Visitor) namedPointerToNamedPointer(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName string) (string, bool) {
+	targetType, _ := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named)
+	argType, _ := types.Unalias(v.info.TypeOf(arg)).(*types.Named)
+
+	if targetType == nil || argType == nil || types.Identical(targetType, argType) {
+		return "", false
+	}
+
+	targetPointer, ok := targetType.Underlying().(*types.Pointer)
+
+	if !ok || !types.Identical(targetPointer, argType.Underlying()) {
+		return "", false
+	}
+
+	return fmt.Sprintf("new %s((%s)%s)", targetTypeName, v.getCSharpTypeName(targetPointer), v.convExpr(arg, nil)), true
 }

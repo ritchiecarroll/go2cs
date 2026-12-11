@@ -122,10 +122,13 @@ func TestGoCommentsAreNeverMarkers(t *testing.T) {
 	// Array dims (5.4): the dims comment directly before the type on a declaration a go2cs-gen record can
 	// key (a func or method parameter, a generic one's included (D2), a field, a named array or
 	// pointer-to-array type), and the attribute where none can (a lambda, a local function). A map key's
-	// dims are the dims comment directly before the key type argument, through any pointers (section 11).
+	// dims are the dims comment directly before the key type argument, through any pointers (section 11), and a
+	// DEFINED map's are the key dims comment before its declaration, ahead of its element's dims comment.
 	for _, want := range []string{
 		"/*[2][3]*/ partial struct nn /*[2]array<nint>*/;",
 		"/*[4]*/ partial class P /*ж<array<byte>>*/;",
+		"/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;",
+		"/*key[2]*/ /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;",
 		"internal /*[3]*/ ж<array<nint>> p;",
 		"internal /*[3]*/ map</*[2]*/ array<@string>, array<nint>> m;",
 		"internal ж<map</*[3]*/ array<byte>, nint>> pm;",
@@ -156,7 +159,7 @@ func TestGoCommentsAreNeverMarkers(t *testing.T) {
 		t.Errorf("got %d carried %s, want %d (one per Go comment):\n%s", got, carriedComment(embedMarker), want, mainCs)
 	}
 
-	for _, carried := range []string{"/* `json:\"other\"`*/", "/* `json:\"bare\"`*/", "/* \"json:\\\"q\\\"\"*/", "/* [9]*/", "/* [7]*/", "/* [10]*/"} {
+	for _, carried := range []string{"/* `json:\"other\"`*/", "/* `json:\"bare\"`*/", "/* \"json:\\\"q\\\"\"*/", "/* [9]*/", "/* [7]*/", "/* [10]*/", "/* key[11]*/"} {
 		if !strings.Contains(mainCs, carried) {
 			t.Errorf("want the Go comment carried as %s in:\n%s", carried, mainCs)
 		}

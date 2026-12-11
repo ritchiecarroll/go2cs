@@ -29,7 +29,8 @@ import (
 // The rows below are the whole boundary: aliases resolve, defined types do not (the same sentence
 // the chan-direction cargo draws), a pointer of any depth carries ONE stamp because the cargo
 // passes down unshifted at every hop, and a second nesting level is not carried at all — the cargo
-// has one Elem() slot and one Key() slot and no measured consumer asks for more.
+// has one Elem() slot and one Key() slot and no measured consumer asks for more — except the key of
+// the first map a container's element chain reaches, which the container's free Key() slot carries.
 func TestFieldDimsCargo(t *testing.T) {
 	byteType := types.Typ[types.Byte]
 	intType := types.Typ[types.Int]
@@ -97,6 +98,19 @@ func TestFieldDimsCargo(t *testing.T) {
 		{"chan of arrays", types.NewChan(types.SendRecv, array3), "[GoArrayDims(3)]"},
 		{"slice of pointers to arrays", types.NewSlice(types.NewPointer(array3)), "[GoArrayDims(3)]"},
 		{"slice of nested arrays", types.NewSlice(nested), "[GoArrayDims(2, 3)]"},
+
+		// A slice, array or channel has no key of its own, so its Key() slot carries the key of the first map its
+		// element chain reaches, through further containers and pointers; golib hands it down through each Elem().
+		// Without it reflect read the key as `[]int` and Key().Len() panicked (P1-FIELD-ELEM-MAPKEY-DIMS).
+		{"slice of maps with an array key", types.NewSlice(types.NewMap(array2, intType)), "[GoMapKeyDims(2)]"},
+		{"array of maps with an array key", types.NewArray(types.NewMap(array2, intType), 2), "[GoMapKeyDims(2)]"},
+		{"chan of maps with an array key", types.NewChan(types.SendRecv, types.NewMap(array2, intType)), "[GoMapKeyDims(2)]"},
+		{"slice of slices of maps with an array key", types.NewSlice(types.NewSlice(types.NewMap(nested, intType))), "[GoMapKeyDims(2, 3)]"},
+		{"pointer to a slice of maps with an array key", types.NewPointer(types.NewSlice(types.NewMap(array2, intType))), "[GoMapKeyDims(2)]"},
+		{"slice of arrays of maps with an array key", types.NewSlice(types.NewArray(types.NewMap(array2, intType), 3)), "[GoArrayDims(3), GoMapKeyDims(2)]"},
+		// The walk stops at the first map (its key is the slot's) and at a named type (which carries its own).
+		{"slice of maps of maps with an array key", types.NewSlice(types.NewMap(stringType, types.NewMap(array2, intType))), ""},
+		{"slice of maps with a defined array key", types.NewSlice(types.NewMap(named, intType)), ""},
 
 		// A second nesting level still has nowhere to live, and this row keeps its original
 		// rationale unchanged: the key-dims slot is taken by the OUTER map's key, and the inner

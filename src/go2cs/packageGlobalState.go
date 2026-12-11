@@ -127,6 +127,12 @@ var importedPointerImplements hashset.HashSet[string]
 // type, so a both-foreign value cast here converts implicitly and skips the local adapter.
 var importedValueImplements hashset.HashSet[string]
 
+// importedForeignInterfaceImplementKeys holds the keys of imported GoImplement records (either form)
+// whose interface the record spells QUALIFIED by a package other than the declaring one, so the key
+// names an interface the declaring package does not own. Read only where a key cannot tell two
+// same-named packages apart (implementRecordKeyNamesAnotherPackage).
+var importedForeignInterfaceImplementKeys hashset.HashSet[string]
+
 // importPackageDirs maps a REACHABLE imported package's import path (the transitive closure, not
 // just direct imports) to its on-disk source directory and Go package name, captured from the
 // MODULE-AWARE go/packages graph at load time. It is the fallback resolver for cross-package

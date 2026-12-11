@@ -560,8 +560,8 @@ internal static aead aeadAESGCMTLS13(slice<byte> key, slice<byte> nonceMask) {
         (aead, err) = boring.NewGCMTLS13(aesΔ1);
     } else {
         boring.Unreachable();
-        var (ᴛ1, ᴛ2) = gcm.NewGCMForTLS13(aesΔ1._<ж<fipsaes.Block>>());
-        (aead, err) = (new gcm_GCMWithXORCounterNonceжAEAD(ᴛ1), ᴛ2);
+        var (ᴛ3, ᴛ4) = gcm.NewGCMForTLS13(aesΔ1._<ж<fipsaes.Block>>());
+        (aead, err) = (new gcm_GCMWithXORCounterNonceжAEAD(ᴛ3), ᴛ4);
     }
     if (err != nil) {
         throw panic(err);

@@ -170,7 +170,7 @@ go2cs release, so the runtime decides which converter runs:
 
 Between releases the checkout's converter is a development build of the next
 release (`go2cs -version` reports `go2cs.release` as, for example,
-`1.26.11.2-dev`), and its emission can use runtime API the published packages
+`1.26.12.1-dev`), and its emission can use runtime API the published packages
 do not have yet. That is why the NuGet runtime does not use it.
 
 ## The converter is built from the checkout

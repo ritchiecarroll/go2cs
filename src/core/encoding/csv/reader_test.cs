@@ -548,7 +548,7 @@ internal static (slice<slice<array<nint>>>, map<nint, array<nint>>, @string) mak
 
     var buf = new slice<byte>(0, len(text));
     slice<slice<array<nint>>> positions = default;
-    var errPositions = new map<nint, array<nint>>();
+    var errPositions = GoReflect.WithMapElemDims(new map<nint, array<nint>>(), 2);
     nint line = 1;
     nint col = 1;
     nint recNum = 0;

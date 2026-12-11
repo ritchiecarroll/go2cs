@@ -110,7 +110,7 @@ partial struct Section {
 internal static (slice<byte>, error) Data⁔(/*this*/ ж<Section> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    return saferio.ReadData(io_ReadSeekerᴠReader.ᐧFrom(Ꮡs.Open()), s.Size);
+    return saferio.ReadData(Ꮡs.Open(), s.Size);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
