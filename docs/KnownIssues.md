@@ -2078,8 +2078,10 @@ a defined type reached through a value, `reflect.TypeOf(FR(f))` for `type FR fun
 The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Len()` panics the same way, for an
 unnamed func type named only as a type argument.
 
-The type's name also drops the length, with no panic: `fmt.Sprintf("%T", f)` and `reflect.TypeOf(f).String()`
-print `func() []int` where Go prints `func() [3]int`, and a func-typed struct field's `Type.String()` does the same.
+The type's name also drops the length, with no panic, where the type is reached without a func value:
+`reflect.TypeFor[func() [3]int]().String()` and a func-typed struct field's `Type.String()` print `func() []int`
+where Go prints `func() [3]int`. Through a func value, `fmt.Sprintf("%T", f)` and `reflect.TypeOf(f).String()` print
+Go's `func() [3]int`.
 
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length has to travel beside the type. A func
 value carries its result lengths in what the conversion records on the func itself; a func type named only as a

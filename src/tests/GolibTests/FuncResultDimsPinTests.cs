@@ -124,7 +124,7 @@ public class FuncResultDimsPinTests
     }
 
     // The spelling pins, the one SILENT shape: the name of an unnamed func type prints its array result with no length,
-    // from a value as from the type, where Go prints func() [3]int. P2-DIMS-FOLLOWON 3b (20d027bbff) renames a
+    // from the type (a type argument, a struct field) where Go prints func() [3]int; from a value it now prints Go's. P2-DIMS-FOLLOWON 3b (20d027bbff) renames a
     // length-less array [?]T, so at its tip these arms read "func() [?]int" (measured): whichever of the two lands
     // second updates these expected texts.
     [TestMethod]
@@ -133,16 +133,18 @@ public class FuncResultDimsPinTests
         Assert.AreEqual("func() []int", (string)reflect.TypeFor<Func<array<nint>>>().String(), "TypeFor[func() [3]int]().String()");
     }
 
+    // A func VALUE's name carries its result length since i9 FUNC-SIG-STRING (rtype.String passes the carried
+    // func cargo to the speller): these two arms turned red at the T33 union, as designed, and now guard Go's spelling.
     [TestMethod]
-    public void AFuncValuesTypeNamePrintsItsArrayResultWithoutALength()
+    public void AFuncValuesTypeNamePrintsItsArrayResultWithItsLength()
     {
-        Assert.AreEqual("func() []int", (string)reflect.TypeOf(StampedValue()).String(), "TypeOf(f).String()");
+        Assert.AreEqual("func() [3]int", (string)reflect.TypeOf(StampedValue()).String(), "TypeOf(f).String()");
     }
 
     [TestMethod]
-    public void AFuncValuesPercentTPrintsItsArrayResultWithoutALength()
+    public void AFuncValuesPercentTPrintsItsArrayResultWithItsLength()
     {
-        Assert.AreEqual("func() []int", (string)go.fmt_package.Sprintf("%T", StampedValue()), "%T of a func value");
+        Assert.AreEqual("func() [3]int", (string)go.fmt_package.Sprintf("%T", StampedValue()), "%T of a func value");
     }
 
     [TestMethod]
