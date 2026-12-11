@@ -3728,6 +3728,15 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckValueReceiverPointerMethodCall() => CheckTarget("ValueReceiverPointerMethodCall");
 
     [TestMethod]
+    public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");
+
+    [TestMethod]
+    public void CheckVarInitAfterFuncSwitchTag() => CheckTarget("VarInitAfterFuncSwitchTag");
+
+    [TestMethod]
+    public void CheckVarInitLambdaAddressLift() => CheckTarget("VarInitLambdaAddressLift");
+
+    [TestMethod]
     public void CheckVarNamedAsType() => CheckTarget("VarNamedAsType");
 
     [TestMethod]

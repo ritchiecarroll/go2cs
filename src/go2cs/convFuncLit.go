@@ -421,7 +421,9 @@ func (v *Visitor) localFunctionDefine(assignStmt *ast.AssignStmt, format Formatt
 		return nil, nil, false
 	}
 
-	if v.currentFuncDecl == nil || !v.objectOnlyCalled(obj, v.currentFuncDecl) {
+	// The proof walks the declaration that holds obj: the function being converted, or for a literal in a
+	// package-level var initializer the initializer's own declaration (addressTakenScope).
+	if scope := v.addressTakenScope(obj); scope == nil || !v.objectOnlyCalled(obj, scope) {
 		return nil, nil, false
 	}
 
@@ -477,9 +479,17 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// the body converts: a defer inside the body re-enters visitDeferStmt for a literal of its own.
 	deferredClosure := funcLit == v.deferredClosureLit && !context.isIIFE && context.localFuncName == ""
 
+	// A literal with no enclosing declaration (a package-level initializer's) seeds the signature with its own,
+	// for itself and the literals it nests, and gives it back at its end: the next initializer's literal seeds
+	// its own rather than reading this one's.
 	if v.currentFuncSignature == nil {
 		v.currentFuncSignature = v.info.Types[funcLit].Type.(*types.Signature)
 		v.funcSignatureIsLiteralSeed = true
+
+		defer func() {
+			v.currentFuncSignature = nil
+			v.funcSignatureIsLiteralSeed = false
+		}()
 	}
 
 	// A literal that defers or recovers gets a FRAME OF ITS OWN, and a frame's tail emits the
