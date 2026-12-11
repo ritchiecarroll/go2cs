@@ -1874,6 +1874,33 @@ Linux and macOS read the system's zone files, as Go does, and are not affected.
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
      error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
 
+## A generic element named like a .NET generic type is ambiguous {#generic-element-named-like-a-net-generic-type}
+
+**Symptom.** A test project fails to build with CS0104 (an ambiguous reference) when an internal `_test.go` file
+declares a named slice, array, map, channel or pointer type whose element is a generic type of the package under
+test named like a generic type of System.Collections.Generic or System.Numerics: production `type List[T any]
+struct{...}` and, in the test file, `type lists []List[int]`. The same holds for `Stack`, `Queue`, `Dictionary` and
+`Vector`.
+
+**Cause.** The generated part for the named type spells an element from the production package in full only when the
+element's name is not generic. A generic name keeps its spelling, and the part's own `using
+System.Collections.Generic;` and the project's `global using System.Numerics;` bring in a type of the same name and
+arity at the same level as the production package. A non-generic name (`type DecimalSlice []Decimal`) is spelled in
+full and builds.
+
+**Workaround.** Give the generic type a name that System.Collections.Generic and System.Numerics do not declare
+(`ItemList` for `List`).
+
+<!-- 2026-12-09, P4 seat 5 fold (P3 000534Z SHOULD-FIX 2): QualifyOtherPackageClassNames' regex skips a name followed
+     by `<`, so the rule in ConversionStrategies-Reference/source-generators.md ("A wrapper spells an element from
+     another package class in full") stops at generic names; P3 read the tie from TemplateBase.cs's usings and the
+     project's global usings. Census at Go 1.26.11 (internal _test.go named slice, array, map, chan or pointer types
+     instantiating a generic production type of the same package; positive-controlled on a planted List[int]): std 0
+     (894 dirs), module cache 0 (3570 dirs, toolchain copies skipped), so none named like a .NET generic type
+     either. Pinned by GenTests
+     KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous (TestClassSystemNameElementTests.cs), which
+     asserts the CS0104 on List<>; a cure turns it red and retires this entry. -->
+
 ## `reflect.StructOf` never returns the program's own struct type {#reflect-structof-never-returns-the-programs-own-struct-type}
 
 **Symptom.** The type `reflect.StructOf` builds is never equal to an unnamed struct type written in the program,

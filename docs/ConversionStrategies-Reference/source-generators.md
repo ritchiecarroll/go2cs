@@ -543,6 +543,68 @@ run.
      corpus build. TypeAccessibility hand-owned exclusion: 19 marked files across the 302-package corpus,
      12 declaring converted types (~48 declarations), exactly one interface (sync.Locker). -->
 
+## A wrapper spells an element from another package class in full
+
+A named slice, array, map, channel or pointer type gets its surface from a part the TypeGenerator writes, and that
+part names the element as the converter's definition comment spells it: `public partial struct decimalSlice
+/*[]Decimal*/;`. The generated part reaches the name through usings alone. When the element is a type of the
+declaring package class, the name binds by nesting, which no using can tie, and the part keeps the comment's
+spelling.
+
+When the element is a type of ANOTHER package class, the declaring file reached it through a `using static`: an
+internal test file's class (`<pkg>_internal_test_package`) reads its production class through
+package_test_info.cs's `global using static <pkg>_package`, and a dot import adds one of its own. That using sits
+at the same level as the converted project's `global using System;` and `global using System.Numerics;`, so a Go
+type named like one of their types (`Decimal`, `Complex`, `Attribute`, `Stack`) would be ambiguous at every
+mention. The generator looks each bare, non-generic name up at the type's declaration and, when it resolves to a
+type nested in another package class, spells that type in full: `global::go.convertedtestharness_package.Decimal`,
+the type the bare name meant in the declaring file. Builtins (`@string`, `nint`) and aliases are nested in no
+package class and keep their spelling, and so does the declaration's own type parameter (`Stack<T> /*[]T*/` over a
+package that declares a type `T`): the lookup runs at the declaration's first token, where the type parameters are
+not in scope yet, so they are skipped by name. A plain defined type (`partial struct myDecimal /*Decimal*/;`) and the
+named base of a type defined over a named slice or map take the same spelling. The converter already writes a
+production type named from a test class in full in a plain definition comment
+(`/*global::go.index.suffixarray_package.Index*/`), so for converted code the plain arm's spelling is unchanged.
+That full spelling is also what lets the generator resolve a production named slice, map or struct that an internal
+test project reaches as an assembly: `partial struct myIndex /*global::go.dec_package.Index*/;` is slice-like, and a
+wrapper over a production struct forwards its fields. A hand-written bare comment (`/*Index*/`) over such a type
+takes the plain arm instead and is neither.
+
+A generic name from another class (`Box<T>`) is not respelled, and one named like a generic type of
+System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) still ties with it
+as an element (CS0104); only its type arguments are spelled in full. See the Known issue
+[a generic element named like a .NET generic type is ambiguous](../KnownIssues.md#generic-element-named-like-a-net-generic-type).
+
+The rule keys on where a name binds, not on a list of System names, so a type a later .NET release adds to one of
+those namespaces is covered without a change.
+
+Guarded by: GenTests `TestClassSystemNameElementTests` (a slice, an array, a channel, a map and a pointer over
+production types named `Decimal` and `Complex`, compiled in a test assembly that carries both global usings; plain
+wrappers over `Decimal`, a named slice `Index` and a named map `Range`; the same three in the converter's full
+spelling over the production assembly, used as a slice, a map and a struct; a generic `Stack<T>` and a generic plain
+wrapper `myPair<T>` beside a production `T`; the controls keep a test-local element and `@string` bare), and the ConvertedTestHarness fixture's
+`systemname_test.go` (`TestSystemNamedElement` and `TestSystemNamedPlainWrapper`, compared against `go test`).
+<!-- P4 seat 5 (P4-GEN-SYSTEM-NAME-CLASH), 2026-12-08: shopspring/decimal v1.6.0's decimal_bench_test.go
+     `type DecimalSlice []Decimal` was CS0104 x30 in its test project; the fixture's decimalSlice read the same 30
+     at the base generator and the GenTests vehicle 190 across its five arms. Census at Go 1.26.11 (internal
+     _test.go named composite types naming a production type bare): std 2 (internal/routebsd, BSD-only), 0 named
+     like a type of System, System.Numerics, System.Collections, System.Collections.Generic or
+     System.CodeDom.Compiler; module cache 36, 4 clashing (shopspring/decimal, goleak's []Stack, x/net html's
+     []Attribute at two versions).
+     Fold 2026-12-09 (G MUST, P3 SHOULD-FIX 1 and 2): the plain defined-type arm and the defined-over-defined named
+     base named the type bare; hand-declared plain wrappers read 15 CS0104 at d1f47994175 (5 per wrapper: the value
+     field, the constructor, Value, both conversions), and Stack<T> /*[]T*/ beside a production T respelled T
+     (CS0019 in the probe). Widened census (plain `type X Y` too): std 1 plain clash, index/suffixarray's `type index
+     Index`, which the converter already writes in full (suffixarray_test.cs) and which is banked 12/12; module
+     cache 0 plain outside the toolchain copies.
+     2026-12-09 (P4-GEN-METADATA-NAMED-COMPOSITE, G's note in the fold re-read): with production compiled to an image,
+     the full spelling reads 0 errors for len and index over a named slice, len and index over a named map and a
+     field read over a struct, and the parts implement ISlice<nint> / IMap<nint, nint>; the bare spelling reads
+     CS0315 (len), CS0021 (index) and CS1061 (field). Census (internal _test.go `type X Y` over a production named
+     slice, array, map, chan or pointer): std 3, every one written in full in the committed corpus
+     (cookie_test.cs, testfs_test.cs, export_test.cs), module cache 0. P3's NIT on the fold: the type-parameter
+     guard's plain-arm reach is pinned by the myPair<T> arm, which reads CS8151 x2 + CS0030 with the guard disabled. -->
+
 ---
 
 [← The `go.golib` support namespace](golib-namespace.md) · [Index](README.md) · [The standard-library conversion applies `-tags purego` →](purego.md)
