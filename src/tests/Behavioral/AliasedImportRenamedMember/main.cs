@@ -25,7 +25,7 @@ partial struct signer {
     internal cryptoꓸPublicKey pub;
 }
 
-internal static @string keyKinds(slice<gocrypto.@object> keys) {
+internal static @string keyKinds(slice<cryptoꓸPublicKey> keys) {
     @string @out = "";
     foreach (var (_, k) in range(keys)) {
         @out += fmt.Sprintf("%T;"u8, k);
@@ -57,8 +57,8 @@ internal static void main() {
     gotime.Month m = (gotime.Month)(2 + 1);
     fmt.Println(m, t.Month() == m, (gotime.Month)12);
 
-    slice<gocrypto.@object> keys = default;
-    keys = append(keys, (gocrypto.@object)(ed25519ˢ), (cryptoꓸPublicKey)(nint)3);
+    slice<cryptoꓸPublicKey> keys = default;
+    keys = append(keys, (cryptoꓸPublicKey)(ed25519ˢ), (cryptoꓸPublicKey)(nint)3);
     any priv = 2.5D;
     var s = new signer(pub: keys[0]);
     fmt.Println(len(keys), keyKinds(keys), s.pub, priv);

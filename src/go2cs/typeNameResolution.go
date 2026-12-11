@@ -552,6 +552,14 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				// the member and keep the alias. A member the table does not rename (cryptobyte's
 				// `encoding_asn1.BitString`) keeps its spelling.
 				if fileAlias, ok := v.importPathAliases[pkg.Path()]; ok && fileAlias != "" && fileAlias != pkg.Name() {
+					// A key whose published target is NO member of the package's class (`type Token interface{}`
+					// publishes the C# built-in `object`) names no member to swap: the file reaches it through the
+					// `global using xmlꓸToken = object;` the import minted, exactly as an unaliased import does
+					// (`ixml.Token` rendered `ixml.@object`, CS0426 x5, x/net webdav).
+					if explicitAliasTargetIsNoMember(key, pkg) {
+						return getAliasedTypeName(key)
+					}
+
 					if member, renamed := explicitAliasRenamedTypeMember(key, obj.Name(), pkg); renamed {
 						return aliasQualifier + "." + member
 					}
@@ -1235,6 +1243,22 @@ func explicitAliasRenamedTypeMember(key, goName string, pkg *types.Package) (str
 	}
 
 	return member, true
+}
+
+// explicitAliasTargetIsNoMember reports whether the published TYPE alias entry behind key, from pkg, targets a type
+// that is not a member of the declaring package's class: a C# built-in (`object` from `type Token any`) or a rooted
+// BCL type, which the import loader keeps unqualified (loadImportedTypeAliases).
+func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
+	packageLock.Lock()
+	target, published := importedTypeAliases[key]
+	isConst := constImportedTypeAliases.Contains(key)
+	packageLock.Unlock()
+
+	if !published || isConst || !aliasSourceMatchesPackage(key, pkg) {
+		return false
+	}
+
+	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.")
 }
 
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.
