@@ -1569,6 +1569,56 @@ does not move), and `cmd/compile/internal/types2`. Guarded by the behavioral pro
 argument and a generic type.
 <!-- census figures: 6497 files, 292 with a dot-import, 12 whose name another import also binds, 10 of those importing the same path both ways. -->
 
+## A type reached only through another package is qualified by its class when an import has its package's name
+
+A file can name a type of a package it never imports: the type arrives through another package's
+declaration. A fork named like the standard package it builds on is the common case.
+`k8s.io/apimachinery/third_party/forked/golang/reflect` is `package reflect` and declares
+`type Equalities map[reflect.Type]reflect.Value` over the standard reflect; an importer writes
+`reflect.Equalities{}`, and the emission spells the map's key and value types. With no import of its own the
+standard package has no alias in that file, so its types render through the package NAME, and that name is
+the fork's `using reflect = …;`: `map<reflect.Type, reflect.Value>`, CS0426. The supplied-using step leaves
+the name alone because a real import already holds it. When an import of the file binds the package's name
+to a different target, the type is therefore named through the package's own class, rooted in `global::`,
+exactly as the dot-import rule above does:
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:6, 13, 16 -->
+```csharp
+using reflect = TransitiveImportNameCollision.forked.reflect_package;
+…
+var e = new reflect.Equalities(new map<global::go.reflect_package.Type, global::go.reflect_package.Value>{});
+…
+var s = new atomic.Slots(new map<@string, ж<global::go.sync.atomic_package.Pointer<nint>>>{});
+```
+
+A file that imports the package, under any name or as a dot-import, takes its own spelling first, and a
+name no import binds keeps the short form the supplied using answers. A DOT import is the exception to the
+second half: it binds no name, yet the package it brings in has the name, so the supplied using would be one
+name for two reached packages and visitFile supplies neither. A file that dot-imports a package of the same
+name therefore takes the rooted form too. An alias such as `os.FileMode` renders its target (`fs.FileMode`)
+and never reaches the rule.
+
+The rooted qualifier names the declaring package's class, so the member is spelled as that package declares
+it: a name C# reserves or keeps as a keyword takes its sanitized spelling (`Equals` is `ΔEquals`, since
+object.Equals is reserved). A rename the declaring package makes for a collision of its own is not known
+here, because a file that does not import the package loads none of its metadata.
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 -->
+```csharp
+var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
+```
+
+<!-- source: src/tests/Behavioral/TransitiveImportNameCollision/dot.cs:10 -->
+```csharp
+var e = new Equalities(new map<global::go.reflect_package.Type, global::go.reflect_package.Value>{});
+```
+
+The rule lives in `transitiveImportCollisionQualifier` (`typeNameResolution.go`), consulted by both arms of
+`getAliasQualifiedTypeName` after the dot-import one. Guarded by the behavioral project
+`TransitiveImportNameCollision`: a plain named type and a generic one through same-named forks, the alias
+control, a file that also imports the standard package under another name, a member C# reserves, and a file
+that dot-imports the fork.
+
 ## A method calls a package function of its own name bare
 
 Go resolves `Sort(x)` to the package function `Sort(data Interface)` even when `x`'s type has a method

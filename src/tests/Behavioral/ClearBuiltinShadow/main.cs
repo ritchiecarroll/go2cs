@@ -80,7 +80,7 @@ internal static void main() {
     n[0][1][2] = 5;
     clear(n);
     n[0][1][2] = 8;
-    fmt.Println(n);
+    fmt.Println(n.OrTypedNil(2L, 3L));
 }
 
 } // end main_package

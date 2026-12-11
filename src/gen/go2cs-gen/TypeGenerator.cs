@@ -54,10 +54,6 @@ public class TypeGenerator : ISourceGenerator
         // is a Go type only by its [GoType] attribute.
         bool handOwned = IsHandOwnedAssembly(context.Compilation);
 
-        // Trim stage 3c-2b: which types this compilation spells a pointer to, the ones that carry the operations face
-        // (see TypeOpsScope).
-        TypeOpsScope.Begin(context.Compilation);
-
         HashSet<string> emittedHintNames = new(StringComparer.OrdinalIgnoreCase);
 
         // Shared by every named fixed-array wrapper this Execute emits (see the Array arm's element
@@ -201,7 +197,7 @@ public class TypeGenerator : ISourceGenerator
                         break;
                     
                     case StructDeclarationSyntax when typeDefinition.StartsWith("[]"): // slice
-                        typeName = QualifySourceAliasReferences(typeDefinition[2..].Trim(), syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[2..].Trim(), syntaxTree, semanticModel, targetSyntax);
 
                         // m_value stays MUTABLE for a named-slice wrapper: a Go pointer-reinterpret to
                         // the underlying slice — `(*[][]byte)(buf)` with `buf *Buffers`, net
@@ -222,6 +218,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Slice",
                             // A Go method named Clone takes ICloneable's member explicit (ISliceTypeTemplate).
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             ReadOnlyValue = false
                         }
                         .Generate();
@@ -230,8 +227,8 @@ public class TypeGenerator : ISourceGenerator
 
                     case StructDeclarationSyntax when typeDefinition.StartsWith("map["):
                         (string keyTypeName, string valueTypeName) = SplitMapTypes(typeDefinition);
-                        keyTypeName = QualifySourceAliasReferences(keyTypeName, syntaxTree, semanticModel);
-                        valueTypeName = QualifySourceAliasReferences(valueTypeName, syntaxTree, semanticModel);
+                        keyTypeName = QualifySourceAliasReferences(keyTypeName, syntaxTree, semanticModel, targetSyntax);
+                        valueTypeName = QualifySourceAliasReferences(valueTypeName, syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -255,7 +252,7 @@ public class TypeGenerator : ISourceGenerator
                         break;
 
                     case StructDeclarationSyntax when typeDefinition.StartsWith("chan "):
-                        typeName = QualifySourceAliasReferences(typeDefinition[5..].Trim(), syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[5..].Trim(), syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -270,6 +267,7 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = "Channel",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             UsingStatements = usingStatements
                         }
                         .Generate();
@@ -280,7 +278,7 @@ public class TypeGenerator : ISourceGenerator
                         int sizeStart = typeDefinition.IndexOf('[') + 1;
                         int sizeEnd = typeDefinition.IndexOf(']');
                         string arraySize = typeDefinition[sizeStart..sizeEnd].Trim();
-                        typeName = QualifySourceAliasReferences(typeDefinition[(sizeEnd + 1)..].Trim(), syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[(sizeEnd + 1)..].Trim(), syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -335,7 +333,7 @@ public class TypeGenerator : ISourceGenerator
                     // so len(), indexing and sort.Interface's methods over it did not compile (CS0315, CS0021).
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
                                                       ResolveSliceElementType(context, typeDefinition, []) is { } sliceElement:
-                        typeName = QualifySourceAliasReferences(sliceElement, syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(sliceElement, syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -349,7 +347,8 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = "Slice",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
-                            NamedBaseTypeName = typeDefinition,
+                            NamedBaseTypeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             // The base is this compilation's source, or another package's metadata (ForeignSliceElementType).
                             NamedBaseIsPublic = (context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) ?
                                     baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) as ITypeSymbol :
@@ -369,8 +368,8 @@ public class TypeGenerator : ISourceGenerator
                     // those forms failed to compile. Follow the chain to the `map[K]V` at its bottom.
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
                                                       ResolveMapTypes(context, typeDefinition, []) is ({ } mapKey, { } mapValue):
-                        string mapKeyType = QualifySourceAliasReferences(mapKey, syntaxTree, semanticModel);
-                        string mapValueType = QualifySourceAliasReferences(mapValue, syntaxTree, semanticModel);
+                        string mapKeyType = QualifySourceAliasReferences(mapKey, syntaxTree, semanticModel, targetSyntax);
+                        string mapValueType = QualifySourceAliasReferences(mapValue, syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -386,7 +385,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Map",
                             HoldsMapInHolder = MapValueContainsSelf(semanticModel, targetSyntax, mapValueType),
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
-                            NamedBaseTypeName = typeDefinition,
+                            NamedBaseTypeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax),
                             NamedBaseIsPublic = NamedBaseIsPublic(context, typeDefinition),
                             UsingStatements = usingStatements
                         }
@@ -395,7 +394,10 @@ public class TypeGenerator : ISourceGenerator
                         break;
 
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition):
-                        typeName = typeDefinition;
+                        // The emitted spelling goes through the same qualification as the composite arms' elements: a
+                        // bare production name from another package class ties with System (TestClassSystemNameElementTests).
+                        // The raw definition stays the key for every lookup below.
+                        typeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax);
 
                         // A defined type whose underlying is a STRUCT (`type winlibcall libcall`) exposes
                         // the underlying struct's fields in Go (`w.fn`). Resolve the underlying struct
@@ -406,6 +408,10 @@ public class TypeGenerator : ISourceGenerator
                         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? forwardedMembers = null;
                         string? underlyingArrayElem = null;
                         bool mutableValue = false;
+                        Dictionary<string, (string door, string storage)>? forwardedTwins = null;
+                        HashSet<string> embedMembers = new(StringComparer.Ordinal);
+                        List<(string typeName, string accessorName, string scope)> promotedAccessors = [];
+                        List<(string typeName, string referenceName, string scope, bool returnsBox)> promotedReferences = [];
 
                         (StructDeclarationSyntax? underlyingStruct, Compilation? underlyingCompilation) = context.GetStructDeclaration(typeDefinition);
 
@@ -464,6 +470,36 @@ public class TypeGenerator : ISourceGenerator
                             {
                                 forwardedMembers = members;
                                 mutableValue = true;
+
+                                // A twin field of the struct m_value holds DIRECTLY is forwarded through its storage
+                                // (TwinFields.RefTo), read at the instantiation's types like the members. Over a chain
+                                // of definitions, m_value is the next wrapper, whose own forward is a ref already. Same
+                                // compilation only: over a struct in a CompilationReference (GenTests, the IDE) the storage
+                                // is internal to the other assembly, so the forward reads the by-value property by name,
+                                // CS8156 if reached (pinned by GenTests DefinedOverTwinFieldForwardTests).
+                                if (followedDefinitions.Count == 1 && underlyingCompilation == context.Compilation)
+                                {
+                                    string[] structParameters = TypeArgumentSubstitution.TypeParameters(underlyingStruct);
+
+                                    forwardedTwins = TwinFields.Of(underlyingStruct, underlyingCompilation.GetSemanticModel(underlyingStruct.SyntaxTree))
+                                        .ToDictionary(
+                                            twin => twin.Key,
+                                            twin => (structParameters.Length == 0 ? twin.Value.door : TypeArgumentSubstitution.Substitute(twin.Value.door, structParameters, typeArguments), twin.Value.storage),
+                                            StringComparer.Ordinal);
+                                }
+                                // The underlying's EMBEDS and its PROMOTED fields (`type D S`, S embedding T and *U:
+                                // `&d.T`, `d.n`, `&d.hits`). The promoted surface is GENERATED by the underlying's own
+                                // StructTypeTemplate, so ask that template for it rather than re-deriving Go's rules.
+                                // Same compilation only: a referenced compilation's template would resolve its embeds
+                                // against this one.
+                                foreach ((_, string memberName, _, bool isEmbedded, _) in underlyingStruct.GetStructMembers(underlyingCompilation, true))
+                                {
+                                    if (isEmbedded)
+                                        embedMembers.Add(memberName);
+                                }
+
+                                if (embedMembers.Count > 0 && underlyingCompilation == context.Compilation)
+                                    (promotedAccessors, promotedReferences) = PromotedFieldSurface(context, underlyingStruct, packageNamespace, packageName, typeArguments);
                             }
                             else
                             {
@@ -503,6 +539,15 @@ public class TypeGenerator : ISourceGenerator
                             {
                                 forwardedMembers = members;
                                 mutableValue = true;
+
+                                // Metadata already carries the underlying's generated promoted ACCESSORS (they are
+                                // among the members above); its field-box REFERENCES are statics, which the member
+                                // read skips, so forward them by the signature the underlying declares.
+                                string[] foreignTypeParameters = TypeArgumentSubstitution.TypeParameters(underlyingSymbol);
+
+                                promotedReferences = StructDeclarationSyntaxExtensions.GetForeignFieldReferences(underlyingSymbol, context.Compilation)
+                                    .Select(reference => (TypeArgumentSubstitution.Substitute(reference.typeName, foreignTypeParameters, typeArguments), reference.referenceName, reference.scope, reference.returnsBox))
+                                    .ToList();
                             }
                             else
                             {
@@ -564,6 +609,10 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = NamedUnderlyingTypeClass(typeDefinition),
                             ForwardedStructMembers = forwardedMembers,
+                            ForwardedTwins = forwardedTwins is { Count: > 0 } ? forwardedTwins : null,
+                            EmbedMembers = embedMembers,
+                            PromotedFieldAccessors = promotedAccessors,
+                            PromotedFieldReferences = promotedReferences,
                             GoNameMembers = underlyingStruct is not null ? underlyingStruct.GetGoNameMembers() :
                                 foreignUnderlyingSymbol is not null ? StructDeclarationSyntaxExtensions.GetGoNameMembers(foreignUnderlyingSymbol) : [],
                             StructEquality = forwardedMembers is { Count: > 0 },
@@ -573,6 +622,7 @@ public class TypeGenerator : ISourceGenerator
                             // A type defined over a named array (IArrayViewTypeTemplate) reads the Go method set too: until
                             // R7 this kind passed none, so even its claimed Assign stayed public (NamedSliceArrayClaimedMemberTests).
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            DeclaredGoMethodNames = DeclaredGoMethodNames(semanticModel, targetSyntax),
                             UsingStatements = usingStatements
                         }
                         .Generate();
@@ -658,7 +708,7 @@ public class TypeGenerator : ISourceGenerator
                     case ClassDeclarationSyntax when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
                         // The pointee may be spelled through the file's alias of its package (log/slog's
                         // `ж<time.Location>`), which this generated part has no using for.
-                        typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel, targetSyntax);
                         
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -921,6 +971,25 @@ public class TypeGenerator : ISourceGenerator
             $"new({dimension}, static () => {inner})";
     }
 
+    // Whether the converter stamped a named slice or channel type [GoTwinValue]: its own value closes a struct cycle .NET
+    // cannot load, so the wrapper stores it as its layout twin (InheritedTypeTemplate.TwinValue).
+    private static bool HasTwinValueStamp(BaseTypeDeclarationSyntax targetSyntax, SemanticModel semanticModel)
+    {
+        foreach (BaseTypeDeclarationSyntax declaration in GetPartialDeclarations(targetSyntax, semanticModel))
+        {
+            foreach (AttributeListSyntax attributeList in declaration.AttributeLists)
+            {
+                foreach (AttributeSyntax attribute in attributeList.Attributes)
+                {
+                    if (GetSimpleName(attribute.Name.ToString()) is "GoTwinValue" or "GoTwinValueAttribute")
+                        return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     // The array dims cargo on a type declaration, outermost first, or empty when absent: the converter's
     // `/*[2][3]*/` comment before the declaration's modifiers (read by MemberMarkers.DimsOf, the one
     // parser; MemberRecordGenerator re-emits it as [GoArrayDims] on a generated partial for golib), or a
@@ -1161,7 +1230,7 @@ public class TypeGenerator : ISourceGenerator
             context.FindUnderlyingStructSymbol(typeDefinition)) is { } baseSymbol &&
         StructDeclarationSyntaxExtensions.IsMemberTypePublic(baseSymbol);
 
-    private static string QualifySourceAliasReferences(string typeName, SyntaxTree syntaxTree, SemanticModel semanticModel)
+    private static string QualifySourceAliasReferences(string typeName, SyntaxTree syntaxTree, SemanticModel semanticModel, SyntaxNode site)
     {
         if (string.IsNullOrWhiteSpace(typeName))
             return typeName;
@@ -1194,8 +1263,51 @@ public class TypeGenerator : ISourceGenerator
             result = Regex.Replace(result, $@"(^|[<,\s\(\[]){Regex.Escape(alias)}\.(?![^.<>,\s\(\)\[\]]*{Regex.Escape(PackageSuffix)}\.)", $"$1{target}.");
         }
 
-        return GlobalQualify(result);
+        return GlobalQualify(QualifyOtherPackageClassNames(result, semanticModel, site));
     }
+
+    // A bare, non-generic name in a definition comment: not after a `.`, `::` or another name character, and not
+    // followed by `<`, `.` or `::`.
+    private static readonly Regex s_bareTypeNameRegex = new(@"(?<![\p{L}\p{N}_.:@])@?[\p{L}_][\p{L}\p{N}_]*(?![\p{L}\p{N}_]|\s*[<.:])", RegexOptions.Compiled);
+
+    // Spells in full each bare name in an element, key, value or pointee that binds to a type of ANOTHER Go package
+    // class. The definition comment spells a name as the declaring file sees it, and the generated part reaches it
+    // through usings alone: an internal test file's class is not its production class, so a production type arrives
+    // through package_test_info.cs's `global using static <pkg>_package`, at the same level as the converted csproj's
+    // `global using System;` and `System.Numerics` (and this part's own System.Collections usings) -- a name both
+    // declare, shopspring/decimal's `type DecimalSlice []Decimal`, was CS0104 at every mention. A dot import reaches
+    // another package's class the same way. A name nested in the declaring class binds by nesting, which no using
+    // can tie, so it stays as written, as do builtins and aliases (neither is nested in a package class) and the
+    // declaration's own type parameters: the lookup runs at the declaration's first token, where they are not yet in
+    // scope, so `Stack<T> /*[]T*/` over a package that declares a type T would otherwise name that type. At the
+    // declaration both usings are in scope, so the lookup can answer with both: the package class's type is the one Go
+    // means. GenTests: TestClassSystemNameElementTests.
+    private static string QualifyOtherPackageClassNames(string typeName, SemanticModel semanticModel, SyntaxNode site)
+    {
+        if (semanticModel.GetDeclaredSymbol(site) is not INamedTypeSymbol { ContainingType: { } declaringClass } declared)
+            return typeName;
+
+        return s_bareTypeNameRegex.Replace(typeName, match =>
+        {
+            if (declared.TypeParameters.Any(parameter => parameter.Name == match.Value.TrimStart('@')))
+                return match.Value;
+
+            INamedTypeSymbol[] candidates = semanticModel.LookupNamespacesAndTypes(site.SpanStart, name: match.Value.TrimStart('@'))
+                .OfType<INamedTypeSymbol>()
+                .Where(type => type.Arity == 0)
+                .ToArray();
+
+            if (candidates.Any(type => SymbolEqualityComparer.Default.Equals(type.ContainingType, declaringClass)))
+                return match.Value;
+
+            INamedTypeSymbol[] packageTypes = candidates
+                .Where(type => type.ContainingType?.Name.EndsWith(PackageSuffix, StringComparison.Ordinal) == true)
+                .ToArray();
+
+            return packageTypes.Length == 1 ? packageTypes[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : match.Value;
+        });
+    }
+
     // Walks a defined-type-over-defined-type chain to its ARRAY-backed bottom, recursively — Go
     // permits arbitrary depth (`type pallocBits pageBits`, `type pageBits [8]uint64`: pallocBits's
     // OWN [GoType] spells the plain name "pageBits", not an array literal; only pageBits's does,
@@ -1338,6 +1450,43 @@ public class TypeGenerator : ISourceGenerator
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
+    // The promoted field surface a same-compilation underlying struct's own StructTypeTemplate generates, for a defined
+    // type over it to forward (InheritedTypeTemplate.PromotedForwards), spelled in that defined type's type arguments.
+    // The template is built with exactly the inputs its promotion walk reads, and only that walk runs.
+    private static (List<(string typeName, string accessorName, string scope)>, List<(string typeName, string referenceName, string scope, bool returnsBox)>) PromotedFieldSurface(
+        GeneratorExecutionContext context, StructDeclarationSyntax underlyingStruct, string packageNamespace, string packageName, string[] typeArguments)
+    {
+        SemanticModel semanticModel = context.Compilation.GetSemanticModel(underlyingStruct.SyntaxTree);
+        string structName = underlyingStruct.Identifier.Text;
+
+        if (underlyingStruct.TypeParameterList is { Parameters.Count: > 0 } typeParameterList)
+            structName += $"<{string.Join(", ", typeParameterList.Parameters.Select(parameter => parameter.Identifier.Text))}>";
+
+        StructTypeTemplate underlying = new()
+        {
+            PackageNamespace = packageNamespace,
+            PackageName = packageName,
+            Context = context,
+            StructName = structName,
+            FullyQualifiedStructType = semanticModel.GetDeclaredSymbol(underlyingStruct)?.ToDisplayString() ?? structName,
+            StructMembers = underlyingStruct.GetStructMembers(context.Compilation, true),
+            ReadOnlyZeroSizeMembers = underlyingStruct.GetReadOnlyExplicitLayoutMembers(),
+            GoNameMembers = underlyingStruct.GetGoNameMembers(),
+            HasEqualityOperators = true
+        };
+
+        underlying.CollectPromotedFieldSurface();
+
+        string[] typeParameters = TypeArgumentSubstitution.TypeParameters(underlyingStruct);
+
+        string instantiated(string typeName) =>
+            typeParameters.Length == 0 ? typeName : TypeArgumentSubstitution.Substitute(typeName, typeParameters, typeArguments);
+
+        return (
+            underlying.PromotedFieldAccessors.Select(accessor => (instantiated(accessor.typeName), accessor.accessorName, accessor.scope)).ToList(),
+            underlying.PromotedFieldReferences.Select(reference => (instantiated(reference.typeName), reference.referenceName, reference.scope, reference.returnsBox)).ToList());
+    }
+
     // The member names a wrapper type may not declare publicly: the Go methods declared on it, and its
     // own name. The converter emits each Go method as an extension method in the type's own package
     // class -- `this T` for a value receiver, `[GoRecv] this ref T` for a pointer receiver -- and C#
@@ -1347,12 +1496,23 @@ public class TypeGenerator : ISourceGenerator
     // Set). The templates read this set to yield those names (InheritedTypeTemplate.GoMethodNames).
     private static HashSet<string> GoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
     {
+        HashSet<string> names = DeclaredGoMethodNames(semanticModel, declaration);
+
+        if (semanticModel.GetDeclaredSymbol(declaration) is INamedTypeSymbol { ContainingType: not null } self)
+            names.Add(self.Name);
+
+        return names;
+    }
+
+    // The Go methods declared on the type, WITHOUT its own name: GoMethodNames less the CS0542 claim. A struct wrapper
+    // reads both: a field named like the TYPE is forwarded under the converter's marked spelling
+    // (InheritedTypeTemplate.OwnNameForward), where a field named like a Go METHOD is shadowed and dropped.
+    private static HashSet<string> DeclaredGoMethodNames(SemanticModel semanticModel, BaseTypeDeclarationSyntax declaration)
+    {
         HashSet<string> names = new(StringComparer.Ordinal);
 
         if (semanticModel.GetDeclaredSymbol(declaration) is not INamedTypeSymbol { ContainingType: { } packageClass } self)
             return names;
-
-        names.Add(self.Name);
 
         foreach (IMethodSymbol method in GoMethodHosts.DeclaredMethods(packageClass, self))
         {

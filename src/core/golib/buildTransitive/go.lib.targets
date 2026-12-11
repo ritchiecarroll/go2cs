@@ -334,7 +334,7 @@
     its suppression files. Set GoAllowBelowBreakFloor=true to build anyway: each error becomes a warning with the same
     code, and the build goes on.
   -->
-  <!-- 1.26.11.2, the .5 release: it moves the floor ONCE for every .5 break together, among them Tour 4's array
+  <!-- 1.26.12.1, the .5 release: it moves the floor ONCE for every .5 break together, among them Tour 4's array
        literals, the named-func-type break and wall E's go.variadic<T> (COORD 2026-11-20T13:50:29Z), and golib's numeric
        wrapper conversions: an older go2cs-gen's num wrappers lack IGoNumericWrapper<T>, so a conversion through a type
        parameter into or out of one throws "no numeric wrapper surface". A Go patch release before .5 ships moves it
@@ -342,7 +342,7 @@
        .5 break too and needs no move of its own while it ships in .5 (P2's floor ruling, 2026-11-27T20:49:08Z: the
        floor is the release D6 ships in). -->
   <PropertyGroup>
-    <GoBreakFloor>1.26.11.2</GoBreakFloor>
+    <GoBreakFloor>1.26.12.1</GoBreakFloor>
   </PropertyGroup>
 
   <!--

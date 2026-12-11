@@ -30,7 +30,7 @@ partial struct viaNestedB {
     internal ViaNested m;
 }
 
-partial struct ViaArray /*map[nint, array<ViaArray>]*/;
+/*[2]*/ partial struct ViaArray /*map[nint, array<ViaArray>]*/;
 
 partial struct ViaSlice /*map[nint, slice<ViaSlice>]*/;
 

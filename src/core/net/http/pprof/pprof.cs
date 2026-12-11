@@ -251,7 +251,7 @@ public static void Symbol(http.ResponseWriter w, ж<http.Request> Ꮡr) {
 
     ж<bufio.Reader> b = default;
     if (r.Method == "POST"u8) {
-        b = bufio.NewReader(io_ReadCloserᴠReader.ᐧFrom(r.Body));
+        b = bufio.NewReader(r.Body);
     } else {
         b = bufio.NewReader(new strings_ReaderжReader(strings.NewReader(r.URL.RawQuery)));
     }
