@@ -721,6 +721,14 @@ rm -rf ~/.cache/go2cs/probe-cache
 
 On Windows, the directory is `%LocalAppData%\go2cs\probe-cache`; on macOS, `~/Library/Caches/go2cs/probe-cache`.
 
+If an entry in the cache is damaged, `go build` can replay no compiler output for a package and still succeed. go2cs
+checks each answer for the output it must hold; when it is missing, or the build fails for any reason but the target
+compiling none of the package's files, go2cs builds that package again with `go build -a`, which rewrites the entry,
+and prints a WARNING that names the cache. In go2cs 1.26.11.2 and earlier, a damaged entry removed that package's
+stack-append buffers with no warning.
+<!-- 2026-12-11, seat PROBE-CACHE-SILENT-DROP (T34), claude/p4-probe-cache-silent-drop: stackAppendHarvestAnswer in
+     src/go2cs/stackAppendHints.go; .claude/rules/converter.md route #9 has the measurements. -->
+
 With no user cache directory (neither `HOME` nor `XDG_CACHE_HOME` set), the cache is `go2cs-probe-cache-<uid>` under
 the temporary directory, created with mode 0700. Because that directory is shared, go2cs uses it only while it is a
 directory owned by you that no other user can open; otherwise the run stops before its first probe and asks for

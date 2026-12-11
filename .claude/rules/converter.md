@@ -880,3 +880,30 @@ nothing** while the outer suite genuinely runs and the arm genuinely appears in 
      `csproj-template.xml` changes the linked binary's hash, reverting reproduces it byte-for-byte.
      `computeTestInputsID`'s comment: "Do not recheck files outside the module, GOPATH, or GOROOT root".
      The first guard has no such gap (every input it reads is inside the module). -->
+
+### Route #9 — the escape probe's cache replays NOTHING (a false CHANGE that exits 0)
+
+**A stack-append hint can vanish because of the probe cache, not the converter.** The hint reads the compiler's `-m`
+output through its own `GOCACHE` (the probe cache, `stackAppendHints.go`). cmd/go keeps a cached compile's output in a
+separate "stdout" record; when that record is missing or fails its checksum, a compile that still HITS replays nothing
+and exits 0 (`cmd/go/internal/work/buildid.go`, `showStdout`, whose error every caller discards), and because the
+compile entry keeps hitting, the record is never written again. The harvest read `""` for that target and the
+conversion dropped every hint the target supported, with no warning. **Tell: a DIFF made only of stack-append lines
+(`xᴷ`, `stackAppend<`, `move2heap`) that one box reads and another does not, from one binary.** The harvest now checks
+its own invariant (`stackAppendHarvestAnswer`): a unit that compiles a candidate site prints output, and a failed
+build is either "build constraints exclude all Go files" or a finding. Otherwise it runs again with `-a`, which
+rewrites the records, so the cache repairs itself, and stderr names the probe cache; a cache that answers and then
+fails with `-a` refuses the run. **A gate that wipes the probe cache between arms never meets this route**: a fresh
+cache is the control, not the population. Route #4's twin: an input the emission depends on that nothing watched.
+<!-- ⚠ 2026-12-11, seat PROBE-CACHE-SILENT-DROP (T34), branch claude/p4-probe-cache-silent-drop. H's TESTS-CNR twin at
+     i9's 5fbef45921, run 1, read RED: 124 DIFF in 48 rows, 0 PRODUCTION, every DIFF the stack-append hint; H rooted it
+     on `unique` (the default per-user probe cache gave no hint, an empty GO2CS_PROBE_CACHE gave it). H's first lead
+     (a plain warm hit does not replay -m) did NOT reproduce: go1.26.12, fresh caches, `unique` go build 379/379 lines
+     cold vs warm, go test -c 4676/4676, a package main 55/55. Reproduced from scratch instead: delete the compile's
+     "stdout" subkey index entry, or flip one byte of its output file, and the rerun reads rc 0 and 0 lines; go build
+     -a then reads 379 in 2.6 s and the plain rerun 379 again. Population at go1.26.12 (344 std packages x 5
+     targets, build harvest): 1,538 rc 0 with output, 142 rc 0 with none (30 packages, none with a candidate append),
+     40 failures, every one "build constraints exclude all Go files" or "no non-test Go files" -- so a healthy cache
+     pays no recompute on the standard library. Red pin TestStackAppendHarvestRecoversADroppedReplay plants the drop
+     for all five targets in a fresh probe cache; at base it reads no buffer, empty stderr, records still gone. The
+     lane chains' pc() (rm the default probe cache between arms) is why no seat gate had met it. -->

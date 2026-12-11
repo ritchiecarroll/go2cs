@@ -21,3 +21,9 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T34 — **A damaged escape-probe cache no longer removes stack-append buffers silently.** When a damaged entry in the
+  probe cache makes `go build` replay no compiler output, go2cs builds the package again with `-a`, which repairs the
+  entry, and prints a WARNING naming the cache; before, the conversion emitted no buffer for that package and said
+  nothing.
+  <!-- P4 seat PROBE-CACHE-SILENT-DROP (COORD 20261211T160413Z), branch claude/p4-probe-cache-silent-drop on master
+       85f14bbaf4; red pin TestStackAppendHarvestRecoversADroppedReplay. Found by H's TESTS-CNR twin. -->
