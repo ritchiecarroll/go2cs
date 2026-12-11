@@ -1,3 +1,5 @@
+global using plainMap = go.map<int, go.main_package.extensionField>;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -23,6 +25,19 @@ internal static @string describe(libꓸExtensionDescriptor d) {
     return fmt.Sprintf("%s %d %t %s %d"u8, t.Name(), t.Number(), t.IsExtension(), t.Kind(), f.Number() + t.Descriptor().Number());
 }
 
+partial struct innerDesc {
+    /*embed*/ public libꓸExtensionDescriptor ExtensionDescriptor;
+}
+
+partial struct outerDesc {
+    /*embed*/ internal innerDesc innerDesc;
+}
+
+internal static @string describeDeep(libꓸExtensionDescriptor d) {
+    lib.FieldDescriptor f = new outerDescжFieldDescriptor(Ꮡ(new outerDesc(new innerDesc(d))));
+    return fmt.Sprintf("%s %d %t"u8, f.Name(), f.Number(), f.IsExtension());
+}
+
 partial struct extensionField {
     internal nint v;
 }
@@ -46,6 +61,14 @@ internal static nint empty(ж<extensionMap> Ꮡm) {
     return len(m);
 }
 
+internal static nint viaAlias(ж<extensionMap> Ꮡm) {
+    ref var m = ref Ꮡm.DerefOrNull();
+
+    var q = Ꮡm.Reinterpret<extensionMap, plainMap>();
+    q.ValueSlot = new plainMap{[2] = new(v: 3), [4] = new(v: 5)};
+    return len(m);
+}
+
 partial struct messageInfo {
     internal @string name;
 }
@@ -62,13 +85,24 @@ internal static void store(this ж<messageState> Ꮡms, ж<messageInfo> mi) {
     atomic.StorePointer(Ꮡms.ᏑatomicMessageInfo, mi);
 }
 
+internal static void storeParen(this ж<messageState> Ꮡms, ж<messageInfo> mi) {
+    atomic.StorePointer(Ꮡms.ᏑatomicMessageInfo, mi);
+}
+
+internal static void publish(this ж<messageInfo> Ꮡmi, ж<messageState> ms) {
+    atomic.StorePointer(ms.ᏑatomicMessageInfo, Ꮡmi);
+}
+
 internal static void main() {
     fmt.Println("embed:", describe(new lib.Field(N: 4, Text: "fext")));
+    fmt.Println("embed deep:", describeDeep(new lib.Field(N: 6, Text: "deep")));
 
     ref var m = ref heap<map<int32, extensionField>>(new map<int32, extensionField>{[1] = new(v: 2), [3] = new(v: 4)}, out var Ꮡm);
     fmt.Println("grow:", grow(Ꮡm), len(m), m[8].v);
     ref var em = ref heap<extensionMap>(new extensionMap(new map<int32, extensionField>{[1] = new(v: 1)}), out var Ꮡem);
     fmt.Println("empty:", empty(Ꮡem), em == nil);
+    ref var am = ref heap<extensionMap>(new extensionMap(new map<int32, extensionField>{[1] = new(v: 1)}), out var Ꮡam);
+    fmt.Println("alias:", viaAlias(Ꮡam), am[4].v);
 
     ref var ms = ref heap(new messageState(), out var Ꮡms);
     var mi = Ꮡ(new messageInfo(name: "mi"));
@@ -76,6 +110,16 @@ internal static void main() {
     var evalᴛ1 = Ꮡms.load();
     var evalᴛ2 = Ꮡms.load();
     fmt.Println("store:", evalᴛ1.name, evalᴛ2 == mi);
+    var mp = Ꮡ(new messageInfo(name: "paren"));
+    Ꮡms.storeParen(mp);
+    var evalᴛ3 = Ꮡms.load();
+    var evalᴛ4 = Ꮡms.load();
+    fmt.Println("store paren:", evalᴛ3.name, evalᴛ4 == mp);
+    var pub = Ꮡ(new messageInfo(name: "pub"));
+    pub.publish(Ꮡms);
+    var evalᴛ5 = Ꮡms.load();
+    var evalᴛ6 = Ꮡms.load();
+    fmt.Println("publish:", evalᴛ5.name, evalᴛ6 == pub);
 }
 
 } // end main_package

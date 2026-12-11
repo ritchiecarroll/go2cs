@@ -39,6 +39,9 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<extensionTypeDescriptor, go.AliasEmbedMapPtrAtomicStore.lib_package.ExtensionTypeDescriptor>(Pointer = true)]
 [assembly: GoImplement<extensionTypeDescriptor, libꓸExtensionDescriptor>(Promoted = true)]
+[assembly: GoImplement<innerDesc, libꓸExtensionDescriptor>(Promoted = true)]
+[assembly: GoImplement<outerDesc, go.AliasEmbedMapPtrAtomicStore.lib_package.FieldDescriptor>(Pointer = true)]
+[assembly: GoImplement<outerDesc, libꓸExtensionDescriptor>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -57,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAkgpSCgoIACBSUooKCpqKCAAoQgqaCpoKUgoKClIKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIkgpSCgoIAChCCggAIFJSigoKmooKuooKCAAoQgqaCqIKmgqaCgpSCgoKCgpSCgoKigoKigoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,8 +79,10 @@ public static partial class main_package
     internal partial struct extensionField {}
     internal partial struct extensionMap {}
     internal partial struct extensionTypeDescriptor {}
+    internal partial struct innerDesc {}
     internal partial struct messageInfo {}
     internal partial struct messageState {}
+    internal partial struct outerDesc {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -1638,14 +1638,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// Buffers [][]byte`): ж<Buffers> and ж<slice<slice<byte>>> are unrelated
 		// instantiations (CS0030). Project a ж-view over the wrapper's backing field —
 		// `Ꮡbuf.of(Buffers.Ꮡm_value)` — TRUE aliasing: header writes through the view
-		// (Writev's consume reslicing) land on the original wrapper. A named MAP takes the same arm: its
-		// wrapper holds the map in the same single m_value field.
+		// (Writev's consume reslicing) land on the original wrapper. A named MAP reaches this arm only when
+		// the unnamed map is spelled through an alias (`type plain = map[K]V; (*plain)(m)`); its wrapper has
+		// no Ꮡm_value accessor, so it takes the storage reinterpret the unaliased spelling already gets.
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if _, targetElemIsNamed := types.Unalias(targetPtr.Elem()).(*types.Named); !targetElemIsNamed {
 				if targetHeader := targetPtr.Elem().Underlying(); isSliceOrMapType(targetHeader) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if argNamed, ok := types.Unalias(argPtr.Elem()).(*types.Named); ok {
 							if types.Identical(argNamed.Underlying(), targetHeader) {
+								if _, isMap := targetHeader.(*types.Map); isMap {
+									if emission, ok := v.reinterpretManagedEmission(callExpr, arg); ok {
+										return emission
+									}
+								}
+
 								ptrExpr := expr
 
 								if identArg, ok := arg.(*ast.Ident); ok {
@@ -4518,14 +4525,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			return fmt.Sprintf("%s(%s)", funcName, box)
 		}
 
-		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, so render
-		// it in pointer context, its box (`mi`, protobuf's StoreMessageInfo): the alias then binds neither
-		// overload (CS1503 x2), which is why the LoadPointer twin, with no value argument, compiled.
-		if v.exprIsDerefdPointerParam(storeVal) {
+		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, and so is
+		// a direct-box pointer RECEIVER's, so render either in pointer context, its box (`mi`, protobuf's
+		// StoreMessageInfo): the alias binds neither overload (CS1503 x2), which is why the LoadPointer twin,
+		// with no value argument, compiled. Parentheses (`unsafe.Pointer((mi))`) do not change the operand.
+		if unparened := ast.Unparen(storeVal); v.exprHasReceiverBoxInScope(unparened) {
 			identContext := DefaultIdentContext()
 			identContext.isPointer = true
 
-			return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, []ExprContext{identContext}))
+			return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(unparened, []ExprContext{identContext}))
 		}
 
 		return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, nil))

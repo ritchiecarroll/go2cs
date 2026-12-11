@@ -415,15 +415,15 @@ The string-literal empty-interface arm of the same helper is described under
 [Empty Interface (`any`)](empty-interface.md#empty-interface-any). (Guarded by `AnyStringLitChanSend` — a value impl and a pointer
 impl sent through a `chan speaker`, method-dispatched on receive, output-compared vs Go.)
 
-**A pointer to a map and a pointer to a defined map over it name one variable.** protobuf's `internal/impl` reads `(*extensionMap)(p).Len()` with `p *map[int32]ExtensionField`. The pointer arms that re-view a defined type over a reference header existed for slices only (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)), so the map pair was a bare `(ж<extensionMap>)p` cast, CS0030. A named map's wrapper holds the map in the same single `m_value` field, so both arms take maps too: unnamed to named through golib's storage `Reinterpret`, named to unnamed through `.of(Named.Ꮡm_value)`. A store through either pointer is seen through the other, as in Go. In a dereference (`*(*extensionMap)(p) = …`) the raw-address route had already taken `Reinterpret`.
+**A pointer to a map and a pointer to a defined map over it name one variable.** protobuf's `internal/impl` reads `(*extensionMap)(p).Len()` with `p *map[int32]ExtensionField`. The pointer arms that re-view a defined type over a reference header existed for slices only (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)), so the map pair was a bare `(ж<extensionMap>)p` cast, CS0030. A named map's wrapper holds the map in the same single `m_value` field, so both arms take maps too, and in both directions through golib's storage `Reinterpret`. Named to unnamed reaches the identical-type arm only when the unnamed map is spelled through an alias (`type plainMap = map[int32]extensionField; (*plainMap)(m)`); that arm's `.of(Named.Ꮡm_value)` view is for slices, whose wrappers have the accessor, so a map takes the reinterpret there as well. A store through either pointer is seen through the other, as in Go. In a dereference (`*(*extensionMap)(p) = …`) the raw-address route had already taken `Reinterpret`.
 
-<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:37-38 -->
+<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:52-53 -->
 ```csharp
     nint n = (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).Len();
     (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).ValueSlot = new extensionMap(new map<int32, extensionField>{[7] = new(v: 1), [8] = new(v: 2), [9] = new(v: 3)});
 ```
 
-(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a method call through `(*extensionMap)(p)`, a whole-map store through it read back through `p`, and a nil store through `(*map[…]…)(m)` read back through `m`; output-compared vs Go.)
+(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a method call through `(*extensionMap)(p)`, a whole-map store through it read back through `p`, a nil store through `(*map[…]…)(m)` read back through `m`, and a whole-map store through the alias pointer `(*plainMap)(m)` read back through `m`; output-compared vs Go.)
 
 ## Named channel types
 

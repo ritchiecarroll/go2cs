@@ -2489,14 +2489,36 @@ public class ImplementGenerator : ISourceGenerator
     /// own name: an embed declared through a type ALIAS (protoreflect's <c>type ExtensionDescriptor = FieldDescriptor</c>)
     /// is named after the alias, while its C# type is the interface the alias names. Null otherwise.
     /// </summary>
+    /// <remarks>
+    /// The embed may sit below struct embeds (<c>type outer struct{ inner }</c> over <c>type inner struct{ ExtensionDescriptor }</c>):
+    /// TypeGenerator declares the promoted accessor on the outer struct under the field's own name, so the walk takes
+    /// the shallowest depth holding such an embed, as Go's selector does, and answers only when exactly one is there
+    /// and no shallower level declares a member of that name.
+    /// </remarks>
     private static string? AliasEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType)
     {
-        List<IFieldSymbol> embeds = structType.GetMembers()
-            .OfType<IFieldSymbol>()
-            .Where(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field))
-            .ToList();
+        List<ITypeSymbol> level = [structType];
+        List<ITypeSymbol> shallower = [];
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
 
-        return embeds is [var embed] && embed.Name != interfaceType.Name ? embed.Name : null;
+        while (level.Count > 0)
+        {
+            List<IFieldSymbol> embeds = level.SelectMany(type => type.GetMembers())
+                .OfType<IFieldSymbol>()
+                .Where(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field))
+                .ToList();
+
+            if (embeds.Count > 0)
+            {
+                return embeds is [var embed] && embed.Name != interfaceType.Name &&
+                       !shallower.Any(type => type.GetMembers(embed.Name).Any(member => !member.IsStatic)) ? embed.Name : null;
+            }
+
+            shallower.AddRange(level);
+            level = [.. level.Where(visited.Add).SelectMany(EmbeddedValueStructs).Where(type => !visited.Contains(type))];
+        }
+
+        return null;
     }
 
     /// <summary>

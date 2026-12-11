@@ -24,6 +24,16 @@ func describe(d lib.ExtensionDescriptor) string {
 	return fmt.Sprintf("%s %d %t %s %d", t.Name(), t.Number(), t.IsExtension(), t.Kind(), f.Number()+t.Descriptor().Number())
 }
 
+// The same embed two levels down: outerDesc promotes the alias-named field through innerDesc.
+type innerDesc struct{ lib.ExtensionDescriptor }
+
+type outerDesc struct{ innerDesc }
+
+func describeDeep(d lib.ExtensionDescriptor) string {
+	var f lib.FieldDescriptor = &outerDesc{innerDesc{d}}
+	return fmt.Sprintf("%s %d %t", f.Name(), f.Number(), f.IsExtension())
+}
+
 // A pointer to a map converted to a pointer to a defined map over it, and back (protobuf's
 // message_reflect.go). Both pointers name the same variable, so a store through one is seen
 // through the other.
@@ -44,6 +54,16 @@ func empty(m *extensionMap) int {
 	return len(*m)
 }
 
+// The unnamed map spelled through an alias: a pointer to the defined map converted to a pointer to the alias.
+// A store through the converted pointer is seen through the original.
+type plainMap = map[int32]extensionField
+
+func viaAlias(m *extensionMap) int {
+	q := (*plainMap)(m)
+	*q = plainMap{2: {v: 3}, 4: {v: 5}}
+	return len(*m)
+}
+
 // An atomic store of a pointer parameter into a pointer field (protobuf's pointer_unsafe.go).
 type messageInfo struct{ name string }
 
@@ -57,16 +77,34 @@ func (ms *messageState) store(mi *messageInfo) {
 	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&ms.atomicMessageInfo)), unsafe.Pointer(mi))
 }
 
+// The same store with the pointer parenthesized, and from a pointer receiver.
+func (ms *messageState) storeParen(mi *messageInfo) {
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&ms.atomicMessageInfo)), unsafe.Pointer((mi)))
+}
+
+func (mi *messageInfo) publish(ms *messageState) {
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&ms.atomicMessageInfo)), unsafe.Pointer(mi))
+}
+
 func main() {
 	fmt.Println("embed:", describe(lib.Field{N: 4, Text: "fext"}))
+	fmt.Println("embed deep:", describeDeep(lib.Field{N: 6, Text: "deep"}))
 
 	m := map[int32]extensionField{1: {v: 2}, 3: {v: 4}}
 	fmt.Println("grow:", grow(&m), len(m), m[8].v)
 	em := extensionMap{1: {v: 1}}
 	fmt.Println("empty:", empty(&em), em == nil)
+	am := extensionMap{1: {v: 1}}
+	fmt.Println("alias:", viaAlias(&am), am[4].v)
 
 	var ms messageState
 	mi := &messageInfo{name: "mi"}
 	ms.store(mi)
 	fmt.Println("store:", ms.load().name, ms.load() == mi)
+	mp := &messageInfo{name: "paren"}
+	ms.storeParen(mp)
+	fmt.Println("store paren:", ms.load().name, ms.load() == mp)
+	pub := &messageInfo{name: "pub"}
+	pub.publish(&ms)
+	fmt.Println("publish:", ms.load().name, ms.load() == pub)
 }
