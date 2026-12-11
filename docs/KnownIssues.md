@@ -1302,6 +1302,43 @@ The generic type of the package's own differs from every shape above: .NET refus
      initialization. The cure (O2, a non-generic layout twin per closing field, exposed as ref slice<T>) is the .5
      seat stacked on this one. -->
 
+## A defined type over another package's func, pointer or struct alias is refused {#a-defined-type-over-another-packages-func-pointer-or-struct-alias-is-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2023`, naming each declaration of a defined type over an
+alias of a func, pointer or struct literal type that the package does not declare itself:
+
+```go
+// package lib
+type FA = func(int) bool
+type PA = *int
+type STA = struct{ M int }
+
+// package main
+type DF lib.FA
+type DP lib.PA
+type DST lib.STA
+```
+
+A same-package alias of such an alias (`type A = lib.FA; type DF A`), an alias reached through a dot import, and an
+instantiated generic alias (`type DF lib.G[int]` with `type G[T any] = func(T) bool`) are refused the same way.
+
+**Cause.** go2cs declares a defined type over an alias exactly as it declares the type over the literal the alias
+names (`type DF func(int) bool` is a delegate, `type DP *int` a pointer class, `type DST struct{ M int }` a struct with
+its field). For a func, pointer or struct, it builds that declaration from the literal's own syntax, which only the
+package that declares the alias holds. Declared from the alias's spelling instead, the type was a wrapper that could
+not be called, written through or have its fields read, and the package did not compile, so go2cs refuses it.
+
+A same-package alias of any kind converts, and so does another package's alias of a slice, array, map, chan or
+interface type.
+
+**Workaround.** Declare the type over the literal (`type DF func(int) bool`), or declare the alias in the package that
+defines the type.
+
+<!-- 2026-12-11 (P2, DEFINED-ALIAS seat, COORD ruling 133807Z option 3): the refusal is
+     src/go2cs/definedOverAliasTargetRefusal.go, pinned per kind by TestDefinedOverAliasTargetRefused. Census of
+     `type T A` over an alias of a literal, std / behavioral / the client-go closure: 0 for every kind (P2 032536Z),
+     so no package converted today is refused. -->
+
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
 **Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:

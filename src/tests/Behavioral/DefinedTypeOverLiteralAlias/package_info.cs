@@ -10,10 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-global using libꓸAR = go.array<go.io.fs_package.FileMode>;
-global using libꓸCH = go.channel<go.io.fs_package.FileMode>;
-global using libꓸMA = go.map<go.@string, go.io.fs_package.FileMode>;
-global using libꓸSA = go.slice<go.io.fs_package.FileMode>;
 // </ImportedTypeAliases>
 
 using go;
@@ -36,7 +32,6 @@ using static go.main_package;
 [assembly: GoTypeAlias("AR", "go.array<go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("CH", "go.channel<go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("DE", "object")]
-[assembly: GoTypeAlias("DI", "go.main_package.DefinedTypeOverLiteralAlias_package.lib_package.IAᴛ1")]
 [assembly: GoTypeAlias("EA", "object")]
 [assembly: GoTypeAlias("FA", "System.Func<go.io.fs_package.FileMode, bool>")]
 [assembly: GoTypeAlias("IA", "go.main_package.DefinedTypeOverLiteralAlias_package.lib_package.IAᴛ1")]
@@ -56,6 +51,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.io.fs_package.FileMode, DI>]
 [assembly: GoImplement<go.io.fs_package.FileMode, XI>]
 [assembly: GoImplement<go.io.fs_package.FileMode, go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1>]
 // </InterfaceImplementations>
@@ -71,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AD10ooKCpqaUlIKCtIKCgpSCgoLUgoKCgpSClLKCgoKUgoKClIKClIKClIKCgpSCgoKCgoI=", "91-91:1;91-91:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AEJ0ooKCpqaUlIKCtIKCgpSCgoLUgoKCgpSClLKCgoKUgoKClIKClIKClIKCgpSCgoKCgoI=", "91-91:1;91-91:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -90,14 +86,13 @@ public static partial class main_package
     public partial class DP {}
     public partial class XP {}
     [GoLocalName("DE")] public partial interface DEᴅ {}
-    [GoLocalName("DI")] public partial interface DIᴅ {}
+    public partial interface DI {}
     [GoLocalName("LI")] public partial interface LIᴅ {}
     [GoLocalName("XE")] public partial interface XEᴅ {}
     public partial interface XI {}
     public partial struct DAA {}
     public partial struct DAR {}
     public partial struct DCH {}
-    public partial struct DF {}
     public partial struct DM {}
     public partial struct DNA {}
     public partial struct DS {}

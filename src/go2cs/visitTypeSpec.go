@@ -52,6 +52,19 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		}
 	}
 
+	// A DEFINED type over a same-package alias of a literal type declares what the literal declares
+	// (definedAliasTypeExpr.go): the rest of this function reads the literal the alias chain ends at. The
+	// trailing comment stays anchored where it is written, after the alias's name.
+	commentAnchor := typeSpec.Type.End()
+
+	if !typeSpec.Assign.IsValid() {
+		if literal := definedOverAliasLiteral(typeSpec.Type, v.info, convertingPackageAliasSpec); literal != typeSpec.Type {
+			overLiteral := *typeSpec
+			overLiteral.Type = literal
+			typeSpec = &overLiteral
+		}
+	}
+
 	// A DEFINED type over an INTERFACE (`type Token any`, `type Reader io.Reader`) has EXACTLY the
 	// interface's method set and can carry no methods of its own (Go forbids an interface receiver),
 	// so it is emitted as a `global using` alias to that interface — the SAME form as a real Go type
@@ -388,10 +401,15 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	case *ast.ArrayType, *ast.InterfaceType:
 	default:
 		if typeSpec.Comment != nil {
-			v.pendingTypeComment, v.pendingTypeCommentAnchor, v.pendingTypeCommentType = typeSpec.Comment, typeSpec.Type.End(), identType
+			v.pendingTypeComment, v.pendingTypeCommentAnchor, v.pendingTypeCommentType = typeSpec.Comment, commentAnchor, identType
 
 			defer func() { v.pendingTypeComment, v.pendingTypeCommentType = nil, nil }()
 		}
+	}
+
+	// Over an alias of a slice, array, map or channel that the hop above could not follow (definedAliasTypeExpr.go).
+	if !typeSpec.Assign.IsValid() && v.emitDefinedOverAliasTarget(typeSpec.Type, identType, name) {
+		return
 	}
 
 	switch typeSpecType := typeSpec.Type.(type) {

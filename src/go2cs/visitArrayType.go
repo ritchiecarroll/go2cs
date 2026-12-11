@@ -76,6 +76,38 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 		return
 	}
 
+	// The length is converted from its written expression (`[bufSize]byte`); a slice has none.
+	var length func() (value, expr string)
+
+	if arrayType.Len != nil {
+		length = func() (string, string) {
+			var arrayLenValue string
+			arrayLenExpr := v.convExpr(arrayType.Len, nil)
+
+			// Check if length expression is in type information
+			if tv, ok := v.info.Types[arrayType.Len]; ok {
+				// Check if it's a constant
+				if tv.Value != nil {
+					if length, ok := constArrayLength(tv.Value); ok {
+						arrayLenValue = length
+					}
+				}
+			}
+
+			return arrayLenValue, arrayLenExpr
+		}
+	}
+
+	v.emitDefinedArrayType(csTypeName, goTypeName, v.info.TypeOf(arrayType.Elt), length, identType, name, comment, arrayType.Elt.End())
+}
+
+// emitDefinedArrayType writes a defined slice or array type's declaration from its resolved element names, its element
+// type and, for an array, a length callback (nil for a slice) answering the exact constant value and the converted
+// length expression. A defined type over ANOTHER package's alias of a slice or array, `type DS lib.SA` with
+// `SA = []fs.FileMode`, comes here too (emitDefinedOverAliasTarget), so it takes the same marker as the literal would:
+// before, it took the alias's spelling, which the generated wrapper cannot index or range. The trailing comment rides
+// commentAnchor for the literal; the alias route's comment is the pending one visitTypeSpec set for it.
+func (v *Visitor) emitDefinedArrayType(csTypeName, goTypeName string, eltType types.Type, length func() (value, expr string), identType types.Type, name string, comment *ast.CommentGroup, commentAnchor token.Pos) {
 	access := v.consumePendingTypeAccess()
 
 	// A slice/array type declared inside a function body (`type People []Person`, example_test.go)
@@ -91,7 +123,7 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	// whenever a hoist actually renamed the declaration; a package-level declaration never
 	// renames, so its emission is unchanged.
 	if name != preLiftName {
-		if eltType := v.info.TypeOf(arrayType.Elt); eltType != nil {
+		if eltType != nil {
 			if liftedElt, ok := v.liftedTypeMap[eltType]; ok {
 				csTypeName, goTypeName = liftedElt, liftedElt
 			}
@@ -113,23 +145,12 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	// `/* [expr]T */` annotation line ahead of the declaration.
 	var definition, annotation string
 
-	if arrayType.Len == nil {
+	if length == nil {
 		// Handle slice type
 		definition = fmt.Sprintf("[]%s", rootGoTypeDescriptor(csTypeName))
 	} else {
 		// Handle array type
-		var arrayLenValue string
-		arrayLenExpr := v.convExpr(arrayType.Len, nil)
-
-		// Check if length expression is in type information
-		if tv, ok := v.info.Types[arrayType.Len]; ok {
-			// Check if it's a constant
-			if tv.Value != nil {
-				if length, ok := constArrayLength(tv.Value); ok {
-					arrayLenValue = length
-				}
-			}
-		}
+		arrayLenValue, arrayLenExpr := length()
 
 		if len(arrayLenValue) > 0 && arrayLenValue != arrayLenExpr {
 			// arrayLenExpr may itself carry a `/* Go source */` comment from a folded
@@ -158,7 +179,8 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 
 	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
 	v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", keyDimsComment(definedContainerKeyDims(identType)), namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
-	v.writeCommentString(target, comment, arrayType.Elt.End()+typeLenDeviation)
+	v.writeCommentString(target, comment, commentAnchor+typeLenDeviation)
+	v.writePendingTypeComment(target, identType)
 	target.WriteString(v.newline)
 	finish()
 }

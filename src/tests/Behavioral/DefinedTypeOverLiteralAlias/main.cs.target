@@ -9,7 +9,6 @@ global using IA = go.main_package.DefinedTypeOverLiteralAlias_package.lib_packag
 global using EA = object;
 global using AA = go.slice<go.io.fs_package.FileMode>;
 global using NA = go.array<nint>;
-global using DI = go.main_package.DefinedTypeOverLiteralAlias_package.lib_package.IAᴛ1;
 global using DE = object;
 global using XE = object;
 global using LI = go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1;
@@ -30,16 +29,22 @@ partial struct STAᴛ1 /*dyn*/ {
 
 public static UntypedInt N => 3;
 
-partial struct DS /*slice<io.fs.FileMode>*/;
-partial struct DAR /*array<io.fs.FileMode>*/;
+partial struct DS /*[]global::go.io.fs_package.FileMode*/;
+partial struct DAR /*[2]global::go.io.fs_package.FileMode*/;
 partial struct DM /*map[@string, fs.FileMode]*/;
-partial struct DCH /*channel<global::go.io.fs_package.FileMode>*/;
-partial struct DF /*Func<global::go.io.fs_package.FileMode, bool>*/;
-partial class DP /*ж<global::go.io.fs_package.FileMode>*/;
-partial struct DST /*struct{M global::go.io.fs_package.FileMode}*/;
+partial struct DCH /*chan fs.FileMode*/;
+public delegate bool DF(fs.FileMode _);
+partial class DP /*ж<fs.FileMode>*/;
+partial struct DST {
+    public fs.FileMode M;
+}
+partial interface DI {
+    bool IsDir();
+}
 
-partial struct DAA /*slice<io.fs.FileMode>*/;
-partial struct DNA /*array<nint>*/;
+partial struct DAA /*[]global::go.io.fs_package.FileMode*/;
+/* [N]nint */
+partial struct DNA /*[3]nint*/;
 
 partial struct XS /*[]global::go.io.fs_package.FileMode*/;
 partial struct XAR /*[2]global::go.io.fs_package.FileMode*/;
@@ -54,10 +59,10 @@ partial interface XI {
     bool IsDir();
 }
 
-partial struct LS /*libꓸSA*/;
-partial struct LAR /*libꓸAR*/;
-partial struct LM /*libꓸMA*/;
-partial struct LCH /*libꓸCH*/;
+partial struct LS /*[]global::go.io.fs_package.FileMode*/;
+partial struct LAR /*[2]global::go.io.fs_package.FileMode*/;
+partial struct LM /*map[@string, fs.FileMode]*/;
+partial struct LCH /*chan fs.FileMode*/;
 
 internal static nint /*n*/ dirs(this DS d) {
     nint n = default;
@@ -117,7 +122,7 @@ internal static void main() {
     xst.M |= (fs.FileMode)(448);
     fmt.Println("struct:", dst.M, "|", xst.M);
 
-    DI di = new fs_FileModeᴠIAᴛ1(((fs.FileMode)fs.ModeDir));
+    DI di = new fs_FileModeᴠDI(((fs.FileMode)fs.ModeDir));
     XI xi = new fs_FileModeᴠXI(((fs.FileMode)fs.ModeDir));
     fmt.Println("interface:", di.IsDir(), "|", xi.IsDir());
 

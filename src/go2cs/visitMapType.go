@@ -21,7 +21,8 @@ func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name 
 
 // emitDefinedMapType writes a defined map type's declaration from its key and value types. A defined type over
 // an ALIAS of a map, protobuf's `type weakFields WeakFields` with `WeakFields = map[int32]protoreflect.ProtoMessage`,
-// comes here too (visitIdent), so it takes the same marker as the map literal would: before, it took the
+// comes here too: a same-package alias through visitMapType (definedAliasTypeExpr.go), another package's through
+// emitDefinedOverAliasTarget. It takes the same marker as the map literal would: before, it took the
 // underlying's Go text, whose package PATHS go2cs-gen read as namespaces (`io.fs.FileMode`, CS0234).
 func (v *Visitor) emitDefinedMapType(keyGoType, valueGoType types.Type, identType types.Type, name string) {
 	// A defined map type — `type Grades map[string]int` — emits the `[GoType("map[K, V]")]

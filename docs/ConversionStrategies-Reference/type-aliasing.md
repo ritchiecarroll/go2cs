@@ -8,6 +8,20 @@ For a Go "type definition" the new type is a distinct type that shares an [under
 
 When a pointer conversion `(*Target)(srcPtr)` bridges two structurally-identical structs, the converter records an **indirect** (boxing) implicit conversion `Source → ж<Target>` and `ImplicitConvGenerator` emits `implicit operator ж<Target>(Source src) => Ꮡ(new Target(<members>))`. For a **self-boxing** conversion — `Source` and `Target` are the *same* struct (`mspan → ж<mspan>`), which arises from a self-referential struct's recursive sub-struct conversions — that member-by-member reconstruction is both unnecessary and wrong: a pointer field whose target ctor parameter is itself a `ж<…>` was deref'd (`src.f?.Value ?? default!`), and a value cannot bind a pointer parameter (CS1503). The generator detects self-boxing (the boxed element type equals the source) and emits `Ꮡ(src)` instead — boxing a copy of the whole struct directly, identical in effect for a pointer-free struct and correct for one with pointer fields. (Validated by the green baseline build, which regenerates every `.g.cs`, plus the `TypeConversion` behavioral test for the non-self-boxing form; runtime exercised self-boxing for `mspan`, `g`, `stackScanState`, `hmap`, etc.)
 
+**A defined type over an alias declares what the alias's type literal declares.** `type DS SA`, where `SA = []fs.FileMode`, is the same Go type definition as `type DS []fs.FileMode`, so it converts the same way. For an alias declared in the package being converted, the converter follows the alias (and an alias of an alias) back to the literal in its declaration and converts the definition over that literal. A slice, array, map, channel, func, pointer, struct or interface each takes the declaration its literal spelling takes, with the alias's own text kept in the marker comment and a constant-named array length kept as a comment:
+
+<!-- source: src/tests/Behavioral/DefinedTypeOverLiteralAlias/main.cs:32-37 -->
+```csharp
+partial struct DS /*[]global::go.io.fs_package.FileMode*/;
+partial struct DAR /*[2]global::go.io.fs_package.FileMode*/;
+partial struct DM /*map[@string, fs.FileMode]*/;
+partial struct DCH /*chan fs.FileMode*/;
+public delegate bool DF(fs.FileMode _);
+partial class DP /*ж<fs.FileMode>*/;
+```
+
+An alias declared in another package has no syntax in this conversion, so the definition is built from the alias's target type instead. A slice, array, map or channel target emits the same declaration as above. An interface target becomes a `global using` to the interface, and the empty interface becomes `object`, as any defined type over a named interface does. A func, pointer or struct target is refused by name with `GO2CS2023`, because nothing yet builds a delegate, a pointer class or a struct body from a type with no syntax; see [Known Issues](../KnownIssues.md#a-defined-type-over-another-packages-func-pointer-or-struct-alias-is-refused). (Guarded by the `DefinedTypeOverLiteralAlias` behavioral test: a defined type over a same-package alias of each of the eight kinds, an alias of an alias and a constant-length array, each beside its literal twin, plus defined types over another package's slice, array, map, channel and interface aliases with methods on them; output-compared vs Go.)
+
 ## Type Alias Declarations
 For a Go "type alias declaration" the alias matches C# aliasing implemented with the `using` keyword. Since the alias may be exported and referenced across files, the converter emits a **global** `using` (C# 10's [Global Using Directive](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/GlobalUsingDirective.md)) into the package's generated aliases. For example:
 

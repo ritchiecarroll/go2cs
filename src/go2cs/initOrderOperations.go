@@ -84,6 +84,7 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 	// Decided here so every driver agrees: lazy vars (lazyPackageVarOperations.go), literal names (funcLitGoNames.go).
 	collectLazyPackageVars(fset, pkg, info, syntax)
 	collectFuncLitGoNames(info, syntax)
+	collectAliasTypeSpecs(info, syntax)
 
 	scope := pkg.Scope()
 

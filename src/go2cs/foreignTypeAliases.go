@@ -334,7 +334,8 @@ func loadedPackageSource(pkg *packages.Package, targetPkg *types.Package) *packa
 
 // definedTypeSpecRHS returns the right-hand-side expression of pkg's package-level DEFINED type
 // declaration for name, or nil when the declaration cannot be located — the package was loaded
-// without syntax, or name is a type alias rather than a definition.
+// without syntax, or name is a type alias rather than a definition. Over a chain of pkg's own aliases
+// ending at a literal type it returns that literal, which is what visitTypeSpec declares.
 func definedTypeSpecRHS(pkg *packages.Package, name string) ast.Expr {
 	for _, file := range pkg.Syntax {
 		for _, decl := range file.Decls {
@@ -351,7 +352,8 @@ func definedTypeSpecRHS(pkg *packages.Package, name string) ast.Expr {
 					continue
 				}
 
-				return typeSpec.Type
+				// Over a same-package alias of a literal type the declaration is the literal's (definedAliasTypeExpr.go).
+				return definedOverAliasLiteral(typeSpec.Type, pkg.TypesInfo, packageLevelAliasSpec(pkg.Syntax, pkg.TypesInfo))
 			}
 		}
 	}
