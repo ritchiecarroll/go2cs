@@ -204,6 +204,15 @@ func TestEscapeAnalysisPanicReachesCaller(t *testing.T) {
 	if message := toString(recovered); !strings.Contains(message, "escapeAnalysisOperations.go") {
 		t.Errorf("re-raised panic lost the faulting stack: %v", recovered)
 	}
+
+	// The injected fault must be a Go panic, never a hardware fault. Windows delivers a hardware
+	// exception on the faulting goroutine's own stack, and a fresh worker goroutine's stack is 8 KB:
+	// on some hosted runners the exception frame lands below the stack bottom and the runtime ends
+	// the whole test binary ("exception dispatched below goroutine stack bottom") instead of
+	// letting the recover run. A nil-map write panics in Go code, so no exception is raised.
+	if message := toString(recovered); strings.Contains(message, "invalid memory address") {
+		t.Errorf("the injected fault is a hardware fault, which can end the test process on Windows: %.200v", recovered)
+	}
 }
 
 func toString(v any) string {
