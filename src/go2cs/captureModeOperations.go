@@ -80,11 +80,14 @@ var packageDirectBoxReceiverMethods map[*types.Func]bool
 // re-pointed at a DEPENDENCY (newGenericRouteVisitor) before emission asks under the root. A reset between
 // the two would let one conversion take two routes for one call (P3, 2026-11-26).
 //
-// No entry is needed across the boundary between roots. foreignDerivedAliases and
-// declaredStructsByPackage are pure functions of their key. The other three are derived through the
-// current root's state: the two generic-function maps through currentLoadedPackage, and
-// descriptorCompanionCache through descriptorCarrierPackage (currentPackageSource, importedPackages). A
-// -stdlib or single-package run makes one load per root, so its keys never repeat across roots.
+// No entry is needed across the boundary between roots. foreignDerivedAliases, declaredStructsByPackage and
+// declaredInterfacesByPackage are pure functions of their key. The others are derived through the current
+// root's state: the two generic-function maps through currentLoadedPackage, descriptorCompanionCache through
+// descriptorCarrierPackage (currentPackageSource, importedPackages), and packageClassMethodTypes through the
+// root's test-file names (mainTestScopeNames, mainTestMethodTypes). A -stdlib or single-package run makes one
+// load per root, so its keys never repeat across roots. declaredInterfacesByPackage and packageClassMethodTypes
+// were added after this reset and missed it, and the go test went back to a 5.3 GB peak (cured 2026-12-11);
+// TestEveryLoadObjectCacheIsEmptied now fails on a package-level cache of load objects that nothing empties.
 func resetLoadScopedCaches() {
 	packageLock.Lock()
 	foreignDerivedAliases = nil
@@ -95,6 +98,12 @@ func resetLoadScopedCaches() {
 	declaredStructsLock.Lock()
 	declaredStructsByPackage = map[*types.Package][]*types.Struct{}
 	declaredStructsLock.Unlock()
+
+	declaredInterfacesLock.Lock()
+	declaredInterfacesByPackage = map[*types.Package][]*types.Interface{}
+	declaredInterfacesLock.Unlock()
+
+	packageClassMethodTypes.Clear()
 
 	descriptorCompanionCacheLock.Lock()
 	descriptorCompanionCache = map[*types.Func][]int{}

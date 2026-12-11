@@ -7878,11 +7878,23 @@ func jsonFileBytes(value any) ([]byte, error) {
 // hash comes first (F7): hashing the on-disk source directory would report a fresh revision for
 // a STALE go2cs.exe — precisely the stale-binary false-green failure mode this project has been
 // burned by. VCS build info (when unmodified) and the source-directory digest are fallbacks.
-func converterRevision() string {
+//
+// It is computed once per process. The running executable cannot change under the process, and a binary replaced on
+// disk mid-run is not the code that runs, so a later read would name the wrong converter. The executable is hashed as
+// a stream: the converter's own go test asked about 820 times, each reading the 41 MB test binary whole (33.7 GB
+// allocated over the suite, 0.31 GB live at once while convertAll digests packages concurrently).
+var converterRevision = sync.OnceValue(computeConverterRevision)
+
+func computeConverterRevision() string {
 	if executable, err := os.Executable(); err == nil {
-		if data, readErr := os.ReadFile(executable); readErr == nil {
-			digest := sha256.Sum256(data)
-			return "exe-" + hex.EncodeToString(digest[:8])
+		if file, openErr := os.Open(executable); openErr == nil {
+			hash := sha256.New()
+			_, copyErr := io.Copy(hash, file)
+			file.Close()
+
+			if copyErr == nil {
+				return "exe-" + hex.EncodeToString(hash.Sum(nil)[:8])
+			}
 		}
 	}
 
