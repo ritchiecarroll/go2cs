@@ -559,6 +559,32 @@ try {
         if (-not ($text.Contains('DESIGN-darwin-arm64-flavour.md') -and $text.Contains('2026-11-27T20:49:08Z'))) { $darwinArmOver.Add("$id does not cite D6's section and P2's ruling") }
     }
     Check 'each D6 file holds exactly its census count of osx-arm64 entries, CP0001 or CP0002 only, and cites D6 and its ruling' ($darwinArmOver.Count -eq 0) ($darwinArmOver -join '; ')
+    # The named-interface embed coverage (H IFACE-INHERIT-ORDER, train 33; std regen 72167b4d55): a converted interface
+    # inherits the interfaces it embeds, so go2cs-gen emits no adapter between them, and twelve such adapters that
+    # 1.26.11.1 published as public types are gone. Twelve CP0001, the failures push-nuget's guard read against 1.26.11.1
+    # at the T33 union d1bc96ab80 (release-smoke 48738230905; COORD 2026-12-11), one per adapter type on its package's
+    # lib/ asset. net/textproto also carries wall E's entries, so its cap is the two counts added. Each file says its
+    # entries go once 1.26.12.1 is published. The adapter infix is [char]0x1D20.
+    Write-Host 'the tree carries at most the embed coverage''s adapter entries'
+    $embedCaps = [ordered]@{
+        'go.compress.zlib' = 1; 'go.crypto.tls' = 1; 'go.debug.elf' = 1; 'go.net.http.httputil' = 1;
+        'go.net.http.pprof' = 1; 'go.net.rpc' = 2; 'go.net.rpc.jsonrpc' = 3; 'go.net.textproto' = 2
+    }
+    $capTotal = 0
+    foreach ($cap in $embedCaps.Values) { $capTotal += $cap }
+    Check 'the caps are the embed coverage''s 12 entries in 8 files' ($capTotal -eq 12 -and $embedCaps.Count -eq 8) "$capTotal in $($embedCaps.Count)"
+    $known += @($embedCaps.Keys | Where-Object { $known -cnotcontains $_ })
+    $embedOver = New-Object System.Collections.Generic.List[string]
+    foreach ($id in @($embedCaps.Keys)) {
+        if (-not $real.Contains($id)) { $embedOver.Add("$id carries no suppression file"); continue }
+        $read = @(Read-GoApiCompatSuppressions $real[$id])
+        $mine = @($read | Where-Object { $_.DiagnosticId -ceq 'CP0001' -and $_.Target.StartsWith("T:$id" + '_package.') -and $_.Target.Contains([string][char]0x1D20) -and $_.Asset -ceq "lib/net10.0/$id.dll" })
+        if ($mine.Count -ne $embedCaps[$id]) { $embedOver.Add("$id has $($mine.Count) adapter CP0001 entries on its lib/ asset, not its $($embedCaps[$id])") }
+        if (-not $variadicCaps.Contains($id) -and $read.Count -ne $mine.Count) { $embedOver.Add("$id has $($read.Count - $mine.Count) entries that are not the embed coverage's") }
+        $text = [System.IO.File]::ReadAllText($real[$id])
+        if (-not ($text.Contains('IFACE-INHERIT-ORDER') -and $text.Contains('72167b4d55'))) { $embedOver.Add("$id does not cite the embed coverage and its regen") }
+    }
+    Check 'each embed coverage file holds exactly its adapter CP0001 entries on lib/ and cites the change' ($embedOver.Count -eq 0) ($embedOver -join '; ')
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')
@@ -569,9 +595,10 @@ try {
         if ($retypeCaps.Contains($id)) { $cap += $retypeCaps[$id] }
         if ($hopCaps.Contains($id)) { $cap += $hopCaps[$id] }
         if ($darwinArmCaps.Contains($id)) { $cap += $darwinArmCaps[$id] }
+        if ($embedCaps.Contains($id)) { $cap += $embedCaps[$id] }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
         if ($read.Count -gt $cap) { $over.Add("$id has $($read.Count) entries, over its $cap") }
-        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
+        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not ($embedCaps.Contains($id) -and $_.DiagnosticId -ceq 'CP0001') } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
         if ($foreign.Count) { $over.Add("$id has an entry neither generator writes: $($foreign -join ', ')") }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if ($variadicCaps.Contains($id) -and -not ($text.Contains('2026-11-20T13:50:29Z') -and $text.Contains('New-GoApiCompatMoveSuppressions.ps1'))) { $over.Add("$id does not cite the wall E ruling and its generator") }

@@ -796,6 +796,20 @@
        fb7cac1744); push-nuget's binary-compatibility guard read the eight CP0002 against 1.26.11.1 at 199442ba5b,
        suppressed in src/core/internal/syscall/windows/registry/CompatibilitySuppressions.xml (COORD 2026-12-03). -->
 
+- **A converted interface inherits the interfaces it embeds, so twelve interface adapters are gone.** A Go interface
+  that embeds another (`io.ReadWriteCloser` embeds `io.Reader`, `io.Writer` and `io.Closer`) now converts to a C#
+  interface that inherits the embedded ones, so a value of the larger interface already is the smaller one and go2cs no
+  longer generates an adapter between them. 1.26.11.1 published twelve such adapters as public types:
+  `flate_ReaderᴠReader` in compress/zlib, `net_Errorᴠerror` in crypto/tls, `io_ReadSeekerᴠReader` in debug/elf,
+  `io_WriteCloserᴠWriter` in net/http/httputil, `io_ReadCloserᴠReader` in net/http/pprof, and the
+  `io_ReadWriteCloserᴠ…` adapters in net/rpc (`Reader`, `Writer`), net/rpc/jsonrpc (`Closer`, `Reader`, `Writer`) and
+  net/textproto (`Reader`, `Writer`). Code compiled against 1.26.11.1 that names one of these types fails with
+  `TypeLoadException`. Rebuild it with this release; the nugetgo packages are rebuilt with it.
+  <!-- 2026-12-11 (H): the change is IFACE-INHERIT-ORDER (claude/h-iface-inherit-order 4ae2ee6e5c, train 33 merge
+       548446bdfa; std regen 72167b4d55). push-nuget's binary-compatibility guard read the twelve CP0001 against
+       1.26.11.1 at the T33 union d1bc96ab80 (release-smoke 48738230905, aot-smoke 48738197904), suppressed in the
+       CompatibilitySuppressions.xml of those eight packages (COORD 2026-12-11). -->
+
 ## Every change since 1.26.11.1, merge by merge
 
 The announcement groups the changes by what a Go developer would notice. This section lists each one, under the
