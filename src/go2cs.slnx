@@ -386,6 +386,9 @@
     <Project Path="tests/Behavioral/ForeignAnonStructAliasElemAddress/stdio/ForeignAnonStructAliasElemAddress.stdio.csproj" />
     <Project Path="tests/Behavioral/ForeignAnonStructForwardAlias/ForeignAnonStructForwardAlias.csproj" />
     <Project Path="tests/Behavioral/ForeignAnonStructForwardAlias/dep/ForeignAnonStructForwardAlias.dep.csproj" />
+    <Project Path="tests/Behavioral/ForeignCarrierRootShadow/ForeignCarrierRootShadow.csproj" />
+    <Project Path="tests/Behavioral/ForeignCarrierRootShadow/hooklib/ForeignCarrierRootShadow.hooklib.csproj" />
+    <Project Path="tests/Behavioral/ForeignCarrierRootShadow/shadowlib/go.carriershadow.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/ForeignPairStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />
