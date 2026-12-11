@@ -18,10 +18,10 @@ internal static void main() {
     fmt.Println("empty [][3] equals SliceOf(ArrayOf(4)):", AreEqual(reflect.SliceOf(arr4), reflect.TypeOf(GoReflect.WithElemDims(new array<uint8>[]{}.slice(), 3))));
 
     var (e3, e4) = (GoReflect.WithElemDims(new array<uint8>[]{}.slice(), 3), GoReflect.WithElemDims(new array<uint8>[]{}.slice(), 4));
-    fmt.Println("ambiguous 3 identical:", AreEqual(reflect.SliceOf(arr3), reflect.TypeOf(e3)));
-    fmt.Println("ambiguous 4 identical:", AreEqual(reflect.SliceOf(arr4), reflect.TypeOf(e4)));
-    fmt.Println("ambiguous [][3] equals [][4]:", AreEqual(reflect.TypeOf(e3), reflect.TypeOf(e4)));
-    fmt.Println("ambiguous lens:", reflect.TypeOf(e3).Elem().Len(), reflect.TypeOf(e4).Elem().Len());
+    fmt.Println("ambiguous 3 identical:", AreEqual(reflect.SliceOf(arr3), reflect.TypeOf(e3.OrTypedNil(3L))));
+    fmt.Println("ambiguous 4 identical:", AreEqual(reflect.SliceOf(arr4), reflect.TypeOf(e4.OrTypedNil(4L))));
+    fmt.Println("ambiguous [][3] equals [][4]:", AreEqual(reflect.TypeOf(e3.OrTypedNil(3L)), reflect.TypeOf(e4.OrTypedNil(4L))));
+    fmt.Println("ambiguous lens:", reflect.TypeOf(e3.OrTypedNil(3L)).Elem().Len(), reflect.TypeOf(e4.OrTypedNil(4L)).Elem().Len());
 }
 
 } // end main_package

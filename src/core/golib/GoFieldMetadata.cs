@@ -59,10 +59,18 @@ internal static class GoFieldMetadata
     /// so it is measured instead: declaration order under the JIT and under Native AOT on every struct shape read
     /// (2026-10-06), and equal to token order for every value type of every converted assembly GolibTests loads
     /// (FieldOrderGuardTests, under the JIT). A runtime that reorders GetFields fails that guard, not a program.
+    /// <para>
+    /// <see cref="System.Numerics.Complex"/> is Go's complex128 and the one Go basic type golib does not own: it lives in the
+    /// framework, which the template's <c>TrimMode=partial</c> trims, and a Native AOT image then keeps its layout but not its
+    /// field metadata, so a []complex128 died here at its first span (DeepEqualScalarSlices line 4, linux-x64, seat
+    /// P5-AOT-DEEPEQUAL). The DynamicDependency keeps both fields' metadata. Every other Go basic type is a primitive or a
+    /// golib struct, which the template keeps whole.
+    /// </para>
     /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// <paramref name="type"/> is a value type that occupies storage and reports no instance field.
     /// </exception>
+    [System.Diagnostics.CodeAnalysis.DynamicDependency(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.NonPublicFields, typeof(System.Numerics.Complex))]
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     internal static FieldInfo[] InstanceFields(Type type)
     {

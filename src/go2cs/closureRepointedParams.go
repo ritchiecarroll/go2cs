@@ -14,9 +14,10 @@ import (
 	"go/types"
 )
 
-// closureRepointedPointerParams returns the pointer parameters (and a direct-ж pointer receiver) of
-// funcDecl that a func literal anywhere in its body ASSIGNS — `n = k` inside a closure, a deferred
-// literal or a go-statement literal.
+// closureRepointedPointerParams returns the pointer parameters (pointer-core type parameters included,
+// see pointerOrPointerCoreParam) and a direct-ж pointer receiver of funcDecl that a func literal
+// anywhere in its body ASSIGNS — `n = k` inside a closure, a deferred literal or a go-statement
+// literal.
 //
 // Such a parameter cannot take the usual entry alias `ref var n = ref Ꮡn.DerefOrNull();`. Inside the
 // literal the assignment repoints the box (`Ꮡn = k;`), because a C# closure cannot capture the ref
@@ -52,10 +53,8 @@ func closureRepointedPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map
 					continue
 				}
 
-				if obj := info.Defs[name]; obj != nil {
-					if _, isPtr := obj.Type().Underlying().(*types.Pointer); isPtr {
-						candidates[obj] = true
-					}
+				if obj := info.Defs[name]; obj != nil && pointerOrPointerCoreParam(obj.Type()) {
+					candidates[obj] = true
 				}
 			}
 		}
@@ -121,6 +120,30 @@ func closureRepointedPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map
 	})
 
 	return result
+}
+
+// pointerOrPointerCoreParam reports whether a parameter of type t can take the pointer entry alias: a pointer, or a
+// type parameter with a pointer core (`[P *T]`, a named `interface{ *T }`, the pointer-method idiom's `PT`), which is
+// erased to its box like a plain pointer. A type parameter's underlying type is its constraint interface, so the
+// pointer check alone left those out and their literal repoints were written as stores through the alias. The
+// caller still decides with paramPointerType, which knows which type parameters the current declaration erases.
+func pointerOrPointerCoreParam(t types.Type) bool {
+	if _, isPtr := t.Underlying().(*types.Pointer); isPtr {
+		return true
+	}
+
+	typeParam, ok := types.Unalias(t).(*types.TypeParam)
+
+	if !ok {
+		return false
+	}
+
+	if _, ok := pointerCoreConstraint(typeParam); ok {
+		return true
+	}
+
+	_, ok = pointerMethodCore(typeParam)
+	return ok
 }
 
 // paramReadsThroughBox reports whether obj is a pointer parameter of the current declaration that a

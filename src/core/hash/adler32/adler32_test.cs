@@ -15,7 +15,7 @@ using static go.hash.adler32_package;
 partial class adler32_internal_test_package {
 
 public static void TestHashInterface(ж<testing.T> t) {
-    testhash.TestHash(t, [GoFunc("TestHashInterface.func1")] () => new adler32_internal_test_package.hash_Hash32ᴠHash(New()));
+    testhash.TestHash(t, [GoFunc("TestHashInterface.func1")] () => New());
 }
 
 partial struct goldenᴛ1 /*dyn*/ {
@@ -107,7 +107,7 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
         var h = New();
         var h2 = New();
 
-        io.WriteString(new adler32_internal_test_package.hash_Hash32ᴠWriter(h), g.@in.slice(0, len(g.@in) / 2));
+        io.WriteString(h, g.@in.slice(0, len(g.@in) / 2));
 
         var (state, err) = h._<encoding.BinaryMarshaler>().MarshalBinary();
         if (err != nil) {
@@ -137,8 +137,8 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
             continue;
         }
 
-        io.WriteString(new adler32_internal_test_package.hash_Hash32ᴠWriter(h), g.@in.slice(len(g.@in) / 2));
-        io.WriteString(new adler32_internal_test_package.hash_Hash32ᴠWriter(h2), g.@in.slice(len(g.@in) / 2));
+        io.WriteString(h, g.@in.slice(len(g.@in) / 2));
+        io.WriteString(h2, g.@in.slice(len(g.@in) / 2));
 
         if (h.Sum32() != h2.Sum32()) {
             t.Errorf("checksum(%q) = 0x%x != marshaled (0x%x)", g.@in, h.Sum32(), h2.Sum32());

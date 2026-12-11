@@ -136,6 +136,11 @@ func runPlatformEmission(options Options, stageDir string, packageFilter []strin
 				"first offender: %s", target, len(emission.markerGateViolations), emission.markerGateViolations[0])
 		}
 
+		// A failed package kept its seed bytes and would merge as a package this target does not build.
+		if err := failedTargetsError([]*platformEmission{emission}); err != nil {
+			return nil, fmt.Errorf("%w; a partial emission is never merged into the corpus", err)
+		}
+
 		return emission, nil
 	})
 

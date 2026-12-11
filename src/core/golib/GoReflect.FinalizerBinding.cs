@@ -262,8 +262,8 @@ public static partial class GoReflect
         if (goTypeMarkerOf(t) is not { Definition.Length: > 0 } marker || marker.Definition == "dyn")
             return false;
 
-        FieldInfo? valueField = t.GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic);
+        FieldInfo? valueField = GoFieldNamed(t, "m_value");
 
-        return valueField is not null && TryBoxPointee(valueField.FieldType, out pointee);
+        return valueField is not null && TryBoxPointee(GoFieldTypeOf(valueField), out pointee);
     }
 }

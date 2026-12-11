@@ -107,3 +107,72 @@ func TestNilArrayPtrDimsWalksTheElementChain(t *testing.T) {
 		t.Errorf("nil type: got %v, want nil", got)
 	}
 }
+
+// One variable per shape for the KEY slot. The want is the key's flat dims list, as
+// reflect.TypeOf((T)(nil)).Elem()...Key() needs it, or nil where the key slot cannot reach.
+const nilArrayPtrKeyDimsFixture = `package dims
+
+type quad [4]int32
+type namedMap map[[2]int32]bool
+
+var (
+	ptrMapKey       *map[[2]int32]bool
+	ptrPtrMapKey    **map[[3]byte]string
+	ptrMapKeyQuad   *map[[2]quad]int
+	ptrMapKeyNested *map[[2][3]int8]int
+	ptrMapValueOnly *map[string][4]int32
+	ptrSliceMapKey  *[]map[[2]int32]bool
+	ptrMapKeyField  *map[struct{ A [3]byte }]bool
+	ptrNamedMap     *namedMap
+	notAPointer     map[[2]int32]bool
+)
+`
+
+func TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers(t *testing.T) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "dims.go", nilArrayPtrKeyDimsFixture, 0)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	config := types.Config{Importer: importer.Default()}
+	pkg, err := config.Check("dims", fset, []*ast.File{file}, nil)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cases := []struct {
+		name string
+		want []int64
+	}{
+		{"ptrMapKey", []int64{2}},
+		// A pointer hands the key slot down to the pointer it points at.
+		{"ptrPtrMapKey", []int64{3}},
+		// The key's own walk sees through a named array, as nilPointeeDims does.
+		{"ptrMapKeyQuad", []int64{2, 4}},
+		{"ptrMapKeyNested", []int64{2, 3}},
+		// No array in the key: nothing for the slot (the value's lengths ride the flat list).
+		{"ptrMapValueOnly", nil},
+		// A slice descriptor carries no key slot, so a map under it is out of reach.
+		{"ptrSliceMapKey", nil},
+		// A key whose array is a struct field is off the key's own walk.
+		{"ptrMapKeyField", nil},
+		// A defined map is a go2cs-gen wrapper, not map<K, V>: not walked.
+		{"ptrNamedMap", nil},
+		{"notAPointer", nil},
+	}
+
+	for _, tc := range cases {
+		obj := pkg.Scope().Lookup(tc.name)
+
+		if obj == nil {
+			t.Fatalf("fixture has no %s", tc.name)
+		}
+
+		if got := nilArrayPtrKeyDims(obj.Type()); !slices.Equal(got, tc.want) {
+			t.Errorf("%s (%s): got %v, want %v", tc.name, obj.Type(), got, tc.want)
+		}
+	}
+}

@@ -242,7 +242,7 @@ public static void TestScan(ж<testing.T> t) {
     // verify scan
     global::go.go.scanner_package.Scanner s = default;
     var evalᴛ1 = fset.Base();
-    s.Init(fset.AddFile(""u8, evalᴛ1, len(source)), source, builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
+    s.Init(fset.AddFile(""u8, evalᴛ1, len(source)), source, (eh is {} fnᴛ1 ? new global::go.go.scanner_package.ErrorHandler(fnᴛ1) : null), (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
 
     // set up expected position
     var epos = new token.Position(
@@ -754,7 +754,7 @@ public static void TestStdErrorHandler(ж<testing.T> t) {
 
     global::go.go.scanner_package.Scanner s = default;
     var evalᴛ1 = fset.Base();
-    s.Init(fset.AddFile(file1ˢ, evalᴛ1, len(src)), slice<byte>(src), builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), dontInsertSemis);
+    s.Init(fset.AddFile(file1ˢ, evalᴛ1, len(src)), slice<byte>(src), (eh is {} fnᴛ1 ? new global::go.go.scanner_package.ErrorHandler(fnᴛ1) : null), dontInsertSemis);
     for (;;) {
         var (_, tok, _) = s.Scan(); if (tok == token.EOF) {
             break;
@@ -798,7 +798,7 @@ internal static void checkError(ж<testing.T> t, @string src, token.Token tok, n
         Ꮡh.Value.pos = posΔ1;
     };
     var evalᴛ1 = fset.Base();
-    s.Init(fset.AddFile(""u8, evalᴛ1, len(src)), slice<byte>(src), builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
+    s.Init(fset.AddFile(""u8, evalᴛ1, len(src)), slice<byte>(src), (eh is {} fnᴛ1 ? new global::go.go.scanner_package.ErrorHandler(fnᴛ1) : null), (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
     var (_, tok0, lit0) = s.Scan();
     if (tok0 != tok) {
         t.Errorf("%q: got %s, expected %s", src, tok0, tok);
@@ -912,7 +912,7 @@ public static void TestUTF16(ж<testing.T> t) {
         };
         global::go.go.scanner_package.Scanner sc = default;
         var evalᴛ2 = fset.Base();
-        sc.Init(fset.AddFile(""u8, evalᴛ2, len(src)), slice<byte>(src), builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), 0);
+        sc.Init(fset.AddFile(""u8, evalᴛ2, len(src)), slice<byte>(src), (eh is {} fnᴛ1 ? new global::go.go.scanner_package.ErrorHandler(fnᴛ1) : null), 0);
         sc.Scan();
 
         // We expect two errors:
