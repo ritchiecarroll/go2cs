@@ -587,6 +587,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]
+    public void CheckDeferPointerMethodResults() => CheckTarget("DeferPointerMethodResults");
+
+    [TestMethod]
     public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
 
     [TestMethod]

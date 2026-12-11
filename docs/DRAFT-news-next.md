@@ -53,3 +53,9 @@
   <!-- P1 seat TERMMETHOD-INDIRECT-BINDING (COORD 20261210T025129Z, ruled T33 20261210T084107Z), branch
        claude/p1-termmethod-indirect; row TermMethodIndirectBinding; docs/KnownIssues.md, the dated amendment under
        "A constraint with a method and a type term does not compile". -->
+- T33 — **A deferred pointer method that returns values compiles.** `defer out.Write(b)` with `out *bytes.Buffer`, and
+  a deferred call, with its arguments, of a pointer-receiver method with results on a pointer or an addressable
+  value, failed the C# build (CS1503, CS1620, CS1615); it now binds the receiver at the defer statement and
+  discards the results, as Go does.
+  <!-- P1 seat KLOG-REFERENCES-CALL (COORD 20261210T153352Z, cut GO 20261210T161939Z), branch claude/p1-klog-defer;
+       row DeferPointerMethodResults; atlas top-25 red in klog k8s_references.go:197. -->

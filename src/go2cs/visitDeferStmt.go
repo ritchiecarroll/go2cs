@@ -405,7 +405,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		boxGroup := ""
 
 		if !hasResults && !namedFuncType && !variadicCallee {
-			boxGroup = v.pointerReceiverBoxMethodGroup(deferStmt.Call.Fun)
+			boxGroup = v.pointerReceiverBoxMethodGroup(deferStmt.Call.Fun, false)
 		}
 
 		// The trim turns an invocation back into a method group, which golib's arity-0 `defer`
@@ -464,8 +464,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			result.WriteString(v.thunkBodySentinel())
 		} else {
 			// A matching-arity pointer-receiver method group has the same CS1113 as the
-			// nullary form (see above) — bind the BOX overload here too.
-			if boxGroup := v.pointerReceiverBoxMethodGroup(deferStmt.Call.Fun); boxGroup != "" {
+			// nullary form (see above) — bind the BOX overload here too. A method WITH results
+			// takes it as well: golib's arity-N defer has Func overloads, and the deref-alias
+			// group (klog's `defer out.Write(b)` as `Ꮡout.Value.Write`) makes no delegate.
+			if boxGroup := v.pointerReceiverBoxMethodGroup(deferStmt.Call.Fun, true); boxGroup != "" {
 				callExpr = boxGroup
 			}
 
@@ -559,8 +561,10 @@ func (v *Visitor) getFunctionParamCount(expr ast.Expr) int {
 // render deref-aliases the receiver (`Ꮡconf.Value.releaseSema()`), whose method-group
 // trim is a struct VALUE against the [GoRecv] ref extension (CS1113). The box form binds
 // the ж<T> overload and captures the receiver when the delegate is created — Go's
-// binding time. Non-ident receivers keep the existing emission.
-func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr) string {
+// binding time. Non-ident receivers keep the existing emission. allowResults admits a
+// result-returning method, for the one caller whose delegate may be a Func: a deferred
+// call with its arguments (golib's arity-N defer overloads).
+func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool) string {
 	selectorExpr, ok := fun.(*ast.SelectorExpr)
 
 	if !ok {
@@ -580,8 +584,9 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr) string {
 	}
 
 	// A result-returning method group is a Func<...>, which neither defer(Action) nor
-	// go(Action) accepts - those keep the lambda form.
-	if sig.Results() != nil && sig.Results().Len() > 0 {
+	// go(Action) accepts - those keep the lambda form. A deferred call WITH arguments
+	// binds defer<T.., TResult>(Func<T.., TResult>), so its caller allows results.
+	if !allowResults && sig.Results() != nil && sig.Results().Len() > 0 {
 		return ""
 	}
 
