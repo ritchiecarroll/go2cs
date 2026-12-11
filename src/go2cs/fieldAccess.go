@@ -988,6 +988,17 @@ func (v *Visitor) fieldAccessArrayField(selectorExpr *ast.SelectorExpr) (string,
 // recordFieldAccessType adds pointee to the package's field-access records (fieldAccessRecords), named as a
 // GoImplement record names a type, so packageInfoWriter qualifies it the same way.
 func (v *Visitor) recordFieldAccessType(pointee types.Type) {
+	// Another package's alias that this package has no `global using` for is named by the struct it stands for. The
+	// record would otherwise spell it by that package's NAME, which nothing at the record's scope declares: the
+	// apimachinery validation package reads the fields of the `type IPNet = net.IPNet` a forked net package declares,
+	// reached only through k8s.io/utils/net, and its record read `typeof(net.IPNet)` (CS0246). An alias of this
+	// package's own (runtime's `_type`) and an imported one (`sqlite3ꓸTdb`) resolve, and keep their spelling.
+	if alias, ok := pointee.(*types.Alias); ok {
+		if pkg := alias.Obj().Pkg(); pkg != nil && pkg != v.pkg && !importedTypeAliasPublished(pkg.Name()+"."+alias.Obj().Name()) {
+			pointee = types.Unalias(pointee)
+		}
+	}
+
 	typeName := convertToCSTypeName(v.getFullyQualifiedTypeName(pointee, false))
 
 	// A generic struct is listed by its open definition, `typeof(pair<>)`: go2cs-gen reads the definition anyway, and
