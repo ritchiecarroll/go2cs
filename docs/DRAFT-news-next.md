@@ -21,3 +21,8 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- T34 — **A long conversion run no longer keeps every package it has converted in memory.** Two caches inside the
+  converter were never emptied between packages, so a `-stdlib` run, or any run converting many packages, held
+  each package's type information until it exited. The converter's own test suite peaked at 5.3 GB and now peaks
+  at 1.3 GB.
+  <!-- claude/p1-leak-gotest-heap; docs/phase4/BOARD-next-validation-candidates.md, 2026-12-11 (P1). -->

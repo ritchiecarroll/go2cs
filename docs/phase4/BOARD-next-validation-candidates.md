@@ -46466,4 +46466,41 @@ crypto/tls, mime and net/http.
 
 — COORD fork (2026-12-09)
 
+## 2026-12-11 — P1 (LEAK-GOTEST-RETAINED-HEAP, COORD 20261211T023414Z and 043416Z): the converter's go test kept every load again (CURED on claude/p1-leak-gotest-heap)
+
+**The reading.** The go-test legs' go2cs test binary grew to 4.5-5 GB and arm64 timed out. Measured at master
+85f14bbaf4 (go1.26.12, linux/amd64, 4 cores) with a local instrument: heap sampled between test lines, gctrace, and an
+end-of-suite census of how many distinct `*types.Package` each package-level variable reaches. Live heap after GC
+climbed from 0.45 GB to 2.3 GB, and 1.86 GB stayed live after the last test, 90% of it `go/packages` type-checked
+packages. Five goroutines remained, so it was not a goroutine leak. Two caches added after the 2026-11-26 cure
+(above) were only ever added to: `packageClassMethodTypes` (a `sync.Map` by `*types.Named` origin, 4d22819305) and
+`declaredInterfacesByPackage` (9dc1cc805f; at the end 16 keys reached 618 packages).
+
+| arm, full suite, same box | peak RSS | max live after GC | live at the end |
+|---|---|---|---|
+| master 85f14bbaf4 | 5.27 GB | 2.32 GB | 1.86 GB |
+| `declaredInterfacesByPackage` emptied per root | 4.72 GB | 2.24 GB | 1.80 GB |
+| `packageClassMethodTypes` emptied per root | 1.93 GB | 0.80 GB | 0.46 GB |
+| both | 1.42 GB | 0.66 GB | 0.33 GB |
+| the cut, 7e1f33650d | 1.31 GB | 0.66 GB | 0.33 GB |
+
+`converterRevision` also read the whole running executable on every package digest: about 820 reads of the 41 MB
+test binary, 33.7 GB allocated over the suite.
+
+**The cure.** `resetLoadScopedCaches` empties both caches, and a third the new guard found, `shapeWitnessForeign` (a
+foreign package path to its selected shape-witness declarations, matched by name and `token.Pos`, so a later root
+read an earlier load's positions). `converterRevision` is computed once per process and hashes the executable as a
+stream. `TestEveryLoadObjectCacheIsEmptied` fails on any package-level map naming `go/types` or `go/packages` types,
+or any `sync.Map`, that no statement empties and no allowlist entry excuses; dropping either reset line turns it red
+and names the cache. `TestLoadScopedCachesEmptyAtEachRoot` holds all three.
+
+**Not cured here.** The `rangeFunc*` maps in rangeFuncLowering.go, keyed by `go/ast` nodes, are never emptied by
+design (their comment: a syntax tree outlives the package state). They stay small, 919 `rangeFuncLits` entries
+and about 3 MB at the end of the suite, and the guard reads only `go/types` and `go/packages` types.
+The windows go-test leg's intermittent runtime fatal is not expected to clear, and is its own item
+(WINDOWS-GOTEST-RUNTIME-FATAL). In all three hosted logs the fault comes from outside the Go binary, at a system
+DLL address, with the stack pointer 7 KB below an 8 KB goroutine stack: not how an allocation failure reports.
+
+— P1 (2026-12-11)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
