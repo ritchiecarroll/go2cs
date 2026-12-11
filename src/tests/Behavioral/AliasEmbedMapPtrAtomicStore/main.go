@@ -1,0 +1,72 @@
+package main
+
+import (
+	"fmt"
+	"sync/atomic"
+	"unsafe"
+
+	"AliasEmbedMapPtrAtomicStore/lib"
+)
+
+// A struct embedding an interface through its alias: the field is ExtensionDescriptor, its type
+// FieldDescriptor, and the promoted methods forward through the field (protobuf's extension.go).
+type extensionTypeDescriptor struct {
+	lib.ExtensionDescriptor
+	kind string
+}
+
+func (x *extensionTypeDescriptor) Kind() string                        { return x.kind }
+func (x *extensionTypeDescriptor) Descriptor() lib.ExtensionDescriptor { return x.ExtensionDescriptor }
+
+func describe(d lib.ExtensionDescriptor) string {
+	var t lib.ExtensionTypeDescriptor = &extensionTypeDescriptor{ExtensionDescriptor: d, kind: "ext"}
+	var f lib.FieldDescriptor = t
+	return fmt.Sprintf("%s %d %t %s %d", t.Name(), t.Number(), t.IsExtension(), t.Kind(), f.Number()+t.Descriptor().Number())
+}
+
+// A pointer to a map converted to a pointer to a defined map over it, and back (protobuf's
+// message_reflect.go). Both pointers name the same variable, so a store through one is seen
+// through the other.
+type extensionField struct{ v int }
+
+type extensionMap map[int32]extensionField
+
+func (m *extensionMap) Len() int { return len(*m) }
+
+func grow(p *map[int32]extensionField) int {
+	n := (*extensionMap)(p).Len()
+	*(*extensionMap)(p) = extensionMap{7: {v: 1}, 8: {v: 2}, 9: {v: 3}}
+	return n*10 + len(*p)
+}
+
+func empty(m *extensionMap) int {
+	*(*map[int32]extensionField)(m) = nil
+	return len(*m)
+}
+
+// An atomic store of a pointer parameter into a pointer field (protobuf's pointer_unsafe.go).
+type messageInfo struct{ name string }
+
+type messageState struct{ atomicMessageInfo *messageInfo }
+
+func (ms *messageState) load() *messageInfo {
+	return (*messageInfo)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&ms.atomicMessageInfo))))
+}
+
+func (ms *messageState) store(mi *messageInfo) {
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&ms.atomicMessageInfo)), unsafe.Pointer(mi))
+}
+
+func main() {
+	fmt.Println("embed:", describe(lib.Field{N: 4, Text: "fext"}))
+
+	m := map[int32]extensionField{1: {v: 2}, 3: {v: 4}}
+	fmt.Println("grow:", grow(&m), len(m), m[8].v)
+	em := extensionMap{1: {v: 1}}
+	fmt.Println("empty:", empty(&em), em == nil)
+
+	var ms messageState
+	mi := &messageInfo{name: "mi"}
+	ms.store(mi)
+	fmt.Println("store:", ms.load().name, ms.load() == mi)
+}

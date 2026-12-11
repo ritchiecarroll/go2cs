@@ -43,6 +43,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
 
     [TestMethod]
+    public void CheckAliasEmbedMapPtrAtomicStore() => CheckTarget("AliasEmbedMapPtrAtomicStore");
+
+    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]

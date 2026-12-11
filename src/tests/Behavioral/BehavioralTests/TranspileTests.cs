@@ -43,6 +43,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
 
     [TestMethod]
+    public void CheckAliasEmbedMapPtrAtomicStore() => CheckTarget("AliasEmbedMapPtrAtomicStore");
+
+    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]
