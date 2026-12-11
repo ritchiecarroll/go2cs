@@ -23,7 +23,6 @@ using static global::go.@internal.strconv_test_package;
 // </ExportedTypeAliases>
 
 // <InterfaceImplementations>
-[assembly: GoImplement<io_package.ReadCloser, io_package.Reader>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

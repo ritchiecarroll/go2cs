@@ -380,7 +380,7 @@ internal static partial void goLocalCallees() {
     fmt.Println(ᐸꟷ(c));
 }
 
-internal delegate void stopper(error _Δp0);
+internal delegate void stopper(error _);
 
 internal static channel<@string> stopc = new channel<@string>(0);
 

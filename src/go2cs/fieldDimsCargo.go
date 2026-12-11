@@ -56,7 +56,10 @@ import (
 //     draws -- aliases resolve, defined types do not.
 //   - a SECOND nesting level -- `map[K]map[[2]string]V`, `[][2]int`, a func field's parameters. The
 //     cargo has exactly one Elem() slot and one Key() slot, so a second level has nowhere to live,
-//     and no measured consumer asks (the r39d rule).
+//     and no measured consumer asks (the r39d rule). The one exception is the KEY of the first map
+//     a slice, array or channel field's element chain reaches (`[]map[[2]int]bool`): the container
+//     has no key of its own, so its Key() slot carries that map's (elementChainMapKeyDims), as a
+//     defined container's declaration does, because without it reflect panicked on Key().Len().
 
 // fieldCargoDims returns the array dims a struct field of type t must carry so the reflection
 // bridge can answer for the arrays its type reaches through a hop with no value to measure:
@@ -97,6 +100,8 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 		if dims := arrayOfDims(core, types.Unalias); behindPointer || zeroLengthAboveAnArray(dims) || len(dims) > len(goArrayDims(core)) {
 			elemDims = dims
 		}
+
+		keyDims = elementChainMapKeyDims(core.Elem())
 	case *types.Map:
 		elemDims = arrayOfDims(core.Elem(), types.Unalias)
 		keyDims = arrayOfDims(core.Key(), types.Unalias)
@@ -111,13 +116,55 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 		// `if v1.Type() != v2.Type()` guard and makes it answer TRUE for two values of different Go
 		// types -- a wrong answer, not a wrong name. See docs/phase4/DESIGN-descriptor-cargo.md.
 		elemDims = elementArrayDims(core.Elem())
+		keyDims = elementChainMapKeyDims(core.Elem())
 	case *types.Chan:
 		// And once more, one accessor over: a channel's element is a type-only position too, so
 		// `chan [3]int` loses its element's length exactly as the slice field did.
 		elemDims = elementArrayDims(core.Elem())
+		keyDims = elementChainMapKeyDims(core.Elem())
 	}
 
 	return elemDims, keyDims
+}
+
+// elementChainMapKeyDims returns the KEY dims of the first map a slice, array or channel field's element chain
+// reaches through unnamed slices, arrays, channels and pointers (`F []map[[2]int]bool`, `A [2]map[[4]int]bool`,
+// `N [][]map[[5]int]bool`), or nil when the chain reaches no map or that map's key holds no unnamed array. A
+// container has no key of its own, so its Key() slot is free to carry the key of the map below it: golib hands it
+// down through each Elem() (abi.Elem) until the map consumes it. The walk stops at a named type, which carries its
+// own (a defined container's key dims, definedContainerKeyDims), and at the first map, whose own key the slot is: a
+// map in that map's VALUE is the second level the slot cannot hold.
+func elementChainMapKeyDims(elem types.Type) []int64 {
+	if key := elementChainMapKey(elem); key != nil {
+		return arrayOfDims(key, types.Unalias)
+	}
+
+	return nil
+}
+
+// elementChainMapKey returns the key type of the first map elem's chain of unnamed slices, arrays, channels and
+// pointers reaches, or nil when it reaches a named type or anything else first.
+func elementChainMapKey(elem types.Type) types.Type {
+	t := elem
+
+	for range 64 {
+		switch e := types.Unalias(t).(type) {
+		case *types.Array:
+			t = e.Elem()
+		case *types.Slice:
+			t = e.Elem()
+		case *types.Pointer:
+			t = e.Elem()
+		case *types.Chan:
+			t = e.Elem()
+		case *types.Map:
+			return e.Key()
+		default:
+			return nil
+		}
+	}
+
+	return nil
 }
 
 // zeroLengthAboveAnArray reports whether a zero length appears anywhere but the innermost position
@@ -213,4 +260,23 @@ func renderDimsList(dims []int64) string {
 	}
 
 	return strings.Join(values, ", ")
+}
+
+// withSliceKeyDims wraps an unnamed slice CREATION whose element chain reaches a map with an unnamed array key in
+// GoReflect.WithElemKeyDims, recording that key's lengths on the new backing (withSliceElemDims calls it, outside any
+// WithElemDims wrap), so an empty slice names the descriptor a struct field of its type carries
+// (P1-FIELD-ELEM-MAPKEY-DIMS). Every other expression is answered unchanged. A named slice answers its key off its
+// own stamp and never reaches here.
+func withSliceKeyDims(exprResult string, t types.Type) string {
+	sliceType, isSlice := types.Unalias(t).(*types.Slice)
+
+	if !isSlice {
+		return exprResult
+	}
+
+	if keyDims := elementChainMapKeyDims(sliceType.Elem()); len(keyDims) > 0 {
+		return "GoReflect.WithElemKeyDims(" + exprResult + ", " + nintLiteralArgs(keyDims) + ")"
+	}
+
+	return exprResult
 }

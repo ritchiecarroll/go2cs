@@ -1532,6 +1532,40 @@ structural pairs, the universe `error`, and non-imported-package pairs would sti
 compile errors and would need the adapter complement. Guarded by `CrossPkgUser` (`namedLabel :
 CrossPkgLib_package.Labeled`, passed to `CrossPkgLib.Describe`).
 
+## An interface converts to an interface it EMBEDS without an adapter, in any file or source order
+A named interface's C# declaration lists every interface it embeds as a base (`io.ReadWriteCloser :
+Reader, Writer, Closer`), so a value of it already IS each embedded interface, and anything they embed in
+turn. The conversion is the identity. The converter decides this from the SOURCE type itself, walking its
+declared embeds transitively, exactly as it does for an anonymous source. A source that only REPEATS the target's
+methods without embedding it still takes the value adapter:
+
+<!-- source: src/tests/Behavioral/InterfaceEmbedCoverageOrder/a_use.cs:7-15 -->
+```csharp
+internal static Δio.Reader foreignAsReader(Δio.ReadWriteCloser rwc) { return rwc; }
+
+internal static Δio.Reader localAsReader(localRC rc) { return rc; }
+
+internal static Δio.Reader deepAsReader(deepRC d) { return d; }
+
+internal static Δio.Closer deepAsCloser(deepRC d) { return d; }
+
+internal static Δio.Reader lookalikeAsReader(lookalike l) { return lookalikeᴠReader.ᐧFrom(l); }
+```
+
+The decision used to come from a table filled in as the package was visited. It learned a foreign interface's
+embeds only once an earlier site converted something TO that interface, and a local interface's only once its
+declaration had been visited. So the same code took a redundant `XᴠY` adapter and an interface-to-interface
+`[GoImplement]` record, or neither, depending on file names and source order. Both forms ran correctly; the
+redundant one also cost a generated adapter class and trimming warnings.<!-- history: found 2026-12-07 during the W1
+anonymous-interface work and reproduced with two file orders and two source orders at 235de739d3; std production
+sites that took the redundant adapter included net/rpc and net/textproto (io.ReadWriteCloser -> io.Reader/Writer),
+compress/zlib (flate.Reader -> io.Reader), debug/elf (io.ReadSeeker -> io.Reader) and crypto/tls (net.Error -> error). -->
+(Guarded by the `InterfaceEmbedCoverageOrder` behavioral test. Its use sites sit in `a_use.go`, visited before
+`b_decl.go` declares the local interfaces and converts a value to `io.ReadWriteCloser`. It covers a foreign
+embed, a local one, a two-level embed, both in-file orders (a
+site before and after the local declaration, and before and after the first conversion TO `io.ReadCloser`)
+and the lookalike control.)
+
 ## An interface redeclares a method two embedded interfaces declare
 Go merges a method that two or more embedded interfaces declare into ONE method of the embedding
 interface (identical signatures, Go 1.14). C# keeps each embed as a base interface with the method

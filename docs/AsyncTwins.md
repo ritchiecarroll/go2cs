@@ -42,7 +42,7 @@ the converted program's entry point starts `main`'s twin when the program is bui
   standard-library call from a twinned program that waits on a channel, a `select`, a timer or another goroutine
   parks as your own code does. A call that waits in the operating system, such as a file read, still keeps its thread
   (see [What stays on a thread](#what-you-get-and-what-it-costs)). The `go.*` packages carry
-  their twins from 1.26.11.2; those published as 1.26.11.1 carry none ([Limits](#limits)).
+  their twins from 1.26.12.1; those published as 1.26.11.1 carry none ([Limits](#limits)).
   <!-- Row 17 (G, 2026-11-29; the owner's ruling of 2026-11-27, COORD's of 2026-11-29): GoStdlibTwins defaults to
        true in src/core/Directory.Build.props, so the build, and push-nuget.ps1's pack of it, twin every converted
        package but golib and the hand-owned ones (repoguard TestStdlibTwinsDefaultOn). The size this costs a Native
@@ -86,7 +86,7 @@ Opting in takes two switches: one when you build, one when you run.
 
 **The build.** Build the projects with twins. The properties that do this are read by go.lib's build files, so they
 work for any converted program: one built against a go2cs repository clone, against a `deploy-core` root, or against
-the `go.*` NuGet packages. From 1.26.11.2 the standard library under them is built with twins; the published
+the `go.*` NuGet packages. From 1.26.12.1 the standard library under them is built with twins; the published
 1.26.11.1 packages carry no twins at all, and their go.gen has no twin generator.
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs, COORD dispatch 20261204T074925Z item 4):
      "on the master branch" flipped to 1.26.11.2, the release that ships it. -->
@@ -164,7 +164,7 @@ nothing from twins.
 
 - **Experimental.** The scheduler and the twins are new. The scheduler is off, and no twin runs, unless you opt in.
   Report anything that behaves differently with them than without them.
-- **The published packages.** From 1.26.11.2 the standard library in the `go.*` packages is built and packed with
+- **The published packages.** From 1.26.12.1 the standard library in the `go.*` packages is built and packed with
   its twins, as it is in a repository clone or a `deploy-core` root. The packages published as 1.26.11.1 carry no
   twins: their go.gen has no twin generator, so a project that references them builds without twins whatever it
   sets.

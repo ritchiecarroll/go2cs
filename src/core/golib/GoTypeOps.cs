@@ -23,8 +23,8 @@ namespace go;
 /// <para>
 /// Trim stage 3c-2b (docs/PLAN-golib-full-trim.md, section 9): the bridge closed a generic helper over the type with
 /// MakeGenericMethod, which Native AOT cannot do for a VALUE-type instantiation it never compiled. <see cref="GoTypeOps{T}"/>
-/// is compiled for every value type whose ops some compiled code names: go2cs-gen names a struct's on its generated part
-/// (<see cref="IGoTypeOpsSource"/>) when the compilation spells a pointer to it, and the builtins are named here.
+/// is compiled for every value type whose ops some compiled code names: go2cs-gen names every converted struct's (and every
+/// struct-kind named type's) on its generated part (<see cref="IGoTypeOpsSource"/>), and the builtins are named here.
 /// <see cref="GoTypeOps.Of"/> finds them.
 /// </para>
 /// <para>
@@ -46,6 +46,13 @@ namespace go;
 /// only for a struct whose pointer the compilation spells halved that, and dropping the container faces halved it again
 /// (row G: worst program +10.8% over master under a full trim). Size is reported, never a gate: the owner's ruling
 /// (2026-10-10) puts Go behavioural parity first.
+/// </para>
+/// <para>
+/// The pointer-spelled rule was a showstopper and is gone (2026-12-09): encoding/json and gob build every map value and key
+/// with reflect.New, and a struct that is only a map value is never pointed to, so a Native AOT decoder exited 2 at the
+/// fallback (behavioral AotDecodeStructValues). Every converted struct and struct-kind named type now carries the face, and
+/// golib's containers none. Row G's +10.8% describes the retired shape; this shape's full-trim cost is unmeasured, and the
+/// 2026-10-09 data predict about double row G's.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -78,7 +85,7 @@ public interface IGoTypeOps
 /// self-nesting a face over a generic container would cause (trim stage 3c, section 9's hazard rule).
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class GoTypeOps<T> : IGoTypeOps
+public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox
 {
     /// <summary>The one instance.</summary>
     public static readonly GoTypeOps<T> Instance = new();
@@ -91,6 +98,10 @@ public sealed class GoTypeOps<T> : IGoTypeOps
     /// <inheritdoc/>
     public object NewBox(object? value) => value is null ? new StandardBox<T>(default(T)!) : new StandardBox<T>((T)value);
 
+    // A slotted box keeps its shape and carries no stamp, as builtin's dimsBoxOf rules for the zero-value site.
+    object GoTypeOps.IDimsBox.NewBoxOfDims(object? value, long[] dims, long[]? keyDims) =>
+        BoxShape<T>.Slotted ? NewBox(value) : new ArrayDimsBox<T>(value is null ? default(T)! : (T)value, dims, keyDims);
+
     /// <inheritdoc/>
     public object NilBox() => ж<T>.NilBox;
 
@@ -102,8 +113,9 @@ public sealed class GoTypeOps<T> : IGoTypeOps
 }
 
 /// <summary>
-/// Names a Go VALUE type's operations: implemented by go2cs-gen on the generated part of a struct (or struct-kind named
-/// type) whose pointer the compilation spells, <c>ж&lt;S&gt;</c> or <c>@new&lt;S&gt;</c> (trim stage 3c-2b).
+/// Names a Go VALUE type's operations: implemented by go2cs-gen on the generated part of every converted struct and every
+/// struct-kind named type (trim stage 3c-2b; on every one since 2026-12-09, when the face had been limited to a type whose
+/// pointer the compilation spells).
 /// </summary>
 /// <remarks>
 /// Only a value type carries it: its zero value is how golib reaches the member, and a reference type's operations are an
@@ -187,6 +199,17 @@ public interface IGoMethodSet
 /// <summary>Finds the <see cref="IGoTypeOps"/> of a type known only at run time (trim stage 3c-2b).</summary>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class GoTypeOps
 {
+    /// <summary>
+    /// reflect.New's box for a pointee whose own value cannot say the lengths of the arrays its type reaches (a nil slice,
+    /// map, pointer or channel): an <see cref="ArrayDimsBox{T}"/> carrying them, read by abi.TypeOf of
+    /// <c>Value.Interface()</c>. Internal, so the public <see cref="IGoTypeOps"/> keeps its members.
+    /// </summary>
+    internal interface IDimsBox
+    {
+        /// <summary>A fresh heap box holding <paramref name="value"/> that carries <paramref name="dims"/> and <paramref name="keyDims"/>.</summary>
+        object NewBoxOfDims(object? value, long[] dims, long[]? keyDims);
+    }
+
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();
 
     static GoTypeOps()
