@@ -374,6 +374,7 @@
     <Project Path="tests/Behavioral/ForeignAliasFieldAccess/ForeignAliasFieldAccess.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasFieldAccess/aliaslib/ForeignAliasFieldAccess.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasFieldAccess/apilib/ForeignAliasFieldAccess.apilib.csproj" />
+    <Project Path="tests/Behavioral/ForeignAliasFieldAccess/other/aliaslib/ForeignAliasFieldAccess.other.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/ForeignAndUnnamedStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/lib/ForeignAndUnnamedStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/other/ForeignAndUnnamedStructConversion.other.csproj" />

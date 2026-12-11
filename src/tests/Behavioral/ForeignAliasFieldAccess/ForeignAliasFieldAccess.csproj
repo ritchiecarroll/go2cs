@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="apilib/ForeignAliasFieldAccess.apilib.csproj" />
+    <ProjectReference Include="other/aliaslib/ForeignAliasFieldAccess.other.aliaslib.csproj" />
   </ItemGroup>
 
   <ItemGroup>

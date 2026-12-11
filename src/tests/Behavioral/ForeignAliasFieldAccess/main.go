@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"ForeignAliasFieldAccess/apilib"
+	"ForeignAliasFieldAccess/other/aliaslib"
 )
 
 func main() {
@@ -19,4 +20,10 @@ func main() {
 	s := apilib.NewSelf(5)
 	s.N *= 3
 	fmt.Println(s.N)
+
+	// The same-named package main DOES import publishes its own R16: that alias names Mark, and must
+	// not stand in for the unicode.Range16 above.
+	m := &aliaslib.R16{Label: "mark"}
+	m.Label += "ed"
+	fmt.Println(m.Label)
 }
