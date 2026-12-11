@@ -1655,6 +1655,11 @@
     <Project Path="tests/Behavioral/TransitiveAliasCapture/TransitiveAliasCapture.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasCapture/lib/TransitiveAliasCapture.lib.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasPreload/TransitiveAliasPreload.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/TransitiveImportNameCollision.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/forked/atomic/TransitiveImportNameCollision.forked.atomic.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/forked/os/TransitiveImportNameCollision.forked.os.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/forked/reflect/TransitiveImportNameCollision.forked.reflect.csproj" />
+    <Project Path="tests/Behavioral/TransitiveImportNameCollision/inner/reflect/TransitiveImportNameCollision.inner.reflect.csproj" />
     <Project Path="tests/Behavioral/TupleDestructureEscapingLocal/TupleDestructureEscapingLocal.csproj" />
     <Project Path="tests/Behavioral/TupleEmptyLiteralNamedString/TupleEmptyLiteralNamedString.csproj" />
     <Project Path="tests/Behavioral/TupleEmptyLiteralNamedString/names/TupleEmptyLiteralNamedString.names.csproj" />

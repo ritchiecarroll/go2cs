@@ -3502,6 +3502,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTransitiveAliasPreload() => CheckTarget("TransitiveAliasPreload");
 
     [TestMethod]
+    public void CheckTransitiveImportNameCollision() => CheckTarget("TransitiveImportNameCollision");
+
+    [TestMethod]
     public void CheckTupleDestructureEscapingLocal() => CheckTarget("TupleDestructureEscapingLocal");
 
     [TestMethod]
