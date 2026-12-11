@@ -3554,6 +3554,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeSwitchCollapsedFuncCase() => CheckTarget("TypeSwitchCollapsedFuncCase");
 
     [TestMethod]
+    public void CheckTypeSwitchEmptyDefault() => CheckTarget("TypeSwitchEmptyDefault");
+
+    [TestMethod]
     public void CheckTypeSwitchGuardLaterRedeclare() => CheckTarget("TypeSwitchGuardLaterRedeclare");
 
     [TestMethod]

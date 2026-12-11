@@ -3625,6 +3625,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeSwitchCollapsedFuncCase() => CheckTarget("TypeSwitchCollapsedFuncCase");
 
     [TestMethod]
+    public void CheckTypeSwitchEmptyDefault() => CheckTarget("TypeSwitchEmptyDefault");
+
+    [TestMethod]
     public void CheckTypeSwitchGuardLaterRedeclare() => CheckTarget("TypeSwitchGuardLaterRedeclare");
 
     [TestMethod]
