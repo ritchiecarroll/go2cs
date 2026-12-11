@@ -4,9 +4,9 @@
      1053fcf9ce), on the precedent of the draft that became the 1.26.11.2 entry (d4e8291bec, moved into docs/NEWS.md by
      f9607b7984). Nothing here is published. The release this draft is for is the first one built from Go 1.26.12; its
      version number and date are set at release. Every bullet opens with a status mark: LANDED <sha> is on master;
-     HOP <branch> is on the hop branch and lands with it. At release, drop the marks and merge what is left into the
-     entry's prose (GoCorpusMigration.md, the release ritual, item 1). Each bullet names its source in an HTML comment
-     beside it. -->
+     HOP <branch> is on the hop branch and lands with it; T<n> <branch> is a seat of train n and lands with the
+     train. At release, drop the marks and merge what is left into the entry's prose (GoCorpusMigration.md, the
+     release ritual, item 1). Each bullet names its source in an HTML comment beside it. -->
 
 - HOP coord/hop-1.26.12 — **The standard library moves to Go 1.26.12**, Go's December 2026 security release. The
   converted `mime`, `mime/multipart`, `net/http`, `net/http/httputil`, `crypto/tls`, `net`, `time` and `internal/poll`
@@ -21,6 +21,92 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- SEAT claude/g-o2-restack — **Fixed: `reflect` reported a map's array key or element without its length.**
+  `Value.Type()` on a value read out of a map (`MapIndex`, `MapKeys`, `MapRange`) whose key or element is an array
+  reported the array's length as missing: a `map[string][2]int` entry read `[]int` where Go reads `[2]int`.
+  <!-- src/core/reflect/value_impl.cs, mapEntryDims: MapIndex and the MapIter binding now type an entry with the map
+       descriptor's keyDims and arrayDims. Found by the O2 fold's StructLoadCycleFieldTwins row (hosted Output red at
+       79f7e875bf, one line); pinned there by a non-twin control, mapdims(). COORD's wording, 2026-12-10. -->
+- T33 claude/i9-t33-restack — **`reflect.Value.Convert` between pointer types follows Go's rule.** Converting a
+  pointer to a pointer type Go refuses, such as `*int` to `*float64`, now panics with Go's `cannot be converted`, a nil
+  pointer included, where it answered a pointer aliasing the same storage. `CanConvert` and `ConvertibleTo` already
+  answered no; `Convert` now agrees with them, so `CanConvert` true again means `Convert` does not panic.
+  <!-- T33 is the status mark for a bullet that lands with train 33 (this draft's LANDED/HOP marks have no train mark
+       yet). I9-VALUECONVERT-PTR-OVERREACH, c89cb8d786 (VALUECONVERT 73c310a9ad);
+       GolibTests ValueConvertPointerRuleTests. Merged into the restack at 9d55b08f16. -->
+- T33 claude/i9-t33-restack — **`reflect.NewAt`, a pointer cast through `unsafe.Pointer`, and a named pointer type in
+  an interface's header read memory as Go does.** `reflect.NewAt(T2, p)` over a variable of another type reads that
+  variable as `T2` (a `float64` as `uint64`, a struct as a struct of the same fields), where it read a zero value and
+  lost its writes; over a pointer to a struct's first field it reads the struct that field starts, and
+  `(*Vec)(unsafe.Pointer(&p.A))` now aliases `p` instead of panicking. A pair with no one representation still panics,
+  naming both types. A value of a named pointer type, `type P *T`, written to or read from an interface's two-word
+  header by `unsafe` code is a pointer, as in Go: its data word is the address it holds, and its nil is nil.
+  <!-- I9-NEWAT-CROSS 66a1b3caef (NewAtCrossPointee); NEWAT-FIRSTFIELD 14ed7825df (NewAtFirstField, f9f8f072eb);
+       I9-CAST-OUTWARD-CONTAINER a465e253b9 (CAST-OUTWARD 053d6bc06f, CastOutwardContainerTests); P5 NAMEDPTR
+       b00ff952a9 (InterfaceHeaderNamedPointer, 13 rows equal to Go 1.26.11; trial seat fa8654a509). The remaining
+       divergences are disclosed in docs/KnownIssues.md. Restack tip fe8676ff09. -->
+- T33 — **A constraint with a method and a type term compiles however its type parameter is bound.** Generic code
+  constrained by an interface such as `interface{ ~int; String() string }` compiled only where the type was passed
+  as an argument of the type parameter itself; now it also compiles where the type parameter is bound through a
+  slice, array, map, pointer, channel or function, a struct field, an explicit type argument or a generic type, and
+  where the constraint, or the type, is declared in another package.
+  <!-- P1 seat TERMMETHOD-INDIRECT-BINDING (COORD 20261210T025129Z, ruled T33 20261210T084107Z), branch
+       claude/p1-termmethod-indirect; row TermMethodIndirectBinding; docs/KnownIssues.md, the dated amendment under
+       "A constraint with a method and a type term does not compile". -->
+- T33 — **A deferred pointer method that returns values compiles.** `defer out.Write(b)` with `out *bytes.Buffer`, and
+  a deferred call, with its arguments, of a pointer-receiver method with results on a pointer or an addressable
+  value, failed the C# build (CS1503, CS1620, CS1615); it now binds the receiver at the defer statement and
+  discards the results, as Go does.
+  <!-- P1 seat KLOG-REFERENCES-CALL (COORD 20261210T153352Z, cut GO 20261210T161939Z), branch claude/p1-klog-defer;
+       row DeferPointerMethodResults; atlas top-25 red in klog k8s_references.go:197. -->
+- T33 claude/h-defined-over-embed — **A defined type over a struct that embeds another reads and addresses the promoted
+  fields.** For `type D S`, where S embeds T, `d.n` and `&d.n` now compile as in Go, whether S is in the same package or
+  another one. They used to fail with CS1061 or CS0117.
+  <!-- go2cs-gen InheritedTypeTemplate + TypeGenerator, behavioral row DefinedTypeOverEmbed; COORD's ruling on P3's
+       verdict of 2026-12-10: a user-visible fix that rides T33 owes one line here. -->
+- T34 claude/h-doe-ownname-forward — **A field named like the defined type over its struct compiles.** For `type Tag S`,
+  where S embeds a struct with a field `Tag`, `t.Tag` and `&t.Tag` now compile and run as in Go, in the same package or
+  another. Before, the read failed with CS1061, and a type named like a C# keyword (`type file`) failed to build at all.
+  The Known issue for this case is retired.
+  <!-- go2cs-gen InheritedTypeTemplate.ForwardName + TypeGenerator.DeclaredGoMethodNames, behavioral row
+       DefinedTypeOwnNamePromotedField; COORD's GEN-DOE-OWNNAME-FORWARD, 2026-12-10, T34 by default. -->
+- T33 claude/h-gen-atlas-klog-cbor — **A struct named like the struct it embeds satisfies an interface from another
+  package.** For `type Buffer struct{ bytes.Buffer }` in one package, `var w io.Writer = &b` in another (k8s.io/klog's
+  internal `buffer.Buffer`) now compiles and runs as in Go. Before, the adapter failed with CS1929. A promoted method with
+  a pointer-box receiver (`String` through `fmt.Stringer`) still does not bind through a foreign value embed: F1b.
+  <!-- go2cs-gen StructDeclarationSyntaxExtensions.GetForeignValueEmbeds, behavioral row ForeignSameNameValueEmbedIface;
+       COORD's GEN-ATLAS-KLOG-CBOR, 2026-12-10, F1 of i9's atlas batch 6. -->
+- T33 claude/h-gen-atlas-klog-cbor — **A struct type named `field` can be embedded.** For `type field struct{ name
+  string }` embedded in another struct (fxamacker/cbor's `encodingField` and `decodingField`), the promoted
+  `x.name` now compiles. Before, each promoted field failed with CS8145, because inside a C# 14 property accessor
+  `field` is the contextual backing-field keyword.
+  <!-- go2cs-gen StructTypeTemplate.AccessorHop, behavioral row EmbeddedStructNamedField; COORD's GEN-ATLAS-KLOG-CBOR,
+       2026-12-10, F3 of i9's atlas batch 6. -->
+- T33 claude/i9-func-sig-string — **`reflect` prints the lengths of a func type's array parameters and results.**
+  `Type.String()` and `%T` of an unnamed func type printed each array parameter or result as `[]T`, so
+  `func([2]int) [3]int` read `func([]int) []int`, though `In` and `Out` already answered the lengths. They now print
+  Go's spelling, including a func-typed parameter's own signature and a type built by `reflect.FuncOf`. Five
+  positions still carry no length, so `Len` refuses there and the spelling stays `[]T`: a method value's parameters
+  and results, an array inside a slice, map or channel parameter or result, a variadic element, a map parameter's
+  key, and a nil func value's parameters and results. KnownIssues now lists them beside the refusal.
+  <!-- The mark: COORD's ruling of 2026-12-10 routed this to T33 if it is READY before assembly, else to T34; the mark
+       follows the train it lands on. Source: row ReflectFuncTypeStringDims (red at master on 18 of 20 lines, matching
+       go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose
+       descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
+       KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
+
+**Known issues.**
+
+- T33 claude/i9-atlas-named-refusals-ki — **`github.com/pelletier/go-toml/v2`, `github.com/json-iterator/go` and
+  `github.com/modern-go/reflect2` stop with a named refusal.** go-toml's `Unmarshal` panics by name (`Marshal`
+  works). json-iterator works only for a flat struct of `int64`, `string` and interface fields: `int` and
+  defined-integer fields, pointer fields and slices panic by name, and a map ends the program, as reflect2's
+  `UnsafeStructField.Set` does. Each uses `unsafe` in a way .NET cannot serve, on the JIT and under Native AOT. Use
+  `github.com/BurntSushi/toml`, `encoding/json` and `reflect` instead; a program that reaches go-toml through viper
+  or gin has no workaround yet ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- The mark: COORD's ruling ATLAS-NAMED-REFUSALS-KI of 2026-12-10, T33 if READY before assembly. Source: AOT reach
+       batch 6 (master 85f14bbaf4), the three JIT-RED+AOT-RED cases, pinned by row AtlasNamedRefusals. The section
+       heading is new in this draft; the release entry's own Known issues list is where it merges at release. -->
 - T34 — **A struct converted to a closed generic interface compiles.** `var a Nower[int] = clock.Real{}`, with
   `clock.Real` a struct of another package and `Nower` a generic interface, failed the C# build (CS1526, CS8124,
   CS1519); the value adapter is now one class implementing `Nower<nint>`, named as the pointer adapter is.

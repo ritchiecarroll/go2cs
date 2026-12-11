@@ -85,7 +85,7 @@ internal static void main() {
     var keyed = new slice<nint>(3){[2] = 5};
     var arr = array<nint>([1, 2, 3]);
     var pairs = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
-    fmt.Println("kept:", keyed, arr, pairs, len(pairs[1]));
+    fmt.Println("kept:", keyed, arr, pairs.OrTypedNil(2L), len(pairs[1]));
 }
 
 } // end main_package

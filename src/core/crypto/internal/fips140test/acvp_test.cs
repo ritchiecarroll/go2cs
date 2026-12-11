@@ -1827,7 +1827,7 @@ internal static (slice<slice<byte>>, error) process⁔(/*this*/ acvpCtrDrbg args
     }
 
     var withReseed = len(args.reseedAd) > 0;
-    ж<array<byte>> reseedAd = default, reseedEntropy = default;
+    ж<array<byte>> reseedAd = ж<array<byte>>.NilBoxOfDims(48L), reseedEntropy = ж<array<byte>>.NilBoxOfDims(48L);
     if (withReseed) {
         // Ditto RE: entropy and additional data lengths for reseeding.
         (reseedAd, err) = require48Bytes(args.reseedAd); if (err != nil) {
@@ -1859,7 +1859,7 @@ internal static (slice<slice<byte>>, error) process⁔(/*this*/ acvpCtrDrbg args
 
 // Verify input is 48 byte slice, and cast it to a pointer to a fixed-size array
 // of 48 bytes, or return an error.
-internal static (ж<array<byte>>, error) require48Bytes(slice<byte> input) {
+internal static (/*[48]*/ ж<array<byte>>, error) require48Bytes(slice<byte> input) {
     nint inputLen = len(input); if (inputLen != 48) {
         return (ж<array<byte>>.NilBoxOfDims(48L), fmt.Errorf("invalid length: %d"u8, inputLen));
     }

@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2615 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1339 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2661 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1346 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -497,7 +497,7 @@ build. The getter holds only the warm path, a null test and a load, and is marke
 touch, which allocates and publishes, is the out-of-line `materializeValue()`, so
 that an element loop over a named array inlines its reads as it does over `array<E>`.
 <!-- the warm/cold split landed 2026-10-22:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:402 `get => m_value is { } value ? value.Value`
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:482 `get => m_value is { } value ? value.Value`
 --> The CAS publish
 is unchanged by the split: `materializeValue()` publishes into the same `m_value` of the same wrapper.
 
@@ -1039,6 +1039,62 @@ A defined type from ANOTHER package needed no change: the walk enumerates a meta
 properties, which are the same forwarders. Guarded by `DefinedTypeEmbedFields` (value and pointer
 embeds, a chain, generic definitions, a second level, the address of a promoted field, the ambiguity,
 and the cross-package embeds as the control).
+
+## A defined type over an EMBEDDING struct has the struct's promoted fields
+
+The reverse direction: the DEFINED type is the outer one, and its underlying struct embeds.
+
+```go
+type T struct{ n int }
+type U struct{ hits int }
+type S struct {
+    T
+    *U
+    own int
+}
+type D S
+
+d.n++
+d.hits += 10
+pn, ph := &d.n, &d.hits
+```
+
+In Go `D` has all of `S`'s fields, the promoted ones included. The converter emits the selections
+unchanged: `d.n++;`, `(Ꮡd.of(D.Ꮡn), Ꮡd.of(D.Ꮡhits))`, and `Ꮡd.of(D.ᏑT).set(3)` for a pointer method
+promoted through the value embed `T`. Every name they bind is a member go2cs-gen puts on the wrapper.
+
+- **The wrapper forwards the underlying's PROMOTED surface, not only its declared members.** A
+  same-package wrapper used to read only `S`'s declaration, which names `T`, `U` and `own` and none of
+  the promoted fields, because those are generated. So `d.n` and `d.hits` were CS1061, and `D.ᏑT` was
+  CS0117.
+- **The surface comes from `S`'s own template.** It records each promoted accessor and field-box
+  reference as it emits it, and the wrapper forwards exactly that list through `m_value`:
+  `ref nint n => ref m_value.n`, and `Ꮡn(ref D instance) => ref S.Ꮡn(ref instance.m_value)`. Go's
+  depth, ambiguity and shadowing rules are therefore decided once.
+- **A reference keeps the underlying's shape.** Through a pointer embed it is the box rooted in the
+  pointed-to allocation (`ж<nint> Ꮡhits(ref D instance) => S.Ꮡhits(ref instance.m_value)`), for the
+  reason in the section above.
+- **The embeds themselves gain field-box references** (`ᏑT`, `ᏑU`), since Go can take their address.
+- **A wrapper over a FOREIGN struct** already had the promoted accessors, which metadata carries. It
+  now also forwards the field-box references, the `Ꮡ` statics, read from the underlying's metadata
+  with their declared signatures.
+- **A Go method the wrapper declares with a promoted field's name shadows the field** (depth 0
+  against 1), so no accessor is forwarded for that name. Otherwise the wrapper would carry a member
+  Go says the type does not have.
+- **A field named like the defined type itself is forwarded under the converter's marked name.** For
+  `type Tag S` where `S` embeds `T3 struct{ Tag int }`, Go reads `t.Tag`, but C# forbids a member
+  named like its type (CS0542). The converter spells the read `t.ΔTag` and the address `Tag.ᏑΔTag`,
+  and the wrapper declares exactly those: `ref nint ΔTag => ref m_value.Tag`. The marker doubles
+  (`ΔΔunion`, `ΔΔfile`) when the type is itself renamed or a C# keyword, matching
+  `typeCollidingFieldName`. The rule holds for a direct field too, and reflection's field-box table
+  keys the field on its Go name. A Go method of that name still shadows the field.
+
+Guarded by `DefinedTypeOverEmbed`, which covers both kinds of embed through a value receiver, a
+pointer receiver, an addressable local and a pointer, the addresses of the promoted fields, and the
+same arms over a struct in another package. GenTests `DefinedTypeOverEmbedTests` adds the shadowing
+method and a generic wrapper. `DefinedTypeOwnNamePromotedField` guards the own-name forward: same
+package, a renamed type, a keyword type, another package's struct, a direct field, and a method named
+like the type.
 
 ---
 

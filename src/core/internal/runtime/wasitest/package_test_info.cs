@@ -41,7 +41,7 @@ using static global::go.@internal.runtime.wasitest.wasi_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("internal/runtime/wasitest/host_test.go", "host_test.cs", "AAwWlA==")]
-[assembly: GoPositionMap("internal/runtime/wasitest/tcpecho_test.go", "tcpecho_test.cs", "ACMmooKmAAoWgpSCgoKCgoKClKaUlKS0tLaCgpSAgoKkpIKCgoKClJSkgoCCpIKCgpSCgoK0", "", "", "", "99:21,111:21")]
+[assembly: GoPositionMap("internal/runtime/wasitest/tcpecho_test.go", "tcpecho_test.cs", "ACMmgoKmAAoWgpSCgoKCgoKClKaUlKS0tLaCgpSCgpSkgoKCgoKUlKSCgpSCgoKUgoKClA==", "", "", "", "95:17,107:17")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.runtime.wasitest;

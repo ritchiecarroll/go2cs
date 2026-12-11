@@ -271,18 +271,41 @@ namespace go;
     /// is exported. A non-empty value costs one extra <c>DefineType</c> for the package container
     /// the field's <c>PkgPath</c> is derived from; the common case pays nothing.
     /// </param>
-    public static Type SynthesizeStructType(ReadOnlySpan<GoSynthField> fields, string pkgPath)
+    public static Type SynthesizeStructType(ReadOnlySpan<GoSynthField> fields, string pkgPath) =>
+        SynthesizeStructType(fields, pkgPath, null);
+
+    /// <summary>
+    /// The struct type for <paramref name="fields"/>, as <see cref="SynthesizeStructType(ReadOnlySpan{GoSynthField}, string)"/>,
+    /// asking <paramref name="programType"/> first for a struct type the program itself declares with this shape.
+    /// </summary>
+    /// <remarks>
+    /// Go's <c>StructOf</c> returns the binary's own type when the program declares one with the same fields
+    /// (<c>StructOf([F int]) == TypeOf(struct{ F int }{})</c>), so the caller that can describe the program's unnamed
+    /// structs (reflect, which owns the field rendering the shape key is computed from) passes a resolver keyed on
+    /// <see cref="ShapeKey"/>. The first answer for a shape is interned, whichever it was, so every later call returns
+    /// the same type: an assembly that loads after a shape was minted does not change what <c>StructOf</c> answers.
+    /// The resolver runs outside the mint lock, since describing a program type takes reflect's own caches.
+    /// </remarks>
+    public static Type SynthesizeStructType(ReadOnlySpan<GoSynthField> fields, string pkgPath, Func<string, Type?>? programType)
     {
-        string shape = shapeKey(fields, pkgPath);
+        string shape = ShapeKey(fields, pkgPath);
+
+        lock (s_mintLock)
+        {
+            if (s_byShape.TryGetValue(shape, out Type? existing))
+                return existing;
+        }
+
+        Type? declared = programType?.Invoke(shape);
 
         lock (s_mintLock)
         {
             if (s_byShape.TryGetValue(shape, out Type? existing))
                 return existing;
 
-            Type minted = mint(fields, pkgPath);
-            s_byShape[shape] = minted;
-            return minted;
+            Type result = declared ?? mint(fields, pkgPath);
+            s_byShape[shape] = result;
+            return result;
         }
     }
 
@@ -291,7 +314,11 @@ namespace go;
     // is descriptor cargo, so [1]int and [2]int share array<nint>), which is what DimsKey carries;
     // and the pkgpath is a property of the whole call, since Go requires every unexported field of
     // one StructOf to share it.
-    private static string shapeKey(ReadOnlySpan<GoSynthField> fields, string pkgPath)
+    /// <summary>
+    /// The key a struct type is interned on: the pkgpath, then each field's name, type, dims rendering, tag and embedded
+    /// flag in order. Two field lists describe one Go struct type exactly when their keys are equal.
+    /// </summary>
+    public static string ShapeKey(ReadOnlySpan<GoSynthField> fields, string pkgPath)
     {
         // Two separators no Go identifier, import path, tag or assembly-qualified type name can
         // contain, so no combination of field values can render as another shape's key.

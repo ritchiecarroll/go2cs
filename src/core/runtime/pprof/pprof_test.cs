@@ -248,7 +248,7 @@ public static void TestCPUProfileMultithreadMagnitude(ж<testing.T> t) { GoFrame
             };
 
             var tcʗ2 = tcʗ1;
-            testCPUProfile(tΔ1, builtin.NilSafeDelegateConversion<profileMatchFunc, Func<ж<testing.T>, ж<profile.Profile>, bool>>(acceptProfile), [GoFunc("TestCPUProfileMultithreadMagnitude.func3.2")] (time.Duration dur) => {
+            testCPUProfile(tΔ1, (acceptProfile is {} fnᴛ1 ? new profileMatchFunc(fnᴛ1) : null), [GoFunc("TestCPUProfileMultithreadMagnitude.func3.2")] (time.Duration dur) => {
                 var tcʗ3 = tcʗ2;
                 (userTime, systemTime) = diffCPUTime(tΔ1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCPUProfileMultithreadMagnitude.func3.2.1")] () => {
                     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
@@ -3582,7 +3582,7 @@ internal static readonly object noRecordsFoundˢ = (@string)"no records found"u8
 internal static void testProfileRecordNullPadding<T>(ж<testing.T> t, @string name, Func<slice<T>, (nint, bool)> fn)
     where T : /* runtime.StackRecord | runtime.MemProfileRecord | runtime.BlockProfileRecord */ new()
 {
-    [GoFunc("testProfileRecordNullPadding[...].func1")] ж<array<uintptr>> stack0(ж<T> sr) {
+    [GoFunc("testProfileRecordNullPadding[...].func1")] [return: GoSigDims("func()([32])")] ж<array<uintptr>> stack0(ж<T> sr) {
         var switchᴛ1 = ((any)sr.OrTypedNil());
         switch (switchᴛ1.type()) {
         case ж<runtime.StackRecord> tΔ1: {

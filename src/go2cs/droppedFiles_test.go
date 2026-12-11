@@ -196,3 +196,65 @@ func TestDroppedReviewSiblingFailsTheRun(t *testing.T) {
 		})
 	}
 }
+
+// TestUnwritableSourceFailsThePackage converts a two-file package whose blocked.cs is already on disk, read-only and
+// holding other text, so the conversion's write of it fails as it does on a full disk. The package must fail: the
+// file on disk is not this conversion's, so counting the package converted is a false success that a two-seeded
+// footprint reads as "no difference" (COORD, 2026-12-10, after STDLIB-FAILED-PACKAGE-EXIT). Red before the fix: the
+// write error was only logged, the run returned nil, and -stdlib counted the package converted.
+func TestUnwritableSourceFailsThePackage(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/unwritable\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "kept.go"), "package lib\n\nfunc Kept() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "blocked.go"), "package lib\n\nfunc Blocked() int { return 2 }\n")
+
+	out := filepath.Join(root, "out")
+	blocked := filepath.Join(out, "src", "example.com", "unwritable", "lib", "blocked.cs")
+	stale := "// an earlier conversion's file, which this run cannot replace\n"
+	writeModuleFile(t, blocked, stale)
+
+	if err := os.Chmod(blocked, 0o444); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+
+	// Registered after TempDir, so it runs first: Windows will not delete a read-only file.
+	t.Cleanup(func() { os.Chmod(blocked, 0o644) })
+
+	if probe, err := os.OpenFile(blocked, os.O_WRONLY, 0); err == nil {
+		probe.Close()
+		t.Skip("this user can write a read-only file (root on unix), so the planted write failure cannot happen here")
+	}
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           out,
+		recurse:             true,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	err := NewModuleConverter(options).ConvertModule(appDir)
+
+	if err == nil || !strings.Contains(err.Error(), "example.com/unwritable/lib") {
+		t.Fatalf("ConvertModule = %v, want the package that could not write blocked.cs named as failed", err)
+	}
+
+	if contents, readErr := os.ReadFile(blocked); readErr != nil || string(contents) != stale {
+		t.Errorf("blocked.cs = %q (%v), want the earlier file left as it was", contents, readErr)
+	}
+}

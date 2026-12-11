@@ -52,7 +52,7 @@ internal static void testCompositeLiteral() {
 }
 
 partial interface WithInlineField_R /*dyn*/ {
-    (nint, error) Read(slice<byte> _Δp0);
+    (nint, error) Read(slice<byte> _);
 }
 
 partial struct WithInlineField {

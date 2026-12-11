@@ -394,6 +394,9 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 
 	if derefd != nil && ptrDeref == "" {
 		baseExpr, ptrDeref = "("+v.convExpr(derefd, xContexts)+")", ".Value"
+	} else if door, ok := v.twinMapElemDoorFor(indexExpr, context, xContexts); ok {
+		// A WRITE to an element of a twin map field binds to the field's ref door (twinMapElemStore.go).
+		baseExpr = door
 	} else {
 		baseExpr = v.convExpr(indexExpr.X, xContexts)
 	}

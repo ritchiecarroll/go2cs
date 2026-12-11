@@ -395,6 +395,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				targetCoveredByInheritance = true
 			}
 
+			// A NAMED source interface is decided from its type the same way. Its C# declaration lists every
+			// embed as a base (visitInterfaceType: all but `comparable` and empty method sets, which a non-empty
+			// target never is), so `io.ReadWriteCloser` IS an `io.Reader` in C#. The table above learns a
+			// FOREIGN interface's embeds only when an earlier site converted something TO it, and a LOCAL one's
+			// only once its declaration was visited, so the answer depended on file names and source order:
+			// net/rpc's `io.ReadWriteCloser -> io.Reader` took a redundant adapter and [GoImplement] record
+			// that a reordered package did not.
+			if !targetCoveredByInheritance && namedInterfaceEmbeds(targetType, interfaceType) {
+				targetCoveredByInheritance = true
+			}
+
 			recordableInterface = !targetCoveredByInheritance
 		}
 	}
@@ -500,7 +511,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				// Trustworthy only if the production assembly realized the pair as a partial struct
 				// (valueRecordRealizesAsPartialStruct).
 				packageLock.Lock()
-				productionImplements := importedValueImplements.Contains(key)
+				productionImplements := importedValueImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 
 				recordableValueForeign = !(productionImplements && valueRecordRealizesAsPartialStruct(targetType))
@@ -552,7 +563,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					getCoreSanitizedIdentifier(named.Obj().Name()), recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				productionPointerImplemented = importedPointerImplements.Contains(key)
+				productionPointerImplemented = importedPointerImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 			}
 		}
@@ -602,7 +613,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				foreignValueImplExists := importedValueImplements.Contains(key)
+				foreignValueImplExists := importedValueImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 
 				// A record the declaring assembly realized as an adapter CLASS rather than as a
@@ -638,7 +649,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				recordableValueSameAssembly = !(importedValueImplements.Contains(key) && valueRecordRealizesAsPartialStruct(targetType))
+				recordableValueSameAssembly = !(importedValueImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key) && valueRecordRealizesAsPartialStruct(targetType))
 				packageLock.Unlock()
 			}
 		}
@@ -1049,7 +1060,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				key := implementRecordKey(pkg.Name(), targetTypeName, recordKeyInterfaceName, ifacePkgName)
 
 				packageLock.Lock()
-				foreignAdapterExists := importedPointerImplements.Contains(key)
+				foreignAdapterExists := importedPointerImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
 				packageLock.Unlock()
 
 				if foreignAdapterExists {
@@ -1772,6 +1783,24 @@ func identityGenericInterfaceRecordName(targetType, interfaceType types.Type, in
 // an interface it embeds; the lift of such an interface lists every embedded interface as a C# base.
 func anonymousInterfaceEmbeds(source, target types.Type) bool {
 	iface, ok := types.Unalias(source).(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	return interfaceEmbedsType(iface, types.Unalias(target), 0)
+}
+
+// namedInterfaceEmbeds reports whether source is a NAMED interface that embeds target, directly or through an
+// interface it embeds; its C# declaration lists every embedded interface as a base, as an anonymous lift does.
+func namedInterfaceEmbeds(source, target types.Type) bool {
+	named, ok := types.Unalias(source).(*types.Named)
+
+	if !ok {
+		return false
+	}
+
+	iface, ok := named.Underlying().(*types.Interface)
 
 	if !ok {
 		return false

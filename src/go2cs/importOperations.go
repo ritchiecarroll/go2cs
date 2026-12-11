@@ -1319,7 +1319,12 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		packageLock.Lock()
 
 		for _, pair := range pairs {
-			importedPointerImplements.Add(implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName))
+			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
+			importedPointerImplements.Add(key)
+
+			if implementRecordNamesForeignInterface(pair[1], importPath) {
+				importedForeignInterfaceImplementKeys.Add(key)
+			}
 		}
 
 		packageLock.Unlock()
@@ -1335,7 +1340,12 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		packageLock.Lock()
 
 		for _, pair := range pairs {
-			importedValueImplements.Add(implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName))
+			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
+			importedValueImplements.Add(key)
+
+			if implementRecordNamesForeignInterface(pair[1], importPath) {
+				importedForeignInterfaceImplementKeys.Add(key)
+			}
 		}
 
 		packageLock.Unlock()
@@ -1640,6 +1650,62 @@ func implementRecordKey(declaringPackageName string, csTypeName string, ifaceNam
 	return fmt.Sprintf("%s|%s|%s", getSanitizedIdentifier(declaringPackageName),
 		removeLeadingSanitizationMarker(simpleCSTypeName(csTypeName)),
 		canonicalImplementRecordIfaceName(ifaceName, ifacePackageName))
+}
+
+// implementRecordKeyNamesAnotherPackage reports whether a matched record key, composed for a type
+// declared in declaringPkg and an interface declared in ANOTHER package, is the record of an
+// interface declaringPkg declares itself. The key spells both packages by NAME, so where the
+// interface's package shares the declaring package's name but not its path, the key of a record for
+// the declaring package's OWN interface (spelled bare, canonicalized to `<name>_package.<Iface>`)
+// equals the key the lookup composes for the other package's interface.
+//
+// sigs.k8s.io/json's internal encoding/json is `package json`, aliases the standard RawMessage and
+// declares its own Marshaler. The standard package records `*RawMessage -> Marshaler` for ITS
+// Marshaler, and the lookup matched that record for every conversion to the local one: the cast bound
+// `gojson.RawMessageжMarshaler` (CS0029), and a value cast from a third package passed the bare value.
+//
+// The record's own spelling tells the two apart: a record naming a FOREIGN interface qualifies it
+// (importedForeignInterfaceImplementKeys), one naming the declaring package's own interface does not.
+// So where the names coincide, only a key some record spelled foreign is evidence; a key only an own
+// interface's record produced is refused, and the use site records the pair locally, which is correct
+// for any pair. A record for a same-named package's interface that is not the declaring package's
+// stays accepted, as before (SameNamePackageInterface: a `slog` package's Handler implementing
+// log/slog.Handler). The key keeps its spelling, and nothing changes where the names differ.
+//
+// Named residual: two FOREIGN packages that share the declaring package's name still compose one key.
+func implementRecordKeyNamesAnotherPackage(declaringPkg *types.Package, interfaceType types.Type, key string) bool {
+	ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named)
+
+	if !ok || declaringPkg == nil {
+		return false
+	}
+
+	ifacePkg := ifaceNamed.Obj().Pkg()
+
+	if ifacePkg == nil || ifacePkg.Path() == declaringPkg.Path() || ifacePkg.Name() != declaringPkg.Name() {
+		return false
+	}
+
+	// Every caller reads the key sets under packageLock already, so this does not take it.
+	return !importedForeignInterfaceImplementKeys.Contains(key)
+}
+
+// implementRecordNamesForeignInterface reports whether an imported GoImplement record's interface
+// spelling names an interface of a package other than importPath, the declaring package: it is
+// qualified, and not by the declaring package's own class. A closed generic argument list is cut
+// first, since its arguments carry qualifiers of their own.
+func implementRecordNamesForeignInterface(interfaceName string, importPath string) bool {
+	name := strings.TrimPrefix(strings.TrimPrefix(interfaceName, "global::"), RootNamespace+".")
+
+	if idx := strings.Index(name, "<"); idx >= 0 {
+		name = name[:idx]
+	}
+
+	if !strings.Contains(name, ".") {
+		return false
+	}
+
+	return !strings.HasPrefix(name, convertImportPathToNamespace(importPath, PackageSuffix)+".")
 }
 
 // simpleCSTypeName reduces a rendered C# type name to its last dot-segment — the form both a

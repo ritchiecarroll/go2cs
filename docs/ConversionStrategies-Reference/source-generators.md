@@ -266,15 +266,31 @@ early. A grouped declaration carries the tag once, as Go does.
 **An array length is Go's own prefix, before the type.** C# has no fixed-length array type, so `[32]byte`
 becomes `array<byte>` and the length would be lost. The comment `/*[32]*/` keeps it, written as Go's array
 prefix, on a parameter, on a field, on a map's key type argument, and on a defined type whose inner lengths
-its definition does not spell. Nested arrays list each length in order.
+its definition does not spell. Nested arrays list each length in order. A field whose slice, array or channel
+holds such a map writes its key's lengths before that map's key type argument too
+(`slice<map</*[2]*/ array<nint>, bool>> F;`), and the generator records them as the field's key dims.
 
-<!-- source: src/go2cs/testdata/markercomments/main.cs:68-83 -->
+<!-- source: src/go2cs/testdata/markercomments/main.cs:75-90 -->
 ```csharp
     internal /*[3]*/ ж<array<nint>> p;
 …
 internal static nint hash(/*[32]*/ array<byte> b) {
 …
 internal static void fill(nint n, ref array<int32> p, /*[4][8]*/ array<array<byte>> grid) { grid = grid.Clone(); }
+```
+
+**A defined map's key lengths are the same prefix, opened with `key`.** A declaration such as
+`type MK map[[2]int]int` spells its own type only in the comment after its name, which cannot hold a second
+comment, so the key's lengths go before the declaration as `/*key[2]*/`, ahead of the element's dims comment
+when the element has lengths of its own. A defined slice, array or channel carries the same comment for the
+key of the first map its element reaches (`type SM []map[[2]int]bool`). The generator writes `[GoMapKeyDims]`
+on the type from it, where reflection reads the key's lengths back.
+
+<!-- source: src/go2cs/testdata/markercomments/main.cs:67-69 -->
+```csharp
+/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;
+
+/*key[2]*/ /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;
 ```
 
 **A string twin is the function that takes an `sstring`.** A few registered functions exist twice, so that a
@@ -501,8 +517,8 @@ run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
      src/gen/go2cs-gen/ImplementGenerator.cs:1910 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
-     src/gen/go2cs-gen/TypeGenerator.cs:788 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
-     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:408 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
+     src/gen/go2cs-gen/TypeGenerator.cs:838 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
+     src/gen/go2cs-gen/EscapeRegistryGenerator.cs:407 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`).
      The four queues: src/core/golib/GoDeferredRegistrations.cs:66 (`NativeArrayOpeners = new()`), :69
@@ -512,7 +528,7 @@ run.
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1750 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
-     src/core/golib/GoTypeOps.cs:233 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/GoTypeOps.cs:256 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
      (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`). The key rule (G, 2026-11-29, instrument 2 of
@@ -526,6 +542,68 @@ run.
      Provisional accessibility (2026-07-25): ~490 behavioral goldens; gated by 490/490 and the 302-package
      corpus build. TypeAccessibility hand-owned exclusion: 19 marked files across the 302-package corpus,
      12 declaring converted types (~48 declarations), exactly one interface (sync.Locker). -->
+
+## A wrapper spells an element from another package class in full
+
+A named slice, array, map, channel or pointer type gets its surface from a part the TypeGenerator writes, and that
+part names the element as the converter's definition comment spells it: `public partial struct decimalSlice
+/*[]Decimal*/;`. The generated part reaches the name through usings alone. When the element is a type of the
+declaring package class, the name binds by nesting, which no using can tie, and the part keeps the comment's
+spelling.
+
+When the element is a type of ANOTHER package class, the declaring file reached it through a `using static`: an
+internal test file's class (`<pkg>_internal_test_package`) reads its production class through
+package_test_info.cs's `global using static <pkg>_package`, and a dot import adds one of its own. That using sits
+at the same level as the converted project's `global using System;` and `global using System.Numerics;`, so a Go
+type named like one of their types (`Decimal`, `Complex`, `Attribute`, `Stack`) would be ambiguous at every
+mention. The generator looks each bare, non-generic name up at the type's declaration and, when it resolves to a
+type nested in another package class, spells that type in full: `global::go.convertedtestharness_package.Decimal`,
+the type the bare name meant in the declaring file. Builtins (`@string`, `nint`) and aliases are nested in no
+package class and keep their spelling, and so does the declaration's own type parameter (`Stack<T> /*[]T*/` over a
+package that declares a type `T`): the lookup runs at the declaration's first token, where the type parameters are
+not in scope yet, so they are skipped by name. A plain defined type (`partial struct myDecimal /*Decimal*/;`) and the
+named base of a type defined over a named slice or map take the same spelling. The converter already writes a
+production type named from a test class in full in a plain definition comment
+(`/*global::go.index.suffixarray_package.Index*/`), so for converted code the plain arm's spelling is unchanged.
+That full spelling is also what lets the generator resolve a production named slice, map or struct that an internal
+test project reaches as an assembly: `partial struct myIndex /*global::go.dec_package.Index*/;` is slice-like, and a
+wrapper over a production struct forwards its fields. A hand-written bare comment (`/*Index*/`) over such a type
+takes the plain arm instead and is neither.
+
+A generic name from another class (`Box<T>`) is not respelled, and one named like a generic type of
+System.Collections.Generic or System.Numerics (`List[T]`, `Stack[T]`, `Queue[T]`, `Vector[T]`) still ties with it
+as an element (CS0104); only its type arguments are spelled in full. See the Known issue
+[a generic element named like a .NET generic type is ambiguous](../KnownIssues.md#generic-element-named-like-a-net-generic-type).
+
+The rule keys on where a name binds, not on a list of System names, so a type a later .NET release adds to one of
+those namespaces is covered without a change.
+
+Guarded by: GenTests `TestClassSystemNameElementTests` (a slice, an array, a channel, a map and a pointer over
+production types named `Decimal` and `Complex`, compiled in a test assembly that carries both global usings; plain
+wrappers over `Decimal`, a named slice `Index` and a named map `Range`; the same three in the converter's full
+spelling over the production assembly, used as a slice, a map and a struct; a generic `Stack<T>` and a generic plain
+wrapper `myPair<T>` beside a production `T`; the controls keep a test-local element and `@string` bare), and the ConvertedTestHarness fixture's
+`systemname_test.go` (`TestSystemNamedElement` and `TestSystemNamedPlainWrapper`, compared against `go test`).
+<!-- P4 seat 5 (P4-GEN-SYSTEM-NAME-CLASH), 2026-12-08: shopspring/decimal v1.6.0's decimal_bench_test.go
+     `type DecimalSlice []Decimal` was CS0104 x30 in its test project; the fixture's decimalSlice read the same 30
+     at the base generator and the GenTests vehicle 190 across its five arms. Census at Go 1.26.11 (internal
+     _test.go named composite types naming a production type bare): std 2 (internal/routebsd, BSD-only), 0 named
+     like a type of System, System.Numerics, System.Collections, System.Collections.Generic or
+     System.CodeDom.Compiler; module cache 36, 4 clashing (shopspring/decimal, goleak's []Stack, x/net html's
+     []Attribute at two versions).
+     Fold 2026-12-09 (G MUST, P3 SHOULD-FIX 1 and 2): the plain defined-type arm and the defined-over-defined named
+     base named the type bare; hand-declared plain wrappers read 15 CS0104 at d1f47994175 (5 per wrapper: the value
+     field, the constructor, Value, both conversions), and Stack<T> /*[]T*/ beside a production T respelled T
+     (CS0019 in the probe). Widened census (plain `type X Y` too): std 1 plain clash, index/suffixarray's `type index
+     Index`, which the converter already writes in full (suffixarray_test.cs) and which is banked 12/12; module
+     cache 0 plain outside the toolchain copies.
+     2026-12-09 (P4-GEN-METADATA-NAMED-COMPOSITE, G's note in the fold re-read): with production compiled to an image,
+     the full spelling reads 0 errors for len and index over a named slice, len and index over a named map and a
+     field read over a struct, and the parts implement ISlice<nint> / IMap<nint, nint>; the bare spelling reads
+     CS0315 (len), CS0021 (index) and CS1061 (field). Census (internal _test.go `type X Y` over a production named
+     slice, array, map, chan or pointer): std 3, every one written in full in the committed corpus
+     (cookie_test.cs, testfs_test.cs, export_test.cs), module cache 0. P3's NIT on the fold: the type-parameter
+     guard's plain-arm reach is pinned by the myPair<T> arm, which reads CS8151 x2 + CS0030 with the guard disabled. -->
 
 ---
 
