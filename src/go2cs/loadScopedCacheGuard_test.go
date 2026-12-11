@@ -95,6 +95,10 @@ func TestEveryLoadObjectCacheIsEmptied(t *testing.T) {
 		t.Fatalf("found %d package-level caches; the scan no longer reads the declarations it guards", len(caches))
 	}
 
+	// "Emptied" is read loosely: any plain assignment, clear(x) or x.Clear() anywhere in the package, matched by bare
+	// name, counts. So a local spelled like a cache, or a reassignment to a non-empty value away from a root boundary,
+	// would satisfy this guard. TestLoadScopedCachesEmptyAtEachRoot is the half that checks the reset happens at each
+	// root, for the caches it lists; this guard only makes sure no cache is left with no emptying statement at all.
 	emptied := map[string]bool{}
 	for _, file := range files {
 		ast.Inspect(file, func(node ast.Node) bool {

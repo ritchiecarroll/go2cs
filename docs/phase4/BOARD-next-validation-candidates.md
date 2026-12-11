@@ -46494,9 +46494,19 @@ stream. `TestEveryLoadObjectCacheIsEmptied` fails on any package-level map namin
 or any `sync.Map`, that no statement empties and no allowlist entry excuses; dropping either reset line turns it red
 and names the cache. `TestLoadScopedCachesEmptyAtEachRoot` holds all three.
 
+One emission change rides with the third reset, and neither the std A/B (`-stdlib`) nor CNR (one root per run) can
+see it. A `-tests` run converts production through its own load and the test variants through a second load with a
+different file set. Before the cut, a variant reused the production load's selection for a foreign path, so the
+position match missed and a foreign generic the production load had selected as a shape witness read as not
+selected in the test files; now the variant recomputes and gets the production answer. Reach today is 0: no file
+under src/core contains `Δshape` (git grep at 85f14bbaf4); only behavioral rows do, and each converts one root.
+
 **Not cured here.** The `rangeFunc*` maps in rangeFuncLowering.go, keyed by `go/ast` nodes, are never emptied by
 design (their comment: a syntax tree outlives the package state). They stay small, 919 `rangeFuncLits` entries
-and about 3 MB at the end of the suite, and the guard reads only `go/types` and `go/packages` types.
+and about 3 MB at the end of the suite, and the guard reads only `go/types` and `go/packages` types. The same holds
+for `blankTypeParamDefs` (blankTypeParams.go:36, keyed by `*ast.Ident`), which holds blank type parameters only.
+The guard also reads a map only when its own type expression names one of those packages, so a map of local
+structs that hold load objects would be invisible to it; at this tip no such map exists.
 The windows go-test leg's intermittent runtime fatal is not expected to clear, and is its own item
 (WINDOWS-GOTEST-RUNTIME-FATAL). In all three hosted logs the fault comes from outside the Go binary, at a system
 DLL address, with the stack pointer 7 KB below an 8 KB goroutine stack: not how an allocation failure reports.
