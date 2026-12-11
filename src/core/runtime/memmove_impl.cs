@@ -237,6 +237,7 @@ partial class runtime_package
         if (!element.IsValueType)
             return (nuint)IntPtr.Size;
 
+        // AOT-CONSTRUCT: closed-set -- IsPrimitive admits only the CLR primitive types, whose sizes the runtime carries
         return element.IsPrimitive ? (nuint)System.Runtime.InteropServices.Marshal.SizeOf(element) : 0;
     }
 
