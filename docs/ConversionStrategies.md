@@ -1444,7 +1444,7 @@ such an initializer reads is always built on its first read too, so it has a hol
 the ordered static constructor. When every var a package would move there is built on its first read instead,
 the conversion writes no `package_init.cs` for the package, and removes one that an earlier conversion wrote.
 <!-- src/go2cs/initOrderOperations.go:708 `func retireStalePackageInitFile(outputDir string) error {`; across
-     -platforms targets: src/go2cs/platformEmit.go:1791 `func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`,
+     -platforms targets: src/go2cs/platformEmit.go:1796 `func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`,
      guarded by TestMergeRetiresAPackageInitNoTargetEmitted (src/go2cs/platformPackageInitRetire_test.go). -->
 
 **A var that reads another package's var needs no ordering.** Each Go package is its own C# class.
@@ -12874,7 +12874,7 @@ pass and nothing else.
      the package being standard library, so a -tests run on any package gets it. `-tags=` clears the
      default. A -stdlib run prints the tags it applies, e.g.
      `Applying build tags: purego,math_big_pure_go (default; pass -tags to override)`
-     (../src/go2cs/stdLibConverter.go:56 (`fmt.Println(c.options.buildTagsAnnouncement("purego"))`), the line built at
+     (../src/go2cs/stdLibConverter.go:58 (`fmt.Println(c.options.buildTagsAnnouncement("purego"))`), the line built at
      ../src/go2cs/commandLineOptions.go:550 (`return "Applying build tags: " + strings.Join(o.buildTags, ",") + suffix`));
      a -recurse run prints its own the same way (../src/go2cs/moduleConverter.go:91
      (`fmt.Println(m.options.buildTagsAnnouncement("module"))`)); -tests shares the stdlib default and prints it only

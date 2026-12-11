@@ -782,6 +782,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// conversion that will write the file, not to the reset.
 		options.positionMapTarget = claimPositionMapTarget(packageInfoPath(packageOutputPath, isDir, options))
 
+		// The converted sources this conversion could not write (writeFailures, below the loop).
+		var writeFailures []string
+
 		for _, fileEntry := range files {
 			func(fileEntry FileEntry) {
 				defer func() {
@@ -871,6 +874,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					}
 				} else if err := visitor.writeOutputFile(outputFileName); err != nil {
 					log.Printf("%s\n", err)
+					writeFailures = append(writeFailures, err.Error())
 				} else if fileEntry.cgoBindings {
 					cgoBindingsWritten = true
 				}
@@ -896,6 +900,14 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// conversion's own write: a file on disk may be an earlier conversion's, which a failed write leaves standing.
 		if route != nil && !cgoBindingsWritten {
 			return packageFailuref(options, "Refusing to convert: cgo: package %s's bindings file was not written by this conversion (%s); see the errors above\n", pkg.PkgPath, route.bindingsPath(packageOutputPath, packageName))
+		}
+
+		// A converted source that could not be written (a full disk, an unwritable file) leaves whatever was on disk
+		// before, so the package did not convert. Its failure is returned, not fatal, the way a load failure is: -stdlib
+		// lists the package in failed_packages.txt and exits 1, and -recurse goes on to the next package. Until
+		// 2026-12-10 the error was only logged, and the package counted converted.
+		if len(writeFailures) > 0 {
+			return fmt.Errorf("package %s did not write %d converted source file(s): %s", pkg.PkgPath, len(writeFailures), strings.Join(writeFailures, "; "))
 		}
 
 		// Record the [assembly: GoImplement] pairs this package SATISFIES but never WITNESSES —
