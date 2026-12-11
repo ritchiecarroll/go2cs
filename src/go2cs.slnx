@@ -398,6 +398,9 @@
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
     <Project Path="tests/Behavioral/OpenSliceUnnamedArray/OpenSliceUnnamedArray.csproj" />
+    <Project Path="tests/Behavioral/PackageNameDirShadow/PackageNameDirShadow.csproj" />
+    <Project Path="tests/Behavioral/PackageNameDirShadow/unet/pkgdirshadow.unet.csproj" />
+    <Project Path="tests/Behavioral/PackageNameDirShadow/ustrings/pkgdirshadow.ustrings.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/PackageNameNotDirName.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/lib/PackageNameNotDirName.lib.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/user/PackageNameNotDirName.user.csproj" />
