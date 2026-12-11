@@ -1174,6 +1174,7 @@ public class ImplementGenerator : ISourceGenerator
                     // value form reads too (ResolveEmbedFieldName): x/net's ipv4/ipv6 PacketConn.
                     string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
                         (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
+                        AliasEmbedFieldName(structType, interfaceType) ??
                         GetSimpleName(interfaceName, dropCollisionPrefix: true);
 
                     foreach (MethodInfo method in methods)
@@ -2475,12 +2476,28 @@ public class ImplementGenerator : ISourceGenerator
                             field.Type is INamedTypeSymbol &&
                             (field.Name == field.Type.Name || ShadowVarMarker + field.Name == field.Type.Name && GetGoNameStamp(field.Type) is null ||
                              GetGoLocalName(field.Type) == field.Name ||
-                             field.Type.Name == structType.Name && field.Name == ShadowVarMarker + field.Type.Name))
+                             field.Type.Name == structType.Name && field.Name == ShadowVarMarker + field.Type.Name ||
+                             MemberMarkers.IsGoEmbedded(field)))
             .Select(field => (field.Name, new HashSet<string>(((INamedTypeSymbol)field.Type).AllInterfaces
                 .Concat([(INamedTypeSymbol)field.Type])
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
                 .Select(method => method.Name), StringComparer.Ordinal)))
             .ToList();
+
+    /// <summary>
+    /// The name of the struct's one Go-embedded field of <paramref name="interfaceType"/> when it is not the interface's
+    /// own name: an embed declared through a type ALIAS (protoreflect's <c>type ExtensionDescriptor = FieldDescriptor</c>)
+    /// is named after the alias, while its C# type is the interface the alias names. Null otherwise.
+    /// </summary>
+    private static string? AliasEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType)
+    {
+        List<IFieldSymbol> embeds = structType.GetMembers()
+            .OfType<IFieldSymbol>()
+            .Where(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field))
+            .ToList();
+
+        return embeds is [var embed] && embed.Name != interfaceType.Name ? embed.Name : null;
+    }
 
     /// <summary>
     /// Resolves the name of the struct FIELD embedding <paramref name="interfaceType"/> when it
@@ -2501,7 +2518,7 @@ public class ImplementGenerator : ISourceGenerator
         string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType) ?? SameNameEmbedFieldName(structType, interfaceType);
 
         if (string.IsNullOrEmpty(localName))
-            return null;
+            return AliasEmbedFieldName(structType, interfaceType);
 
         bool declared = structType.GetMembers()
             .OfType<IFieldSymbol>()

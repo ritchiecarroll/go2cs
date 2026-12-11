@@ -1638,13 +1638,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// Buffers [][]byte`): ж<Buffers> and ж<slice<slice<byte>>> are unrelated
 		// instantiations (CS0030). Project a ж-view over the wrapper's backing field —
 		// `Ꮡbuf.of(Buffers.Ꮡm_value)` — TRUE aliasing: header writes through the view
-		// (Writev's consume reslicing) land on the original wrapper.
+		// (Writev's consume reslicing) land on the original wrapper. A named MAP takes the same arm: its
+		// wrapper holds the map in the same single m_value field.
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if _, targetElemIsNamed := types.Unalias(targetPtr.Elem()).(*types.Named); !targetElemIsNamed {
-				if targetSlice, ok := targetPtr.Elem().Underlying().(*types.Slice); ok {
+				if targetHeader := targetPtr.Elem().Underlying(); isSliceOrMapType(targetHeader) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if argNamed, ok := types.Unalias(argPtr.Elem()).(*types.Named); ok {
-							if argUnderSlice, ok := argNamed.Underlying().(*types.Slice); ok && types.Identical(argUnderSlice, targetSlice) {
+							if types.Identical(argNamed.Underlying(), targetHeader) {
 								ptrExpr := expr
 
 								if identArg, ok := arg.(*ast.Ident); ok {
@@ -1681,12 +1682,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `WithAttrs` silently dropped every attribute, and the handler still advanced groupPrefix /
 		// nOpenGroups, so the JSON it emitted afterward was unbalanced. It is the root behind four
 		// testing/slogtest rows (WithAttrs, multi-With, empty-group-record, resolve-WithAttrs).
+		//
+		// A named MAP over an unnamed map takes the same reinterpret: protobuf internal/impl's
+		// `(*extensionMap)(p)` with `p *map[int32]ExtensionField` was a bare `(ж<extensionMap>)p` cast
+		// (CS0030). In a dereference (`*(*extensionMap)(p) = …`) the raw-address route above already took
+		// Reinterpret; only the bare pointer value reached here.
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if _, targetIsSlice := targetNamed.Underlying().(*types.Slice); targetIsSlice {
+				if isSliceOrMapType(targetNamed.Underlying()) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if _, argElemIsNamed := types.Unalias(argPtr.Elem()).(*types.Named); !argElemIsNamed {
-							if argSlice, ok := argPtr.Elem().Underlying().(*types.Slice); ok && types.Identical(argSlice, targetNamed.Underlying()) {
+							if types.Identical(argPtr.Elem().Underlying(), targetNamed.Underlying()) {
 								// The same emission the raw-address route uses for a managed-pointer
 								// source (see pointerReinterpretManagedSource); it renders the arg in
 								// its BOX form, which is what an `&x` / pointer-parameter source needs.
@@ -4510,6 +4516,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 		if isLoad {
 			return fmt.Sprintf("%s(%s)", funcName, box)
+		}
+
+		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, so render
+		// it in pointer context, its box (`mi`, protobuf's StoreMessageInfo): the alias then binds neither
+		// overload (CS1503 x2), which is why the LoadPointer twin, with no value argument, compiled.
+		if v.exprIsDerefdPointerParam(storeVal) {
+			identContext := DefaultIdentContext()
+			identContext.isPointer = true
+
+			return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, []ExprContext{identContext}))
 		}
 
 		return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, nil))
@@ -8955,4 +8971,15 @@ func (v *Visitor) definedArrayTargetName(target types.Type) (string, bool) {
 // itself, which needs no projection.
 func isAdapterWrap(wrapped, elemVar string) bool {
 	return strings.HasPrefix(wrapped, "new ") || strings.HasSuffix(wrapped, ".ᐧFrom("+elemVar+")")
+}
+
+// isSliceOrMapType reports whether t is a slice or map type: a named wrapper over either holds it in one
+// m_value field, so a pointer to the wrapper and a pointer to the unnamed type re-view one slot.
+func isSliceOrMapType(t types.Type) bool {
+	switch t.(type) {
+	case *types.Slice, *types.Map:
+		return true
+	}
+
+	return false
 }

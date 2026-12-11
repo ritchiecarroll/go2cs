@@ -34,7 +34,7 @@ internal static nint Len(this ref extensionMap m) { return len(m); }
 internal static nint grow(ж<map<int32, extensionField>> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    nint n = (((ж<extensionMap>)Ꮡp)).Len();
+    nint n = (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).Len();
     (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).ValueSlot = new extensionMap(new map<int32, extensionField>{[7] = new(v: 1), [8] = new(v: 2), [9] = new(v: 3)});
     return n * 10 + len(p);
 }
@@ -58,9 +58,7 @@ internal static ж<messageInfo> load(this ж<messageState> Ꮡms) {
     return @unsafe.Pointer.To<messageInfo>(atomic.LoadPointer(Ꮡms.ᏑatomicMessageInfo));
 }
 
-internal static void store(this ж<messageState> Ꮡms, ж<messageInfo> Ꮡmi) {
-    ref var mi = ref Ꮡmi.DerefOrNull();
-
+internal static void store(this ж<messageState> Ꮡms, ж<messageInfo> mi) {
     atomic.StorePointer(Ꮡms.ᏑatomicMessageInfo, mi);
 }
 
