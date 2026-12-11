@@ -75,6 +75,7 @@ public class NoUncountedBackingAllocationsTests
     // a path the program executes, so they are not program memory a Go allocation count could see.
     private static readonly (string Site, string Reason)[] Infrastructure =
     [
+        ("GoReflect.TypeLayout.cs|nint[] lengths = new nint[dims.Length];", "reflection metadata: the lengths record of an interned nil slice or map box (P2-DIMS-FOLLOWON E2), made once per (type, lengths) inside the intern factory and kept for the process like a type descriptor; Go keeps the lengths in the static type and boxes a nil slice with no malloc (runtime.convTslice)"),
         ("array.cs|public T[] Items => value.ToSpan().ToArray();", "debugger view: the array's elements, built only when a debugger expands one"),
         ("map.cs|m_items = items.ToArray();", "debugger view: at most 1,000 of a map's pairs, built only when a debugger expands one"),
         ("slice.cs|public T[] Items => value.ToSpan().ToArray();", "debugger view: the len window's elements, built only when a debugger expands a slice"),

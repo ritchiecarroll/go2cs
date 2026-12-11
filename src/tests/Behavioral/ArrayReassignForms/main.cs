@@ -85,7 +85,7 @@ internal static void main() {
     ref var arrsᴛ1 = ref arrs[i];
     (i, var arrsᴛ2) = (2, other.Clone());
     arrsᴛ1.Assign(arrsᴛ2);
-    fmt.Println("tuple order:", i, s0, arrs);
+    fmt.Println("tuple order:", i, s0, arrs.OrTypedNil(4L));
 
     ref var hh = ref heap<array<array<nint>>>(new array<nint>[]{array<nint>([1, 1, 1, 1]), array<nint>([2, 2, 2, 2])}.array(), out var Ꮡhh);
     var hp = Ꮡhh;
@@ -107,12 +107,12 @@ internal static void main() {
     var p = Ꮡ(array<array<nint>>.Alias(GoReflect.WithElemDims(w[1..], 2), 2));
     var q = Ꮡ(array<array<nint>>.Alias(w, 2));
     p.Assign(q.Value);
-    fmt.Println("overlap up:", w);
+    fmt.Println("overlap up:", w.OrTypedNil(2L));
     w = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 1]), array<nint>([2, 2]), array<nint>([3, 3])}.slice(), 2);
     p = Ꮡ(array<array<nint>>.Alias(GoReflect.WithElemDims(w[1..], 2), 2));
     q = Ꮡ(array<array<nint>>.Alias(w, 2));
     q.Assign(p.Value);
-    fmt.Println("overlap down:", w);
+    fmt.Println("overlap down:", w.OrTypedNil(2L));
 
     N n = default;
     var x = ((array<nint>)n).Clone();

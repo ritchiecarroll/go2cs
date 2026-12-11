@@ -331,6 +331,13 @@ internal static any /*i*/ packInterfaceValue(Value v) {
             // it and testing.AllocsPerRun reported 24 BYTES against Go's count of 1. It is charged here, once.
             AllocationCounter.Count();
         }
+        // A NIL slice or map whose type carries array lengths packs as the interned box that carries them, the one a
+        // converted conversion of the same nil into an interface yields (GoReflect.NilContainerBoxOfDims): a fresh box
+        // of a nil slice<T> or map<K, V> has no backing or store to measure, so the interface value read [][?]uint8.
+        if (v.typ_ != nil && (v.typ_.Value.arrayDims is { Length: > 0 } || v.typ_.Value.keyDims is { Length: > 0 }) &&
+            cur is ISlice { IsNil: true } or IMap { IsNil: true }) {
+            return GoReflect.NilContainerBoxOfDims(cur, v.typ_.Value.arrayDims, v.typ_.Value.keyDims);
+        }
         return cur;
     }
     Kind k = v.kind();
@@ -1152,8 +1159,8 @@ public static Value Elem(this Value v) {
         // A CHANNEL pointee reveals its direction the same way — off the value behind the box,
         // which for `new(chan<- string)` is the direction-carrying nil the converter seeded.
         GoChanDir pointeeDir = GoReflect.KindOf(pointee) == GoReflect.Chan ? GoReflect.ChanDirOfValue(GoReflect.ReadPointerSlot(cur)) : GoChanDir.Unstamped;
-        // A MAP pointee's KEY dims have no live source at all — a map value cannot carry them — so
-        // they descend from the descriptor or not at all.
+        // A MAP pointee's KEY dims descend from the descriptor: abi.TypeOf filled them from the carrier
+        // or, for a live pointer, from the map itself (GoReflect.PointeeMapKeyDims).
         nint[]? pointeeKeyDims = v.typ_ == nil ? null : v.typ_.Value.keyDims;
         var t = abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
         var elem = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(pointee)) | flagAddr | flagIndir | ((flag)(v.flag & flagRO)));
@@ -1921,12 +1928,19 @@ public static Value New(Type typ) {
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     GoChanDir chanDir = chanDirOfReflectType(typ);
-    object box = GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
+    // The box carries the type's array lengths whenever its zero value cannot: a nil slice, map, pointer or channel
+    // has no element to measure, so Interface() would hand out a box whose CLR type names no length (*[][]uint8 for
+    // New([][2]byte)). An array pointee says its own length, so it keeps the plain box.
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    object? zero = GoReflect.ZeroValueOf(st, dims, chanDir);
+    object box = typ.Kind() == Array
+        ? GoReflect.NewPointerBox(st, zero)
+        : GoReflect.NewPointerBox(st, zero, dims, keyDims);
     // The POINTER descriptor carries its pointee's direction AND dims unshifted, so Elem() hands
     // them back: New(t).Elem().Type() is t for a pointer-to-array t (TestConvert's Set rows read
     // `New(t2).Elem().Type() != tt.out.Type()` -- true with a dims-less pointer, the descriptor
     // spelled *[]uint8 beside the box's own *[0]uint8).
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDimsOfReflectType(typ));
+    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);
 }
 
 // NewAt returns a Value representing a pointer to a value of the specified type, using p as that

@@ -2926,6 +2926,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRefPrimaryFieldReceiver() => CheckTarget("RefPrimaryFieldReceiver");
 
     [TestMethod]
+    public void CheckReflectArrayDimsCarriers() => CheckTarget("ReflectArrayDimsCarriers");
+
+    [TestMethod]
     public void CheckReflectArrayDimsThroughPointer() => CheckTarget("ReflectArrayDimsThroughPointer");
 
     [TestMethod]
@@ -3016,6 +3019,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]
+    public void CheckReflectNilSliceDims() => CheckTarget("ReflectNilSliceDims");
+
+    [TestMethod]
     public void CheckReflectPointerWordView() => CheckTarget("ReflectPointerWordView");
 
     [TestMethod]
@@ -3026,6 +3032,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectSizedArrayNamedElem() => CheckTarget("ReflectSizedArrayNamedElem");
+
+    [TestMethod]
+    public void CheckReflectSliceArrayPtrDims() => CheckTarget("ReflectSliceArrayPtrDims");
 
     [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
