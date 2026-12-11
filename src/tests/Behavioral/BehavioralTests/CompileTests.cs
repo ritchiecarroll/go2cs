@@ -2938,10 +2938,16 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectFuncChanDir() => CheckTarget("ReflectFuncChanDir");
 
     [TestMethod]
+    public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
+
+    [TestMethod]
     public void CheckReflectGenericNamedArrayZero() => CheckTarget("ReflectGenericNamedArrayZero");
 
     [TestMethod]
     public void CheckReflectMakeFunc() => CheckTarget("ReflectMakeFunc");
+
+    [TestMethod]
+    public void CheckReflectMakeFuncResults() => CheckTarget("ReflectMakeFuncResults");
 
     [TestMethod]
     public void CheckReflectMakeSliceElementZero() => CheckTarget("ReflectMakeSliceElementZero");

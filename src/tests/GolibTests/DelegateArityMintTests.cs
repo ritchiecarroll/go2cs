@@ -302,4 +302,45 @@ public class DelegateArityMintTests
         Assert.AreEqual(SumOfSquaresTo32, weighted, "every argument must reach the parameter of its own position");
         Assert.AreEqual(SumOfSquaresTo32, result, "the minted delegate must return its wrapper's result");
     }
+
+    [TestMethod]
+    public void AFuncOfShapeWithValueTypeResultsIsMadeUnderTheJit()
+    {
+        // reflect.FuncOf([float64], [[2]int, bool, error]) with no code declaring the type: under the
+        // JIT the instantiation is created on demand and MakeFunc works (the Native AOT half is the
+        // refusal below; ReflectFuncOfUndeclared is the end-to-end row).
+        Type delegateType = GoReflect.MakeGoFuncType([typeof(double)], [typeof(array<nint>), typeof(bool), typeof(error)], false);
+
+        Delegate wrapper = GoReflect.MakeGoFuncDelegate(delegateType, args =>
+            (new array<nint>([(nint)(double)args[0]!, 6]), true, (error)null!));
+
+        object? result = wrapper.DynamicInvoke(3.0);
+        (array<nint> a, bool ok, error e) = ((array<nint>, bool, error))result!;
+
+        Assert.AreEqual((nint)3, a[0], "the array result's first element");
+        Assert.IsTrue(ok, "the bool result");
+        Assert.IsNull(e, "the error result");
+    }
+
+    [TestMethod]
+    public void AFuncTypeWithNoTypeHandleIsRefusedByName()
+    {
+        // Under Native AOT a func type only reflect.FuncOf built has no native type handle, so no
+        // delegate of it can exist by any route; the runtime's own exception was the old symptom
+        // (exit 2, "missing native code or metadata"). A delegator whose handle throws the way
+        // Native AOT's does stands in for that type here, under the JIT.
+        Type real = GoReflect.MakeGoFuncType([typeof(double)], [typeof(array<nint>), typeof(bool), typeof(error)], false);
+
+        PanicException panic = Assert.ThrowsException<PanicException>(
+            () => GoReflect.MakeGoFuncDelegate(new NoTypeHandleType(real), static _ => null),
+            "a func type with no type handle must be refused by name");
+
+        StringAssert.Contains(panic.Message, "no compiled code constructs this func type", "the refusal's text");
+    }
+
+    private sealed class NoTypeHandleType(Type delegatingType) : System.Reflection.TypeDelegator(delegatingType)
+    {
+        public override RuntimeTypeHandle TypeHandle =>
+            throw new NotSupportedException($"'{UnderlyingSystemType}' is missing native code or metadata.");
+    }
 }

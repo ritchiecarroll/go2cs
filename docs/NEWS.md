@@ -217,6 +217,16 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   ([Known issues](KnownIssues.md#with-the-go-126111-packages-or-earlier-reflectsliceat-exits-with-status-2-under-native-aot)).
   <!-- Seat P5-AOT-SLICEAT (COORD 20261209T121551Z (a), 124149Z), branch claude/p5-aot-sliceat; the Known issues entry
        carries the measurement. The fix ships in 1.26.12.1, the release this held section announces. -->
+- **Fixed: a function made by `reflect.MakeFunc` with two or more results works under Native AOT**, where with the
+  go.* 1.26.11.1 packages and earlier it exits with status 2
+  ([Known issues](KnownIssues.md#with-the-go-126111-packages-or-earlier-reflectmakefunc-with-two-or-more-results-exits-with-status-2-under-native-aot)).
+  <!-- Seat AOT-MAKEFUNC-MULTIRESULT (COORD 20261210T034119Z), branch claude/p5-aot-makefunc; the Known issues entry
+       carries the measurement. The fix ships in 1.26.12.1, the release this held section announces. -->
+- **Under Native AOT, `reflect.MakeFunc` panics by name for a func type that only `reflect.FuncOf` built**, where it
+  exited with status 2; declaring the func type in the program avoids it
+  ([Known issues](KnownIssues.md#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built)).
+  <!-- Seat P5-AOT-FUNCOF-UNDECLARED (COORD 20261210T083516Z), branch claude/p5-aot-funcof; the Known issues entry
+       carries the measurement. -->
 
 **Documentation.** A page answers [Did AI write this?](AIAssistance.md), [Async twins](AsyncTwins.md) explains the
 experimental scheduler, and [Command line](CommandLine.md) explains every option.

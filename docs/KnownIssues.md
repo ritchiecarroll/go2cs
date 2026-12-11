@@ -2131,6 +2131,39 @@ somewhere in the program (`[N]T{}`, `make(chan T)`, `map[K]V{}`), so the compile
      where no gate transpiles it (under src/tests/Behavioral every .go is); GolibTests.csproj compiles none of its
      files. -->
 
+## Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), `reflect.MakeFunc` panics when its type comes from
+`reflect.FuncOf` and no code in the program declares that func type, if any parameter or result is a value type
+(a number, a bool, an array, a struct, a string), variadic or not. The panic names the type, for example "go2cs:
+reflect cannot make the func func(main.mfPair) (main.mfPair, uint8): no compiled code constructs this func type and
+this runtime cannot create it", and `recover` can catch it. Without Native AOT every such func type works.
+
+**Cause.** A Go func type is a .NET delegate type, a generic type over the parameter and result types.
+`reflect.FuncOf` asks .NET for that generic type at run time. Native AOT compiles every type a program uses ahead of
+time and cannot create a generic type over value types at run time, so the type `reflect.FuncOf` returns has no
+code, and no function of that type can exist. With the go.* 1.26.11.1 packages the program instead exits with
+status 2 and a `System.NotSupportedException` ("... is missing native code or metadata").
+
+**Workaround.** Declare a variable of the func type in code the program runs, for example
+`var f func(int8) (int16, bool, error)`. The program then carries the type's code, and `reflect.MakeFunc` over the
+type `reflect.FuncOf` builds for that signature works under Native AOT.
+<!-- 2026-12-10, P5 (seat P5-AOT-FUNCOF-UNDECLARED, COORD 20261210T083516Z; i9's MAKEFUNC re-check probe, cases 6-9).
+     Behavioral row ReflectFuncOfUndeclared: cases 6 func(float64) ([2]int, bool, error), 7 func(mfPair) (mfPair,
+     uint8), 8 nine results, 9 func(string, ...int16) (int16, string) with no family registered, 0 the workaround
+     func(int8) (int16, bool, error) with a declared variable. JIT (linux, Debug and Release): all match go run.
+     Native AOT linux-x64 at the red row 3c8055d5183's library code (before case 0 was added): 6, 7 and 8 exit 2
+     with System.NotSupportedException for Expression`1 over the func type; 9 exits 2 with golib's variadic family
+     refusal. No cure: the runtime's own
+     object-array delegate (System.Private.CoreLib DynamicDelegateAugments.CreateObjectArrayDelegate, what the
+     expression interpreter uses) was tried and fails at RuntimeTypeInfo.get_TypeHandle for the same type, so no
+     delegate of it can exist by any route. At the refusal: 6, 7, 8 and 9 exit 2 with the named Go panic above from
+     reflect.MakeFunc (a recoverable panic); 0 prints go run's two lines, rc 0; executable 145,645,488 bytes
+     (+16,496 against the red row's 145,628,992), IlcCompile 1,068 s, no IL3050 at makefunc_impl. GolibTests
+     DelegateArityMintTests pins the golib refusal (a delegator whose TypeHandle throws as Native AOT's does) and the
+     JIT shape. Range: reflect.MakeFunc reaches the same expression path at nuget-1.26.11.1, inferred from the code,
+     not run on that release. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
@@ -2357,6 +2390,44 @@ workaround below.
      1.26.10.1 and 1.26.11.1, and the refusal in src/core/golib/NativeArrayOpeners.cs at nuget-1.26.10.1 and 1.26.11.1
      and not at nuget-1.24.13.7. The Pointer() identity of the result is not covered: that is TestSliceAt's disclosed
      class. -->
+
+## With the go.* 1.26.11.1 packages or earlier, a function made by `reflect.MakeFunc` with two or more results exits with status 2 under Native AOT {#with-the-go-126111-packages-or-earlier-reflectmakefunc-with-two-or-more-results-exits-with-status-2-under-native-aot}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), calling a function that `reflect.MakeFunc` made for a func type
+with two or more results ends the program with exit status 2 and a `System.MissingMethodException` ("No parameterless
+constructor defined for type 'System.ValueTuple`2[...]'"). A made function with no result or one result works; without
+Native AOT every number of results works.
+
+**Fixed in the go.* 1.26.12.1 packages**: the made function builds its results without a constructor, so Native AOT
+has what it needs for every number of results. Inferred from the code, not measured on each release: the go.* 1.23.12.3
+through 1.26.11.1 packages exit 2 under Native AOT; with them, use the workaround below.
+
+**Cause.** A Go func with several results is a C# function returning a `ValueTuple`. The runtime library built that
+tuple with `Activator.CreateInstance`, which needs the tuple's constructor at run time. Native AOT keeps no constructor
+for a tuple type the program only names as a func type's result, so the call found none.
+
+**Workaround** with the go.* 1.26.11.1 packages. Publish without Native AOT, or give the made function a single result
+(a struct holding the values).
+<!-- 2026-12-10, P5 (seat AOT-MAKEFUNC-MULTIRESULT, COORD 20261210T034119Z). Behavioral row ReflectMakeFuncResults (one
+     result; two (intSwap); three mixed (string, int, error); a named result type with a struct and a pointer to it;
+     nine results, which nest past seven; Value.Call on a made func), published Native AOT linux-x64 (ILC from the .NET
+     10.0.400 SDK, partial trim). At the red row e0a8cebaf5d (master 85f14bbaf4's hand-own): line 1 matches go run,
+     then the executable exits 2 at line 2, "No parameterless constructor defined for type
+     'System.ValueTuple`2[System.IntPtr,System.IntPtr]'" from packResultTuple's Activator.CreateInstance, so lines 3
+     to 6 are not reached; executable 143,801,168 bytes, IlcCompile 1,026 s. JIT 6/6 there. A plain Native AOT probe
+     (a console program, no golib) read the cause: a tuple type the program never constructs answers zero
+     constructors and zero fields, and Expression.New finds no constructor either; a DynamicDependency(PublicFields)
+     on each open ValueTuple definition restores the fields of every instantiation, a PublicConstructors one restores
+     the constructors at a larger size. The fix writes the fields of an uninitialized box, with the eight
+     DynamicDependency(PublicFields) lines on packResultTuple. At the fix 68da5ea5823: AOT 6/6 equal to go run, rc 0,
+     executable 143,826,112 bytes (+24,944 bytes, 0.02%, against the red row's), IlcCompile 932 s; no IL3050 or trim
+     warning at packResultTuple. GolibTests MakeFuncResultTupleTests pins the list (red
+     with any arity removed) and the 2-, 8- and 9-result shapes. Range: Activator.CreateInstance(tupleType, args) is in
+     src/core/reflect/makefunc_impl.cs at every nuget tag from 1.23.12.3 through 1.26.11.1 and not at 1.23.12.2.
+     The workaround (P3 NIT 2): row line 7 returns one struct, `func(string) pair`; at the fix plus that line, JIT and
+     Native AOT both print go run's 7 lines (rc 0, executable 143,834,704 bytes, IlcCompile 1,161 s). MakeFunc's
+     one-result return (`outs.Length == 1 ? marshalled[0]`, which never reaches packResultTuple) is byte-identical at
+     e0a8cebaf5d, so the workaround holds on the older packages by that code identity, not by a run on them. -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
