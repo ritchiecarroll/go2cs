@@ -26,7 +26,9 @@ namespace go2cs.Tests;
 /// one could use and that the binary-compatibility guard had to police: twelve of them left with the
 /// named-interface embed coverage and reddened the 1.26.12.1 pack. Both arms are pinned here: the
 /// interface-sourced adapter (<c>SourceᴠTarget</c>) and the value adapter over a foreign struct
-/// (<c>pkg_StructᴠIface</c>), each with public sides, each emitted internal and still compiling.
+/// (<c>pkg_StructᴠIface</c>), each with public sides, each emitted internal and still compiling. So is the other half of
+/// the split: a POINTER-form adapter (<c>pkg_StructжIface</c>) with public sides stays PUBLIC, because another assembly
+/// does bind one (os over io/fs's <c>PathErrorжerror</c>; made internal, the std build reads CS0122 forty times).
 /// </summary>
 [TestClass]
 public class AdapterTierInternalTests
@@ -182,5 +184,103 @@ public class AdapterTierInternalTests
 
         StringAssert.Contains(adapters[0], "internal sealed class lib_OuterᴠGetter", adapters[0]);
         Assert.IsFalse(adapters[0].Contains("public sealed class lib_OuterᴠGetter"), adapters[0]);
+    }
+
+    // The pointer arm: the same public sides, adapted through the pointer (`*lib.Outer` to main.Getter).
+    private const string PointerProductionSource =
+        """
+        namespace go
+        {
+            public class ж<T>
+            {
+                public static readonly ж<T> NilBox = new(default!);
+                public ж(T value) { Value = value; }
+                public T Value;
+            }
+
+            public interface IжAdapter { object? Box { get; } }
+
+            public static class AdapterRegistry
+            {
+                public static void Register(System.Type boxType, System.Type interfaceType, System.Func<object, object> factory) { }
+            }
+
+            public sealed class GoDeferredRegistrations
+            {
+                public static readonly GoDeferredRegistrations Adapters = new();
+                public void Defer(System.Action register) { }
+            }
+
+            [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
+            public class GoImplementAttribute<TStruct, TInterface> : System.Attribute
+            {
+                public bool Promoted { get; set; }
+                public bool Pointer { get; set; }
+                public bool ConstraintProxy { get; set; }
+            }
+
+            public static partial class lib_package
+            {
+                public partial struct Outer
+                {
+                    public int N;
+                }
+
+                // `func (o *Outer) O() int`: a pointer receiver, so only *Outer implements Getter.
+                public static int O(this ж<Outer> Ꮡo) => Ꮡo.Value.N;
+            }
+        }
+        """;
+
+    private const string PointerConsumingSource =
+        """
+        using go;
+
+        [assembly: GoImplement<global::go.lib_package.Outer, global::go.main_package.Getter>(Pointer = true)]
+
+        namespace go;
+
+        public static partial class main_package
+        {
+            public partial interface Getter
+            {
+                int O();
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void APointerAdapterWithPublicSidesStaysPublic()
+    {
+        CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
+        CSharpCompilationOptions libraryOptions = new(OutputKind.DynamicallyLinkedLibrary);
+
+        CSharpCompilation production = CSharpCompilation.Create("tier-pointer-production",
+            [CSharpSyntaxTree.ParseText(PointerProductionSource, parseOptions)], CoreReferences(), libraryOptions);
+
+        using MemoryStream image = new();
+        EmitResult emitted = production.Emit(image);
+        Assert.IsTrue(emitted.Success, string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
+
+        CSharpCompilation consuming = CSharpCompilation.Create("tier-pointer-consumer",
+            [CSharpSyntaxTree.ParseText(PointerConsumingSource, parseOptions)],
+            CoreReferences().Append(MetadataReference.CreateFromImage(image.ToArray())), libraryOptions);
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ImplementGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(consuming, out Compilation updated, out ImmutableArray<Diagnostic> _);
+
+        List<string> adapters = driver.GetRunResult().Results
+            .SelectMany(generator => generator.GeneratedSources)
+            .Where(source => source.HintName.Contains("Getter"))
+            .Select(source => source.SourceText.ToString())
+            .ToList();
+
+        Assert.AreEqual(1, adapters.Count, "exactly one adapter is generated for the record");
+
+        List<Diagnostic> errors = updated.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToList();
+        Assert.AreEqual(0, errors.Count, $"the adapter must compile: {string.Join("; ", errors.Select(error => $"{error.Id} {error.GetMessage()}"))}\n{adapters[0]}");
+
+        StringAssert.Contains(adapters[0], "public sealed class lib_OuterжGetter", adapters[0]);
+        Assert.IsFalse(adapters[0].Contains("internal sealed class lib_OuterжGetter"), adapters[0]);
     }
 }

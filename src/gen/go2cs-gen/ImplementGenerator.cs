@@ -2865,8 +2865,6 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
-    // Shorthand for the shared rule (Common.EffectiveScopeIsPublic) at this generator's adapter and
-    // operator scope decisions, where the name is already in hand.
     // THE ᴠ ADAPTER TIER IS INTERNAL (COORD ruling ADAPTER-TIER-INTERNAL, 2026-12-11). An interface-sourced adapter
     // (SourceᴠTarget) and a value adapter (pkg_StructᴠIface) are named only by their bare composed name, inside the
     // package that declares them (the converter's valueAdapterTypeRef), and golib reaches them only through
@@ -2877,6 +2875,8 @@ public class ImplementGenerator : ISourceGenerator
     // adapters (Sж I) keep their side-derived scope: another assembly does bind them (io/fs's PathErrorжerror from os).
     private const string AdapterTierScope = "internal";
 
+    // Shorthand for the shared rule (Common.EffectiveScopeIsPublic) at this generator's adapter and
+    // operator scope decisions, where the name is already in hand.
     private static bool AdapterSidePublic(ITypeSymbol type, string name) => EffectiveScopeIsPublic(type, GetSimpleName(name));
 
     private static string? GetNamespace(FileScopedNamespaceDeclarationSyntax? namespaceSyntax)
