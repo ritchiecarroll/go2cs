@@ -273,8 +273,6 @@
     <None Include="$(MSBuildThisFileDirectory)convTypeAssertExpr.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusNilPointerGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)convUnaryExpr.go" />
-    <None Include="$(MSBuildThisFileDirectory)copyingSliceViewNote.go" />
-    <None Include="$(MSBuildThisFileDirectory)copyingSliceViewNote_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusReferenceClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)crashVerdict.go" />
     <None Include="$(MSBuildThisFileDirectory)crashVerdict_test.go" />

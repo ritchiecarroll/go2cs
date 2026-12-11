@@ -5934,16 +5934,10 @@ const typedPointerDoor = "@unsafe.Pointer.To"
 // The door takes the pointer itself, mints the one box the cast minted, and where that box would keep nothing it
 // keeps what p carried (docs/phase4/DESIGN-interior-pointer-root.md 4.1).
 //
-// Three sources keep the cast. A TYPED pointer source that reached this route (see the note at the call site) is
-// a box, not an unsafe.Pointer, and has no door. A conversion convSliceExpr reads as a span view
-// (`(*[N]T)(p)[lo:hi]`) is never rendered as a conversion at all: that lowering cuts the `(ж<…>)` prefix off the
-// text and reads the memory through a raw C# pointer, so its text stays what the cut expects. And a target that
-// is not spelled `ж<…>` has no pointee to name.
+// Two sources keep the cast. A TYPED pointer source that reached this route (see the note at the call site) is
+// a box, not an unsafe.Pointer, and has no door. And a target that is not spelled `ж<…>` has no pointee to name.
+// (A conversion convSliceExpr read as a copying span view once kept the cast too; W12 retired that lowering.)
 func (v *Visitor) typedPointerDoorEmission(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName, expr string) (string, bool) {
-	if v.spanViewConversions[callExpr] {
-		return "", false
-	}
-
 	argType := v.info.TypeOf(arg)
 
 	if argType == nil {
@@ -6054,11 +6048,11 @@ func (v *Visitor) pointerReinterpretIdentitySource(callExpr *ast.CallExpr, arg a
 // gate, because `Reinterpret` can never take the managed arm for one: `array<X>` is an 8-byte struct
 // holding a backing-store REFERENCE, so it fails the size gate against any smaller pointee and the
 // reference gate against any numeric one — the emission would fall through to exactly the address
-// route it replaced. And the address route's TEXT is not inert: the slice-of-pointer-cast fusion in
-// convSliceExpr keys on a leading `(ж<…>` (isPointerCast) to render `(*[N]T)(ptr)[:n]` as a
-// `slice<T>` over a `ReadOnlySpan<T>` of the pointed-to memory — the only lowering available for an
-// array an `array<T>` can neither view (native memory) nor be fabricated from (a scalar's bytes).
-// Emitting `Reinterpret` instead silently defeats that match and leaves `(~box).slice(…)` over an
+// route it replaced. And the address route's TEXT was not inert when this was measured: a slice-of-pointer-cast
+// fusion in convSliceExpr keyed on a leading `(ж<…>` to render `(*[N]T)(ptr)[:n]` as a `slice<T>` over a
+// `ReadOnlySpan<T>` of the pointed-to memory (W12 retired that lowering: such a slice now takes a view door or
+// a refusal by name, on the AST, never on this text). Emitting `Reinterpret` defeated that match and left
+// `(~box).slice(…)` over an
 // `array<T>` whose backing reference was punned out of the pointee's data: a fabricated managed
 // reference, i.e. an AccessViolation rather than the previous correct slice. Measured on
 // internal/syscall/windows/registry.GetStringValue — the read behind time.initLocalFromTZI and

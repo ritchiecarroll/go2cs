@@ -18,7 +18,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 )
 
 func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
@@ -51,39 +50,32 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		}
 	}
 
-	// A slice of a pointer-to-array CONVERSION, `(*[N]T)(p)[lo:hi]`, reads the memory p names (the span
-	// below copies it), and it is recognized by its AST and type, not by the emitted text. The forms that wrap the
-	// conversion — extra parentheses, `((*[N]T)(p))[lo:hi]`, and an explicit dereference,
-	// `(*(*[N]T)(p))[lo:hi]` (slicing the array a pointer names is slicing through the pointer) — are
-	// the same view, so they render the BARE conversion and take the span path below. Rendered whole,
-	// they emitted `((ж<array<T>>)…)` / `(~(ж<array<T>>)…)`, which the text match below missed, and the
-	// box slice read the whole array<T> as a value (sqlite-cs S20: a [1<<50-1]byte array overflowed).
+	// A slice of a pointer-to-array CONVERSION, `(*[N]T)(p)[lo:hi]`, reads the memory p names, and it is
+	// recognized by its AST and type, not by the emitted text. The forms that wrap the conversion — extra
+	// parentheses, `((*[N]T)(p))[lo:hi]`, and an explicit dereference, `(*(*[N]T)(p))[lo:hi]` (slicing the
+	// array a pointer names is slicing through the pointer) — are the same view (sqlite-cs S20: rendered whole,
+	// the box slice read a [1<<50-1]byte array as a value and overflowed).
 	viewConv := v.pointerArrayViewConversion(sliceExpr.X)
 	var ident string
 
-	// An unsafe.Pointer operand takes the view door, which receives the pointer itself (arrayPointerViewDoor.go).
-	// What remains for the span path below is an operand that holds a FromRef mint.
+	// An unsafe.Pointer operand, basic or defined, takes the view door, which receives the pointer itself
+	// (arrayPointerViewDoor.go). A conversion another route renders whole keeps that route and is sliced below.
+	// What the doors decline over an unsafe.Pointer operand, sliced with a high bound inside a function, is refused
+	// by name: it was lowered to a span that COPIED the memory, so a write through it never reached the original (W12
+	// retired that lowering). Any other operand is not a raw-memory view and falls through: `(*[8]byte)(s)[2:6]`, Go
+	// 1.17's slice-to-array-pointer conversion, aliases s like any slice (NamedUnsafePointerArrayView pins the write).
 	if viewConv != nil {
 		if door, ok := v.arrayPointerViewDoor(sliceExpr); ok {
 			return door
 		}
-	}
 
-	// The span path below reads the conversion's TEXT: it matches a leading `(ж<…>` and cuts that prefix off, so
-	// the conversion must render as the cast and not as the typed door (see typedPointerDoorEmission).
-	if viewConv != nil && v.inFunction && sliceExpr.High != nil {
-		if v.spanViewConversions == nil {
-			v.spanViewConversions = map[*ast.CallExpr]bool{}
-		}
+		if v.inFunction && sliceExpr.High != nil && v.conversionOperandIsUnsafePointer(viewConv) &&
+			!v.arrayPointerConversionKeepsItsRoute(viewConv) {
+			if refusal, ok := v.managedSliceViewRefusal(sliceExpr, viewConv); ok {
+				return refusal
+			}
 
-		v.spanViewConversions[viewConv] = true
-	}
-
-	if viewConv != nil && viewConv != sliceExpr.X && v.inFunction && sliceExpr.High != nil {
-		bare := v.convExpr(viewConv, nil)
-
-		if isMatch, _ := isPointerCast(bare); isMatch {
-			ident = bare
+			return v.unaliasedSliceViewRefusal(sliceExpr, viewConv)
 		}
 	}
 
@@ -173,100 +165,11 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		}
 	}
 
-	// When converting a pointer expression to a slice, we use special handling
-	if isMatch, ptrType := isPointerCast(ident); isMatch && v.inFunction && sliceExpr.High != nil {
-		viewBase := sliceExpr.X
-
-		if viewConv != nil {
-			viewBase = viewConv
-		}
-
-		if refusal, ok := v.managedSliceViewRefusal(sliceExpr, viewBase); ok {
-			return refusal
-		}
-
-		v.useUnsafeFunc = true
-		// The prefix `(ж<` + ptrType + `>)` is cut from identRunes below, so it is counted in RUNES: a byte length
-		// cut a character per extra byte of a non-ASCII type name (`élément`, go2cs's own `Δ` import renames).
-		prefixLength := utf8.RuneCountInString(ptrType) + 5
-
-		// Remove array type prefix from the pointer type, if present
-		if strings.HasPrefix(ptrType, "array<") {
-			ptrRunes := []rune(ptrType)
-			ptrType = string(ptrRunes[6 : len(ptrRunes)-1])
-		}
-
-		csPtrType := ptrType
-
-		for isMatch, ptrPtrType := isPointerExpr(ptrType); isMatch; {
-			csPtrType = ptrPtrType + "*"
-			prefixLength--
-			isMatch = false
-		}
-
-		// A NAMED array (`type rawmem [1 << 20]byte`) emits its own name inside ж<…>, and the view's
-		// element is the array's ELEMENT type, read from go/types: `(*rawmem)(p)[:n]` is a []byte. Taken
-		// from the text, it was the array's name, a slice<rawmem> of whole arrays (sqlite-cs S5).
-		if elem, ok := v.namedArrayViewElem(viewBase); ok {
-			ptrType, csPtrType = elem, elem
-		}
-
-		identRunes := []rune(ident)
-
-		// A Go `(*[N]T)(ptr)[:n]` produces a `[]T` slice over the pointed-to memory. Emit the golib
-		// `slice<T>` (the C# representation of every other `[]T`), NOT a bare `Span<T>`: a `Span<T>` does
-		// not range as `(index, element)` tuples (CS8130 on `for i := range s`) and has no `Ꮡ(s, i)`
-		// element-address (CS0411), whereas `slice<T>` supports both (it is `IArray<T>`). The slice is
-		// built from a `ReadOnlySpan<T>` over the raw pointer; its constructor takes a C# `int` length,
-		// and a Go `int`/`uint` bound is `nint`/`nuint` (no implicit conversion → CS1503), so getRangeIndexer
-		// narrows it to `int` (through the underlying for a named numeric), leaving an int literal as-is.
-		// This is the `(*[N]T)(ptr)` unsafe-cast form only (always memory-layout-dependent code); the slice
-		// copies the pointed-to memory, which is self-consistent for code that only uses the resulting slice.
-		//
-		// A non-nil LOW bound offsets the base pointer and shortens the span: Go's `(*[N]T)(ptr)[lo:hi]` is
-		// the elements lo..hi, so the span must START at element lo with length hi-lo. Emitting the whole
-		// `[0:hi]` span instead silently produced the WRONG elements — internal/syscall/windows's
-		// `(*symbolicLinkReparseBuffer).path()` slices `[n1:n2:n2]`, so os.Readlink returned the reparse
-		// buffer from offset 0 rather than the substitute name, and reflect's `gcSlice` read the GC bitmap
-		// from the wrong start. (A pointer cast binds tighter than `+`, so the offset applies to the typed
-		// pointer — no parentheses needed around the cast.)
-		//
-		// A MAX bound that differs from HIGH sets the capacity: Go's `[lo:hi:max]` has length hi-lo and
-		// capacity max-lo. The span then covers lo..max and the slice is cut to its length with
-		// `.slice(0, hi-lo)`, which keeps the capacity. Without this the capacity read as hi-lo.
-		base := string(identRunes[prefixLength:])
-		length := v.getRangeIndexer(sliceExpr.High)
-		capacity := ""
-
-		if sliceExpr.Max != nil && types.ExprString(sliceExpr.Max) != types.ExprString(sliceExpr.High) {
-			capacity = v.getRangeIndexer(sliceExpr.Max)
-		}
-
-		if sliceExpr.Low != nil {
-			low := v.getRangeIndexer(sliceExpr.Low)
-			base = fmt.Sprintf("%s + %s", base, low)
-			length = fmt.Sprintf("%s - %s", length, low)
-
-			if capacity != "" {
-				capacity = fmt.Sprintf("%s - %s", capacity, low)
-			}
-		}
-
-		// The span constructor COPIES: say so when this function writes through the result.
-		v.noteCopyingSliceViewWrite(sliceExpr)
-
-		if capacity != "" {
-			return fmt.Sprintf("new slice<%s>(new ReadOnlySpan<%s>((%s*)%s, %s)).slice(0, %s)", ptrType, ptrType, csPtrType, base, capacity, length)
-		}
-
-		return fmt.Sprintf("new slice<%s>(new ReadOnlySpan<%s>((%s*)%s, %s))", ptrType, ptrType, csPtrType, base, length)
-	}
-
 	// A slice of a POINTER-TO-ARRAY (`p[lo:hi:max]`, p of type `*[N]T`) auto-derefs in Go. A NAMED
 	// array's box is sliced through its wrapper, `p.Value`; an ANONYMOUS array's box is sliced through
-	// golib's pointer-to-array slice methods, `p.slice(…)` (see anonymousArrayBoxSlice). The
-	// `(*[N]T)(ptr)` pointer-CAST form is handled by the Span path above (an explicit cast, not a
-	// pointer-to-array value), so it is unaffected. A deref-aliased pointer PARAMETER or RECEIVER is
+	// golib's pointer-to-array slice methods, `p.slice(…)` (see anonymousArrayBoxSlice). A
+	// `(*[N]T)(ptr)` pointer-CAST view is taken above, by a view door or a refusal, wherever it is sliced
+	// with a high bound inside a function. A deref-aliased pointer PARAMETER or RECEIVER is
 	// EXCLUDED: it is emitted as the array value itself (`ref array<T> p` / `ref pageBits b`), which
 	// is sliced directly — a `~` on it would deref a non-pointer (CS0023).
 	if xType := v.getType(sliceExpr.X, false); xType != nil {
@@ -294,10 +197,12 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 					// A NAMED pointer type (`type P *[3]int`) is go2cs-gen's wrapper class, not the box, so golib's
 					// box slice methods do not bind on it (CS1929): it is sliced through its own deref, `p.Value`, as
 					// the named array is, its member spelled through pointerWrapperMember (a type named Value; R7).
+					// A receiver that is not a primary expression is parenthesized first: `(*A)(bpa)[1:4]`, bpa
+					// of a defined `type BPA *A`, is the cast `(ж<A>)(bpa)`, and `.Value` would bind to `(bpa)`.
 					_, isNamedPointer := types.Unalias(xType).(*types.Named)
 
 					if _, isNamed := ptr.Elem().(*types.Named); isNamed || isNamedPointer {
-						ident += "." + v.pointerWrapperMember(xType, "Value")
+						ident = v.sliceReceiver(ident, sliceExpr) + "." + v.pointerWrapperMember(xType, "Value")
 					} else {
 						return v.anonymousArrayBoxSlice(ident, sliceExpr)
 					}
@@ -371,16 +276,9 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 // other box is dereferenced exactly as before. Each bound is nint at its full value, as the
 // sentinel-free slice methods take it (castWideIntegerToNint), so a constant bound no longer travels
 // as an int Range. A receiver that is not a primary expression (a C# cast, a unary or binary operand)
-// is parenthesized, which the `(~p)` wrapper used to do for it.
+// is parenthesized, which the `(~p)` wrapper used to do for it (sliceReceiver).
 func (v *Visitor) anonymousArrayBoxSlice(ident string, sliceExpr *ast.SliceExpr) string {
-	// A type assertion renders as a postfix call, `x._<ж<array<T>>>()`, already a primary expression.
-	x := ast.Unparen(sliceExpr.X)
-	_, isTypeAssert := x.(*ast.TypeAssertExpr)
-
-	if !isTypeAssert && v.needsParentheses(x) || strings.HasPrefix(ident, "(") && !isFullyParenthesized(ident) {
-		ident = "(" + ident + ")"
-	}
-
+	ident = v.sliceReceiver(ident, sliceExpr)
 	low := "0"
 
 	if sliceExpr.Low != nil {
@@ -397,6 +295,20 @@ func (v *Visitor) anonymousArrayBoxSlice(ident string, sliceExpr *ast.SliceExpr)
 	default:
 		return ident + ".slice()"
 	}
+}
+
+// sliceReceiver parenthesizes a pointer-to-array box receiver that is not a primary expression (a C# cast, a unary or
+// binary operand), so that the member a slice appends to it, `.slice(…)` or a named array's `.Value`, binds to the
+// whole receiver. A type assertion renders as a postfix call, `x._<ж<array<T>>>()`, already a primary expression.
+func (v *Visitor) sliceReceiver(ident string, sliceExpr *ast.SliceExpr) string {
+	x := ast.Unparen(sliceExpr.X)
+	_, isTypeAssert := x.(*ast.TypeAssertExpr)
+
+	if !isTypeAssert && v.needsParentheses(x) || strings.HasPrefix(ident, "(") && !isFullyParenthesized(ident) {
+		return "(" + ident + ")"
+	}
+
+	return ident
 }
 
 // sliceElemArrayDims answers the element ARRAY dimensions of a slice type, outermost first, or nil
@@ -669,16 +581,15 @@ func isIntegerLiteral(expr ast.Expr) bool {
 }
 
 // managedSliceViewRefusal renders a Go slice view `(*[N]T)(p)[lo:hi:max]` over a MANAGED element T
-// (csManagedField) as a REFUSAL BY NAME at the site, never as the span-over-address view below. That
-// view reads the pointed-at memory as T values, and for a managed T those are object references: the
-// words behind p become fabricated managed references (C# says CS8500), and the span constructor
-// COPIES besides, so a write through the view never reaches p's storage. Where the pair DOES alias
-// (a Go pointer to an identical element type) the conversion already took arrayPointerAliasEmission's
-// door upstream and never reaches the span fusion; everything managed that does reach it is a pair no
-// door can serve. runtime's itabInit is the measured case and the corpus's only one: its
-// `(*[1 << 16]unsafe.Pointer)(unsafe.Pointer(&m.Fun[0]))[:ni:ni]` views uintptr words as
-// unsafe.Pointer, which is a class here, and the function is unreachable in the managed model.
-// A refusal is diagnosable where a fabricated reference is not. An unmanaged element keeps the view.
+// (csManagedField) as a REFUSAL BY NAME at the site. A view over the address would read the pointed-at
+// memory as T values, and for a managed T those are object references: the words behind p would become
+// fabricated managed references (C# says CS8500). Where the pair DOES alias (a Go pointer to an identical
+// element type) the conversion already took arrayPointerAliasEmission's door upstream and never reaches
+// here; everything managed that does reach it is a pair no door can serve. runtime's itabInit is the
+// measured case and the corpus's only one: its `(*[1 << 16]unsafe.Pointer)(unsafe.Pointer(&m.Fun[0]))[:ni:ni]`
+// views uintptr words as unsafe.Pointer, which is a class here, and the function is unreachable in the
+// managed model. A refusal is diagnosable where a fabricated reference is not. It is checked before
+// unaliasedSliceViewRefusal, so a managed element keeps this, more specific, text (StdLibInternalAbi pins it).
 func (v *Visitor) managedSliceViewRefusal(sliceExpr *ast.SliceExpr, viewBase ast.Expr) (string, bool) {
 	xType := v.info.TypeOf(viewBase)
 
@@ -707,45 +618,25 @@ func (v *Visitor) managedSliceViewRefusal(sliceExpr *ast.SliceExpr, viewBase ast
 	return fmt.Sprintf("(false ? default(slice<%s>) : throw %s(%s))", elemName, v.golibCall("panic"), strconv.Quote(reason)), true
 }
 
-func isPointerCast(expr string) (bool, string) {
-	if strings.HasPrefix(expr, "(") {
-		runes := []rune(expr)
+// unaliasedSliceViewRefusal renders a slice view `(*A)(p)[lo:hi]` that no view door takes and no other route
+// renders as a REFUSAL BY NAME at the site, and says so at conversion time. Such a view was lowered to
+// `new slice<E>(new ReadOnlySpan<E>((E*)…, n))`, whose constructor COPIES: a read saw what Go sees, and a write
+// through the slice never reached the memory. The doors take every operand Go can write today, an unsafe.Pointer
+// basic or defined (W12), so what is left is an operand that holds a FromRef mint (no Go operand mints one into a
+// view since W11) or an element no door admits. Neither has a producer in the standard library or the Target Atlas
+// top 25; a refusal keeps a new one loud instead of silently wrong.
+func (v *Visitor) unaliasedSliceViewRefusal(sliceExpr *ast.SliceExpr, conversion *ast.CallExpr) string {
+	pointer := types.Unalias(v.info.TypeOf(conversion)).Underlying().(*types.Pointer)
+	array := pointer.Elem().Underlying().(*types.Array)
+	elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(array.Elem(), false))
+	position := v.fset.Position(sliceExpr.Pos())
 
-		if isMatch, ptrType := isPointerExpr(string(runes[1:])); isMatch {
-			return true, ptrType
-		}
-	}
+	reason := fmt.Sprintf("go2cs: a slice view (*[N]%s)(p)[...] has no aliasing door for its operand (%s:%d)",
+		types.TypeString(array.Elem(), types.RelativeTo(v.pkg)), filepath.Base(position.Filename), position.Line)
 
-	return false, ""
-}
+	v.showWarning("a slice of a pointer-to-array conversion at line %d has no aliasing door for its operand: it is refused at run time", position.Line)
 
-func isPointerExpr(expr string) (bool, string) {
-	runes := []rune(expr)
-
-	// Check if it starts with the expected prefix
-	if len(runes) < 2 || string(runes[0:2]) != "ж<" {
-		return false, ""
-	}
-
-	// Initialize variables
-	bracketCount := 1 // We've already encountered one opening bracket
-	startPos := 2     // Start after "ж<"
-
-	// Scan through the runes to find the matching closing bracket
-	for i := startPos; i < len(runes); i++ {
-		if runes[i] == '<' {
-			bracketCount++
-		} else if runes[i] == '>' {
-			bracketCount--
-
-			if bracketCount == 0 {
-				// Found the closing bracket for our initial '<'
-				return true, string(runes[startPos:i])
-			}
-		}
-	}
-
-	return false, ""
+	return fmt.Sprintf("(false ? default(slice<%s>) : throw %s(%s))", elemName, v.golibCall("panic"), strconv.Quote(reason))
 }
 
 // constraintTermTypes lists an interface's type terms the way go/types forms its type set, so every type-set
@@ -1016,27 +907,4 @@ func (v *Visitor) pointerArrayViewConversion(expr ast.Expr) *ast.CallExpr {
 	}
 
 	return call
-}
-
-// namedArrayViewElem returns the C# element type of a view over a NAMED array type, `(*rawmem)(p)`, whose
-// emitted pointee is the array's own name; false for an unnamed array, whose emitted `array<T>` already
-// names its element.
-func (v *Visitor) namedArrayViewElem(viewBase ast.Expr) (string, bool) {
-	ptr, ok := types.Unalias(v.info.TypeOf(viewBase)).Underlying().(*types.Pointer)
-
-	if !ok {
-		return "", false
-	}
-
-	if _, isNamed := types.Unalias(ptr.Elem()).(*types.Named); !isNamed {
-		return "", false
-	}
-
-	arr, ok := ptr.Elem().Underlying().(*types.Array)
-
-	if !ok {
-		return "", false
-	}
-
-	return convertToCSTypeName(v.getAliasQualifiedTypeName(arr.Elem(), false)), true
 }
