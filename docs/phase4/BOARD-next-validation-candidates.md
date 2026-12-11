@@ -46590,6 +46590,15 @@ The windows go-test leg's intermittent runtime fatal is not expected to clear, a
 (WINDOWS-GOTEST-RUNTIME-FATAL). In all three hosted logs the fault comes from outside the Go binary, at a system
 DLL address, with the stack pointer 7 KB below an 8 KB goroutine stack: not how an allocation failure reports.
 
+**At the train 33 merge (master d9b1b9f4d5).** The guard went red on a fourth cache, one master brought in:
+`structTwinFieldsCache` (structLoadCycleRefusal.go, a `sync.Map` by `*types.Package`). It is emptied when a load
+begins, after `packages.Load` in `processConversion` and in `processTestConversion`, not per root: the roots of one
+load share its packages, and the cache keeps whichever answer comes first, with or without a root's type-check info,
+so emptying it between roots could move the emission. `TestStructTwinFieldsResetFollowsEachLoad` pins both call
+sites; deleting either turns it red and names it. A `-tests` conversion of a package whose production and test files
+both store twins, built with and without the variant-load reset, emits the same files byte for byte (only the
+manifest's converter hash differs).
+
 — P1 (2026-12-11)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

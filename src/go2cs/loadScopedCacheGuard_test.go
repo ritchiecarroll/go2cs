@@ -34,7 +34,9 @@ var unemptiedCacheAllowlist = map[string]string{
 // converter (assigned again, clear(x), or x.Clear()), or be on unemptiedCacheAllowlist with its reason. A cache
 // that is only ever added to keeps every load's type graph alive for the whole process: the converter's own go test
 // reached 11 GB through five such caches (cured 2026-11-26), then 5.3 GB through two added after that cure,
-// packageClassMethodTypes and declaredInterfacesByPackage (cured 2026-12-11).
+// packageClassMethodTypes and declaredInterfacesByPackage (cured 2026-12-11). Its first catch at a merge was
+// structTwinFieldsCache, which master brought in at train 33: that one is emptied per load, not per root
+// (TestStructTwinFieldsResetFollowsEachLoad).
 func TestEveryLoadObjectCacheIsEmptied(t *testing.T) {
 	sources, err := filepath.Glob("*.go")
 	if err != nil {
@@ -196,4 +198,61 @@ func isLoadObjectCacheType(typeExpr ast.Expr) bool {
 	})
 
 	return names
+}
+
+// TestStructTwinFieldsResetFollowsEachLoad pins where structTwinFieldsCache is emptied. It is the one load-object cache
+// emptied per load rather than per root (resetStructTwinFields), so neither guard above holds it:
+// TestEveryLoadObjectCacheIsEmptied counts the Clear inside resetStructTwinFields even when nothing calls it, and
+// TestLoadScopedCachesEmptyAtEachRoot reads resetLoadScopedCaches. Each function that loads the packages a conversion
+// reads must call resetStructTwinFields after its last packages.Load.
+func TestStructTwinFieldsResetFollowsEachLoad(t *testing.T) {
+	loaders := map[string]string{"processConversion": "conversionDriver.go", "processTestConversion": "testConversion.go"}
+
+	for function, source := range loaders {
+		file, err := parser.ParseFile(token.NewFileSet(), source, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var body *ast.BlockStmt
+
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.Name == function {
+				body = fn.Body
+			}
+		}
+
+		if body == nil {
+			t.Fatalf("%s: no function %s", source, function)
+		}
+
+		var lastLoad, lastReset token.Pos
+
+		ast.Inspect(body, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+
+			switch callee := call.Fun.(type) {
+			case *ast.SelectorExpr:
+				if pkg, isIdent := callee.X.(*ast.Ident); isIdent && pkg.Name == "packages" && callee.Sel.Name == "Load" {
+					lastLoad = max(lastLoad, call.Pos())
+				}
+			case *ast.Ident:
+				if callee.Name == "resetStructTwinFields" {
+					lastReset = max(lastReset, call.Pos())
+				}
+			}
+
+			return true
+		})
+
+		if lastLoad == token.NoPos {
+			t.Errorf("%s: %s calls no packages.Load; move this check to the function that loads", source, function)
+		} else if lastReset < lastLoad {
+			t.Errorf("%s: %s does not call resetStructTwinFields after its last packages.Load, so structTwinFieldsCache "+
+				"keeps an earlier load's packages", source, function)
+		}
+	}
 }
