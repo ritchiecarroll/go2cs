@@ -371,7 +371,7 @@ public class ImplementGenerator : ISourceGenerator
             // closed key (CS0102). Re-opened, every instantiation collapses to `sliceSourceжSource<T> : Source<T>`.
             // A pointer method set holds the pointer-receiver methods too (`this ref sliceSource<T>`). A CLOSED
             // CARRIER keeps its own per-instantiation adapter, and a foreign target keeps today's routes.
-            if ((!pointer || !closed) && !constraintProxy &&
+            if ((!pointer || !closed) && !constraintProxy && structType.TypeKind != TypeKind.Interface &&
                 structType is INamedTypeSymbol { IsGenericType: true } constructedTarget &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } closedInterface &&
                 SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
@@ -400,6 +400,37 @@ public class ImplementGenerator : ISourceGenerator
 
             if (structType.TypeKind == TypeKind.Interface)
             {
+                // A generic SOURCE interface is spelled from its symbol, fully qualified: GetFullTypeName's generic arm
+                // renders `Getter<nint>` with no package class, which resolves nowhere (CS0246 'Getter<>').
+                string sourceInterfaceName = structType is INamedTypeSymbol { IsGenericType: true } genericSource
+                    ? genericSource.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                    : GlobalQualify(structType.GetFullTypeName(true));
+
+                string interfaceAdapterTypeParameters = "";
+                string interfaceAdapterConstraintClause = "";
+
+                // A DEFINITION record of a generic SOURCE interface, `GoImplement(typeof(ifc.Getter<>), typeof(Nower<>))`
+                // or `(typeof(ifc.Getter<>), typeof(Namer))`: the converter writes it when every instantiation of the source
+                // satisfies the target the same way (genericSourceAdapterIsOpen), and only then. The adapter is ONE class
+                // over the source's type parameters, the target constructed over them position by position:
+                // `ifc_GetterᴠNower<T> : Nower<T>` wrapping `Getter<T>`; each cast site instantiates it.
+                if (structType is INamedTypeSymbol { IsGenericType: true } sourceDefinition &&
+                    SymbolEqualityComparer.Default.Equals(sourceDefinition, sourceDefinition.OriginalDefinition))
+                {
+                    if (interfaceType is INamedTypeSymbol { IsGenericType: true } targetDefinition &&
+                        SymbolEqualityComparer.Default.Equals(targetDefinition, targetDefinition.OriginalDefinition))
+                    {
+                        if (targetDefinition.TypeParameters.Length != sourceDefinition.TypeParameters.Length)
+                            continue;
+
+                        interfaceType = targetDefinition.Construct(sourceDefinition.TypeParameters.Cast<ITypeSymbol>().ToArray());
+                        interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                    }
+
+                    interfaceAdapterTypeParameters = $"<{string.Join(", ", sourceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+                    interfaceAdapterConstraintClause = GetGenericConstraintClause(sourceDefinition.TypeParameters);
+                }
+
                 List<MethodInfo> interfaceAdapterMethods = ((INamedTypeSymbol)interfaceType).GetAllBaseInterfaces(context.Compilation)
                     .Concat([(INamedTypeSymbol)interfaceType])
                     .SelectMany(iface => iface.GetMembers()
@@ -439,12 +470,14 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     PackageNamespace = packageNamespace,
                     PackageName = packageName,
-                    SourceInterfaceName = GlobalQualify(structType.GetFullTypeName(true)),
+                    SourceInterfaceName = sourceInterfaceName,
                     InterfaceName = interfaceName,
                     AdapterName = adapterName,
                     AdapterScope = adapterScope,
                     ImplementsFormattable = interfaceAdapterImplementsFormattable,
                     Methods = interfaceAdapterMethods,
+                    TypeParameters = interfaceAdapterTypeParameters,
+                    ConstraintClause = interfaceAdapterConstraintClause,
                     UsingStatements = usingStatements
                 }
                 .Generate();
@@ -2014,15 +2047,16 @@ public class ImplementGenerator : ISourceGenerator
     /// <summary>
     /// Gets the STRUCT part of a value adapter's name: package-qualified when the source type lives
     /// in another assembly, and composed from the UNESCAPED simple name (an interior "@" lexes as
-    /// two tokens). A generic struct or delegate composes from its bare symbol name, never from the
-    /// rendered type, whose generic arm would land the argument list inside the identifier. Keep in
-    /// sync with the converter's valueAdapterTypeRef composition.
+    /// two tokens). A generic struct, delegate or SOURCE interface composes from its bare symbol name,
+    /// never from the rendered type, whose generic arm would land the argument list inside the
+    /// identifier (`ifc_Getter&lt;nint&gt;ᴠNower` declared a broken class). Keep in sync with the
+    /// converter's valueAdapterTypeRef composition and its interface-sourced arm.
     /// </summary>
     private static string ValueAdapterStructPart(ITypeSymbol structType, Compilation compilation)
     {
         string prefix = SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, compilation.Assembly) ? "" : ForeignPackagePrefix(structType);
 
-        string simpleName = structType.TypeKind != TypeKind.Interface && structType is INamedTypeSymbol { IsGenericType: true } genericTarget ?
+        string simpleName = structType is INamedTypeSymbol { IsGenericType: true } genericTarget ?
             genericTarget.Name :
             GetSimpleName(structType.GetFullTypeName());
 
