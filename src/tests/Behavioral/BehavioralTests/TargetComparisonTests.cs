@@ -46,6 +46,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
 
     [TestMethod]
+    public void CheckAliasDirectionalChanTargets() => CheckTarget("AliasDirectionalChanTargets");
+
+    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]
@@ -1673,6 +1676,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckManualConversionSiblingState() => CheckTarget("ManualConversionSiblingState");
+
+    [TestMethod]
+    public void CheckMapAliasElementNames() => CheckTarget("MapAliasElementNames");
 
     [TestMethod]
     public void CheckMapAnonStructValue() => CheckTarget("MapAnonStructValue");

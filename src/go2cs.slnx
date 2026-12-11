@@ -293,6 +293,7 @@
     <Project Path="tests/Behavioral/AddressOfParamWrite/AddressOfParamWrite.csproj" />
     <Project Path="tests/Behavioral/AddressOfParenthesizedOperand/AddressOfParenthesizedOperand.csproj" />
     <Project Path="tests/Behavioral/AddressThroughPointerHop/AddressThroughPointerHop.csproj" />
+    <Project Path="tests/Behavioral/AliasDirectionalChanTargets/AliasDirectionalChanTargets.csproj" />
     <Project Path="tests/Behavioral/AliasImport/AliasImport.csproj" />
     <Project Path="tests/Behavioral/AliasImportLib/AliasImportLib.csproj" />
     <Project Path="tests/Behavioral/AliasKeywordPackage/AliasKeywordPackage.csproj" />
@@ -991,6 +992,7 @@
     <Project Path="tests/Behavioral/MakeSliceUintptrLen/MakeSliceUintptrLen.csproj" />
     <Project Path="tests/Behavioral/ManagedAtomicPointer/ManagedAtomicPointer.csproj" />
     <Project Path="tests/Behavioral/ManualConversionSiblingState/ManualConversionSiblingState.csproj" />
+    <Project Path="tests/Behavioral/MapAliasElementNames/MapAliasElementNames.csproj" />
     <Project Path="tests/Behavioral/MapAnonStructValue/MapAnonStructValue.csproj" />
     <Project Path="tests/Behavioral/MapArrayValueZero/MapArrayValueZero.csproj" />
     <Project Path="tests/Behavioral/MapCloneLinkname/MapCloneLinkname.csproj" />
