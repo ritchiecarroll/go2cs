@@ -46466,4 +46466,26 @@ crypto/tls, mime and net/http.
 
 — COORD fork (2026-12-09)
 
+## 2026-12-11 — P1 (N2 FIELDACCESS-RECORD-FILE-ALIAS, COORD 135225Z): a field-access record named another package's alias it could not spell — CURED, claude/p1-fieldaccess-record-file-alias
+
+**Defect.** `[assembly: GoFieldAccess(typeof(T))]` rendered an alias of a struct as `<alias package name>.<alias>`.
+That spelling resolves only through an imported `global using` (`sqlite3ꓸTdb`), which a package has when it imports
+the alias's package. k8s.io/apimachinery's `pkg/util/validation` reads `ipnet.IP` through the `*IPNet` that
+k8s.io/utils/net returns, and that `IPNet` is a forked net package's `type IPNet = net.IPNet`, a package validation
+never imports. Its record read `typeof(net.IPNet)`: CS0246.
+
+**Cure.** `recordFieldAccessType` (fieldAccess.go) names a FOREIGN alias with no published key
+(`importedTypeAliasPublished`) by the struct it stands for, as a GoImplement record already unaliases both of its
+types (interfaceConversion.go). An alias of the package's own (runtime's `_type`, reflect's `funcType`) and an imported
+one keep their spelling, so no record that resolved before moves.
+
+**Census of record spellings.** Every record that takes a type, in `package_info.cs` and `package_test_info.cs`, was
+read for a dotted name that is neither `go.`-rooted, nor carries a `_package` class, nor has a file-level `using` for
+its first segment: std 0, behavioral 0, the validation package 1 (this record). Every field selection through an alias
+in the standard library's production sources is through a SAME-package alias.
+
+**Guard.** Behavioral row `ForeignAliasFieldAccess`: aliaslib declares `type R16 = unicode.Range16` and
+`type Self = local`, apilib returns both, and main imports apilib only. Red at 85f14bbaf4 (Compile, CS0246 x2 at
+package_info.cs:46-47); green at the cure, output matching `go run`.
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
