@@ -800,6 +800,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEmbeddedPointerNilAssign() => CheckTarget("EmbeddedPointerNilAssign");
 
     [TestMethod]
+    public void CheckEmbeddedStructNamedField() => CheckTarget("EmbeddedStructNamedField");
+
+    [TestMethod]
     public void CheckEmbeddedStructValueCopy() => CheckTarget("EmbeddedStructValueCopy");
 
     [TestMethod]
@@ -969,6 +972,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignPtrEmbedIfaceUser() => CheckTarget("ForeignPtrEmbedIfaceUser");
+
+    [TestMethod]
+    public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");

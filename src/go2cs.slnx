@@ -681,6 +681,8 @@
     <Project Path="tests/Behavioral/EmbeddedInterfaceWitness/iolike/EmbeddedInterfaceWitness.iolike.csproj" />
     <Project Path="tests/Behavioral/EmbeddedPointerFieldIdentity/EmbeddedPointerFieldIdentity.csproj" />
     <Project Path="tests/Behavioral/EmbeddedPointerNilAssign/EmbeddedPointerNilAssign.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedStructNamedField/EmbeddedStructNamedField.csproj" />
+    <Project Path="tests/Behavioral/EmbeddedStructNamedField/fieldlib/EmbeddedStructNamedField.fieldlib.csproj" />
     <Project Path="tests/Behavioral/EmbeddedStructValueCopy/EmbeddedStructValueCopy.csproj" />
     <Project Path="tests/Behavioral/EmbeddedTypeNameCollision/EmbeddedTypeNameCollision.csproj" />
     <Project Path="tests/Behavioral/EmbeddedTypeNameCollision/inner/EmbeddedTypeNameCollision.inner.csproj" />
@@ -761,6 +763,10 @@
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/ForeignPointerImplementSuppression.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/shade/ForeignPointerImplementSuppression.shade.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/tone/ForeignPointerImplementSuppression.tone.csproj" />
+    <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/ForeignSameNameValueEmbedIface.csproj" />
+    <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/innerlib/ForeignSameNameValueEmbedIface.innerlib.csproj" />
+    <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/nflib/ForeignSameNameValueEmbedIface.nflib.csproj" />
+    <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/snvlib/ForeignSameNameValueEmbedIface.snvlib.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/ForeignUnexportedPtrEmbed.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/lib/ForeignUnexportedPtrEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignValueImplementSuppression/ForeignValueImplementSuppression.csproj" />

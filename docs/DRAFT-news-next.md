@@ -70,3 +70,15 @@
   The Known issue for this case is retired.
   <!-- go2cs-gen InheritedTypeTemplate.ForwardName + TypeGenerator.DeclaredGoMethodNames, behavioral row
        DefinedTypeOwnNamePromotedField; COORD's GEN-DOE-OWNNAME-FORWARD, 2026-12-10, T34 by default. -->
+- T33 claude/h-gen-atlas-klog-cbor — **A struct named like the struct it embeds satisfies an interface from another
+  package.** For `type Buffer struct{ bytes.Buffer }` in one package, `var w io.Writer = &b` in another (k8s.io/klog's
+  internal `buffer.Buffer`) now compiles and runs as in Go. Before, the adapter failed with CS1929. A promoted method with
+  a pointer-box receiver (`String` through `fmt.Stringer`) still does not bind through a foreign value embed: F1b.
+  <!-- go2cs-gen StructDeclarationSyntaxExtensions.GetForeignValueEmbeds, behavioral row ForeignSameNameValueEmbedIface;
+       COORD's GEN-ATLAS-KLOG-CBOR, 2026-12-10, F1 of i9's atlas batch 6. -->
+- T33 claude/h-gen-atlas-klog-cbor — **A struct type named `field` can be embedded.** For `type field struct{ name
+  string }` embedded in another struct (fxamacker/cbor's `encodingField` and `decodingField`), the promoted
+  `x.name` now compiles. Before, each promoted field failed with CS8145, because inside a C# 14 property accessor
+  `field` is the contextual backing-field keyword.
+  <!-- go2cs-gen StructTypeTemplate.AccessorHop, behavioral row EmbeddedStructNamedField; COORD's GEN-ATLAS-KLOG-CBOR,
+       2026-12-10, F3 of i9's atlas batch 6. -->
