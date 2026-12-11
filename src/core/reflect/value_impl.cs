@@ -2031,6 +2031,7 @@ private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which)
     if (box is null) {
         throw panic($"reflect.typedmemmove: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
     }
+    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the typedmemmove pull
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
 }
 
