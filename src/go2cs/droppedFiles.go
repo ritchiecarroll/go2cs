@@ -89,6 +89,23 @@ func droppedFilesReason(files []droppedFile) string {
 	return fmt.Sprintf("%s: the converter failed on %s, whose output was not written", diagnosticFileDropped, strings.Join(named, "; "))
 }
 
+// droppedSiblingsText names each dropped `.cs.auto` review sibling on its own line, for -tests -recurse, which runs the
+// tests of a package whose compiled sources were all written (moduleTestsDriver.go).
+func droppedSiblingsText(files []droppedFile) string {
+	var text strings.Builder
+
+	text.WriteString(fmt.Sprintf("%d review %s not written; every compiled source of %s package was:", len(files),
+		plural(len(files), "sibling was", "siblings were"), plural(len(files), "its", "their")))
+
+	for _, file := range files {
+		text.WriteString(fmt.Sprintf("\n  %s %s: %s", diagnosticFileDropped, filepath.ToSlash(file.path), file.text()))
+	}
+
+	text.WriteString("\n  This is a converter defect: report it with the file. -debug re-raises the panic with its stack.")
+
+	return text.String()
+}
+
 // droppedFileError fails the run when any file was dropped, naming each, and clears the record either way.
 func droppedFileError() error {
 	files := takeDroppedFiles()

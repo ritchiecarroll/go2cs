@@ -524,10 +524,13 @@
   failed to build with an error that pointed elsewhere, and with no tested importer the run exited 0. A lost file was
   also reported against the first tested package, whether or not it was that package's. Now each such package is
   named with its reason, so is each tested package whose tests import one, which gets no test project, and the run
-  exits 1 ([Command line](../CommandLine.md#option-recurse)).
+  exits 1 ([Command line](../CommandLine.md#option-recurse)). A lost `.cs.auto` review sibling also fails the run, but
+  its package's tests still run, since every file that compiles was written.
   <!-- 2026-12-11 (R): R-RECURSE-TESTCLOSURE-FAILED-EXIT, claude/r-recurse-testclosure, COORD ruling
        20261210T215738Z on P6's measurement 20261210T213056Z (arms A1-A6 at master 85f14bbaf4). Red at e03ca79b7c
        with TestTestsRecurseNamesAPackageThatFailedInPhaseA and TestTestsRecurseAttributesAFileDroppedInPhaseA. -->
+  <!-- 2026-12-11 (R): the review-sibling sentence is P3's NIT 3 on 5b8833ba40, ruled OUT of the skip by COORD
+       20261211T111418Z; red at 5b8833ba40 with TestTestsRecurseAttributesAFileDroppedInPhaseA/hand-owned_file's_review_sibling. -->
 
 ## Known issues
 

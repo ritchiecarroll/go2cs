@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -106,8 +107,9 @@ func TestTestClosureDiscoveryAddsNoOrderEdges(t *testing.T) {
 // converted.
 
 // testClosureFailureModule writes the fixture: a imports the untested b; c is an untested orphan; d is tested and
-// imports nothing; e imports the third-party example.com/dep (a local replace). Every one converts as written.
-func testClosureFailureModule(t *testing.T) string {
+// imports nothing; e imports the third-party example.com/dep (a local replace). Every one converts as written. Each
+// extra map adds or replaces files, named relative to the module directory (../out/... plants in the output root).
+func testClosureFailureModule(t *testing.T, extra ...map[string]string) string {
 	t.Helper()
 
 	root := t.TempDir()
@@ -123,6 +125,12 @@ func testClosureFailureModule(t *testing.T) string {
 	writeModuleFile(t, filepath.Join(app, "e", "e_test.go"), "package e\n\nimport \"testing\"\n\nfunc TestE(t *testing.T) {\n\tif E() != 4 {\n\t\tt.Fatal(E())\n\t}\n}\n")
 	writeModuleFile(t, filepath.Join(root, "dep", "go.mod"), "module example.com/dep\n\ngo 1.23\n")
 	writeModuleFile(t, filepath.Join(root, "dep", "dep.go"), "package dep\n\nfunc Dep() int { return 4 }\n")
+
+	for _, files := range extra {
+		for name, content := range files {
+			writeModuleFile(t, filepath.Join(app, filepath.FromSlash(name)), content)
+		}
+	}
 
 	return app
 }
@@ -236,6 +244,49 @@ func TestTestsRecurseNamesAPackageThatFailedInPhaseA(t *testing.T) {
 			checkTestClosureFailureError(t, runTestClosureFailureModule(t, testClosureFailureModule(t)), c.want, c.clean)
 		})
 	}
+
+	// The reason is one line of the run's indented list, however many lines the failure's error has.
+	t.Run("two-line failure", func(t *testing.T) {
+		convertPackageFaultHook = func(pkgPath string) error {
+			if pkgPath == "example.com/rtc/c" {
+				return errors.New("planted package fault\nits second line")
+			}
+
+			return nil
+		}
+
+		checkTestClosureFailureError(t, runTestClosureFailureModule(t, testClosureFailureModule(t)),
+			[][]string{{"example.com/rtc/c", "planted package fault", "its second line"}},
+			[]string{"example.com/rtc/a", "example.com/rtc/d", "example.com/rtc/e"})
+	})
+
+	// A tested package is named for its own failure first, even when its test closure also imports a refused package.
+	t.Run("tested package that fails and imports a refused one", func(t *testing.T) {
+		convertPackageFaultHook = func(pkgPath string) error {
+			if pkgPath == "example.com/rtc/d" {
+				return errors.New("planted package fault")
+			}
+
+			return nil
+		}
+
+		app := testClosureFailureModule(t, map[string]string{
+			"refused/refused.go": recurseRefusalFixture["refused/refused.go"],
+			"d/d.go":             "package d\n\nimport \"example.com/rtc/refused\"\n\nvar _ refused.Node\n\nfunc D() int { return 3 }\n",
+		})
+
+		err := runTestClosureFailureModule(t, app)
+
+		if err == nil {
+			t.Fatal("runModuleTests = nil: the run must fail and name d")
+		}
+
+		if !slices.ContainsFunc(strings.Split(err.Error(), "\n"), func(line string) bool {
+			return strings.Contains(line, "example.com/rtc/d: not converted: phase A did not convert it") && strings.Contains(line, "planted package fault")
+		}) {
+			t.Errorf("d is named for its own failure, not for the refused package it imports:\n%v", err)
+		}
+	})
 }
 
 // TestTestsRecurseAttributesAFileDroppedInPhaseA drops one file in phase A and wants it charged to the package that
@@ -286,4 +337,28 @@ func TestTestsRecurseAttributesAFileDroppedInPhaseA(t *testing.T) {
 			}
 		})
 	}
+
+	// A dropped .cs.auto review sibling leaves every compiled source written: b's hand-owned b.cs is what builds. So b
+	// is not named as not converted and a, which imports it, still converts; the run still fails on GO2CS2008, naming
+	// the file as the review sibling. The fault fires once, in phase A.
+	t.Run("hand-owned file's review sibling", func(t *testing.T) {
+		var once sync.Once
+		visitFileFaultHook = func(filePath string) {
+			if filepath.Base(filePath) == "b.go" {
+				once.Do(func() { panic("planted visitor fault") })
+			}
+		}
+
+		app := testClosureFailureModule(t, map[string]string{
+			"../out/src/example.com/rtc/b/b.cs": "[module: GoManualConversion]\nnamespace go;\n",
+		})
+
+		err := runTestClosureFailureModule(t, app)
+		checkTestClosureFailureError(t, err, [][]string{{diagnosticFileDropped, "b.go", "review sibling was not written", "planted visitor fault"}},
+			[]string{"example.com/rtc/a", "example.com/rtc/b", "example.com/rtc/d", "example.com/rtc/e"})
+
+		if left := takeDroppedFiles(); len(left) != 0 {
+			t.Errorf("the run leaves %d dropped file(s) recorded for the next run", len(left))
+		}
+	})
 }
