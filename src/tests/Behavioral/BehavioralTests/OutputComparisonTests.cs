@@ -896,6 +896,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignAliasElementAddress() => CheckTarget("ForeignAliasElementAddress");
 
     [TestMethod]
+    public void CheckForeignAliasFieldAccess() => CheckTarget("ForeignAliasFieldAccess");
+
+    [TestMethod]
     public void CheckForeignAndUnnamedStructConversion() => CheckTarget("ForeignAndUnnamedStructConversion");
 
     [TestMethod]
