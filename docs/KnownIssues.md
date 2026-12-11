@@ -3,8 +3,8 @@
 This page lists specific bugs, each with a workaround. For the limits that come with running Go on .NET, and
 the rough spots real code hits today, see [Limitations](Limitations.md).
 
-Each entry describes go2cs 1.26.11.2, the current release. Where an earlier release differs, the entry says so.
-Issues fixed in 1.26.11.2 that remain only in earlier releases are at the end of the page, under
+Each entry describes go2cs 1.26.12.1, the current release. Where an earlier release differs, the entry says so.
+Issues fixed in 1.26.12.1 that remain only in earlier releases are at the end of the page, under
 [Issues in older versions](#issues-in-older-versions).
 <!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 3): the page flips from "the master branch and 1.26.11.1" to 1.26.11.2, in the present
@@ -267,7 +267,7 @@ at once end the program the same way (`PAL_SEHException`, then an abort); the sa
 By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
 an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's do
 ([Async twins](AsyncTwins.md) explains it and how to opt in). The scheduler is
-new in go2cs 1.26.11.2; go2cs 1.26.11.1 does not have it. It is inert unless both halves are switched on:
+new in go2cs 1.26.12.1; go2cs 1.26.11.1 does not have it. It is inert unless both halves are switched on:
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: `git grep GO2CS_MN nuget-1.26.11.1 -- src/core/golib` finds
      nothing, and src/Directory.Build.targets has no GoTwinsFor at the tag; the M:N work landed in trains 1 to 7. -->
 
@@ -279,7 +279,7 @@ new in go2cs 1.26.11.2; go2cs 1.26.11.1 does not have it. It is inert unless bot
   `GoTwins=true` in one project's own file builds that project with twins, but a new conversion writes the file
   again and drops it. These properties are read by go.lib's build files, so they work for any converted program,
   against a repository clone, a `deploy-core` root or the `go.*` packages. The `go.*` packages carry
-  their twins from 1.26.11.2; the 1.26.11.1 packages carry none (their go.gen has no twin generator), so a project
+  their twins from 1.26.12.1; the 1.26.11.1 packages carry none (their go.gen has no twin generator), so a project
   that references them builds without twins whatever it sets.
   <!-- 2026-11-25 (R, COORD 20261125T191726Z): the switch moved from src/Directory.Build.targets to
        core/golib/buildTransitive/go.lib.twins.targets, imported by go.lib.targets and the -recurse output root. -->
@@ -520,10 +520,10 @@ full, not only the parts the program uses. With the published 1.26.11.1 packages
 machine, the README walkthrough's program, which uses github.com/fatih/color, took about 18 minutes to publish; the
 executable is about 150 MB and runs in a fraction of a second. A converted project pays the same
 cost, because it uses the same setting. Those packages leave the .NET SDK's identical-method folding on, and that
-pass takes most of the compiler's time; the 1.26.11.2 packages turn it off for a Native AOT publish unless
+pass takes most of the compiler's time; the 1.26.12.1 packages turn it off for a Native AOT publish unless
 the project sets `IlcFoldIdenticalMethodBodies`, which makes the publish several times faster and the executable
 larger ([Native AOT method body folding](Tuning.md#native-aot-method-body-folding)). They also write native debug
-symbols, a symbol file of hundreds of megabytes beside the executable; the 1.26.11.2 packages leave those out
+symbols, a symbol file of hundreds of megabytes beside the executable; the 1.26.12.1 packages leave those out
 unless the project asks for them, which makes the publish a little faster
 ([Native AOT debug symbols](Tuning.md#native-aot-debug-symbols)).
 <!-- 2026-11-29 (i9 seat claude/i9-aot-nopdb-default): the no-native-debug-symbols default; no publish with it has been
@@ -629,7 +629,7 @@ in to M:N never calls them, but a Native AOT publish compiles them all the same.
 included. The executable is about 6% larger than the same publish without the twins, which is several MB for a small
 program. A program that imports more packages, such as one that uses TLS, grows by more, in size and in share
 (measured on `win-x64`, on the performance suite's programs). The 1.26.11.1
-packages carry no twins, so this begins with 1.26.11.2.
+packages carry no twins, so this begins with 1.26.12.1.
 
 - **A full trim does not avoid it.** With `TrimMode` set to `full` the twins are kept as well, and the executable is
   larger by about the same share.
@@ -645,18 +645,18 @@ packages carry no twins, so this begins with 1.26.11.2.
   the twins; the larger image changes where that code is placed.
 
 No setting leaves the twins out of a publish that references the `go.*` packages. A fix is planned as the next work
-after 1.26.11.2: the twins move out of the class the packages' extension host reads by reflection, and the `go.*`
+after 1.26.12.1: the twins move out of the class the packages' extension host reads by reflection, and the `go.*`
 assemblies become trimmable, so that a publish leaves out the standard-library code a program never calls.
 The plan to close this gap is on the [Roadmap](Roadmap.md#closing-the-native-aot-size-gap).
 
 ## Under Native AOT, converting a function to a Go-defined func type is slow {#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow}
 
 **Symptom.** A Native AOT executable whose code often converts a function to a func type that Go code declared with
-`type` runs markedly slower with the `go.*` 1.26.11.2 packages than with earlier ones. A typical case is an AST
+`type` runs markedly slower with the `go.*` 1.26.12.1 packages than with earlier ones. A typical case is an AST
 visitor passed to a walk on every node: `go/ast`'s `Inspect`, for one, converts the function it is given to its own
 func type each time it is called. A program run under the JIT is not affected.
 
-**Cause.** Since 1.26.11.2 a func type declared with `type` is a C# delegate of its own
+**Cause.** Since 1.26.12.1 a func type declared with `type` is a C# delegate of its own
 ([Every defined func type declares its own delegate](ConversionStrategies-Reference/struct-types.md#every-defined-func-type-declares-its-own-delegate)).
 A conversion to it builds the new delegate from the function's target and method through reflection, which the JIT
 makes cheap and Native AOT does not.
@@ -776,9 +776,9 @@ the temporary directory, created with mode 0700. Because that directory is share
 directory owned by you that no other user can open; otherwise the run stops before its first probe and asks for
 `-probe-cache`. A run that does not probe, such as `-test-action build`, never needs the directory.
 
-The separate cache is new in go2cs 1.26.11.2. go2cs 1.26.11.1 runs the same builds in your own `GOCACHE`, so they take
+The separate cache is new in go2cs 1.26.12.1. go2cs 1.26.11.1 runs the same builds in your own `GOCACHE`, so they take
 the same space there, and it has neither `-probe-cache` nor `GO2CS_PROBE_CACHE`.
-`-stack-append` is new in 1.26.11.2: go2cs 1.26.11.1 runs these builds for every conversion.
+`-stack-append` is new in 1.26.12.1: go2cs 1.26.11.1 runs these builds for every conversion.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the probe cache landed in train 1 (claude/p4-probe-cache,
      merge dcfc9c99a1). At nuget-1.26.11.1, src/go2cs has no probe-cache flag or GO2CS_PROBE_CACHE, and the escape
      probe's go build runs with the caller's environment, so its entries go to the default GOCACHE. -->
@@ -806,7 +806,7 @@ allocations.
 Go's capacities. A single standard-library package converted without `-stdlib` takes the same default; convert it with
 `-stdlib <package>` or `-stack-append=on` to get the standard library's emission.
 
-The default is new in go2cs 1.26.11.2. go2cs 1.26.11.1 emits the buffer for every conversion.
+The default is new in go2cs 1.26.12.1. go2cs 1.26.11.1 emits the buffer for every conversion.
 <!-- 2026-11-24 (P5, train 12), P3 review of 57f318f4b0 finding 3 and NIT 4, COORD 19:52Z: the owner's ruling
      (COORD 17:50Z) made the hint off by default for plain and -recurse conversions, and only the reference page said
      what that changes. Measured on P5's scout (COORD 2026-11-24 17:43Z, P5): of 42 behavioral projects with a buffer,
@@ -886,7 +886,7 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 **Workaround.** None that keeps the program's behavior: moving the body into a function of its own changes when its
 `defer` runs. Code that reads frame names sees the enclosing function's name for such a body.
 
-In go2cs 1.26.11.2, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
+In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
 
 ## In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
@@ -1139,7 +1139,7 @@ own module initializer, and a module initializer holds a lock that the goroutine
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
 **A dependency converted by an older go2cs initializes earlier than Go.**
-*Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted by 1.26.11.2, runs its
+*Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted by 1.26.12.1, runs its
 `init` functions when the program's module initializers force it, before the program's other packages and so
 before Go would. *Cause.* Such a package has no `ᴛᴛinit` for the program to call, so the program falls back to
 forcing its module, as before. *Workaround.* Convert the dependency again with the same go2cs as the program.
@@ -1196,7 +1196,7 @@ a value that meets another package's unexported method only through an embedded 
 true. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a type that embeds `*net.TCPConn`, Go uses the
 connection's vectored write and the converted program takes the plain write loop. The bytes written are the same.
 
-The refusal is new in go2cs 1.26.11.2. go2cs 1.26.11.1 converts the conversion and calls the wrong method, or fails
+The refusal is new in go2cs 1.26.12.1. go2cs 1.26.11.1 converts the conversion and calls the wrong method, or fails
 to build with CS1929.
 <!-- 2026-11-27 (P4, fold of COORD 060053Z on P3's read 055910Z): the predicate narrowed to a rival or a returned value,
      so the sealed-marker idiom converts as it did before the refusal (behavioral row ForeignEmbedSealedMarker, compared
@@ -1387,7 +1387,7 @@ but the conversion still warns at that site, and a map miss has no field to set.
 A copy of such a struct value (`m["k"] = x`, `y := m["k"]`), with an unnamed or a named array type argument, does
 not build: `CS1061`, `ΔClone` is not defined on `Cell<array<nint>>`. A pointer or a slice type argument builds.
 
-The panic and the warning are new in go2cs 1.26.11.2. go2cs 1.26.11.1 builds the length-0 array silently, so a zero
+The panic and the warning are new in go2cs 1.26.12.1. go2cs 1.26.11.1 builds the length-0 array silently, so a zero
 that is never shown, as in the stack and the cache above, ran there and panics now.
 <!-- 2026-12-01, P6, COORD 132432Z on P3 123531Z item 1: a refusal where the zero is READ was built and measured
      (golib array<E>.Unsized; every member of array<E> covered by GolibTests, red control named the dropped guard) and
@@ -1449,7 +1449,7 @@ element and no box to carry the length, and carrying it in every slice value is 
 so that case waits on a design decision.
 
 Decoding into a slice of arrays through its address (`dec.Decode(&s)`), into a struct field of one, or into a
-named slice of arrays fills it as in Go. go2cs 1.26.11.2 returns an error there instead,
+named slice of arrays fills it as in Go. go2cs 1.26.12.1 returns an error there instead,
 `gob: decoding into local type *[][]int32`.
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
@@ -1465,7 +1465,7 @@ position, an array parameter or result of a func-typed parameter at any depth (`
 and the same positions of a func type built by `reflect.FuncOf`, except the positions listed above. `String()` and
 `%T` spell those lengths as Go does.
 
-In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
+In go2cs 1.26.12.1, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
 and `reflect.Zero` build a 0-length array.
 
@@ -1608,7 +1608,7 @@ record that says `Mode` implements it, and the implementation go2cs-gen generate
 without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
 method, converts and runs as in Go.
 
-**Fixed in go2cs 1.26.11.2**: the record names the interface with its type argument, in the named and the inline
+**Fixed in go2cs 1.26.12.1**: the record names the interface with its type argument, in the named and the inline
 spelling, and a constraint generic itself (a method naming the type parameter) is named without a second type
 argument, recorded per type argument and checked with its term's operators; a string, string-or-bytes, slice or map term keeps the surface it has
 without methods beside the method interface; and go2cs-gen writes no pointer proxy for such a constraint, so both examples above convert, compile and
@@ -1761,7 +1761,7 @@ non-zero divisor gives the same value in both.
 **Cause.** go2cs divides `complex128` values with a port of Go's runtime division
 ([A complex128 division calls golib's `quo`](ConversionStrategies-Reference/native-and-narrow-integers.md#a-complex128-division-calls-golibs-quo-gos-runtime-division)).
 For `x /= b` on a type parameter it writes `x = quo(x, b)` where `x` can be read twice without repeating a call, a
-map element included. Any other target keeps C#'s `/=`, which takes .NET's operator. This is new in 1.26.11.2; in
+map element included. Any other target keeps C#'s `/=`, which takes .NET's operator. This is new in 1.26.12.1; in
 1.26.11.1 every `complex128` division takes .NET's operator.
 **Workaround.** Read the index once: `k := next()` and then `xs[k] /= b`.
 <!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2): complexDivision.go's
@@ -1827,7 +1827,7 @@ The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or th
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
 are called through a shape witness (see
 [the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
-That is go2cs 1.26.11.2; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
+That is go2cs 1.26.12.1; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
 Four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
 - a method value taken through `PT`: `f := p.Set`;
 - a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`, in a function its own package instantiates
@@ -2603,9 +2603,9 @@ process, and `runtime.GOARCH` reads `arm64`, as Go's own program on the same Mac
 architecture at build time follows `amd64`: Go's `_arm64.go` files are not in the packages, `internal/goarch`
 reports `amd64`, and a constant Go computes from the architecture keeps its `amd64` value.
 
-**Fixed in the go.* 1.26.11.2 packages**: their `osx-arm64` assets are the `darwin/arm64` build, so on Apple silicon
+**Fixed in the go.* 1.26.12.1 packages**: their `osx-arm64` assets are the `darwin/arm64` build, so on Apple silicon
 `internal/goarch` reports `arm64` and Go's `_arm64.go` files are in the packages, as in Go. Take every `go.*` package
-from 1.26.11.2 or later; go2cs's build check stops a build that mixes them.
+from 1.26.12.1 or later; go2cs's build check stops a build that mixes them.
 
 **Workaround** with the 1.26.11.1 packages: rely on `runtime.GOARCH` for the machine's architecture, never on the
 presence of an architecture-specific path in the standard library.
@@ -2661,7 +2661,7 @@ standard-library names that earlier go2cs releases prefixed with `Δ` and the pu
 170 across about 70 packages, among them `time.Second`, `time.Month`, `reflect.Type`, `reflect.Value` and
 `os.Signal`, so most programs converted on such a machine meet it.
 
-**Fixed in go2cs 1.26.11.2**: under `-recurse=nuget` the converter reads standard-library names only from the
+**Fixed in go2cs 1.26.12.1**: under `-recurse=nuget` the converter reads standard-library names only from the
 metadata built into it, and says once when it finds a local go2cs standard library that it does not read. go2cs
 1.26.11.1 and earlier have the issue; with them, use the workaround below.
 <!-- 2026-11-23 .5 docs pass (P1), UX-8, at master 97cca467a2: was "Fixed in the next go2cs release". The fix is on
@@ -2703,7 +2703,7 @@ whose method set has `Error() string` when no compile-time adapter for that pair
 `var p any = new(runtime.PanicNilError); _, ok := p.(error)`: Go and the JIT answer `true`, Native AOT answers `false`.
 No exception is raised, so the program goes on with the wrong answer. A failing assertion still answers correctly.
 
-**Fixed in the go.* 1.26.11.2 packages**: `error` declares a second run-time shell that holds the value without a generic
+**Fixed in the go.* 1.26.12.1 packages**: `error` declares a second run-time shell that holds the value without a generic
 type closed over it, so Native AOT has code for it and the assertion answers as Go's does. The go.* 1.26.11.1
 packages and earlier have the issue; with them, use the workaround below.
 <!-- 2026-11-23 .5 docs pass (P1), UX-8, at master 97cca467a2: was "Fixed in the next go2cs release". The fix is on

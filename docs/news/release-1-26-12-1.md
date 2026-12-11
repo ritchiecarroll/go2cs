@@ -1,4 +1,4 @@
-# go2cs 1.26.11.2: the full release notes
+# go2cs 1.26.12.1: the full release notes
 
 ![go2cs](../images/go2cs-small.png)
 
@@ -561,7 +561,7 @@
 
 ## Upgrading from an earlier release
 
-- **A Go variadic parameter is `go.variadic<T>`, and the break floor is 1.26.11.2.** A Go function's variadic
+- **A Go variadic parameter is `go.variadic<T>`, and the break floor is 1.26.12.1.** A Go function's variadic
   parameter converts to golib's `variadic<T>` pack, where it was a `System.Span<T>`. A spread call `f(s...)` now hands
   the callee the caller's slice, as Go does, so the callee's writes to its elements are kept; they were lost when the
   parameter moved to the heap. Every package whose public methods take a variadic parameter changes its signatures,
@@ -937,6 +937,7 @@ changes the announcement names.
 | Merge | Change |
 |---|---|
 | 58124df9a9, cb6def82a2 | A Go variadic parameter is `go.variadic<T>`, not `System.Span<T>`; `f(s...)` hands the callee the caller's slice, so its writes are kept. The break floor is 1.26.11.2. |
+| *the 1.26.12.1 refresh* | The release ships as 1.26.12.1, built from Go 1.26.12, Go's December 2026 security release, so the break floor is 1.26.12.1 rather than 1.26.11.2. |
 | d62a18c559 | A defined func type is a delegate of its own. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |

@@ -12,16 +12,16 @@ their full text.
 
 <!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
      as the last change before the release tag, here, in the README block's first line and in both links to this
-     heading's anchor (README.md and news/release-1-26-11-2.md), per GoCorpusMigration.md, the release ritual, item 1.
+     heading's anchor (README.md and news/release-1-26-12-1.md), per GoCorpusMigration.md, the release ritual, item 1.
      Moved from docs/DRAFT-news-next.md by the .5 release docs seat (claude/g-dot5-release-docs, on master b84fd81611,
      COORD dispatch 2026-12-04T07:49:25Z and its steers): the lead and the themed bullets are new, written for a reader
      new to go2cs from a survey of every first-parent merge 97cca467a2..b84fd81611 (trains 8-24); the draft's full
      bullets, each with its source comment, and a merge-by-merge list with SHAs are the companion page
-     news/release-1-26-11-2.md. Every upgrade note is in one section near the end (the owner, 2026-11-26: "assume
+     news/release-1-26-12-1.md. Every upgrade note is in one section near the end (the owner, 2026-11-26: "assume
      release will be first of a wider announcement, so any upgrade notes or warnings can go in their own section
      towards the bottom"). The title is a proposal for the owner. -->
 
-**NuGet 1.26.11.2.** The fifth release on the Go 1.26 line makes converted programs behave more like Go's. A converted
+**NuGet 1.26.12.1.** The fifth release on the Go 1.26 line makes converted programs behave more like Go's. A converted
 program now initializes its packages in Go's order before `main` runs, and a program whose goroutines are all blocked
 stops with Go's `all goroutines are asleep - deadlock!` instead of hanging. Many programs that compiled but computed
 something different from Go now compute what Go computes: copies of arrays, addresses of fields reached through
@@ -29,8 +29,10 @@ pointers, constant arithmetic and the order Go evaluates a statement in. Generic
 converts, `go2cs -cgo` builds a package's own C code and converts with the rest of a module, and converted C# reads
 closer to the Go it came from. As an experiment, goroutines can also run on a small pool of threads, as Go runs them,
 through [async twins](AsyncTwins.md); it is off unless a program is built and run for it. The full text, and every
-change merge by merge, is on the [companion page](news/release-1-26-11-2.md). Code compiled against an earlier
+change merge by merge, is on the [companion page](news/release-1-26-12-1.md). Code compiled against an earlier
 release must be rebuilt: see *Upgrading from an earlier release*, near the end.
+This release ships as 1.26.12.1 because its standard library is converted from Go 1.26.12, Go's December 2026
+security release.
 
 **What changed.**
 
@@ -236,10 +238,10 @@ experimental scheduler, and [Command line](CommandLine.md) explains every option
 
 **Upgrading from an earlier release.** Few projects compile against go2cs's packages yet, so most readers can skip
 this section. Each change below is described in full on the
-[companion page](news/release-1-26-11-2.md#upgrading-from-an-earlier-release).
+[companion page](news/release-1-26-12-1.md#upgrading-from-an-earlier-release).
 
 - **Rebuild what you compiled against 1.26.11.1 or earlier.** A Go variadic parameter is now golib's
-  `go.variadic<T>`, not `System.Span<T>`, and a defined func type is its own delegate. The break floor is 1.26.11.2,
+  `go.variadic<T>`, not `System.Span<T>`, and a defined func type is its own delegate. The break floor is 1.26.12.1,
   so the build stops an assembly built against an earlier release with `GO2CS3002`, which names it.
 - **Signatures that changed:** `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form;
   `text/template`'s `Template.ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` return `ж<T>`; the internal
