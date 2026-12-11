@@ -18,7 +18,7 @@ public static slice<@string> Strings(this UUIDs us) {
     return @out;
 }
 
-partial struct Rows /*[]array<nint>*/;
+/*[3]*/ partial struct Rows /*[]array<nint>*/;
 
 public static nint Sum(this Rows r) {
     nint total = 0;

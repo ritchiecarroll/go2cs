@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2265
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2268
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -673,7 +673,7 @@ Guards: the behavioral test `ReflectVariadicCall`; GolibTests' `GoReflectBridgeC
 <!-- golib: src/core/golib/GoReflect.VariadicRegistry.cs:26-28 (`go2cs-gen calls one of these for every variadic signature that can`),
      :49-53 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`), :82-83
      (`if (!golib.TypeExtensions.IsDynamicCodeSupported && System.Array.Exists(typeArguments, static argument => argument.IsValueType))`),
-     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:429
+     :100 (`go2cs: reflect cannot call or make the variadic func`). go2cs-gen: src/gen/go2cs-gen/EscapeRegistryGenerator.cs:428
      (`internal static string? VariadicRegistration(Compilation? compilation, INamedTypeSymbol? package, ITypeSymbol type)`),
      src/gen/go2cs-gen/MethodSet.cs:445 (`private static string? Registration(Compilation compilation, IReadOnlyList<string> parameters, string variadic, string returns)`),
      :406 (`Registration(compilation, [receiverType, .. shape.Parameters], shape.Variadic, shape.Returns)`), :132-133
@@ -1296,7 +1296,7 @@ The forwarder is the implementing part of a partial method, opened by the `/*lin
 
 The target alias is **whatever the importing file actually emitted** for the target package, not the bare last path segment: an explicit `import r "runtime"` is looked up in the file's recorded import aliases, and otherwise the canonical alias is taken through the same collision-rename the import machinery applies. That rename is not hypothetical — a file that pulls from `runtime` while any `go.runtime.*` namespace is in scope emits `using Δruntime = runtime_package;`, because a bare `runtime` alias would bind the **namespace**, and a forwarder spelled `runtime.<fn>` is then CS0234 (sync's `oncefunc_test.go`).
 
-**Forwarding is gated on an explicit whitelist of implemented targets** (`linknameForwardTargets`, `visitFuncDecl.go`; among them `syscall.loadlibrary`/`loadsystemlibrary`/`getprocaddress`, the native P/Invokes in `core/syscall/windows/dll_windows.cs`, plus `runtime.blockUntilEmptyFinalizerQueue`, the finalizer-queue drain that sync's and runtime's own tests pull and that `mfinal.cs` answers with `GC.WaitForPendingFinalizers`). This is not optional prudence: a linkname target is **indistinguishable at conversion time** from any other bodyless assembly/intrinsic Go function — `syscall.loadlibrary` and `runtime.reflectcall` are *both* bodyless `//go:` asm in Go — so only the whitelisted targets are known to have a real C# implementation to call. Every other linkname pull stays a bodyless stub, the pre-forwarder behavior: a method-receiver PUSH (`//go:linkname X reflect.(*rtype).Align`, reflect's `badlinkname.go` "pushes linknames of the methods"), a same-package pull (`//go:linkname unusedIfaceIndir reflect.ifaceIndir` inside reflect), and an unimplemented intrinsic (`//go:linkname call runtime.reflectcall`) would each otherwise emit an uncompilable forwarder (a nonexistent `reflect.(*rtype)`/`runtime.reflectcall` member, or a package alias that doesn't exist for the package's own name). Extend the whitelist when a new native linkname target gains a hand-written C# implementation — and remember the **accessibility** half: Go's linkname crosses the package boundary the way C# `public` does, so an unexported target (which the exported-ness rule emits `internal`) is invisible to the forwarder in the pulling *assembly* and must be widened where it is declared (`runtime.blockUntilEmptyFinalizerQueue` is `public` in the hand-owned `mfinal.cs` for exactly this reason). Where the target's own name cannot be the C# member, the forward goes through a **bridge** (`linknameForwardBridges`, `visitFuncDecl.go`) to a differently named public body in the same package's hand-own: `reflect.typedmemmove` is bodyless in Go (the runtime pushes it) and stays reflect's throwing stub, so a pull of it (modern-go/reflect2's `typedmemmove`, which json-iterator reaches through `UnsafeStructField.Set`) forwards to `reflect.GoLinknameTypedmemmove` in `value_impl.cs`, which copies through `NewAt`'s resolution and refuses by name a pointer that resolution cannot reach. A bridge needs its whitelist row too; `TestLinknameForwardTargetsMatchGoSource` checks both halves and the hand-owned body, and the `ReflectTypedmemmovePull` row runs the pull. Guarded by `TestRecurseLinknameForwarder` (asserts the whitelisted `syscall.loadlibrary` forwarder body + the uintptr result bridge, and that a non-whitelisted `runtime.reflectcall` target stays a stub).
+**Forwarding is gated on an explicit whitelist of implemented targets** (`linknameForwardTargets`, `visitFuncDecl.go`; among them `syscall.loadlibrary`/`loadsystemlibrary`/`getprocaddress`, the native P/Invokes in `core/syscall/windows/dll_windows.cs`, plus `runtime.blockUntilEmptyFinalizerQueue`, the finalizer-queue drain that sync's and runtime's own tests pull and that `mfinal.cs` answers with `GC.WaitForPendingFinalizers`). This is not optional prudence: a linkname target is **indistinguishable at conversion time** from any other bodyless assembly/intrinsic Go function — `syscall.loadlibrary` and `runtime.reflectcall` are *both* bodyless `//go:` asm in Go — so only the whitelisted targets are known to have a real C# implementation to call. Every other linkname pull stays a bodyless stub, the pre-forwarder behavior: a method-receiver PUSH (`//go:linkname X reflect.(*rtype).Align`, reflect's `badlinkname.go` "pushes linknames of the methods"), a same-package pull (`//go:linkname unusedIfaceIndir reflect.ifaceIndir` inside reflect), and an unimplemented intrinsic (`//go:linkname call runtime.reflectcall`) would each otherwise emit an uncompilable forwarder (a nonexistent `reflect.(*rtype)`/`runtime.reflectcall` member, or a package alias that doesn't exist for the package's own name). Extend the whitelist when a new native linkname target gains a hand-written C# implementation — and remember the **accessibility** half: Go's linkname crosses the package boundary the way C# `public` does, so an unexported target (which the exported-ness rule emits `internal`) is invisible to the forwarder in the pulling *assembly* and must be widened where it is declared (`runtime.blockUntilEmptyFinalizerQueue` is `public` in the hand-owned `mfinal.cs` for exactly this reason). Guarded by `TestRecurseLinknameForwarder` (asserts the whitelisted `syscall.loadlibrary` forwarder body + the uintptr result bridge, and that a non-whitelisted `runtime.reflectcall` target stays a stub).
 
 **A whitelisted target may be ORDINARY CONVERTED GO, and then the converter widens it itself.** Every
 entry above answers a *hand-written* body. `time.registerLoadFromEmbeddedTZData` is the first that does
@@ -3101,26 +3101,232 @@ map shares, so the record follows assignment and passing. `WithMapElemDims` reco
     var keys = GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8);
 ```
 
+A slice or channel whose element reaches such a map, at any depth (`[]map[[2]int]bool`, `chan map[[7]int]bool`),
+records that map's KEY lengths the same way, so an empty slice or a made channel names the type a struct field
+of the same Go type has. `WithElemKeyDims` records on the slice's backing, and a channel carries them as the
+third argument of its cargo. A slice or array that holds a map reads them from its first non-nil map as well.
+
+```go
+		{"F empty", 1, []map[[2]int]bool{}},
+…
+		{"C make", 5, make(chan map[[7]int]bool)},
+```
+
+<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:80 -->
+```csharp
+        new("F empty", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)),
+```
+
+<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:89 -->
+```csharp
+        new("C make", 5, new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }))),
+```
+
 Why: C# spells every Go `[N]T` as `array<T>`, so a nil pointer and an empty map have no value to measure.
 Without the cargo `reflect.TypeOf(p).Elem()` read `[]int` where Go reads `[6]int`, and `Len` refused.
 
 Limits:
 
-- **A non-empty interface does not carry the lengths**: the boundary is the empty interface only, so a nil
-  `*[N]T` boxed into an interface with methods, a nil element of a slice of pointers read as
-  `reflect.TypeOf(s).Elem().Elem()`, and a DEFINED pointer type keep the old answer.
-- **A nil map** has no store to record on, and keeps the observation-only answer a nil slice keeps.
+- **A nil element of a slice of pointers read as a type** (`reflect.TypeOf(s).Elem().Elem()` for
+  `s := []*[4]int{nil}`) keeps the old answer: it is a type, not a value, so no boundary sees it.
+- **A nil map** has no store to record on; it carries its lengths into `any` the way a nil slice does (next
+  section).
+- **A nil slice of maps, an array whose maps are nil, or a slice `append` grew whose maps are nil,** has nothing
+  to read the key lengths from
+  ([Known issues](../KnownIssues.md#a-nil-slice-of-maps-or-an-array-of-nil-maps-names-a-different-type-through-reflect-than-its-struct-field)).
 
 Guarded by: `NilPtrArrayDimsProducers` (output-compared with `go run`: every producer above, the addresses
 of the stamped variables, the map literal, `make` and a nested map value), the GolibTests
 `NilPtrArrayDimsProducerTests` (each carrier against an uncarried control), and the arms `assignedNil`,
 `fieldNil`, `mapLiteral`, `mapMake` and the package variables of the converter unit test
-`TestZeroValueBoxesCarryTheirArrayDims`.
+`TestZeroValueBoxesCarryTheirArrayDims` The key records of a slice or channel of maps are guarded by
+`ReflectFieldElemMapKeyDims` (output-compared: each value against its struct field's type), the GolibTests
+`FieldElemMapKeyDimsTests`, and the creation forms in `TestDefinedContainersCarryTheirOwnArrayDims`.
 <!-- Seat claude/p2-nilptr-dims (I9-NILPTR-DIMS), on claude/i9-typefor-dims df695f89bd. COORD ruling
      2026-12-07T21:50Z approved the design: OrTypedNil(box, params dims) at every empty-interface boundary, the
      producer stamps for local and package nil and zero, and the map store dims at creation. Red control: the
      row converted by df695f89bd reads 17 of its 22 lines wrong. Filed for after this seat: a nil element of
      []*[N]T, non-empty-interface adapters, defined pointer types. -->
+
+### A nil slice or map of arrays carries its lengths into `any` — `sn.OrTypedNil(2L)`
+
+A nil slice has no backing and a nil map has no store, so neither has anywhere to record the lengths of the
+arrays its element, key or value reaches, and the plain C# value that crosses into an interface carries none.
+Where the converter writes such a value into an empty-interface slot, the same boundary that names a nil
+pointer's lengths names the container's: `OrTypedNil(dims)` for a slice or a map value, `OrTypedNilKeyDims(keyDims,
+dims)` for a map key. A live value crosses as itself; a nil one crosses as an interned box, one per type and
+lengths, that reflection reads the lengths from. The slots are the ones the pointer arm already covers: a
+declared `any` parameter, a `...any` element, an `append` into `[]any`, an assignment, a declaration, a `return`,
+a channel send, and an `any` field or element of a composite literal.
+
+```go
+	var sn [][2]byte
+	row("1d var sn [][2]byte", sn, sa)
+…
+	var mn map[[2]quad]int
+	row("b3 var mn map[[2]quad]int", mn, reflect.TypeOf(map[[2]quad]int{}))
+…
+	var sp []*[4]int
+	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
+```
+
+<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:69, 90, 96 -->
+```csharp
+    row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
+…
+    row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), evalᴛ1);
+…
+    row("c4 var sp []*[4]int", sp.OrTypedNil(4L), reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
+```
+
+A composite literal, a builtin `make`, and a slice over an array or a pointer to an array never render nil, so
+they cross bare. On the reflection side, a nil slice or map `reflect.Value` whose descriptor carries the lengths
+(`reflect.Zero(t)`, a nil field read through `Field`) hands the same interned box to `Interface()`.
+
+Why: C# spells every Go `[N]T` as `array<T>`. Without the box `reflect.TypeOf(sn).Elem()` named `[?]uint8` where
+Go reads `[2]uint8`, `Len` refused, and `%T` printed `[][?]uint8`.
+
+Limits:
+
+- **A nil container that reaches `any` through a type parameter** (`func f[T any](v T) any { return v }` with
+  `T` a `[][4]int32`) crosses through the type parameter's arm, which knows no lengths, and keeps the refusal.
+- **A nil container boxed with no conversion written in the program**, such as one built and boxed in C#, has no
+  boundary to name it.
+
+Guarded by: `ReflectNilSliceDims` lines 1c, 1d, 14, b3, b4, b7 and c4 (output-compared with `go run`), and the
+GolibTests `NilContainerBoxTests` (a nil slice, a nested slice, a live slice, a nil map's key and value,
+`reflect.Zero`), with the remaining refusals pinned in `NilSliceAndMapDimsPinTests` and
+`SliceArrayPointerDimsTests`.
+<!-- P2-DIMS-FOLLOWON E2, branch claude/p2-dims-e2 on 20d027bbff; COORD rulings 2026-12-09T08:46Z (GO) and
+     09:35Z (prediction accepted). Red row 5a8b25a3c6 (7 lines red at 20d027bbff), golib 6a9e94553b, converter
+     dae3320ce0. CNR: 20 behavioral packages, 113 wraps, each line differing only by the appended call. -->
+
+### A map key's lengths ride a pointer to the map
+
+The flat list of lengths a typed nil carries follows a map's value, so `(*map[[2]int32]bool)(nil)` and
+`(*map[[3]int32]bool)(nil)` were the same C# value, and `reflect.TypeFor[map[[3]byte]string]().Key().Len()`
+refused. A pointer that reaches a map through pointers alone now carries the key's lengths in a slot of their
+own: `NilBoxOfKeyDims(keyDims, dims)` for a nil, `OrTypedNilKeyDims` at the empty-interface boundary, and a
+live pointer asks the map it points at, which recorded its key's lengths when `make` or a literal made it.
+`reflect.TypeFor` of such a map takes the same rewrite as an array type argument.
+
+```go
+	line("TypeFor[map[[3]byte]string]", func() any { return keyOf(reflect.TypeFor[map[[3]byte]string]()) })
+…
+	var pm *map[[2]int32]bool
+…
+	line("field pm into any", func() any { return keyOf(reflect.TypeOf(h.pm).Elem()) })
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:71 -->
+```csharp
+    line("TypeFor[map[[3]byte]string]", [GoFunc("main.func3")] () => keyOf(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:83 -->
+```csharp
+    ж<map<array<int32>, bool>> pm = ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L]);
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:87 -->
+```csharp
+    line("field pm into any", [GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
+```
+
+Why: a pointer descriptor already hands its key cargo down to the map in `Elem()`; nothing filled it from a
+nil or a live pointer.
+
+`reflect.New` fills the same slots. A type whose zero value cannot say its array lengths (a nil slice, map,
+pointer or channel) gets a box that carries them, the descriptor's dims and a map key's dims, so the box
+`Interface()` hands out answers what the `reflect.Type` that made it answers:
+`reflect.New(reflect.TypeOf([][2]byte{})).Interface()` reads `*[][2]uint8`, and the key of a map in such a box
+keeps its length. An array pointee keeps the plain box, because its own value says its length.
+
+Limits:
+
+- **A map under a slice, an array, a channel or another map's value** keeps the old answer
+  (`reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()` refuses by name): those descriptors carry no key cargo,
+  and giving them one would make `TypeFor` and `TypeOf` of the same slice type two descriptors.
+- **A nil map behind a pointer the program made** has no store to record on: the address of a nil map (`&m` for
+  `var m map[[2]int]bool`) and `new(map[[2]int]bool)` refuse by name. A box `reflect.New` made carries the key's
+  lengths itself, as above.
+- **A defined map type** (`type M map[[2]int32]bool`) carries no key lengths on its declaration, so
+  `reflect.TypeFor[*M]().Elem().Key()`, and even `reflect.TypeOf(M{}).Key()`, refuse by name.
+
+Guarded by: `ReflectArrayDimsCarriers` (output-compared with `go run`: TypeFor, a conversion, a declared nil, a
+nil and a live field, `TypeOf(&m)`, identity against `TypeOf(make(…))` and `MapOf`, and guard sections for a
+non-empty interface over an array, a defined pointer type `type P *[4]int` and pointers to arrays converted from
+`unsafe.Pointer`), the GolibTests `MapKeyDimsCarrierTests` (with pinned arms for the nil-map limits), and the unit
+tests `TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers` and `TestTypeForCarriesArrayDimsPredicate`.
+<!-- Seat claude/p2-dims-followon (P2-DIMS-FOLLOWON step 1), on b53e211ee3 + i9 G2 d3cd00b55d. COORD ruling
+     2026-12-08T05:45Z (plan) and 06:32Z (design approved). Red control: the row converted at 6983c808c9 reads 13
+     of its 34 lines wrong, all in the map key section. Footprint predicted before the fix: std 0 files, CNR the
+     new row plus ReflectTypeForArrayDims main.cs 1 line. CNR met it. The non-empty-interface and defined-pointer
+     shapes filed by the seat above read go run on every probed line at the merge; they are guards here. -->
+
+### A slice of array pointers records its pointee's lengths where it is made — `[]*[4]T{nil}`
+
+A slice whose element is a pointer that reaches an unnamed array has nothing to measure when no element is live:
+`[]*[4]int{nil}` holds one nil pointer, and its CLR type, `slice<ж<array<nint>>>`, names no length. So the
+converter records the lengths where the slice is made, as it already does for a slice of arrays: a literal, a
+`make` and a reslice of such a type get the `GoReflect.WithElemDims` wrap, with the lengths read through the
+pointer (`[]*[2][3]T` records `2, 3`; `[]**[4]T` records `4`).
+
+```go
+type PS []*[4]int
+
+    sl := []*[4]int{nil}
+    mk := make([]*[4]int, 2)
+    ps := PS{nil}
+```
+
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:33,45 -->
+```csharp
+    var sl = GoReflect.WithElemDims(slice<ж<array<nint>>>([default]), 4);
+…
+    var mk = GoReflect.WithElemDims(new slice<ж<array<nint>>>(2), 4);
+```
+
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:56 -->
+```csharp
+    var ps = new PS(GoReflect.WithElemDims(new ж<array<nint>>[]{default}.slice(), 4));
+```
+
+`reflect.TypeOf(sl).Elem().Elem()` then reads `[4]int` with `Len()` 4, and the slice is the same `reflect.Type`
+as one holding a live pointer. A named slice type's wrapper hands its record to `TypeOf` at any length when its
+element is such a pointer (a named slice of arrays hands it on only when empty, because a live element measures
+itself). `reflect.Value.Index` passes the slice's dims to the element it hands out, so
+`reflect.ValueOf(sl).Index(0).Type().Elem().Len()` answers 4 for a nil element too.
+
+A literal that records lengths is never written as a bare collection expression (`[default]`): the wrap's generic
+parameter gives C# no target type, so it would not compile (CS0411). It is written `slice<T>([...])` inside the
+wrap, which is why a field value `S: [default]` and a `return [default]` change shape.
+
+A pointer that reaches only named arrays (`[]*quad` for `type quad [4]int32`) records nothing: the named array's
+wrapper knows its length, and the hot paths that slice such pointers (`crypto/internal/nistec`'s
+`[]*p256OrdElement`) stay unwrapped.
+
+Why: before, `reflect.TypeOf([]*[4]int{nil})` printed `[]*[]int`, refused `Len()` by name, and was a different
+type from the same slice holding a live pointer.
+
+Limits:
+
+- **A nil slice of array pointers** (`var sp []*[4]int`) has no backing to record on; it is the nil-slice case
+  the E2 step of this seat takes.
+- **A growing `append`** hands out a fresh backing that carries no record (`append([]*[4]int{}, nil)`), the
+  boundary `GoReflect.TypeLayout.cs` records for a slice of arrays too. An `append` within capacity keeps the
+  record.
+- **An array of array pointers with no live element** (`[2]*[4]int{}`) measures only its own length.
+
+Guarded by: `ReflectSliceArrayPtrDims` (22 lines output-compared with `go run`: a literal, `make`, a reslice, a
+nested pointee, a pointer to a pointer, a named slice type, a struct field, an `any`, an assigned and a returned
+literal, `Index` on each, `%T` and identity; controls for a live element, a named array, a named slice of arrays
+and appends onto a slice of arrays).
+<!-- P2-DIMS-FOLLOWON c type level (COORD ruling 2026-12-08T08:55Z, item iv), claude/p2-dims-followon. The converter's
+     sliceElemArrayDims (src/go2cs/convSliceExpr.go) takes nilPointeeDims for a pointer element that
+     reachesUnnamedArray; sliceLiteralIsTargeted refuses a recording literal. Red control: the row at 914ef0eabc reads
+     16 of its 22 lines wrong. Footprint predicted before the cut: std 0 files on 5 targets, CNR the row plus seven
+     goldens (13 sites). -->
 
 ### `reflect.Type.Len` refuses an array length it cannot see
 
@@ -3133,10 +3339,11 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 ```
 
 The array types reflection cannot measure are the ones nothing carries a length for:
-`reflect.TypeFor[[4]int]()`, the element of an empty map literal of arrays
-(`reflect.TypeOf(map[string][4]int{}).Elem()`), a nil pointer no position stamps (above), a nil `*[N]E` converted
-from an `unsafe.Pointer` or a number when `E` is an array or holds a reference (`(*[2]string)(p)`), and the element
-of a nil slice of arrays taken from its value (`reflect.TypeOf(s).Elem()` for `var s [][4]int32`). A type taken
+an array of a named array type named as a type argument (`reflect.TypeFor[[2]quad]()` for `type quad [4]int32`),
+a nil pointer no position stamps (above), a nil `*[N]E` converted
+from an `unsafe.Pointer` or a number when `E` is an array or holds a reference (`(*[2]string)(p)`), the element
+of a nil slice of arrays taken from its value (`reflect.TypeOf(s).Elem()` for `var s [][4]int32`), and the pointee
+of a nil slice of array pointers (`var sp []*[4]int`) and the other shapes the section above lists. A type taken
 from an array value, a struct field, an `ArrayOf`, a stamped nil, a variable's box or another nil `*[N]E` from a
 pointer carries its lengths and answers.
 
@@ -3146,6 +3353,11 @@ identity and assignability already read `abi.Type.Len`.
 
 `reflect.New` and `reflect.Zero` of such a type refuse the same way, by reading `Type.Len` before they build
 anything. A named array type and a type that carries its lengths build as before.
+
+The type's name follows the same rule and never refuses: `GoReflect.GoTypeName` prints each length it cannot see as
+`?`, so `Type.String`, `%T` and the refusal message all read `[?]int`, or `[][?]uint8` for the element of a nil
+slice of arrays. Go never prints `[?]`, so the name is still wrong against Go, but it no longer reads as a slice
+type: the managed `array<T>` used to print `[]T`, which is a different Go type.
 
 Why: a length of 0 is a plausible answer and a wrong one. It made `CanConvert` from a slice to `[5]int`
 answer true for a slice of three, `Convert` build a 0-length array, and `New` and `Zero` build one too.
@@ -3470,7 +3682,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
      embeds in place (src/go2cs/visitStructType.go:1133 `// declaration order, marked like every other embed:`). The
-     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:529 (`An embed is emitted by the converter as a partial PROPERTY`). -->
+     legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:558 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
 
@@ -3498,7 +3710,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1738 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1912 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5167,7 +5379,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3840-3861 -->
+<!-- source: src/core/reflect/value_impl.cs:3870-3892 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5287,23 +5499,42 @@ field is minted **inside** a synthesized container class `<pkg>_package` in name
 `go.encoding.gob.gob_package` is measurably wrong and yields `"encoding/gob/gob"`. The container is
 minted only when a field actually carries a `PkgPath`, so the common all-exported case pays nothing.
 
+<!-- attribute-shown: go2cs-gen re-emits it on a lift's generated part, where reflect reads it at run time -->
+**`StructOf` answers the program's own struct type when the program declares one.** Go's `StructOf`
+looks the new type up among the binary's own types first, so `StructOf(f) == TypeOf(struct{F int}{})` is
+`true` and a value it builds asserts to `struct{ F int }`. The intern does the same before it mints: on a
+miss it asks `programStructOfShape` for a converter-lifted anonymous struct (a value type marked
+`[GoType("dyn")]` with no Go name) whose shape key equals the key it would mint under. The key of each
+lift comes from the same field rendering `StructOf` applies to its argument, so the two keys agree exactly
+when Go's two types are identical. Only a shape the program does not declare is minted. The one shape
+answered before either is `struct{}`, whose managed form golib already declares (`EmptyStruct` *is* Go's
+empty struct).
+
+The lookup indexes each assembly that references golib once, on the first `StructOf` call that misses
+the intern; a program that never calls `StructOf` never builds it. Before indexing, it loads the program's
+reference closure (every assembly a golib-referencing assembly references, framework assemblies aside),
+because go2cs loads an imported package's assembly at startup only when the package initializes something:
+a package with no init can still be unloaded when `StructOf` first sees its struct type. Loading runs none
+of the assembly's code, so Go's init order is unchanged. Where a program lifts one shape
+twice, in two contexts, the lift with the ordinal-least assembly-qualified name is the answer, so the
+result does not depend on load order; `==` between those two lifts already splits (the cross-context
+anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
+values and is not a candidate, so minting is the right answer for it.
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4324 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+     the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
+     "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
+     where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
+
 **Narrowings this hand-own ships with, recorded so they are met knowingly:**
 
-1. **Interning is `StructOf`-local.** A converter-lifted anonymous struct of the same shape is a
-   different CLR type, so `StructOf(f) == TypeOf(struct{F int}{})` is `false` here and `true` in Go —
-   the same class as the cross-context anonymous-lift identity split. `haveIdenticalUnderlyingType`
-   still answers `true` for the pair, so `AssignableTo`, `ConvertibleTo`, `Convert` and assignment
-   all behave; only `==` on the `Type` splits. The one shape exempt is `struct{}`, whose managed form
-   golib already declares (`EmptyStruct` *is* Go's empty struct), so the degenerate call reaches the
-   type a declaration produces.
-2. **A directional-channel field keeps its identity but not its description.** The direction is in
+1. **A directional-channel field keeps its identity but not its description.** The direction is in
    the shape key, so `struct{C chan<- T}` and `struct{C chan T}` are distinct types; the minted field
    is a plain `channel<T>`, so `Field(i).Type.ChanDir()` answers bidirectional. Carrying it is one
    more seeded field in a constructor that already exists.
-3. **Embedded fields with methods panic**, matching Go's own documented gap (*"StructOf currently
+2. **Embedded fields with methods panic**, matching Go's own documented gap (*"StructOf currently
    does not support promoted methods of embedded fields"*) — and using Go's exact message wherever
    Go's own condition matches.
-4. **The type's own `PkgPath()` and its `StructField.PkgPath` are answered by different rules.**
+3. **The type's own `PkgPath()` and its `StructField.PkgPath` are answered by different rules.**
    `structFieldOf` uses `f.Exported ? "" : GoPackagePath(st)` and is exactly right; `rtype.PkgPath()`
    reads the same call with no `HasGoName` gate, so a synthesized struct that needed a container
    reports a package path for the TYPE where Go answers `""` for an unnamed type. That is
@@ -5311,7 +5542,10 @@ minted only when a field actually carries a `PkgPath`, so the common all-exporte
    is pinned rather than changed here.
 
 Guarded by the **`ReflectStructOf`** behavioral test — the only gate that checks the answer against
-Go rather than against our own expectation — and by `GolibTests`' `GoStructSynthesisTests`, which
+Go rather than against our own expectation — by the `structof` rows of **`ReflectNamedArrayIdentity`**
+(the program's own type, plain and embedded), by **`ReflectStructOfLateAssembly`** (a type declared only
+in a package whose assembly has not loaded yet), by `GolibTests`' `NamedArrayIdentityTests` (the declared
+type found, and a shape the program does not declare minted), and by `GolibTests`' `GoStructSynthesisTests`, which
 pins the three mechanisms that fail *silently*: the constructor, the shape key, and the `ʗ` prefix.
 The last of those is asserted on `.Anonymous` and never on `Type.String()` on purpose: an embedded
 field and a same-named regular field render **identically**, so a `String()`-based check could not go

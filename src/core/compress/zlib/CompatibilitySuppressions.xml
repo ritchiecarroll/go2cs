@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The named-interface embed coverage (H IFACE-INHERIT-ORDER, train 33; regen 72167b4d55): a converted interface now
+  inherits the interfaces it embeds, so a value of the embedding interface is already the embedded one and the
+  generator emits no adapter between them. Each entry is one such interface adapter that 1.26.11.1 published and
+  this release does not (CP0001), read by push-nuget's binary-compatibility guard at the T33 union d1bc96ab80
+  (release-smoke 48738230905, aot-smoke 48738197904; COORD 2026-12-11). Announced in the 1.26.12.1 release notes,
+  Upgrading. Delete these entries once 1.26.12.1 is published: the release after it compares with 1.26.12.1.
+-->
+<Suppressions>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:go.compress.zlib_package.flate_ReaderᴠReader</Target>
+    <Left>lib/net10.0/go.compress.zlib.dll</Left>
+    <Right>lib/net10.0/go.compress.zlib.dll</Right>
+  </Suppression>
+</Suppressions>

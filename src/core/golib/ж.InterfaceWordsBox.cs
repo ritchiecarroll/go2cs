@@ -146,7 +146,7 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 
         if (value is not null)
         {
-            (object descriptor, object? data) = InterfaceHeaders.WordSourcesOf(value);
+            (object descriptor, object? data) = InterfaceHeaders.WordSourcesOf(value, typeof(TDst), value.GetType());
             typeWord = descriptor;
             dataWord = data;
         }

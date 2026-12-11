@@ -57,15 +57,33 @@ public static class InterfaceHeaders
     // The objects a non-nil interface value's two words carry, ONE definition for every header view (InterfaceHeaderBox,
     // InterfaceWordsBox): Type is the canonical descriptor; Data is the GO value the interface holds, not a carrier around
     // it (reflect.Type holds its *rtype through an adapter, and boxing the adapter gave every read a new word where Go's
-    // is the *rtype itself), as the pointer itself for a Go pointer and as a fresh box holding a copy otherwise.
-    internal static (object Type, object? Data) WordSourcesOf(object value)
+    // is the *rtype itself), as the pointer itself for a Go pointer and as a fresh box holding a copy otherwise. A named
+    // pointer's Data is the pointer it IS, the ж<T> box its wrapper holds (nil for P's nil), never a box around the
+    // wrapper: Go's unpackEFace(P(p)).data == unsafe.Pointer(p). view and over name the reading view in a refusal.
+    internal static (object Type, object? Data) WordSourcesOf(object value, Type view, Type over)
     {
         object? dynamicValue = GoReflect.GoDynamicValueOf(value);
 
         object? data = dynamicValue is null ? null :
-            IsGoPointer(dynamicValue.GetType()) ? dynamicValue : GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
+            IsGoPointer(dynamicValue.GetType()) ? dynamicValue :
+            GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _) ? NamedPointerDataBox(dynamicValue, view, over) :
+            GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
 
         return (DescriptorOf(value), data);
+    }
+
+    // The box a named pointer value wraps, or null for that type's nil. A live value whose wrapper hands out no box is
+    // refused by name: reading it as nil would answer Data 0 for a pointer that points somewhere. Every go2cs-gen
+    // wrapper carries its box in m_value, so only a hand-written type can reach the refusal.
+    private static object? NamedPointerDataBox(object namedPointer, Type view, Type over)
+    {
+        if (namedPointer is INilPointer { IsNilPointer: true })
+            return null;
+
+        if (GoReflect.TryUnwrapWrapperValue(namedPointer, out object? box))
+            return box;
+
+        throw new PanicException($"interface header not read: a {view.Name} over a {GoReflect.GoTypeName(over)} holds the named pointer type {namedPointer.GetType().Name}, whose wrapper hands out no pointer box, so its Data word cannot be the pointer it holds");
     }
 
     // A Go pointer type: a ж<X> box, which an unsafe.Pointer carries as itself.

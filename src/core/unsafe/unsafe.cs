@@ -1965,7 +1965,10 @@ public static uintptr Sizeof<T>(T x) {
 // A promoted field is measured against the struct that DECLARES it, per Go's
 // rule that the offset is relative to the immediately enclosing struct.
 public static uintptr Offsetof(Type structType, string fieldName) {
-    return (uintptr)Marshal.OffsetOf(structType, fieldName);
+    // A field stored as a layout twin keeps its Go name on its [GoTwinField], not as its C# name; the twin has the
+    // generic struct's layout, so its offset is the Go field's.
+    string storageName = GoReflect.GoFieldNamed(structType, fieldName)?.Name ?? fieldName;
+    return (uintptr)Marshal.OffsetOf(structType, storageName);
 }
 
 // Alignof takes an expression x of any type and returns the required alignment
