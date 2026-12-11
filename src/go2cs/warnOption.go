@@ -44,6 +44,7 @@ var warnRefusedCodes = map[string]string{
 	diagnosticShapeWitnessRefused:               "its downgraded sites have no witness to name, so they would not compile",
 	diagnosticForeignUnexportedPromotionRefused: "its downgraded site is silent: the adapter would call the type's own method of that name, or return a zero value for a method internal to another assembly",
 	diagnosticImportedLiftAmbiguous:             "its downgraded site has no lift to name, so it would be written as raw Go text that does not compile",
+	diagnosticGenericNamedPointerRefused:        "its downgraded declaration names a pointer class with no type parameters, so it would not compile",
 }
 
 // parseWarnCodes reads -warn's comma-separated list. An unknown code, or a known code that is not allowed, is an

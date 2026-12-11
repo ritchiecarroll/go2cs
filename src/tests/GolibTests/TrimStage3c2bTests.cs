@@ -14,7 +14,7 @@ namespace GolibTests;
 
 // Trim stage 3c-2b (docs/PLAN-golib-full-trim.md, section 9): reflect's type-only sites keyed by a POINTEE or a FIELD type
 // (NewPointerBox, CanonicalNilPointer) reach a type's operations (GoTypeOps<T>) through the type's own generated face
-// (IGoTypeOpsSource, go2cs-gen, on a type whose pointer its compilation spells) or the builtins table, at FIXED depth --
+// (IGoTypeOpsSource, go2cs-gen, on every converted struct and struct-kind named type) or the builtins table, at FIXED depth --
 // and only what none of those names (an interface, a func type, a pointer to a pointer, golib's containers) falls back to
 // closing the operations over the type at run time. Under the JIT the fallback answers the same instance, so FromSource
 // pins the route.
@@ -26,20 +26,21 @@ public class TrimStage3c2bTests
     [TestMethod]
     public void AGeneratedStructsOpsComeFromItsOwnFace()
     {
-        // package time spells ж<Timer>, so Timer carries the face (go2cs-gen's TypeOpsScope).
+        // Every converted struct carries the face; time.Timer is one.
         Assert.AreSame(GoTypeOps<time.Timer>.Instance, GoTypeOps.FromSource(typeof(time.Timer)), "a converted struct names its own ops");
         Assert.IsNull(GoTypeOps.FromSource(typeof(ж<time.Timer>)), "a pointer to it is a reference type: the fallback's, not a face's");
         Assert.AreSame(GoTypeOps<ж<time.Timer>>.Instance, GoTypeOps.Of(typeof(ж<time.Timer>)));
     }
 
-    // The face goes only where the type's own compilation spells a pointer to it. Package time writes Go's *Time receivers
-    // as `ref` and never spells ж<Time>, and package sort never points to IntSlice: both fall back, which under the JIT
-    // answers the same operations and under Native AOT is trim stage 3d's boundary.
+    // A type its own package never points to still names its operations. Package time writes Go's *Time receivers as `ref`
+    // and never spells ж<Time>, and package sort never points to IntSlice (a named slice: a struct-kind wrapper). Until
+    // 2026-12-09 both fell back, which under the JIT answers the same operations and under Native AOT exits 2: json and gob
+    // reflect.New every map value, so decoding a map[string]time.Time died there (behavioral AotDecodeStructValues).
     [TestMethod]
-    public void ATypeItsPackageNeverPointsToFallsBack()
+    public void ATypeItsPackageNeverPointsToNamesItsOwnOps()
     {
-        Assert.IsNull(GoTypeOps.FromSource(typeof(time.Time)));
-        Assert.IsNull(GoTypeOps.FromSource(typeof(sort.IntSlice)));
+        Assert.AreSame(GoTypeOps<time.Time>.Instance, GoTypeOps.FromSource(typeof(time.Time)), "a struct no code points to");
+        Assert.AreSame(GoTypeOps<sort.IntSlice>.Instance, GoTypeOps.FromSource(typeof(sort.IntSlice)), "a named slice no code points to");
         Assert.AreSame(GoTypeOps<time.Time>.Instance, GoTypeOps.Of(typeof(time.Time)));
         Assert.AreSame(GoTypeOps<sort.IntSlice>.Instance, GoTypeOps.Of(typeof(sort.IntSlice)));
     }

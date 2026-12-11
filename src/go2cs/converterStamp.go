@@ -25,7 +25,7 @@ import (
 var releaseBuild string
 
 // converterStamp is the go2cs release this converter is: corpusRelease() for a release build, and the
-// development stamp of the next release otherwise (releasestamp.DevelopmentStamp, e.g. 1.26.11.2-dev).
+// development stamp of the next release otherwise (releasestamp.DevelopmentStamp, e.g. 1.26.12.1-dev).
 //
 // Before it, a plain build of master between two releases reported the last published release, the same
 // stamp as that release's own converter, and -recurse=nuget restored that release's go.* packages, which

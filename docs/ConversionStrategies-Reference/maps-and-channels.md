@@ -310,7 +310,7 @@ var names = map[Type]string{
     lp:                  "local pointer",        // lp is a *lptr; only the pointer has Protocol
 }
 ```
-<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:26-31 -->
+<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:29-34 -->
 ```csharp
 [GoLazy] partial class lazyᴛnames { internal static map<Type, @string> names = new map<Type, @string>{
     [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo",
@@ -335,6 +335,16 @@ the x/net module-root run at 272b346768, where the production project golang.org
 exactly these 30 errors in message.cs; the base converter's emission of the guard row fails with the same CS1503 on its two
 foreign keys. --> (Guarded by the `IfaceMapKeyCrossPackage` behavioral test: foreign, local and local-pointer keys, lookup by a
 freshly converted key, a missing key, iteration, and the value, slice, field, assignment and argument controls.)
+
+The rule keys on the map's KEY TYPE alone, so it holds wherever the interface and the key are declared. The
+interface can come from another package and the key from a third: `map[os.Signal]int{syscall.SIGTERM: 7}`
+emits `[new syscall_SignalᴠSignal(syscall.SIGTERM)] = 7`. The same holds for a defined map type
+(`signals{…}`), a nested literal value, a function-local or package-level literal, and a struct key, local or
+foreign (`[new pair(1, 2)]`, `[new time_TimeᴠStringer(moment)]`). A key already typed as the interface is
+emitted unchanged (`[already] = 1`), never wrapped twice.<!-- history: 2026-12-09, H-MAPLIT-IFACE-KEY. P4 reported the
+os.Signal shape at a base older than the fix above, and the item was closed as already cured. The row's literalShapes
+widening fails at that older converter with 11 distinct CS1503 sites (3 are the original keys, 8 the new shapes) and passes
+all four phases at the fix. --> (Guarded by `IfaceMapKeyCrossPackage`'s `literalShapes`.)
 
 ## Named map types and constrained map access
 
@@ -793,6 +803,42 @@ already-correct receive-first direction as a regression anchor. Every select the
 by construction — exactly one case can ever be ready — so the uniform-random commit never affects
 the output. Inline send operands print `3:recv-chan 1:send-chan 2:send-val` where Go prints
 `1:send-chan 2:send-val 3:recv-chan`.)
+
+## A case's receive may sit in parentheses
+
+Go's grammar takes a select case's receive as a "(possibly parenthesized) receive operation", so
+`case r, ok := (<-ch):` means `case r, ok := <-ch:`. Every part of the lowering that finds a case's receive (the
+operand hoist, the registration list and the case guard) reads through the parentheses, so the case lowers as the
+plain form does:
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.go:20-24 -->
+```go
+	ch <- 7
+	select {
+	case r, ok := (<-ch):
+		fmt.Println("S1", r, ok)
+	}
+```
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.cs.target:15-21 -->
+```csharp
+    ch.ᐸꟷ(7);
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var rΔ1, out var ok): {
+        fmt.Println("S1", rΔ1, ok);
+        break;
+    }}
+```
+
+Without this, the case matched none of the receive shapes: the converter warned of an unexpected statement and
+emitted `select()` with no case, while the clause body still read `r` and `ok`.
+
+Guarded by `ParenSelectRecvIfaceCommaOk`, compared with Go: the define, assign, single-name and bare forms, a receive
+from a closed channel, and the same receive without parentheses as the control.
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 4): visitSelectStmt matched the case's
+     right side as *ast.UnaryExpr without ast.Unparen, so the hoist, the registration list and the guard all missed it
+     (CS0103 on every binding). selectCaseChannel and bodyUsesBlankDiscard read through parentheses too. -->
 
 ## A receive into a map element binds a temp and stores it in the clause body
 

@@ -70,6 +70,7 @@ var markerGlyphSources = []markerGlyphSource{
 	{"ValueAdapterInfix", ValueAdapterInfix},
 	{"NonSelfConstraintProxySuffix", NonSelfConstraintProxySuffix},
 	{"OverloadDiscriminator", OverloadDiscriminator},
+	{"TwinFieldMarker", TwinFieldMarker},
 	{"ChannelLeftOp", ChannelLeftOp},
 	{"ChannelRightOp", ChannelRightOp},
 	{"GoFrameVar", GoFrameVar},

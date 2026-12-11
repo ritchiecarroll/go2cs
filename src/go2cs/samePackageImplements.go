@@ -118,7 +118,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 		return convertedPaths.Contains(strings.ToLower(filepath.Clean(position.Filename)))
 	}
 
-	var targets, interfaces []*types.Named
+	var targets, interfaces, constraints []*types.Named
 
 	// Scope names arrive sorted, so the record order — and therefore any state a record claims — is
 	// deterministic across runs.
@@ -142,6 +142,14 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 			// set — nothing can implement it at run time, and go2cs-gen emits no interface for it.
 			if typeName.Exported() && iface.NumMethods() > 0 && iface.IsMethodSet() {
 				interfaces = append(interfaces, named)
+			} else if constraintInterfaceTakesImplementer(named) {
+				// Except one listing methods beside its term (`interface{ ~int; String() string }`): it lifts
+				// to a generic interface over its implementer (`Shower<ΔT>`), and a type argument meets the
+				// clause `where T : Shower<T>` only through a record. An importer can bind this package's
+				// type to it (`lib.Join([]lib.L{1, 2})`), but only THIS assembly can implement it on the type,
+				// so the pair is recorded here (recordSamePackageImplementerConstraints). Exported or not: an
+				// importer binds an unexported one through an exported generic function it constrains.
+				constraints = append(constraints, named)
 			}
 
 			continue
@@ -154,13 +162,14 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 		targets = append(targets, named)
 	}
 
-	if len(targets) == 0 || len(interfaces) == 0 {
+	if len(targets) == 0 || len(interfaces) == 0 && len(constraints) == 0 {
 		return
 	}
 
 	// A scratch visitor: the record path needs the package's type/name resolution, not any one
 	// file's emission state. It never visits a file and its output builders stay empty.
 	visitor := newFileVisitor(fset, packageTypes, info, options, globalIdentNames, globalScope, map[types.Object]bool{}, newFileEntry(nil, "", false))
+	recordSamePackageImplementerConstraints(visitor, targets, constraints, packageTypes)
 
 	for _, target := range targets {
 		// One pointer instance per target: types.Implements and getFullyQualifiedTypeName both read

@@ -22,8 +22,8 @@ internal partial struct TestHashInterface_test /*dyn*/ {
 }
 
 public static void TestHashInterface(ж<testing.T> t) {
-    [GoFunc("TestHashInterface.func1")] Func<hash.Hash> fn32(Func<hash.Hash32> fn) => [GoFunc("TestHashInterface.func1.1")] () => new fnv_internal_test_package.hash_Hash32ᴠHash(fn());
-    [GoFunc("TestHashInterface.func2")] Func<hash.Hash> fn64(Func<hash.Hash64> fn) => [GoFunc("TestHashInterface.func2.1")] () => new fnv_internal_test_package.hash_Hash64ᴠHash(fn());
+    [GoFunc("TestHashInterface.func1")] Func<hash.Hash> fn32(Func<hash.Hash32> fn) => [GoFunc("TestHashInterface.func1.1")] () => fn();
+    [GoFunc("TestHashInterface.func2")] Func<hash.Hash> fn64(Func<hash.Hash64> fn) => [GoFunc("TestHashInterface.func2.1")] () => fn();
     var tests = slice<TestHashInterface_test>([
         new("32", fn32(New32)),
         new("32a", fn32(New32a)),
@@ -38,7 +38,7 @@ public static void TestHashInterface(ж<testing.T> t) {
 
         var testʗ1 = test;
         t.Run(test.name, [GoFunc("TestHashInterface.func3")] (ж<testing.T> tΔ1) => {
-            testhash.TestHash(tΔ1, builtin.NilSafeDelegateConversion<testhash.MakeHash, Func<hash.Hash>>(testʗ1.fn));
+            testhash.TestHash(tΔ1, (testʗ1.fn is {} fnᴛ1 ? new testhash.MakeHash(fnᴛ1) : null));
         });
     }
 }
@@ -92,19 +92,19 @@ internal static slice<golden> golden128a = [
 ];
 
 public static void TestGolden32(ж<testing.T> t) {
-    testGolden(t, new fnv_internal_test_package.hash_Hash32ᴠHash(New32()), golden32);
+    testGolden(t, New32(), golden32);
 }
 
 public static void TestGolden32a(ж<testing.T> t) {
-    testGolden(t, new fnv_internal_test_package.hash_Hash32ᴠHash(New32a()), golden32a);
+    testGolden(t, New32a(), golden32a);
 }
 
 public static void TestGolden64(ж<testing.T> t) {
-    testGolden(t, new fnv_internal_test_package.hash_Hash64ᴠHash(New64()), golden64);
+    testGolden(t, New64(), golden64);
 }
 
 public static void TestGolden64a(ж<testing.T> t) {
-    testGolden(t, new fnv_internal_test_package.hash_Hash64ᴠHash(New64a()), golden64a);
+    testGolden(t, New64a(), golden64a);
 }
 
 public static void TestGolden128(ж<testing.T> t) {
@@ -139,10 +139,10 @@ internal partial struct TestGoldenMarshal_tests /*dyn*/ {
 
 public static void TestGoldenMarshal(ж<testing.T> t) {
     var tests = new TestGoldenMarshal_tests[]{
-        new("32", [GoFunc("TestGoldenMarshal.func1")] () => new fnv_internal_test_package.hash_Hash32ᴠHash(New32()), golden32),
-        new("32a", [GoFunc("TestGoldenMarshal.func2")] () => new fnv_internal_test_package.hash_Hash32ᴠHash(New32a()), golden32a),
-        new("64", [GoFunc("TestGoldenMarshal.func3")] () => new fnv_internal_test_package.hash_Hash64ᴠHash(New64()), golden64),
-        new("64a", [GoFunc("TestGoldenMarshal.func4")] () => new fnv_internal_test_package.hash_Hash64ᴠHash(New64a()), golden64a),
+        new("32", [GoFunc("TestGoldenMarshal.func1")] () => New32(), golden32),
+        new("32a", [GoFunc("TestGoldenMarshal.func2")] () => New32a(), golden32a),
+        new("64", [GoFunc("TestGoldenMarshal.func3")] () => New64(), golden64),
+        new("64a", [GoFunc("TestGoldenMarshal.func4")] () => New64a(), golden64a),
         new("128", [GoFunc("TestGoldenMarshal.func5")] () => New128(), golden128),
         new("128a", [GoFunc("TestGoldenMarshal.func6")] () => New128a(), golden128a)
     }.slice();
@@ -198,19 +198,19 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
 }
 
 public static void TestIntegrity32(ж<testing.T> t) {
-    testIntegrity(t, new fnv_internal_test_package.hash_Hash32ᴠHash(New32()));
+    testIntegrity(t, New32());
 }
 
 public static void TestIntegrity32a(ж<testing.T> t) {
-    testIntegrity(t, new fnv_internal_test_package.hash_Hash32ᴠHash(New32a()));
+    testIntegrity(t, New32a());
 }
 
 public static void TestIntegrity64(ж<testing.T> t) {
-    testIntegrity(t, new fnv_internal_test_package.hash_Hash64ᴠHash(New64()));
+    testIntegrity(t, New64());
 }
 
 public static void TestIntegrity64a(ж<testing.T> t) {
-    testIntegrity(t, new fnv_internal_test_package.hash_Hash64ᴠHash(New64a()));
+    testIntegrity(t, New64a());
 }
 public static void TestIntegrity128(ж<testing.T> t) {
     testIntegrity(t, New128());
@@ -274,19 +274,19 @@ internal static void testIntegrity(ж<testing.T> t, hash.Hash h) {
 }
 
 public static void BenchmarkFnv32KB(ж<testing.B> b) {
-    benchmarkKB(b, new fnv_internal_test_package.hash_Hash32ᴠHash(New32()));
+    benchmarkKB(b, New32());
 }
 
 public static void BenchmarkFnv32aKB(ж<testing.B> b) {
-    benchmarkKB(b, new fnv_internal_test_package.hash_Hash32ᴠHash(New32a()));
+    benchmarkKB(b, New32a());
 }
 
 public static void BenchmarkFnv64KB(ж<testing.B> b) {
-    benchmarkKB(b, new fnv_internal_test_package.hash_Hash64ᴠHash(New64()));
+    benchmarkKB(b, New64());
 }
 
 public static void BenchmarkFnv64aKB(ж<testing.B> b) {
-    benchmarkKB(b, new fnv_internal_test_package.hash_Hash64ᴠHash(New64a()));
+    benchmarkKB(b, New64a());
 }
 
 public static void BenchmarkFnv128KB(ж<testing.B> b) {

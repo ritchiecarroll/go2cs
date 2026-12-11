@@ -543,8 +543,8 @@ internal static void packetTransponder(global::go.net_package.PacketConn c, chan
             break;
         }
         case {} when exprᴛ1 == "unixgram"u8: {
-            var (ᴛ1, ᴛ2) = ResolveUnixAddr(unixgramˢ, (@string)(b.slice(0, n)));
-            (peer, err) = (new global::go.net_package.UnixAddrжAddr(ᴛ1), ᴛ2);
+            var (ᴛ3, ᴛ4) = ResolveUnixAddr(unixgramˢ, (@string)(b.slice(0, n)));
+            (peer, err) = (new global::go.net_package.UnixAddrжAddr(ᴛ3), ᴛ4);
             break;
         }}
         if (err != nil) {

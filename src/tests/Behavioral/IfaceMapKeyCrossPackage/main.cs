@@ -1,7 +1,10 @@
 namespace go;
 
 using fmt = fmt_package;
+using os = os_package;
 using sort = sort_package;
+using syscall = syscall_package;
+using time = time_package;
 using proto = IfaceMapKeyCrossPackage.proto_package;
 using IfaceMapKeyCrossPackage;
 
@@ -68,6 +71,40 @@ internal static void main() {
     Type t = new proto_ICMPTypeᴠType(((proto.ICMPType)0));
     fmt.Println("assign:", t, AreEqual(t, ((Type)new proto_ICMPTypeᴠType(proto.TypeEchoReply))));
     fmt.Println("arg:", describe(new proto_ICMPTypeᴠType(proto.TypeEcho)), describe((local)6));
+
+    literalShapes();
+}
+
+partial struct pair {
+    internal nint a, b;
+}
+
+internal static nint Protocol(this pair p) { return p.a + p.b; }
+
+partial struct signals /*map[os.Signal, nint]*/;
+
+internal static map<os.Signal, @string> pkgSignals = new map<os.Signal, @string>{[new syscall_SignalᴠSignal(syscall.SIGINT)] = "interrupt"};
+
+internal static void literalShapes() {
+    var local = new map<os.Signal, nint>{[new syscall_SignalᴠSignal(syscall.SIGTERM)] = 15};
+    fmt.Println("foreign iface:", local[new syscall_SignalᴠSignal(syscall.SIGTERM)], pkgSignals[new syscall_SignalᴠSignal(syscall.SIGINT)], len(local));
+
+    var defined = new signals(new map<os.Signal, nint>{[new syscall_SignalᴠSignal(syscall.SIGTERM)] = 7, [new syscall_SignalᴠSignal(syscall.SIGINT)] = 2});
+    fmt.Println("defined map:", defined[new syscall_SignalᴠSignal(syscall.SIGTERM)], defined[new syscall_SignalᴠSignal(syscall.SIGINT)], len(defined));
+
+    var nested = new map<@string, map<os.Signal, nint>>{["outer"] = new map<os.Signal, nint>{[new syscall_SignalᴠSignal(syscall.SIGTERM)] = 9}};
+    fmt.Println("nested:", nested["outer"][new syscall_SignalᴠSignal(syscall.SIGTERM)]);
+
+    os.Signal already = new syscall_SignalᴠSignal(((syscall.Signal)syscall.SIGTERM));
+    var same = new map<os.Signal, nint>{[already] = 1};
+    fmt.Println("already iface:", same[already], same[new syscall_SignalᴠSignal(syscall.SIGTERM)]);
+
+    var structs = new map<Type, @string>{[new pair(1, 2)] = "pair", [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo"};
+    fmt.Println("struct key:", structs[new pair(1, 2)], structs[new pair(2, 1)] == "", structs[new proto_ICMPTypeᴠType(proto.TypeEcho)]);
+
+    var moment = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC);
+    var stringers = new map<fmt.Stringer, nint>{[new time_TimeᴠStringer(moment)] = 1, [new time_MonthᴠStringer(time.March)] = 3};
+    fmt.Println("foreign struct key:", stringers[new time_TimeᴠStringer(moment)], stringers[new time_MonthᴠStringer(((time.Month)3))], len(stringers));
 }
 
 } // end main_package
