@@ -1126,7 +1126,9 @@ public static class StructDeclarationSyntaxExtensions
     /// the pointer sibling of <see cref="GetForeignValueEmbeds"/>. Works for FOREIGN structs (metadata
     /// members) and for resolving a LOCAL struct's FOREIGN hop element, where the syntax-based
     /// <see cref="GetEmbeddedPointerHopNames"/> knows only the member's type TEXT. A Δ-collision-renamed
-    /// element keeps its markerless member name, mirroring the embedded-interface-field detection.
+    /// element keeps its markerless member name, mirroring the embedded-interface-field detection. A FIELD
+    /// member must also be a Go embed (<see cref="MemberMarkers.IsGoEmbedded"/>, the <c>/*embed*/</c> mark or its
+    /// metadata record): a NAMED field <c>Writer *bufio.Writer</c> is spelled the same and promotes nothing.
     /// </summary>
     public static List<(string Name, INamedTypeSymbol Type)> GetPointerEmbeds(ITypeSymbol structType)
     {
@@ -1146,7 +1148,11 @@ public static class StructDeclarationSyntaxExtensions
 
             if (memberType is { TypeArguments.Length: 1 } named && named.Name == PointerPrefix &&
                 named.TypeArguments[0] is INamedTypeSymbol elementType &&
-                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null))
+                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null) &&
+                // A FIELD spelled so is an embed only when marked one: the foreign pointer arm took a named
+                // `Writer *inner.Writer` for the only pointer embed declaring Write and forwarded a promoted Write
+                // to it (Go: `inner 3 named 0`). GetForeignValueEmbeds and FieldAccessGenerator gate the same way.
+                (member is not IFieldSymbol fieldMember || MemberMarkers.IsGoEmbedded(fieldMember)))
             {
                 embeds.Add((member.Name, elementType));
             }

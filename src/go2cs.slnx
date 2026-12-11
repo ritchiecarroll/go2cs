@@ -743,6 +743,9 @@
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/ForeignPointerImplementSuppression.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/shade/ForeignPointerImplementSuppression.shade.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/tone/ForeignPointerImplementSuppression.tone.csproj" />
+    <Project Path="tests/Behavioral/ForeignNamedPointerFieldIface/ForeignNamedPointerFieldIface.csproj" />
+    <Project Path="tests/Behavioral/ForeignNamedPointerFieldIface/innerlib/ForeignNamedPointerFieldIface.innerlib.csproj" />
+    <Project Path="tests/Behavioral/ForeignNamedPointerFieldIface/plib/ForeignNamedPointerFieldIface.plib.csproj" />
     <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/ForeignSameNameValueEmbedIface.csproj" />
     <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/innerlib/ForeignSameNameValueEmbedIface.innerlib.csproj" />
     <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/nflib/ForeignSameNameValueEmbedIface.nflib.csproj" />

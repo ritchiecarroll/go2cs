@@ -929,6 +929,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignInterfaceFieldPromotion() => CheckTarget("ForeignInterfaceFieldPromotion");
 
     [TestMethod]
+    public void CheckForeignNamedPointerFieldIface() => CheckTarget("ForeignNamedPointerFieldIface");
+
+    [TestMethod]
     public void CheckForeignPairNumericConv() => CheckTarget("ForeignPairNumericConv");
 
     [TestMethod]
