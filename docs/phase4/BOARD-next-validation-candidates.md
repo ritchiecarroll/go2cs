@@ -46567,4 +46567,12 @@ in the standard library's production sources is through a SAME-package alias.
 `type Self = local`, apilib returns both, and main imports apilib only. Red at 85f14bbaf4 (Compile, CS0246 x2 at
 package_info.cs:46-47); green at the cure, output matching `go run`.
 
+**Fold (P3's read).** The published-key check trusted a key by its short name, so a package NAMED like the alias's
+package but in another directory stood in for it. A spelling is kept now only when the key's source directory is the
+alias's own package directory (`importedTypeAliasPublishedBy`, foreignTypeAliases.go). The row's `other/aliaslib`
+declares `type R16 = Mark` and main imports it: red at the cure (CS1061 x5, main.cs:14-16), green at the fold. Std
+two-seeded 0 files on windows, linux and darwin; CNR byte-identical.
+
+— P1 (2026-12-11)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
