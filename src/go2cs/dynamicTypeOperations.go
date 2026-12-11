@@ -576,7 +576,7 @@ func (v *Visitor) importedIdenticalInterfaceLift(iface *types.Interface) string 
 			packageLock.Unlock()
 
 			if public {
-				return convertToCSTypeName(getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name())+PackageSuffix) + "." + name)
+				return importedLiftCodeName(pkg, name)
 			}
 		}
 	}
@@ -783,6 +783,15 @@ func (v *Visitor) importedStructLift(st *types.Struct) string {
 		return ""
 	}
 
+	return importedLiftCodeName(pkg, name)
+}
+
+// importedLiftCodeName returns the code-body name of pkg's public lift name, which this package reuses as its own
+// spelling of an identical anonymous struct or interface, and records the lift's `global using` spelling for
+// importedStructLiftTarget. The record is what keeps an alias's RHS from qualifying the reused lift as one of THIS
+// package's: `type IA = interface{ IsDir() bool }` in a package whose import declares the same alias reused the
+// import's IAᴛ1, and the RHS read `go.main_package.lib_package.IAᴛ1` (CS0426) until the interface arm recorded it too.
+func importedLiftCodeName(pkg *types.Package, name string) string {
 	qualified := getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name())+PackageSuffix) + "." + name
 	codeName := convertToCSTypeName(qualified)
 
@@ -1007,7 +1016,8 @@ func foreignLiftAdmitted(pkg *types.Package, pkgDir, liftKey, name string, st *t
 	return inlineArrayKeyDigest(append(keys, key)) == stamp.keyDigest, true, "stamp-digest"
 }
 
-// importedStructLiftTarget returns the `global using` spelling of a lift importedStructLift reused, given its
+// importedStructLiftTarget returns the `global using` spelling of a lift importedStructLift or
+// importedIdenticalInterfaceLift reused (importedLiftCodeName), given its
 // code-body name, below the root namespace (the RHS renderer roots it). A reused lift is another package's
 // type, so usingAliasTypeQualifier, which qualifies THIS package's lifts, must not prefix it.
 func importedStructLiftTarget(codeName string) (string, bool) {

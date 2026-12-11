@@ -104,7 +104,8 @@ func main() {
 
 	var di DI = fs.ModeDir
 	var xi XI = fs.ModeDir
-	fmt.Println("interface:", di.IsDir(), "|", xi.IsDir())
+	var ia IA = fs.ModeDir // the alias itself; lib declares an identical one
+	fmt.Println("interface:", di.IsDir(), "|", xi.IsDir(), "| alias:", ia.IsDir())
 
 	var de DE = 3
 	var xe XE = 3

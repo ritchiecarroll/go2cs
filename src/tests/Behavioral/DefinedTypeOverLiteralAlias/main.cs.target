@@ -5,7 +5,7 @@ global using CH = go.channel<go.io.fs_package.FileMode>;
 global using FA = System.Func<go.io.fs_package.FileMode, bool>;
 global using PA = go.ж<go.io.fs_package.FileMode>;
 global using STA = go.main_package.STAᴛ1;
-global using IA = go.main_package.DefinedTypeOverLiteralAlias_package.lib_package.IAᴛ1;
+global using IA = go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1;
 global using EA = object;
 global using AA = go.slice<go.io.fs_package.FileMode>;
 global using NA = go.array<nint>;
@@ -124,7 +124,8 @@ internal static void main() {
 
     DI di = new fs_FileModeᴠDI(((fs.FileMode)fs.ModeDir));
     XI xi = new fs_FileModeᴠXI(((fs.FileMode)fs.ModeDir));
-    fmt.Println("interface:", di.IsDir(), "|", xi.IsDir());
+    IA ia = new fs_FileModeᴠIAᴛ1(((fs.FileMode)fs.ModeDir));
+    fmt.Println("interface:", di.IsDir(), "|", xi.IsDir(), "| alias:", ia.IsDir());
 
     any de = (nint)3;
     any xe = (nint)3;

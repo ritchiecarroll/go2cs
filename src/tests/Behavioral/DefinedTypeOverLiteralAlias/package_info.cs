@@ -34,7 +34,7 @@ using static go.main_package;
 [assembly: GoTypeAlias("DE", "object")]
 [assembly: GoTypeAlias("EA", "object")]
 [assembly: GoTypeAlias("FA", "System.Func<go.io.fs_package.FileMode, bool>")]
-[assembly: GoTypeAlias("IA", "go.main_package.DefinedTypeOverLiteralAlias_package.lib_package.IAᴛ1")]
+[assembly: GoTypeAlias("IA", "go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1")]
 [assembly: GoTypeAlias("LI", "go.DefinedTypeOverLiteralAlias.lib_package.IAᴛ1")]
 [assembly: GoTypeAlias("MA", "go.map<go.@string, go.io.fs_package.FileMode>")]
 [assembly: GoTypeAlias("NA", "go.array<nint>")]
@@ -67,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AEJ0ooKCpqaUlIKCtIKCgpSCgoLUgoKCgpSClLKCgoKUgoKClIKClIKClIKCgpSCgoKCgoI=", "91-91:1;91-91:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AEJ0ooKCpqaUlIKCtIKCgpSCgoLUgoKCgpSClLKCgoKUgoKClIKCgpSCgpSCgoKUgoKCgoKC", "91-91:1;91-91:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
