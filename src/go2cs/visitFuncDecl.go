@@ -2845,7 +2845,8 @@ var linknameForwardDefinitions = map[string]string{
 // PUBLIC bridge in the target package's hand-owned companion. Keyed by the forward row; the value is
 // "<pkgPath>.<bridgeFunc>", in the target's own package. The forwarder calls the bridge, whose parameters are the
 // PULLER's: a puller declares its own signature for the symbol (reflect2 passes the type as an unsafe.Pointer where
-// reflect declares *abi.Type), and a bridge exists for one such pull shape.
+// reflect declares *abi.Type), and a bridge exists for one such pull shape: linknameForwardBridgeShapes names it, and
+// a pull of any other shape is not forwarded (it stays the bodyless partial, which compiles and throws if called).
 //
 // reflect.typedmemmove (C45 TYPEDMEMMOVE-FORWARD, train 34): github.com/modern-go/reflect2's unsafe_link.go pulls it
 // (`//go:linkname typedmemmove reflect.typedmemmove`) for UnsafeStructField.Set and UnsafeSet, which json-iterator
@@ -2856,6 +2857,47 @@ var linknameForwardDefinitions = map[string]string{
 // public static bridge.
 var linknameForwardBridges = map[string]string{
 	"reflect.typedmemmove": "reflect.GoLinknameTypedmemmove",
+}
+
+// linknameForwardBridgeShapes is the one pull shape each linknameForwardBridges bridge answers: the puller's parameter
+// kinds, in order, with no results and no variadic. Go accepts any signature for a pull, so a puller may declare
+// another (a typed first parameter, `t *rtype`); forwarding that to the bridge would not compile, since nothing
+// converts a ж<T> to unsafe.Pointer, so funcLinknameForward forwards only a pull of exactly this shape (P3, C45
+// TYPEDMEMMOVE-FORWARD review). reflect.typedmemmove: reflect2's `func typedmemmove(rtype unsafe.Pointer, dst, src
+// unsafe.Pointer)`.
+var linknameForwardBridgeShapes = map[string][]types.BasicKind{
+	"reflect.typedmemmove": {types.UnsafePointer, types.UnsafePointer, types.UnsafePointer},
+}
+
+// linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
+func (v *Visitor) linknameBridgeShapeHolds(funcDecl *ast.FuncDecl, target string) bool {
+	shape, hasShape := linknameForwardBridgeShapes[target]
+
+	if !hasShape || v.info == nil {
+		return false
+	}
+
+	funcObj, isFunc := v.info.Defs[funcDecl.Name].(*types.Func)
+
+	if !isFunc {
+		return false
+	}
+
+	signature := funcObj.Type().(*types.Signature)
+
+	if signature.Variadic() || signature.Results().Len() != 0 || signature.Params().Len() != len(shape) {
+		return false
+	}
+
+	for i, kind := range shape {
+		basic, isBasic := signature.Params().At(i).Type().(*types.Basic)
+
+		if !isBasic || basic.Kind() != kind {
+			return false
+		}
+	}
+
+	return true
 }
 
 // xsysDarwinLibcTwins maps each pull golang.org/x/sys makes of syscall's darwin libc family to the PUBLIC
@@ -2972,7 +3014,12 @@ func (v *Visitor) funcLinknameForward(funcDecl *ast.FuncDecl) (alias string, tar
 		if definition, isDefined := linknameForwardDefinitions[target]; isDefined {
 			target = definition
 		} else if bridge, isBridge := linknameForwardBridges[target]; isBridge {
-			// A bodyless target the managed model answers with a hand-owned public bridge (linknameForwardBridges).
+			// A bodyless target the managed model answers with a hand-owned public bridge (linknameForwardBridges),
+			// for the one pull shape it answers (linknameForwardBridgeShapes); any other shape is not forwarded.
+			if !v.linknameBridgeShapeHolds(funcDecl, target) {
+				return "", "", false
+			}
+
 			target = bridge
 		}
 

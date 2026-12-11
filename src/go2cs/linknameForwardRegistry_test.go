@@ -85,6 +85,16 @@ func TestLinknameForwardTargetsMatchGoSource(t *testing.T) {
 		if _, isDefined := linknameForwardDefinitions[target]; isDefined {
 			t.Errorf("bridge entry %q -> %q also has a linknameForwardDefinitions entry: the definition wins and the bridge is dead", target, bridge)
 		}
+
+		if len(linknameForwardBridgeShapes[target]) == 0 {
+			t.Errorf("bridge entry %q -> %q has no linknameForwardBridgeShapes row, so no pull of it is forwarded", target, bridge)
+		}
+	}
+
+	for target := range linknameForwardBridgeShapes {
+		if _, isBridge := linknameForwardBridges[target]; !isBridge {
+			t.Errorf("linknameForwardBridgeShapes row %q names no linknameForwardBridges entry", target)
+		}
 	}
 
 	for target := range linknameForwardTargets {

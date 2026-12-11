@@ -106,6 +106,68 @@ func TestRecurseLinknameForwarder(t *testing.T) {
 	}
 }
 
+// TestRecurseLinknameBridgeShape holds the bridge forward to the one pull shape its bridge answers
+// (linknameForwardBridgeShapes). Go accepts any signature for a pull, and a puller of reflect.typedmemmove may declare
+// a typed first parameter; forwarding that pull to reflect.GoLinknameTypedmemmove(unsafe.Pointer, ...) would not
+// compile (nothing converts a ж<T> to unsafe.Pointer), where the bodyless partial compiles and throws only if called.
+// The fixture pulls the symbol twice: reflect2's all-unsafe.Pointer shape forwards, the typed shape (P3's probe,
+// C45 TYPEDMEMMOVE-FORWARD review) does not. Transpile-only, asserted as text.
+func TestRecurseLinknameBridgeShape(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real -recurse converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/lnbridge\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"),
+		"package main\n\nimport \"unsafe\"\n\ntype rtype struct{ size uintptr }\n\n"+
+			"//go:linkname tmWords reflect.typedmemmove\nfunc tmWords(rtype unsafe.Pointer, dst, src unsafe.Pointer)\n\n"+
+			"//go:linkname tmTyped reflect.typedmemmove\nfunc tmTyped(t *rtype, dst, src unsafe.Pointer)\n\n"+
+			"func main() {\n\ttmWords(nil, nil, nil)\n\ttmTyped(nil, nil, nil)\n}\n")
+
+	goRoot := build.Default.GOROOT
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	converter := NewModuleConverter(options)
+
+	if err := converter.ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "lnbridge", "main.cs"))
+
+	if got := strings.Count(mainCs, "go.reflect_package.GoLinknameTypedmemmove("); got != 1 {
+		t.Errorf("want exactly one forward to the bridge (the all-unsafe.Pointer pull), got %d:\n%s", got, mainCs)
+	}
+
+	if !strings.Contains(mainCs, "go.reflect_package.GoLinknameTypedmemmove(rtype, dst, src)") {
+		t.Errorf("the all-unsafe.Pointer pull does not forward to the bridge:\n%s", mainCs)
+	}
+
+	if !regexp.MustCompile(`static partial void tmTyped\(ж<rtype> t, @unsafe\.Pointer dst, @unsafe\.Pointer src\);`).MatchString(mainCs) {
+		t.Errorf("the typed pull is not left the bodyless partial:\n%s", mainCs)
+	}
+}
+
 // TestLinknameMarkerIsTheOnlyForwarderSignal holds section 11 row 6 with comments carried: Go's own //go:linkname line
 // is carried above a pull forwarder AND above a bodied function the converter makes a no-inline carrier (runtime's
 // mutexevent shape: a push on a function that reads runtime.Caller), so only the `/*linkname*/` marker may tell them
