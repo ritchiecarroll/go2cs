@@ -33,7 +33,11 @@ namespace go.golib;
 //
 // LIMITS. READ ONLY. A write through the view (`(*[2]unsafe.Pointer)(p)[1] = q`, or a whole store) lands
 // on the materialized copy, and the next access refuses by name (the header family's L1), as a field
-// store through InterfaceHeaderBox does. A Data word of a non-pointer dynamic type is a fresh box per
+// store through InterfaceHeaderBox does. So a write is lost, and it is refused only if the view is read
+// again: a program that writes through the view and then reads the interface directly sees the old value
+// with no refusal (P3, C45 review). A longer array, `(*[4]unsafe.Pointer)(unsafe.Pointer(&i))[2]`, gets the
+// two words and an index panic where Go reads the next word of memory: louder than Go, never a wrong word.
+// A Data word of a non-pointer dynamic type is a fresh box per
 // read, so it has no stable identity (InterfaceHeaderBox's remarks). Only an array of the unsafe.Pointer
 // class is admitted: [2]uintptr would need the words' numbers, which a reference-bearing Data has not.
 // ---------------------------------------------------------------------------------------------

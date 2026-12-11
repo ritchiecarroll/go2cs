@@ -81,9 +81,15 @@ internal static class ElementStorages
         }
 
         Entry fresh = new(backing, stride, element);
-        bool added = true;
+        bool added = false;
 
-        s_bases.AddOrUpdate(allocationBase, fresh, (_, _) =>
+        // The factory that ran last decides: AddOrUpdate retries as an add when a concurrent prune removes the key
+        // after the update factory ran, so each factory sets the flag (P6, C45 review).
+        s_bases.AddOrUpdate(allocationBase, _ =>
+        {
+            added = true;
+            return fresh;
+        }, (_, _) =>
         {
             added = false;
             return fresh;
