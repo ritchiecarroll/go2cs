@@ -2174,12 +2174,6 @@ public class ImplementGenerator : ISourceGenerator
         return $"{packageClassName.Substring(0, packageClassName.Length - PackageSuffix.Length)}_";
     }
 
-    // Renders the C# `where T : …` clauses for a GENERIC struct's adapter from the struct's own
-    // type parameters. The adapter wraps `ж<nistCurve<Point>>`, so it must repeat every constraint
-    // nistCurve itself declares (`where Point : nistPoint<Point>`) or the wrapped field is CS0314.
-    // Constraint ORDER follows C#'s required sequence: the class/struct/unmanaged/notnull primary
-    // constraint first, then base + interface types, then new() last. Interface constraints (the
-    // Go case) are global::-qualified like every other generated type reference.
     // The constraint clause of an open interface-to-interface adapter over the source's type parameters: for each
     // parameter, the source's own constraints, then the target definition's for the parameter at the same position,
     // its type parameters replaced by the source's. A constraint both carry is written once; a primary constraint
@@ -2256,6 +2250,12 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
+    // Renders the C# `where T : …` clauses for a GENERIC struct's adapter from the struct's own
+    // type parameters. The adapter wraps `ж<nistCurve<Point>>`, so it must repeat every constraint
+    // nistCurve itself declares (`where Point : nistPoint<Point>`) or the wrapped field is CS0314.
+    // Constraint ORDER follows C#'s required sequence: the class/struct/unmanaged/notnull primary
+    // constraint first, then base + interface types, then new() last. Interface constraints (the
+    // Go case) are global::-qualified like every other generated type reference.
     internal static string GetGenericConstraintClause(IEnumerable<ITypeParameterSymbol> typeParameters)
     {
         List<string> clauses = new();
