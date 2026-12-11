@@ -114,7 +114,7 @@ on:
           - linux
           - darwin
       stage:
-        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration in slices), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there)'
+        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration in slices), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there), tests-cnr (the -tests twin of check-no-regression: re-convert every validated row''s Go tests with this tree''s converter into a scratch root seeded by git archive, and fail on any difference from the COMMITTED -tests emission; goos windows only, since every row''s committed flavour is windows/amd64; filter is a comma-separated row list, a diagnostic that is not the gate)'
         type: choice
         required: true
         default: census
@@ -136,6 +136,7 @@ on:
           - go-test
           - cgo-nuget-e2e
           - reconvert-footprint
+          - tests-cnr
           - mn-platform
       filter:
         description: 'Shard filter — comma-separated EXACT roster package names for sweep-shard ("sort" sweeps sort and never internal/fmtsort), project substring for behavioral-smoke. IGNORED by behavioral-full, which runs the whole enumeration in slices. Blank takes the stage default. Comma-separated project NAMES for behavioral-stderr. The configuration for solution-build: Release (blank) or Debug. golib-tests and stack-probe take options after the filter as ;key=value pairs (no ; inside a value): golib-tests ;jit=PATTERN (a DOTNET_JitDisasm pattern, e.g. p256Mul p384Mul; with tiering off, each matching method''s JIT listing is printed to the job log), stack-probe ROW;test=REGEX (required: the -TestFilter regex, both sides of the compare);at=S,S (seconds after the test host starts at which dotnet-stack dumps it; blank takes 120,870, the per-test deadline being 900 s), reconvert-footprint ;base=SHA;changed=SHA (both required, full 40-digit SHAs, with nothing before the first ;), behavioral-smoke ;mn=1 (M:N mode) and ;reps=N (with mn=1: MnMixedStorm''s twinned n=100,000 arm N more times, the storm gate). Options on any other stage are refused.'
@@ -639,6 +640,14 @@ jobs:
           if ($env:INPUT_STAGE -eq 'reconvert-footprint') {
               Write-Host "reconvert-footprint: $(@($targets).Count) leg(s), $(@($targets | ForEach-Object { $_.rid }) -join ', ')"
           }
+          # tests-cnr checks the COMMITTED -tests emission, whose flavour is windows/amd64 for every row (caa099bc4e step 3a), and
+          # a convert takes -platforms, so one windows leg reads it all; another GOOS would read the same bytes (G's design note,
+          # COORD-accepted 2026-12-10). It is refused off windows by name rather than run as a second, identical read.
+          if ($env:INPUT_STAGE -eq 'tests-cnr') {
+              if ($env:INPUT_GOOS -ne 'windows') { throw "tests-cnr runs on goos windows only: every row's committed -tests emission is windows/amd64; got goos '$($env:INPUT_GOOS)'." }
+              $targets = @($targets | Select-Object -First 1)
+              Write-Host "tests-cnr: one leg, $($targets[0].rid)"
+          }
           # mn-platform reads the M:N kit and closure on linux/amd64 and osx-arm64 (G's row 15): the first leg of each.
           if ($env:INPUT_STAGE -eq 'mn-platform') {
               $targets = @($targets | Select-Object -First 1)
@@ -656,7 +665,8 @@ jobs:
           # darwin/arm64 on osx-arm64 (push-nuget.ps1 $ridFlavors; pack-flavour-guard.ps1 holds the pair at the pack, so a
           # probe of the source here would read a build the stage never uses); reconvert-footprint takes its TARGET arch
           # from GoTargetArch, so binding it would move darwin's footprint to darwin/arm64 (a darwin/arm64 arm is COORD's call).
-          $darwinArchUnbound = '["release-smoke","aot-smoke","nugetgo-behavior","cgo-nuget-e2e","reconvert-footprint"]' | ConvertFrom-Json
+          # tests-cnr builds nothing from src/core either (it converts, and runs on windows alone), so it has nothing to probe.
+          $darwinArchUnbound = '["release-smoke","aot-smoke","nugetgo-behavior","cgo-nuget-e2e","reconvert-footprint","tests-cnr"]' | ConvertFrom-Json
           $darwinArmFlavour = @(Get-ChildItem -Path 'src/core' -Directory -Recurse -Filter 'darwin-arm64' -ErrorAction SilentlyContinue).Count -gt 0
           if ($darwinArmFlavour -and $env:INPUT_STAGE -notin $darwinArchUnbound) {
               $targets = @($targets | ForEach-Object { if ($_.rid -eq 'osx-arm64') { $_.arch = 'arm64' }; $_ })
@@ -736,6 +746,10 @@ jobs:
               'reconvert-footprint' = 60 # two converter go builds and two full -stdlib conversions, one after the other,
                                          # plus two seeded roots extracted from git and one diff. Measured whole jobs
                                          # (C2, 2026-11-23): linux 8-9 min, windows 15, darwin osx-arm64 18.
+              'tests-cnr'        = 90    # one converter go build, a git-archive seed of src/core, and 243 -tests
+                                         # converts one after another: about 30 min sequential on a lane box (G, about
+                                         # 7 s a row). Hosted ESTIMATE about 2x that; PROVISIONAL until the first hosted
+                                         # run (H, 2026-12-11).
               'mn-platform'      = 150   # the Q1 kit (22 Release builds of small programs, one at a time, about 20 min on a
                                          # 4-core cloud box) then the closure: one converter go build, a -recurse
                                          # conversion and a twinned build of its ~186-package standard library closure
@@ -1249,7 +1263,7 @@ jobs:
       # TestProbedStagesBindTheArchPathsGives holds the two equal.
       # -------------------------------------------------------------------------------------
       - name: Flavour probe — the arch this leg compiles
-        if: ${{ !contains(fromJson('["release-smoke","aot-smoke","nugetgo-behavior","cgo-nuget-e2e","reconvert-footprint"]'), needs.plan.outputs.stage) }}
+        if: ${{ !contains(fromJson('["release-smoke","aot-smoke","nugetgo-behavior","cgo-nuget-e2e","reconvert-footprint","tests-cnr"]'), needs.plan.outputs.stage) }}
         shell: pwsh
         env:
           PLANNED_ARCH: ${{ matrix.arch }}
@@ -2147,6 +2161,42 @@ jobs:
           if (-not $summary) { $summary = @("## Reconvert footprint -- $($env:GOOS_TARGET)/$goarch", '', "the script stopped before its summary (exit $runExit); the job log holds why") }
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
           & ./.github/annotate-summary.ps1 -Title "reconvert-footprint $($env:GOOS_TARGET)/$goarch" -Lines @($summary | Select-Object -Last 1)
+
+          exit $runExit
+
+      # -------------------------------------------------------------------------------------
+      # tests-cnr -- the -tests twin of check-no-regression (G's design note, COORD-accepted 2026-12-10). Nothing else
+      # reads the committed -tests bytes: the sweep re-converts every row before it builds, and CNR covers the -stdlib
+      # emission only, so a converter change that alters -tests emission left the committed *_test.cs stale with no red
+      # anywhere (reflect's abi_test.cs, found by hand). src/tests/Behavioral/check-tests-no-regression.ps1 re-converts
+      # every row with this tree's converter into a scratch root seeded by git archive, and fails on a diff, a file emitted
+      # but not tracked, a file tracked but no longer emitted, or a convert that did not fully regenerate its row. A
+      # production file the convert rewrites is CNR's verdict and is reported, not failed. Its report is the artifact.
+      # -------------------------------------------------------------------------------------
+      - name: TESTS-CNR — re-convert every row's Go tests, compare with the committed emission
+        if: needs.plan.outputs.stage == 'tests-cnr'
+        shell: pwsh
+        env:
+          GOTOOLCHAIN: local
+          TESTS_CNR_ROWS: ${{ needs.plan.outputs.filter }}
+        run: |
+          $art = Join-Path $PWD 'artifacts'
+          New-Item -ItemType Directory -Force -Path $art | Out-Null
+          $log = Join-Path $art 'tests-cnr.log'
+          $report = Join-Path $art 'tests-cnr-report.txt'
+          $seed = Join-Path $env:RUNNER_TEMP 'tests-cnr'
+          $rowArgs = @(if (-not [string]::IsNullOrWhiteSpace($env:TESTS_CNR_ROWS)) { '-Rows', $env:TESTS_CNR_ROWS })
+          & pwsh -NoProfile -File src/tests/Behavioral/check-tests-no-regression.ps1 -SeedRoot $seed -ReportPath $report @rowArgs *>&1 | Tee-Object -FilePath $log
+          $runExit = $LASTEXITCODE
+
+          $verdict = @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Where-Object { $_ -match '^==> TESTS-CNR' } | Select-Object -Last 1)
+          $lines = @(Get-Content -LiteralPath $report -ErrorAction SilentlyContinue)
+          $head = if ($verdict.Count) { $verdict[0] } else { "the script stopped before its verdict (exit $runExit); the job log holds why" }
+          $summary = @("## TESTS-CNR -- windows/amd64 flavour, $($env:RID)", '', "exit ``$runExit``", '', $head, '', '```') +
+              @($lines | Select-Object -First 60) +
+              @(if ($lines.Count -gt 60) { "... $($lines.Count - 60) more line(s) in the artifact's tests-cnr-report.txt" }) + @('```')
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title "tests-cnr $($env:RID)" -Lines @($head)
 
           exit $runExit
 
