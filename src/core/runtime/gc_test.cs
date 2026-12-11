@@ -497,7 +497,7 @@ public static void TestPageAccounting(ж<testing.T> t) {
     // pages-in-use count below zero because of a rounding
     // mismatch (golang.org/issue/15022).
     UntypedInt blockSize = /* 64 << 10 */ 65536;
-    var blocks = new slice<ж<array<byte>>>((64 << 20) / blockSize);
+    var blocks = GoReflect.WithElemDims(new slice<ж<array<byte>>>((64 << 20) / blockSize), 65536);
     foreach (var i in range(len(blocks))) {
         blocks[i] = Ꮡ(new array<byte>(65536));
     }
@@ -567,7 +567,7 @@ public static void BenchmarkReadMemStats(ж<testing.B> Ꮡb) {
 
     ref var ms = ref heap(new Δruntime.MemStats(), out var Ꮡms);
     UntypedInt heapSize = /* 100 << 20 */ 104857600;
-    var x = new slice<ж<array<byte>>>(heapSize / 1024);
+    var x = GoReflect.WithElemDims(new slice<ж<array<byte>>>(heapSize / 1024), 1024);
     foreach (var i in range(len(x))) {
         x[i] = Ꮡ(new array<byte>(1024));
     }
@@ -577,7 +577,7 @@ public static void BenchmarkReadMemStats(ж<testing.B> Ꮡb) {
         Δruntime.ReadMemStats(Ꮡms);
     }
 
-    Δruntime.KeepAlive(x);
+    Δruntime.KeepAlive(x.OrTypedNil(1024L));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

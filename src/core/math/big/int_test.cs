@@ -119,16 +119,16 @@ public static void TestSumZZ(ж<testing.T> t) {
     var SubZZ = [GoFunc("TestSumZZ.func2")] (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Sub(x, y);
     foreach (var (_, a) in range(sumZZ)) {
         var arg = a;
-        testFunZZ(t, addZZˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(AddZZ), arg);
+        testFunZZ(t, addZZˢ, (AddZZ is {} fnᴛ1 ? new funZZ(fnᴛ1) : null), arg);
 
         arg = new argZZ(a.z, a.y, a.x);
-        testFunZZ(t, addZZSymmetricˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(AddZZ), arg);
+        testFunZZ(t, addZZSymmetricˢ, (AddZZ is {} fnᴛ2 ? new funZZ(fnᴛ2) : null), arg);
 
         arg = new argZZ(a.x, a.z, a.y);
-        testFunZZ(t, subZZˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(SubZZ), arg);
+        testFunZZ(t, subZZˢ, (SubZZ is {} fnᴛ3 ? new funZZ(fnᴛ3) : null), arg);
 
         arg = new argZZ(a.y, a.z, a.x);
-        testFunZZ(t, subZZSymmetricˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(SubZZ), arg);
+        testFunZZ(t, subZZSymmetricˢ, (SubZZ is {} fnᴛ4 ? new funZZ(fnᴛ4) : null), arg);
     }
 }
 
@@ -142,10 +142,10 @@ public static void TestProdZZ(ж<testing.T> t) {
     var MulZZ = [GoFunc("TestProdZZ.func1")] (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Mul(x, y);
     foreach (var (_, a) in range(prodZZ)) {
         var arg = a;
-        testFunZZ(t, mulZZˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(MulZZ), arg);
+        testFunZZ(t, mulZZˢ, (MulZZ is {} fnᴛ1 ? new funZZ(fnᴛ1) : null), arg);
 
         arg = new argZZ(a.z, a.y, a.x);
-        testFunZZ(t, mulZZSymmetricˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(MulZZ), arg);
+        testFunZZ(t, mulZZSymmetricˢ, (MulZZ is {} fnᴛ2 ? new funZZ(fnᴛ2) : null), arg);
     }
 }
 

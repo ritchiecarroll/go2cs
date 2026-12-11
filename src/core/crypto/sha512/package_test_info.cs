@@ -16,7 +16,6 @@ using static global::go.crypto.sha512_internal_test_package;
 // </ExportedTypeAliases>
 
 // <InterfaceImplementations>
-[assembly: GoImplement<hash_package.Hash, io_package.Writer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

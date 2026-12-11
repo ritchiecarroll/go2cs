@@ -129,18 +129,32 @@ public class NamedArrayIdentityTests
 #pragma warning restore CS0649
 
     [TestMethod]
-    public void StructOfIsNotYetTheProgramsOwnStructTypeKnownIssue()
+    public void StructOfReturnsTheProgramsOwnStructType()
     {
-        // PIN, known issue R-STRUCTOF-EQ (disclosed as its own group in the ReflectNamedArrayIdentity row, and recorded
-        // at reflect.StructOf in value_impl.cs): StructOf interns its own struct types, and a converter-lifted struct of
-        // the same shape is a different CLR type, so == answers false where Go answers true. The underlying types still
-        // match, so assignment and conversion behave. The R-STRUCTOF-EQ fix flips the first assertion.
+        // R-STRUCTOF-EQ: Go's StructOf answers the binary's own type when the program declares a struct with the same
+        // fields (reflect's TestStructOf, "check that type already in binary is found", and TestStructOfAnonymous). The
+        // converter lifts `struct{ F int }` to a [GoType("dyn")] value type, so StructOf([F int]) must BE that type: ==
+        // holds, a value StructOf builds asserts to it, and its zero value has it as its dynamic type.
         reflect.Type minted = reflect.StructOf(slice<reflect.StructField>([new reflect.StructField { Name = "F", Type = reflect.TypeFor<nint>() }]));
         reflect.Type declared = reflect.TypeOf(new DynF());
 
-        Assert.IsFalse(builtin.AreEqual(minted, declared), "R-STRUCTOF-EQ: StructOf([F int]) == TypeOf(struct{ F int }{}) (Go: true)");
-        Assert.IsTrue(minted.AssignableTo(declared), "StructOf([F int]) is assignable to struct{ F int }");
-        Assert.IsTrue(declared.AssignableTo(minted), "struct{ F int } is assignable to StructOf([F int])");
-        Assert.IsTrue(minted.ConvertibleTo(declared), "StructOf([F int]) converts to struct{ F int }");
+        Assert.IsTrue(builtin.AreEqual(minted, declared), "StructOf([F int]) == TypeOf(struct{ F int }{}) (Go: true)");
+        Assert.IsInstanceOfType(reflect.New(minted).Elem().Interface(), typeof(DynF), "New(StructOf([F int])).Elem().Interface().(struct{ F int })");
+        Assert.IsTrue(builtin.AreEqual(reflect.TypeOf(reflect.Zero(minted).Interface()), declared), "TypeOf(Zero(StructOf([F int])).Interface()) == TypeOf(struct{ F int }{})");
+        Assert.IsTrue(minted.AssignableTo(declared) && declared.AssignableTo(minted), "assignable both ways");
+    }
+
+    [TestMethod]
+    public void StructOfMintsAShapeTheProgramDoesNotDeclare()
+    {
+        // Control: no lift in the loaded assemblies has a field named like this, so StructOf mints, and the mint is
+        // interned, so a second call answers the same type.
+        string name = "Unlifted" + Guid.NewGuid().ToString("N");
+        reflect.Type first = reflect.StructOf(slice<reflect.StructField>([new reflect.StructField { Name = name, Type = reflect.TypeFor<nint>() }]));
+        reflect.Type again = reflect.StructOf(slice<reflect.StructField>([new reflect.StructField { Name = name, Type = reflect.TypeFor<nint>() }]));
+
+        Assert.IsTrue(builtin.AreEqual(first, again), "one shape, one type");
+        Assert.IsFalse(builtin.AreEqual(first, reflect.TypeOf(new DynF())), "a different field name is a different type");
+        Assert.IsTrue(reflect.New(first).Elem().Interface().GetType().Assembly.IsDynamic, "a shape the program does not declare is minted");
     }
 }
