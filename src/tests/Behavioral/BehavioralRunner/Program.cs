@@ -169,6 +169,17 @@ namespace BehavioralRunner
         // is a stale COMPARISON, and only a stale RECORD is unrecoverable.
         private static bool s_forceTranspile;
 
+        // The refusal text for a non-windows start with no corpus flavour bound, or null when the start is bound (or the
+        // host is windows, whose default flavour IS the host's). Kept a pure function of its two inputs so the reason
+        // names the entry point the same way wherever it fires.
+        internal static string? UnboundNonWindowsStart(bool hostIsWindows, string? goTargetOS) =>
+            hostIsWindows || !string.IsNullOrWhiteSpace(goTargetOS)
+                ? null
+                : $"BehavioralRunner: refusing to start on a {PlatformExclusive.HostGoos} host with GoTargetOS unset -- it would build " +
+                  "the windows flavour of the corpus and every program would fail GoHostOfRecord. Run the suite through " +
+                  "src/tests/Behavioral/run-behavioral.ps1, which binds GoTargetOS, GoTargetArch and GO2CSPATH for the host " +
+                  "(src/_paths.ps1), or set GoTargetOS yourself.";
+
         public static int Main(string[] args)
         {
             // ----- argument parsing -----
@@ -236,6 +247,20 @@ namespace BehavioralRunner
                         PrintUsage();
                         return 2;
                 }
+            }
+
+            // ----- refuse an unbound non-windows start -----
+            // On a non-windows host the corpus flavour is chosen by GoTargetOS, which src/_paths.ps1 pins from the host
+            // when run-behavioral.ps1 dot-sources it. This runner reads none of those pins, so started directly with
+            // GoTargetOS unset it builds the WINDOWS flavour (the L3 csproj default), GoHostOfRecord refuses every
+            // program at run time, and the run reads as a mass Output failure (TRAIN L's template; lane H's WSL
+            // T27 probe, 0 pass / 99 fail of 102). REFUSE, not warn: a warning scrolls past in a 99-of-102 run
+            // (COORD ruling, 2026-12-11; docs/phase4/PROPOSAL-runner-nonwindows-target.md). An explicit
+            // GoTargetOS, windows included, is the operator's choice and is honoured.
+            if (UnboundNonWindowsStart(OperatingSystem.IsWindows(), Environment.GetEnvironmentVariable("GoTargetOS")) is { } refusal)
+            {
+                Console.Error.WriteLine(refusal);
+                return 2;
             }
 
             // ----- resolve timeout budgets: flag > environment > default -----
