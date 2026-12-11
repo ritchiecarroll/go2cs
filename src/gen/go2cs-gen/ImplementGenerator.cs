@@ -366,7 +366,8 @@ public class ImplementGenerator : ISourceGenerator
 
                 bool interfaceAdapterImplementsFormattable = interfaceAdapterMethods.RemoveAll(m => m.Name.StartsWith("System.IFormattable.")) > 0;
                 bool foreignSourceInterface = !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly);
-                string adapterScope = AdapterSidePublic(interfaceType, interfaceName) && AdapterSidePublic(structType, structName) ? "public" : "internal";
+                // The ᴠ tier is plumbing: internal whatever its sides (AdapterTierScope).
+                string adapterScope = AdapterTierScope;
 
                 // Compose the class name from UNESCAPED simple names: a keyword-named side arrives
                 // "@"-escaped from its display string, and "@" is only legal at the START of an
@@ -1548,10 +1549,10 @@ public class ImplementGenerator : ISourceGenerator
                     valueConstraintClause = GetGenericConstraintClause(openDelegate.TypeParameters);
                 }
 
-                // Symbol-OR-name on BOTH sides (mirrors the pointer arm): a public adapter
-                // whose ctor takes an INTERNAL wrapped type is CS0051 (flag's internal
-                // funcValue delegate under the public Value interface).
-                string valueAdapterScope = AdapterSidePublic(interfaceType, interfaceName) && AdapterSidePublic(structType, structName) ? "public" : "internal";
+                // The ᴠ tier is plumbing: internal whatever its sides (AdapterTierScope). Internal also
+                // settles the CS0051 a public adapter met when its ctor took an INTERNAL wrapped type
+                // (flag's internal funcValue delegate under the public Value interface).
+                string valueAdapterScope = AdapterTierScope;
 
                 // A FOREIGN struct can satisfy the interface by PROMOTION through an embedded
                 // interface FIELD instead of by a method of its own. Index those members here — a
@@ -2866,6 +2867,16 @@ public class ImplementGenerator : ISourceGenerator
 
     // Shorthand for the shared rule (Common.EffectiveScopeIsPublic) at this generator's adapter and
     // operator scope decisions, where the name is already in hand.
+    // THE ᴠ ADAPTER TIER IS INTERNAL (COORD ruling ADAPTER-TIER-INTERNAL, 2026-12-11). An interface-sourced adapter
+    // (SourceᴠTarget) and a value adapter (pkg_StructᴠIface) are named only by their bare composed name, inside the
+    // package that declares them (the converter's valueAdapterTypeRef), and golib reaches them only through
+    // IInterfaceAdapter / IValueAdapter. A metadata census of every published nugetgo module and 208 standard-library
+    // assemblies read no adapter type referenced from another assembly (lane H, 2026-12-11, against a control on golib's
+    // box that read 381). Public, they were surface nobody could use that the binary-compatibility guard still had to
+    // police: twelve left with the named-interface embed coverage and reddened the 1.26.12.1 pack. The POINTER-form
+    // adapters (Sж I) keep their side-derived scope: another assembly does bind them (io/fs's PathErrorжerror from os).
+    private const string AdapterTierScope = "internal";
+
     private static bool AdapterSidePublic(ITypeSymbol type, string name) => EffectiveScopeIsPublic(type, GetSimpleName(name));
 
     private static string? GetNamespace(FileScopedNamespaceDeclarationSyntax? namespaceSyntax)

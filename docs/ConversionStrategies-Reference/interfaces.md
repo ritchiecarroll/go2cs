@@ -1047,7 +1047,7 @@ of everything left after the r27 syntax cascade closed, before the interface arm
 <!-- illustration: not converter output -->
 ```csharp
 new net_test_package.ConnᴠReader(c)        // referenced (an arm without the carve-out, unprefixed)
-public sealed class net_ConnᴠReader : …     // generated (prefixed, in the SAME anchor class)
+internal sealed class net_ConnᴠReader : …   // generated (prefixed, in the SAME anchor class)
 ```
 
 The anchor was never in doubt — the record lands in `package_test_info.cs` and the class is generated
@@ -1811,6 +1811,8 @@ that is itself an array (the nistec shape), is the parenthesized route.
 
 ## Adapter accessibility: symbol-OR-name on both sides
 The adapter class scope cannot be derived from Go name casing alone (`error` is lowercase yet the golib interface is public METADATA - the name rule made io/fs's PathErrorжerror internal, CS0122 x40) nor from symbols alone (sibling generators' `public partial` modifiers are invisible to a single-pass generator - the symbol rule broke same-assembly interfaces like `CrossPkgLib.Reporter`). The ImplementGenerator takes symbol-OR-name on the struct AND the interface.
+
+That rule now scopes only the POINTER-form adapters (`SжI`), which another assembly does name. The ᴠ tier, the interface-sourced adapter (`SourceᴠTarget`) and the value adapter (`pkg_StructᴠIface`), is `internal` whatever its sides: the converter names one only by its bare composed name inside the package that declares it, and golib reaches one only through `IInterfaceAdapter` / `IValueAdapter`. Guarded by GenTests `AdapterTierInternalTests`.<!-- 2026-12-11 (H, COORD ruling ADAPTER-TIER-INTERNAL): a metadata census of the nine published nugetgo modules and 208 standard-library assemblies read no adapter TypeRef into another assembly, against a control on golib's box type that read 381. Public, the tier was surface nobody could use that the binary-compatibility guard had to police: the named-interface embed coverage removed twelve and reddened the 1.26.12.1 pack (claude/h-t33-compat-suppress). -->
 
 ## GoImplement records de-duplicate at attribute emission
 os converts dirEntry to fs.DirEntry both through its own alias (`type DirEntry = fs.DirEntry`) and through the io/fs name - two records for ONE interface would make the generator emit the explicit implementation twice (CS8646/CS0111). The de-duplication happens at ATTRIBUTE EMISSION with the ALIASED record winning (its simple name resolves via the package usings); normalizing the RECORD KEY instead is twice wrong - qualified attr names break generator name resolution and flip the alias-locality gate. Declaration-phase errors like these also SUPPRESS a package's method-body diagnostics (Roslyn phase gating), so a package's error count is not complete until its declaration errors are zero.
