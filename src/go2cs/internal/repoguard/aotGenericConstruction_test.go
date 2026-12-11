@@ -71,12 +71,8 @@ var knownIssuesAnchor = regexp.MustCompile(`\{#([A-Za-z0-9_-]+)\}`)
 
 // aotConstructionPending is "path under src/core: the line, trimmed" -> who owns it and why it is not marked yet.
 var aotConstructionPending = map[string]string{
-	"reflect/deepequal_impl.cs: isGoBitwiseEqualElement(elemType) ? typeof(bitwiseSpanEquality<>).MakeGenericType(elemType)":     "P5 AOT-DEEPEQUAL (claude/p5-aot-deepequal) removes it",
-	"reflect/deepequal_impl.cs: : isGoOperatorEqualElement(elemType) ? typeof(operatorSpanEquality<>).MakeGenericType(elemType)": "P5 AOT-DEEPEQUAL (claude/p5-aot-deepequal) removes it",
-	"reflect/deepequal_impl.cs: .MakeGenericMethod(elemType, spanEquality).CreateDelegate<Func<object, object, bool>>();":        "P5 AOT-DEEPEQUAL (claude/p5-aot-deepequal) removes it",
-	"reflect/value_impl.cs: .MakeGenericMethod(et).CreateDelegate<System.Func<uintptr, nint, object>>())(addr, n);":              "P5 AOT-SLICEAT (claude/p5-aot-sliceat): reflect.SliceAt",
-	"reflect/value_impl.cs: return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir);":                "P6 AOT-TYPEOPS (claude/p6-aot-typeops) and P5's KnownIssues line: reflect.New",
-	"runtime/arena_impl.cs: .MakeGenericMethod(elem).CreateDelegate<Func<object, object?>>())(value);":                           "unreachable in shipped builds (arena experiment off: GOEXPERIMENT=arenas; no `arena` package ships). COORD ruling 2026-12-09: no fix and no KnownIssues line; if arenas ever ship, this row names the site",
+	"reflect/value_impl.cs: return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDimsOfReflectType(typ));": "P6 AOT-TYPEOPS (claude/p6-aot-typeops) and P5's KnownIssues line: reflect.New",
+	"runtime/arena_impl.cs: .MakeGenericMethod(elem).CreateDelegate<Func<object, object?>>())(value);":                                       "unreachable in shipped builds (arena experiment off: GOEXPERIMENT=arenas; no `arena` package ships). COORD ruling 2026-12-09: no fix and no KnownIssues line; if arenas ever ship, this row names the site",
 }
 
 // aotConstructionFindings scans files (path under src/core -> text) against the KnownIssues anchors and the pending
