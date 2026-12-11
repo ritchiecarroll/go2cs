@@ -286,6 +286,74 @@ Parentheses around the initializer are dropped, at both levels. In valid Go a va
 
 Guarded by `MultiVarDeclTuple`, compared with Go. It covers `any`, an interface whose two results both need a conversion, an interface where one result already has the declared type, func-typed targets including a nil value, blank names, an address-taken name, `any` over a non-nil and a nil pointer (a nil pointer is a non-nil interface), the map, type-assertion and channel comma-ok forms, a type-parameter map, untyped comma-ok and boxed specs, parenthesized initializers, and package-level specs (a call, a type assertion, and typed and untyped map index and receive). <!-- 2026-11-27, P6 F6 fold (COORD 124619Z review): the box, comma-ok, package-level and pointer arms; round 2 (COORD 185239Z review): the type-parameter map, the package-level comma-ok and parenthesized forms, the untyped local forms and the guard. -->
 
+## A comma-ok right side in parentheses is still a comma-ok
+
+Go lets the right side of a comma-ok assignment sit in parentheses, `m, ok := (<-ch)`, and it means the same as
+without them. The converter decides whether an assignment's single right side yields two values by reading through
+the parentheses, so a receive, a map index, a type assertion and a two-result call take their two-value forms there
+too. The parentheses stay in the emitted text, around the two-value form:
+
+<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.go:35-58 -->
+```go
+	m, ok := (<-ch)
+	…
+	m, ok = (<-ch)
+	…
+	v, found := (mm[key()])
+	…
+	s, sfound := (ms[key()])
+	…
+	i, isInt := (x.(int))
+	…
+	str, isStr := (x.(string))
+```
+
+<!-- source: src/tests/Behavioral/ParenCommaOkMethodExprElems/main.cs.target:33-52 -->
+```csharp
+    var (m, ok) = (ᐸꟷ(ch, ꟷ));
+    …
+    (m, ok) = (ᐸꟷ(ch, ꟷ));
+    …
+    var (v, found) = (mm[key(), ꟷ]);
+    …
+    var (s, sfound) = (ms[key(), ꟷ]);
+    …
+    var (i, isInt) = (x._<nint>(ᐧ));
+    …
+    var (str, isStr) = (x._<@string>(ᐧ));
+```
+
+The two-value forms need the converter to know it is rendering a tuple result, and that knowledge is applied to
+the expression inside the parentheses, not to the parentheses themselves. A tuple-yielding expression takes none of
+the rewrites a parenthesized expression can otherwise get (a pointer cast, a narrowed arithmetic result), so the
+parentheses are kept as they are.
+
+Without this, the right side was read as a single value. With an `int` or `string` on the left, the assignment was
+split into one declaration per name, each evaluating the map index again: `v, found := (mm[k])` compiled, called
+`key()` twice, and gave `found` the map's value instead of the presence flag. The receive and the deconstructions
+of the other forms failed to compile. The parenthesized initializer of a `var` spec is covered by the typed var spec
+rule above.
+
+The call arm is the same rule: `a, b := (two())` deconstructs one call, `var (a, b) = (two());`, where reading the
+right side as a single value emitted one declaration per name, each calling `two()`, and did not compile. A blank
+name on the left, `_, okB := (mi["zz"])`, takes the presence flag, `var (_, okB) = (mi["zz", ꟷ]);`; read as a single
+value it compiled and gave `okB` the map's value, printing `0` where Go prints `false`. The if-init form and a map
+whose type is a type parameter take the same two-value forms.
+
+Guarded by `ParenCommaOkMethodExprElems`, compared with Go: a receive declared and reassigned, a map index with an
+`int` and with a `string` value (declared, and reassigned on a missing key), a type assertion to `int` and to
+`string`, a blank left side, a two-result call, the if-init form, a type-parameter map, and controls for a pointer
+type assertion in parentheses, a parenthesized `var` spec and the forms without parentheses. The call counters in
+the map-index and call arms show each right side runs once.
+<!-- 2026-12-10, P6 ATLAS-SSH-EMIT (COORD 20261209T232646Z): golang.org/x/crypto/ssh channel.go's
+     `m, ok := (<-ch.msg)` failed CS8130/CS0411/CS8129; the int-valued map-index sibling was the silent wrong
+     value. visitAssignStmt reads ast.Unparen for the tuple decision; renderTupleResultThroughParens keeps the
+     parentheses. html/template's escape_test.go `action, ok := (tmpl.Tree.Root.Nodes[0].(*parse.ActionNode))`
+     emits byte-identically before and after.
+     Fold, P3 review (COORD 20261210T064928Z): measured at master, the blank left side compiled and printed 0, and the
+     call, if-init and type-parameter arms each failed CS0029; all four take the two-value forms at the fix with no
+     converter change. -->
+
 ---
 
 [← Short Variable Redeclaration (Shadowing)](shadowing.md) · [Index](README.md) · [Slices and Arrays →](slices-and-arrays.md)

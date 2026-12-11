@@ -40,8 +40,8 @@ internal static UntypedInt dirBufSize => /* 64 * 1024 */ 65536; // 64kB
 [GoLazy] partial class lazyᴛdirBufPool { internal static readonly ж<Δsync.Pool> ᏑdirBufPool = new StaticBox<Δsync.Pool>(new Δsync.Pool(
     New: [GoFunc("init.func1")] () => {
         // The buffer must be at least a block long.
-        var buf = new slice<byte>(dirBufSize);
-        return Ꮡ(buf);
+        ref var buf = ref heap<slice<byte>>(new slice<byte>(dirBufSize), out var Ꮡbuf);
+        return Ꮡbuf;
     }
 )); }
 internal static ref Δsync.Pool dirBufPool => ref ((StaticBox<Δsync.Pool>)ᏑdirBufPool).ValueSlot;

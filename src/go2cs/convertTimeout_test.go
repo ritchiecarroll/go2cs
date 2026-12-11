@@ -9,8 +9,10 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -245,5 +247,88 @@ func TestStdLibTimeoutStopsTheRun(t *testing.T) {
 		if !strings.Contains(string(progress), want) {
 			t.Errorf("the progress file does not mark a package %s:\n%s", want, progress)
 		}
+	}
+}
+
+// TestStdLibFailedPackageFailsTheRun drives the -stdlib loop over two packages through stdLibProcessConversion, with the
+// first failing on a plain error, not a timeout. A package that fails keeps whatever its output root already held, which
+// in a seeded root is the seed, so a run that exits 0 reads as "no difference" to every two-seeded footprint: P4's
+// full-disk A/B read differ=0 while only 294 of 366 packages had emitted (COORD, 2026-12-10). The run still goes on
+// past the failure, and then returns an error naming the count and the resume file, so main exits 1.
+func TestStdLibFailedPackageFailsTheRun(t *testing.T) {
+	root := t.TempDir()
+	var started []string
+
+	saved := stdLibProcessConversion
+	stdLibProcessConversion = func(inputPath string, isDir bool, outputPath string, options Options) error {
+		started = append(started, filepath.Base(inputPath))
+
+		if filepath.Base(inputPath) == "first" {
+			return errors.New("write first.cs: no space left on device")
+		}
+
+		return nil
+	}
+
+	defer func() { stdLibProcessConversion = saved }()
+
+	graph := NewDependencyGraph()
+	graph.AddPackage("example.com/first", filepath.Join(root, "first"))
+	graph.AddPackage("example.com/second", filepath.Join(root, "second"))
+	graph.sortedQueue = []string{"example.com/first", "example.com/second"}
+
+	converter := &StdLibConverter{go2csPath: root, graph: graph, totalCount: 2, startTime: time.Now()}
+	err := converter.convertAllPackages()
+
+	if !reflect.DeepEqual(started, []string{"first", "second"}) {
+		t.Errorf("packages started: %v, want both: a failure that is not a timeout leaves nothing running, so the run goes on", started)
+	}
+
+	if !errors.Is(err, errPackagesFailed) || !strings.Contains(err.Error(), "1 of 2") || !strings.Contains(err.Error(), "failed_packages.txt") {
+		t.Errorf("convertAllPackages = %v, want an error naming 1 of 2 packages failed and failed_packages.txt, so main exits 1", err)
+	}
+
+	if !reflect.DeepEqual(converter.failedPackages, []string{"example.com/first"}) {
+		t.Errorf("failedPackages = %v, want the failed package, for a multi-target run to record", converter.failedPackages)
+	}
+
+	resume, readErr := os.ReadFile(filepath.Join(root, "failed_packages.txt"))
+
+	if readErr != nil || strings.Join(strings.Fields(string(resume)), " ") != "example.com/first" {
+		t.Errorf("failed_packages.txt = %q (%v), want only the failed package", resume, readErr)
+	}
+}
+
+// TestStdLibUnwritableResumeListIsNotPointedAt fails one package with failed_packages.txt unwritable (a directory holds
+// its name), as a full disk can leave it. The run still fails, and its error must not send the reader to a file that
+// is not there: it names the log instead and says the file could not be written (P3's NIT on STDLIB-FAILED-PACKAGE-EXIT,
+// 2026-12-10). Red before: os.Create's error was dropped and the error said the file "lists them to convert again".
+func TestStdLibUnwritableResumeListIsNotPointedAt(t *testing.T) {
+	root := t.TempDir()
+
+	if err := os.Mkdir(filepath.Join(root, "failed_packages.txt"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	saved := stdLibProcessConversion
+	stdLibProcessConversion = func(inputPath string, isDir bool, outputPath string, options Options) error {
+		return errors.New("write only.cs: no space left on device")
+	}
+
+	defer func() { stdLibProcessConversion = saved }()
+
+	graph := NewDependencyGraph()
+	graph.AddPackage("example.com/only", filepath.Join(root, "only"))
+	graph.sortedQueue = []string{"example.com/only"}
+
+	converter := &StdLibConverter{go2csPath: root, graph: graph, totalCount: 1, startTime: time.Now()}
+	err := converter.convertAllPackages()
+
+	if !errors.Is(err, errPackagesFailed) {
+		t.Fatalf("convertAllPackages = %v, want errPackagesFailed", err)
+	}
+
+	if strings.Contains(err.Error(), "lists") || !strings.Contains(err.Error(), "could not be written") {
+		t.Errorf("convertAllPackages = %q, want it to say failed_packages.txt could not be written, not that it lists them", err)
 	}
 }
