@@ -2141,7 +2141,7 @@ is the correct value. `archive/tar`'s `testClose{nil}` is the reported shape; `d
 
 **A member its package collision-renames keeps the file's alias and takes the renamed name.** Before methods moved to their own holder classes, time declared `ΔLocation`, `ΔMonth`, `ΔUTC`, `ΔLocal` and `ΔSecond`, because each Go name collided with a `Time` method. modernc.org/libc imports time as `gotime "time"`, and the alias table is keyed by the declared name `time`, so the type arm (`getAliasQualifiedTypeName`) and the value arm (`aliasResolvedSelector`) both missed the renamed member (CS0426, CS1503, CS0019). Both arms look the member up under the declared name and keep the file's own qualifier. With the methods in `timeᴛTime`, time renames none of these members, so the arms find nothing to swap and the Go names stand:
 
-<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.go:15-26 -->
+<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.go:22-33 -->
 ```go
 type tzLocation struct {
 	tz  string
@@ -2156,7 +2156,7 @@ func timeout(n int) gotime.Duration {
 	return gotime.Duration(n)*gotime.Second + 250*gotime.Millisecond
 }
 ```
-<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.cs.target:9-20 -->
+<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.cs.target:11-22 -->
 ```csharp
 partial struct tzLocation {
     internal @string tz;
@@ -2173,6 +2173,43 @@ internal static gotime.Duration timeout(nint n) {
 ```
 
 A member a package does not rename keeps its spelling, and neither arm is reached by a plain import, whose qualifier already is the declared name. (Guarded by the `AliasedImportRenamedMember` behavioral test, Output compared with Go.) <!-- P2 W4, 2026-11-14: census over std found 0 such sites on windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, test files included; libc v1.80.1 has 10 on windows and darwin, 0 on linux. -->
+
+**A type its package publishes as a C# built-in has no member to swap, and renders as its `global using` name.** `crypto` declares `type PublicKey any`, which it publishes as the C# built-in `object` (`GoTypeAlias("PublicKey", "object")`), so a file importing it as `gocrypto "crypto"` has no `gocrypto.PublicKey` member to name, and spelling the target as one (`gocrypto.@object`) names nothing (CS0426). The type arm renders such a reference through the `global using` the import mints, exactly as a plain import does; the same holds for a rooted BCL target such as a func alias's `System.Func<…>`. The project's `package_info.cs` carries the alias:
+
+<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/package_info.cs:13 -->
+```csharp
+global using cryptoꓸPublicKey = object;
+```
+<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.go:35-45 -->
+```go
+type signer struct {
+	pub gocrypto.PublicKey
+}
+
+func keyKinds(keys []gocrypto.PublicKey) string {
+	out := ""
+	for _, k := range keys {
+		out += fmt.Sprintf("%T;", k)
+	}
+	return out
+}
+```
+<!-- source: src/tests/Behavioral/AliasedImportRenamedMember/main.cs.target:24-34 -->
+```csharp
+partial struct signer {
+    internal cryptoꓸPublicKey pub;
+}
+
+internal static @string keyKinds(slice<cryptoꓸPublicKey> keys) {
+    @string @out = "";
+    foreach (var (_, k) in range(keys)) {
+        @out += fmt.Sprintf("%T;"u8, k);
+    }
+    return @out;
+}
+```
+
+(Guarded by the `AliasedImportRenamedMember` behavioral test, Output compared with Go.) <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): webdav imports its internal copy of encoding/xml as `ixml` and writes `[]ixml.Token` (`type Token interface{}`); the swap spelled `ixml.@object`, CS0426 x5. -->
 
 ## A field that closes a struct cycle .NET cannot load is stored as its layout twin
 

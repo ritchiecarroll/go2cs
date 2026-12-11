@@ -1005,6 +1005,62 @@ A package converted ON ITS OWN is not seeded by the importers it will have, so i
 the same package converted inside a `-recurse` closure. Each record states what was admitted, so a consumer reads the
 truth either way, but a stand-alone build of an import needs the hand seed where its importers need it.
 
+### An array literal stored into an inline array is the member's constructor
+An inline array spells an array literal as its constructor, `new array4<byte>(e0, e1, …)`, both where a struct literal
+initializes the field and where a statement stores one into it: `x.f = [4]byte{…}` is a whole-value assignment of that
+value type. golib's `array<T>` in-place copy, `x.f.Assign(…)`, is no member of the `go.arrays` family. A keyed literal
+fills its gaps with the element's zero value. Another package meets the field already admitted, so this is how a
+consumer stores into, say, a socket-option struct that x/sys/unix converts whole:
+
+<!-- source: src/tests/Behavioral/InlineArrayFields/mreqn/mreqn.go:7-16 -->
+```go
+type Mreqn struct {
+	Multiaddr [4]byte
+	Address   [4]byte
+	Ifindex   int32
+}
+
+// Bytes is the view that admits Mreqn: Go's own 12 bytes.
+func Bytes(m *Mreqn) []byte {
+	return (*[12]byte)(unsafe.Pointer(m))[:]
+}
+```
+<!-- source: src/tests/Behavioral/InlineArrayFields/mreqn/mreqn.cs:10-14 -->
+```csharp
+[global::go.golib.GoInlineLayout(Size = 12, Align = 4), StructLayout(LayoutKind.Explicit, Size = 12)] partial struct Mreqn {
+    [FieldOffset(0)] public array4<byte> Multiaddr;
+    [FieldOffset(4)] public array4<byte> Address;
+    [FieldOffset(8)] public int32 Ifindex;
+}
+```
+<!-- source: src/tests/Behavioral/InlineArrayFields/main.go:108-114 -->
+```go
+	var mq mreqn.Mreqn
+	grp := []byte{224, 0, 0, 1}
+	mq.Multiaddr = [4]byte{grp[0], grp[1], grp[2], grp[3]}
+	mq.Address = [4]byte{3: 9}
+	mq.Ifindex = 2
+	mb := mreqn.Bytes(&mq)
+	fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb))
+```
+<!-- source: src/tests/Behavioral/InlineArrayFields/main.cs.target:113-119 -->
+```csharp
+    ref var mq = ref heap(new mreqn.Mreqn(), out var Ꮡmq);
+    var grp = slice<byte>([224, 0, 0, 1]);
+    mq.Multiaddr = new array4<byte>(grp[0], grp[1], grp[2], grp[3]);
+    mq.Address = new array4<byte>(default, default, default, 9);
+    mq.Ifindex = 2;
+    var mb = mreqn.Bytes(Ꮡmq);
+    fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb));
+```
+
+A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
+error, and in the declaring package the admission's face rule still counts a literal store as unspelled, so it keeps
+an automatically admitted type out. Guarded by `InlineArrayFields` (the `mreqn` sub-library and its two stores),
+output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): ipv4's sys_asmreqn.go
+stores `mreqn.Multiaddr = [4]byte{…}` into x/sys/unix's admitted IPMreqn; the in-place copy read CS1929. COORD 204118Z:
+non-literal stores stay unspelled; the x/net closure has none (26 .Assign stores, one into an admitted field). -->
+
 ## Nil-vs-empty slice identity (`s == nil` is representation nilness, not emptiness)
 Go distinguishes a **nil** slice (nil backing pointer) from a **non-nil empty** slice (a real backing
 pointer with zero length), and programs observe the difference through `s == nil`, `reflect.DeepEqual`,

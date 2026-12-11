@@ -1931,6 +1931,59 @@ The cast type comes from the resolved type, so it is `nint`, `long`, `byte`, `nu
 
 Guarded by `GenericUntypedIntArg` (the `~[]E` lock) and `GenericUntypedConstInfer` (the invariant-result gate, its control shapes, and the nint/long/byte widths), both output-compared vs `go run`.
 
+## A method of a generic receiver retypes its arguments as a generic function does
+A method of a generic type is a generic extension method over the receiver's type parameter (`set<T>(this ref bitset<T> b, T v, T mask)`), so C# infers `T` from every argument, the receiver included. The receiver fixes `T` exactly, and every other argument must then convert to it implicitly. A bare `0` is a C# `int`, which does not convert to a named `uint32` type, so `st.set(0, 3)` binds no candidate. go/types hands the converter the INSTANTIATED method, whose parameters are already substituted (`streamState`), so the argument rules keyed on a type-parameter parameter would never see it. They read the parameter at the method's origin instead, and all three apply: an untyped numeric constant takes the instantiated type, a string literal of a named string type takes it, and an untyped nil takes it.
+
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.go:105-128 -->
+```go
+type streamState uint32
+
+type bitset[T ~uint32] struct{ v uint32 }
+
+func (b *bitset[T]) set(v, mask T) T {
+	b.v = (b.v &^ uint32(mask)) | uint32(v)
+	return T(b.v)
+}
+
+type pathName string
+
+type namer[S ~string] struct{ last S }
+
+func (n *namer[S]) put(s S) S {
+	n.last = s
+	return s
+}
+
+type keeper[P any] struct{ kept P }
+
+func (k *keeper[P]) keep(p P) P {
+	k.kept = p
+	return p
+}
+```
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.go:183-188 -->
+```go
+	var st bitset[streamState]
+	fmt.Println("recv-numeric", st.set(3, 0), st.set(0, 1), st.set(0, 3))
+	var nm namer[pathName]
+	fmt.Println("recv-string", nm.put("c"), nm.last == "c")
+	var kp keeper[*int]
+	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
+```
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:170-175 -->
+```csharp
+    bitset<streamState> st = default;
+    fmt.Println("recv-numeric", st.set((streamState)3, (streamState)0), st.set((streamState)0, (streamState)1), st.set((streamState)0, (streamState)3));
+    namer<pathName> nm = default;
+    fmt.Println("recv-string", nm.put((pathName)((@string)"c")), nm.last == "c"u8);
+    keeper<ж<nint>> kp = default;
+    fmt.Println("recv-nil", kp.keep((ж<nint>)(nil)) == nil, kp.kept == nil);
+```
+
+Only the numeric line fails to compile without its casts; the string and nil lines bind either way, and take the cast because one rule serves all three. Each rule keeps its own narrowing: a numeric constant whose default type IS the instantiation stays bare, and a string literal is cast only for a NAMED string type.
+
+Guarded by `GenericUntypedConstInfer` (one line per face), output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): quic's `s.state.set(0, mask)` on atomicBits[streamState] read CS0411 x3; COORD 204118Z ruled one helper (paramIsTypeParameter) behind all three faces, one row line per face. The inferred generic FUNCTION form was already cast (probe, 2026-12-11). -->
+
 ## A type parameter fixed only by untyped constants gets explicit type arguments
 The cast above repairs the invariant positions; it leaves the callee itself instantiated wrong. `show[E any](e E)` called `show(3)` is `show[int]` in Go, and `fmt.Sprintf("%T", e)` inside it prints `int`. Emitted bare, C# infers `E` from the literal and instantiates `show<int>`, so the same line prints `int32`. A named untyped constant is worse: it emits as its golib `UntypedInt` wrapper, so `show(named)` instantiates `show<UntypedInt>` and prints the wrapper's fields.
 
