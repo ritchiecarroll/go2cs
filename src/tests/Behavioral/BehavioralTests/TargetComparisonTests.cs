@@ -2896,10 +2896,16 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectConvertAssignable() => CheckTarget("ReflectConvertAssignable");
 
     [TestMethod]
+    public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
+
+    [TestMethod]
     public void CheckReflectEmptyContainerIdentity() => CheckTarget("ReflectEmptyContainerIdentity");
 
     [TestMethod]
     public void CheckReflectFieldAddrWrite() => CheckTarget("ReflectFieldAddrWrite");
+
+    [TestMethod]
+    public void CheckReflectFieldElemMapKeyDims() => CheckTarget("ReflectFieldElemMapKeyDims");
 
     [TestMethod]
     public void CheckReflectFieldMetadata() => CheckTarget("ReflectFieldMetadata");

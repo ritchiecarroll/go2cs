@@ -2021,7 +2021,8 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 
 `MakeSlice` fills the **whole capacity** through `GoReflect.FillElementZeros`, as the `make` factory does, using the
 element dims from the slice descriptor, and records those dims on the new backing so a `TypeOf` with no element in
-hand still reads them. `MakeSizedArray` applies the same factory at its innermost level:
+hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
+the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
 <!-- source: src/core/reflect/value_impl.cs:1996-2005 -->
 ```csharp
@@ -2032,7 +2033,12 @@ nint[]? dims = arrayDimsOfReflectType(typ);
 if (dims is { Length: > 0 } && made is IGoReflectSlice recordable) {
     made = recordable.ReflectWithElemDims(dims);
 }
-return makeTypedValue(made, st, dims, default);
+// And the key dims of the map its element chain reaches, the record the converter's slice creations make.
+nint[]? keyDims = keyDimsOfReflectType(typ);
+if (keyDims is { Length: > 0 } && made is IGoReflectSlice keyRecordable) {
+    made = keyRecordable.ReflectWithElemKeyDims(keyDims);
+}
+return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
 ```
 
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,

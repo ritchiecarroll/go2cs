@@ -153,7 +153,8 @@ public static partial class GoReflect
             // is what carries `chan<- (<-chan T)` all the way down.
             GoChanDir head = chanDirChain is { Length: > 0 } ? chanDirChain[0] : GoChanDir.Unstamped;
             GoChanDir[]? tail = chanDirChain is { Length: > 1 } ? chanDirChain[1..] : null;
-            string elem = GoTypeName(t.GetGenericArguments()[0], arrayDims, tail, null);
+            // The key dims pass down too: a channel has no key, so they are the key of the map its element reaches.
+            string elem = GoTypeName(t.GetGenericArguments()[0], arrayDims, tail, keyDims);
             // Go parenthesises the element ONLY when THIS channel is the bare bidirectional `chan` AND
             // the element is receive-only: `chan <-chan int` would re-parse as `chan<- chan int`, so
             // Go writes `chan (<-chan int)`. Under a directional head the arrow is already bound and
@@ -175,7 +176,8 @@ public static partial class GoReflect
         if (arrayDims is { Length: > 0 } && t.IsGenericType && t.GetGenericTypeDefinition() == typeof(array<>))
         {
             nint[]? innerDims = arrayDims.Length > 1 ? arrayDims[1..] : null;
-            return "[" + arrayDims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims);
+            // An array has no key, so the key dims are those of the map its element reaches, handed down as Elem() does.
+            return "[" + arrayDims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims, (GoChanDir[]?)null, keyDims);
         }
 
         // A member of the inline-array family (go.arrays arrayN<T>) IS the Go array [N]T: its dims are those handed down,
@@ -185,7 +187,7 @@ public static partial class GoReflect
         {
             nint[] dims = arrayDims is { Length: > 0 } ? arrayDims : inlineArrayDims(t, inlineLength);
             nint[]? innerDims = dims.Length > 1 ? dims[1..] : null;
-            return "[" + dims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims);
+            return "[" + dims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims, (GoChanDir[]?)null, keyDims);
         }
 
         if (t == typeof(bool)) return "bool";

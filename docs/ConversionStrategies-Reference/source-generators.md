@@ -266,15 +266,31 @@ early. A grouped declaration carries the tag once, as Go does.
 **An array length is Go's own prefix, before the type.** C# has no fixed-length array type, so `[32]byte`
 becomes `array<byte>` and the length would be lost. The comment `/*[32]*/` keeps it, written as Go's array
 prefix, on a parameter, on a field, on a map's key type argument, and on a defined type whose inner lengths
-its definition does not spell. Nested arrays list each length in order.
+its definition does not spell. Nested arrays list each length in order. A field whose slice, array or channel
+holds such a map writes its key's lengths before that map's key type argument too
+(`slice<map</*[2]*/ array<nint>, bool>> F;`), and the generator records them as the field's key dims.
 
-<!-- source: src/go2cs/testdata/markercomments/main.cs:68-83 -->
+<!-- source: src/go2cs/testdata/markercomments/main.cs:75-90 -->
 ```csharp
     internal /*[3]*/ ж<array<nint>> p;
 …
 internal static nint hash(/*[32]*/ array<byte> b) {
 …
 internal static void fill(nint n, ref array<int32> p, /*[4][8]*/ array<array<byte>> grid) { grid = grid.Clone(); }
+```
+
+**A defined map's key lengths are the same prefix, opened with `key`.** A declaration such as
+`type MK map[[2]int]int` spells its own type only in the comment after its name, which cannot hold a second
+comment, so the key's lengths go before the declaration as `/*key[2]*/`, ahead of the element's dims comment
+when the element has lengths of its own. A defined slice, array or channel carries the same comment for the
+key of the first map its element reaches (`type SM []map[[2]int]bool`). The generator writes `[GoMapKeyDims]`
+on the type from it, where reflection reads the key's lengths back.
+
+<!-- source: src/go2cs/testdata/markercomments/main.cs:67-69 -->
+```csharp
+/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;
+
+/*key[2]*/ /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;
 ```
 
 **A string twin is the function that takes an `sstring`.** A few registered functions exist twice, so that a

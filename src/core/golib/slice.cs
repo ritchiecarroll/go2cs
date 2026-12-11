@@ -75,7 +75,7 @@ internal interface ISliceBacking
     ISlice? Append(object[] elems);
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)] public interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
+[EditorBrowsable(EditorBrowsableState.Never)] public partial interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
 {
     // The slice's spread as a variadic pack carrying the slice (Go's f(s...) hands f the slice itself). It hides
     // IArray<T>'s Span spread, so a spread reached through a constraint (`func F[S ~[]E, E any](s S) { g(s...) }`)
@@ -222,7 +222,7 @@ internal interface ISliceBacking
 /// stages 3a and 3c-1; see <see cref="IGoReflectSequence"/>).
 /// </summary>
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-public interface IGoReflectSlice
+public partial interface IGoReflectSlice
 {
     /// <summary>A slice with room for <paramref name="extra"/> more elements past its length; this value when it has it.</summary>
     object ReflectGrow(nint extra);

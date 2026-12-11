@@ -3101,6 +3101,27 @@ map shares, so the record follows assignment and passing. `WithMapElemDims` reco
     var keys = GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8);
 ```
 
+A slice or channel whose element reaches such a map, at any depth (`[]map[[2]int]bool`, `chan map[[7]int]bool`),
+records that map's KEY lengths the same way, so an empty slice or a made channel names the type a struct field
+of the same Go type has. `WithElemKeyDims` records on the slice's backing, and a channel carries them as the
+third argument of its cargo. A slice or array that holds a map reads them from its first non-nil map as well.
+
+```go
+		{"F empty", 1, []map[[2]int]bool{}},
+…
+		{"C make", 5, make(chan map[[7]int]bool)},
+```
+
+<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:80 -->
+```csharp
+        new("F empty", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)),
+```
+
+<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:89 -->
+```csharp
+        new("C make", 5, new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }))),
+```
+
 Why: C# spells every Go `[N]T` as `array<T>`, so a nil pointer and an empty map have no value to measure.
 Without the cargo `reflect.TypeOf(p).Elem()` read `[]int` where Go reads `[6]int`, and `Len` refused.
 
@@ -3110,12 +3131,17 @@ Limits:
   `*[N]T` boxed into an interface with methods, a nil element of a slice of pointers read as
   `reflect.TypeOf(s).Elem().Elem()`, and a DEFINED pointer type keep the old answer.
 - **A nil map** has no store to record on, and keeps the observation-only answer a nil slice keeps.
+- **A nil slice of maps, an array whose maps are nil, or a slice `append` grew whose maps are nil,** has nothing
+  to read the key lengths from
+  ([Known issues](../KnownIssues.md#a-nil-slice-of-maps-or-an-array-of-nil-maps-names-a-different-type-through-reflect-than-its-struct-field)).
 
 Guarded by: `NilPtrArrayDimsProducers` (output-compared with `go run`: every producer above, the addresses
 of the stamped variables, the map literal, `make` and a nested map value), the GolibTests
 `NilPtrArrayDimsProducerTests` (each carrier against an uncarried control), and the arms `assignedNil`,
 `fieldNil`, `mapLiteral`, `mapMake` and the package variables of the converter unit test
-`TestZeroValueBoxesCarryTheirArrayDims`.
+`TestZeroValueBoxesCarryTheirArrayDims` The key records of a slice or channel of maps are guarded by
+`ReflectFieldElemMapKeyDims` (output-compared: each value against its struct field's type), the GolibTests
+`FieldElemMapKeyDimsTests`, and the creation forms in `TestDefinedContainersCarryTheirOwnArrayDims`.
 <!-- Seat claude/p2-nilptr-dims (I9-NILPTR-DIMS), on claude/i9-typefor-dims df695f89bd. COORD ruling
      2026-12-07T21:50Z approved the design: OrTypedNil(box, params dims) at every empty-interface boundary, the
      producer stamps for local and package nil and zero, and the map store dims at creation. Red control: the
@@ -3498,7 +3524,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1738 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1773 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until

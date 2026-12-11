@@ -350,7 +350,7 @@ func (v *Visitor) withSliceElemDims(exprResult string, t types.Type) string {
 	}
 
 	prefix, suffix := sliceElemDimsWrap(t)
-	return prefix + exprResult + suffix
+	return withSliceKeyDims(prefix+exprResult+suffix, t)
 }
 
 // withMapDims wraps a map CREATION expression -- a literal or `make` -- so the array lengths its key and value

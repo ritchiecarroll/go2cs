@@ -1871,6 +1871,121 @@ assignment between the two work as in Go; only `==` on the types differs.
      (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
      ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
 
+## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
+
+**Symptom.** A defined slice, map or channel type reports the length of an array inside it as 0 in three shapes:
+when the array's element is a type parameter (`type GS[T any] [][3]T`: `reflect.TypeFor[GS[int]]().Elem().Len()`
+prints `0` where Go prints `3`), when the array is a func parameter inside the element (`type SF []func([2]int)`:
+`reflect.TypeFor[SF]().Elem().In(0).Len()` prints `0`, Go `2`), and when it is the key of a map reached through
+another map's value (`type MV map[string]map[[2]int]bool`: `reflect.TypeFor[MV]().Elem().Key().Len()` prints `0`,
+Go `2`).
+
+**Cause.** C# spells every Go `[N]T` as one `array<T>`, so the length travels beside the type. A defined container
+carries the lengths of its element chain, and the key lengths of the first map that chain reaches, on its own
+declaration. That record cannot spell a length that depends on the type argument, has no place for a func
+parameter's lengths, and a map's key slot holds its own key's lengths, not those of a map in its value.
+
+**Workaround.** Read the type from a value (`reflect.TypeOf(GS[int]{})` answers `3`), or name the inner type
+(`type Pair [2]int`), whose length its own declaration carries.
+<!-- 2026-12-08, P1 (R-NADIM-ELEM seat). P3's review of 9d911bb779: finding 2 (no entry for the type-parameter
+     shape) and finding 3 (a map key or a func inside the element chain). COORD 175851Z ruled finding 3 in-seat:
+     the map-key shape is fixed (a defined slice, array or channel carries the key dims of the first map its chain
+     reaches, and golib hands them down, abi.Elem and reflect's Elem; row ReflectDefinedContainerDims, SM lines).
+     The func shape needs a type-level slot for a nested func's parameter lengths, which the walk alone cannot
+     give, so it is pinned here as COORD allowed. Measured at 9d911bb779: GS TypeFor 0 (Go 3), GS TypeOf 3, SF In(0)
+     0 (Go 2). Pinned by TestDefinedContainersCarryTheirOwnArrayDims (src/go2cs/definedContainerDims_test.go), which
+     asserts the GS, SF and MV emissions with no dims comment (made red once by expecting a stamp on SF, and on MV);
+     a cure turns the matching line red and retires this entry. -->
+
+## A nil slice of maps, or an array of nil maps, names a different type through `reflect` than its struct field {#a-nil-slice-of-maps-or-an-array-of-nil-maps-names-a-different-type-through-reflect-than-its-struct-field}
+
+**Symptom.** For a slice or array whose element, at any depth, is a map with an array key, the type `reflect` takes
+from a nil slice (`var s []map[[2]int]bool`), from a pointer to one (`reflect.New(t).Interface()`), from an
+array whose maps are all nil (`[2]map[[4]int]bool{}`), or from a slice whose maps are all nil and whose storage the
+slice's own creation did not make (grown by `append`, as in `s = append(s, nil)` on an empty slice, or sliced from
+an array) is not the type a struct field of the same Go type has.
+With `type PF struct { F []map[[2]int]bool }`, `reflect.TypeOf(s) == reflect.TypeOf(PF{}).Field(0).Type` is
+false where Go reports true, `reflect.TypeOf(s).String()` reads `[]map[[]int]bool` where Go reads
+`[]map[[2]int]bool`, and `reflect.TypeOf(s).Elem().Key().Len()` panics where Go prints `2`. Assigning the value
+to the field through `reflect` still works.
+
+**Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length travels with a value or with what
+the conversion records beside it, never with the C# type. A slice records its map's key lengths where it is
+created, an array or slice reads them from its first non-nil map, and a channel carries them, but a nil slice has
+no storage to record on, storage `append` or slicing made carries no record, and a nil map has nothing to read. Carrying the length in the C# type itself (`array<T, N>`) is planned
+work, not part of this release.
+
+**Workaround.** Take the type from the struct field (`reflect.TypeOf(PF{}).Field(0).Type`) or from an empty
+slice (`[]map[[2]int]bool{}`), which carry the lengths, or name the type (`type FM []map[[2]int]bool`).
+<!-- 2026-12-09, P1 (P1-FIELD-ELEM-MAPKEY-DIMS), P3's CHANGES on d722efebc1 item 1 and COORD's ruling of 08:46Z:
+     the cure gives a slice, array or channel FIELD the key dims of the map its element chain reaches, and the value
+     route reads them back (a slice's creation record, a channel's cargo, the first element of an array or slice
+     that answers, a pointer's pointee). Measured at the tip by the ReflectFieldElemMapKeyDims row: the empty, made and literal slices, the
+     literal array, the nested slice, the pointers, the made channel and reflect's Zero, New, MakeSlice, MakeMap and
+     MakeChan all name the field's type, as Go does; the nil slice, the array of nil maps, the [][2][3] nil slice and
+     reflect.New(t).Interface() of a slice type read false (the four lines kept out of the row). Pinned by
+     ANilSliceAndAnArrayOfNilMapsCarryNoKeyDims (src/tests/GolibTests/FieldElemMapKeyDimsTests.cs), made red once by
+     answering key dims for a nil slice; a cure turns it red and retires this entry. The named-type workaround is
+     the R-NADIM-ELEM row's PFM.F line.
+     P3's re-review of 59736aa59c (14:37Z) found two near-misses: an array whose FIRST map is nil (cured, the walk
+     takes the first element that answers; row line "A second", Go-equal) and a slice append grew past capacity
+     whose maps are nil (append's new storage carries no creation record; added to this entry and to the pin). The
+     pin also holds a slice of an array of nil maps (a[:]). Cost: for a sequence with no record the walk reads
+     elements until one answers, so an all-nil one is read to its end (nested ones multiply) on every TypeOf, where
+     Go's TypeOf is constant-time; only types ElemChainReachesArrayKeyedMap admits walk (std and atlas census: 0
+     creation sites). -->
+
+## Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
+
+**Symptom.** For a func type whose result is an array, `reflect` reads the result's length only from a func value.
+Reached any other way, the length panics with a runtime error such as
+
+```
+runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+```
+
+where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and so does
+a defined type reached through a value, `reflect.TypeOf(FR(f))` for `type FR func() [3]int`. These panic:
+
+- `reflect.TypeFor[func() [3]int]().Out(0).Len()`, `reflect.TypeFor[FR]().Out(0).Len()`, and any other func type
+  named only as a type argument;
+- the type of a nil func value, `reflect.TypeOf(g).Out(0)` for `var g func() [3]int`;
+- a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.Out(0)` for a field `F func() [4]int16`;
+- the element of a slice, map or pointer of funcs, `reflect.TypeOf(s).Elem().Out(0)` for `s []func() [2]int`;
+- a func result that is itself a func, `reflect.TypeFor[func() func() [2]int]().Out(0).Out(0)`;
+- the result a `reflect.MakeFunc` function builds from such a type with `reflect.Zero(t.Out(0))`.
+
+The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Len()` panics the same way, for an
+unnamed func type named only as a type argument.
+
+The type's name also drops the length, with no panic: `fmt.Sprintf("%T", f)` and `reflect.TypeOf(f).String()`
+print `func() []int` where Go prints `func() [3]int`, and a func-typed struct field's `Type.String()` does the same.
+
+**Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length has to travel beside the type. A func
+value carries its result lengths in what the conversion records on the func itself; a func type named only as a
+type has nowhere to carry them, so `reflect` refuses the length rather than answer 0, and the type's name is spelled
+from the C# type.
+
+**Workaround.** Take the type from a func value (`reflect.TypeOf(f)`), or read the length from a value the func
+returns (`len(f())`).
+<!-- 2026-12-08, P1 (R-NADIM-ELEM seat; COORD 20261208T071944Z files it as R-FUNCRESULT-DIMS). Measured in the seat's
+     probe at the G1 tip c6a8f377c5: `type FR func() [3]int`, TypeOf(FR(f)).Out(0).Len() and TypeFor[FR]().Out(0).Len()
+     both 0 (Go 3). The converter emits `public delegate array<nint> FR();` with no result dims, and golib's
+     FuncParamDims / DelegateTypeParamDims read parameters only. Pinned by TestDefinedContainersCarryTheirOwnArrayDims
+     (src/go2cs/definedContainerDims_test.go), which asserts that emission; a cure turns it red and retires this
+     entry. -->
+<!-- 2026-12-09, P6 (R-FUNCRESULT-DIMS, COORD 20261209T084617Z: no cut before .5, every disclosed shape pinned; this
+     amends P1's entry above). Re-measured with probe row ReflectFuncResultTypeDims (21 shapes) at master 1053fcf9ce
+     and at P1's tip d722efebc1, byte-identical output: no shape prints 0. TypeOf(FR(f)) and every func-value route read
+     Go's length (the value carries [return: GoSigDims]); every route with no value panics by name, the refusal of
+     the unknown-length entry above; %T and String print func() []int. At P2's 3b tip 20d027bbff, TypeNaming's array
+     arm spells an unknown length "[?]", so the name there reads func() [?]int; whichever lands second updates the
+     spelling pin. Census of reachers: std production 0 sites on five targets; std tests on linux/amd64 12 result
+     sites, all value-stamped; module atlas 1-25 0 sites. Pinned by GolibTests FuncResultDimsPinTests (result and
+     parameter refusals by name, the value route's length, and the spelling) beside the converter pin above. The cure
+     ([return: GoSigDims] read through the delegate's Invoke.ReturnParameter for a defined type) is post-.5 work with
+     array<T, N>. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.

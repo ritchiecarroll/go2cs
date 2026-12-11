@@ -179,6 +179,11 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // and both are one Go type. quad answers its own length from its own marker when Elem() builds it, so the cut is
     // the one spelling every route reaches (GoReflect.OwnArrayDims).
     arrayDims = GoReflect.OwnArrayDims(st, arrayDims);
+    // A defined map's KEY lengths and a defined func's PARAMETER lengths are type-level too (R-NADIM-ELEM): the
+    // wrapper's [GoMapKeyDims] and the delegate's own Invoke [GoArrayDims], read when no cargo arrived, so a nil
+    // or TypeFor route and a value route intern to one descriptor.
+    keyDims ??= GoReflect.TypeStampedKeyDims(st);
+    funcParamDims ??= GoReflect.DelegateTypeParamDims(st);
     if (keyDims is not null && GoReflect.KeyType(st) is { } keyType) {
         keyDims = GoReflect.ElementArrayDims(keyType, keyDims);
     }
@@ -506,13 +511,18 @@ public static ж<Type> TypeOf(any a) {
     }
     System.Type dyn = GoReflect.GoDynamicTypeOf(a);
     nint kind = GoReflect.KindOf(dyn);
+    // A slice, array, channel or pointer whose element chain reaches a map with an unnamed array key carries that
+    // key's lengths in its key slot, as the struct field of the type does off its record (P1-FIELD-ELEM-MAPKEY-DIMS):
+    // read off the value (GoReflect.ElemChainKeyDims), and kept out of the one-dimension interning below, which
+    // keys on the element dims alone.
+    bool chainKey = kind is GoReflect.Slice or GoReflect.Array or GoReflect.Chan or GoReflect.Pointer && GoReflect.ElemChainReachesArrayKeyedMap(dyn);
     // A one-dimension array (its element carries no dims of its own: neither an array nor a pointer to
     // one) is the common case, and its descriptor depends on its type and length alone, so it is
     // interned on that pair: a hit measures nothing. The general route below allocates the dims array
     // and renders the intern key for every call, 64 B for a [6]byte (reflect's TestDeepEqualAllocs,
     // twice a DeepEqual). A [4]*[4]int is NOT one-dimension: its pointer hands [4] down, and interning
     // it on [4] alone printed it as [4]*[]int.
-    if (kind == GoReflect.Array && a is IArray array && a is not ISlice && !GoReflect.ElementCarriesArrayDims(GoReflect.ElementType(dyn))) {
+    if (kind == GoReflect.Array && !chainKey && a is IArray array && a is not ISlice && !GoReflect.ElementCarriesArrayDims(GoReflect.ElementType(dyn))) {
         return s_oneDimDescriptors.GetOrAdd((dyn, array.Length), static key => synthType(key.type, [key.length], null, null, null, null, null));
     }
     // A POINTER carries its POINTEE's dims unshifted, which is the rule Elem() already applies when
@@ -525,10 +535,10 @@ public static ж<Type> TypeOf(any a) {
                  : null;
     // A slice's descriptor carries nothing but its element's dims, so one dimension interns on the same
     // pair ([][6]byte rendered the key on every TypeOf).
-    if (kind == GoReflect.Slice && dims is [nint elemLength]) {
+    if (kind == GoReflect.Slice && !chainKey && dims is [nint elemLength]) {
         return s_oneDimDescriptors.GetOrAdd((dyn, elemLength), static key => synthType(key.type, [key.length], null, null, null, null, null));
     }
-    nint[]? keyDims = kind == GoReflect.Map ? GoReflect.MapKeyArrayDims(a) : null;
+    nint[]? keyDims = kind == GoReflect.Map ? GoReflect.MapKeyArrayDims(a) : chainKey ? GoReflect.ElemChainKeyDims(a) : null;
     nint[]?[]? paramDims = kind == GoReflect.Func ? GoReflect.FuncParamDims(a) : null;
     // A CHANNEL value carries the direction of the type it was made with, and a POINTER carries its
     // pointee's unshifted — the same two positions the array dims occupy, for the same reason.
@@ -666,7 +676,11 @@ internal static ж<StructType> synthesizeStructType(ж<Type> Ꮡt) {
         // down, carried on the same slot and stamped by the converter because no zero instance can
         // measure a nil pointee or an absent map entry.
         nint[]? dims = fieldKind == GoReflect.Array || fieldKind == GoReflect.Pointer || fieldKind == GoReflect.Map ? info.ArrayDims : null;
-        nint[]? fieldKeyDims = fieldKind == GoReflect.Map || fieldKind == GoReflect.Pointer ? info.KeyDims : null;
+        // A map's KEY dims are its own; a pointer's, a slice's, an array's and a channel's are the key of the first map
+        // their element chain reaches, which Elem() hands down until that map consumes them (the converter stamps them
+        // because no zero instance holds such a map to measure).
+        nint[]? fieldKeyDims = fieldKind == GoReflect.Map || fieldKind == GoReflect.Pointer || fieldKind == GoReflect.Slice ||
+            fieldKind == GoReflect.Array || fieldKind == GoReflect.Chan ? info.KeyDims : null;
         // Increment D: a channel field's cargo carries its chain and its element dims; the scalar
         // direction is that chain's head and stays for every reader that asks for it.
         GoChanDir[]? fieldChain = fieldKind == GoReflect.Chan ? info.ChanCargo?.DirChain : null;
@@ -883,7 +897,10 @@ public static ж<Type> Elem(this ж<Type> Ꮡt) {
     GoChanDir[]? elemChanDirChain = kind == Pointer ? chain
                                   : kind == Chan && chain is { Length: > 1 } ? chain[1..]
                                   : null;
-    nint[]? elemKeyDims = kind == Pointer ? Ꮡt.Value.keyDims : null;
+    // The key dims descend every hop that is not a map's own: a pointer, and a slice, array or channel, whose
+    // key cargo can only be the key of the map its element chain reaches (a defined `type SM []map[[2]int]bool`
+    // is stamped [2], reflect.SliceOf carries its element's). A MAP consumes them as its own key's.
+    nint[]? elemKeyDims = kind == Pointer || kind == Slice || kind == Array || kind == Chan ? Ꮡt.Value.keyDims : null;
     return synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
 }
 

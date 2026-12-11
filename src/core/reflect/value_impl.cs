@@ -1894,7 +1894,8 @@ public static Value Zero(Type typ) {
     // sized from its array dims: the value must describe itself the way the type does, or the
     // cargo dies the moment it is boxed and re-described.
     GoChanDir chanDir = chanDirOfReflectType(typ);
-    return makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir);
+    // And its map-key dims: a map's own, or those of the map a slice, array, channel or pointer's element chain reaches.
+    return makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir, keyDimsOfReflectType(typ));
 }
 
 // New returns a Value representing a pointer to a new zero value for the specified type —
@@ -1922,7 +1923,7 @@ public static Value New(Type typ) {
     // them back: New(t).Elem().Type() is t for a pointer-to-array t (TestConvert's Set rows read
     // `New(t2).Elem().Type() != tt.out.Type()` -- true with a dims-less pointer, the descriptor
     // spelled *[]uint8 beside the box's own *[0]uint8).
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir);
+    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDimsOfReflectType(typ));
 }
 
 // NewAt returns a Value representing a pointer to a value of the specified type, using p as that
@@ -2006,7 +2007,12 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     if (dims is { Length: > 0 } && made is IGoReflectSlice recordable) {
         made = recordable.ReflectWithElemDims(dims);
     }
-    return makeTypedValue(made, st, dims, default);
+    // And the key dims of the map its element chain reaches, the record the converter's slice creations make.
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    if (keyDims is { Length: > 0 } && made is IGoReflectSlice keyRecordable) {
+        made = keyRecordable.ReflectWithElemKeyDims(keyDims);
+    }
+    return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length
@@ -2125,7 +2131,13 @@ public static Value MakeChan(Type typ, nint buffer) {
         throw panic("reflect.MakeChan: negative buffer size");
     }
     // A MADE channel is bidirectional whatever the descriptor it came from carried.
-    return makeTypedValue(GoReflect.MakeContainer(st, buffer), st, null, default, GoChanDir.Both);
+    // It carries the key dims of the map its element chain reaches, as a converted `make` does in its cargo.
+    object made = GoReflect.MakeContainer(st, buffer);
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    if (keyDims is { Length: > 0 }) {
+        made = GoReflect.WithChanCargo(made, ChanCargo.Of(null, arrayDimsOfReflectType(typ), keyDims));
+    }
+    return makeTypedValue(made, st, null, default, GoChanDir.Both, keyDims);
 }
 
 public static Value MakeMapWithSize(Type typ, nint n) {
@@ -2133,7 +2145,11 @@ public static Value MakeMapWithSize(Type typ, nint n) {
     if (st is null || GoReflect.KindOf(st) != GoReflect.Map) {
         throw panic("reflect.MakeMapWithSize of non-map type");
     }
-    return makeTypedValue(GoReflect.MakeContainer(st, n), st, null, default);
+    // The made map records its key dims as the converter's map creations do, so the value names its type's descriptor.
+    object made = GoReflect.MakeContainer(st, n);
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    GoReflect.RecordMapKeyDims(made, keyDims);
+    return makeTypedValue(made, st, null, default, GoChanDir.Unstamped, keyDims);
 }
 
 } partial class reflectᴛValue {
@@ -3001,7 +3017,11 @@ internal static Type Elem(this ж<rtype> Ꮡt) {
     GoChanDir[]? elemChanDirChain = throughPointer ? chain
                                  : kind == GoReflect.Chan && chain is { Length: > 1 } ? chain[1..]
                                  : null;
-    nint[]? elemKeyDims = throughPointer ? Ꮡt.Value.t.keyDims : null;
+    // The key dims descend through a slice, an array and a channel too, as abi.Elem hands them down: on those
+    // kinds the cargo can only be the key of the map the element chain reaches (SliceOf carries its
+    // element's; a defined `type SM []map[[2]int]bool` is stamped [2]).
+    nint[]? elemKeyDims = throughPointer || kind == GoReflect.Slice || kind == GoReflect.Array || kind == GoReflect.Chan
+        ? Ꮡt.Value.t.keyDims : null;
     return toType(abi.synthType(GoReflect.ElementType(st), elemDims, null, elemChanDirChain, elemKeyDims));
 }
 
@@ -3754,7 +3774,10 @@ private static ж<abi.Type> structFieldDescriptor(GoReflect.GoFieldInfo f) {
     nint[]? dims = kind == GoReflect.Array || GoReflect.KindCarriesElementCargo((int)kind)
         ? f.ArrayDims
         : null;
-    nint[]? keyDims = kind == GoReflect.Map || kind == GoReflect.Pointer ? f.KeyDims : null;
+    // A map's KEY dims are its own; a pointer's, a slice's, an array's and a channel's are the key of the first map their
+    // element chain reaches, handed down by Elem() (the converter's field stamp; abi's synthesizeStructType twin).
+    nint[]? keyDims = kind == GoReflect.Map || kind == GoReflect.Pointer || kind == GoReflect.Slice || kind == GoReflect.Array ||
+        kind == GoReflect.Chan ? f.KeyDims : null;
     // A channel field carries its DIRECTION the same way an array field carries its length: off
     // the initializer the converter emitted, read from the declaring struct's zero instance.
     // Increment D: the cargo's CHAIN, not the scalar head, or a nested field type's inner

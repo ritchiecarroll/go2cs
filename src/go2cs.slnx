@@ -1421,8 +1421,10 @@
     <Project Path="tests/Behavioral/ReflectChanDirection/ReflectChanDirection.csproj" />
     <Project Path="tests/Behavioral/ReflectChanNarrowing/ReflectChanNarrowing.csproj" />
     <Project Path="tests/Behavioral/ReflectConvertAssignable/ReflectConvertAssignable.csproj" />
+    <Project Path="tests/Behavioral/ReflectDefinedContainerDims/ReflectDefinedContainerDims.csproj" />
     <Project Path="tests/Behavioral/ReflectEmptyContainerIdentity/ReflectEmptyContainerIdentity.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldAddrWrite/ReflectFieldAddrWrite.csproj" />
+    <Project Path="tests/Behavioral/ReflectFieldElemMapKeyDims/ReflectFieldElemMapKeyDims.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldMetadata/ReflectFieldMetadata.csproj" />
     <Project Path="tests/Behavioral/ReflectFieldMetadata/fieldlib/ReflectFieldMetadata.fieldlib.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncArrayParamDims/ReflectFuncArrayParamDims.csproj" />
