@@ -16,9 +16,11 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// TestLoadScopedCachesEmptyAtEachRoot holds the five caches keyed by one load's *types objects to the reset a
-// root's work starts with: resetLoadScopedCaches must leave each one empty. Before it existed they lived for the
-// whole process, and the converter's own go test grew to 11 GB on linux.
+// TestLoadScopedCachesEmptyAtEachRoot holds the caches keyed by one load's *types objects to the reset a root's work
+// starts with: resetLoadScopedCaches must leave each one empty. Before it existed the first five lived for the whole
+// process, and the converter's own go test grew to 11 GB on linux; packageClassMethodTypes and
+// declaredInterfacesByPackage, added after it, took the same test back to 5.3 GB (TestEveryLoadObjectCacheIsEmptied
+// finds the next one).
 func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 	stale := types.NewPackage("example.com/stale", "stale")
 	fn := types.NewFunc(0, stale, "F", types.NewSignatureType(nil, nil, nil, nil, nil, false))
@@ -37,14 +39,26 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 	descriptorCompanionCache[fn] = []int{0}
 	descriptorCompanionCacheLock.Unlock()
 
+	declaredInterfacesLock.Lock()
+	declaredInterfacesByPackage[stale] = []*types.Interface{types.NewInterfaceType(nil, nil)}
+	declaredInterfacesLock.Unlock()
+
+	named := types.NewNamed(types.NewTypeName(0, stale, "T", nil), types.NewStruct(nil, nil), nil)
+	packageClassMethodTypes.Store(named, true)
+
 	resetLoadScopedCaches()
 
+	packageClassMethodTypeCount := 0
+	packageClassMethodTypes.Range(func(any, any) bool { packageClassMethodTypeCount++; return true })
+
 	sizes := map[string]int{
-		"foreignDerivedAliases":    len(foreignDerivedAliases),
-		"importedGenericFuncDecls": len(importedGenericFuncDecls),
-		"importedGenericFuncInfo":  len(importedGenericFuncInfo),
-		"declaredStructsByPackage": len(declaredStructsByPackage),
-		"descriptorCompanionCache": len(descriptorCompanionCache),
+		"foreignDerivedAliases":       len(foreignDerivedAliases),
+		"importedGenericFuncDecls":    len(importedGenericFuncDecls),
+		"importedGenericFuncInfo":     len(importedGenericFuncInfo),
+		"declaredStructsByPackage":    len(declaredStructsByPackage),
+		"descriptorCompanionCache":    len(descriptorCompanionCache),
+		"declaredInterfacesByPackage": len(declaredInterfacesByPackage),
+		"packageClassMethodTypes":     packageClassMethodTypeCount,
 	}
 
 	for name, size := range sizes {

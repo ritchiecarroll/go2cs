@@ -1,0 +1,195 @@
+// loadScopedCacheGuard_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// unemptiedCacheAllowlist names the package-level caches this guard admits without a statement that empties them,
+// each with its reason. A sync.Map is listed here when its key is not an object of a load: the guard cannot read a
+// sync.Map's key type from its declaration, so it asks for every one.
+var unemptiedCacheAllowlist = map[string]string{
+	"markedSources":               "keyed by an output file name; its states are small structs with no load object",
+	"unspecifiedLicenseWarned":    "keyed by a module path; a set of warnings already printed",
+	"runtimeHostMarkerLostWarned": "keyed by a package path; a set of warnings already printed",
+}
+
+// TestEveryLoadObjectCacheIsEmptied is the structural half of TestLoadScopedCachesEmptyAtEachRoot. That test holds the
+// caches it lists; this one finds a NEW cache nobody listed. Every package-level map whose key or value type names a
+// go/types or go/packages object, and every package-level sync.Map, must be emptied by some statement of the
+// converter (assigned again, clear(x), or x.Clear()), or be on unemptiedCacheAllowlist with its reason. A cache
+// that is only ever added to keeps every load's type graph alive for the whole process: the converter's own go test
+// reached 11 GB through five such caches (cured 2026-11-26), then 5.3 GB through two added after that cure,
+// packageClassMethodTypes and declaredInterfacesByPackage (cured 2026-12-11).
+func TestEveryLoadObjectCacheIsEmptied(t *testing.T) {
+	sources, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	fset := token.NewFileSet()
+	var files []*ast.File
+
+	for _, source := range sources {
+		if strings.HasSuffix(source, "_test.go") {
+			continue
+		}
+
+		text, readErr := os.ReadFile(source)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+
+		file, parseErr := parser.ParseFile(fset, source, text, parser.SkipObjectResolution)
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+
+		files = append(files, file)
+	}
+
+	caches := map[string]string{} // name -> file:line
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.VAR {
+				continue
+			}
+
+			for _, spec := range gen.Specs {
+				value := spec.(*ast.ValueSpec)
+				typeExpr := value.Type
+
+				if typeExpr == nil && len(value.Values) == 1 {
+					typeExpr = initializerType(value.Values[0])
+				}
+
+				if !isLoadObjectCacheType(typeExpr) {
+					continue
+				}
+
+				for _, name := range value.Names {
+					if name.Name != "_" {
+						caches[name.Name] = fset.Position(name.Pos()).String()
+					}
+				}
+			}
+		}
+	}
+
+	if len(caches) < 20 {
+		t.Fatalf("found %d package-level caches; the scan no longer reads the declarations it guards", len(caches))
+	}
+
+	emptied := map[string]bool{}
+	for _, file := range files {
+		ast.Inspect(file, func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.AssignStmt:
+				if n.Tok == token.ASSIGN {
+					for _, lhs := range n.Lhs {
+						if ident, isIdent := lhs.(*ast.Ident); isIdent {
+							emptied[ident.Name] = true
+						}
+					}
+				}
+			case *ast.CallExpr:
+				if fun, isIdent := n.Fun.(*ast.Ident); isIdent && fun.Name == "clear" && len(n.Args) == 1 {
+					if arg, argIsIdent := n.Args[0].(*ast.Ident); argIsIdent {
+						emptied[arg.Name] = true
+					}
+				}
+
+				if sel, isSel := n.Fun.(*ast.SelectorExpr); isSel && sel.Sel.Name == "Clear" {
+					if recv, recvIsIdent := sel.X.(*ast.Ident); recvIsIdent {
+						emptied[recv.Name] = true
+					}
+				}
+			}
+
+			return true
+		})
+	}
+
+	var offenders []string
+	for name, position := range caches {
+		_, allowed := unemptiedCacheAllowlist[name]
+
+		if !emptied[name] && !allowed {
+			offenders = append(offenders, name+" ("+position+")")
+		}
+	}
+
+	for name := range unemptiedCacheAllowlist {
+		if _, present := caches[name]; !present {
+			t.Errorf("unemptiedCacheAllowlist names %s, which is no longer a package-level cache: remove the entry", name)
+		}
+	}
+
+	sort.Strings(offenders)
+	for _, offender := range offenders {
+		t.Errorf("%s is a package-level cache of load objects that nothing empties: every conversion's entries "+
+			"stay reachable for the life of the process. Empty it in resetLoadScopedCaches (a pure function of its "+
+			"key) or where its root's state is reset, or list it in unemptiedCacheAllowlist with the reason", offender)
+	}
+}
+
+// initializerType answers the type an initializer spells: `map[K]V{}` or `make(map[K]V, …)`.
+func initializerType(value ast.Expr) ast.Expr {
+	switch v := value.(type) {
+	case *ast.CompositeLit:
+		return v.Type
+	case *ast.CallExpr:
+		if fun, ok := v.Fun.(*ast.Ident); ok && fun.Name == "make" && len(v.Args) > 0 {
+			return v.Args[0]
+		}
+	}
+
+	return nil
+}
+
+// loadFreeTypesNames are the go/types names whose values belong to no load: enumerations, as in a constant table
+// keyed by types.BasicKind.
+var loadFreeTypesNames = map[string]bool{"BasicKind": true, "BasicInfo": true, "ChanDir": true}
+
+// isLoadObjectCacheType reports a sync.Map, or a map whose key or value type names a go/types or go/packages type that
+// a load makes.
+func isLoadObjectCacheType(typeExpr ast.Expr) bool {
+	if sel, ok := typeExpr.(*ast.SelectorExpr); ok {
+		pkg, isIdent := sel.X.(*ast.Ident)
+		return isIdent && pkg.Name == "sync" && sel.Sel.Name == "Map"
+	}
+
+	mapType, ok := typeExpr.(*ast.MapType)
+	if !ok {
+		return false
+	}
+
+	names := false
+	ast.Inspect(mapType, func(node ast.Node) bool {
+		if sel, isSel := node.(*ast.SelectorExpr); isSel {
+			if pkg, isIdent := sel.X.(*ast.Ident); isIdent && (pkg.Name == "types" || pkg.Name == "packages") &&
+				!loadFreeTypesNames[sel.Sel.Name] {
+				names = true
+			}
+		}
+
+		return !names
+	})
+
+	return names
+}
