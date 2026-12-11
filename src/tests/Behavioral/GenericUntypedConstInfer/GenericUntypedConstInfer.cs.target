@@ -81,6 +81,47 @@ internal static Action<T, bool> wantInt64<T>(T want)
     };
 }
 
+partial struct streamState /*num:uint32*/;
+
+partial struct bitset<T>
+    where T : /* ~uint32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    internal uint32 v;
+}
+
+internal static T set<T>(this ref bitset<T> b, T v, T mask)
+    where T : /* ~uint32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{
+    b.v = (b.v & ~(uint32)builtin.ConvertToUInt64<T>(mask)) | (uint32)builtin.ConvertToUInt64<T>(v);
+    return builtin.ConvertToType<T>(b.v);
+}
+
+partial struct pathName /*@string*/;
+
+partial struct namer<S>
+    where S : /* ~string */ IByteSeq<S, byte>, IAdditionOperators<S, S, S>, IEqualityOperators<S, S, bool>, IComparisonOperators<S, S, bool>, new()
+{
+    internal S last;
+}
+
+internal static S put<S>(this ref namer<S> n, S s)
+    where S : /* ~string */ IByteSeq<S, byte>, IAdditionOperators<S, S, S>, IEqualityOperators<S, S, bool>, IComparisonOperators<S, S, bool>, new()
+{
+    n.last = s;
+    return s;
+}
+
+partial struct keeper<P> {
+    internal P kept;
+}
+
+internal static P keep<P>(this ref keeper<P> k, P p) {
+    p = p.ΔCopy();
+
+    k.kept = p.ΔCopy();
+    return p;
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string oneˢ = "one"u8;
 
@@ -125,6 +166,13 @@ internal static void main() {
 
     wantLike((byte)0, (byte)3)(3, true);
     wantInt64((int64)1234567890123L)(1234567890123L, true);
+
+    bitset<streamState> st = default;
+    fmt.Println("recv-numeric", st.set(3, 0), st.set(0, 1), st.set(0, 3));
+    namer<pathName> nm = default;
+    fmt.Println("recv-string", nm.put((@string)"c"), nm.last == "c"u8);
+    keeper<ж<nint>> kp = default;
+    fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil);
 }
 
 } // end main_package

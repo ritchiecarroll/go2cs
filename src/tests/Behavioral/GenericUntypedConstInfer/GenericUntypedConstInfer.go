@@ -92,6 +92,41 @@ func wantInt64[T int64](want T) func(T, bool) {
 	}
 }
 
+// ---- a METHOD of a generic receiver: the same inference, reached through the receiver --
+//
+// A method of an instantiated generic type is emitted as a generic extension method over the
+// receiver's type parameter (`set<T>(this ref bitset<T>, T, T)`), so C# infers T from EVERY
+// argument, the receiver included. go/types hands the converter the INSTANTIATED method,
+// whose parameter is already `streamState`, so the constant rules above, which key on a
+// declared type parameter, never saw it: x/net's quic wrote `s.state.set(0, mask)` and the
+// receiver's exact bound met the literal's `int` (CS0411 x3). The rules read the method's
+// ORIGIN signature, one line per face: a numeric constant, a string literal and a nil.
+
+type streamState uint32
+
+type bitset[T ~uint32] struct{ v uint32 }
+
+func (b *bitset[T]) set(v, mask T) T {
+	b.v = (b.v &^ uint32(mask)) | uint32(v)
+	return T(b.v)
+}
+
+type pathName string
+
+type namer[S ~string] struct{ last S }
+
+func (n *namer[S]) put(s S) S {
+	n.last = s
+	return s
+}
+
+type keeper[P any] struct{ kept P }
+
+func (k *keeper[P]) keep(p P) P {
+	k.kept = p
+	return p
+}
+
 func main() {
 	var i int = 7
 
@@ -143,4 +178,12 @@ func main() {
 	// Narrower/wider resolved widths pick their own cast type.
 	wantLike(byte(0), 3)(3, true)
 	wantInt64(1234567890123)(1234567890123, true)
+
+	// A method of a generic receiver, one line per face.
+	var st bitset[streamState]
+	fmt.Println("recv-numeric", st.set(3, 0), st.set(0, 1), st.set(0, 3))
+	var nm namer[pathName]
+	fmt.Println("recv-string", nm.put("c"), nm.last == "c")
+	var kp keeper[*int]
+	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
 }
