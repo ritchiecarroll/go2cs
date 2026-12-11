@@ -197,6 +197,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckApproxStringMethodConstraintImport() => CheckTarget("ApproxStringMethodConstraintImport");
 
     [TestMethod]
+    public void CheckArrayAliasScalarField() => CheckTarget("ArrayAliasScalarField");
+
+    [TestMethod]
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]

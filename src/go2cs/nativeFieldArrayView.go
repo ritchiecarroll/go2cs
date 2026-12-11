@@ -44,12 +44,20 @@ import (
 // which the view refuses on every root (docs/phase4/DESIGN-array-pointer-doors.md, section 18).
 //
 // SCOPE: the address of a field reached by one or more field selections off a variable (`&p.f`,
-// `&sa.raw.Port`, `&s.f`, `&global.f`), a numeric element type, and a different element type than the
-// field's (the same-type view stays array<T>.AliasPointer). Anything else keeps the raw route. It was ONE
-// field hop off a pointer-typed identifier, the one site class the first census found (12 sites across 5
-// converted files), until docs/phase4/DESIGN-array-pointer-doors.md, section 19: golang.org/x/sys writes
-// a port through `&sa.raw.Port`, two selections deep, and the raw route's pointer over such a field has no
-// array behind its Value on any root.
+// `&sa.raw.Port`, `&s.f`, `&global.f`) and a numeric element type, whether or not it is the field's own type.
+// Anything else keeps the raw route. It was ONE field hop off a pointer-typed identifier, the one site class
+// the first census found (12 sites across 5 converted files), until docs/phase4/DESIGN-array-pointer-doors.md,
+// section 19: golang.org/x/sys writes a port through `&sa.raw.Port`, two selections deep, and the raw route's
+// pointer over such a field has no array behind its Value on any root.
+//
+// The same-type view, `(*[2]int)(unsafe.Pointer(&p.A))` over `struct{ A, B int }`, joined in the
+// ARRAY-ALIAS-SCALAR-FIELD seat. It took array<T>.AliasPointer, whose window exists only over element storage: a
+// field is none, so it fell to the raw route and the first index panicked with length 0, where Go reads p.A and
+// p.B as the array's two elements. The view reads the field's Go offset and the struct's Go size, so the first
+// field, a later field, a write through to the next field and a range all answer as Go does, and a view past the
+// struct's end is refused by name. arrayPointerAliasSource declines this shape through this predicate, so the
+// two routes cannot both claim it. Two limits stay, pinned in KnownIssues: `&ar[i] == &p.f` reads false, and a
+// struct that holds references refuses a view wider than one field.
 
 // nativeFieldArrayView is the one shape the door serves.
 type nativeFieldArrayView struct {
@@ -60,7 +68,7 @@ type nativeFieldArrayView struct {
 
 // nativeFieldArrayViewOf reports whether a `(*[N]T)(…)` conversion is the native field-view shape.
 func (v *Visitor) nativeFieldArrayViewOf(callExpr *ast.CallExpr, arg ast.Expr) (nativeFieldArrayView, bool) {
-	p, srcPtr, targetPtr := v.pointerConversionSource(callExpr, arg)
+	p, _, targetPtr := v.pointerConversionSource(callExpr, arg)
 
 	if p == nil {
 		return nativeFieldArrayView{}, false
@@ -68,7 +76,7 @@ func (v *Visitor) nativeFieldArrayViewOf(callExpr *ast.CallExpr, arg ast.Expr) (
 
 	targetArr, ok := types.Unalias(targetPtr.Elem()).(*types.Array)
 
-	if !ok || types.Identical(srcPtr.Elem(), targetArr.Elem()) {
+	if !ok {
 		return nativeFieldArrayView{}, false
 	}
 
