@@ -1,7 +1,9 @@
 namespace go;
 
+using gocrypto = crypto_package;
 using fmt = fmt_package;
 using gotime = time_package;
+using crypto = crypto_package;
 using time = time_package;
 
 partial class main_package {
@@ -18,6 +20,21 @@ internal static ж<gotime.Location> @fixed(@string name, nint offset) {
 internal static gotime.Duration timeout(nint n) {
     return ((gotime.Duration)(int64)n) * gotime.Second + 250 * gotime.Millisecond;
 }
+
+partial struct signer {
+    internal cryptoꓸPublicKey pub;
+}
+
+internal static @string keyKinds(slice<gocrypto.@object> keys) {
+    @string @out = "";
+    foreach (var (_, k) in range(keys)) {
+        @out += fmt.Sprintf("%T;"u8, k);
+    }
+    return @out;
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object ed25519ˢ = (@string)"ed25519"u8;
 
 internal static void main() {
     var z = new tzLocation(tz: "UTC", loc: gotime.UTC);
@@ -39,6 +56,12 @@ internal static void main() {
 
     gotime.Month m = (gotime.Month)(2 + 1);
     fmt.Println(m, t.Month() == m, (gotime.Month)12);
+
+    slice<gocrypto.@object> keys = default;
+    keys = append(keys, (gocrypto.@object)(ed25519ˢ), (cryptoꓸPublicKey)(nint)3);
+    any priv = 2.5D;
+    var s = new signer(pub: keys[0]);
+    fmt.Println(len(keys), keyKinds(keys), s.pub, priv);
 }
 
 } // end main_package
