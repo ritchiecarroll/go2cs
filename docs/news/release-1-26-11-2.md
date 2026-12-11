@@ -519,6 +519,15 @@
        it, all three exit 1, the census still writes its manifest, and the emission refuses before the merge. The
        merge placing a package that failed on SOME targets as not built there is read from convertedPackages
        (platformEmit.go), not measured: a package that failed on EVERY target merged as unchanged. -->
+- **`go2cs -tests -recurse` names every package it could not convert.** A package without tests, or from another
+  module, that failed to convert or lost a file to a converter defect was never named: a tested package importing it
+  failed to build with an error that pointed elsewhere, and with no tested importer the run exited 0. A lost file was
+  also reported against the first tested package, whether or not it was that package's. Now each such package is
+  named with its reason, so is each tested package whose tests import one, which gets no test project, and the run
+  exits 1 ([Command line](../CommandLine.md#option-recurse)).
+  <!-- 2026-12-11 (R): R-RECURSE-TESTCLOSURE-FAILED-EXIT, claude/r-recurse-testclosure, COORD ruling
+       20261210T215738Z on P6's measurement 20261210T213056Z (arms A1-A6 at master 85f14bbaf4). Red at e03ca79b7c
+       with TestTestsRecurseNamesAPackageThatFailedInPhaseA and TestTestsRecurseAttributesAFileDroppedInPhaseA. -->
 
 ## Known issues
 

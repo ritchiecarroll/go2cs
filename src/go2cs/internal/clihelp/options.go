@@ -37,9 +37,10 @@ var options = []Option{
 			"still stops at a refusal and writes nothing. `-tests -recurse` skips a refused package too and tests " +
 			"each package as `go test ./...` does: a tested package that is refused, or whose test closure imports a " +
 			"refused package, is named with that reason and gets no test project, the others are converted and " +
-			"tested, and the run ends with exit 1. Its conversion step also goes on past a failed package as before, " +
-			"except one whose converted files could not be written: the run stops there with exit 1, rather than " +
-			"test that package's earlier files. " +
+			"tested, and the run ends with exit 1. A package its conversion step fails on or drops a file of " +
+			"(`GO2CS2008`), untested and third-party packages included, is named the same way, as is each tested " +
+			"package whose test closure imports one, and the run ends with exit 1; one whose converted files could " +
+			"not be written stops the run there with exit 1, rather than test that package's earlier files. " +
 			"The module is converted, and validated, as Go builds it with the build tags `safe,purego,noasm`, which " +
 			"the run prints at its start (see [Build tags](ConvertingAModule.md#build-tags-for-a-module)). See " +
 			"[Converting a real-world Go module](ConvertingAModule.md).\n\n" +

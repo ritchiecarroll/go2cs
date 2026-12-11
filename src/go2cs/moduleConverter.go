@@ -59,6 +59,7 @@ type ModuleConverter struct {
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
 	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
+	failureReasons       map[string]string          // each failed package's error, for -tests -recurse's phase B (moduleTestsDriver.go)
 
 	// -nuget-map (nugetMap.go): every third-party module of the closure, converted or only referenced; the
 	// resolver's answer per module; and the source and lock warnings printed with its report.
@@ -698,6 +699,12 @@ func (m *ModuleConverter) convertAll() {
 		if err != nil {
 			log.Printf("WARNING: %v", err)
 			failed = append(failed, pkgPath)
+
+			if m.failureReasons == nil {
+				m.failureReasons = make(map[string]string)
+			}
+
+			m.failureReasons[pkgPath] = err.Error()
 
 			if writeErr := (*outputWriteError)(nil); errors.As(err, &writeErr) {
 				m.writeFailed = append(m.writeFailed, pkgPath)

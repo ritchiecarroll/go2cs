@@ -77,6 +77,18 @@ func takeDroppedFiles() []droppedFile {
 	return files
 }
 
+// droppedFilesReason is the reason a package that dropped files did not convert, naming each file: -tests -recurse
+// charges phase A's dropped files to their packages with it (moduleTestsDriver.go).
+func droppedFilesReason(files []droppedFile) string {
+	named := make([]string, len(files))
+
+	for i, file := range files {
+		named[i] = fmt.Sprintf("%s (%s)", filepath.ToSlash(file.path), file.reason)
+	}
+
+	return fmt.Sprintf("%s: the converter failed on %s, whose output was not written", diagnosticFileDropped, strings.Join(named, "; "))
+}
+
 // droppedFileError fails the run when any file was dropped, naming each, and clears the record either way.
 func droppedFileError() error {
 	files := takeDroppedFiles()
