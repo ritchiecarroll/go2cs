@@ -992,9 +992,9 @@ func (v *Visitor) recordFieldAccessType(pointee types.Type) {
 	// record would otherwise spell it by that package's NAME, which nothing at the record's scope declares: the
 	// apimachinery validation package reads the fields of the `type IPNet = net.IPNet` a forked net package declares,
 	// reached only through k8s.io/utils/net, and its record read `typeof(net.IPNet)` (CS0246). An alias of this
-	// package's own (runtime's `_type`) and an imported one (`sqlite3ꓸTdb`) resolve, and keep their spelling.
+	// package's own (runtime's `_type`) and one its own package published to this one (`sqlite3ꓸTdb`) keep their spelling.
 	if alias, ok := pointee.(*types.Alias); ok {
-		if pkg := alias.Obj().Pkg(); pkg != nil && pkg != v.pkg && !importedTypeAliasPublished(pkg.Name()+"."+alias.Obj().Name()) {
+		if pkg := alias.Obj().Pkg(); pkg != nil && pkg != v.pkg && !importedTypeAliasPublishedBy(alias.Obj(), pkg) {
 			pointee = types.Unalias(pointee)
 		}
 	}

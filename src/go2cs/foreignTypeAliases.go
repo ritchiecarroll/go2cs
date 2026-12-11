@@ -11,6 +11,7 @@ package main
 import (
 	"go/ast"
 	"go/types"
+	"path/filepath"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -357,4 +358,25 @@ func definedTypeSpecRHS(pkg *packages.Package, name string) ast.Expr {
 	}
 
 	return nil
+}
+
+// importedTypeAliasPublishedBy reports whether aliasObj's alias key (`pkg.Name`) was published to this
+// conversion by pkg ITSELF, aliasObj's own package. The key is short-name-only, so a different package of the
+// same name that this one imports can publish the same key over its own type: a key published, but from another
+// source directory, names that other type. A package whose directory is unknown published nothing here.
+func importedTypeAliasPublishedBy(aliasObj *types.TypeName, pkg *types.Package) bool {
+	dir, ok := importPackageDirs[pkg.Path()]
+
+	if !ok || dir.Dir == "" {
+		return false
+	}
+
+	key := getSanitizedIdentifier(pkg.Name()) + "." + getCoreSanitizedIdentifier(aliasObj.Name())
+
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	sourceDir, published := importedTypeAliasSourceDirs[key]
+
+	return published && sourceDir == filepath.Clean(dir.Dir)
 }
