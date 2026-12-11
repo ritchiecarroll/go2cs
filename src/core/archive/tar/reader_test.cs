@@ -744,7 +744,7 @@ public static void TestReader(ж<testing.T> t) {
                     continue;
                 }
                 var h = crc32.NewIEEE();
-                (_, err) = io.CopyBuffer(new tar_test_package.hash_Hash32ᴠWriter(h), new global::go.archive.tar_package.ReaderжReader(tr), rdbuf); // Effectively an incremental read
+                (_, err) = io.CopyBuffer(h, new global::go.archive.tar_package.ReaderжReader(tr), rdbuf); // Effectively an incremental read
                 if (err != nil) {
                     break;
                 }

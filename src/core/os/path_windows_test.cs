@@ -321,7 +321,7 @@ internal static void testLongPathAbs(ж<Δtesting.T> t, @string target) {
     }
     // Test that Walk doesn't fail with long paths.
     // See go.dev/issue/21782.
-    filepath.Walk(target, builtin.NilSafeDelegateConversion<filepath.WalkFunc, Func<@string, fs.FileInfo, error, error>>(testWalkFn));
+    filepath.Walk(target, (testWalkFn is {} fnᴛ1 ? new filepath.WalkFunc(fnᴛ1) : null));
     // Test that RemoveAll doesn't hang with long paths.
     // See go.dev/issue/36375.
     {

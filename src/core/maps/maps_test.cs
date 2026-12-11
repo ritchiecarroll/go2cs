@@ -205,7 +205,7 @@ public static void TestCloneLarge(ж<testing.T> t) {
 
     for (nint tst = 0; tst < 3; tst++) {
         // Initialize m with a key and value.
-        var m = new map<TestCloneLarge_K, TestCloneLarge_V>{};
+        var m = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<TestCloneLarge_K, TestCloneLarge_V>{}, 17), 17);
         TestCloneLarge_K k1 = default;
         TestCloneLarge_V v1 = default;
         m[k1] = v1.Clone();

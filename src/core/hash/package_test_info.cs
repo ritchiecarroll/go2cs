@@ -17,8 +17,6 @@ using static global::go.hash_test_package;
 // </ExportedTypeAliases>
 
 // <InterfaceImplementations>
-[assembly: GoImplement<hash_package.Hash32, hash_package.Hash>]
-[assembly: GoImplement<hash_package.Hash64, hash_package.Hash>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
