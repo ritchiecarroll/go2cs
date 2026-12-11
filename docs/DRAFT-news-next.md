@@ -70,6 +70,13 @@
   The Known issue for this case is retired.
   <!-- go2cs-gen InheritedTypeTemplate.ForwardName + TypeGenerator.DeclaredGoMethodNames, behavioral row
        DefinedTypeOwnNamePromotedField; COORD's GEN-DOE-OWNNAME-FORWARD, 2026-12-10, T34 by default. -->
+- T34 claude/p2-defined-alias-slice-array — **A defined type over an alias of a literal type is the type the literal
+  declares.** For `type SA = []fs.FileMode; type DS SA`, `DS` now converts as `type DS []fs.FileMode` does, for a
+  slice, array, map, chan, func, pointer, struct or interface, and for another package's slice, array, map, chan,
+  pointer or interface alias. Before, most kinds failed to build (CS0234, CS0246, CS0426). Another package's func or
+  struct alias is refused by name with the new error `GO2CS2023` (see Known issues).
+  <!-- definedAliasTypeExpr.go + definedOverAliasTargetRefusal.go, behavioral row DefinedTypeOverLiteralAlias;
+       COORD's DEFINED-ALIAS ruling 133807Z option 3; P3 NIT 3 of 205455Z. -->
 - T33 claude/h-gen-atlas-klog-cbor — **A struct named like the struct it embeds satisfies an interface from another
   package.** For `type Buffer struct{ bytes.Buffer }` in one package, `var w io.Writer = &b` in another (k8s.io/klog's
   internal `buffer.Buffer`) now compiles and runs as in Go. Before, the adapter failed with CS1929. A promoted method with
