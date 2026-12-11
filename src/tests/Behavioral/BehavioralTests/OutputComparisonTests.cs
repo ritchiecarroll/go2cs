@@ -3356,6 +3356,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTempNamedAfterIdentifier() => CheckTarget("TempNamedAfterIdentifier");
 
     [TestMethod]
+    public void CheckTermMethodIndirectBinding() => CheckTarget("TermMethodIndirectBinding");
+
+    [TestMethod]
     public void CheckTerminatingSwitchDefaultFallthrough() => CheckTarget("TerminatingSwitchDefaultFallthrough");
 
     [TestMethod]

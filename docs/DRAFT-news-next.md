@@ -45,3 +45,11 @@
        I9-CAST-OUTWARD-CONTAINER a465e253b9 (CAST-OUTWARD 053d6bc06f, CastOutwardContainerTests); P5 NAMEDPTR
        b00ff952a9 (InterfaceHeaderNamedPointer, 13 rows equal to Go 1.26.11; trial seat fa8654a509). The remaining
        divergences are disclosed in docs/KnownIssues.md. Restack tip fe8676ff09. -->
+- T33 — **A constraint with a method and a type term compiles however its type parameter is bound.** Generic code
+  constrained by an interface such as `interface{ ~int; String() string }` compiled only where the type was passed
+  as an argument of the type parameter itself; now it also compiles where the type parameter is bound through a
+  slice, array, map, pointer, channel or function, a struct field, an explicit type argument or a generic type, and
+  where the constraint, or the type, is declared in another package.
+  <!-- P1 seat TERMMETHOD-INDIRECT-BINDING (COORD 20261210T025129Z, ruled T33 20261210T084107Z), branch
+       claude/p1-termmethod-indirect; row TermMethodIndirectBinding; docs/KnownIssues.md, the dated amendment under
+       "A constraint with a method and a type term does not compile". -->
