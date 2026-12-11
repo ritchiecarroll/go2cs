@@ -271,8 +271,7 @@ internal class StructTypeTemplate : TemplateBase
             if (NeedsZeroConstruction)
                 bases.Add("global::go.IGoZeroConstructed");
 
-            if (TypeOpsScope.Wants(StructName))
-                bases.Add("global::go.IGoTypeOpsSource");
+            bases.Add("global::go.IGoTypeOpsSource");
 
             if (WantsFieldBoxTable)
                 bases.Add("global::go.IGoFieldBoxSource");
@@ -281,13 +280,15 @@ internal class StructTypeTemplate : TemplateBase
         }
     }
 
-    // reflect's operations for this struct (golib's IGoTypeOpsSource; trim stage 3c-2b): a struct whose pointer the
-    // compilation spells (TypeOpsScope) names exactly GoTypeOps<itself>, so golib reaches a value type it knows only at run
-    // time (reflect.New, a canonical nil pointer)
-    // without closing a generic method over it. Never a deeper level: GenTests' GoTypeOpsSourceTests fails on a member that
+    // reflect's operations for this struct (golib's IGoTypeOpsSource; trim stage 3c-2b): EVERY struct names exactly
+    // GoTypeOps<itself>, so golib reaches a value type it knows only at run time (reflect.New, a canonical nil pointer)
+    // without closing a generic method over it. A decoder builds structs no source ever points to: encoding/json and
+    // encoding/gob reflect.New each map value and key, so a face limited to the structs whose pointer the compilation
+    // spelled (the rule until 2026-12-09) left those to golib's fallback, which Native AOT cannot run for a value type
+    // (exit 2; behavioral AotDecodeStructValues). Never a deeper level: GenTests' GoTypeOpsSourceTests fails on a member that
     // names anything but the struct itself. A pointer to it is a reference type, whose operations golib's fallback loads
     // under Native AOT; naming them here per struct grew the package consumer's full-trim executable ~50% (measured).
-    private string TypeOpsSourceMembers => !TypeOpsScope.Wants(StructName) ? "" :
+    private string TypeOpsSourceMembers =>
         $"\r\n{TypeElemIndent}global::go.IGoTypeOps global::go.IGoTypeOpsSource.TypeOps => global::go.GoTypeOps<{StructName}>.Instance;\r\n";
 
     // reflect's field-box table (golib's IGoFieldBoxSource; trim stage 3d, family E): an addressable Value.Field(i) builds
@@ -295,8 +296,8 @@ internal class StructTypeTemplate : TemplateBase
     // where golib emitted a DynamicMethod, which Native AOT cannot run. Keyed by the GO field name (golib's projection:
     // the converter's Δ collision marker stripped); a blank field, whose `_` repeats, by its C# name, through a generated
     // object-parameter accessor (blanks have no Ꮡ accessor: Go gives them no address, but reflect still reads them).
-    // On EVERY struct with fields, not only the operations face's (TypeOpsScope): that rule misses a struct whose pointer
-    // its compilation reaches only through `&s` of an inferred variable, which is how most reflect.ValueOf(&s) calls look.
+    // On EVERY struct with fields: a struct's pointer is often reached only through `&s` of an inferred variable, which is
+    // how most reflect.ValueOf(&s) calls look, so no rule keyed on a spelled pointer could find them.
     private bool WantsFieldBoxTable => StructMembers.Count > 0;
 
     private string FieldBoxTableMembers

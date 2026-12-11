@@ -911,12 +911,12 @@ internal class InheritedTypeTemplate : TemplateBase
     private string ZeroConstructionInterface => !ZeroConstructed ? "" :
         string.IsNullOrEmpty(ImplementedInterface) && !EmitsValueClone ? " : global::go.IGoZeroConstructed" : ", global::go.IGoZeroConstructed";
 
-    // reflect's operations for this named type (golib's IGoTypeOpsSource; trim stage 3c-2b), on a STRUCT wrapper (a named
-    // slice, map, array, channel, numeric or struct type) whose pointer the compilation spells (TypeOpsScope): exactly
-    // GoTypeOps<itself>. A class wrapper (a named pointer
-    // type) carries none: it is a reference type, whose operations golib's fallback loads under Native AOT, and a pointer's
-    // own source would name a pointer to a pointer, and that level's the next, without bound.
-    private bool TypeOpsSource => ObjectKind == "struct" && TypeOpsScope.Wants(ObjectName);
+    // reflect's operations for this named type (golib's IGoTypeOpsSource; trim stage 3c-2b), on EVERY struct wrapper (a
+    // named slice, map, array, channel, numeric or struct type): exactly GoTypeOps<itself>, since a decoder reflect.News a
+    // map value of such a type that no source points to (StructTypeTemplate.TypeOpsSourceMembers). A class wrapper (a
+    // named pointer type) carries none: it is a reference type, whose operations golib's fallback loads under Native AOT,
+    // and a pointer's own source would name a pointer to a pointer, and that level's the next, without bound.
+    private bool TypeOpsSource => ObjectKind == "struct";
 
     private string TypeOpsSourceInterface => !TypeOpsSource ? "" :
         string.IsNullOrEmpty(ImplementedInterface) && !EmitsValueClone && !ZeroConstructed ? " : global::go.IGoTypeOpsSource" : ", global::go.IGoTypeOpsSource";

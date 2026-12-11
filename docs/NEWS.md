@@ -227,6 +227,9 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   ([Known issues](KnownIssues.md#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built)).
   <!-- Seat P5-AOT-FUNCOF-UNDECLARED (COORD 20261210T083516Z), branch claude/p5-aot-funcof; the Known issues entry
        carries the measurement. -->
+- **Fixed: under Native AOT, decoding a map whose values are structs works as in Go.**
+  <!-- 2026-12-09 (P6): claude/p6-aot-typeops, COORD's .5 showstopper dispatch 20261209T124004Z (the companion page's
+       bullet, and Known issues' entry under "Issues in older versions"). -->
 
 **Documentation.** A page answers [Did AI write this?](AIAssistance.md), [Async twins](AsyncTwins.md) explains the
 experimental scheduler, and [Command line](CommandLine.md) explains every option.

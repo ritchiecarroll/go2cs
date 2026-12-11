@@ -172,6 +172,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAnyStringLitComposite() => CheckTarget("AnyStringLitComposite");
 
     [TestMethod]
+    public void CheckAotDecodeStructValues() => CheckTarget("AotDecodeStructValues");
+
+    [TestMethod]
     public void CheckAotReflectGaps() => CheckTarget("AotReflectGaps");
 
     [TestMethod]

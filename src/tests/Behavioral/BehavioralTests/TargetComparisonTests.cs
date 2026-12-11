@@ -175,6 +175,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAnyStringLitComposite() => CheckTarget("AnyStringLitComposite");
 
     [TestMethod]
+    public void CheckAotDecodeStructValues() => CheckTarget("AotDecodeStructValues");
+
+    [TestMethod]
     public void CheckAotReflectGaps() => CheckTarget("AotReflectGaps");
 
     [TestMethod]
