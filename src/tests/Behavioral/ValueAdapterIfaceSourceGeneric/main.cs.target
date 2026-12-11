@@ -24,29 +24,29 @@ partial interface IntGetter {
     nint Get();
 }
 
-internal static Nower<T> conv<T>(ifc.Getter<T> b) { return b; }
+internal static Nower<T> conv<T>(ifc.Getter<T> b) { return ifc_GetterᴠNower<T>.ᐧFrom(b); }
 
 internal static void main() {
     ifc.Getter<nint> b = new clock_RealᴠGetter(new clock.Real(V: 1));
     ifc.Getter<@string> s = new clock_TextᴠGetter(new clock.Text(S: "two"));
     ifc.Getter<clock.ID> d = new clock_StampᴠGetter(new clock.Stamp(V: 3));
 
-    Nower<nint> i = ifc_Getter<nint>ᴠNower.ᐧFrom(b);
-    Nower<@string> j = ifc_Getter<string>ᴠNower.ᐧFrom(s);
-    Nower<clock.ID> k = ifc_ID>ᴠNower.ᐧFrom(d);
+    Nower<nint> i = ifc_GetterᴠNower<nint>.ᐧFrom(b);
+    Nower<@string> j = ifc_GetterᴠNower<@string>.ᐧFrom(s);
+    Nower<clock.ID> k = ifc_GetterᴠNower<clock.ID>.ᐧFrom(d);
     fmt.Println("foreign source:", i.Get(), j.Get(), k.Get());
 
     LGetter<nint> lb = new clock_RealᴠLGetter(new clock.Real(V: 4));
     LGetter<@string> ls = new clock_TextᴠLGetter(new clock.Text(S: "five"));
-    Nower<nint> li = LGetter<nint>ᴠNower.ᐧFrom(lb);
-    Nower<@string> lj = LGetter<string>ᴠNower.ᐧFrom(ls);
+    Nower<nint> li = LGetterᴠNower<nint>.ᐧFrom(lb);
+    Nower<@string> lj = LGetterᴠNower<@string>.ᐧFrom(ls);
     fmt.Println("local source:", li.Get(), lj.Get());
 
-    Namer n1 = ifc_Getter<nint>ᴠNamer.ᐧFrom(b);
-    Namer n2 = ifc_Getter<string>ᴠNamer.ᐧFrom(s);
+    Namer n1 = ifc_GetterᴠNamer<nint>.ᐧFrom(b);
+    Namer n2 = ifc_GetterᴠNamer<@string>.ᐧFrom(s);
     fmt.Println("plain target:", n1.Name(), n2.Name());
 
-    IntGetter g = ifc_Getter<nint>ᴠIntGetter.ᐧFrom(b);
+    IntGetter g = ifc_GetterᴠIntGetter.ᐧFrom(b);
     fmt.Println("closed pair:", g.Get());
 
     fmt.Println("generic function:", conv<nint>(b).Get(), conv<@string>(s).Get());

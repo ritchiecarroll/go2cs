@@ -36,20 +36,16 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<LGetter<@string>, Nower<@string>>]
-[assembly: GoImplement<LGetter<nint>, Nower<nint>>]
+[assembly: GoImplement(typeof(LGetter<>), typeof(Nower<>))]
+[assembly: GoImplement(typeof(go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<>), typeof(Namer))]
+[assembly: GoImplement(typeof(go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<>), typeof(Nower<>))]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Real, LGetter<nint>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Real, go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<nint>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Stamp, go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<go.ValueAdapterIfaceSourceGeneric.clock_package.ID>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Text, LGetter<@string>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Text, go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<@string>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.clock_package.Text, go.ValueAdapterIfaceSourceGeneric.ifc_package.Plain>]
-[assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<@string>, Namer>]
-[assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<@string>, Nower<@string>>]
-[assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<go.ValueAdapterIfaceSourceGeneric.clock_package.ID>, Nower<go.ValueAdapterIfaceSourceGeneric.clock_package.ID>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<nint>, IntGetter>]
-[assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<nint>, Namer>]
-[assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<nint>, Nower<nint>>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Plain, Nower<@string>>]
 // </InterfaceImplementations>
 
