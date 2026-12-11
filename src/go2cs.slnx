@@ -599,6 +599,8 @@
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/DefinedFuncTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/hooks/DefinedFuncTypeIdentity.hooks.csproj" />
     <Project Path="tests/Behavioral/DefinedInterfaceOverNamed/DefinedInterfaceOverNamed.csproj" />
+    <Project Path="tests/Behavioral/DefinedMapAliasParenDeref/DefinedMapAliasParenDeref.csproj" />
+    <Project Path="tests/Behavioral/DefinedMapAliasParenDeref/lib/DefinedMapAliasParenDeref.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/DefinedOverForeignNamedSlice.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/lib/DefinedOverForeignNamedSlice.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedMap/DefinedOverForeignNamedMap.csproj" />

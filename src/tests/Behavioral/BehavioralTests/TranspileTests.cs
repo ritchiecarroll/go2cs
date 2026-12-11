@@ -658,6 +658,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
 
     [TestMethod]
+    public void CheckDefinedMapAliasParenDeref() => CheckTarget("DefinedMapAliasParenDeref");
+
+    [TestMethod]
     public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
