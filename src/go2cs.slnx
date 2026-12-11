@@ -763,6 +763,7 @@
     <Project Path="tests/Behavioral/FuncLiteralCallerNames/FuncLiteralCallerNames.csproj" />
     <Project Path="tests/Behavioral/FuncLiteralDeclaredResultIface/FuncLiteralDeclaredResultIface.csproj" />
     <Project Path="tests/Behavioral/FuncLitValueInterfaceResult/FuncLitValueInterfaceResult.csproj" />
+    <Project Path="tests/Behavioral/FuncLitValueResultTyping/FuncLitValueResultTyping.csproj" />
     <Project Path="tests/Behavioral/FuncLitNumericTupleReturn/FuncLitNumericTupleReturn.csproj" />
     <Project Path="tests/Behavioral/FuncLitStringConcatReturn/FuncLitStringConcatReturn.csproj" />
     <Project Path="tests/Behavioral/FuncLitUntypedConstReturn/FuncLitUntypedConstReturn.csproj" />

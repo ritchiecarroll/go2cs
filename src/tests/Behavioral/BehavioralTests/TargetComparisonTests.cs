@@ -1057,6 +1057,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncLitValueInterfaceResult() => CheckTarget("FuncLitValueInterfaceResult");
 
     [TestMethod]
+    public void CheckFuncLitValueResultTyping() => CheckTarget("FuncLitValueResultTyping");
+
+    [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
 
     [TestMethod]

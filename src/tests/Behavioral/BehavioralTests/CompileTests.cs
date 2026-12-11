@@ -1054,6 +1054,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncLitValueInterfaceResult() => CheckTarget("FuncLitValueInterfaceResult");
 
     [TestMethod]
+    public void CheckFuncLitValueResultTyping() => CheckTarget("FuncLitValueResultTyping");
+
+    [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
 
     [TestMethod]
