@@ -4543,11 +4543,11 @@ internal static error verifyCopyFS(ж<Δtesting.T> t, fs.FS originFS, fs.FS copi
         defer(() => copiedInfoʗ1.Close(), ref ᒐ);
 
         // verify the file contents are the same
-        (var data, errΔ2) = Δio.ReadAll(new os_test_package.fs_FileᴠReader(fInfo));
+        (var data, errΔ2) = Δio.ReadAll(os_test_package.fs_FileᴠReader.ᐧFrom(fInfo));
         if (errΔ2 != nil) {
             return errΔ2;
         }
-        (var newData, errΔ2) = Δio.ReadAll(new os_test_package.fs_FileᴠReader(copiedInfo));
+        (var newData, errΔ2) = Δio.ReadAll(os_test_package.fs_FileᴠReader.ᐧFrom(copiedInfo));
         if (errΔ2 != nil) {
             return errΔ2;
         }

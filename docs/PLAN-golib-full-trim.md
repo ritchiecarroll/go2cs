@@ -65,7 +65,7 @@ gate measures that list.
 |---|---|
 | golib build at master, trim analyzer on (golib's own `PublishTrimmed=True` turns it on) | **69** distinct warnings: IL2070 25, IL2075 11, IL2026 10, IL2067 8, IL2111 5, IL2060 4, IL2055 3, IL2059 1, IL2090 1, IL2091 1 |
 | the same build with `EnableAotAnalyzer=true` | **126**: the 69 plus **57 IL3050** (dynamic code) |
-| golib's existing answers | 1 `UnconditionalSuppressMessage` (`ж.PointerExtensions.cs:417`, IL2070); 19 `DynamicallyAccessedMembers` on generic parameters; no `RequiresUnreferencedCode`, no `RequiresDynamicCode`, no `DynamicDependency`, no `IsDynamicCodeSupported` check anywhere |
+| golib's existing answers | 1 `UnconditionalSuppressMessage` (`ж.PointerExtensions.cs:941`, IL2070); 19 `DynamicallyAccessedMembers` on generic parameters; no `RequiresUnreferencedCode`, no `RequiresDynamicCode`, no `DynamicDependency`, no `IsDynamicCodeSupported` check anywhere |
 | a whole-program trim of the consumer (ILLink, not AOT, `TrimMode=full`, `TrimmerSingleWarn=false`) | **153** warnings: golib 125 (108 + 17 in `golib/runtime`), the converted `runtime` package 28 (all in its hand-owned `managed_impl.cs` and `memmove_impl.cs`), every other go.* assembly 0 |
 | the same consumer compiled by Native AOT with `TrimMode=full` (ILC analyzes only what is reachable) | **98**: golib 67 (56 + 11 in `golib/runtime`), `runtime` 30 (its hand-owned files again, now with IL3000 1 and IL3050 1), `internal/abi` 1 (IL3050), every other go.* assembly 0 |
 
@@ -137,7 +137,7 @@ reports no instance fields", stays as the check that the registry did its job.
 | named members (`NilInstance`, `op_Equality`, a declared property) | `GoReflect.ValueMarshalling.cs:95`, `:193`, `GoReflect.FieldAccess.cs:559` |
 | an interface's methods and embedded interfaces (a Go interface's type string) | `GoReflect.TypeNaming.cs:484`, `:490`, `:492`, `GoReflect.cs:541` |
 
-The one existing suppression, `ж.PointerExtensions.cs:417`, is this class too. Its justification today is "referenced
+The one existing suppression, `ж.PointerExtensions.cs:941`, is this class too. Its justification today is "referenced
 by the converted code that reinterprets them". That holds for ILLink, which keeps every field of a type it keeps, but
 it does not hold under Native AOT, which keeps a field's reflection metadata only when something says reflection
 needs it. It should cite the registry instead.

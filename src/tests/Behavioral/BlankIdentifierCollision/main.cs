@@ -33,7 +33,7 @@ internal static void multiBlank() {
     fmt.Println("multiBlank ok");
 }
 
-internal delegate stateFn stateFn(nint _Δp0);
+internal delegate stateFn stateFn(nint _);
 
 internal static stateFn lexText(nint i) { return lexNumber; }
 

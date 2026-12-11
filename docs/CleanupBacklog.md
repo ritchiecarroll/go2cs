@@ -349,7 +349,7 @@
     annotations have since landed in five golib files (`builtin.cs`,
     `builtin.TypeParamConversions.cs`, `error.cs`, `ж.Contracts.cs`, `ж.PointerExtensions.cs`) and
     one justified `UnconditionalSuppressMessage("Trimming", "IL2070")` sits at
-    `ж.PointerExtensions.cs:254` as the house style, so whoever takes (c) re-measures the inventory
+    `ж.PointerExtensions.cs:941` as the house style, so whoever takes (c) re-measures the inventory
     first — counted with the strict `warning (CS|IL|IDE|CA)[0-9]+` pattern, since a loose match on
     the word scores hits inside Go type names — rather than carrying this item's figure. Neither
     number was re-measured here: a warning count needs a build, and this strike ran read-only under a

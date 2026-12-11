@@ -22,6 +22,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
+using go.golib;
 using static go2cs.Symbols;
 
 namespace go;
@@ -91,8 +92,8 @@ public static partial class GoReflect
 
     /// <summary>
     /// The Go source type string with ARRAY DIMS threaded (a dims-carrying array descriptor
-    /// renders Go's <c>[4]uint8</c>; without dims the managed type cannot distinguish
-    /// <c>[N]T</c> from <c>[]T</c> — the recorded limitation).
+    /// renders Go's <c>[4]uint8</c>; without dims the managed type has no length to print,
+    /// so it renders <c>[?]T</c> — the recorded limitation).
     /// </summary>
     public static string GoTypeName(Type? t, nint[]? arrayDims)
     {
@@ -129,8 +130,21 @@ public static partial class GoReflect
     /// </summary>
     public static string GoTypeName(Type? t, nint[]? arrayDims, GoChanDir[]? chanDirChain, nint[]? keyDims, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs)
     {
-        if (t is not null && (funcInChanDirs is not null || funcOutChanDirs is not null) && isUnnamedFuncType(t))
-            return goFuncTypeString(t, funcInChanDirs, funcOutChanDirs);
+        return GoTypeName(t, arrayDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, null, null);
+    }
+
+    /// <summary>
+    /// <see cref="GoTypeName(Type?, nint[]?, GoChanDir[]?, nint[]?, GoChanDir[]?, GoChanDir[]?)"/> for a descriptor that
+    /// also carries a FUNC type's per-parameter array dims and its signature cargo (result dims, and the signature of
+    /// each func-typed position): an unnamed func type prints each carried array position with its length
+    /// (<c>func([2]int) ([3]int, error)</c>), the same lengths <c>In(i)</c> and <c>Out(i)</c> hand out. Without them a
+    /// carried <c>[2]int</c> position printed <c>[]int</c> while <c>In(i).Len()</c> answered 2.
+    /// </summary>
+    public static string GoTypeName(Type? t, nint[]? arrayDims, GoChanDir[]? chanDirChain, nint[]? keyDims, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs,
+        nint[]?[]? funcParamDims, GoSigDims? funcSig)
+    {
+        if (t is not null && (funcInChanDirs is not null || funcOutChanDirs is not null || funcParamDims is not null || funcSig is not null) && isUnnamedFuncType(t))
+            return goFuncTypeString(t, funcInChanDirs, funcOutChanDirs, funcParamDims, funcSig);
 
         return GoTypeName(t, arrayDims, chanDirChain, keyDims);
     }
@@ -153,7 +167,8 @@ public static partial class GoReflect
             // is what carries `chan<- (<-chan T)` all the way down.
             GoChanDir head = chanDirChain is { Length: > 0 } ? chanDirChain[0] : GoChanDir.Unstamped;
             GoChanDir[]? tail = chanDirChain is { Length: > 1 } ? chanDirChain[1..] : null;
-            string elem = GoTypeName(t.GetGenericArguments()[0], arrayDims, tail, null);
+            // The key dims pass down too: a channel has no key, so they are the key of the map its element reaches.
+            string elem = GoTypeName(t.GetGenericArguments()[0], arrayDims, tail, keyDims);
             // Go parenthesises the element ONLY when THIS channel is the bare bidirectional `chan` AND
             // the element is receive-only: `chan <-chan int` would re-parse as `chan<- chan int`, so
             // Go writes `chan (<-chan int)`. Under a directional head the arrow is already bound and
@@ -175,7 +190,8 @@ public static partial class GoReflect
         if (arrayDims is { Length: > 0 } && t.IsGenericType && t.GetGenericTypeDefinition() == typeof(array<>))
         {
             nint[]? innerDims = arrayDims.Length > 1 ? arrayDims[1..] : null;
-            return "[" + arrayDims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims);
+            // An array has no key, so the key dims are those of the map its element reaches, handed down as Elem() does.
+            return "[" + arrayDims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims, (GoChanDir[]?)null, keyDims);
         }
 
         // A member of the inline-array family (go.arrays arrayN<T>) IS the Go array [N]T: its dims are those handed down,
@@ -185,7 +201,7 @@ public static partial class GoReflect
         {
             nint[] dims = arrayDims is { Length: > 0 } ? arrayDims : inlineArrayDims(t, inlineLength);
             nint[]? innerDims = dims.Length > 1 ? dims[1..] : null;
-            return "[" + dims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims);
+            return "[" + dims[0] + "]" + GoTypeName(t.GetGenericArguments()[0], innerDims, (GoChanDir[]?)null, keyDims);
         }
 
         if (t == typeof(bool)) return "bool";
@@ -222,7 +238,10 @@ public static partial class GoReflect
             // length was applied at the position that owned it and dropped on the way in.
             // See docs/phase4/DESIGN-descriptor-cargo.md.
             if (gd == typeof(slice<>)) return "[]" + GoTypeName(a[0], arrayDims, chanDirChain, keyDims);
-            if (gd == typeof(array<>)) return "[]" + GoTypeName(a[0]);   // length is not carried on the managed type
+            // An array whose length nothing carried names it unknown, [?]T: the managed array<T> has no length, and
+            // the old "[]T" was a slice's name, a different Go type (P2-DIMS-FOLLOWON 3b). Go never prints [?], so
+            // the name is still wrong against Go; it is never confusable with a slice, and it never throws.
+            if (gd == typeof(array<>)) return "[?]" + GoTypeName(a[0]);
             // A MAP descriptor's positional dims are its ELEMENT's and its key dims are its KEY's —
             // the two accessors, each fed from the slot that reaches it, so
             // `map[[2]string][2]*float64` renders both lengths instead of neither.
@@ -390,17 +409,22 @@ public static partial class GoReflect
     /// <c>...T</c> over its ELEMENT type; then nothing for no results, <c>" T"</c> for one, and
     /// <c>" (T, U)"</c> for several.
     /// </remarks>
-    private static string goFuncTypeString(Type t) => goFuncTypeString(t, null, null);
+    private static string goFuncTypeString(Type t) => goFuncTypeString(t, null, null, null, null);
 
     // A position's channel direction, when the descriptor carries one, names it through the channel arm
-    // (GoTypeName's GoChanDir overload); every other position prints exactly as before.
-    private static string funcPositionName(Type type, GoChanDir[]? dirs, int i)
+    // (GoTypeName's GoChanDir overload). Its array dims, when carried, name its length, passed as the position
+    // descriptor's own dims (unshifted through a slice, pointer, map element or channel, as In(i) hands them down).
+    // A func-typed position whose signature the cargo carries prints that signature's own lengths, as In(i).In(j) reads.
+    private static string funcPositionName(Type type, GoChanDir[]? dirs, int i, nint[]? dims, GoSigDims? nested)
     {
+        if (nested is not null && isUnnamedFuncType(type))
+            return goFuncTypeString(type, null, null, nested.Ins, nested);
+
         GoChanDir dir = dirs is not null && i < dirs.Length ? dirs[i] : GoChanDir.Unstamped;
-        return dir == GoChanDir.Unstamped ? GoTypeName(type) : GoTypeName(type, null, dir);
+        return dir == GoChanDir.Unstamped ? GoTypeName(type, dims) : GoTypeName(type, dims, dir);
     }
 
-    private static string goFuncTypeString(Type t, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs)
+    private static string goFuncTypeString(Type t, GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs, nint[]?[]? funcParamDims, GoSigDims? funcSig)
     {
         if (!TryFuncShape(t, out Type[]? ins, out Type[]? outs, out bool isVariadic))
             return "func()";
@@ -412,17 +436,20 @@ public static partial class GoReflect
             if (i > 0)
                 builder.Append(", ");
 
+            nint[]? dims = funcParamDims is not null && i < funcParamDims.Length ? funcParamDims[i] : null;
+
+            // The variadic slice's dims are its element's (a slice passes them unshifted).
             if (isVariadic && i == ins.Length - 1)
-                builder.Append("...").Append(GoTypeName(ElementType(ins[i])));
+                builder.Append("...").Append(GoTypeName(ElementType(ins[i]), dims));
             else
-                builder.Append(funcPositionName(ins[i], funcInChanDirs, i));
+                builder.Append(funcPositionName(ins[i], funcInChanDirs, i, dims, GoSigDims.InSigOf(funcSig, i)));
         }
 
         builder.Append(')');
 
         if (outs.Length == 1)
         {
-            builder.Append(' ').Append(funcPositionName(outs[0], funcOutChanDirs, 0));
+            builder.Append(' ').Append(funcPositionName(outs[0], funcOutChanDirs, 0, GoSigDims.OutDimsOf(funcSig, 0), GoSigDims.OutSigOf(funcSig, 0)));
         }
         else if (outs.Length > 1)
         {
@@ -433,7 +460,7 @@ public static partial class GoReflect
                 if (i > 0)
                     builder.Append(", ");
 
-                builder.Append(funcPositionName(outs[i], funcOutChanDirs, i));
+                builder.Append(funcPositionName(outs[i], funcOutChanDirs, i, GoSigDims.OutDimsOf(funcSig, i), GoSigDims.OutSigOf(funcSig, i)));
             }
 
             builder.Append(')');

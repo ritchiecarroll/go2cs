@@ -165,12 +165,16 @@ func goChanDirMember(dir types.ChanDir) string {
 }
 
 // chanCargoExpr renders the golib ChanCargo.Of(chain, dims) expression for a channel type that needs
-// the unified cargo, or "" for every type the pre-D forms already describe (see the rule above).
+// the unified cargo, or "" for every type the pre-D forms already describe (see the rule above). A
+// channel whose element chain reaches a map with an unnamed array key (`chan map[[7]int]bool`) also
+// carries that key's lengths, the third argument, as a struct field of the type does off its record
+// (P1-FIELD-ELEM-MAPKEY-DIMS).
 func chanCargoExpr(t types.Type) string {
 	chain := chanDirChain(t)
 	dims := chanElemArrayDims(t)
+	keyDims := chanElemMapKeyDims(t)
 
-	if len(dims) == 0 && len(chain) <= 1 {
+	if len(dims) == 0 && len(chain) <= 1 && len(keyDims) == 0 {
 		return ""
 	}
 
@@ -198,7 +202,27 @@ func chanCargoExpr(t types.Type) string {
 		dimsExpr = "new nint[] { " + strings.Join(values, ", ") + " }"
 	}
 
+	if len(keyDims) > 0 {
+		return fmt.Sprintf("ChanCargo.Of(%s, %s, new nint[] { %s })", chainExpr, dimsExpr, nintLiteralArgs(keyDims))
+	}
+
 	return fmt.Sprintf("ChanCargo.Of(%s, %s)", chainExpr, dimsExpr)
+}
+
+// chanElemMapKeyDims answers the key lengths of the first map an undefined channel type's element chain
+// reaches (elementChainMapKeyDims), or nil.
+func chanElemMapKeyDims(t types.Type) []int64 {
+	if t == nil {
+		return nil
+	}
+
+	chanType, isChan := types.Unalias(t).(*types.Chan)
+
+	if !isChan {
+		return nil
+	}
+
+	return elementChainMapKeyDims(chanType.Elem())
 }
 
 // chanDirNilValue renders the NIL channel of a directional type — the zero VALUE of `chan<- T` /

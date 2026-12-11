@@ -1,0 +1,86 @@
+// DefinedContainerDimsTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using go;
+using abi = go.@internal.abi_package;
+using reflect = go.reflect_package;
+
+namespace GolibTests;
+
+// R-NADIM-ELEM's golib half. A defined container's array lengths are TYPE-level cargo: the converter stamps a defined
+// slice, map or channel's element dims as [GoArrayDims] (go2cs-gen re-emits the dims comment), a defined map's key
+// dims as [GoMapKeyDims], and a defined func's parameter dims on its delegate's own Invoke. synthType reads the key and
+// parameter stamps when no cargo arrives, so a TypeFor or nil route and a value route are one descriptor. And
+// reflect.MakeSlice sizes an UNNAMED array element from the descriptor, as Zero and New already size theirs.
+// The ReflectDefinedContainerDims behavioral row is the end-to-end proof.
+[TestClass]
+public class DefinedContainerDimsTests
+{
+    // `type F func([3]int)`, as the converter emits it.
+    public delegate void DefinedFunc([GoArrayDims(3)] array<nint> _);
+
+    [GoMapKeyDims(2)]
+    private struct KeyStamped;
+
+    private struct Unstamped;
+
+    [TestMethod]
+    public void ADefinedFuncTypeAnswersItsParameterDimsFromItsOwnInvoke()
+    {
+        nint[]?[]? dims = GoReflect.DelegateTypeParamDims(typeof(DefinedFunc));
+
+        Assert.IsNotNull(dims, "the delegate's Invoke carries [GoArrayDims(3)]");
+        CollectionAssert.AreEqual(new nint[] { 3 }, dims![0]);
+        Assert.AreEqual((nint)3, reflect.TypeFor<DefinedFunc>().In(0).Len(), "TypeFor[F]().In(0).Len()");
+    }
+
+    [TestMethod]
+    public void ADefinedFuncTypeIsOneDescriptorWithAndWithoutValueCargo()
+    {
+        Assert.AreSame(abi.synthType(typeof(DefinedFunc), null, null), abi.synthType(typeof(DefinedFunc), null, [[3]]),
+            "F from TypeFor (no cargo) and from a value (its target method's [3])");
+    }
+
+    [TestMethod]
+    public void AnUnstampedDelegateTypeCarriesNoParameterDims()
+    {
+        Assert.IsNull(GoReflect.DelegateTypeParamDims(typeof(Func<array<nint>, bool>)), "Func<> declares nothing");
+        Assert.IsNull(GoReflect.DelegateTypeParamDims(typeof(Action)), "no parameters");
+        Assert.IsNull(GoReflect.DelegateTypeParamDims(typeof(string)), "not a delegate");
+    }
+
+    [TestMethod]
+    public void AKeyStampOnATypeIsReadBack()
+    {
+        CollectionAssert.AreEqual(new nint[] { 2 }, GoReflect.TypeStampedKeyDims(typeof(KeyStamped)), "[GoMapKeyDims(2)] on the type");
+        Assert.IsNull(GoReflect.TypeStampedKeyDims(typeof(Unstamped)));
+    }
+
+    [TestMethod]
+    public void MakeSliceSizesAnUnnamedArrayElementUpToCap()
+    {
+        reflect.Type typ = reflect.SliceOf(reflect.ArrayOf(3, reflect.TypeFor<nint>()));
+        reflect.Value made = reflect.MakeSlice(typ, 2, 3);
+
+        Assert.AreEqual((nint)3, made.Index(0).Len(), "MakeSlice([][3]int, 2, 3).Index(0).Len()");
+        Assert.AreEqual((nint)3, made.Slice(0, 3).Index(2).Len(), "a slot past len, within cap, is a zeroed [3]int too");
+        Assert.IsTrue(builtin.AreEqual(typ, made.Type()), "the made slice keeps the descriptor's dims: made.Type() == typ");
+
+        made.Index(1).Index(2).SetInt(7);
+        Assert.AreEqual(7L, made.Index(1).Index(2).Int());
+        Assert.AreEqual(0L, made.Index(0).Index(2).Int(), "each element has its own storage");
+    }
+
+    [TestMethod]
+    public void MakeSliceOfANamedArrayElementIsUnchanged()
+    {
+        reflect.Value made = reflect.MakeSlice(reflect.SliceOf(reflect.TypeFor<GenQuad>()), 1, 1);
+
+        Assert.AreEqual((nint)4, made.Index(0).Len(), "quad sizes its own backing");
+    }
+}
