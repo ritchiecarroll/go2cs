@@ -46485,4 +46485,43 @@ crypto/tls, mime and net/http.
 
 — P4 (2026-12-09)
 
+## 2026-12-08 (H) A two-seeded `-stdlib` A/B ran its diffs over two roots the converter had refused to write
+
+**What happened.** The first battery for the `IfaceMapKeyCrossPackage` seat (lane H, 2026-12-08 00:26Z) seeded each A/B root
+with `src/core` alone. `go2cs -stdlib` refuses a root with no `src/version.props` beside `src/core` (an unpinned root),
+so every arm exited rc=1 in about a second, and the script went on to diff the two untouched seeds. The diff was
+empty and read as "no corpus footprint".
+
+**Why it is an instrument miss.** Nothing about the converter was measured: both arms were the seed, byte for byte. An
+empty diff between two refusals has the same shape as a real zero.
+
+**Remedy, as applied in lane H's batteries since.** The seed copies `src/version.props` with `src/core`, and states it
+(`seed ready (N .cs; version.props=1)`). Each arm's rc and a count of files the arm actually rewrote are recorded,
+and the diff runs only when both arms are rc=0 and that count is above 0. The re-run reported a nonzero
+per-arm count on every arm and a measured footprint.
+
+**Ruling.** COORD, 2026-12-08: record it at the next record commit.
+
+**Owner.** H (done in lane scripts; no repo change).
+
+— H (2026-12-08)
+
+## 2026-12-08 (H) A std regen commit ran only repoguard after it, and `TestStdLibMetadataInSync` went red on hosted linux
+
+**What happened.** On `claude/h-iface-inherit-order`, the full `go test ./...` in `src/go2cs` ran at 70ec04bb50. The std
+regen commit 72167b4d55 came after that, and removed 12 `GoImplement` records from 8 `package_info.cs` files. Only repoguard
+was re-run after it. `src/go2cs/stdlib-metadata.txt` is derived from `src/core`, so it moved with the records and
+went stale. Hosted go-test linux at 34028909a4 (run 48063410975) failed `TestStdLibMetadataInSync`. repoguard does not
+include that test.
+
+**Rule.** A commit that changes `src/core` owes the full `go test ./...` in `src/go2cs` at the tip after it, not a subset.
+Files derived from `src/core` (`stdlib-metadata.txt` via `go generate .`) move with it. Regenerate them in the same seat
+and check the derived diff against the regen's own lines: here, exactly the 12 removed records in 8 hunks.
+
+**Ruling.** COORD, 2026-12-08: scored as a gate miss; record the lesson.
+
+**Owner.** H (fixed on the branch).
+
+— H (2026-12-08)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -1468,6 +1468,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceEmbedBaseDiamond() => CheckTarget("InterfaceEmbedBaseDiamond");
 
     [TestMethod]
+    public void CheckInterfaceEmbedCoverageOrder() => CheckTarget("InterfaceEmbedCoverageOrder");
+
+    [TestMethod]
     public void CheckInterfaceEmbedUnexported() => CheckTarget("InterfaceEmbedUnexported");
 
     [TestMethod]
