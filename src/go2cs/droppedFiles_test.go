@@ -266,6 +266,9 @@ func TestUnwritableSourceFailsThePackage(t *testing.T) {
 // fails the way any failed package does, so -stdlib lists it and the run goes on to the next. Red before
 // (STDLIB-WRITE-ERROR-2, COORD 2026-12-10): package_info.cs's failure was log.Fatal, which ended the whole run before
 // -stdlib's failed_packages.txt and its last steps, and .editorconfig's was a warning, with the package counted converted.
+// The same holds for the project file, on both the normal and the hand-owned path, for package_init.cs, and for an
+// output file the hand-own marker check cannot read: each was log.Fatal (STDLIB-WRITE-ERROR-3, P3's SHOULD-FIX 1 on
+// e03ca79b7c, ruled by COORD 2026-12-11).
 func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
@@ -295,14 +298,22 @@ func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
 		}
 	}
 
+	const projectFile = "example.com.metadata.lib.csproj"
+
 	for _, test := range []struct {
-		name  string
-		file  string
-		plant func(t *testing.T, path string)
+		name   string
+		file   string
+		plant  func(t *testing.T, path string)
+		source string // appended to lib.go
+		hand   bool   // lib.cs is hand-owned, so the package converts on the hand-owned path
 	}{
-		{"package_info.cs read-only", PackageInfoFileName, readOnly},
-		{"package_info.cs a directory", PackageInfoFileName, directory},
-		{".editorconfig a directory", warningEntriesFileName, directory},
+		{"package_info.cs read-only", PackageInfoFileName, readOnly, "", false},
+		{"package_info.cs a directory", PackageInfoFileName, directory, "", false},
+		{".editorconfig a directory", warningEntriesFileName, directory, "", false},
+		{".csproj a directory", projectFile, directory, "", false},
+		{"hand-owned package's .csproj a directory", projectFile, directory, "", true},
+		{"package_init.cs a directory", PackageInitFileName, directory, "\nvar counter = 1\n\nfunc init() { counter++ }\n", false},
+		{"lib.cs a directory, so the hand-own marker check cannot read it", "lib.cs", directory, "", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			isolateConverterPathGlobals(t)
@@ -310,10 +321,16 @@ func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
 			root := t.TempDir()
 			appDir := filepath.Join(root, "app")
 			writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/metadata\n\ngo 1.23\n")
-			writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n")
+			writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n"+test.source)
 
 			out := filepath.Join(root, "out")
-			test.plant(t, filepath.Join(out, "src", "example.com", "metadata", "lib", test.file))
+			libOut := filepath.Join(out, "src", "example.com", "metadata", "lib")
+
+			if test.hand {
+				writeModuleFile(t, filepath.Join(libOut, "lib.cs"), "[module: GoManualConversion]\nnamespace go;\n")
+			}
+
+			test.plant(t, filepath.Join(libOut, test.file))
 
 			options := Options{
 				goRoot:              build.Default.GOROOT,
@@ -337,7 +354,71 @@ func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), "example.com/metadata/lib") {
 				t.Fatalf("ConvertModule = %v, want the package whose %s could not be written named as failed", err, test.file)
 			}
+
+			// The hand-owned path writes the review sibling before its project file, so the sibling is what shows the
+			// planted failure was met on that path rather than the normal one.
+			if test.hand {
+				if _, statErr := os.Stat(filepath.Join(libOut, "lib.cs.auto")); statErr != nil {
+					t.Errorf("the hand-owned path writes lib.cs.auto before the project file: %v", statErr)
+				}
+			}
 		})
+	}
+}
+
+// TestUnwritableTestMetadataFailsTheTestConversion pins the -tests writers STDLIB-WRITE-ERROR-2 cured (P3's NIT 2 on
+// e03ca79b7c): a package with an internal test bridge (export_test.go, used by an external test) writes
+// package_info_internal_test.cs through convertTestVariants and the whitebox writer. When that file cannot be read
+// back, the package's tests did not convert, and -tests -recurse names the package and finishes. Red at 604a3c3066,
+// where writePackageInfoFile's read failure was log.Fatal and ended the process. Driven with -test-action convert,
+// which needs no .NET build.
+func TestUnwritableTestMetadataFailsTheTestConversion(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/metadata\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "export_test.go"), "package lib\n\nvar Hidden = hidden\n\nfunc hidden() int { return 2 }\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "ext_test.go"), "package lib_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/metadata/lib\"\n)\n\nfunc TestHidden(t *testing.T) {\n\tif lib.Hidden() != 2 {\n\t\tt.Fatal(lib.Hidden())\n\t}\n}\n")
+
+	out := filepath.Join(root, "out")
+	blocked := filepath.Join(out, "src", "example.com", "metadata", "lib", internalTestPackageInfoFileName)
+
+	if err := os.MkdirAll(filepath.Join(blocked, "keep"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           out,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		testAction:          "convert",
+	}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	err := runModuleTests(appDir, out, options, "")
+
+	if err == nil {
+		t.Fatal("runModuleTests = nil, want the package whose test metadata could not be read back named as failed")
+	}
+
+	for _, want := range []string{"example.com/metadata/lib: conversion failed", internalTestPackageInfoFileName} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the error names %q:\n%v", want, err)
+		}
 	}
 }
 
