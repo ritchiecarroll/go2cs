@@ -2959,7 +2959,7 @@ public static Type TypeFor<T>() {
 // String returns the Go source type string (`main.Point`, `[]int`, `*T`) — the value of %T.
 internal static @string String(this ж<rtype> Ꮡt) {
     return (@string)GoReflect.GoTypeName(Ꮡt.Value.t.sysType, Ꮡt.Value.t.arrayDims, Ꮡt.Value.t.chanDirChain, Ꮡt.Value.t.keyDims,
-        Ꮡt.Value.t.funcInChanDirs, Ꮡt.Value.t.funcOutChanDirs);
+        Ꮡt.Value.t.funcInChanDirs, Ꮡt.Value.t.funcOutChanDirs, Ꮡt.Value.t.funcParamDims, Ꮡt.Value.t.funcSig);
 }
 
 // Name returns the type's name within its package (empty for an unnamed composite). The gate is

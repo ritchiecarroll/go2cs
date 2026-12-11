@@ -478,6 +478,7 @@
     <Project Path="tests/Behavioral/ArrayValueCopySites/ArrayValueCopySites.csproj" />
     <Project Path="tests/Behavioral/ArrayViewWholeAssign/ArrayViewWholeAssign.csproj" />
     <Project Path="tests/Behavioral/ArrayWideIndexAddress/ArrayWideIndexAddress.csproj" />
+    <Project Path="tests/Behavioral/AtlasNamedRefusals/AtlasNamedRefusals.csproj" />
     <Project Path="tests/Behavioral/AtomicFieldThroughPointer/AtomicFieldThroughPointer.csproj" />
     <Project Path="tests/Behavioral/AtomicPointerToNil/AtomicPointerToNil.csproj" />
     <Project Path="tests/Behavioral/AtomicValues/AtomicValues.csproj" />
@@ -1460,6 +1461,7 @@
     <Project Path="tests/Behavioral/ReflectFuncArrayParamDims/ReflectFuncArrayParamDims.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncChanDir/ReflectFuncChanDir.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncOfUndeclared/ReflectFuncOfUndeclared.csproj" />
+    <Project Path="tests/Behavioral/ReflectFuncTypeStringDims/ReflectFuncTypeStringDims.csproj" />
     <Project Path="tests/Behavioral/ReflectGenericNamedArrayZero/ReflectGenericNamedArrayZero.csproj" />
     <Project Path="tests/Behavioral/ReflectMakeFunc/ReflectMakeFunc.csproj" />
     <Project Path="tests/Behavioral/ReflectMakeFuncResults/ReflectMakeFuncResults.csproj" />

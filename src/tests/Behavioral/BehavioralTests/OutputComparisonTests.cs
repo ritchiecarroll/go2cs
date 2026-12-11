@@ -266,6 +266,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
+    public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
+
+    [TestMethod]
     public void CheckAtomicFieldThroughPointer() => CheckTarget("AtomicFieldThroughPointer");
 
     [TestMethod]
@@ -2910,6 +2913,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectFuncOfUndeclared() => CheckTarget("ReflectFuncOfUndeclared");
+
+    [TestMethod]
+    public void CheckReflectFuncTypeStringDims() => CheckTarget("ReflectFuncTypeStringDims");
 
     [TestMethod]
     public void CheckReflectGenericNamedArrayZero() => CheckTarget("ReflectGenericNamedArrayZero");

@@ -82,3 +82,28 @@
   `field` is the contextual backing-field keyword.
   <!-- go2cs-gen StructTypeTemplate.AccessorHop, behavioral row EmbeddedStructNamedField; COORD's GEN-ATLAS-KLOG-CBOR,
        2026-12-10, F3 of i9's atlas batch 6. -->
+- T33 claude/i9-func-sig-string — **`reflect` prints the lengths of a func type's array parameters and results.**
+  `Type.String()` and `%T` of an unnamed func type printed each array parameter or result as `[]T`, so
+  `func([2]int) [3]int` read `func([]int) []int`, though `In` and `Out` already answered the lengths. They now print
+  Go's spelling, including a func-typed parameter's own signature and a type built by `reflect.FuncOf`. Five
+  positions still carry no length, so `Len` refuses there and the spelling stays `[]T`: a method value's parameters
+  and results, an array inside a slice, map or channel parameter or result, a variadic element, a map parameter's
+  key, and a nil func value's parameters and results. KnownIssues now lists them beside the refusal.
+  <!-- The mark: COORD's ruling of 2026-12-10 routed this to T33 if it is READY before assembly, else to T34; the mark
+       follows the train it lands on. Source: row ReflectFuncTypeStringDims (red at master on 18 of 20 lines, matching
+       go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose
+       descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
+       KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
+
+**Known issues.**
+
+- T33 claude/i9-atlas-named-refusals-ki — **`github.com/pelletier/go-toml/v2`, `github.com/json-iterator/go` and
+  `github.com/modern-go/reflect2` stop with a named refusal.** go-toml's `Unmarshal` panics by name (`Marshal`
+  works). json-iterator works only for a flat struct of `int64`, `string` and interface fields: `int` and
+  defined-integer fields, pointer fields and slices panic by name, and a map ends the program, as reflect2's
+  `UnsafeStructField.Set` does. Each uses `unsafe` in a way .NET cannot serve, on the JIT and under Native AOT. Use
+  `github.com/BurntSushi/toml`, `encoding/json` and `reflect` instead; a program that reaches go-toml through viper
+  or gin has no workaround yet ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- The mark: COORD's ruling ATLAS-NAMED-REFUSALS-KI of 2026-12-10, T33 if READY before assembly. Source: AOT reach
+       batch 6 (master 85f14bbaf4), the three JIT-RED+AOT-RED cases, pinned by row AtlasNamedRefusals. The section
+       heading is new in this draft; the release entry's own Known issues list is where it merges at release. -->

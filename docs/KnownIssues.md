@@ -1430,7 +1430,17 @@ rather than answer 0. These types carry no length:
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
-  `var g func([8]byte)`.
+  `var g func([8]byte)`;
+- an array parameter or result of a method value, `reflect.TypeOf(s.M).In(0)` for a method
+  `func (S) M([2]int) [3]int`, although the method expression `reflect.TypeOf(S.M)` and `Method(0).Type` carry them;
+- the element of a slice, map or channel parameter or result, `reflect.TypeOf(f).In(0).Elem()` for
+  `func f([][2]int)`, and the same position of a func type built by `reflect.FuncOf`;
+- the element of a variadic parameter, `reflect.TypeOf(f).In(0).Elem()` for `func f(...[2]int)`;
+- the key of a map parameter, `reflect.TypeOf(f).In(0).Key()` for `func f(map[[2]int]bool)`;
+- an array parameter or result of a nil func value, `reflect.TypeOf(f).In(0)` for `var f func([2]int)` left nil.
+
+`String()` and `%T` spell an array at these positions as `[]T`: a method value's type prints as
+`func([]int) []int` where Go prints `func([2]int) [3]int`, and a nil `func([2]int)` value's type as `func([]int)`.
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
 such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
@@ -1450,8 +1460,10 @@ any other unnamed array pointer (`(*[4]byte)(unsafe.Pointer(nil))`). So does the
 made empty, `reflect.TypeOf(map[string][4]int{}).Elem()`, and the element of a slice of arrays reached through a
 pointer to its variable, `reflect.TypeOf(&s).Elem().Elem()`, however `s`
 was declared, and `new([][4]int)`. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
-of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
-of a func type built by `reflect.FuncOf`.
+of a declared function, a func literal, a method expression or `Method(i).Type`, a pointer to an array in that
+position, an array parameter or result of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`),
+and the same positions of a func type built by `reflect.FuncOf`, except the positions listed above. `String()` and
+`%T` spell those lengths as Go does.
 
 In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
@@ -1494,6 +1506,24 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      run (GolibTests ANilArrayPointerThroughTheArrayDoorCarriesItsLength and behavioral NilArrayPointerFromUnsafePointer, red at 235de739d3). The bullet keeps the forms
      emitted as To<T>, which is not handed N, measured with go2cs at 235de739d3: (*[4]*int)(p), (*[2]string)(p) and
      (*[2][3]int32)(p) refuse where go run reads 4, 2 and 2 (pinned in ANilArrayPointerFromANumberCarriesNoLength...). -->
+<!-- 2026-12-10, i9 (claude/i9-func-sig-string), COORD rulings that day (FINDING A cure, FINDING C folded in as
+     disclosure, the cure staying with item C): rtype.String now passes the carried funcParamDims and funcSig to the
+     speller, so a func type's array parameters and results print their lengths (ReflectFuncTypeStringDims, 20 lines
+     byte-identical to go run; 18 differed at master 85f14bbaf4). The four bullets added above are the positions a
+     37-line probe found carrying no length, converted at that cure against go run on go1.26.12: a method value's
+     Len refuses on In(0) and Out(0) and String prints func([]int) []int; a declared slice, map or chan parameter's
+     element, a declared result's slice element and the same positions of reflect.FuncOf print []int (Len refuses on
+     each element measured); a declared variadic prints ...[]int and its element refuses; a map parameter's key
+     prints map[[]int]bool and refuses. The method EXPRESSION and Method(0).Type carry both lengths, so the method
+     value's asymmetry is the likely cheap first cure. Pins: the last section of ReflectFuncTypeStringDims, one line
+     per position, each "ok" for Go's length or the named refusal and "WRONG" for any other length; a control with a
+     wrong want printed WRONG and an unrelated runtime error printed its own text.
+     Folded the same day on P3's read of 306d56a380 (inbox/COORD/20261210T154052Z-P3.md): a fifth position, a nil
+     func value. go2cs emits reflect.TypeOf(f.OrTypedNilFunc()), and golib's NilFuncValue carries only the delegate
+     Type; measured on i9, Len refuses (a want of 3 still printed ok) and String prints func([]int) where go run
+     prints func([2]int). Pinned as "nil func value In(0)". internal/reflectlite's String of an unnamed func type
+     still spells []T, since its rtype.String (internal/reflectlite/type_impl.cs) passes no func cargo to
+     GoTypeName; that is pre-existing, and no Go-visible caller is known. -->
 <!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
      results are carried (a declaration's per-result comments recorded at position -1, a func literal's
      [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The
@@ -2163,6 +2193,98 @@ type `reflect.FuncOf` builds for that signature works under Native AOT.
      DelegateArityMintTests pins the golib refusal (a delegator whose TypeHandle throws as Native AOT's does) and the
      JIT shape. Range: reflect.MakeFunc reaches the same expression path at nuget-1.26.11.1, inferred from the code,
      not run on that release. -->
+
+## go-toml/v2, json-iterator and reflect2 stop with a named refusal {#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal}
+
+**Symptom.** Three libraries that much of the Go ecosystem depends on convert and build, then stop at run time on
+the same calls every time: most with a panic that names the refusal, and two that end the program. The same failure
+occurs on the JIT and under Native AOT.
+
+- **`github.com/pelletier/go-toml/v2`** (the TOML library `viper` and `gin` use): `toml.Unmarshal` of any document
+  with a key/value panics in `unstable.(*Node).Child` with `runtime error: unsafe pointer arithmetic on a managed
+  pointer with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)`. `toml.Marshal`
+  works.
+- **`github.com/json-iterator/go`** works only for a flat struct of `int64`, `string` and interface fields. Beyond
+  that:
+  - an `int` field, or a field of a defined integer type such as `type MyInt int64`, in a struct that holds a
+    reference panics with `runtime error: dereference of a managed pointer with no address (*Int64 over … Q44 §10.3
+    arm 2a; a Go-layout byte offset into CLR-laid-out storage cannot be honoured)` where it is the struct's first
+    field;
+  - a pointer field panics with `unsafe.Pointer word: the slot is a native box over Go storage that nothing holds
+    still`;
+  - `Marshal` or `Unmarshal` of a slice panics with `runtime error: cannot read native memory as …sliceHeader: its
+    CLR layout is not its Go layout`;
+  - `Marshal` or `Unmarshal` of a map ends the program, as below.
+- **These end the program rather than panicking:** reflect2's `UnsafeStructField.Set`, and json-iterator's
+  `Marshal` or `Unmarshal` of a map. Each throws `System.NotImplementedException: <function>: no implementation
+  reached this compilation (assembly, cgo, or a linkname whose push did not arrive)`, for `typedmemmove`,
+  `makemap` or `mapiterinit`. That is a .NET exception and not a Go panic, so `recover` does not catch it, and the
+  program exits with code 2.
+
+**Cause.** Each library uses `unsafe` in a way Go's memory layout allows and .NET's does not.
+
+- go-toml keeps its parse tree in a slice of nodes, and steps from one node to another by adding a byte offset to
+  a node's address (`internal/danger.Stride`). json-iterator reads each struct field through a pointer at the
+  offset reflect2 computed for it: an `int` or a defined integer through a `*int64`, a pointer field through a
+  `*unsafe.Pointer`. A node and such a struct hold references, and a struct that holds a reference has no address
+  in .NET, because the collector may move it. So the offset cannot be honoured, and the operation stops by name
+  rather than read the wrong bytes. The same field read through its own type (a `*int`, a `*MyInt`), or an `int64`
+  field through a `*int64`, is served.
+  [The field view](ConversionStrategies-Reference/pointers.md#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view)
+  states the rule for a struct with no address, and
+  [pointer arithmetic](ConversionStrategies-Reference/pointers.md#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries)
+  describes the forms go2cs serves.
+- reflect2 reads a slice through a struct laid out as Go lays out a slice header. A converted slice keeps its
+  elements in a .NET array, which a header cannot point into, so the read is refused by name.
+- reflect2 reaches `reflect.typedmemmove`, `reflect.makemap` and `reflect.mapiterinit` through `//go:linkname`. In
+  Go the runtime supplies those bodies; go2cs converts each declaration to a stub that throws, as for
+  [other links into the runtime](Limitations.md#what-wont-make-the-trip). The conversion names each one
+  (`warning GO2CS2012`).
+
+**Workaround.** Use a library that reaches the same result through `reflect`:
+
+- for TOML, `github.com/BurntSushi/toml`. Its `Decode` into a struct or a map, and its `Encode`, convert and run
+  as in Go. Under Native AOT, decoding into or encoding a struct type the program declares fails with
+  `'go.GoTypeOps`1[…]' is missing native code or metadata`; decoding into a `map[string]any` works;
+- for JSON, the standard library's `encoding/json`, in place of json-iterator;
+- for setting a struct field by reflection, `reflect.Value.Field(i).Set`, in place of reflect2's
+  `UnsafeStructField.Set`.
+
+A program that reaches go-toml through another library, such as viper's configuration files or gin's TOML binding,
+has no workaround today: BurntSushi/toml helps only a program that chooses its own TOML library. Cures for go-toml's
+`Unmarshal` and for json-iterator's `int` and defined-integer fields are scheduled for the next train.
+<!-- 2026-12-10, i9 (claude/i9-atlas-named-refusals-ki, COORD ruling ATLAS-NAMED-REFUSALS-KI). Measured in AOT reach
+     batch 6 (a local consumer probe over the atlas top 25's TLS-free reflection cores, master 85f14bbaf4, go1.26.12,
+     win-x64, 4 of 24 CPUs), each case identical on the JIT and under Native AOT: go-toml/v2 v2.2.4 stops at
+     unstable/ast.go:98 (*Node).Child, via internal/tracker/seen.go:280 and unmarshaler.go:277; json-iterator v1.1.12
+     at reflect_native.go:281 (*int64Codec).Encode, via reflect_struct_encoder.go:110 and config.go:299 Marshal, on a
+     struct whose first field is an int; reflect2 v1.0.3-0.20250322232337-35a7c28c31ee at UnsafeStructField.Set,
+     through its typedmemmove linkname (unsafe_link.go:8). The stub's exception is not adopted as a Go panic by
+     design (GoFrame's foreign-unwind rule), which is why recover does not see it.
+     Pinned without the modules by the AtlasNamedRefusals behavioral row: go-toml's Stride over a []node, and
+     json-iterator's read of an int field through a *int64 at a reflect offset from an interface's data word, each
+     print "ok" when the value is Go's or the operation stops with its own refusal; a *int read of the same field
+     and a *int64 read of an int64 field are kept as the served boundary; a silent wrong value prints WRONG (made
+     red once by hand on two lines). The typedmemmove declaration is kept and its stub is pinned by the golden, but
+     it is not called, since the throw would end the row.
+     BurntSushi/toml v1.6.0, three cases (Decode into a struct, Decode into a map, Encode): convert 3/3 packages,
+     JIT 3/3 equal to Go; Native AOT at 85f14 2 of 3 (the two struct cases miss GoTypeOps`1 for the program's
+     struct, the class P6's a56d28e48e cures: at a56d28e48e all 3 pass under Native AOT). Whether the header-view
+     train (C45 option A) can serve go-toml and json-iterator is a pricing question COORD holds.
+     Folded 2026-12-10 on P3's read of 1bf9f56606 (inbox/COORD/20261210T180655Z-P3.md), with P5's pricing
+     (inbox/COORD/20261210T162729Z-P5.md and its 163041Z addendum) as the source for json-iterator's walls: W1 int
+     and defined-integer fields read through *int64, W2 pointer fields, W3 slices, W4 maps (makemap, mapiterinit),
+     and P5's PASS list (a flat struct of int64, string and interface fields; go-toml Marshal). The row gained three
+     refuse-or-equal lines, each measured here with go2cs at 1bf9f56606 against go run: a MyInt field read through
+     *int64 (arm 2a), a pointer field read through *unsafe.Pointer (the unsafe.Pointer word refusal), and a slice
+     element read through reflect2's sliceHeader view of an interface's data word (the not-Go-layout refusal). The
+     makemap and mapiterinit linknames are declared beside typedmemmove and not called. The boundary lines now pin
+     SERVED: their helper has no refusal arm, so only Go's value prints ok (a boundary changed by hand to the
+     refused *int64 read printed its panic, and the Output phase went red). Library reach, read from the module
+     cache: viper v1.21.0 (internal/encoding/toml) and gin v1.12.0 (binding/toml.go, render/toml.go) import go-toml
+     unconditionally; gin imports json-iterator only under -tags=jsoniter; client-go v0.37.0 and apimachinery
+     v0.37.0 list json-iterator as an indirect dependency, whose run-time reach is not measured, so the entry does
+     not name them. The scheduled cures are P5's T34 items; the W1 text is amended when they land. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
