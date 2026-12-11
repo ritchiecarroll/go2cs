@@ -97,7 +97,7 @@ internal static void Join(this part p, ж<strings.Builder> sb) { sb.WriteString(
 internal static void main() {
     var b = new box<label>(v: (@string)"a");
     fmt.Println(b.Show(), Show("x"));
-    b.Reset((@string)"b");
+    b.Reset((label)((@string)"b"));
     fmt.Println(b.Show(), Reset());
 
     fmt.Println(new pair<nint>(3, 7).Max(), new pair<@string>("q", "p").Max(), Max(1, 2));
@@ -105,7 +105,7 @@ internal static void main() {
     fmt.Println(new span<time.Duration>(time.Second).Twice(), new span<int32>(21).Twice(), Twice(4));
 
     var k = new keyed<label>(v: (@string)"k");
-    fmt.Println(k.Same((@string)"k"), k.Same((@string)"j"), Same());
+    fmt.Println(k.Same((label)((@string)"k")), k.Same((label)((@string)"j")), Same());
 
     fmt.Println(new joiner<part>((@string)"p").Build(), Build());
 }

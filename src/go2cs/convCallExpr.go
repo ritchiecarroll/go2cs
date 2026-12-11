@@ -2748,9 +2748,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// the castArgToType plumbing the variadic nil above already uses (and replaces its declared-type
 			// cast, which would name the type parameter itself). An EXPLICIT instantiation (`Grow[S](nil, n)`)
 			// never reaches here: its signature is the instantiated one, whose parameter is no longer a type
-			// parameter, and its emitted type arguments already bind the nil.
+			// parameter, and its emitted type arguments already bind the nil. A METHOD of a generic receiver does:
+			// its extension is still generic, so this rule and its numeric and string twins below read the
+			// parameter at the method's ORIGIN (paramIsTypeParameter, x/net quic).
 			if paramHasArg {
-				if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+				if v.paramIsTypeParameter(callExpr, paramType, i) {
 					lastArg := i
 
 					if funcSignature.Variadic() && i == params.Len()-1 {
@@ -2796,7 +2798,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// cast an earlier block already chose in place — the variadic-nil and instantiated-nil rules both
 			// write this same map, and neither should be overwritten by this one.
 			if paramHasArg {
-				if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+				if v.paramIsTypeParameter(callExpr, paramType, i) {
 					// A variadic type parameter receives every trailing argument, so consider all of
 					// them — the loop only iterates the DECLARED parameters.
 					lastArg := i
@@ -2842,7 +2844,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// ruling requires: a string literal, a type-parameter parameter, and a NAMED string instantiation only;
 			// a plain `string` instantiation keeps today's emission, and every other slot is untouched.
 			if paramHasArg {
-				if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+				if v.paramIsTypeParameter(callExpr, paramType, i) {
 					lastArg := i
 
 					if funcSignature.Variadic() && i == params.Len()-1 {
@@ -7956,6 +7958,52 @@ func (v *Visitor) instantiatedParamIsPointer(callExpr *ast.CallExpr, declaredPar
 	}
 
 	return false
+}
+
+// paramIsTypeParameter reports whether parameter i of the call's callee is a type parameter: either the declared
+// parameter itself (a generic function, whose signature here is the generic one) or, for a METHOD of an instantiated
+// generic receiver, the parameter at the method's ORIGIN. getFunctionSignature returns a selection's instantiated
+// method, whose parameters are already substituted (`set(v, mask streamState)`), while the C# extension method is still
+// generic over the receiver's type parameter (`set<T>(this ж<atomicBits<T>>, T, T)`), so C# infers T from every
+// argument exactly as for a generic function.
+func (v *Visitor) paramIsTypeParameter(callExpr *ast.CallExpr, paramType types.Type, i int) bool {
+	if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+		return true
+	}
+
+	sel, ok := callExpr.Fun.(*ast.SelectorExpr)
+
+	if !ok {
+		return false
+	}
+
+	selection, ok := v.info.Selections[sel]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	method, ok := selection.Obj().(*types.Func)
+
+	if !ok || method.Origin() == method {
+		return false
+	}
+
+	originSignature, ok := method.Origin().Type().(*types.Signature)
+
+	if !ok {
+		return false
+	}
+
+	originParam, ok := getParameterType(originSignature, i)
+
+	if !ok {
+		return false
+	}
+
+	_, isTypeParam := originParam.(*types.TypeParam)
+
+	return isTypeParam
 }
 
 // instantiatedParamType returns the INSTANTIATED type of parameter i at this call site, or nil

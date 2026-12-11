@@ -168,11 +168,11 @@ internal static void main() {
     wantInt64((int64)1234567890123L)(1234567890123L, true);
 
     bitset<streamState> st = default;
-    fmt.Println("recv-numeric", st.set(3, 0), st.set(0, 1), st.set(0, 3));
+    fmt.Println("recv-numeric", st.set((streamState)3, (streamState)0), st.set((streamState)0, (streamState)1), st.set((streamState)0, (streamState)3));
     namer<pathName> nm = default;
-    fmt.Println("recv-string", nm.put((@string)"c"), nm.last == "c"u8);
+    fmt.Println("recv-string", nm.put((pathName)((@string)"c")), nm.last == "c"u8);
     keeper<ж<nint>> kp = default;
-    fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil);
+    fmt.Println("recv-nil", kp.keep((ж<nint>)(nil)) == nil, kp.kept == nil);
 }
 
 } // end main_package

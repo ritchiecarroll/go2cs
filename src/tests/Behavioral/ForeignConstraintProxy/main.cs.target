@@ -24,7 +24,7 @@ partial struct age /*num:nint*/;
 internal static bool Less(this age a, age b) { return a < b; }
 
 internal static void main() {
-    fmt.Println(new lib.Ord2<age>(V: 3).Below(5), new lib.Ord<age>(V: 3).Below(2));
+    fmt.Println(new lib.Ord2<age>(V: 3).Below((age)5), new lib.Ord<age>(V: 3).Below((age)2));
     fmt.Println(new lib.Ord2<lib.жLesser<mnode>>(V: Ꮡ(new mnode(1))).Below(Ꮡ(new mnode(0))), new lib.Ord<lib.жOrd_T<mnode>>(V: Ꮡ(new mnode(1))).Below(Ꮡ(new mnode(4))));
 
     fmt.Println(new lib.Ord2<lib.жLesser<elem.Node>>(V: Ꮡ(new elem.Node(K: 1))).Below(Ꮡ(new elem.Node(K: 0))), new lib.Ord<lib.жOrd_T<elem.Node>>(V: Ꮡ(new elem.Node(K: 1))).Below(Ꮡ(new elem.Node(K: 4))));
