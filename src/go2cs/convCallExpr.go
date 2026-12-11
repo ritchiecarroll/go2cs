@@ -592,6 +592,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A conversion between two NAMED pointer types over one pointer type — `P2(np)` and `P(q)` under
+		// `type P *pair; type P2 P` — passes the box from one wrapper class to the other: the operand
+		// hands out its `ж<pair>` (nil-safely, a nil wrapper giving a nil box) and the target wraps it.
+		// The two classes are unrelated in C#, so a plain cast is CS0030.
+		if converted, ok := v.namedPointerToNamedPointer(callExpr, arg, targetTypeName); ok {
+			return converted
+		}
+
 		// A nil→POINTER conversion — `(*T)(nil)` or `NamedPtr(nil)` — renders the nil in
 		// POINTER context (golib `nil`), so the target's implicit NilType conversion yields its
 		// CANONICAL typed nil instance (ж<T>.NilBox / the named wrapper's NilInstance). The boxed
@@ -8949,4 +8957,25 @@ func (v *Visitor) definedArrayTargetName(target types.Type) (string, bool) {
 // itself, which needs no projection.
 func isAdapterWrap(wrapped, elemVar string) bool {
 	return strings.HasPrefix(wrapped, "new ") || strings.HasSuffix(wrapped, ".ᐧFrom("+elemVar+")")
+}
+
+// namedPointerToNamedPointer renders a conversion between two distinct named pointer types whose underlying
+// pointer types are identical (`type P *pair; type P2 P`, `P2(np)`): both emit as pointer wrapper classes
+// over the same box, so the operand's box is handed to the target's constructor. The operand's outbound
+// conversion answers a nil box for a nil wrapper, so a nil P converts to a nil P2 and back.
+func (v *Visitor) namedPointerToNamedPointer(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName string) (string, bool) {
+	targetType, _ := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named)
+	argType, _ := types.Unalias(v.info.TypeOf(arg)).(*types.Named)
+
+	if targetType == nil || argType == nil || types.Identical(targetType, argType) {
+		return "", false
+	}
+
+	targetPointer, ok := targetType.Underlying().(*types.Pointer)
+
+	if !ok || !types.Identical(targetPointer, argType.Underlying()) {
+		return "", false
+	}
+
+	return fmt.Sprintf("new %s((%s)%s)", targetTypeName, v.getCSharpTypeName(targetPointer), v.convExpr(arg, nil)), true
 }

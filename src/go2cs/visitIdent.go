@@ -36,6 +36,17 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		}
 	}
 
+	// A defined type over a named POINTER type (`type P2 P`, with `type P *pair`) is itself a pointer type: its
+	// underlying is `*pair`, it has no methods, and it is nil-able and reaches the pointee's fields. It takes the
+	// named pointer's own form, a `[GoType("ж<pair>")] partial class` over the underlying pointer (visitTypeSpec's
+	// StarExpr arm), never a struct wrapping P's class, which had none of the pointer's nil handling, field access
+	// or conversions (CS0019, CS1061, CS0030).
+	_, definedOverNamedPointer := underlyingIdentType.(*types.Pointer)
+
+	if definedOverNamedPointer {
+		goTypeName = v.getFullyQualifiedTypeName(underlyingIdentType, false)
+	}
+
 	csTypeName := convertToCSTypeName(goTypeName)
 
 	var target *strings.Builder
@@ -86,7 +97,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	// exported field — CS0051/CS0052).
 	access := v.consumePendingTypeAccess()
 
-	if strings.HasPrefix(name, PointerPrefix) {
+	if strings.HasPrefix(name, PointerPrefix) || definedOverNamedPointer {
 		// Handle pointer types
 		v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
 		v.writeString(target, "%spartial class %s%s;", access, getSanitizedIdentifier(name), goTypeComment)

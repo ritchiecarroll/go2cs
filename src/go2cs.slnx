@@ -599,6 +599,8 @@
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/DefinedFuncTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/hooks/DefinedFuncTypeIdentity.hooks.csproj" />
     <Project Path="tests/Behavioral/DefinedInterfaceOverNamed/DefinedInterfaceOverNamed.csproj" />
+    <Project Path="tests/Behavioral/DefinedNamedPointer/DefinedNamedPointer.csproj" />
+    <Project Path="tests/Behavioral/DefinedNamedPointer/lib/DefinedNamedPointer.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/DefinedOverForeignNamedSlice.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/lib/DefinedOverForeignNamedSlice.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedMap/DefinedOverForeignNamedMap.csproj" />
@@ -898,6 +900,7 @@
     <Project Path="tests/Behavioral/InterfaceEmbedUnexported/InterfaceEmbedUnexported.csproj" />
     <Project Path="tests/Behavioral/InterfaceEqualityTyped/InterfaceEqualityTyped.csproj" />
     <Project Path="tests/Behavioral/InterfaceFieldNamedScalar/InterfaceFieldNamedScalar.csproj" />
+    <Project Path="tests/Behavioral/InterfaceHeaderNamedPointer/InterfaceHeaderNamedPointer.csproj" />
     <Project Path="tests/Behavioral/InterfaceHeaderPointerFamily/InterfaceHeaderPointerFamily.csproj" />
     <Project Path="tests/Behavioral/InterfaceHeaderWords/InterfaceHeaderWords.csproj" />
     <Project Path="tests/Behavioral/InterfaceImplementation/InterfaceImplementation.csproj" />
@@ -1203,6 +1206,8 @@
     <Project Path="tests/Behavioral/NetDeadlineMatrix/NetDeadlineMatrix.csproj" />
     <Project Path="tests/Behavioral/NetListenSmoke/NetListenSmoke.csproj" />
     <Project Path="tests/Behavioral/NewAnonStructIfaceEmbed/NewAnonStructIfaceEmbed.csproj" />
+    <Project Path="tests/Behavioral/NewAtCrossPointee/NewAtCrossPointee.csproj" />
+    <Project Path="tests/Behavioral/NewAtFirstField/NewAtFirstField.csproj" />
     <Project Path="tests/Behavioral/NilAdapterOpsClosure/NilAdapterOpsClosure.csproj" />
     <Project Path="tests/Behavioral/NilArrayPointerFromUnsafePointer/NilArrayPointerFromUnsafePointer.csproj" />
     <Project Path="tests/Behavioral/NilChannelInSelect/NilChannelInSelect.csproj" />

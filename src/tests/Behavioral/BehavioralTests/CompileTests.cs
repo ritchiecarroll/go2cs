@@ -658,6 +658,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
 
     [TestMethod]
+    public void CheckDefinedNamedPointer() => CheckTarget("DefinedNamedPointer");
+
+    [TestMethod]
     public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
 
     [TestMethod]
@@ -1447,6 +1450,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceFieldNamedScalar() => CheckTarget("InterfaceFieldNamedScalar");
 
     [TestMethod]
+    public void CheckInterfaceHeaderNamedPointer() => CheckTarget("InterfaceHeaderNamedPointer");
+
+    [TestMethod]
     public void CheckInterfaceHeaderPointerFamily() => CheckTarget("InterfaceHeaderPointerFamily");
 
     [TestMethod]
@@ -2225,6 +2231,12 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNewAnonStructIfaceEmbed() => CheckTarget("NewAnonStructIfaceEmbed");
+
+    [TestMethod]
+    public void CheckNewAtCrossPointee() => CheckTarget("NewAtCrossPointee");
+
+    [TestMethod]
+    public void CheckNewAtFirstField() => CheckTarget("NewAtFirstField");
 
     [TestMethod]
     public void CheckNewExpr() => CheckTarget("NewExpr");

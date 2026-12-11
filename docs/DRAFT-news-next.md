@@ -27,3 +27,21 @@
   <!-- src/core/reflect/value_impl.cs, mapEntryDims: MapIndex and the MapIter binding now type an entry with the map
        descriptor's keyDims and arrayDims. Found by the O2 fold's StructLoadCycleFieldTwins row (hosted Output red at
        79f7e875bf, one line); pinned there by a non-twin control, mapdims(). COORD's wording, 2026-12-10. -->
+- T33 claude/i9-t33-restack — **`reflect.Value.Convert` between pointer types follows Go's rule.** Converting a
+  pointer to a pointer type Go refuses, such as `*int` to `*float64`, now panics with Go's `cannot be converted`, a nil
+  pointer included, where it answered a pointer aliasing the same storage. `CanConvert` and `ConvertibleTo` already
+  answered no; `Convert` now agrees with them, so `CanConvert` true again means `Convert` does not panic.
+  <!-- T33 is the status mark for a bullet that lands with train 33 (this draft's LANDED/HOP marks have no train mark
+       yet). I9-VALUECONVERT-PTR-OVERREACH, c89cb8d786 (VALUECONVERT 73c310a9ad);
+       GolibTests ValueConvertPointerRuleTests. Merged into the restack at 9d55b08f16. -->
+- T33 claude/i9-t33-restack — **`reflect.NewAt`, a pointer cast through `unsafe.Pointer`, and a named pointer type in
+  an interface's header read memory as Go does.** `reflect.NewAt(T2, p)` over a variable of another type reads that
+  variable as `T2` (a `float64` as `uint64`, a struct as a struct of the same fields), where it read a zero value and
+  lost its writes; over a pointer to a struct's first field it reads the struct that field starts, and
+  `(*Vec)(unsafe.Pointer(&p.A))` now aliases `p` instead of panicking. A pair with no one representation still panics,
+  naming both types. A value of a named pointer type, `type P *T`, written to or read from an interface's two-word
+  header by `unsafe` code is a pointer, as in Go: its data word is the address it holds, and its nil is nil.
+  <!-- I9-NEWAT-CROSS 66a1b3caef (NewAtCrossPointee); NEWAT-FIRSTFIELD 14ed7825df (NewAtFirstField, f9f8f072eb);
+       I9-CAST-OUTWARD-CONTAINER a465e253b9 (CAST-OUTWARD 053d6bc06f, CastOutwardContainerTests); P5 NAMEDPTR
+       b00ff952a9 (InterfaceHeaderNamedPointer, 13 rows equal to Go 1.26.11; trial seat fa8654a509). The remaining
+       divergences are disclosed in docs/KnownIssues.md. Restack tip fe8676ff09. -->

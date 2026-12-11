@@ -1963,12 +1963,16 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // E no compilation spells (G's ruling, 2026-10-19; GoReflect.OpenNewAtPointerArray). Every other
     // miss keeps the zero box, so gcbits' path is unchanged: its p is a tagged storage token.
     // A pointer that carries its source (an interface header's Data word, a FromBox mint) names that source first: its
-    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource).
+    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource). A carried source of ANOTHER
+    // pointee type is read as this type through Go's own pointer conversion, after the number's registrants have been
+    // asked, and refused by name where the two have no one representation (GoReflect.ReinterpretNewAtSource).
+    System.Type pt = typeof(ж<>).MakeGenericType(st);
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+                 GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDir);
+    return makeTypedValue(box, pt, null, default, chanDir);
 }
 
 // MakeSlice creates a new zero-initialized slice value for the specified slice type, length,
@@ -4458,13 +4462,22 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // destination's nil. A pointee the model cannot alias -- a defined pointer TYPE as the pointee,
     // `**uintptr` as `*T` -- is refused below with Go's own text rather than answered with a copy
     // (TestPtrToGC stays on that boundary, recorded in the mailbox).
+    //
+    // Go's own convertOp decides the PAIR first, before the nil branch and before the managed door: identical
+    // underlying types, or two unnamed pointers whose pointees have identical underlying types (struct tags ignored).
+    // The door aliases any pair of one storage (`*int` as `*float64`), so asked alone it converts pairs Go refuses, nil
+    // included, and Convert would answer where CanConvert and ConvertibleTo, which run convertOp, say no. One predicate
+    // for all three (I9-VALUECONVERT-PTR-OVERREACH, COORD 2026-12-08).
     if (srcKind == Pointer && dstKind == Pointer) {
+        if (convertOp(t.common(), v.typ()) is null) {
+            throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
+        }
         if (v.IsNil()) {
             result = Zero(t);
             result.flag |= v.flag.ro();
             return true;
         }
-        if (GoReflect.TryConvertPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
+        if (GoReflect.TryConvertTypedPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
             result = makeTypedValue(convertedPointer, dstType, arrayDimsOfReflectType(t), v.flag.ro());
             return true;
         }

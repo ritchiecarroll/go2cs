@@ -1903,13 +1903,17 @@ their emission. It materializes the header from the live interface on each acces
   and by `uintptr`. golib is below internal/abi, which registers the provider (`go.golib.InterfaceHeaders`, first
   registrant wins) and which golib initializes on first use. A nil interface reads nil words.
 - **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
-  word is the `*rtype`, not the adapter. Every other dynamic type reads a pointer to a fresh box holding a copy.
+  word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
+  generated wrapper class over the `ж<T>` box, and its Data is the box the wrapper holds, nil for P's nil, so
+  `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
+  holding a copy.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
 `OnHeaderStore`, because a store through `Value`'s `ref` is invisible to the box (the wall
 `nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
-for a pointer type, otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
+for a pointer type (for a named pointer type, the box wrapped into its class, and the type's canonical nil for a
+nil Data word), otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
 golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
 implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
@@ -1918,7 +1922,12 @@ Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
 `TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
 listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
-round trips; a pointer pack; against Go).
+round trips; a pointer pack; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
+the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
+type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
+<!-- 2026-12-08, claude/p5-eface-namedptr (COORD dispatch, i9's probe). Red at 93f68bcabe: packs refused by name
+     ("its Data word names no value", "holds a pair where the Type names P") and the unpack of P(p), P(nil) and
+     Q(p) read false where Go reads true, because IsGoPointer is false for the wrapper class. -->
 <!-- 2026-12-06, claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics; the converter arm
      accepted at the correction). Red at 00b3f3e93b: the row's first read panicked "cannot read native memory as
      main.eface" (exit 2, Go 0). Census of std emission: 3 interface-to-struct reinterprets, none of the shape and
@@ -2775,6 +2784,64 @@ element, a map value, a channel element, a typed nil in an interface, a type-swi
 parameter's constraint, and the frame names of literals in two methods declared through the aliases. And by
 the converter tests `TestPointerAliasEmitsAsPointer`, which converts the
 source as written and with `*Node` and requires one emission, and `TestPointerTypeReadsResolveAliases`.)
+
+## A defined type over a named pointer type is a pointer class over the same box
+A defined type over a named pointer type is a pointer type in Go: under `type P *pair` and `type P2 P`, `P2`'s
+underlying type is `*pair`. It is nil-able, reaches `pair`'s fields, converts to and from `*pair` and `P`, and has
+no methods. The converter emits it in the named pointer's own form, a pointer class over the underlying pointer,
+at any depth and across packages:
+
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:18-26 -->
+```csharp
+partial class P /*ж<pair>*/;
+
+partial class P2 /*ж<pair>*/;
+
+partial class P3 /*ж<pair>*/;
+
+partial class X /*ж<pair>*/;
+
+partial class B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
+```
+
+`P3` is `type P3 P2`, `X` is `type X AP` over an alias of the unnamed pointer (`type AP = *pair`, so `X`'s
+underlying type is `*pair` too), and `B` is `type B lib.P` over another package's `type P *T`. The classes are
+unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes the box from one to the other. A nil wrapper
+can be a C# null (`P np = default;`), and its conversion to the box answers a null box, which golib reads as nil,
+so nil survives the round trip:
+
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
+```csharp
+        P np = default;
+        var q = new P2((ж<pair>)np);
+        var back = new P((ж<pair>)q);
+        return fmt.Sprint(q == nil, " ", back == nil, " ", (ж<pair>)(back) == nil, " ", (ж<pair>)(q) == nil);
+```
+
+**The rule in the converter**: `visitIdent` and `visitTypeSpec`'s selector arm emit a defined type whose
+underlying type is a pointer as the pointer class the StarExpr arm emits for `type P *pair`;
+`namedPointerToNamedPointer` (convCallExpr.go) renders a conversion between two named pointer types over one
+pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer class converts to its box, to `uintptr` and to
+`void*` with `value?.m_value`, so a nil named pointer reaches `unsafe.Pointer` and `uintptr` as 0, as in Go.
+A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its class takes no type
+parameters ([known issue](../KnownIssues.md#generic-named-pointer-refused)). <!-- history: P5-DEFINED-NAMEDPTR,
+2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
+it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on
+P2), CS1061 (field A on P2) and CS0030 (P2 to ж<pair>, and between P and P2). The nil-safe outbound operator was
+proved by its negative control: with `value.m_value` restored, the row's lines 5, 7 and 10 panic with a nil
+dereference where Go prints the nil comparisons. Census: std has no defined type over a named pointer type and 8
+named pointer types in production code; the 100-module atlas has none and 13. The `uintptr` and `void*` operators
+followed the same day (P3 review finding, COORD ruling 20261208T222554Z, fold): with `value.m_value` a nil `P`
+or `P2` through `unsafe.Pointer` faulted where Go prints 0; red at a6fde202ba in row line 13 and in
+NamedPointerNilOperatorTests. They are the only operators of the pointer class that read a possibly-null wrapper:
+the instance members (Value, of, at) are dereferences, which Go also panics on for a nil pointer. -->
+
+(Guarded by the `DefinedNamedPointer` behavioral test, output-compared vs `go run`: P2 and P3 nil in an
+interface and compared nil, field writes through each, conversions between P and P2 both ways and P3 straight to
+P, a nil P converted to P2 and back, `%T` of each through an interface, the cross-package `B` over `lib.P`, P2
+through the interface header, `X` over an alias of `*pair` (a field write and a nil round trip), and a nil P and P2
+through `unsafe.Pointer` and `uintptr`; by GenTests' `NamedPointerNilOperatorTests`, which runs the generated
+conversions of a nil wrapper; and by the converter test `TestGenericNamedPointerRefused`.)
 
 ## A pointer PARAMETER is nil-deferring for exactly the reason a receiver is
 Go's nil rule does not distinguish the two. Passing a nil `*T` to a function is as legal as calling a

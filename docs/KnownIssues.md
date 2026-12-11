@@ -65,6 +65,56 @@ The rule and its guards are in
 <!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
      option 1; the field-store limit to be named here per COORD's acceptance of the converter arm). -->
 
+## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
+
+`reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
+an interface's Data word: float64 bits as `uint64`, a struct as another struct with the same fields, and a write
+through the result lands in `x`. Where the two types have no one representation, such as a string read as an `int`,
+NewAt panics, naming both types, where Go reads the string header's first word as the `int`.
+
+A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
+came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
+other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Keep
+the `unsafe.Pointer` rather than going through a `uintptr`.
+<!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
+     through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
+     box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
+     2026-12-08, P3's read of 2a1c007880: the first-field shape is I9-NEWAT-FIRSTFIELD, measured both through an
+     interface's Data word and through unsafe.Pointer(&p.A) (Go {3 4}, converted panic); the G2 arm is the found case.
+     Cured before publishing, claude/i9-newat-firstfield (T33, COORD 2026-12-08): ReinterpretNewAtSource walks the
+     field's first-field containers, exact type first, then the field viewed, then the nearest container viewed. Its
+     visible paragraph read "A pointer to a struct's first field, read as the struct, finds the struct only after
+     unsafe.Pointer(&s) has been taken for the struct itself."
+     Widened on the same stack (T33, COORD 2026-12-08, one pointer family): the view is GoReflect.TryConvertPointer,
+     which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
+     its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
+
+## A pointer to a struct's first field, read as a larger type of another layout, is not the struct's pointer {#a-pointer-to-a-structs-first-field-read-as-a-larger-type-of-another-layout-is-not-the-structs-pointer}
+
+`(*T)(unsafe.Pointer(&s.f))`, where `f` is the first field of `s` and `T` is larger than `f` but does not start with
+`f`'s type, reads and writes `s` as in Go. For `p` a `Point{A, B int}` and `FPair` two `float64` fields,
+`(*FPair)(unsafe.Pointer(&p.A))` reads `A` and `B` as the floats' bits, and a write to its `Y` lands in `p.B`. The
+pointer differs from Go's: it compares unequal to `(*FPair)(unsafe.Pointer(p))` and to `reflect.NewAt` over `&p.A`,
+where Go compares all three equal. When `T` starts with `f`'s type, such as a `Vec{X, Y int}`, the three are one
+pointer, as in Go. Where code compares the result, convert from the struct's own pointer,
+`(*FPair)(unsafe.Pointer(p))`, which is equal to NewAt's. One such read panics where Go works:
+`(*abi.MapType)(unsafe.Pointer(&t.Size_))`, for an `internal/abi` type descriptor `t` of a map, panics with
+`invalid prefix downcast`, where Go and `reflect.NewAt` over `&t.Size_` give `t`'s map descriptor; no Go source takes
+this address.
+<!-- 2026-12-09, claude/i9-cast-outward-container (I9-CAST-OUTWARD-CONTAINER, COORD's ask on the seat's scope note): the
+     cast walks a first-field view's containers outward only on its PREFIX-DOWNCAST miss; a pair that is not a prefix
+     downcast keeps the cast's address route, which aliases the box's memory, while NewAt and the header store view the
+     container. Measured against go run (go1.26.11) with a converted probe: Go prints equal for both comparisons, the
+     converted program prints false for both, the bits and the write agree; the same at c89cb8d786 with the seat's golib
+     change reverted, so it predates the seat. Pinned by CastOutwardContainerTests
+     .AFirstFieldReadAsALargerTypeOfAnotherLayoutAliasesTheContainerButIsNotItsPointer, whose equality line reds at a cure.
+     The abi.MapType sentence: G's review of a465e253b9 (NIT 1, COORD ruling 2026-12-09) found the projection arm reachable
+     from a descriptor's first-field address; the cast's walk takes only the chain-root re-view and the storage alias, and
+     the package's projection is keyed on abi.Type, which NewAt reaches by stepping out first. Predicted and measured at
+     a465e253b9 (GolibTests filtered, Release and Debug 8/8): the cast panics, NewAt answers t.MapType(). Pinned by
+     CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers, whose panic assertion reds
+     at a cure. -->
+
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -1369,6 +1419,8 @@ with what the conversion records beside it, never with the C# type. Reflection r
 rather than answer 0. These types carry no length:
 
 - `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
+- the pointee of a nil value of a defined type over a named pointer-to-array type, `reflect.TypeOf(q).Elem()` for
+  `var q P2` with `type P *[4]int` and `type P2 P` (P itself carries its length);
 - the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number when the array's element is an
   array or holds a reference, `(*[2][3]int32)(unsafe.Pointer(nil))` or `(*[2]string)(unsafe.Pointer(u))` with `u` zero;
 - the element of a nil slice of arrays taken from its value, `reflect.TypeOf(s).Elem()` for
@@ -1468,6 +1520,13 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      bullets are gone. Guard: NilPtrArrayDimsProducers, 22 lines output-compared, 17 red at df695f89bd. Filed for
      after the seat, still refusing: the nil element of a []*[N]T read as TypeOf(s).Elem().Elem() (a type, not a
      value, so no boundary), a nil inside a non-empty interface, a defined pointer type, and a nil map. -->
+
+<!-- 2026-12-08, P5 P5-DEFINED-NAMEDPTR (claude/p5-defined-namedptr), COORD 213938Z (the pin rule): `type P2 P` over
+     `type P *[4]int` is emitted as P's pointer class without P's `/*[4]*/` dims stamp. Converted probe at 78cd0aa80d
+     against Go 1.26.11: a nil P2's Elem().Len() refuses by name where Go prints 4, its Elem() prints `[]int` where Go
+     prints `[4]int`, and a live P2(&a) and a nil P answer 4. Census 0: no std package or test file and no atlas module
+     declares a defined type over a named pointer-to-array, so it is disclosed rather than cured. Pin:
+     TestDefinedTypeOverNamedPointerToArrayCarriesNoDims (a planted stamp in visitIdent turns it red). -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
@@ -1738,6 +1797,28 @@ type), and give an explicit pointer instantiation a parameter of the type parame
      takes the non-self proxy only where the type parameter is a direct parameter or result
      (docs/phase4/DESIGN-constraint-proxy-nonself.md, section 9's rulings), so widening it is a ruling, not a fix.
      Both pinned by TestTypeParamProxyZeroValueKnownIssuesArePinned (src/go2cs/typeParamInterfaceConversion_test.go). -->
+
+## A generic named pointer type is refused {#generic-named-pointer-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type,
+`type G[T any] *T`, or a type defined over an instantiation of one, `type G2 G[pair]`. The diagnostic names the
+declaration.
+
+**Cause.** go2cs emits a named pointer type as a class over the pointer, and that class takes no type parameters, so
+`G[pair]` would name a class that does not exist and the package would not build. The conversion is refused rather
+than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
+over one, in the same package or another (`type P2 P` over `type P *pair`, `type B lib.P`).
+
+**Workaround.** Declare the pointer type for each type argument the package uses, `type GPair *pair`, or use the
+pointer type `*T` directly.
+<!-- 2026-12-08, P5, seat P5-DEFINED-NAMEDPTR (COORD ruling 20261208T153623Z: generic named pointers out, refused by
+     name when reached, with a known-issue line for that remainder). Measured at the seat's converter before the
+     refusal: `type G[T any] *T; type G2 G[pair]` emitted `partial class G /*ж<T>*/;` and `partial struct G2 /*G<pair>*/;`
+     with uses spelled `G<pair>`, a class of arity 0 (CS0308). Census before the cut (go1.26.11 GOROOT and the 100-module atlas, by a source grep): no std package or test file and no atlas module declares
+     a generic named pointer type (go/types' api_test.go spells one inside a source string only). The seat retired the entry it replaces here, "A defined type over
+     a named pointer type does not compile", which it cured (behavioral DefinedNamedPointer). Refusal in
+     src/go2cs/genericNamedPointerRefusal.go (GO2CS2022), pinned by TestGenericNamedPointerRefused (3 refused shapes,
+     4 admitted). -->
 
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
