@@ -1844,6 +1844,7 @@
     <Project Path="tests/Behavioral/WitnessKeptBody/WitnessKeptBody.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/api/WitnessKeptBody.api.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/check/WitnessKeptBody.check.csproj" />
+    <Project Path="tests/Behavioral/WitnessKeptBody/lib/WitnessKeptBody.lib.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />
     <Project Path="tests/Behavioral/WsaProtocolInfo/WsaProtocolInfo.csproj" />
     <Project Path="tests/Behavioral/WsaSendtoRoundTrip/WsaSendtoRoundTrip.csproj" />

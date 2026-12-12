@@ -88,6 +88,12 @@ func helperText[T Script](s T) string { return s.Text() } // SELECTED downward
 func idOf[T Script](s T) T { return s } // NOT elided clause
 
 var _ = keptByPointer(&file{})
+
+type stringerHolder[S fmt.Stringer] struct{ s S } // SELECTED downward, a type under another package's interface
+
+func (h stringerHolder[S]) Label() string { return h.s.String() }
+
+type Outer[S fmt.Stringer] struct{ stringerHolder[S] } // SELECTED exported, forwarding into it
 `
 
 // One site per GO2CS2013 refusal of stage 1, each on its own marked line, and a witnessed site that must not be refused.
@@ -121,7 +127,7 @@ func values[T Named](xs []T) ([]T, []func() string) {
 var _, _ = values([]*item{})
 
 func boxed[T Named](x T) ([]T, Named) {
-	var n Named = x // REFUSED to-interface
+	var n Named = x // CONVERTS to-interface
 	return []T{x}, n
 }
 
@@ -137,11 +143,14 @@ type tag struct{ s string }
 
 func (t *tag) String() string { return t.s }
 
-func ext[U fmt.Stringer](u U) string { return u.String() }
+func ext[U interface{ String() string }](u U) string { return u.String() }
+
+func stringer[U fmt.Stringer](u U) string { return u.String() }
 
 func labels[T stringish](x T) []T {
 	_ = x.String()
-	_ = ext(x) // REFUSED onward
+	_ = ext(x)      // REFUSED onward
+	_ = stringer(x) // REFUSED other-witness
 	return []T{x}
 }
 
@@ -149,14 +158,14 @@ var _ = labels(&tag{})
 
 type Box[T Named] struct{ v T }
 
-func (b Box[T]) Get() Named { return b.v } // REFUSED non-carrier
+func (b Box[T]) Get() Named { return b.v } // CONVERTS non-carrier
 
 var _ Box[*item]
 
 func closure[T Named](x T) []T {
 	x.Name()
 	go func() {
-		var n Named = x // REFUSED funclit
+		var n Named = x // CONVERTS funclit
 		_ = n
 	}()
 	return []T{x}
@@ -166,8 +175,8 @@ var _ = closure(&item{})
 
 func positions[T Named](x T, ch chan Named) []T {
 	x.Name()
-	_ = []Named{x} // REFUSED composite
-	ch <- x // REFUSED send
+	_ = []Named{x} // CONVERTS composite
+	ch <- x        // CONVERTS send
 	return []T{x}
 }
 
@@ -222,16 +231,17 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Span carrier=false", "Spans carrier=true", "ViaForeign carrier=true",
-		"forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true"}
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Span carrier=false", "Spans carrier=true",
+		"ViaForeign carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("selected %v\nwant     %v", got, want)
 	}
 }
 
-// TestShapeWitnessRefusalsFireBySite: each stage-1 limit refuses (GO2CS2013) on exactly its own line, with its reason,
-// and a witnessed site stage 1 places is not refused.
+// TestShapeWitnessRefusalsFireBySite: each arm the witness does not serve refuses (GO2CS2013) on exactly its own line,
+// with its reason, and a witnessed site it places is not refused: a witnessed value converted to an interface, at every
+// position, takes the dynamic conversion.
 func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "swr", shapeWitnessRefusalFixture)
 	refusal := prepareShapeWitness(pkg)
@@ -241,13 +251,9 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	}
 
 	reasons := map[string]string{
-		"REFUSED method-value": "needs a witness delegate",
-		"REFUSED to-interface": "converts to the interface",
-		"REFUSED onward":       "keeps its C# constraint",
-		"REFUSED non-carrier":  "converts to the interface",
-		"REFUSED funclit":      "converts to the interface",
-		"REFUSED composite":    "converts to the interface",
-		"REFUSED send":         "converts to the interface",
+		"REFUSED method-value":  "needs a witness delegate",
+		"REFUSED onward":        "keeps its C# constraint",
+		"REFUSED other-witness": "where Stringer is required",
 	}
 
 	got := map[int]string{}
@@ -270,7 +276,7 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
-	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED"} {
+	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
 			t.Errorf("the witnessed site at line %d was refused", line)
 		}

@@ -6,6 +6,7 @@
 
 using System;
 using System.ComponentModel;
+using System.Reflection;
 using System.Threading;
 
 namespace go.golib;
@@ -21,6 +22,8 @@ namespace go.golib;
 /// ⚠ NATIVE AOT: nothing is instantiated at run time. Every <c>IΔshapeDyn&lt;T&gt;</c> a program uses is named in its
 /// source; the arm is the element type's compiled one, reached through its zero value
 /// (<see cref="GoReflect.GeneratedMethodSet"/> over <see cref="GoTypeOps.Uninitialized"/>), as AdapterBinder reaches it.
+/// An interface type argument has no generated method set: its arm is the interface's own method, bound as an open
+/// delegate through the method's metadata, so a call dispatches on the value's dynamic type.
 /// A type with no arm for the method panics with a Go runtime error naming the type and the method, at every call that
 /// finds no arm, and binds nothing wrong.
 /// </remarks>
@@ -39,6 +42,27 @@ public static class GoShapeWitness
         if (bound is not null)
             return bound;
 
+        // An INTERFACE type argument (tools/cache forwarding its T = runtime.Object into another package's carrier):
+        // the arm is the interface's own method, bound open over its receiver, so each call dispatches on the value's
+        // dynamic type as Go's method call through the interface does.
+        if (type.IsInterface)
+        {
+            MethodInfo? member = InterfaceMethod(type, method);
+            Delegate? dispatch = member is null ? null : Delegate.CreateDelegate(typeof(TDelegate), member, throwOnBindFailure: false);
+
+            if (dispatch is not TDelegate typedDispatch)
+            {
+                string goInterface = GoReflect.GoTypeName(type);
+                throw RuntimeErrorPanic.PlainError(member is null ?
+                    $"shape witness: {goInterface} has no method {method}" :
+                    $"shape witness: {goInterface}'s method {method} has no arm of the witness's signature");
+            }
+
+            Interlocked.CompareExchange(ref slot, typedDispatch, null);
+
+            return typedDispatch;
+        }
+
         bool pointer = type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>);
         Type element = pointer ? type.GetGenericArguments()[0] : type;
         Delegate? arm = GoReflect.GeneratedMethodSet(element)?.ᴛMethod(method, pointer, false, null);
@@ -55,5 +79,24 @@ public static class GoShapeWitness
         Interlocked.CompareExchange(ref slot, typed, null);
 
         return typed;
+    }
+
+    // InterfaceMethod is the method an interface declares or inherits from an embedded interface, by its Go name.
+    private static MethodInfo? InterfaceMethod(Type type, string method)
+    {
+        MethodInfo? member = type.GetMethod(method);
+
+        if (member is not null)
+            return member;
+
+        foreach (Type embedded in type.GetInterfaces())
+        {
+            member = embedded.GetMethod(method);
+
+            if (member is not null)
+                return member;
+        }
+
+        return null;
     }
 }
