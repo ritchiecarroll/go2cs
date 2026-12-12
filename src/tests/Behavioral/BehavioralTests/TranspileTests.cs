@@ -2182,6 +2182,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
 
     [TestMethod]
+    public void CheckNamedUnsafePointerReverseAndNil() => CheckTarget("NamedUnsafePointerReverseAndNil");
+
+    [TestMethod]
     public void CheckNamedValueTypeClash() => CheckTarget("NamedValueTypeClash");
 
     [TestMethod]

@@ -1181,6 +1181,7 @@
     <Project Path="tests/Behavioral/NamedUnsafePointerAtomicAlias/NamedUnsafePointerAtomicAlias.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerConversion/NamedUnsafePointerConversion.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerConversion/spllib/go.namedunsafeptr.csproj" />
+    <Project Path="tests/Behavioral/NamedUnsafePointerReverseAndNil/NamedUnsafePointerReverseAndNil.csproj" />
     <Project Path="tests/Behavioral/NamedValueTypeClash/NamedValueTypeClash.csproj" />
     <Project Path="tests/Behavioral/NamedValueTypeClash/arrval/NamedValueTypeClash.arrval.csproj" />
     <Project Path="tests/Behavioral/NamedValueTypeClash/mapval/NamedValueTypeClash.mapval.csproj" />
