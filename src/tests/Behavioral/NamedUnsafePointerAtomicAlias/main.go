@@ -14,6 +14,13 @@ type Pointer unsafe.Pointer
 // Pointer2 is a defined type over the defined type.
 type Pointer2 Pointer
 
+// Pointer3 is a third level, and ViaAlias is a defined type over an alias of unsafe.Pointer.
+type Pointer3 Pointer2
+
+type UP = unsafe.Pointer
+
+type ViaAlias UP
+
 type atomicInfo struct{ p Pointer }
 
 func (mi *atomicInfo) Get() Pointer {
@@ -68,6 +75,13 @@ func main() {
 	var mp struct{ p Pointer2 }
 	atomic.StorePointer((*unsafe.Pointer)(&mp.p), unsafe.Pointer(q))
 	fmt.Println("defined2", mp.p == Pointer2(q), Pointer(mp.p) == q, *(*int)(unsafe.Pointer(mp.p)))
+	var m3 struct{ p Pointer3 }
+	atomic.StorePointer((*unsafe.Pointer)(&m3.p), unsafe.Pointer(p))
+	fmt.Println("defined3", m3.p == Pointer3(p), Pointer(m3.p) == p, Pointer2(m3.p) == Pointer2(p), *(*int)(unsafe.Pointer(m3.p)))
+	var mv struct{ p ViaAlias }
+	fmt.Println("via-alias nil", mv.p == nil)
+	atomic.StorePointer((*unsafe.Pointer)(&mv.p), unsafe.Pointer(q))
+	fmt.Println("via-alias", mv.p == ViaAlias(q), Pointer(mv.p) == q, *(*int)(unsafe.Pointer(mv.p)))
 }
 
 func setVia(slot *Pointer, v Pointer) {

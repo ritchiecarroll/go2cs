@@ -1,3 +1,5 @@
+global using UP = go.unsafe_package.Pointer;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -10,6 +12,10 @@ partial class main_package {
 partial struct Pointer /*global::go.unsafe_package.Pointer*/;
 
 partial struct Pointer2 /*global::go.unsafe_package.Pointer*/;
+
+partial struct Pointer3 /*global::go.unsafe_package.Pointer*/;
+
+partial struct ViaAlias /*global::go.unsafe_package.Pointer*/;
 
 partial struct atomicInfo {
     internal Pointer p;
@@ -28,6 +34,14 @@ internal static Pointer SetIfNil(this ж<atomicInfo> Ꮡmi, Pointer p) {
 
 internal partial struct main_mp /*dyn*/ {
     internal Pointer2 p;
+}
+
+internal partial struct main_m3 /*dyn*/ {
+    internal Pointer3 p;
+}
+
+internal partial struct main_mv /*dyn*/ {
+    internal ViaAlias p;
 }
 
 internal static void main() {
@@ -70,6 +84,13 @@ internal static void main() {
     ref var mp = ref heap(new main_mp(), out var Ꮡmp);
     atomic.StorePointer(Ꮡmp.of(main_mp.Ꮡp).Reinterpret<Pointer2, @unsafe.Pointer>(), (@unsafe.Pointer)q);
     fmt.Println("defined2", mp.p == ((Pointer2)(@unsafe.Pointer)q), ((Pointer)(@unsafe.Pointer)mp.p) == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mp.p));
+    ref var m3 = ref heap(new main_m3(), out var Ꮡm3);
+    atomic.StorePointer(Ꮡm3.of(main_m3.Ꮡp).Reinterpret<Pointer3, @unsafe.Pointer>(), (@unsafe.Pointer)p);
+    fmt.Println("defined3", m3.p == ((Pointer3)(@unsafe.Pointer)p), ((Pointer)(@unsafe.Pointer)m3.p) == p, ((Pointer2)(@unsafe.Pointer)m3.p) == ((Pointer2)(@unsafe.Pointer)p), ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)m3.p));
+    ref var mv = ref heap(new main_mv(), out var Ꮡmv);
+    fmt.Println("via-alias nil", mv.p == default);
+    atomic.StorePointer(Ꮡmv.of(main_mv.Ꮡp).Reinterpret<ViaAlias, @unsafe.Pointer>(), (@unsafe.Pointer)q);
+    fmt.Println("via-alias", mv.p == ((ViaAlias)(@unsafe.Pointer)q), ((Pointer)(@unsafe.Pointer)mv.p) == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mv.p));
 }
 
 internal static void setVia(ж<Pointer> slot, Pointer v) {

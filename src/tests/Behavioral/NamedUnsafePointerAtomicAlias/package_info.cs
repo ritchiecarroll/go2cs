@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("UP", "go.unsafe_package.Pointer")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,6 +40,10 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<Pointer, Pointer3>(Inverted = true, ValueType = "Pointer")]
+[assembly: GoImplicitConv<Pointer, ViaAlias>(Inverted = true, ValueType = "Pointer")]
+[assembly: GoImplicitConv<Pointer3, Pointer>(Inverted = true, ValueType = "Pointer")]
+[assembly: GoImplicitConv<ViaAlias, Pointer>(Inverted = true, ValueType = "Pointer")]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
@@ -53,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEmgqaCgpTmgoKygoKCloKCgoKCgpaCgpaCgoKCgoKCgoKWgoKCgoKmgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABc0gqaCgpQADgaCgrKCgoKWgoKCgoKCloKCloKCgoKCgoKCgpaCgoKCgoKCgoKCgoKmgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,9 +75,13 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct atomicInfo {}
+    internal partial struct main_m3 {}
     internal partial struct main_mp {}
+    internal partial struct main_mv {}
     public partial struct Pointer {}
     public partial struct Pointer2 {}
+    public partial struct Pointer3 {}
+    public partial struct ViaAlias {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

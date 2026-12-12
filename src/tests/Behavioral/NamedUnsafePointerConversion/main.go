@@ -71,4 +71,5 @@ func main() {
 	fmt.Println(uintptr(stringptr(c)) == uintptr(unsafe.Pointer(c)), stringptr(c) == q)
 
 	importedArm()
+	foreignArm()
 }
