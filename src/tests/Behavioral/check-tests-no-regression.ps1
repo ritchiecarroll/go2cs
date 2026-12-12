@@ -57,10 +57,13 @@
     qualifying site SILENTLY: the convert exits 0 with no warning, and this gate then reads a wholesale
     red of stack-append lines that belongs to the box, not the tree (H, 2026-12-11, at 5fbef45921: 124
     DIFF in 48 rows on the default cache; 0 in 243 rows with a fresh one, same binary). So when
-    GO2CS_PROBE_CACHE is unset this run sets it to <SeedRoot>/probe-cache, created fresh with the root and
+    GO2CS_PROBE_CACHE is unset this run uses <SeedRoot>/probe-cache, created fresh with the root and
     removed with it: every box converts on an empty cache, as the green run did, at the cost of a cold
     probe per run (P3's nit 1, ruled by COORD 2026-12-11). A GO2CS_PROBE_CACHE the caller set is used as
-    given; treat any red made only of stack-append lines there as the cache until shown otherwise.
+    given; treat any red made only of stack-append lines there as the cache until shown otherwise. The
+    run passes its choice to the convert as -probe-cache and never writes the variable, so a second run
+    in the same session starts from the caller's environment, not the first run's deleted root (P3's
+    nit on 7286ebcc6c, ruled by COORD 2026-12-11).
 
 .PARAMETER Rows
     DIAGNOSTIC: check only these rows (exact package paths, e.g. reflect,net/http). A filtered run is
@@ -146,12 +149,16 @@ Write-Host "    GOROOT $goroot"
 Write-Host "    seed   $SeedRoot (git archive HEAD: src/core, src/version.props)"
 
 # The probe cache (PROBE-CACHE HAZARD above): a fresh one under the root unless the caller named one.
+# Passed as -probe-cache, never written to $env: the caller's session is left as it was.
 if (-not $env:GO2CS_PROBE_CACHE) {
-    $env:GO2CS_PROBE_CACHE = Join-Path $SeedRoot 'probe-cache'
-    [void](New-Item -ItemType Directory -Path $env:GO2CS_PROBE_CACHE -Force)
-    Write-Host "    probe  $env:GO2CS_PROBE_CACHE (fresh, removed with the root)"
+    $probeCache = Join-Path $SeedRoot 'probe-cache'
+    [void](New-Item -ItemType Directory -Path $probeCache -Force)
+    Write-Host "    probe  $probeCache (fresh, removed with the root)"
 }
-else { Write-Host "    probe  $env:GO2CS_PROBE_CACHE (GO2CS_PROBE_CACHE, as given)" }
+else {
+    $probeCache = $env:GO2CS_PROBE_CACHE
+    Write-Host "    probe  $probeCache (GO2CS_PROBE_CACHE, as given)"
+}
 
 # ---- 1. seed from the committed tree -------------------------------------------------------------
 $archive = Join-Path $SeedRoot 'seed.tar'
@@ -273,7 +280,7 @@ foreach ($row in $rowsToRun) {
     foreach ($name in $committed.Keys) { Remove-Item -LiteralPath (Join-Path $rowDir $name) }
 
     $rowStart = Get-Date
-    $convertArgs = @('-tests', '-test-action', 'convert', '-platforms', $flavour, '-go2cspath', ($seedSrc + $sep), $goDir, $rowDir)
+    $convertArgs = @('-tests', '-test-action', 'convert', '-platforms', $flavour, '-go2cspath', ($seedSrc + $sep), '-probe-cache', $probeCache, $goDir, $rowDir)
     $savedPref = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     $out = & $go2csExe @convertArgs 2>&1 | ForEach-Object { "$_" }
     $rc = $LASTEXITCODE
