@@ -1921,8 +1921,8 @@ Four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the pa
 
 A function its own package never instantiates with a pointer, one written only for its importers, is also refused
 ([`GO2CS2013`](DiagnosticCodes.md)) wherever it calls a method through `PT`, because no witness is emitted for it;
-instantiating it in its own package over a non-generic named type that package can name makes it convert for calls
-from that package, while a call from another package is still refused. Converting `PT` to the interface and calling
+instantiating it in its own package over a non-generic named type that package can name makes it convert, for calls
+from that package and for a pointer instantiation from another package, which names the declaring package's witness. Converting `PT` to the interface and calling
 the method on the interface value converts there: `var q Positioner = p; q.Pos()`.
 **Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; convert a concrete
 pointer rather than `PT`, inside a function that names the type; or instantiate over a non-generic named type of the

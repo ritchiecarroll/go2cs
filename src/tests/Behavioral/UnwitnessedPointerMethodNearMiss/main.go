@@ -7,7 +7,7 @@
 // TestUnwitnessedPointerMethodConvertsToInterface in src/go2cs/pointerMethodConstraint_test.go:
 //   - a method called or taken as a value through such a parameter (`a.Pos()`) in a function its own package never
 //     instantiates with a pointer, as upmlib's callers would need for a `Sum(a, b N) int { return a.Pos() + b.Pos() }`.
-//     Instantiating it in upmlib witnesses it, but only for calls from upmlib; a call from here then needs stage 2;
+//     Instantiating it in upmlib witnesses it, and a call from here then names upmlib's pair or dynamic witness;
 //   - a value of a WITNESSED pointer-method type parameter (one this package instantiates with a pointer) converted to
 //     a non-empty interface, which stage 1 of the narrow shape witness does not emit.
 package main
