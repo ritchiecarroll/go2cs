@@ -3154,7 +3154,8 @@ A nil slice has no backing and a nil map has no store, so neither has anywhere t
 arrays its element, key or value reaches, and the plain C# value that crosses into an interface carries none.
 Where the converter writes such a value into an empty-interface slot, the same boundary that names a nil
 pointer's lengths names the container's: `OrTypedNil(dims)` for a slice or a map value, `OrTypedNilKeyDims(keyDims,
-dims)` for a map key. A live value crosses as itself; a nil one crosses as an interned box, one per type and
+dims)` for a map key. A live value crosses as itself, at the bare conversion's cost: the lengths arrive as spans
+the call builds on the stack, so only a nil one copies them out. A nil one crosses as an interned box, one per type and
 lengths, that reflection reads the lengths from. The slots are the ones the pointer arm already covers: a
 declared `any` parameter, a `...any` element, an `append` into `[]any`, an assignment, a declaration, a `return`,
 a channel send, and an `any` field or element of a composite literal.

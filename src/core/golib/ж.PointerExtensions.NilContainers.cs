@@ -23,7 +23,10 @@ namespace go;
 // slice<T> or map<K, V>, so a type assertion, a type switch and x == nil are unchanged. A nil that reaches an interface
 // through a type parameter, or by any route with no conversion written in the program, keeps the [?] floor
 // (KnownIssues). The fixed-arity overloads answer from per-type caches, so a nil crossing allocates nothing once its
-// box exists, as Go's convTslice answers a nil slice with no malloc.
+// box exists, as Go's convTslice answers a nil slice with no malloc. The variable-arity forms take their lengths as
+// spans, so the converter's `sn.OrTypedNil(2L, 3L, 4L)` and `m.OrTypedNilKeyDims([2L], 3L)` build them on the stack:
+// a NON-nil value costs its conversion alone, as in Go; a nil one copies them into its interned box's record
+// only the first time.
 public static partial class PointerExtensions
 {
     /// <summary>Boxes a slice for an EMPTY-interface slot, carrying its element's array length when it is nil.</summary>
@@ -46,9 +49,9 @@ public static partial class PointerExtensions
     /// <summary>Boxes a slice for an EMPTY-interface slot, carrying its element's array lengths when it is nil.</summary>
     /// <param name="value">The slice, which may be nil.</param>
     /// <param name="dims">The element's array lengths, outermost first.</param>
-    public static object OrTypedNil<T>(this slice<T> value, params long[] dims)
+    public static object OrTypedNil<T>(this slice<T> value, params ReadOnlySpan<long> dims)
     {
-        return value.IsNil ? GoReflect.NilContainerBoxOfDims(default(slice<T>), dims, null) : value;
+        return value.IsNil ? GoReflect.NilContainerBoxOfDims(default(slice<T>), dims, default) : value;
     }
 
     /// <summary>Boxes a map for an EMPTY-interface slot, carrying its value's array length when it is nil.</summary>
@@ -62,16 +65,16 @@ public static partial class PointerExtensions
     /// <summary>Boxes a map for an EMPTY-interface slot, carrying its value's array lengths when it is nil.</summary>
     /// <param name="value">The map, which may be nil.</param>
     /// <param name="dims">The value's array lengths, outermost first.</param>
-    public static object OrTypedNil<K, V>(this map<K, V> value, params long[] dims) where K : notnull
+    public static object OrTypedNil<K, V>(this map<K, V> value, params ReadOnlySpan<long> dims) where K : notnull
     {
-        return value.IsNil ? GoReflect.NilContainerBoxOfDims(default(map<K, V>), dims, null) : value;
+        return value.IsNil ? GoReflect.NilContainerBoxOfDims(default(map<K, V>), dims, default) : value;
     }
 
     /// <summary>Boxes a map for an EMPTY-interface slot, carrying its key's (and value's) array lengths when it is nil.</summary>
     /// <param name="value">The map, which may be nil.</param>
     /// <param name="keyDims">The key's array lengths, outermost first.</param>
     /// <param name="dims">The value's array lengths, outermost first; none when the value holds no array.</param>
-    public static object OrTypedNilKeyDims<K, V>(this map<K, V> value, long[] keyDims, params long[] dims) where K : notnull
+    public static object OrTypedNilKeyDims<K, V>(this map<K, V> value, ReadOnlySpan<long> keyDims, params ReadOnlySpan<long> dims) where K : notnull
     {
         return value.IsNil ? GoReflect.NilContainerBoxOfDims(default(map<K, V>), dims, keyDims) : value;
     }
@@ -85,13 +88,13 @@ public static partial class PointerExtensions
         public static object OfOne(long dim0)
         {
             return s_one.TryGetValue(dim0, out object? box) ? box :
-                s_one.GetOrAdd(dim0, static d => GoReflect.NilContainerBoxOfDims(default(slice<T>), (long[])[d], null));
+                s_one.GetOrAdd(dim0, static d => GoReflect.NilContainerBoxOfDims(default(slice<T>), [d], default));
         }
 
         public static object OfTwo(long dim0, long dim1)
         {
             return s_two.TryGetValue((dim0, dim1), out object? box) ? box :
-                s_two.GetOrAdd((dim0, dim1), static d => GoReflect.NilContainerBoxOfDims(default(slice<T>), (long[])[d.Item1, d.Item2], null));
+                s_two.GetOrAdd((dim0, dim1), static d => GoReflect.NilContainerBoxOfDims(default(slice<T>), [d.Item1, d.Item2], default));
         }
     }
 
@@ -103,7 +106,7 @@ public static partial class PointerExtensions
         public static object OfOne(long dim0)
         {
             return s_one.TryGetValue(dim0, out object? box) ? box :
-                s_one.GetOrAdd(dim0, static d => GoReflect.NilContainerBoxOfDims(default(map<K, V>), (long[])[d], null));
+                s_one.GetOrAdd(dim0, static d => GoReflect.NilContainerBoxOfDims(default(map<K, V>), [d], default));
         }
     }
 }
