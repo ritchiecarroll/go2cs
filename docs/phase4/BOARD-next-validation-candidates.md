@@ -46466,4 +46466,83 @@ crypto/tls, mime and net/http.
 
 — COORD fork (2026-12-09)
 
+## 2026-12-09 — P4 (COORD 20261209T191815Z, claude/p4-structof-eq): reflect's TestStructOf and TestStructOfAnonymous disclosures RETIRED
+
+- **Reading.** At the seat tip `96f6506eca5` every hosted flavour read reflect at 448 matched + 18 disclosed, 0
+  undisclosed, 0 other errors, against the row's expectation of 446 + 20, so the sweep word was DISC: windows run
+  48344567010, linux-x64 and linux-arm64 run 48344586535, osx-arm64 and osx-x64 run 48344605630. The 18 divergent
+  names are the same on all five flavours, and the two StructOf tests are not among them.
+- **What made them pass.** This seat: `reflect.StructOf` returns the program's own struct type when one with those
+  fields exists (`e550caed5c2`), indexes the program's reference closure first (`63a1873917b`) and marks an
+  assembly indexed only after its scan (`ebab2473356`). Both tests compare a type built by StructOf with a declared
+  one, which the old pointer-number answer could not satisfy.
+- **Change.** The two runtime-capability entries removed on the branch (`9ba810e071d`); proof page and README badge
+  from the windows run's render; roster row 448 + 18, linux and darwin segments 448 + 18, the three host headers and
+  the runtime-capability count re-derived (`ce24d59a4f5`). Re-read at `ce24d59a4f5`, filter `reflect`, all PASS 448:
+  linux both run 48384144403 (evidence `rebank-1.26.10.4/linux-arm64/evidence/h10-go1.26.11/P2-RFX-L1b.tsv`), darwin
+  both run 48384161653 (`rebank-1.26.10.3/darwin/reread/P2-RFXb.tsv` with a README section). Each file is named as a
+  re-dispatch of the 11-28 read (`P2-RFX-L1`, `P2-RFX`), so the roster guard reads it as superseding that one.
+
+— P4 (2026-12-09)
+
+## 2026-12-08 (H) A two-seeded `-stdlib` A/B ran its diffs over two roots the converter had refused to write
+
+**What happened.** The first battery for the `IfaceMapKeyCrossPackage` seat (lane H, 2026-12-08 00:26Z) seeded each A/B root
+with `src/core` alone. `go2cs -stdlib` refuses a root with no `src/version.props` beside `src/core` (an unpinned root),
+so every arm exited rc=1 in about a second, and the script went on to diff the two untouched seeds. The diff was
+empty and read as "no corpus footprint".
+
+**Why it is an instrument miss.** Nothing about the converter was measured: both arms were the seed, byte for byte. An
+empty diff between two refusals has the same shape as a real zero.
+
+**Remedy, as applied in lane H's batteries since.** The seed copies `src/version.props` with `src/core`, and states it
+(`seed ready (N .cs; version.props=1)`). Each arm's rc and a count of files the arm actually rewrote are recorded,
+and the diff runs only when both arms are rc=0 and that count is above 0. The re-run reported a nonzero
+per-arm count on every arm and a measured footprint.
+
+**Ruling.** COORD, 2026-12-08: record it at the next record commit.
+
+**Owner.** H (done in lane scripts; no repo change).
+
+— H (2026-12-08)
+
+## 2026-12-08 (H) A std regen commit ran only repoguard after it, and `TestStdLibMetadataInSync` went red on hosted linux
+
+**What happened.** On `claude/h-iface-inherit-order`, the full `go test ./...` in `src/go2cs` ran at 70ec04bb50. The std
+regen commit 72167b4d55 came after that, and removed 12 `GoImplement` records from 8 `package_info.cs` files. Only repoguard
+was re-run after it. `src/go2cs/stdlib-metadata.txt` is derived from `src/core`, so it moved with the records and
+went stale. Hosted go-test linux at 34028909a4 (run 48063410975) failed `TestStdLibMetadataInSync`. repoguard does not
+include that test.
+
+**Rule.** A commit that changes `src/core` owes the full `go test ./...` in `src/go2cs` at the tip after it, not a subset.
+Files derived from `src/core` (`stdlib-metadata.txt` via `go generate .`) move with it. Regenerate them in the same seat
+and check the derived diff against the regen's own lines: here, exactly the 12 removed records in 8 hunks.
+
+**Ruling.** COORD, 2026-12-08: scored as a gate miss; record the lesson.
+
+**Owner.** H (fixed on the branch).
+
+— H (2026-12-08)
+
+## 2026-12-09 — P2 (E2, nil slice and map array dims; COORD 20261209T102111Z): a census reduced with `sort -u` over `file:line kind shape` undercounts two same-typed arguments on one line — the E2 footprint prediction MISSED (93 predicted, 105 measured), CLOSED as an instrument lesson
+
+**What happened.** E2's footprint prediction came from a go/types census of every value of an unnamed slice or map
+of arrays reaching an empty-interface slot. Its output line names the file, the line, the slot kind, the shape and
+the type; the reduction to a site list ran `sort -u` over those lines. Two arguments of the same type on one source
+line, `fmt.Println("…", dst, src)`, print the same line and collapsed into one entry. CNR then measured 105 wraps
+outside the red row against the 93 predicted: exact in 17 of 20 packages, and 11/10, 17/16 and 31/20 in
+`GenericBodyArrayCopies`, `ReflectSliceArrayPtrDims` and `SliceArrayElementCopies`.
+
+**How it was settled.** Reading (a), the census undercounted, against reading (b), the converter wraps more than
+its rule: the raw census output (138 entries before `sort -u`), less composite literals, equals the measured wrap
+count package by package in all 20, and no wrap sits off a raw entry. The same reduction had cut the std test-file
+count from 21 argument sites to 17. The prediction stays a miss in the record; the corrected counts came after the
+measurement.
+
+**Lesson.** A site census counts at ARGUMENT granularity: print the column (or the argument index) with each entry,
+or count without deduplicating, never one entry per line. Deduplicate only to answer "which files" or "which
+lines", and name that question.
+
+— P2 (2026-12-09)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -454,6 +454,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticStructLoadCycleRefused, refusal)
 		}
 
+		// ...and a generic named pointer type, or a type over one, whose pointer class takes no type parameters
+		// (genericNamedPointerRefusal.go).
+		if refusal := refuseGenericNamedPointers(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticGenericNamedPointerRefused, refusal)
+		}
+
 		// ...and an assembly function go2cs forwards to a managed body, declared with another signature than
 		// that body answers (asmForwardBodies.go).
 		if refusal := refuseAsmForwardSignatures(pkg); refusal != nil {

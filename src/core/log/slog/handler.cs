@@ -400,8 +400,8 @@ partial struct handleState {
 }
 
 [GoLazy] partial class lazyᴛgroupPool { internal static readonly ж<sync.Pool> ᏑgroupPool = new StaticBox<sync.Pool>(new sync.Pool(New: [GoFunc("init.func1")] () => {
-    var s = new slice<@string>(0, 10);
-    return Ꮡ(s);
+    ref var s = ref heap<slice<@string>>(new slice<@string>(0, 10), out var Ꮡs);
+    return Ꮡs;
 }
 )); }
 internal static ref sync.Pool groupPool => ref ((StaticBox<sync.Pool>)ᏑgroupPool).ValueSlot;

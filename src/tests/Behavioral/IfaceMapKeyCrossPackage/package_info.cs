@@ -39,6 +39,10 @@ using static go.main_package;
 [assembly: GoImplement<go.IfaceMapKeyCrossPackage.proto_package.ICMPType, go.main_package.Type>]
 [assembly: GoImplement<local, go.main_package.Type>]
 [assembly: GoImplement<lptr, go.main_package.Type>(Pointer = true)]
+[assembly: GoImplement<pair, go.main_package.Type>]
+[assembly: GoImplement<syscall_package.Signal, os_package.Signal>]
+[assembly: GoImplement<time_package.Month, fmt_package.Stringer>]
+[assembly: GoImplement<time_package.Time, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8q2pSU7qrulIKCgoKUgoKUgpSigqaClIKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABI62pSU7qrulIKCgoKUgoKUgpSigqaClIKClOy6lIKClIKUgpSCgpSClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +75,8 @@ public static partial class main_package
     internal partial struct local {}
     internal partial struct lptr {}
     internal partial struct message {}
+    internal partial struct pair {}
+    internal partial struct signals {}
     public partial interface Type {}
     // </TypeAccessibility>
 
@@ -82,6 +88,9 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyscall() => builtin.initPackage(typeof(syscall_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

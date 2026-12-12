@@ -21,18 +21,6 @@
       "reason": "runtime-capability: the assert compares a POINTER NUMERICALLY. go2cs pointers are stable identity TOKENS, not addresses -- the same deliberate model the guintptr manual conversion rests on -- so a managed host can report a consistent, comparable identity for a value but never the address Go prints. Go itself documents these as implementation details; the divergence is the architecture showing through, not a defect in the operation under test."
     },
     {
-      "name": "TestStructOf",
-      "class": "runtime-capability",
-      "signature": "did not find preexisting type for ",
-      "reason": "runtime-capability: the assert compares a POINTER NUMERICALLY. go2cs pointers are stable identity TOKENS, not addresses -- the same deliberate model the guintptr manual conversion rests on -- so a managed host can report a consistent, comparable identity for a value but never the address Go prints. Go itself documents these as implementation details; the divergence is the architecture showing through, not a defect in the operation under test."
-    },
-    {
-      "name": "TestStructOfAnonymous",
-      "class": "runtime-capability",
-      "signature": "StructOf returned ",
-      "reason": "runtime-capability: the assert compares a POINTER NUMERICALLY. go2cs pointers are stable identity TOKENS, not addresses -- the same deliberate model the guintptr manual conversion rests on -- so a managed host can report a consistent, comparable identity for a value but never the address Go prints. Go itself documents these as implementation details; the divergence is the architecture showing through, not a defect in the operation under test."
-    },
-    {
       "name": "TestValuePointerAndUnsafePointer/channel",
       "class": "runtime-capability",
       "signature": "unexpected uintptr result, got ",

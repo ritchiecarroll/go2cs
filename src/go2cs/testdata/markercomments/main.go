@@ -52,6 +52,13 @@ type nn [2][3]int
 
 type P *[4]byte
 
+type MK map[[2]int]int
+
+type MKS map[[2]int][3]int
+
+/*key[11]*/
+type keyed map[int]int
+
 type holder struct {
 	p        *[3]int
 	m        map[[2]string][3]int

@@ -16,8 +16,6 @@ using static global::go.hash.crc64_internal_test_package;
 // </ExportedTypeAliases>
 
 // <InterfaceImplementations>
-[assembly: GoImplement<hash_package.Hash64, hash_package.Hash>]
-[assembly: GoImplement<hash_package.Hash64, io_package.Writer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

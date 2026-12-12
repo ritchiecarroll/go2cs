@@ -1109,8 +1109,8 @@ public static void TestDWARFRelocations(ж<testing.T> t) {
                 if (errΔ2 != nil) {
                     tΔ1.Fatal(errΔ2);
                 }
-                if (!reflect.DeepEqual(testEntry.pcRanges, pcRanges)) {
-                    tΔ1.Errorf("entry %d: PC range mismatch: got:%#v want:%#v", testEntry.entryNumber, pcRanges, testEntry.pcRanges);
+                if (!reflect.DeepEqual(testEntry.pcRanges.OrTypedNil(2L), pcRanges.OrTypedNil(2L))) {
+                    tΔ1.Errorf("entry %d: PC range mismatch: got:%#v want:%#v", testEntry.entryNumber, pcRanges.OrTypedNil(2L), testEntry.pcRanges.OrTypedNil(2L));
                 }
             }
         });

@@ -1343,8 +1343,8 @@ public static void TestDialContext(ж<testing.T> t) {
                     tΔ1.Error(errΔ3);
                     continue;
                 }
-                var (ᴛ1, ᴛ2) = Ꮡd.DialUnix(context.WithValue(context.Background(), "id", i + 1), network, nil, raddr);
-                (c, errΔ3) = (new global::go.net_package.UnixConnжConn(ᴛ1), ᴛ2);
+                var (ᴛ3, ᴛ4) = Ꮡd.DialUnix(context.WithValue(context.Background(), "id", i + 1), network, nil, raddr);
+                (c, errΔ3) = (new global::go.net_package.UnixConnжConn(ᴛ3), ᴛ4);
                 break;
             }}
             if (err != nil) {
@@ -1383,8 +1383,8 @@ public static void TestDialContext(ж<testing.T> t) {
                     tΔ2.Error(errΔ2);
                     continue;
                 }
-                var (ᴛ1, ᴛ2) = Ꮡd.DialUDP(context.WithValue(context.Background(), "id", i + 1), network, (((ж<global::go.net_package.UDPAddr>)nil)).AddrPort(), raddr);
-                (c2, errΔ2) = (new global::go.net_package.UDPConnжConn(ᴛ1), ᴛ2);
+                var (ᴛ5, ᴛ6) = Ꮡd.DialUDP(context.WithValue(context.Background(), "id", i + 1), network, (((ж<global::go.net_package.UDPAddr>)nil)).AddrPort(), raddr);
+                (c2, errΔ2) = (new global::go.net_package.UDPConnжConn(ᴛ5), ᴛ6);
                 break;
             }
             case {} when network == "unixgram"u8: {
@@ -1393,8 +1393,8 @@ public static void TestDialContext(ж<testing.T> t) {
                     tΔ2.Error(errΔ3);
                     continue;
                 }
-                var (ᴛ1, ᴛ2) = Ꮡd.DialUnix(context.WithValue(context.Background(), "id", i + 1), network, nil, raddr);
-                (c2, errΔ3) = (new global::go.net_package.UnixConnжConn(ᴛ1), ᴛ2);
+                var (ᴛ7, ᴛ8) = Ꮡd.DialUnix(context.WithValue(context.Background(), "id", i + 1), network, nil, raddr);
+                (c2, errΔ3) = (new global::go.net_package.UnixConnжConn(ᴛ7), ᴛ8);
                 break;
             }}
             if (err != nil) {

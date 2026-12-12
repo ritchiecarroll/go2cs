@@ -76,7 +76,7 @@ public static void TestSehLookupFunctionEntry(ж<testing.T> t) {
 }
 
 //go:noinline
-internal static partial ж<windowsꓸContext> newCtx() {
+internal static partial ж<global::go.@internal.runtime.syscall.windows_package.Context> newCtx() {
     ref var ctx = ref heap(new windowsꓸContext(), out var Ꮡctx);
     ctx.SetPC(sys.GetCallerPC());
     ctx.SetSP(sys.GetCallerSP());
