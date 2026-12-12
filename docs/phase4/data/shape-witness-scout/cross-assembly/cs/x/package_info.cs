@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<L, go.WitnessCrossModule.x_package.Object>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -46,6 +47,7 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(L))]
 [assembly: GoFieldAccess(typeof(local))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -56,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("x.go", "x.cs", "AA4cwoKClKiQAAsUkJSigoKU7pSCgoKCgoKU")]
+[assembly: GoPositionMap("x.go", "x.cs", "AA4cwoKClKiQAAsUkJSigoKU7tqUgoKCgoKCgoKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessCrossModule;
@@ -77,6 +79,7 @@ public static partial class x_package
     public partial interface Object {}
     public partial interface named {}
     [GoValueClone("last")] public partial struct Applier<C, CΔnamed> {}
+    public partial struct L {}
     public partial struct Store<T, TΔObject> {}
     // </TypeAccessibility>
 
@@ -99,6 +102,7 @@ public static partial class x_package
     internal readonly partial struct localжnamedΔshape : namedΔshape<ж<local>> { public static ж<@string> GetName(ж<local> self) => self.GetName(); }
     public interface ObjectΔshape<T> { static abstract ж<@string> GetName(T self); }
     public interface namedΔshape<T> { static abstract ж<@string> GetName(T self); }
+    public readonly partial struct LжObjectΔshape : ObjectΔshape<ж<L>> { public static ж<@string> GetName(ж<L> self) => self.GetName(); }
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static ж<@string> GetName(T self) => self.GetName(); }
     public readonly partial struct namedΔshapeOf<T> : namedΔshape<T> where T : named { public static ж<@string> GetName(T self) => self.GetName(); }
     // </ShapeWitnesses>
@@ -112,6 +116,7 @@ public static partial class x_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(x_package.Applier<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xᴛApplier;
+[GoMethodHost(typeof(x_package.L)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xᴛL;
 [GoMethodHost(typeof(x_package.Store<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xᴛStore;
 [GoMethodHost(typeof(x_package.local)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xᴛlocal;
 // </MethodHolders>
@@ -124,6 +129,9 @@ public static partial class x_package
 partial class xᴛApplier {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Apply<C, CΔnamed>(this ref Applier<C, CΔnamed> a, C c) where CΔnamed : struct, namedΔshape<C> => x_package.Apply⁔<C, CΔnamed>(ref a, c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Same<C, CΔnamed>(this ref Applier<C, CΔnamed> a, C c) where CΔnamed : struct, namedΔshape<C> => x_package.Same⁔<C, CΔnamed>(ref a, c);
+}
+partial class xᴛL {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<@string> GetName(this ж<L> Ꮡl) => x_package.GetName⁔(Ꮡl);
 }
 partial class xᴛStore {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this ref Store<T, TΔObject> s, T t) where TΔObject : struct, ObjectΔshape<T> => x_package.Add⁔<T, TΔObject>(ref s, t);

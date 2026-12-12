@@ -58,7 +58,16 @@ partial struct local {
 
 internal static ж<@string> GetName⁔(/*this*/ ж<local> Ꮡl) { return Ꮡl.Ꮡn; }
 
+partial struct L {
+    public @string N;
+}
+
+internal static ж<@string> GetName⁔(/*this*/ ж<L> Ꮡl) { return Ꮡl.ᏑN; }
+
 public static slice<@string> Local() {
+    Store<ж<L>, LжObjectΔshape> ls = default;
+    ls.Add(Ꮡ(new L(N: "L")));
+    _ = ls.Names();
     Store<ж<local>, localжObjectΔshape> s = default;
     Applier<ж<local>, localжnamedΔshape> ap = default;
     var l = Ꮡ(new local(n: "l"));

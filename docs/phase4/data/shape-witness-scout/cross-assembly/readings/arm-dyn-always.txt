@@ -1,0 +1,3 @@
+# the rejected arm (cs/arm-dyn-always over cs/w and cs/v), built Debug at 2026-12-12T11:40:24Z, default tiering
+<nil> a true false [a b] true [l]
+[a] [L] false

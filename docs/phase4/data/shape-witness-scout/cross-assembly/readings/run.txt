@@ -1,15 +1,18 @@
-# readings 2026-12-12T11:03:52Z, dotnet 10.0.404, 4 cores
+# readings 2026-12-12T11:39:35Z, dotnet 10.0.404, 4 cores; converter for x and main at 9bb53811a1
 ## go run (WitnessCrossModule)
 <nil> a true false [a b] true [l]
-## C# probe, default tiering
+[a] [L] true
+## C# probe (open T propagated), default tiering
 <nil> a true false [a b] true [l]
-## C# probe, DOTNET_TieredCompilation=0
+[a] [L] true
+## C# probe (open T propagated), DOTNET_TieredCompilation=0
 <nil> a true false [a b] true [l]
+[a] [L] true
 ## bench run 1 (Release)
-round 1: pair 2.18 ns/call, dyn 6.18 ns/call
-round 2: pair 2.23 ns/call, dyn 6.06 ns/call
-round 3: pair 2.03 ns/call, dyn 5.90 ns/call
+round 1: pair 2.20 ns/call, dyn 6.14 ns/call
+round 2: pair 2.15 ns/call, dyn 6.23 ns/call
+round 3: pair 1.93 ns/call, dyn 5.43 ns/call
 ## bench run 2 (Release)
-round 1: pair 2.17 ns/call, dyn 6.23 ns/call
-round 2: pair 2.02 ns/call, dyn 6.05 ns/call
-round 3: pair 2.16 ns/call, dyn 6.25 ns/call
+round 1: pair 1.81 ns/call, dyn 4.77 ns/call
+round 2: pair 1.82 ns/call, dyn 4.91 ns/call
+round 3: pair 2.02 ns/call, dyn 4.94 ns/call

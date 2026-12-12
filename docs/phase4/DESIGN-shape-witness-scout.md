@@ -497,11 +497,15 @@ differ.
 > witness, for exactly the pairs section 9's rule cannot place, and answers the six questions the ruling lists. It is a
 > proposal for P3's review and COORD's ruling; nothing here is cut. Section 9's rule still decides every pair it can
 > place. Data: `data/shape-witness-scout/cross-assembly/`.
+>
+> Folded the same day after P3's read (CHANGES): 11.3 gains the open-T rule, measured as a new arm in 11.9; 11.6 takes
+> both NITs; 11.8 counts the propagated declarations. The earlier text is in the branch's history.
 
 ### 11.1 The pairs section 9 cannot place
 
 Measured on client-go v0.37.0, converted at master plus the go-test heap fix plus the tools/cache seat
-(`claude/p1-shape-witness-foreign-pointer`, 8a1de4be6c; its fold to 9bb53811a1 changes only how a pair spells E). 211 packages are refused, in four groups:
+(`claude/p1-shape-witness-foreign-pointer`, 8a1de4be6c; its fold to 9bb53811a1 changes only how a pair spells E).
+211 packages are refused, in four groups:
 
 | group | packages | generic (package) | constraint I (where declared) | E (package) | refusal |
 |---|---|---|---|---|---|
@@ -556,6 +560,19 @@ declaration names its own package's witness interface; nothing upstream has to k
 - **What breaks it** is a pair added to one of those assemblies after an importer was converted. That already needs
   the importer reconverted (a changed dependency), so the rule holds for a consistent tree; a mixed tree is the existing
   stale-dependency hazard.
+- **An open T carries its witness (revised after P3's read).** The rule above needs a concrete E. A generic body in
+  another package that holds x's carrier over its OWN type parameter (`w.Cache[T x.Object]` holding `x.Store[T]`)
+  cannot read the answer, because E is not known there. Naming Dyn there always would split one Go type: closed over
+  x's own `*x.L`, whose pair x places, `w.Cache` would hold `Store<ж<L>, ObjectΔshapeDyn<ж<L>>>` while x's values are
+  `Store<ж<L>, LжObjectΔshape>`, so `any(c.s).(x.Store[*x.L])` is true in Go and false in C# (measured, 11.9). So the
+  rule for an open T is propagation: the body takes the witness as a type parameter of its own
+  (`Cache<T, TΔObject> where TΔObject : struct, x.ObjectΔshape<T>`) and passes it through, and each site that closes
+  T chooses pair or Dyn by the rule above. Identity holds; the cost is that `w.Cache`'s exported C# arity changes
+  although w calls none of T's methods (counted in 11.8).
+- **One witness parameter per witness interface reached.** Stage 2's witness interface for a foreign I is minted in
+  each kept declaration's package (11.2), so listers and gentype would each mint one for runtime.Object. A body that
+  holds carriers of both, or calls T's methods itself and holds another package's carrier, takes one witness parameter
+  per interface it reaches. Whether client-go has such a body is not measured.
 - **Name.** A cut must reserve `IΔshapeDyn` in the GO2CS2015 refusal beside `IΔshape`. Today that refusal reserves
   `<T>Δshape` alone, and `IΔshapeOf` is not reserved: a generic Go type `ObjectΔshapeOf[T any]` beside a kept `Object`
   converts into one partial struct with the generic witness and fails to build (CS8340, measured at 9bb53811a1;
@@ -564,9 +581,9 @@ declaration names its own package's witness interface; nothing upstream has to k
 ### 11.4 Cost per call, and where it is paid
 
 Measured (`cross-assembly/cs/bench/Program.cs`, Release, .NET 10 JIT, 4-core cloud box, two runs of three rounds of
-10^8 calls each, after warm-up; `readings/run.txt`): a call through the pair took **2.0-2.2 ns**, the same call through
-Dyn **5.9-6.3 ns**. Two earlier runs on the same box, not kept, read 2.2-3.4 and 6.3-8.2.
-Each call also reads the returned string's length, which both arms pay. Dyn costs about 4 ns more per call: a
+10^8 calls each, after warm-up; `readings/run.txt`): a call through the pair took **1.8-2.2 ns**, the same call through
+Dyn **4.8-6.2 ns**. Earlier runs on the same box read 2.0-3.4 and 5.9-8.2.
+Each call also reads the returned string's length, which both arms pay. Dyn costs about 3-4 ns more per call: a
 static-field read and a delegate invocation, which the JIT cannot inline. A pair call inlines to E's method.
 
 - **Where:** only at pairs refused today, so nothing that converts now pays it. In client-go that is the typed
@@ -585,12 +602,17 @@ pointer unequal; Go prints the same.
 
 - **No run-time generic instantiation.** Every `IΔshapeDyn<ж<E>>` a program uses is named in its source, so the AOT
   compiler sees it. The binder reads `typeof(T)`'s generic arguments (metadata only) and calls compiled arms through the
-  `IGoMethodSet` slot of E's zero value (`RuntimeHelpers.GetUninitializedObject`); no `MakeGenericType`, no
-  `Reflection.Emit`, no expression compile.
+  `IGoMethodSet` slot of E's zero value; no `MakeGenericType`, no `Reflection.Emit`, no expression compile. The probe
+  calls `RuntimeHelpers.GetUninitializedObject` itself; a cut routes through golib's existing path instead,
+  `GoReflect.GeneratedMethodSet` over `GoTypeOps.Uninitialized`, with the trim suppressions `AdapterBinder` already
+  relies on, and adds no new site.
 - **Trimming.** Converted programs publish with a partial trim, which keeps every method of a constructed type, so the
   arms survive wherever E is constructed (go2cs-gen's MethodSet notes, +2.59 MB measured on a fmt-only program).
-- **Failure is loud.** A T with no arm for a method of I (no generated method set, or a signature past every delegate
-  family) panics at the first call, naming T and the method; it never binds a wrong method.
+- **Failure is loud, but in the probe not as a Go panic.** A T with no arm for a method of I (no generated method set,
+  or a signature past every delegate family) never binds a wrong method. The probe binds in a static readonly
+  initializer, so the failure surfaces as `TypeInitializationException` at the first call and at every later one, which
+  `recover()` does not see as a Go panic. A cut binds lazily at the first call and panics with a Go runtime error
+  naming T and the method.
 - **Not measured:** an AOT publish of the probe. That is owed by a cut, as the AOT-assert seats did.
 
 ### 11.7 Visual parity
@@ -613,25 +635,38 @@ Dyn only helps where the declaration already takes a witness parameter. Today a 
 when it instantiates it with a pointer itself: in the repro, `Applier[C named]` converted as `Applier<C>` (no witness)
 until x gained its own `Applier[*local]`, then as `Applier<C, CΔnamed>`. gentype instantiates none of its clients, so
 stage 2 must select EXPORTED declarations whose methods call T's from the declaration alone, as section 2 first stated.
-That changes the C# arity of such declarations wherever they are exported, so it owes a std census before any cut
-(section 9 counts gen's Ptr and Array as std's kept set; the widened count is not measured).
+That changes the C# arity of such declarations wherever they are exported, and so does 11.3's open-T propagation for
+every declaration that carries one of them over its own type parameter. Both owe a std census before any cut (section 9
+counts gen's Ptr and Array as std's kept set; neither the widened nor the propagated count is measured).
 
 ### 11.9 The falsifier
 
 `data/shape-witness-scout/cross-assembly/` holds the smallest repro. Each package is its own assembly, which is the
 boundary that matters: x declares `named` (unexported, comparable beside `GetName`), `Applier[C named]`, `Object` and
 `Store[T Object]`, and instantiates both with its own pointer; z declares `Cfg` with a pointer method; y instantiates
-`Store` and `Applier` with `*z.Cfg` and sees both. Go prints `<nil> a true false [a b] true [l]`.
+`Store` and `Applier` with `*z.Cfg` and sees both. x also declares an exported `L` and instantiates `Store[*L]`, so x
+places `LжObjectΔshape`. w holds `x.Store[T]` over its own T (`Cache[T x.Object]`), and v closes it over `*z.Cfg` and
+over `*x.L`, then asserts the carrier back to `x.Store[*x.L]`. Go prints `<nil> a true false [a b] true [l]` and
+`[a] [L] true`.
 
 | placement | x emits | y emits | result |
 |---|---|---|---|
 | section 9, E's assembly | - | - | none: z cannot see x |
 | section 9, I's assembly | - | - | none: x cannot name `z.Cfg` |
 | at the use site (y) | - | `CfgжObjectΔshape` in y | forbidden by MUST-FIX 2: every instantiating assembly would mint its own |
-| converter at 8a1de4be6c | `Applier<C, CΔnamed>`, `Store<T, TΔObject>`, pairs for `*local` | nothing | y refused: GO2CS2013 x6 (Store, Applier; `readings/refusal-at-8a1de4be6c.txt`) |
+| converter at 9bb53811a1 | `Applier<C, CΔnamed>`, `Store<T, TΔObject>`, pairs for `*local` and `*L` | nothing | y refused: GO2CS2013 x6 (Store, Applier; `readings/refusal-at-9bb53811a1.txt`) |
 | Dyn (this proposal) | + `namedΔshapeDyn<T>`, `ObjectΔshapeDyn<T>` | `Store<ж<z.Cfg>, x.ObjectΔshapeDyn<ж<z.Cfg>>>`, `Applier<ж<z.Cfg>, x.namedΔshapeDyn<ж<z.Cfg>>>` | builds; prints `<nil> a true false [a b] true [l]`, equal to Go, at default tiering and `TieredCompilation=0` |
 
-A second arm (`go-arm2/`, x and y only; z and main as above) drops x's own `Applier[*local]` and y's Store: x then
-emits `Applier<C>` unselected, and y is refused GO2CS2005 with gentype's text (`readings/refusal-unselected-applier.txt`:
-"a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint
-proxy"). That is gentype's position exactly, and why 11.8 is owed before Dyn can reach it.
+The open-T arm (w and v), at the fold tip 9bb53811a1:
+
+| rule in w | w emits | v emits | result |
+|---|---|---|---|
+| converter at 9bb53811a1 | nothing | nothing | w and v refused: GO2CS2013 x2 each (`readings/refusal-open-t.txt`) |
+| Dyn always (rejected) | `Cache<T>` holding `Store<T, ObjectΔshapeDyn<T>>` | `Cache<ж<x.L>>` | builds; prints `[a] [L] false`, NOT Go's `true` (`readings/arm-dyn-always.txt`) |
+| propagate (11.3) | `Cache<T, TΔObject>` holding `Store<T, TΔObject>` | `Cache<ж<z.Cfg>, x.ObjectΔshapeDyn<ж<z.Cfg>>>`, `Cache<ж<x.L>, x.LжObjectΔshape>` | builds; prints `[a] [L] true`, equal to Go |
+
+A second arm (`go-arm2/`: x and y only, from before x gained `L`; z as above, and a main that prints y alone) drops
+x's own `Applier[*local]` and y's Store. x then emits `Applier<C>` unselected, and y is refused GO2CS2005 with
+gentype's text (`readings/refusal-unselected-applier.txt`: "a constraint that holds comparable beside methods is
+carried by neither a GoImplement record nor a constraint proxy"). That is gentype's position exactly, and why 11.8 is
+owed before Dyn can reach it.

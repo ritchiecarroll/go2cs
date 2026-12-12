@@ -46,7 +46,15 @@ type local struct{ n string }
 
 func (l *local) GetName() *string { return &l.n }
 
+// L is an exported element x instantiates Store with itself, so its pair is placed in x (section 9's I-assembly arm).
+type L struct{ N string }
+
+func (l *L) GetName() *string { return &l.N }
+
 func Local() []string {
+	var ls Store[*L]
+	ls.Add(&L{N: "L"})
+	_ = ls.Names()
 	var s Store[*local]
 	var ap Applier[*local]
 	l := &local{n: "l"}

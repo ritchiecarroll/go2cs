@@ -1,0 +1,6 @@
+w/w.go(6,36): error GO2CS2013: Store is a shape-witness declaration of package WitnessCrossModule/x; instantiating it from another package needs stage 2 of the narrow shape witness
+w/w.go(6,32): error GO2CS2013: a value of WitnessCrossModule/x.Store[T], a shape-witness carrier of another package, reaches this package; its C# name needs that package's witness, which stage 2 of the narrow shape witness places
+2026/12/12 11:16:22 Refusing to convert: package WitnessCrossModule/w uses a shape witness this stage cannot place (2 site(s)); see the GO2CS2013 diagnostics
+v/v.go(18,26): error GO2CS2013: Store is a shape-witness declaration of package WitnessCrossModule/x; instantiating it from another package needs stage 2 of the narrow shape witness
+v/v.go(18,2): error GO2CS2013: a value of WitnessCrossModule/x.Store[*WitnessCrossModule/x.L], a shape-witness carrier of another package, reaches this package; its C# name needs that package's witness, which stage 2 of the narrow shape witness places
+2026/12/12 11:16:23 Refusing to convert: package WitnessCrossModule/v uses a shape witness this stage cannot place (2 site(s)); see the GO2CS2013 diagnostics
