@@ -3946,6 +3946,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
+    public void CheckWitnessDeclIntrinsic() => CheckTarget("WitnessDeclIntrinsic");
+
+    [TestMethod]
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
 
     [TestMethod]

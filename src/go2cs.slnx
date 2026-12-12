@@ -1828,6 +1828,9 @@
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />
+    <Project Path="tests/Behavioral/WitnessDeclIntrinsic/WitnessDeclIntrinsic.csproj" />
+    <Project Path="tests/Behavioral/WitnessDeclIntrinsic/api/WitnessDeclIntrinsic.api.csproj" />
+    <Project Path="tests/Behavioral/WitnessDeclIntrinsic/lib/WitnessDeclIntrinsic.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/WitnessDynCrossAssembly.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/decl/WitnessDynCrossAssembly.decl.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/elem/WitnessDynCrossAssembly.elem.csproj" />

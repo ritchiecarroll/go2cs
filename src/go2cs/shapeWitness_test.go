@@ -69,13 +69,15 @@ func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // NOT sel
 
 func ViaInline[T interface{ Text() string }](s T) []T { s.Text(); return nil } // NOT inline constraint
 
-func ViaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // NOT foreign constraint
+func ViaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // SELECTED exported, foreign constraint
+
+func viaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // NOT foreign constraint, unexported
 
 func onlyValue[T Script](s T) []T { s.Text(); return nil } // NOT only a nominal instantiation
 
 var _ = onlyValue(mem{})
 
-func ExportedNominal[T Script](s T) []T { s.Text(); return nil } // NOT exported, used only nominally
+func ExportedNominal[T Script](s T) []T { s.Text(); return nil } // SELECTED exported, used only nominally
 
 var _ = ExportedNominal(mem{})
 
@@ -203,9 +205,10 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
-// hands its T to (DOWNWARD) -- and none of the NOT
-// ones: a plain parameter, a self-referential, inline or foreign constraint (each EXPORTED, so P3's predicate keeps it
-// and only its own rule can exclude it), an unexported declaration instantiated only nominally, a helper whose clause is
+// hands its T to (DOWNWARD), and an EXPORTED declaration selected from its own source whatever instantiates it
+// (COORD's ruling (b)), a foreign constraint included -- and none of the NOT ones: a plain parameter, a self-referential
+// or inline constraint (each EXPORTED, so the declaration-intrinsic keep holds it and only its own rule can exclude it),
+// an unexported foreign constraint, an unexported declaration instantiated only nominally, a helper whose clause is
 // elided (its T binds the box as it is). Each NOT line is a red arm of its own (safety floor 13): loosen its rule and its name joins the set.
 func TestShapeWitnessSelection(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "sw", shapeWitnessSelectionFixture)
@@ -219,7 +222,8 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Span carrier=false", "Spans carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true"}
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Span carrier=false", "Spans carrier=true", "ViaForeign carrier=true",
+		"forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("selected %v\nwant     %v", got, want)
