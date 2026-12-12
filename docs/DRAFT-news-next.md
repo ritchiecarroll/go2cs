@@ -73,9 +73,8 @@
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that
-  holds a reference both used to panic by name, and both now run as in Go (json-iterator's case is measured on the
-  JIT only). reflect2's `UnsafeStructField.Set` reaches `reflect`'s own `typedmemmove` rather than a stub that ended
-  the program.
+  holds a reference both used to panic by name, and both now run as in Go. reflect2's `UnsafeStructField.Set`
+  reaches `reflect`'s own `typedmemmove` rather than a stub that ended the program.
   <!-- golib ж.ElementStorage, the interior pun and the interface words view; the linkname forward to
        reflect.GoLinknameTypedmemmove. Rows UnsafeInteriorReach, ReflectTypedmemmovePull and AtlasNamedRefusals.
        COORD's C45 seats of 2026-12-10 (owner yes on go-toml), T34. -->

@@ -2318,12 +2318,16 @@ occurs on the JIT and under Native AOT.
   states the rule for a struct with no address, and
   [pointer arithmetic](ConversionStrategies-Reference/pointers.md#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries)
   describes the forms go2cs serves.
-- reflect2 reads a slice through a struct laid out as Go lays out a slice header. A converted slice keeps its
-  elements in a .NET array, which a header cannot point into, so the read is refused by name.
+- reflect2 converts a pointer to a slice into a pointer to its own slice-header struct. go2cs serves that view for
+  the direct conversion of a slice variable's address, but not for a pointer that reaches the slice at an offset
+  into a struct, or through an interface's data word, so the read is refused by name.
 - reflect2 reaches `reflect.typedmemmove`, `reflect.makemap` and `reflect.mapiterinit` through `//go:linkname`. In
   Go the runtime supplies those bodies; go2cs converts each declaration to a stub that throws, as for
   [other links into the runtime](Limitations.md#what-wont-make-the-trip). The conversion names each one
-  (`warning GO2CS2012`).
+  (`warning GO2CS2012`). reflect2 reaches nine more `reflect` functions the same way, each also converted to a
+  stub that throws: `unsafe_New`, `unsafe_NewArray`, `typedslicecopy`, `mapassign`, `mapaccess`, `mapiternext`,
+  `ifaceE2I`, `resolveTypeOff`, and `typelinks` (declared as `typelinks2`). Any json-iterator operation that
+  reaches one of them ends the program, as above.
 
 **Workaround.** Use a library that reaches the same result through `reflect`:
 
@@ -2339,9 +2343,11 @@ has no workaround in 1.26.12.1: BurntSushi/toml helps only a program that choose
 
 Fixed on the master branch for the next release: go-toml's `Unmarshal` runs as in Go, on the JIT and under Native
 AOT. json-iterator reads an `int` field, and a field of a defined integer type, in a struct that holds a reference,
-as Go does on the JIT; that case has not been measured under Native AOT yet. reflect2's `UnsafeStructField.Set`
-reaches `reflect`'s own `typedmemmove` rather than a stub. In the next release json-iterator still stops by name on
-a pointer field and on a slice, and a map still ends the program through `makemap` and `mapiterinit`.
+as Go does, on the JIT and under Native AOT. reflect2's `UnsafeStructField.Set` reaches `reflect`'s own
+`typedmemmove` rather than a stub. In the next release json-iterator still stops by name at any slice, including a
+slice field of a struct, where reflect2's `UnsafeIsNil` reads the slice through `unsafe.Pointer` as its own slice
+header; it also stops by name on a pointer field, and a map still ends the program through `makemap` and
+`mapiterinit`. So a struct with an `int` field and a slice field still stops, at the slice.
 <!-- 2026-12-12, P5 (claude/p5-c45-interior-reach, the fold of its train-33 master merge; COORD 20261211T224629Z and
      20261212T110941Z). The fixed paragraph replaces "Cures ... are scheduled for the next train". Its sources: the
      AtlasNamedRefusals row at this branch's tip, run under C# with each refuse-or-equal line told apart (served or
@@ -2353,6 +2359,19 @@ a pointer field and on a slice, and a map still ends the program through `makema
      and has not been re-measured on the union. typedmemmove: the linkname forward (seat TYPEDMEMMOVE-FORWARD), whose
      golden the row now pins, guarded by the ReflectTypedmemmovePull row. The heading and Symptom still describe
      1.26.12.1; the cured parts move to Issues in older versions when the next release ships. -->
+<!-- 2026-12-12, P5 (claude/p5-jsi-ki-docs, stacked on 05e6a9f6c4; COORD 20261212T164831Z rulings 1 and 3 on P5's
+     inbox/COORD/20261212T163750Z-P5.md and its 164120Z addendum). Four edits, each from a measurement at 05e6a9f6c4:
+     a json-iterator v1.1.12 + reflect2 v1.0.2 -recurse probe of 17 cases, Release JIT and Native AOT (linux-x64),
+     read case by case and identical on both. (a) The int and defined-int fields are served under Native AOT too:
+     this probe's AOT run and i9's atlas reduced-14 AOT reading (COORD 20261212T163156Z). (b) The slice stop is
+     named as measured: reflect2's UnsafeIsNil (unsafe_slice.go:57, (*sliceHeader)(ptr).Data == nil) through
+     unsafe.To, at a slice field at offset 0 or 8 and on a top-level slice; IntRef{ID int; Tags []string} stops
+     there in both directions while IntStr{ID int; S string} runs. (c) The slice Cause is corrected: golib serves a
+     slice header over a slice for the direct cast (SliceHeaderBox, which accepts reflect2's header struct), and
+     unsafe.To's three entrances (token arithmetic, the offset-0 order token, a carried source) never reach it;
+     the cure is P5's header seat after T34. The nine further linkname pulls are read from the probe's generated
+     stub files (go2cs-gen PartialStubGenerator, one per name), as ruling 3 asks; their forwards are a later seat.
+     (d) is the matching DRAFT-news-next T34 line. The 1.26.12.1 pointer-field message is unchanged: unmeasured. -->
 <!-- 2026-12-10, i9 (claude/i9-atlas-named-refusals-ki, COORD ruling ATLAS-NAMED-REFUSALS-KI). Measured in AOT reach
      batch 6 (a local consumer probe over the atlas top 25's TLS-free reflection cores, master 85f14bbaf4, go1.26.12,
      win-x64, 4 of 24 CPUs), each case identical on the JIT and under Native AOT: go-toml/v2 v2.2.4 stops at
