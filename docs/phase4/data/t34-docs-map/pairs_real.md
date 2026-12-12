@@ -1,3 +1,5 @@
+# T34 pairwise conflicts between real seat tips (base d9b1b9f4d5)
+
 - IMPL-ROOTS x ISG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md
 - IMPL-ROOTS x VACG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md
 - IMPL-ROOTS x F1B: docs/ConversionStrategies-Reference/source-generators.md

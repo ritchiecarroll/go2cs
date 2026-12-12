@@ -70,6 +70,7 @@ def fmt(fams):
 
 
 with open(OUT, "w", encoding="utf-8") as f:
+    f.write("# T34 cites the union re-cites (base %s)\n\n" % BASE[:10])
     f.write("## Families (seats sharing seat commits)\n")
     for root, ms in families.items():
         if len(ms) > 1:

@@ -43,6 +43,7 @@ for x, y in itertools.combinations(seats, 2):
         pairs.append((x["name"], y["name"], files))
 
 with open(OUT, "w", encoding="utf-8") as f:
+    f.write("# T34 pairwise conflicts between real seat tips (base %s)\n\n" % BASE[:10])
     for x, y, files in pairs:
         f.write("- %s x %s: %s\n" % (x, y, ", ".join(files)))
 print("pairs", len(list(itertools.combinations(seats, 2))), "conflicting", len(pairs))
