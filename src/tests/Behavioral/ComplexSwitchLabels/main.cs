@@ -6,13 +6,13 @@ partial class main_package {
 
 internal static void scale(complex128 beta, slice<complex128> c) {
     switch (ᐧ) {
-    case {} when beta is 0D: {
+    case {} when beta == 0D: {
         foreach (var j in range(len(c))) {
             c[j] = 0D;
         }
         break;
     }
-    case {} when beta is not 1D: {
+    case {} when beta != 1D: {
         foreach (var j in range(len(c))) {
             c[j] *= beta;
         }
@@ -23,11 +23,11 @@ internal static void scale(complex128 beta, slice<complex128> c) {
 
 internal static void scale64(complex64 beta, slice<complex64> c) {
     switch (ᐧ) {
-    case {} when beta is 0F: {
+    case {} when beta == 0F: {
         c[0] = 0F;
         break;
     }
-    case {} when beta is not 1F: {
+    case {} when beta != 1F: {
         c[0] *= beta;
         break;
     }}
@@ -51,10 +51,10 @@ internal static void main() {
 
 internal static @string tagged(complex128 c) {
     switch (c) {
-    case 0D: {
+    case var ᴛ when ᴛ == 0D: {
         return "zero";
     }
-    case 1D or 1D.i(): {
+    case var ᴛ when ᴛ == 1D || ᴛ == 1D.i(): {
         return "unit";
     }
     case var ᴛ when ᴛ == complex(2D, 3D): {
@@ -69,7 +69,7 @@ internal static @string multi(complex64 c) {
     case {} when c == 0F || c == 1F: {
         return "small";
     }
-    case {} when c is not 2F.i(): {
+    case {} when c != 2F.i(): {
         return "not-2i";
     }}
 

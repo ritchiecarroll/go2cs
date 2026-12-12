@@ -322,8 +322,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 			// A uintptr-typed label (even a plain literal — it adopts the switch tag's type in
 			// context, so `case 4:` under `switch t.Size_` types as uintptr) can never be a C#
 			// constant: uintptr is a golib STRUCT (golib/uintptr.cs), so a constant-label switch
-			// over it is invalid (CS9135). Force the if-else (==) form.
-			if basic, ok := tv.Type.Underlying().(*types.Basic); ok && basic.Kind() == types.Uintptr {
+			// over it is invalid (CS9135). A complex label is the same case (switchLabelHasNoCSharpConstant).
+			// Force the if-else (==) form.
+			if switchLabelHasNoCSharpConstant(tv.Type) {
 				allConst = false
 				break
 			}
@@ -1561,13 +1562,8 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 			}
 
 			if tv, ok := v.info.Types[expr]; ok && tv.Type != nil {
-				switch underlying := tv.Type.Underlying().(type) {
-				case *types.Pointer:
+				if _, isPointer := tv.Type.Underlying().(*types.Pointer); isPointer || switchLabelHasNoCSharpConstant(tv.Type) {
 					usePattenMatch = false
-				case *types.Basic:
-					if underlying.Kind() == types.Uintptr {
-						usePattenMatch = false
-					}
 				}
 
 				// An int or uint label beyond the 32-bit range is no constant pattern (labelBeyondCSharpConstant):
@@ -1642,6 +1638,14 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 				}
 			}
 
+			// A comparison of uintptr or complex operands has no C# constant to put in a pattern either: `beta == 0`
+			// over a complex128 beta (gonum's blas/gonum level3cmplx128.go) emitted `beta is 0D` (CS9135). The `when`
+			// guard keeps the operator form, `beta == 0D`, as for the tagged labels above.
+			if switchLabelHasNoCSharpConstant(v.info.TypeOf(binaryExpr.X)) {
+				usePattenMatch = false
+				break
+			}
+
 			// Check if all lhs expression targets are the same
 			if i == 0 {
 				firstExpr = v.convExpr(binaryExpr.X, nil)
@@ -1655,6 +1659,21 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 	}
 
 	return usePattenMatch
+}
+
+// switchLabelHasNoCSharpConstant reports whether a switch label or comparison operand of type t can never be a C#
+// compile-time constant, so it takes no constant pattern (`x is 0`) and no constant case label (`case 0:`): CS9135.
+// Two kinds of Go basic type are structs in C#: uintptr (golib/uintptr.cs) and the complex types, complex128
+// (System.Numerics.Complex) and complex64, untyped complex constants included. A defined type over one of them has
+// the same underlying type and is refused with it.
+func switchLabelHasNoCSharpConstant(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && (basic.Kind() == types.Uintptr || basic.Info()&types.IsComplex != 0)
 }
 
 // containsBitwiseOperation reports whether expr performs a bitwise operation anywhere inside it,
