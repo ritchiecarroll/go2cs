@@ -110,6 +110,90 @@ The marker is deliberately SEPARATE from the const `ᐧ` switch governor: that c
 ## No constant pattern against a named-numeric wrapper
 A constant expression whose CONTEXTUAL type is a wrapper struct -- golib `uintptr` or any `/*num:...*/` named numeric (time's `Duration`) -- can never be a C# constant, so no constant/relational pattern can compare against it: `d is >= 0` types the literal 0 as Duration (CS9135). The lowering keeps the plain operator form (`d >= 0`, the wrapper's operators). Guarded by `ExprSwitch` (the `pace` switch).
 
+## A complex or `uintptr` label compares with `==`, never as a constant pattern
+
+C# has no constant of a struct type, and three Go basic types are structs in C#: `uintptr` (golib) and the
+complex types (`complex128` is `System.Numerics.Complex`, `complex64` is golib's). A switch label whose type is one
+of them, by its underlying type, never becomes a constant pattern (`beta is 0D`) or a constant case label
+(`case 0D:`); the clause keeps Go's operator in a `when` guard. A tagless switch tests the type of the
+comparison's operand, a tagged one the type of each label:
+
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.go:5-16 -->
+```go
+func scale(beta complex128, c []complex128) {
+	switch {
+	case beta == 0:
+		for j := range c {
+			c[j] = 0
+		}
+	case beta != 1:
+		for j := range c {
+			c[j] *= beta
+		}
+	}
+}
+```
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.cs.target:7-20 -->
+```csharp
+internal static void scale(complex128 beta, slice<complex128> c) {
+    switch (ᐧ) {
+    case {} when beta == 0D: {
+        foreach (var j in range(len(c))) {
+            c[j] = 0D;
+        }
+        break;
+    }
+    case {} when beta != 1D: {
+        foreach (var j in range(len(c))) {
+            c[j] *= beta;
+        }
+        break;
+    }}
+```
+
+A tagged switch over a complex tag compares each label with the tag, and a clause with several labels joins
+them with `||`:
+
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.go:42-52 -->
+```go
+func tagged(c complex128) string {
+	switch c {
+	case 0:
+		return "zero"
+	case 1, 1i:
+		return "unit"
+	case complex(2, 3):
+		return "two-three"
+	}
+	return "other"
+}
+```
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.cs.target:52-65 -->
+```csharp
+internal static @string tagged(complex128 c) {
+    switch (c) {
+    case var ᴛ when ᴛ == 0D: {
+        return "zero";
+    }
+    case var ᴛ when ᴛ == 1D || ᴛ == 1D.i(): {
+        return "unit";
+    }
+    case var ᴛ when ᴛ == complex(2D, 3D): {
+        return "two-three";
+    }}
+
+    return "other";
+}
+```
+<!-- gonum's blas/gonum level3cmplx128.go and level3cmplx64.go (the grpc closure) were the measured members: 28 labels,
+CS9135, at master d9b1b9f4d5. The uintptr arm of the same predicate is older; the complex arm and the tagless screen joined
+it in one predicate, switchLabelHasNoCSharpConstant (visitSwitchStmt.go). Census at that master: std (windows, linux,
+darwin) 0 complex labels; behavioral only DefinedComplexConst, a named complex tag already on the == form. -->
+
+Guarded by: `ComplexSwitchLabels` (tagless `==` and `!=` over complex128 and complex64, a tagged complex128 switch
+with single, multi-value and computed labels, and a tagless `||` of two comparisons), output-compared vs `go run`;
+`DefinedComplexConst` (a defined complex tag).
+
 ## An index-expression case label falls back to equality
 A case label that INDEXES a package-level array/slice variable (`case Typ[UntypedNil]:` — go/types
 operand.go, where `Typ` is the universe `*Basic` array) is a runtime value, never a C# constant. The

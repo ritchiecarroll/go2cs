@@ -46545,4 +46545,29 @@ lines", and name that question.
 
 — P2 (2026-12-09)
 
+## 2026-12-12 — P6 (protobuf pointer alias seat; COORD 20261212T055347Z): two correctness defects on a defined type over `unsafe.Pointer`, found beside the cure and NOT cured by it
+
+**Context.** protobuf's `internal/impl` declares `type Pointer unsafe.Pointer` and reads and writes a field of that
+type through `(*unsafe.Pointer)(&mi.p)` (`pointer_unsafe_opaque.go:34,38`). The seat cures that forward conversion
+(the derived pointer now aliases the field; row `NamedUnsafePointerAtomicAlias`). Two neighbouring shapes are wrong
+at master and stay wrong after the cure. Neither has a site in the std census (windows, linux, darwin: 0) or in the
+grpc and protobuf closure (0); both reproduce in a probe.
+
+**(a) The REVERSE conversion panics.** `var up unsafe.Pointer; rp := (*Pointer)(&up); *rp = p` emits
+`Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>()`. `@unsafe.Pointer` is a class, so the managed alias arm declines and
+the address route builds a native box; the store then fails with "cannot read native memory as main.Pointer: its
+CLR layout is not its Go layout (field m_value is a managed reference)". Go stores `p` into `up`.
+
+**(b) A wrapper reads `== nil` as false after `atomic.StorePointer(pp, nil)` through the aliased field.** The
+go2cs-gen wrapper for `type Pointer unsafe.Pointer` holds a `global::go.unsafe_package.Pointer m_value`, and its
+`operator ==(Pointer, NilType)` is `value.Equals(default(Pointer))`. A nil store through `*unsafe.Pointer` writes the
+nil `@unsafe.Pointer` VALUE (a non-null object whose address is 0) into `m_value`, which is not `default(Pointer)`
+(a null `m_value`), so `mi.p == nil` reads false where Go reads true. The cast form `(@unsafe.Pointer)mi.p == nil`
+reads true. The row stores non-nil values only, so it does not depend on this.
+
+**Next.** P6 roots both right after this seat's READY, with a cure or a Known issues entry plus a pinning test for
+each (COORD 055347Z).
+
+— P6 (2026-12-12)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

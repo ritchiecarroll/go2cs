@@ -1402,6 +1402,81 @@ through the derived pointer
 stores into a detached box rather than corrupting punned memory; real write-through semantics for it are
 not implemented.
 
+## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
+
+Go code that keeps a pointer in a field of a defined type, `type Pointer unsafe.Pointer`, reaches that field
+through `(*unsafe.Pointer)(&mi.p)` so `sync/atomic` can load, compare-and-swap and store it. The carrying form of
+the section above does not apply: the field's storage already holds an `unsafe.Pointer`, inside the go2cs-gen
+wrapper struct the defined type becomes, so the target names that storage itself. The conversion is emitted as
+the storage reinterpret, and golib's `Reinterpret` aliases the field through its offset-0 interior step:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.go:14-24 -->
+```go
+type atomicInfo struct{ p Pointer }
+
+func (mi *atomicInfo) Get() Pointer {
+	return Pointer(atomic.LoadPointer((*unsafe.Pointer)(&mi.p)))
+}
+
+func (mi *atomicInfo) SetIfNil(p Pointer) Pointer {
+	if atomic.CompareAndSwapPointer((*unsafe.Pointer)(&mi.p), nil, unsafe.Pointer(p)) {
+		return p
+	}
+	return mi.Get()
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:10-24 -->
+```csharp
+partial struct Pointer /*global::go.unsafe_package.Pointer*/;
+
+partial struct atomicInfo {
+    internal Pointer p;
+}
+
+internal static Pointer Get(this ж<atomicInfo> Ꮡmi) {
+    return (Pointer)atomic.LoadPointer(Ꮡmi.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>());
+}
+
+internal static Pointer SetIfNil(this ж<atomicInfo> Ꮡmi, Pointer p) {
+    if (atomic.CompareAndSwapPointer(Ꮡmi.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>(), nil, (@unsafe.Pointer)p)) {
+        return p;
+    }
+    return Ꮡmi.Get();
+```
+
+A pointer held from the conversion keeps aliasing the field in both directions, so a write to `mi.p` is read
+through it and a store through it is read from `mi.p`:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:38-44 -->
+```csharp
+    var pp = Ꮡmi.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>();
+    mi.p = q;
+    fmt.Println("read-through", @unsafe.Pointer.LoadWord(pp) == (@unsafe.Pointer)q);
+    @unsafe.Pointer.StoreWord(pp, (@unsafe.Pointer)p);
+    fmt.Println("write-through", mi.p == p);
+    atomic.StorePointer(pp, (@unsafe.Pointer)q);
+    fmt.Println("store", mi.p == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mi.p));
+```
+
+The carrying form would be wrong here twice over: `Ꮡ(mi.p)` is a box of the wrong type (`ж<Pointer>`, which no
+`*unsafe.Pointer` parameter takes), and it holds a copy of the field, which an atomic operation through it never reaches. The
+rule is one pointer level only; the source may be any box, and the row covers a field, a heap local, a slice
+element, `new(Pointer)` and a `*Pointer` parameter.
+<!-- protobuf's internal/impl pointer_unsafe_opaque.go:34,38 (atomicLoadOpaquePointer / atomicCompareAndSwapOpaquePointer)
+was the measured member: CS1503 x2 at master d9b1b9f4d5. Census at the same master: std (windows, linux, darwin) 0 sites,
+the grpc and protobuf closure exactly those 2. Of two candidate shapes, Reinterpret was chosen over a generated accessor
+for the wrapper's m_value because golib's FromNumber already aliases each box kind at offset 0 (measured for four). -->
+
+**Limits.** Two neighbouring shapes are not served. The REVERSE conversion, `(*Pointer)(&up)` with `up` an
+`unsafe.Pointer`, takes the address route (the target wrapper holds a managed reference, so no alias is
+representable) and a store through it panics where Go stores. And after a nil is stored through the aliased
+`*unsafe.Pointer`, the wrapper's `mi.p == nil` reads false where Go reads true: the store writes the nil
+`unsafe.Pointer` value into the wrapper, and the wrapper's nil comparison tests for the wrapper's zero value.
+`(unsafe.Pointer)(mi.p) == nil` reads true. Neither shape has a site in the standard library.
+
+Guarded by: `NamedUnsafePointerAtomicAlias` (load, compare-and-swap, a held pointer read and written both ways, a
+store, a `*Pointer` parameter, a heap local, a slice element and `new(Pointer)`; non-nil values), output-compared
+vs `go run`.
+
 ## The pointer WORD through a `*unsafe.Pointer` — the word doors, and the managed slots they skip
 
 `*p` and `*p = v`, where `p`'s static type is exactly `*unsafe.Pointer`, are emitted as calls: the word doors
