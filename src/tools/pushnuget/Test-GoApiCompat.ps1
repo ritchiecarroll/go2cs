@@ -585,6 +585,29 @@ try {
         if (-not ($text.Contains('IFACE-INHERIT-ORDER') -and $text.Contains('72167b4d55'))) { $embedOver.Add("$id does not cite the embed coverage and its regen") }
     }
     Check 'each embed coverage file holds exactly its adapter CP0001 entries on lib/ and cites the change' ($embedOver.Count -eq 0) ($embedOver -join '; ')
+    # The shape-witness Dyn cut (docs/ConversionStrategies-Reference/generic-constraints.md; COORD's ruling (b),
+    # 2026-12-12T15:00:54Z): an exported generic whose type parameter takes a shape witness gains a C# type parameter,
+    # decided from its declaration alone, so internal/runtime/gc/internal/gen's Ptr, Array, Deref and ConstArray change
+    # arity and their methods move with them. Twenty-eight entries, 2 CP0001 for the two types and 26 CP0002, generated
+    # by the ApiCompat tool against 1.26.11.1, all on the lib/ asset. The package is internal, so nothing outside the
+    # standard library reaches it and the break floor does not move. gen also carries wall E's entry, so its cap is the
+    # two counts added. The file says its entries go once a release carrying the cut is published.
+    Write-Host 'the tree carries at most the shape-witness cut''s generated entries'
+    $shapeCaps = [ordered]@{ 'go.internal.runtime.gc.internal.gen' = 28 }
+    $known += @($shapeCaps.Keys | Where-Object { $known -cnotcontains $_ })
+    $shapeOver = New-Object System.Collections.Generic.List[string]
+    foreach ($id in @($shapeCaps.Keys)) {
+        if (-not $real.Contains($id)) { $shapeOver.Add("$id carries no suppression file"); continue }
+        if (Test-GoBreakFloorReachable $id) { $shapeOver.Add("$id is reachable from outside the standard library") }
+        $read = @(Read-GoApiCompatSuppressions $real[$id])
+        $mine = @($read | Where-Object { $_.Target -notmatch 'System\.Span\{' })
+        if ($mine.Count -ne $shapeCaps[$id]) { $shapeOver.Add("$id has $($mine.Count) entries outside wall E, not its $($shapeCaps[$id])") }
+        $foreignKinds = @($mine | Where-Object { $_.DiagnosticId -cnotin @('CP0001', 'CP0002') -or $_.Asset -cne "lib/net10.0/$id.dll" })
+        if ($foreignKinds.Count) { $shapeOver.Add("$id has $($foreignKinds.Count) entries that are not CP0001 or CP0002 on its lib/ asset") }
+        $text = [System.IO.File]::ReadAllText($real[$id])
+        if (-not ($text.Contains('shape-witness Dyn cut') -and $text.Contains('2026-12-12T15:00:54Z'))) { $shapeOver.Add("$id does not cite the cut and its ruling") }
+    }
+    Check 'each shape-witness file holds exactly its generated count on lib/, CP0001 or CP0002 only, and cites the cut' ($shapeOver.Count -eq 0) ($shapeOver -join '; ')
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')
@@ -596,9 +619,10 @@ try {
         if ($hopCaps.Contains($id)) { $cap += $hopCaps[$id] }
         if ($darwinArmCaps.Contains($id)) { $cap += $darwinArmCaps[$id] }
         if ($embedCaps.Contains($id)) { $cap += $embedCaps[$id] }
+        if ($shapeCaps.Contains($id)) { $cap += $shapeCaps[$id] }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
         if ($read.Count -gt $cap) { $over.Add("$id has $($read.Count) entries, over its $cap") }
-        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not ($embedCaps.Contains($id) -and $_.DiagnosticId -ceq 'CP0001') } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
+        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not (($embedCaps.Contains($id) -or $shapeCaps.Contains($id)) -and $_.DiagnosticId -ceq 'CP0001') } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
         if ($foreign.Count) { $over.Add("$id has an entry neither generator writes: $($foreign -join ', ')") }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if ($variadicCaps.Contains($id) -and -not ($text.Contains('2026-11-20T13:50:29Z') -and $text.Contains('New-GoApiCompatMoveSuppressions.ps1'))) { $over.Add("$id does not cite the wall E ruling and its generator") }
