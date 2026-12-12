@@ -374,8 +374,19 @@ internal class InheritedTypeTemplate : TemplateBase
         // A nil named pointer is a NULL reference (class) — left.Equals would NRE; Equals(a, b)
         // is null-safe (null == null is true, matching Go's nil == nil).
         "Pointer" => "Equals(left, right)",
+        UnsafePointerTypeClass => "left.m_value == right.m_value",
         _ => "left.Equals(right)"
     };
+
+    // A defined type over unsafe.Pointer (`type Pointer unsafe.Pointer`, protobuf's internal/impl) stores a CLASS, and a
+    // nil unsafe.Pointer has TWO representations: a null reference (the wrapper's zero value) and a nil-constructed box
+    // (what `nil` converts to, e.g. `atomic.StorePointer(pp, nil)` through the wrapper's own storage). The default arms
+    // reach ValueType.Equals, which calls the field's Equals(object), and a nil box answers false against a null
+    // reference: after a nil store the wrapper would read non-nil, unequal to its zero value, miss its own map key and
+    // compare unequal through an interface (NamedUnsafePointerReverseAndNil). Every comparison here goes through golib's
+    // box operator instead, which treats both representations as nil and otherwise compares by Go pointer identity
+    // (unsafe.Pointer.Equals), and the hash answers the same fact (a nil box hashes as its zero order token).
+    private const string UnsafePointerTypeClass = "global::go.unsafe_package.Pointer";
 
     // A named slice/map/channel's `s == nil` — the ONLY comparison Go permits on these kinds — renders
     // as `s == default!` (nil literal in value context) or `s == nil` (pointer context), and BOTH bind
@@ -400,6 +411,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // instance are the same Go nil pointer; the old `value.Equals(default)` NRE'd on a null
         // reference and reported the canonical instance non-nil.
         "Pointer" => PointerWrapperMember(ObjectName, "IsNilPointer") == "IsNilPointer" ? "value is null || value.IsNilPointer" : "value is null || ((INilPointer)value).IsNilPointer",
+        UnsafePointerTypeClass => "value.m_value == nil",
         _ => $"value.Equals(default({ObjectName}))"
     };
 
@@ -862,6 +874,13 @@ internal class InheritedTypeTemplate : TemplateBase
                 public override bool Equals(object? obj) => obj is {ObjectName} other && Equals(other);
 
                 public override int GetHashCode() => m_value.GetHashCode();
+
+        """ : TypeClass == UnsafePointerTypeClass ?
+        $"""
+
+                public override bool Equals(object? obj) => obj is {ObjectName} other && m_value == other.m_value;
+
+                public override int GetHashCode() => m_value is null ? 0 : m_value.GetHashCode();
 
         """ : "";
 
