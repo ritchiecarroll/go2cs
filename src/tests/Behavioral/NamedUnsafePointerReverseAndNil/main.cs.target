@@ -9,7 +9,7 @@ partial class main_package {
 
 partial struct Pointer /*global::go.unsafe_package.Pointer*/;
 
-partial struct Pointer2 /*num:@unsafe.Pointer*/;
+partial struct Pointer2 /*global::go.unsafe_package.Pointer*/;
 
 partial struct atomicInfo {
     internal Pointer p;
@@ -81,8 +81,8 @@ internal static void main() {
     fmt.Println("defined2-map", ok2);
     ref var up2 = ref heap<@unsafe.Pointer>(out var Ꮡup2);
     var rp2 = Ꮡup2.Reinterpret<@unsafe.Pointer, Pointer2>();
-    rp2.Value = (Pointer2)p;
-    fmt.Println("defined2-reverse", up2 == (@unsafe.Pointer)p, rp2.Value == ((Pointer2)p));
+    rp2.Value = (Pointer2)(@unsafe.Pointer)p;
+    fmt.Println("defined2-reverse", up2 == (@unsafe.Pointer)p, rp2.Value == ((Pointer2)(@unsafe.Pointer)p));
 }
 
 } // end main_package

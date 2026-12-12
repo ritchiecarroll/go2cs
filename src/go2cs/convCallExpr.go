@@ -1797,8 +1797,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// Same EXCEPTION as the numeric rule: when one was WRITTEN over the other ACROSS packages its
 		// wrapper keeps the named base and declares the one-step operator, so the plain cast binds
 		// (a same-package chain resolves to the basic underlying and has no named-base operator).
+		// unsafe.Pointer takes the same hop: `Pointer2(p)`, with `type Pointer unsafe.Pointer` and `type
+		// Pointer2 Pointer`, is `((Pointer2)(@unsafe.Pointer)p)` (NamedUnsafePointerAtomicAlias).
 		if named, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok {
-			if basic, ok := named.Underlying().(*types.Basic); ok && basic.Info()&(types.IsString|types.IsBoolean) != 0 {
+			if basic, ok := named.Underlying().(*types.Basic); ok && (basic.Info()&(types.IsString|types.IsBoolean) != 0 || basic.Kind() == types.UnsafePointer) {
 				if argNamed, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Named); ok && argNamed != named && types.Identical(argNamed.Underlying(), basic) {
 					crossPackageWrittenBase := named.Obj().Pkg() != argNamed.Obj().Pkg() &&
 						(writtenRHSIsNamedType(argNamed, named) || writtenRHSIsNamedType(named, argNamed))

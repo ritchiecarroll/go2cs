@@ -9,7 +9,7 @@ partial class main_package {
 
 partial struct Pointer /*global::go.unsafe_package.Pointer*/;
 
-partial struct Pointer2 /*num:@unsafe.Pointer*/;
+partial struct Pointer2 /*global::go.unsafe_package.Pointer*/;
 
 partial struct atomicInfo {
     internal Pointer p;
@@ -69,7 +69,7 @@ internal static void main() {
     fmt.Println("indirect", mk.p == p);
     ref var mp = ref heap(new main_mp(), out var Ꮡmp);
     atomic.StorePointer(Ꮡmp.of(main_mp.Ꮡp).Reinterpret<Pointer2, @unsafe.Pointer>(), (@unsafe.Pointer)q);
-    fmt.Println("defined2", mp.p == ((Pointer2)q), ((Pointer)mp.p) == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mp.p));
+    fmt.Println("defined2", mp.p == ((Pointer2)(@unsafe.Pointer)q), ((Pointer)(@unsafe.Pointer)mp.p) == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mp.p));
 }
 
 internal static void setVia(ж<Pointer> slot, Pointer v) {

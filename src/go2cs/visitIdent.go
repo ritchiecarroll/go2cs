@@ -86,7 +86,15 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
 	definition := rootGoTypeDescriptor(csTypeName)
 
-	if isNumericType(underlyingIdentType) {
+	// A defined type over a defined unsafe.Pointer type (`type Pointer2 Pointer`, with `type Pointer
+	// unsafe.Pointer`) is the same kind of type as its base and takes its base's descriptor, the alias-free
+	// `unsafe_package.Pointer` the SelectorExpr arm writes (visitTypeSpec). The generated `<X>.g.cs` reads
+	// the descriptor without the file's `using` aliases, so `@unsafe.Pointer` does not resolve there
+	// (CS0246), and the `num:` form gives a pointer the arithmetic set. Guarded by
+	// NamedUnsafePointerAtomicAlias.
+	if basic, ok := underlyingIdentType.(*types.Basic); ok && basic.Kind() == types.UnsafePointer {
+		definition = rootGoTypeDescriptor("unsafe_package.Pointer")
+	} else if isNumericType(underlyingIdentType) {
 		definition = "num:" + definition
 	}
 
