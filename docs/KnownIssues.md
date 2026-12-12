@@ -1677,6 +1677,32 @@ The rule and its guards are in
      (measured with the cut converter: the named target refuses by name, the array element's field panics on index),
      and the one-element view's served forms are named. -->
 
+## A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
+literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
+result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
+
+**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
+array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs writes a store into such a
+field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
+neither. A literal store converts and runs: it is written as the field type's constructor,
+`m.Multiaddr = new array4<byte>(...)`.
+
+**Workaround.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
+element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`. All three build and
+print what Go prints.
+
+The rule is in
+[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-array-literal-stored-into-an-inline-array-is-the-members-constructor).
+<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z (SHOULD-FIX:
+     a disclosed shape owes a Known issue and a pin). The literal store was cured for x/net ipv4 (sys_asmreqn.go); COORD
+     204118Z ruled the non-literal stores stay unspelled. Not a regression: the same .Assign at d9b1b9f4d5. Census: the
+     x/net v0.58.0 closure has 26 .Assign stores, one into an admitted inline field, and it is the literal. Pin:
+     TestInlineArrayForeignNonLiteralStorePinned (P3's probe shapes: a variable, a call result, another inline field,
+     the swap; the literal store is its control). The three workarounds (a literal, an element loop, copy into a
+     sub-slice) were built and run against the cut converter, output equal to go run. -->
+
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function

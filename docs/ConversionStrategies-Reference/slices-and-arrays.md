@@ -1055,7 +1055,8 @@ func Bytes(m *Mreqn) []byte {
 ```
 
 A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
-error, and in the declaring package the admission's face rule still counts a literal store as unspelled, so it keeps
+error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),
+pinned by `TestInlineArrayForeignNonLiteralStorePinned`), and in the declaring package the admission's face rule still counts a literal store as unspelled, so it keeps
 an automatically admitted type out. Guarded by `InlineArrayFields` (the `mreqn` sub-library and its two stores),
 output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): ipv4's sys_asmreqn.go
 stores `mreqn.Multiaddr = [4]byte{…}` into x/sys/unix's admitted IPMreqn; the in-place copy read CS1929. COORD 204118Z:

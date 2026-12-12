@@ -460,6 +460,7 @@
     <None Include="$(MSBuildThisFileDirectory)inlineArrayFaces.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayFaces_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayForeignSlice_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)inlineArrayForeignStorePin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayImporterSeed.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayImporterSeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)inlineArrayLiftChain.go" />
