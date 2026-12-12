@@ -348,6 +348,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 			lines.Add(fmt.Sprintf("using %s = %s.%s;", alias, RootNamespace, namespace))
 		}
 
+		// The homes of the shape witnesses the package names (shapeWitnessHomeUsings), the same file-local form.
+		for alias, namespace := range shapeWitnessHomeUsings {
+			if _, declared := conversionPackageUsings[alias]; !declared {
+				lines.Add(fmt.Sprintf("using %s = %s.%s;", alias, RootNamespace, namespace))
+			}
+		}
+
 		// Sort lines
 		sortedLines := lines.Keys()
 		sort.Strings(sortedLines)

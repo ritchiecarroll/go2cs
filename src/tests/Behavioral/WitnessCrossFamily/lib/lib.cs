@@ -6,26 +6,31 @@ using go.WitnessCrossFamily;
 
 partial class lib_package {
 
-partial struct Client<T, TΔObject>
+partial struct Client<T, TΔObject, TΔcheckꓸObject>
     where TΔObject : struct, apiꓸObjectΔshape<T>
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
 {
-    public check.Store<T, check.apiꓸObjectΔshapeDyn<T>> S;
+    public check.Store<T, TΔcheckꓸObject> S;
 }
 
-internal static void Put⁔<T, TΔObject>(/*this*/ ref Client<T, TΔObject> c, T x)
+internal static void Put⁔<T, TΔObject, TΔcheckꓸObject>(/*this*/ ref Client<T, TΔObject, TΔcheckꓸObject> c, T x)
     where TΔObject : struct, apiꓸObjectΔshape<T>
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
 { c.S.Add(x); }
 
-internal static check.Store<T, check.apiꓸObjectΔshapeDyn<T>> Store⁔<T, TΔObject>(/*this*/ Client<T, TΔObject> c)
+internal static check.Store<T, TΔcheckꓸObject> Store⁔<T, TΔObject, TΔcheckꓸObject>(/*this*/ Client<T, TΔObject, TΔcheckꓸObject> c)
     where TΔObject : struct, apiꓸObjectΔshape<T>
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
 { return c.S; }
 
-internal static any Boxed⁔<T, TΔObject>(/*this*/ Client<T, TΔObject> c)
+internal static any Boxed⁔<T, TΔObject, TΔcheckꓸObject>(/*this*/ Client<T, TΔObject, TΔcheckꓸObject> c)
     where TΔObject : struct, apiꓸObjectΔshape<T>
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
 { return c.S; }
 
-public static any Make<T, TΔObject>(T x)
+public static any Make<T, TΔObject, TΔcheckꓸObject>(T x)
     where TΔObject : struct, apiꓸObjectΔshape<T>
-{ return check.Wrap<T, check.apiꓸObjectΔshapeDyn<T>>(x); }
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
+{ return check.Wrap<T, TΔcheckꓸObject>(x); }
 
 } // end lib_package

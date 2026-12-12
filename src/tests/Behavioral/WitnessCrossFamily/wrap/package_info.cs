@@ -11,6 +11,7 @@
 
 // <ImportedTypeAliases>
 using api = go.WitnessCrossFamily.api_package;
+using check = go.WitnessCrossFamily.check_package;
 using lib = go.WitnessCrossFamily.lib_package;
 // </ImportedTypeAliases>
 
@@ -54,13 +55,14 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("wrap.go", "wrap.cs", "AA4WkJSQ")]
+[assembly: GoPositionMap("wrap.go", "wrap.cs", "ABEWsJSw")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessCrossFamily;
 
 using static go.WitnessCrossFamily.wrap_package;
 using api = go.WitnessCrossFamily.api_package;
+using check = go.WitnessCrossFamily.check_package;
 using lib = go.WitnessCrossFamily.lib_package;
 
 [GoPackage("wrap")]
@@ -73,7 +75,7 @@ public static partial class wrap_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Holder<T, TΔObject> {}
+    public partial struct Holder<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -104,7 +106,7 @@ public static partial class wrap_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(wrap_package.Holder<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class wrapᴛHolder;
+[GoMethodHost(typeof(wrap_package.Holder<,,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class wrapᴛHolder;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -113,7 +115,7 @@ public static partial class wrap_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class wrapᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T, TΔObject>(this ref Holder<T, TΔObject> h, T x) where TΔObject : struct, apiꓸObjectΔshape<T> => wrap_package.Put⁔<T, TΔObject>(ref h, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static lib.Client<T, lib.apiꓸObjectΔshapeDyn<T>> Client<T, TΔObject>(this Holder<T, TΔObject> h) where TΔObject : struct, apiꓸObjectΔshape<T> => wrap_package.Client⁔<T, TΔObject>(h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject>(this ref Holder<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject> h, T x) where TΔObject : struct, apiꓸObjectΔshape<T> where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T> where TΔlibꓸObject : struct, lib.apiꓸObjectΔshape<T> => wrap_package.Put⁔<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject>(ref h, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static lib.Client<T, TΔlibꓸObject, TΔcheckꓸObject> Client<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject>(this Holder<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject> h) where TΔObject : struct, apiꓸObjectΔshape<T> where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T> where TΔlibꓸObject : struct, lib.apiꓸObjectΔshape<T> => wrap_package.Client⁔<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject>(h);
 }
 // </MethodForwarders>

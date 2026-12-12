@@ -81,7 +81,11 @@ public static class GoShapeWitness
         return typed;
     }
 
-    // InterfaceMethod is the method an interface declares or inherits from an embedded interface, by its Go name.
+    // InterfaceMethod is the method an interface declares or inherits from an embedded interface, by its Go name. Every
+    // Go interface, embedded ones included, is registered with GoTypeRegistry.InterfaceMembers (its public methods and
+    // the interfaces it embeds), which is what keeps both reads below under trimming.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     private static MethodInfo? InterfaceMethod(Type type, string method)
     {
         MethodInfo? member = type.GetMethod(method);

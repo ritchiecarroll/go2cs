@@ -566,6 +566,125 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 	}
 }
 
+// shapeWitnessCrossFamilyRoot: api publishes no witnesses for Object, so lib (this package) and check each declare their
+// own. Every carrier of lib forwarding its T into one of check's takes a witness parameter of check's family too
+// (shapeWitnessComputeFamilies): a type holding check.Store[T], and functions handing T to check's functions, whether
+// their witness builds a type or only calls T's methods (COORD's ruling on SF1). Chain is a type that forwards into a
+// lib carrier with check's family, so it takes check's family through it.
+const shapeWitnessCrossFamilyRoot = `package lib
+
+import (
+	"example/xf/api"
+	"example/xf/check"
+)
+
+type Client[T api.Object] struct{ S check.Store[T] }
+
+func (c Client[T]) Name(x T) string { return x.GetName() }
+
+type Chain[T api.Object] struct{ C Client[T] }
+
+func ViaUse[T api.Object](x T) string { return check.Use(map[string]T{"k": x}) }
+
+func ViaWrap[T api.Object](x T) any { return check.Wrap(x) }
+
+func Own[T api.Object](xs map[string]T) string { return xs["k"].GetName() }
+
+func Direct() check.Store[*api.Node] { return check.Store[*api.Node]{} }
+`
+
+const shapeWitnessCrossFamilyAPI = `package api
+
+type Object interface{ GetName() string }
+
+type Node struct{ Name string }
+
+func (n *Node) GetName() string { return n.Name }
+`
+
+const shapeWitnessCrossFamilyCheck = `package check
+
+import "example/xf/api"
+
+type Store[T api.Object] struct{ items []T }
+
+func (s *Store[T]) Add(x T) { s.items = append(s.items, x) }
+
+func (s Store[T]) First() string { return s.items[0].GetName() }
+
+func Use[T api.Object](m map[string]T) string { return m["k"].GetName() }
+
+func Wrap[T api.Object](x T) any {
+	var s Store[T]
+	s.Add(x)
+	return s
+}
+
+var _ = Store[*api.Node]{}
+`
+
+// TestShapeWitnessCrossFamilyForward: each carrier of lib that forwards its T into check's carriers takes check's family
+// as an extra witness family at T, and nothing is refused; a carrier forwarding into none takes none, and check's own
+// carriers take none (their own family is check's).
+func TestShapeWitnessCrossFamilyForward(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":         "module example/xf\n\ngo 1.23\n",
+		"lib.go":         shapeWitnessCrossFamilyRoot,
+		"api/api.go":     shapeWitnessCrossFamilyAPI,
+		"check/check.go": shapeWitnessCrossFamilyCheck,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+	t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
+
+	pkg := loadProductionForDir(t, dir)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Fatalf("refused %d site(s); every forward converts:\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selection := computeShapeWitnessSelection(pkg)
+	scope := pkg.Types.Scope()
+
+	for name, want := range map[string]string{
+		"Client":  "example/xf/check example/xf/api.Object",
+		"Chain":   "example/xf/check example/xf/api.Object",
+		"ViaUse":  "example/xf/check example/xf/api.Object",
+		"ViaWrap": "example/xf/check example/xf/api.Object",
+		"Own":     "",
+	} {
+		decl := selection[scope.Lookup(name)]
+
+		if decl == nil {
+			if want != "" {
+				t.Errorf("lib.%s: not selected; want the extra family %q", name, want)
+			}
+
+			continue
+		}
+
+		var got []string
+
+		for _, extra := range decl.extras[0] {
+			got = append(got, extra.key)
+		}
+
+		if strings.Join(got, ";") != want {
+			t.Errorf("lib.%s: extra families %q, want %q", name, got, want)
+		}
+	}
+
+	check := pkg.Imports["example/xf/check"].Types
+
+	for _, name := range []string{"Store", "Use", "Wrap"} {
+		if decl := shapeWitnessForeignSelected(check.Scope().Lookup(name)); decl == nil || len(decl.extras) != 0 {
+			t.Errorf("check.%s: want a selected carrier with no extra family, got %+v", name, decl)
+		}
+	}
+}
+
 // TestShapeWitnessTestVariantDivergence: a production declaration only a _test.go file instantiates with a pointer is
 // witnessed in the -tests variant and not in production; the variant refuses it by name (finding 6), and a production
 // conversion of the same package refuses nothing.

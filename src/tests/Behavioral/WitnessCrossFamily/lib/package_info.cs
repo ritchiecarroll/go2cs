@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4WkJSQlJCWkA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA8WoJSglKCWoA==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessCrossFamily;
@@ -73,7 +73,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Client<T, TΔObject> {}
+    public partial struct Client<T, TΔObject, TΔcheckꓸObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -104,7 +104,7 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(lib_package.Client<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛClient;
+[GoMethodHost(typeof(lib_package.Client<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛClient;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -113,8 +113,8 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛClient {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T, TΔObject>(this ref Client<T, TΔObject> c, T x) where TΔObject : struct, apiꓸObjectΔshape<T> => lib_package.Put⁔<T, TΔObject>(ref c, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static check.Store<T, check.apiꓸObjectΔshapeDyn<T>> Store<T, TΔObject>(this Client<T, TΔObject> c) where TΔObject : struct, apiꓸObjectΔshape<T> => lib_package.Store⁔<T, TΔObject>(c);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static any Boxed<T, TΔObject>(this Client<T, TΔObject> c) where TΔObject : struct, apiꓸObjectΔshape<T> => lib_package.Boxed⁔<T, TΔObject>(c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T, TΔObject, TΔcheckꓸObject>(this ref Client<T, TΔObject, TΔcheckꓸObject> c, T x) where TΔObject : struct, apiꓸObjectΔshape<T> where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T> => lib_package.Put⁔<T, TΔObject, TΔcheckꓸObject>(ref c, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static check.Store<T, TΔcheckꓸObject> Store<T, TΔObject, TΔcheckꓸObject>(this Client<T, TΔObject, TΔcheckꓸObject> c) where TΔObject : struct, apiꓸObjectΔshape<T> where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T> => lib_package.Store⁔<T, TΔObject, TΔcheckꓸObject>(c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static any Boxed<T, TΔObject, TΔcheckꓸObject>(this Client<T, TΔObject, TΔcheckꓸObject> c) where TΔObject : struct, apiꓸObjectΔshape<T> where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T> => lib_package.Boxed⁔<T, TΔObject, TΔcheckꓸObject>(c);
 }
 // </MethodForwarders>
