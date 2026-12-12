@@ -141,6 +141,25 @@ internal static void main() {
     }, [GoFunc("main.func12")] () => {
         sink = s0ʗ2;
     }));
+    var p3 = Ꮡ(new array<array<array<byte>>>(2, () => new(3, () => new(4))));
+    var pk = Ꮡ(GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<byte>, array<nint>>{}, 3), 2));
+    var pi = @new<nint>();
+    var p3ʗ1 = p3;
+
+    var piʗ1 = pi;
+    fmt.Println("e5 live pointer, three lengths", costs([GoFunc("main.func13")] () => {
+        sink = p3ʗ1.OrTypedNil(2L, 3L, 4L);
+    }, [GoFunc("main.func14")] () => {
+        sink = piʗ1.OrTypedNil();
+    }));
+    var pkʗ1 = pk;
+
+    var piʗ2 = pi;
+    fmt.Println("e6 live pointer, a key and a length", costs([GoFunc("main.func15")] () => {
+        sink = pkʗ1.OrTypedNilKeyDims([2L], 3L);
+    }, [GoFunc("main.func16")] () => {
+        sink = piʗ2.OrTypedNil();
+    }));
 }
 
 } // end main_package

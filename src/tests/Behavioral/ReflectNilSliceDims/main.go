@@ -5,6 +5,7 @@
 // compared output at 6ce1d33ca5 while nothing carried a nil slice's or map's lengths; E2 brings them back, carried at
 // the conversion to an interface (P2-DIMS-FOLLOWON E2). Lines e1-e3 pin that a LIVE one pays nothing for the lengths a
 // nil one carries: built before the nil test, they cost two arrays at every crossing (P2-E2-ALLOC); e4 is the control.
+// Lines e5 and e6 pin the same for a live pointer whose pointee names three lengths, or a key and a length.
 package main
 
 import (
@@ -111,4 +112,9 @@ func main() {
 	fmt.Println("e3 live slice, three element lengths", costs(func() { sink = s3 }, func() { sink = s0 }))
 	s1 := make([][2]byte, 1)
 	fmt.Println("e4 live slice, one element length", costs(func() { sink = s1 }, func() { sink = s0 }))
+	p3 := new([2][3][4]byte)
+	pk := &map[[2]byte][3]int{}
+	pi := new(int)
+	fmt.Println("e5 live pointer, three lengths", costs(func() { sink = p3 }, func() { sink = pi }))
+	fmt.Println("e6 live pointer, a key and a length", costs(func() { sink = pk }, func() { sink = pi }))
 }
