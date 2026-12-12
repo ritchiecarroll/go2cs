@@ -169,7 +169,7 @@ internal static void testNonceSafety(ж<testing.T> t, elliptic.Curve c) {
     }
 }
 
-internal delegate (nint, error) readerFunc(slice<byte> _Δp0);
+internal delegate (nint, error) readerFunc(slice<byte> _);
 
 internal static (nint, error) Read⁔(/*this*/ readerFunc f, slice<byte> b) { return f(b); }
 

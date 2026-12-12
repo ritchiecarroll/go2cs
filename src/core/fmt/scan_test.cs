@@ -151,7 +151,7 @@ partial struct IntString {
 internal static error Scan⁔(/*this*/ ж<IntString> Ꮡs, fmt.ScanState state, rune verb) {
     ref var s = ref Ꮡs.DerefOrNull();
 
-    var (_, errΔ1) = Fscan(new fmt_test_package.fmt_ScanStateᴠReader(state), Ꮡs.Ꮡi); if (errΔ1 != nil) {
+    var (_, errΔ1) = Fscan(fmt_test_package.fmt_ScanStateᴠReader.ᐧFrom(state), Ꮡs.Ꮡi); if (errΔ1 != nil) {
         return errΔ1;
     }
 
@@ -1147,12 +1147,12 @@ internal static error /*err*/ Scan⁔(/*this*/ ж<RecursiveInt> Ꮡr, fmt.ScanSt
     error err = default;
     ref var r = ref Ꮡr.DerefOrNull();
 
-    (_, err) = Fscan(new fmt_test_package.fmt_ScanStateᴠReader(state), Ꮡr.Ꮡi);
+    (_, err) = Fscan(fmt_test_package.fmt_ScanStateᴠReader.ᐧFrom(state), Ꮡr.Ꮡi);
     if (err != nil) {
         return err;
     }
     var next = @new<RecursiveInt>();
-    (_, err) = Fscanf(new fmt_test_package.fmt_ScanStateᴠReader(state), ".%v"u8, next.OrTypedNil());
+    (_, err) = Fscanf(fmt_test_package.fmt_ScanStateᴠReader.ᐧFrom(state), ".%v"u8, next.OrTypedNil());
     if (err != nil) {
         if (AreEqual(err, Δio.ErrUnexpectedEOF)) {
             err = default;
@@ -1485,7 +1485,7 @@ partial struct hexBytes /*[2]byte*/;
 // Test for issue 12090: Was unreading at EOF, double-scanning a byte.
 internal static error Scan⁔(/*this*/ ref hexBytes h, fmt.ScanState ss, rune verb) {
     ref var b = ref heap<slice<byte>>(out var Ꮡb);
-    var (_, err) = Fscanf(new fmt_test_package.fmt_ScanStateᴠReader(ss), "%4x"u8, Ꮡb);
+    var (_, err) = Fscanf(fmt_test_package.fmt_ScanStateᴠReader.ᐧFrom(ss), "%4x"u8, Ꮡb);
     if (err != nil) {
         throw panic(err); // Really shouldn't happen.
     }

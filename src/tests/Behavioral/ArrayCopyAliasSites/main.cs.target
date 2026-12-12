@@ -263,7 +263,7 @@ internal static void variadicArgs() {
 
     var xs = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     vm(xs.ꓸꓸꓸ);
-    fmt.Println("variadic spread:", xs);
+    fmt.Println("variadic spread:", xs.OrTypedNil(2L));
 }
 
 internal static void deferArgs() { GoFrame ᒐ = default; try {

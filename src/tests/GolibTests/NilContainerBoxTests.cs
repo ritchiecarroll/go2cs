@@ -1,0 +1,122 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using go;
+using reflect = go.reflect_package;
+
+namespace GolibTests;
+
+/// <summary>
+/// P2-DIMS-FOLLOWON E2: a NIL slice or map whose element, key or value reaches an unnamed array crosses into an
+/// interface carrying the lengths its static type names (<c>PointerExtensions.OrTypedNil</c> on a slice or map, emitted by the
+/// converter at the conversion), as ONE interned box per (CLR type, lengths). Each arm builds the value as the
+/// converter's emission does and reads what Go reads; the controls are a recorded empty value of the same Go type.
+/// </summary>
+/// <remarks>
+/// A nil built in C# that never takes the accessor keeps the floor; NilSliceAndMapDimsPinTests pin that limit.
+/// </remarks>
+[TestClass]
+public class NilContainerBoxTests
+{
+    /// <summary><c>var sn [][2]byte; any(sn)</c>: Go reads <c>[][2]uint8</c>, the type of <c>[][2]byte{}</c>.</summary>
+    [TestMethod]
+    public void ANilSliceOfArraysCrossesCarryingItsElementLength()
+    {
+        slice<array<byte>> sn = default;
+        slice<array<byte>> recorded = GoReflect.WithElemDims(new array<byte>[] { }.slice(), 2);
+        object x = sn.OrTypedNil(2L);
+
+        Assert.AreEqual((nint)2, reflect.TypeOf(x).Elem().Len());
+        Assert.AreEqual("[][2]uint8", (string)reflect.TypeOf(x).String());
+        Assert.AreEqual("[][2]uint8", (string)go.fmt_package.Sprintf("%T", x), "%T");
+        Assert.AreEqual(reflect.TypeOf(recorded), reflect.TypeOf(x), "one Go type, one descriptor");
+    }
+
+    /// <summary>The box is a boxed nil slice: it asserts back to the slice, nil and empty, and it is shared.</summary>
+    [TestMethod]
+    public void TheNilSliceBoxAssertsBackNilAndIsInterned()
+    {
+        slice<array<byte>> sn = default;
+        object x = sn.OrTypedNil(2L);
+
+        Assert.IsInstanceOfType(x, typeof(slice<array<byte>>));
+        Assert.IsTrue(((slice<array<byte>>)x).IsNil, "x.([][2]byte) == nil, as in Go");
+        Assert.AreSame(x, sn.OrTypedNil(2L), "one box per (type, lengths)");
+        Assert.AreNotSame(x, sn.OrTypedNil(3L), "another length is another box");
+        Assert.AreEqual((nint)3, reflect.TypeOf(sn.OrTypedNil(3L)).Elem().Len());
+    }
+
+    /// <summary>A slice of arrays of arrays, <c>[][2][3]uint8</c>, takes the two-length overload.</summary>
+    [TestMethod]
+    public void ANilSliceOfNestedArraysCarriesBothLengths()
+    {
+        slice<array<array<byte>>> s = default;
+
+        Assert.AreEqual("[][2][3]uint8", (string)reflect.TypeOf(s.OrTypedNil(2L, 3L)).String());
+    }
+
+    /// <summary>A non-nil slice crosses as itself: its backing already records the length.</summary>
+    [TestMethod]
+    public void ALiveSliceCrossesAsItself()
+    {
+        slice<array<byte>> live = GoReflect.WithElemDims(new array<byte>[] { new array<byte>(2) }.slice(), 2);
+        object x = live.OrTypedNil(2L);
+
+        Assert.AreEqual((nint)1, ((slice<array<byte>>)x).Length);
+        Assert.AreNotSame(x, ((slice<array<byte>>)default).OrTypedNil(2L), "a live value is never the nil box");
+        Assert.AreEqual((nint)2, reflect.TypeOf(x).Elem().Len());
+    }
+
+    /// <summary><c>var mb map[[3]byte]string; any(mb)</c>: Go reads a key of length 3.</summary>
+    [TestMethod]
+    public void ANilMapOfArrayKeysCrossesCarryingItsKeyLength()
+    {
+        map<array<byte>, @string> mb = default;
+        map<array<byte>, @string> made = GoReflect.WithMapKeyDims(new map<array<byte>, @string>(), 3);
+        object x = mb.OrTypedNilKeyDims([3L]);
+
+        Assert.AreEqual((nint)3, reflect.TypeOf(x).Key().Len());
+        Assert.AreEqual("map[[3]uint8]string", (string)reflect.TypeOf(x).String());
+        Assert.AreEqual(reflect.TypeOf(made), reflect.TypeOf(x), "one Go type, one descriptor");
+        Assert.IsTrue(((map<array<byte>, @string>)x).IsNil);
+    }
+
+    /// <summary><c>var m map[string][4]int; any(m)</c>: Go reads a value of length 4.</summary>
+    [TestMethod]
+    public void ANilMapOfArrayValuesCrossesCarryingItsValueLength()
+    {
+        map<@string, array<nint>> m = default;
+
+        Assert.AreEqual("map[string][4]int", (string)reflect.TypeOf(m.OrTypedNil(4L)).String());
+    }
+
+    /// <summary>
+    /// The reflect side: <c>reflect.Zero(reflect.TypeOf([][2]byte{})).Interface()</c> is a nil slice, and its type is the
+    /// zero's type, as in Go.
+    /// </summary>
+    [TestMethod]
+    public void ANilSliceValueInterfaceKeepsItsElementLength()
+    {
+        slice<array<byte>> recorded = GoReflect.WithElemDims(new array<byte>[] { }.slice(), 2);
+        object x = reflect.Zero(reflect.TypeOf(recorded)).Interface();
+
+        Assert.IsTrue(((slice<array<byte>>)x).IsNil);
+        Assert.AreEqual("[][2]uint8", (string)reflect.TypeOf(x).String());
+    }
+
+    /// <summary>
+    /// The reflect side for a map KEY: <c>reflect.Zero(t).Interface()</c> for <c>t</c> a <c>map[[2]byte]bool</c> keeps
+    /// the key's length, so it is DeepEqual to <c>reflect.New(t).Elem().Interface()</c>, as in Go. Zero dropped the
+    /// descriptor's key lengths while New kept them, which ReflectNamedArrayIdentity's <c>zero=</c> column caught.
+    /// </summary>
+    [TestMethod]
+    public void ANilMapValueInterfaceFromZeroKeepsItsKeyLength()
+    {
+        reflect.Type t = reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 2));
+        object zero = reflect.Zero(t).Interface();
+        object fresh = reflect.New(t).Elem().Interface();
+
+        Assert.IsTrue(((map<array<byte>, bool>)zero).IsNil);
+        Assert.AreEqual("map[[2]uint8]bool", (string)reflect.TypeOf(zero).String());
+        Assert.AreEqual((nint)2, (nint)reflect.TypeOf(zero).Key().Len());
+        Assert.IsTrue(reflect.DeepEqual(zero, fresh));
+    }
+}

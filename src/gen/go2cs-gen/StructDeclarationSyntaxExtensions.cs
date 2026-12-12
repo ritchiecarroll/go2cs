@@ -113,6 +113,11 @@ public static class StructDeclarationSyntaxExtensions
         SemanticModel semanticModel = compilation.GetSemanticModel(structDeclaration.SyntaxTree);
         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)> members = [];
 
+        // A layout twin's Go field is listed once, as the twin (below). The converter also declares a by-value property
+        // under the Go name beside the twin's storage; that property IS the twin, so it is not listed a second time
+        // (a defined type over the struct forwarded it twice, CS0102). A ref-only listing never sees it.
+        Dictionary<string, (string door, string storage)>? twins = filterToRefProperties ? null : TwinFields.Of(structDeclaration, semanticModel);
+
         foreach (MemberDeclarationSyntax member in structDeclaration.Members)
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -125,6 +130,9 @@ public static class StructDeclarationSyntaxExtensions
                         if (filterToRefProperties && propertyDeclaration.Type.Kind() != SyntaxKind.RefType)
                             continue;
 
+                        if (twins is not null && twins.ContainsKey(propertyDeclaration.Identifier.ValueText))
+                            continue;
+
                         TypeSyntax propertyType = propertyDeclaration.Type is RefTypeSyntax refType ? refType.Type : propertyDeclaration.Type;
                         TypeInfo typeInfo = semanticModel.GetTypeInfo(propertyType);
                         ITypeSymbol? typeSymbol = typeInfo.Type;
@@ -134,6 +142,14 @@ public static class StructDeclarationSyntaxExtensions
                         bool isReferenceType = IsReferenceTypeOrUnconstrainedGeneric(typeSymbol);
 
                         members.Add((fullyQualifiedTypeName, propertyDeclaration.Identifier.Text, isReferenceType, true, IsMemberTypePublic(typeSymbol)));
+
+                        break;
+                    }
+                case FieldDeclarationSyntax fieldDeclaration when TwinFields.TryGet(fieldDeclaration, semanticModel, out ITypeSymbol? twinType, out _, out string twinMember):
+                    {
+                        // A layout twin is the Go field it stores: its generic struct type, never an embed (TwinFields).
+                        // Code generated into the struct reaches it by its C# name, the property beside the storage.
+                        members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinMember), false, false, IsMemberTypePublic(twinType)));
 
                         break;
                     }
@@ -563,6 +579,16 @@ public static class StructDeclarationSyntaxExtensions
             if (member.IsStatic || member.IsImplicitlyDeclared || Common.GetSimpleName(member.Name) == "_")
                 continue;
 
+            // A layout twin is the Go field it stores (TwinFields): its storage is internal, and its C# name is reached
+            // through the declaring assembly's extension property, public when the Go field is exported.
+            if (member is IFieldSymbol twinField && TwinFields.TryGet(twinField, out ITypeSymbol? twinType, out string twinName, out string twinMember))
+            {
+                if (char.IsUpper(twinName[0]) || compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
+                    members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinMember), false, false, IsMemberTypePublic(twinType)));
+
+                continue;
+            }
+
             if (!compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
                 continue;
 
@@ -596,6 +622,44 @@ public static class StructDeclarationSyntaxExtensions
         }
 
         return members;
+    }
+
+    /// <summary>
+    /// The field-box references (<c>Ꮡfield(ref S instance)</c> statics) a FOREIGN struct's generated part declares, read
+    /// from metadata: its own fields', its embeds' and its PROMOTED fields', each with the shape it was generated with —
+    /// a ref into the struct, or a <c>ж&lt;T&gt;</c> box rooted in the allocation a pointer embed points to. A defined
+    /// type over the struct forwards them (<c>InheritedTypeTemplate.PromotedForwards</c>), since a Go <c>&amp;d.f</c>
+    /// lowers to one, and <see cref="GetForeignStructMembers"/> reads instance members only.
+    /// </summary>
+    public static List<(string typeName, string referenceName, string scope, bool returnsBox)> GetForeignFieldReferences(
+        INamedTypeSymbol structType,
+        Compilation compilation)
+    {
+        List<(string typeName, string referenceName, string scope, bool returnsBox)> references = [];
+
+        foreach (IMethodSymbol method in structType.GetMembers().OfType<IMethodSymbol>())
+        {
+            if (!method.IsStatic || method.MethodKind != MethodKind.Ordinary || !method.Name.StartsWith(AddressPrefix, StringComparison.Ordinal) ||
+                method.Parameters.Length != 1 || method.Parameters[0].RefKind != RefKind.Ref || method.IsGenericMethod ||
+                !SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type.OriginalDefinition, structType.OriginalDefinition) ||
+                !compilation.IsSymbolAccessibleWithin(method, compilation.Assembly))
+            {
+                continue;
+            }
+
+            string scope = method.DeclaredAccessibility == Accessibility.Public ? "public" : "internal";
+
+            if (method.ReturnsByRef)
+            {
+                references.Add((method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), method.Name, scope, false));
+            }
+            else if (method.ReturnType is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } box)
+            {
+                references.Add((box.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), method.Name, scope, true));
+            }
+        }
+
+        return references;
     }
 
     // Determine if type is a reference type or unconstrained generic type parameter
@@ -1076,10 +1140,14 @@ public static class StructDeclarationSyntaxExtensions
          (SymbolEqualityComparer.Default.Equals(declaring, current) || declaring.GivesAccessTo(current)));
 
     /// <summary>
-    /// Gets the (field name, embedded type) pairs for a FOREIGN struct's VALUE-embedded struct fields,
-    /// read from METADATA (the struct has no syntax declaration here). The converter emits an embed as a
-    /// <c>public partial ref {Embed} {Embed}</c> property, so the member name equals its type's simple
-    /// name — the same Go-embed convention the syntax-based <see cref="GetEmbeddedValueHopNames"/> matches.
+    /// Gets the (member name, embedded type) pairs for a FOREIGN struct's VALUE-embedded struct fields,
+    /// read from METADATA (the struct has no syntax declaration here). An embed is a member named like its
+    /// type's simple name — the Go-embed convention the syntax-based <see cref="GetEmbeddedValueHopNames"/>
+    /// matches — or, in a struct named like the type it embeds, that name marked <c>Δ</c> (klog's
+    /// <c>buffer.Buffer</c> embeds <c>bytes.Buffer</c> as <c>ΔBuffer</c>). A partial ref PROPERTY member is an
+    /// embed by that shape; a FIELD member must also be a Go embed (<see cref="MemberMarkers.IsGoEmbedded"/>,
+    /// the <c>/*embed*/</c> mark or its metadata record), since a NAMED field <c>Buffer bytes.Buffer</c> is
+    /// spelled the same and promotes nothing.
     /// Used to forward an interface member the foreign struct PROMOTES through the embed (parse's
     /// <c>RangeNode</c> embeds <c>BranchNode</c>, whose <c>String</c> is promoted, not declared).
     /// </summary>
@@ -1100,8 +1168,15 @@ public static class StructDeclarationSyntaxExtensions
             };
 
             // Embed convention: member NAME equals its type's simple name; a NON-generic struct (a
-            // generic member type would be a container field, not an embed).
-            if (memberType is not null && !memberType.IsGenericType && member.Name == memberType.Name)
+            // generic member type would be a container field, not an embed). A struct named like the type it
+            // embeds cannot carry a member of its own name, so the converter marks it (klog's internal
+            // buffer.Buffer embeds bytes.Buffer as ΔBuffer); GetPointerEmbeds admits the same spelling. A
+            // FIELD spelled so is an embed only when marked one: `type Buffer struct { Buffer bytes.Buffer; Inner }`
+            // emits the NAMED field as ΔBuffer too, and forwarding Inner's promoted Write to it is a silent wrong
+            // write (P3's nf2; Go prints `inner 3 named 0`). FieldAccessGenerator gates its embeds the same way.
+            if (memberType is not null && !memberType.IsGenericType &&
+                (member.Name == memberType.Name || member.Name == ShadowVarMarker + memberType.Name && structType.Name == memberType.Name) &&
+                (member is not IFieldSymbol fieldMember || MemberMarkers.IsGoEmbedded(fieldMember)))
                 embeds.Add((member.Name, memberType));
         }
 

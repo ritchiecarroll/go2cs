@@ -59,6 +59,7 @@ public class NoUncountedBackingAllocationsTests
     private static readonly (string Site, string Reason)[] ByDesign =
     [
         ("GoMemProfile.cs|internal static slice<T> PersistentSlice<T>(nint length) => new(new T[length]);", "the profilers' own stack storage: Go takes a bucket's stack from persistentalloc (runtime/mprof.go, newBucket) and reads an event's stack into the M's profStack (saveblockevent), both outside mallocgc, so neither is a malloc, and a counted or sampled one under profInsertLock re-enters the profiler"),
+        ("GoReflect.ElemKeyDims.cs|s = new slice<T>(new T[0]);", "a zero-length backing: Go's mallocgc answers size 0 with &zerobase and no malloc (runtime/malloc.go); the fresh object exists only as the key-dims table's identity key, as in WithElemDims"),
         ("GoReflect.TypeLayout.cs|s = new slice<T>(new T[0]);", "a zero-length backing: Go's mallocgc answers size 0 with &zerobase and no malloc (runtime/malloc.go); the fresh object exists only as the dims table's identity key"),
         ("builtin.cs|return (slice<T>)slice.Append(elems.Cast<object>().ToArray())!;", "the ISlice bridge's staging array: Go's append is a builtin that writes the elements in place, with no staging array"),
         ("channel.cs|ChanCore[] lockOrder = cores.ToArray();", "select scratch: Go's select statement keeps its lock/poll order in a compiler stack temp (cmd/compile/internal/walk/select.go, order TempAt)"),
@@ -74,6 +75,7 @@ public class NoUncountedBackingAllocationsTests
     // a path the program executes, so they are not program memory a Go allocation count could see.
     private static readonly (string Site, string Reason)[] Infrastructure =
     [
+        ("GoReflect.TypeLayout.cs|nint[] lengths = new nint[dims.Length];", "reflection metadata: the lengths record of an interned nil slice or map box (P2-DIMS-FOLLOWON E2), made once per (type, lengths) inside the intern factory and kept for the process like a type descriptor; Go keeps the lengths in the static type and boxes a nil slice with no malloc (runtime.convTslice)"),
         ("array.cs|public T[] Items => value.ToSpan().ToArray();", "debugger view: the array's elements, built only when a debugger expands one"),
         ("map.cs|m_items = items.ToArray();", "debugger view: at most 1,000 of a map's pairs, built only when a debugger expands one"),
         ("slice.cs|public T[] Items => value.ToSpan().ToArray();", "debugger view: the len window's elements, built only when a debugger expands a slice"),

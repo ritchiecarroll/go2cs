@@ -39,10 +39,17 @@ namespace go;
     /// <summary>The element's array dims, outermost first, when the element is a fixed-size array.</summary>
     public readonly nint[]? ElemDims;
 
-    private ChanCargo(GoChanDir[]? dirChain, nint[]? elemDims)
+    /// <summary>
+    /// The key's array dims of the first map the element chain reaches (<c>chan map[[7]int]bool</c>), outermost first:
+    /// the slot a map-typed descriptor's Key() reads, handed down through the channel's element.
+    /// </summary>
+    public readonly nint[]? KeyDims;
+
+    private ChanCargo(GoChanDir[]? dirChain, nint[]? elemDims, nint[]? keyDims = null)
     {
         DirChain = dirChain;
         ElemDims = elemDims;
+        KeyDims = keyDims;
     }
 
     // The two scalar directions every pre-D stamp site produces, interned so a directional nil
@@ -59,12 +66,18 @@ namespace go;
     };
 
     /// <summary>The cargo for a full chain and dims, or <c>null</c> when both are absent.</summary>
-    public static ChanCargo? Of(GoChanDir[]? dirChain, nint[]? elemDims)
+    public static ChanCargo? Of(GoChanDir[]? dirChain, nint[]? elemDims) => Of(dirChain, elemDims, null);
+
+    /// <summary>The cargo for a full chain, element dims and element-chain map-key dims, or <c>null</c> when all are absent.</summary>
+    public static ChanCargo? Of(GoChanDir[]? dirChain, nint[]? elemDims, nint[]? keyDims)
     {
         if (dirChain is { Length: 0 })
             dirChain = null;
 
-        return dirChain is null && elemDims is null ? null : new ChanCargo(dirChain, elemDims);
+        if (keyDims is { Length: 0 })
+            keyDims = null;
+
+        return dirChain is null && elemDims is null && keyDims is null ? null : new ChanCargo(dirChain, elemDims, keyDims);
     }
 
     /// <summary>This channel's OWN direction: the chain's head, or unstamped.</summary>

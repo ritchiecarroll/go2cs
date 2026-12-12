@@ -309,7 +309,7 @@ var handOwnedNumberCasts = map[string][2]int{
 	"internal/syscall/windows/windows/security_windows_impl.cs":        {1, 1},
 	"internal/syscall/windows/windows/zsyscall_windows_ptrout_impl.cs": {0, 1},
 	"net/windows/interface_windows_impl.cs":                            {0, 1},
-	"reflect/value_impl.cs":                                            {7, 3},
+	"reflect/value_impl.cs":                                            {7, 2},
 	"runtime/managed_impl.cs":                                          {0, 3},
 	"runtime/metrics/sample.cs":                                        {0, 1},
 	"runtime/mfinal.cs":                                                {1, 0},
