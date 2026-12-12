@@ -40,10 +40,22 @@ internal static nint bump(ж<node> Ꮡpath) {
     return path.v;
 }
 
+internal static nint bumpGen(ж<node> Ꮡpath)
+    /* where P : *node (erased: P renders as ж<node>) */
+{
+    ref var path = ref Ꮡpath.DerefOrNull();
+
+    for ((nint k, var p) = (1, Ꮡpath); p != nil; (k, p) = (k + 1, ((ж<node>)(p)).Value.parent.OrTypedNil())) {
+        ((ж<node>)(p)).Value.v += k * 100;
+    }
+    return (path).v;
+}
+
 internal static void main() {
     var leaf = Ꮡ(new node(Ꮡ(new node(Ꮡ(new node(nil, 1)), 2)), 3));
     fmt.Println("walk:", walk(leaf), walk(nil));
     fmt.Println("bump:", bump(leaf), leaf.v, leaf.parent.v, leaf.parent.parent.v);
+    fmt.Println("bumpGen:", bumpGen(leaf), leaf.v, leaf.parent.v, leaf.parent.parent.v);
 }
 
 } // end main_package

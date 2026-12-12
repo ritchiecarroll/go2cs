@@ -231,8 +231,10 @@ dereferenced value `path`, which the element typed `ж<node>` does not take (CS0
 `rget`, `for k, p := len(si.parents)-1, path; k >= 0; k--`, reached through gin). No standard-library
 or behavioral site had this shape<!-- a type-aware census over Go 1.26.12's std on windows, linux and darwin
 (production and tests) and all 1359 behavioral modules read 0; the codec's helper.go:2434 and the row are the only
-sites -->. (Guarded by the `ForInitTupleCopiesPointerParam` behavioral test: one loop that walks a parent chain
-through the copy and one that writes through it, output-compared vs Go.)
+sites -->. The same holds when the parameter's type is a type parameter whose core type is the pointer
+(`[P interface{ *node }]`), which renders as `ж<node>` and takes the same box. (Guarded by the
+`ForInitTupleCopiesPointerParam` behavioral test: one loop that walks a parent chain through the copy, one that
+writes through it, and the type-parameter form of the write, output-compared vs Go.)
 
 ## A multi-value RETURN reads its plain operands AFTER its calls
 

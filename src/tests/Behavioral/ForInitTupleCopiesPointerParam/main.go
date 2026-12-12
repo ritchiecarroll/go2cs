@@ -36,8 +36,17 @@ func bump(path *node) int {
 	return path.v
 }
 
+// The same copy when the parameter's type is a type parameter whose core type is the pointer.
+func bumpGen[P interface{ *node }](path P) int {
+	for k, p := 1, path; p != nil; k, p = k+1, (*node)(p).parent {
+		(*node)(p).v += k * 100
+	}
+	return (*path).v
+}
+
 func main() {
 	leaf := &node{&node{&node{nil, 1}, 2}, 3}
 	fmt.Println("walk:", walk(leaf), walk(nil))
 	fmt.Println("bump:", bump(leaf), leaf.v, leaf.parent.v, leaf.parent.parent.v)
+	fmt.Println("bumpGen:", bumpGen(leaf), leaf.v, leaf.parent.v, leaf.parent.parent.v)
 }
