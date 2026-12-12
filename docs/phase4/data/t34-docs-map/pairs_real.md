@@ -1,0 +1,86 @@
+- IMPL-ROOTS x ISG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md
+- IMPL-ROOTS x VACG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md
+- IMPL-ROOTS x F1B: docs/ConversionStrategies-Reference/source-generators.md
+- IMPL-ROOTS x XNET: docs/ConversionStrategies.md
+- IMPL-ROOTS x PROTOBUF-GONUM: docs/ConversionStrategies.md
+- IMPL-ROOTS x ANR: docs/ConversionStrategies-Reference/source-generators.md
+- N2 x LEAK: docs/phase4/BOARD-next-validation-candidates.md
+- N2 x WINFATAL: docs/phase4/BOARD-next-validation-candidates.md
+- N2 x XNET: docs/phase4/BOARD-next-validation-candidates.md
+- N2 x VIPER: docs/phase4/BOARD-next-validation-candidates.md
+- N2 x PROTOBUF-GONUM: docs/phase4/BOARD-next-validation-candidates.md
+- N2 x CLASS-C: docs/phase4/BOARD-next-validation-candidates.md
+- MAIN-GO x ISG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md
+- MAIN-GO x VACG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md
+- MAIN-GO x F1B: docs/ConversionStrategies-Reference/source-generators.md
+- MAIN-GO x XNET: docs/ConversionStrategies.md
+- MAIN-GO x PROTOBUF-GONUM: docs/ConversionStrategies.md
+- MAIN-GO x ANR: docs/ConversionStrategies-Reference/source-generators.md
+- LEAK x DEFINED-ALIAS: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- LEAK x C45: docs/ConversionStrategies.md
+- LEAK x WE2: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- LEAK x RTC: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- LEAK x WE3: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- LEAK x ISG: docs/DRAFT-news-next.md
+- LEAK x VACG: docs/DRAFT-news-next.md
+- LEAK x WINFATAL: docs/phase4/BOARD-next-validation-candidates.md
+- LEAK x F1B: docs/DRAFT-news-next.md
+- LEAK x XNET: docs/phase4/BOARD-next-validation-candidates.md
+- LEAK x VIPER: docs/phase4/BOARD-next-validation-candidates.md
+- LEAK x PROTOBUF-GONUM: docs/phase4/BOARD-next-validation-candidates.md
+- LEAK x UGORJI: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- LEAK x CLASS-C: docs/phase4/BOARD-next-validation-candidates.md
+- PROBE-CACHE x DEFINED-ALIAS: docs/NEWS.md
+- PROBE-CACHE x ISG: docs/NEWS.md
+- PROBE-CACHE x VACG: docs/NEWS.md
+- PROBE-CACHE x XNET: docs/NEWS.md
+- PROBE-CACHE x UGORJI: docs/NEWS.md
+- DEFINED-ALIAS x C45: docs/ConversionStrategies.md
+- DEFINED-ALIAS x WE2: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- DEFINED-ALIAS x RTC: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- DEFINED-ALIAS x WE3: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- DEFINED-ALIAS x ISG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md, docs/NEWS.md
+- DEFINED-ALIAS x VACG: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md, docs/NEWS.md
+- DEFINED-ALIAS x F1B: docs/ConversionStrategies-Reference/source-generators.md
+- DEFINED-ALIAS x XNET: docs/ConversionStrategies.md, docs/NEWS.md
+- DEFINED-ALIAS x PROTOBUF-GONUM: docs/ConversionStrategies.md
+- DEFINED-ALIAS x ANR: docs/ConversionStrategies-Reference/source-generators.md
+- C45 x WE2: docs/ConversionStrategies.md
+- C45 x RTC: docs/ConversionStrategies.md
+- C45 x WE3: docs/ConversionStrategies.md
+- C45 x UGORJI: docs/ConversionStrategies.md
+- WE2 x WE3: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md
+- WE2 x UGORJI: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- RTC x WE3: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md
+- RTC x UGORJI: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- WE3 x UGORJI: docs/ConversionStrategies-Reference/deterministic-output.md, docs/ConversionStrategies.md, docs/Limitations.md, docs/PLAN-dotnet-tool-installer.md
+- ISG x VACG: docs/ConversionStrategies-Reference/source-generators.md, docs/DRAFT-news-next.md, docs/NEWS.md
+- ISG x ATI: docs/ConversionStrategies-Reference/source-generators.md, src/gen/go2cs-gen/ImplementGenerator.cs
+- ISG x F1B: docs/ConversionStrategies-Reference/source-generators.md, docs/DRAFT-news-next.md
+- ISG x XNET: docs/NEWS.md
+- ISG x PROTOBUF-GONUM: docs/ConversionStrategies.md
+- ISG x UGORJI: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md, docs/NEWS.md, src/go2cs.slnx, src/tests/Behavioral/BehavioralTests/CompileTests.cs, src/tests/Behavioral/BehavioralTests/OutputComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TargetComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TranspileTests.cs
+- ISG x ANR: docs/ConversionStrategies-Reference/source-generators.md, src/gen/go2cs-gen/ImplementGenerator.cs, src/go2cs.slnx, src/go2cs/adapterNameCollisions.go, src/tests/Behavioral/BehavioralTests/CompileTests.cs, src/tests/Behavioral/BehavioralTests/OutputComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TargetComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TranspileTests.cs
+- VACG x ATI: docs/ConversionStrategies-Reference/source-generators.md, src/gen/go2cs-gen/ImplementGenerator.cs
+- VACG x F1B: docs/ConversionStrategies-Reference/source-generators.md, docs/DRAFT-news-next.md
+- VACG x XNET: docs/NEWS.md
+- VACG x PROTOBUF-GONUM: docs/ConversionStrategies.md
+- VACG x UGORJI: docs/ConversionStrategies-Reference/source-generators.md, docs/ConversionStrategies.md, docs/NEWS.md, src/go2cs.slnx, src/tests/Behavioral/BehavioralTests/CompileTests.cs, src/tests/Behavioral/BehavioralTests/OutputComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TargetComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TranspileTests.cs
+- VACG x ANR: docs/ConversionStrategies-Reference/source-generators.md, src/gen/go2cs-gen/ImplementGenerator.cs, src/go2cs.slnx, src/go2cs/adapterNameCollisions.go, src/tests/Behavioral/BehavioralTests/CompileTests.cs, src/tests/Behavioral/BehavioralTests/OutputComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TargetComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TranspileTests.cs
+- WINFATAL x XNET: docs/phase4/BOARD-next-validation-candidates.md
+- WINFATAL x VIPER: docs/phase4/BOARD-next-validation-candidates.md
+- WINFATAL x PROTOBUF-GONUM: docs/phase4/BOARD-next-validation-candidates.md
+- WINFATAL x CLASS-C: docs/phase4/BOARD-next-validation-candidates.md
+- ATI x F1B: docs/ConversionStrategies-Reference/source-generators.md
+- ATI x UGORJI: docs/ConversionStrategies-Reference/source-generators.md
+- F1B x UGORJI: docs/ConversionStrategies-Reference/source-generators.md
+- F1B x ANR: docs/ConversionStrategies-Reference/source-generators.md
+- XNET x VIPER: docs/phase4/BOARD-next-validation-candidates.md
+- XNET x PROTOBUF-GONUM: docs/phase4/BOARD-next-validation-candidates.md
+- XNET x UGORJI: docs/ConversionStrategies.md, docs/NEWS.md
+- XNET x CLASS-C: docs/phase4/BOARD-next-validation-candidates.md
+- VIPER x PROTOBUF-GONUM: docs/phase4/BOARD-next-validation-candidates.md
+- VIPER x CLASS-C: docs/phase4/BOARD-next-validation-candidates.md
+- PROTOBUF-GONUM x UGORJI: docs/ConversionStrategies.md
+- PROTOBUF-GONUM x CLASS-C: docs/phase4/BOARD-next-validation-candidates.md
+- UGORJI x ANR: docs/ConversionStrategies-Reference/source-generators.md, src/go2cs.slnx, src/tests/Behavioral/BehavioralTests/CompileTests.cs, src/tests/Behavioral/BehavioralTests/OutputComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TargetComparisonTests.cs, src/tests/Behavioral/BehavioralTests/TranspileTests.cs

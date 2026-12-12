@@ -1,0 +1,29 @@
+Cite-parser count control (COORD 20261212T124220Z ask 2). Base d9b1b9f4d5.
+
+The hand count was taken by reading each file's candidate lines (every line with a ':' and a digit), BEFORE
+the parser's per-line list was looked at. "In-rule" leaves out names a parser cannot resolve to a tracked file;
+they are listed. v1 is the parser behind the first map (post 20261212T122542Z-R); final is citeparse.py here.
+Run any row: python -I count_control.py <repo> <doc> <in-rule hand count>   (rc 0 only on AGREE)
+
+doc                                                              hand  in-rule  v1   final  verdict
+docs/PLAN-dotnet-tool-installer.md                                 18       18   13     18  AGREE   (found defects 1, 2)
+.claude/rules/converter.md                                         14       13   10     13  AGREE   (found defect 2)
+docs/ConversionStrategies-Reference/multi-result-and-comma-ok.md   12       12   12     12  AGREE   (untuned; agreed throughout)
+docs/ConversionStrategies-Reference/value-receiver-delegates.md    17       17   14     17  AGREE   (found defect 3)
+.claude/skills/gate-forensics/SKILL.md                             19       13   13*    13  AGREE   (found defect 4; * 4 of v1's 13 named the wrong file)
+docs/ConversionStrategies-Reference/nil-and-zero-values.md         17       17   13     17  AGREE   (fresh after the last fix; not used to tune)
+
+Defects found and fixed (v1 -> final):
+ 1. Comma list `testConversion.go:761,1775`: v1 counted the first item only.
+ 2. Bare `main.go:443`: main.go is ambiguous repo-wide, so v1 dropped it. It now resolves to src/go2cs/main.go.
+ 3. Comma list with a space, `methodvalue.cs.target:77, 89` and `main.cs:68-69, 71, 79`: v1 counted the first item only.
+ 4. A bare `:N` was given to the last RESOLVED cite on the line, not the file it follows.
+    "`commandLineOptions.go:61`, guarded by `filterZeroMatch_test.go` (`:149`/`:176`)" counted :149 and :176
+    as commandLineOptions.go. It now takes the nearest preceding file name.
+
+Recognised by hand but not in-rule (stated residuals; the map under-reports by these):
+ converter.md:594          `verify.cs:1313`: verify.cs is per-flavour (windows/linux/darwin).
+ value-receiver-delegates  `h2_bundle.go:6167`: a GOROOT file, not tracked here (hand count excludes it).
+ gate-forensics:149, 154   `convIdent:227`, `refLoweringEmissionOperations:450`: no extension.
+ gate-forensics:1670, 1921, 2224 (x2)   a bare `:N` on the line after its file name.
+ gate-forensics            resume.md / mailbox-archive.md / board.md / briefs/...: shorthand names, not tracked paths.

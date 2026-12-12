@@ -1,0 +1,556 @@
+## Families (seats sharing seat commits)
+- IMPL-ROOTS, MAIN-GO, DEFINED-ALIAS, UGORJI
+- UNIFY, N1
+- WE2, RTC, WE3
+- ISG, VACG
+- ATI, ANR
+
+## A. Cites moved by 2+ families: the union re-cites these (216)
+- .claude/rules/converter.md:563 -> src/gen/go2cs-gen/ImplementGenerator.cs:1410: IMPL-ROOTS +1; ISG +103; ANR +62; F1B +41
+- .claude/skills/validation-bank/SKILL.md:776 -> testConversion.go:6531: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/ConversionStrategies-Reference/deterministic-output.md:17 -> conversionDriver.go:764-775: LEAK +2 re-cited; DEFINED-ALIAS +7 re-cited; WE3 +8 re-cited
+- docs/ConversionStrategies-Reference/source-generators.md:519 -> src/gen/go2cs-gen/ImplementGenerator.cs:1805: UGORJI +6 re-cited; ISG +105 re-cited; ANR +65 re-cited; F1B +41 re-cited
+- docs/ConversionStrategies.md:10890 -> docs/ConversionStrategies-Reference/pointers.md:397: IMPL-ROOTS +13 re-cited; ISG +25 re-cited
+- docs/ConversionStrategies.md:11604 -> convCallExpr.go:4439-4460: IMPL-ROOTS +13 re-cited; XNET +2 re-cited
+- docs/ConversionStrategies.md:11872 -> docs/ConversionStrategies-Reference/pointers.md:3247-3256: UGORJI +31 re-cited; ISG +25 re-cited; PROTOBUF-GONUM +75 re-cited
+- docs/ConversionStrategies.md:338 -> conversionDriver.go:730: LEAK +2 re-cited; DEFINED-ALIAS +7 re-cited; WE3 +8 re-cited
+- docs/Limitations.md:915 -> testConversion.go:4360: LEAK +2 re-cited; DEFINED-ALIAS +5 re-cited; WE2 +19 re-cited
+- docs/NEWS.md:1476 -> docs/KnownIssues.md:2684-2688: PROBE-CACHE +19 re-cited; DEFINED-ALIAS +38 re-cited; ISG +87 re-cited; XNET +26 re-cited
+- docs/PLAN-cgo-interop.md:668 -> conversionDriver.go:796-844: LEAK +2; DEFINED-ALIAS +7; WE3 +8
+- docs/PLAN-cgo-interop.md:670 -> testConversion.go:2055-2066: LEAK +2; WE2 +7
+- docs/PLAN-cgo-interop.md:675 -> conversionDriver.go:884-919: LEAK +2; DEFINED-ALIAS +7; WE2 edited
+- docs/PLAN-cgo-interop.md:698 -> testConversion.go:2055-2066: LEAK +2; WE2 +7
+- docs/PLAN-comment-and-spacing-parity.md:39 -> visitSwitchStmt.go:933-940: UNIFY -4; PROTOBUF-GONUM +1
+- docs/PLAN-comment-and-spacing-parity.md:535 -> visitSwitchStmt.go:723: UNIFY -4; PROTOBUF-GONUM +1
+- docs/PLAN-comment-and-spacing-parity.md:600 -> visitSwitchStmt.go:933-934: UNIFY -4; PROTOBUF-GONUM +1
+- docs/PLAN-dotnet-tool-installer.md:42 -> testConversion.go:10647: LEAK +14; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-dotnet-tool-installer.md:45 -> testConversion.go:1775: LEAK +2; WE2 +4
+- docs/PLAN-dotnet-tool-installer.md:48 -> testConversion.go:11289: LEAK +14 re-cited; DEFINED-ALIAS +5 re-cited; WE2 +19 re-cited
+- docs/PLAN-generated-code-format.md:317 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceImplTemplate.cs:316: UGORJI +6; ANR +8
+- docs/PLAN-generated-code-format.md:317 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceImplTemplate.cs:318: UGORJI +6; ANR +8
+- docs/PLAN-generated-code-format.md:317 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceImplTemplate.cs:321: UGORJI +6; ANR +8
+- docs/PLAN-hop-campaign.md:356 -> testConversion.go:2890: LEAK +2; WE2 +7
+- docs/PLAN-hop-campaign.md:805 -> testConversion.go:2864-2914: LEAK +2; WE2 +7
+- docs/PLAN-hop-go126.md:291 -> convCallExpr.go:2835: IMPL-ROOTS +13; XNET +2
+- docs/PLAN-hop-go126.md:404 -> convCallExpr.go:2835: IMPL-ROOTS +13; XNET +2
+- docs/PLAN-ide-mode.md:326 -> testConversion.go:6467-6471: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-ide-mode.md:635 -> conversionDriver.go:563: LEAK +2; DEFINED-ALIAS +7; WE3 +4
+- docs/PLAN-ide-mode.md:638 -> testConversion.go:6467-6471: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-ide-mode.md:638 -> testConversion.go:6573-6600: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-linux-operation.md:1250 -> testConversion.go:4395: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-linux-operation.md:1252 -> testConversion.go:3530: LEAK +2; DEFINED-ALIAS +5; WE2 +7
+- docs/PLAN-linux-operation.md:1252 -> testConversion.go:3646: LEAK +2; DEFINED-ALIAS +5; WE2 +7
+- docs/PLAN-linux-operation.md:1261 -> testConversion.go:2319-2325: LEAK +2; WE2 +7
+- docs/PLAN-linux-operation.md:1557 -> testConversion.go:4389: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-linux-operation.md:791 -> testConversion.go:1816-1841: LEAK +2; WE2 +7
+- docs/PLAN-linux-operation.md:794 -> testConversion.go:2691: LEAK +2; WE2 +7
+- docs/PLAN-linux-operation.md:843 -> testConversion.go:4389: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-linux-operation.md:852 -> testConversion.go:3771: LEAK +2; DEFINED-ALIAS +5; WE2 +7
+- docs/PLAN-linux-operation.md:854 -> testConversion.go:4395: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-linux-operation.md:921 -> testConversion.go:4395-4406: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/PLAN-linux-operation.md:923 -> testConversion.go:4203: LEAK +2; DEFINED-ALIAS +5; WE2 +12
+- docs/phase4/AUDIT-h6-handown-go124.md:1331 -> testConversion.go:3770-3781: LEAK +2; DEFINED-ALIAS +5; WE2 +7
+- docs/phase4/BOARD-next-validation-candidates.md:16990 -> testConversion.go:5663: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/BOARD-next-validation-candidates.md:17017 -> testConversion.go:5663: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/BOARD-next-validation-candidates.md:18152 -> testConversion.go:5663: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/BOARD-next-validation-candidates.md:25481 -> src/gen/go2cs-gen/ImplementGenerator.cs:1410: IMPL-ROOTS +1; ISG +103; ANR +62; F1B +41
+- docs/phase4/BOARD-next-validation-candidates.md:25996 -> testConversion.go:7586: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/BOARD-next-validation-candidates.md:28036 -> testConversion.go:1812: LEAK +2; WE2 +7
+- docs/phase4/BOARD-next-validation-candidates.md:29671 -> convCallExpr.go:5604: IMPL-ROOTS +24; XNET +2
+- docs/phase4/BOARD-next-validation-candidates.md:33695 -> docs/ConversionStrategies-Reference/interfaces.md:1557-1560: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/BOARD-next-validation-candidates.md:33715 -> docs/ConversionStrategies-Reference/interfaces.md:1725-1729: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:147 -> docs/ConversionStrategies-Reference/expression-switch.md:135: UNIFY +58; PROTOBUF-GONUM +84
+- docs/phase4/CENSUS-doc-csharp-samples.md:148 -> docs/ConversionStrategies-Reference/expression-switch.md:219: UNIFY +58; PROTOBUF-GONUM +84
+- docs/phase4/CENSUS-doc-csharp-samples.md:149 -> docs/ConversionStrategies-Reference/expression-switch.md:272: UNIFY +58; PROTOBUF-GONUM +84
+- docs/phase4/CENSUS-doc-csharp-samples.md:167 -> docs/ConversionStrategies-Reference/interfaces.md:222: IMPL-ROOTS +12; ISG +21
+- docs/phase4/CENSUS-doc-csharp-samples.md:168 -> docs/ConversionStrategies-Reference/interfaces.md:276: IMPL-ROOTS +12; ISG +21
+- docs/phase4/CENSUS-doc-csharp-samples.md:169 -> docs/ConversionStrategies-Reference/interfaces.md:408: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:170 -> docs/ConversionStrategies-Reference/interfaces.md:461: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:171 -> docs/ConversionStrategies-Reference/interfaces.md:497: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:172 -> docs/ConversionStrategies-Reference/interfaces.md:538: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:173 -> docs/ConversionStrategies-Reference/interfaces.md:561: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:174 -> docs/ConversionStrategies-Reference/interfaces.md:576: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:175 -> docs/ConversionStrategies-Reference/interfaces.md:598: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:176 -> docs/ConversionStrategies-Reference/interfaces.md:626: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:177 -> docs/ConversionStrategies-Reference/interfaces.md:646: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:178 -> docs/ConversionStrategies-Reference/interfaces.md:691: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:179 -> docs/ConversionStrategies-Reference/interfaces.md:793: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:180 -> docs/ConversionStrategies-Reference/interfaces.md:858: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:181 -> docs/ConversionStrategies-Reference/interfaces.md:901: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:182 -> docs/ConversionStrategies-Reference/interfaces.md:926: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:183 -> docs/ConversionStrategies-Reference/interfaces.md:1010: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:184 -> docs/ConversionStrategies-Reference/interfaces.md:1077: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:1317: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:186 -> docs/ConversionStrategies-Reference/interfaces.md:1566: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:187 -> docs/ConversionStrategies-Reference/interfaces.md:1706: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:188 -> docs/ConversionStrategies-Reference/interfaces.md:1781: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:189 -> docs/ConversionStrategies-Reference/interfaces.md:1805: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:190 -> docs/ConversionStrategies-Reference/interfaces.md:1830: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:225 -> docs/ConversionStrategies-Reference/multi-assignment.md:278: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:226 -> docs/ConversionStrategies-Reference/multi-assignment.md:521: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:227 -> docs/ConversionStrategies-Reference/multi-assignment.md:601: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:228 -> docs/ConversionStrategies-Reference/multi-assignment.md:710: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:229 -> docs/ConversionStrategies-Reference/multi-assignment.md:742: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:230 -> docs/ConversionStrategies-Reference/multi-assignment.md:782: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:231 -> docs/ConversionStrategies-Reference/multi-assignment.md:813: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:271 -> docs/ConversionStrategies-Reference/pointers.md:361: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:272 -> docs/ConversionStrategies-Reference/pointers.md:378: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:273 -> docs/ConversionStrategies-Reference/pointers.md:401: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:274 -> docs/ConversionStrategies-Reference/pointers.md:449: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:275 -> docs/ConversionStrategies-Reference/pointers.md:463: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:276 -> docs/ConversionStrategies-Reference/pointers.md:507: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:277 -> docs/ConversionStrategies-Reference/pointers.md:525: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:278 -> docs/ConversionStrategies-Reference/pointers.md:563: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:279 -> docs/ConversionStrategies-Reference/pointers.md:611: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:280 -> docs/ConversionStrategies-Reference/pointers.md:626: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:281 -> docs/ConversionStrategies-Reference/pointers.md:643: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:282 -> docs/ConversionStrategies-Reference/pointers.md:656: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:283 -> docs/ConversionStrategies-Reference/pointers.md:692: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:284 -> docs/ConversionStrategies-Reference/pointers.md:751: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:285 -> docs/ConversionStrategies-Reference/pointers.md:821: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:286 -> docs/ConversionStrategies-Reference/pointers.md:928: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:287 -> docs/ConversionStrategies-Reference/pointers.md:942: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:288 -> docs/ConversionStrategies-Reference/pointers.md:949: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:289 -> docs/ConversionStrategies-Reference/pointers.md:1000: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:290 -> docs/ConversionStrategies-Reference/pointers.md:1156: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:291 -> docs/ConversionStrategies-Reference/pointers.md:1227: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:292 -> docs/ConversionStrategies-Reference/pointers.md:1310: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:293 -> docs/ConversionStrategies-Reference/pointers.md:1573: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:294 -> docs/ConversionStrategies-Reference/pointers.md:1615: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:295 -> docs/ConversionStrategies-Reference/pointers.md:1633: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:296 -> docs/ConversionStrategies-Reference/pointers.md:1641: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:297 -> docs/ConversionStrategies-Reference/pointers.md:1663: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:298 -> docs/ConversionStrategies-Reference/pointers.md:1705: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:299 -> docs/ConversionStrategies-Reference/pointers.md:1744: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:300 -> docs/ConversionStrategies-Reference/pointers.md:1778: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:301 -> docs/ConversionStrategies-Reference/pointers.md:1802: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:302 -> docs/ConversionStrategies-Reference/pointers.md:1931: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:303 -> docs/ConversionStrategies-Reference/pointers.md:2013: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:304 -> docs/ConversionStrategies-Reference/pointers.md:2098: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:305 -> docs/ConversionStrategies-Reference/pointers.md:2117: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:306 -> docs/ConversionStrategies-Reference/pointers.md:2167: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:307 -> docs/ConversionStrategies-Reference/pointers.md:2297: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:308 -> docs/ConversionStrategies-Reference/pointers.md:2472: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:309 -> docs/ConversionStrategies-Reference/pointers.md:2715: UGORJI +31; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:44 -> docs/ConversionStrategies-Reference/interfaces.md:517: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/CENSUS-doc-csharp-samples.md:455 -> docs/ConversionStrategies-Reference/expression-switch.md:273: UNIFY +58; PROTOBUF-GONUM +84
+- docs/phase4/CENSUS-doc-csharp-samples.md:465 -> docs/ConversionStrategies-Reference/multi-assignment.md:524: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:466 -> docs/ConversionStrategies-Reference/multi-assignment.md:716: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:473 -> docs/ConversionStrategies-Reference/pointers.md:456: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:474 -> docs/ConversionStrategies-Reference/pointers.md:472: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:475 -> docs/ConversionStrategies-Reference/pointers.md:519: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:476 -> docs/ConversionStrategies-Reference/pointers.md:765: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:477 -> docs/ConversionStrategies-Reference/pointers.md:836: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:478 -> docs/ConversionStrategies-Reference/pointers.md:1765: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:479 -> docs/ConversionStrategies-Reference/pointers.md:2737: UGORJI +31; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:592 -> docs/ConversionStrategies-Reference/multi-assignment.md:284: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:593 -> docs/ConversionStrategies-Reference/multi-assignment.md:797: N1 +78; UGORJI +29
+- docs/phase4/CENSUS-doc-csharp-samples.md:608 -> docs/ConversionStrategies-Reference/pointers.md:649: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:609 -> docs/ConversionStrategies-Reference/pointers.md:962: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:610 -> docs/ConversionStrategies-Reference/pointers.md:985: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:611 -> docs/ConversionStrategies-Reference/pointers.md:1349: IMPL-ROOTS +13; ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:612 -> docs/ConversionStrategies-Reference/pointers.md:1613: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-doc-csharp-samples.md:613 -> docs/ConversionStrategies-Reference/pointers.md:1979: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/CENSUS-giants-2026-08-26.md:114 -> testConversion.go:1981: LEAK +2; WE2 +7
+- docs/phase4/CENSUS-runtime-pprof-doors.md:57 -> testConversion.go:6385: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/CENSUS-tfm-inventory.md:104 -> testConversion.go:3231: LEAK +2; DEFINED-ALIAS +5; WE2 +7
+- docs/phase4/CENSUS-tfm-inventory.md:147 -> testConversion.go:3231: LEAK +2; DEFINED-ALIAS +5; WE2 +7
+- docs/phase4/CENSUS-tfm-inventory.md:286 -> testConversion.go:4859: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/CENSUS-tfm-inventory.md:286 -> testConversion.go:4862: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/CENSUS-tfm-inventory.md:286 -> testConversion.go:5382: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DATA-h10-shardmap-projection-go124.md:430 -> testConversion.go:6065: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:157 -> docs/ConversionStrategies-Reference/multi-assignment.md:417-436: N1 +78; UGORJI +29
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:691: IMPL-ROOTS +13; ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:703-705: IMPL-ROOTS +13; ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:715: IMPL-ROOTS +13; ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:854: IMPL-ROOTS +13; ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:163 -> docs/ConversionStrategies-Reference/pointers.md:1166: IMPL-ROOTS +13; ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:165 -> docs/ConversionStrategies-Reference/multi-assignment.md:483: N1 +78; UGORJI +29
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:166 -> docs/ConversionStrategies-Reference/pointers.md:2093-2103: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:166 -> docs/ConversionStrategies-Reference/pointers.md:818: IMPL-ROOTS +13; ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:10559: UGORJI +31; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:11269: UGORJI +31; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:2246-2255: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:2268-2277: IMPL-ROOTS +13; ISG +25; PROTOBUF-GONUM +75
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:173 -> docs/ConversionStrategies-Reference/interfaces.md:1614: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:175 -> docs/ConversionStrategies-Reference/interfaces.md:184: IMPL-ROOTS +12; ISG +21
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:177 -> docs/ConversionStrategies-Reference/interfaces.md:205: IMPL-ROOTS +12; ISG +21
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:177 -> docs/ConversionStrategies-Reference/interfaces.md:235: IMPL-ROOTS +12; ISG +21
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:1726-1733: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:174: IMPL-ROOTS +12; ISG +21
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:239: IMPL-ROOTS +12; ISG +21
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:974-1007: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:205 -> conversionDriver.go:539-550: LEAK +2; DEFINED-ALIAS +7; WE3 +2
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:205 -> conversionDriver.go:550-561: LEAK +2; DEFINED-ALIAS +7; WE3 edited
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:222 -> src/gen/go2cs-gen/ImplementGenerator.cs:482: ISG +103; ANR +61
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:236 -> src/gen/go2cs-gen/ImplementGenerator.cs:482: ISG +103; ANR +61
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:242 -> src/gen/go2cs-gen/ImplementGenerator.cs:2389-2420: UGORJI +6; ISG +253; ANR +70; F1B +41
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:242 -> src/gen/go2cs-gen/ImplementGenerator.cs:283-303: ISG +41; ANR +30
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:249 -> docs/ConversionStrategies-Reference/interfaces.md:955: IMPL-ROOTS +12; ISG +35; ANR +13
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:249 -> docs/ConversionStrategies-Reference/pointers.md:848: IMPL-ROOTS +13; ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:268 -> docs/ConversionStrategies-Reference/multi-assignment.md:483: N1 +78; UGORJI +29
+- docs/phase4/DESIGN-allocation-counting.md:313 -> testConversion.go:7586: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-byte-offset-reinterpretation.md:107 -> convCallExpr.go:4672: IMPL-ROOTS +24; XNET +2
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:294 -> src/gen/go2cs-gen/ImplementGenerator.cs:1423: IMPL-ROOTS +1; ISG +103; ANR +62; F1B +41
+- docs/phase4/DESIGN-interior-pointer-root.md:120 -> convCallExpr.go:3653: IMPL-ROOTS +13; XNET +2
+- docs/phase4/DESIGN-interior-pointer-root.md:476 -> convCallExpr.go:3653: IMPL-ROOTS +13; XNET +2
+- docs/phase4/DESIGN-interior-pointer-root.md:519 -> convCallExpr.go:3653: IMPL-ROOTS +13; XNET +2
+- docs/phase4/DESIGN-mn-twin-set.md:351 -> src/gen/go2cs-gen/ImplementGenerator.cs:1608: IMPL-ROOTS +1; ISG +103; ANR +62; F1B +41
+- docs/phase4/DESIGN-multi-package-modules.md:182 -> testConversion.go:7218-7226: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:25 -> testConversion.go:8800-8836: LEAK +14; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:33 -> testConversion.go:4423-4425: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:37 -> testConversion.go:4528: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:63 -> testConversion.go:5852: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:64 -> testConversion.go:6139-6150: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:66 -> testConversion.go:6471: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:66 -> testConversion.go:6482: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:66 -> testConversion.go:8959: LEAK +14; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:68 -> testConversion.go:7098-7116: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-multi-package-modules.md:68 -> testConversion.go:7218-7226: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-peros-roster.md:432 -> testConversion.go:5049: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-peros-roster.md:722 -> testConversion.go:5049: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/DESIGN-runtime-pinner.md:260 -> convCallExpr.go:5965: IMPL-ROOTS +24; XNET +2
+- docs/phase4/DESIGN-runtime-pinner.md:419 -> convCallExpr.go:5965: IMPL-ROOTS +24; XNET +2
+- docs/phase4/DESIGN-sqlite-cs-funcptr.md:304 -> convCallExpr.go:5493-5529: IMPL-ROOTS +24; XNET +2
+- docs/phase4/DESIGN-sqlite-cs-funcptr.md:598 -> convCallExpr.go:5501-5545: IMPL-ROOTS +24; XNET +2
+- docs/phase4/DESIGN-type-registry-reach.md:42 -> src/gen/go2cs-gen/ImplementGenerator.cs:1706: IMPL-ROOTS +1; ISG +105; ANR +63; F1B +41
+- docs/phase4/NOTES-next-hop.md:293 -> testConversion.go:8273: LEAK +14; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/NOTES-next-hop.md:293 -> testConversion.go:9217: LEAK +14; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/NOTES-next-hop.md:293 -> testConversion.go:9235: LEAK +14; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/RECON-go1.24-hop.md:685 -> testConversion.go:6330: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/SIZING-j0-uuid.md:116 -> testConversion.go:6493: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/SIZING-j0-uuid.md:116 -> testConversion.go:6503: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/SIZING-j0-uuid.md:116 -> testConversion.go:8980: LEAK +14; DEFINED-ALIAS +5; WE2 +19
+- docs/phase4/probes/c1-finalizer-iteration-index/README.md:71 -> testConversion.go:6103-6115: LEAK +2; DEFINED-ALIAS +5; WE2 +19
+
+## B. Cites one family moved and did not re-cite (317)
+- .claude/rules/converter.md:157 -> importOperations.go:48: MAIN-GO +2
+- .claude/rules/converter.md:174 -> importOperations.go:48: MAIN-GO +2
+- .claude/skills/corpus-reconvert/SKILL.md:91 -> packageInfoWriter.go:228: WE2 +4
+- .claude/skills/gate-forensics/SKILL.md:1730 -> src/tests/Behavioral/BehavioralRunner/Program.cs:1049: RNR +25
+- .claude/skills/gate-forensics/SKILL.md:1742 -> src/tests/Behavioral/BehavioralRunner/Program.cs:1049: RNR +25
+- docs/CleanupBacklog.md:193 -> src/core/reflect/value_impl.cs:382: C45 +3
+- docs/GoCorpusMigration.md:2069 -> .github/workflows/os-matrix.yml:340-343: TESTS-CNR +1
+- docs/GoCorpusMigration.md:2070 -> .github/workflows/os-matrix.yml:389-417: TESTS-CNR +1
+- docs/GoCorpusMigration.md:2070 -> .github/workflows/os-matrix.yml:436-438: TESTS-CNR +1
+- docs/GoCorpusMigration.md:2678 -> .claude/rules/harness-gates.md:451: RNR +6
+- docs/GoCorpusMigration.md:2679 -> src/tests/Behavioral/BehavioralRunner/Program.cs:183-231: RNR +11
+- docs/PLAN-cgo-interop.md:140 -> testConversion.go:1183-1187: LEAK +2
+- docs/PLAN-cgo-interop.md:148 -> moduleConverter.go:233: RTC +2
+- docs/PLAN-cgo-interop.md:149 -> importOperations.go:1027: MAIN-GO +27
+- docs/PLAN-cgo-interop.md:682 -> moduleConverter.go:326-327: RTC +2
+- docs/PLAN-cgo-interop.md:683 -> importOperations.go:1317-1318: MAIN-GO +27
+- docs/PLAN-cgo-interop.md:694 -> moduleConverter.go:163: RTC +2
+- docs/PLAN-cgo-interop.md:696 -> conversionDriver.go:349-366: LEAK +2
+- docs/PLAN-cgo-interop.md:698 -> testConversion.go:1183-1187: LEAK +2
+- docs/PLAN-cgo-interop.md:699 -> importOperations.go:1027: MAIN-GO +27
+- docs/PLAN-cgo-interop.md:699 -> importOperations.go:1317-1318: MAIN-GO +27
+- docs/PLAN-cgo-interop.md:699 -> importOperations.go:318-319: MAIN-GO +2
+- docs/PLAN-cgo-interop.md:699 -> moduleConverter.go:233: RTC +2
+- docs/PLAN-cgo-interop.md:88 -> moduleConverter.go:163: RTC +2
+- docs/PLAN-comment-and-spacing-parity.md:37 -> visitTypeSpec.go:299-407: DEFINED-ALIAS edited
+- docs/PLAN-comment-and-spacing-parity.md:566 -> visitTypeSpec.go:299-407: DEFINED-ALIAS edited
+- docs/PLAN-comment-and-spacing-parity.md:567 -> visitIdent.go:66-104: IMPL-ROOTS +7
+- docs/PLAN-comment-and-spacing-parity.md:683 -> deferredMarkerOperations.go:50: ISG +1
+- docs/PLAN-dotnet-tool-installer.md:202 -> stackAppendHints.go:714-720: PROBE-CACHE edited
+- docs/PLAN-dotnet-tool-installer.md:41 -> stackAppendHints.go:681-712: PROBE-CACHE edited
+- docs/PLAN-dotnet-tool-installer.md:44 -> moduleConverter.go:266: RTC +2
+- docs/PLAN-dotnet-tool-installer.md:44 -> moduleTestsDriver.go:115: RTC +1
+- docs/PLAN-hop-campaign.md:199 -> src/tests/Behavioral/BehavioralRunner/Program.cs:332: RNR +25
+- docs/PLAN-hop-campaign.md:808 -> src/tests/Behavioral/BehavioralRunner/Program.cs:332: RNR +25
+- docs/PLAN-ide-mode.md:327 -> conversionDriver.go:313-339: LEAK +2
+- docs/PLAN-ide-mode.md:634 -> moduleConverter.go:806: RTC +24
+- docs/PLAN-ide-mode.md:635 -> conversionDriver.go:313-339: LEAK +2
+- docs/PLAN-ide-mode.md:636 -> moduleConverter.go:217-229: RTC +2
+- docs/PLAN-ide-mode.md:636 -> moduleConverter.go:837-915: RTC +24
+- docs/PLAN-ide-mode.md:644 -> .claude/rules/harness-gates.md:339-340: RNR +6
+- docs/PLAN-linux-operation.md:1454 -> testConversion.go:1583: LEAK +2
+- docs/PLAN-linux-operation.md:1553 -> testConversion.go:1568: LEAK +2
+- docs/PLAN-linux-operation.md:1554 -> packageInfoWriter.go:381: WE2 +4
+- docs/PLAN-linux-operation.md:1554 -> packageInfoWriter.go:528: WE2 +4
+- docs/PLAN-linux-operation.md:1554 -> packageInfoWriter.go:586: WE2 +4
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:256: MAIN-GO +2
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:258: MAIN-GO +2
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:321: MAIN-GO +2
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:44: MAIN-GO +2
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:458: MAIN-GO +27
+- docs/PLAN-linux-operation.md:1557 -> moduleConverter.go:164: RTC +2
+- docs/PLAN-linux-operation.md:1557 -> testConversion.go:1010: LEAK +2
+- docs/PLAN-linux-operation.md:1557 -> testConversion.go:1011: LEAK +2
+- docs/PLAN-linux-operation.md:664 -> importOperations.go:263: MAIN-GO +2
+- docs/PLAN-linux-operation.md:667 -> importOperations.go:324: MAIN-GO +2
+- docs/PLAN-linux-operation.md:732 -> importOperations.go:458: MAIN-GO +27
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:256: MAIN-GO +2
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:258: MAIN-GO +2
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:321: MAIN-GO +2
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:44: MAIN-GO +2
+- docs/PLAN-linux-operation.md:751 -> importOperations.go:449: MAIN-GO +27
+- docs/PLAN-linux-operation.md:77 -> importOperations.go:263: MAIN-GO +2
+- docs/PLAN-linux-operation.md:77 -> importOperations.go:324: MAIN-GO +2
+- docs/PLAN-linux-operation.md:775 -> testConversion.go:1583: LEAK +2
+- docs/PLAN-linux-operation.md:78 -> importOperations.go:458: MAIN-GO +27
+- docs/PLAN-linux-operation.md:791 -> initOrderOperations.go:460-545: DEFINED-ALIAS +1
+- docs/PLAN-linux-operation.md:791 -> moduleConverter.go:595: RTC +2
+- docs/PLAN-linux-operation.md:791 -> testConversion.go:935-978: LEAK +2
+- docs/PLAN-linux-operation.md:794 -> importOperations.go:748: MAIN-GO +27
+- docs/PLAN-linux-operation.md:795 -> testConversion.go:1583: LEAK +2
+- docs/PLAN-linux-operation.md:827 -> packageInfoWriter.go:608: WE2 +4
+- docs/PLAN-linux-operation.md:828 -> testConversion.go:1583: LEAK +2
+- docs/PLAN-linux-operation.md:841 -> moduleConverter.go:164: RTC +2
+- docs/PLAN-linux-operation.md:843 -> testConversion.go:1010-1011: LEAK +2
+- docs/doctrine/JOURNAL-2026-09-12.md:253 -> importOperations.go:48: MAIN-GO +2
+- docs/phase3/DESIGN-pointer-core-typeparam.md:117 -> convCallExpr.go:2593: IMPL-ROOTS +13
+- docs/phase3/DESIGN-recursive-enduser-conversion.md:54 -> importOperations.go:26: MAIN-GO +2
+- docs/phase3/DESIGN-recursive-enduser-conversion.md:58 -> importOperations.go:219-223: MAIN-GO +2
+- docs/phase3/DESIGN-recursive-enduser-conversion.md:92 -> importOperations.go:251: MAIN-GO +2
+- docs/phase4/AUDIT-h6-G-rows-go1.26.9.md:16 -> src/core/reflect/value_impl.cs:1234: C45 +3
+- docs/phase4/AUDIT-h6-G-rows-go1.26.9.md:16 -> src/core/reflect/value_impl.cs:3775: C45 +41
+- docs/phase4/AUDIT-h6-handown-go124.md:1121 -> testConversion.go:1588: LEAK +2
+- docs/phase4/AUDIT-h6-handown-go124.md:399 -> conversionDriver.go:442: LEAK +2
+- docs/phase4/AUDIT-release-notes-1-26-11-1.md:307 -> visitFuncDecl.go:2961-2969: C45 +63
+- docs/phase4/AUDIT-user-facing-docs.md:258 -> docs/KnownIssues.md:207-210: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:272 -> docs/KnownIssues.md:59: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:274 -> moduleConverter.go:720: RTC +24
+- docs/phase4/AUDIT-user-facing-docs.md:276 -> docs/KnownIssues.md:62: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:280 -> docs/KnownIssues.md:73: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:284 -> docs/KnownIssues.md:104: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:288 -> docs/KnownIssues.md:121: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:292 -> docs/KnownIssues.md:199: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:294 -> .github/workflows/os-matrix.yml:1969: TESTS-CNR +14
+- docs/phase4/AUDIT-user-facing-docs.md:296 -> docs/KnownIssues.md:204: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:300 -> docs/KnownIssues.md:209: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:304 -> docs/KnownIssues.md:210: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:308 -> docs/KnownIssues.md:214: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:312 -> docs/KnownIssues.md:265: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:316 -> docs/KnownIssues.md:298: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:402 -> docs/KnownIssues.md:209: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:450 -> moduleConverter.go:720: RTC +24
+- docs/phase4/AUDIT-user-facing-docs.md:666 -> docs/KnownIssues.md:207-210: ISG +5
+- docs/phase4/AUDIT-user-facing-docs.md:670 -> moduleConverter.go:720: RTC +24
+- docs/phase4/BOARD-next-validation-candidates.md:10169 -> src/core/reflect/value_impl.cs:616: C45 +3
+- docs/phase4/BOARD-next-validation-candidates.md:10771 -> importOperations.go:894: MAIN-GO +27
+- docs/phase4/BOARD-next-validation-candidates.md:25576 -> importOperations.go:867-911: MAIN-GO +27
+- docs/phase4/BOARD-next-validation-candidates.md:33397 -> conversionDriver.go:259: LEAK +2
+- docs/phase4/BOARD-next-validation-candidates.md:34896 -> visitTypeSpec.go:468: DEFINED-ALIAS +18
+- docs/phase4/BOARD-next-validation-candidates.md:37349 -> convExprList.go:276-337: UNIFY edited
+- docs/phase4/BOARD-next-validation-candidates.md:44405 -> internal/clihelp/options.go:302: RTC +4
+- docs/phase4/BOARD-next-validation-candidates.md:44414 -> docs/KnownIssues.md:188-195: ISG +5
+- docs/phase4/BOARD-next-validation-candidates.md:9492 -> refLoweringEmissionOperations.go:530: UNIFY -1
+- docs/phase4/BOARD-next-validation-candidates.md:9592 -> refLoweringEmissionOperations.go:530: UNIFY -1
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:262 -> moduleConverter.go:122: RTC +2
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:55 -> importOperations.go:194: MAIN-GO +2
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:55 -> importOperations.go:26: MAIN-GO +2
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:71 -> moduleConverter.go:122: RTC +2
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:79 -> testConversion.go:1223: LEAK +2
+- docs/phase4/CENSUS-doc-csharp-samples.md:153 -> docs/ConversionStrategies-Reference/generic-constraints.md:446: CLASS-C +52
+- docs/phase4/CENSUS-doc-csharp-samples.md:154 -> docs/ConversionStrategies-Reference/generic-constraints.md:618: CLASS-C +52
+- docs/phase4/CENSUS-doc-csharp-samples.md:155 -> docs/ConversionStrategies-Reference/generic-constraints.md:705: CLASS-C +52
+- docs/phase4/CENSUS-doc-csharp-samples.md:156 -> docs/ConversionStrategies-Reference/generic-constraints.md:843: CLASS-C +52
+- docs/phase4/CENSUS-doc-csharp-samples.md:157 -> docs/ConversionStrategies-Reference/generic-constraints.md:965: CLASS-C +52
+- docs/phase4/CENSUS-doc-csharp-samples.md:158 -> docs/ConversionStrategies-Reference/generic-constraints.md:1018: CLASS-C +52
+- docs/phase4/CENSUS-doc-csharp-samples.md:159 -> docs/ConversionStrategies-Reference/generic-constraints.md:1042: CLASS-C +52
+- docs/phase4/CENSUS-doc-csharp-samples.md:162 -> docs/ConversionStrategies-Reference/interfaces.md:56: IMPL-ROOTS +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:163 -> docs/ConversionStrategies-Reference/interfaces.md:69: IMPL-ROOTS +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:164 -> docs/ConversionStrategies-Reference/interfaces.md:107: IMPL-ROOTS +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:165 -> docs/ConversionStrategies-Reference/interfaces.md:116: IMPL-ROOTS +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:166 -> docs/ConversionStrategies-Reference/interfaces.md:149: IMPL-ROOTS +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:219 -> docs/ConversionStrategies-Reference/maps-and-channels.md:676: IMPL-ROOTS +19
+- docs/phase4/CENSUS-doc-csharp-samples.md:223 -> docs/ConversionStrategies-Reference/multi-assignment.md:166: UNIFY +9
+- docs/phase4/CENSUS-doc-csharp-samples.md:224 -> docs/ConversionStrategies-Reference/multi-assignment.md:191: N1 +78
+- docs/phase4/CENSUS-doc-csharp-samples.md:257 -> docs/ConversionStrategies-Reference/package-conversion.md:354: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:258 -> docs/ConversionStrategies-Reference/package-conversion.md:407: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:259 -> docs/ConversionStrategies-Reference/package-conversion.md:909: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:260 -> docs/ConversionStrategies-Reference/package-conversion.md:917: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:261 -> docs/ConversionStrategies-Reference/package-conversion.md:1022: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:262 -> docs/ConversionStrategies-Reference/package-conversion.md:1312: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:263 -> docs/ConversionStrategies-Reference/package-conversion.md:1434: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:267 -> docs/ConversionStrategies-Reference/pointers.md:241: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:268 -> docs/ConversionStrategies-Reference/pointers.md:289: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:269 -> docs/ConversionStrategies-Reference/pointers.md:303: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:270 -> docs/ConversionStrategies-Reference/pointers.md:343: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:326 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1013: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:327 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1126: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:328 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1162: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:329 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1207: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:330 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1250: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:331 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1274: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:332 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1309: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:333 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1356: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:334 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1406: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:335 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1436: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:336 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1452: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:337 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1580: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:338 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1658: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:339 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1721: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:375 -> docs/ConversionStrategies-Reference/type-aliasing.md:19: DEFINED-ALIAS +14
+- docs/phase4/CENSUS-doc-csharp-samples.md:376 -> docs/ConversionStrategies-Reference/type-aliasing.md:42: DEFINED-ALIAS +14
+- docs/phase4/CENSUS-doc-csharp-samples.md:377 -> docs/ConversionStrategies-Reference/type-aliasing.md:82: DEFINED-ALIAS +26
+- docs/phase4/CENSUS-doc-csharp-samples.md:46 -> docs/ConversionStrategies-Reference/maps-and-channels.md:415: IMPL-ROOTS +9
+- docs/phase4/CENSUS-doc-csharp-samples.md:461 -> src/core/reflect/value_impl.cs:3526-3530: C45 +41
+- docs/phase4/CENSUS-doc-csharp-samples.md:461 -> src/core/reflect/value_impl.cs:3534-3537: C45 +41
+- docs/phase4/CENSUS-doc-csharp-samples.md:461 -> src/core/reflect/value_impl.cs:3546-3547: C45 +41
+- docs/phase4/CENSUS-doc-csharp-samples.md:463 -> docs/ConversionStrategies-Reference/maps-and-channels.md:682: IMPL-ROOTS +19
+- docs/phase4/CENSUS-doc-csharp-samples.md:467 -> docs/ConversionStrategies-Reference/package-conversion.md:910: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:468 -> docs/ConversionStrategies-Reference/package-conversion.md:921: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:469 -> docs/ConversionStrategies-Reference/package-conversion.md:1440: MAIN-GO +12
+- docs/phase4/CENSUS-doc-csharp-samples.md:470 -> docs/ConversionStrategies-Reference/pointers.md:290: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:471 -> docs/ConversionStrategies-Reference/pointers.md:305: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:472 -> docs/ConversionStrategies-Reference/pointers.md:348: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:482 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1357: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:483 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1443: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:484 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1731: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:490 -> docs/ConversionStrategies-Reference/type-aliasing.md:83: DEFINED-ALIAS +26
+- docs/phase4/CENSUS-doc-csharp-samples.md:607 -> docs/ConversionStrategies-Reference/pointers.md:245: ISG +25
+- docs/phase4/CENSUS-doc-csharp-samples.md:616 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1017: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:617 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1283: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:618 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1319: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:619 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1473: XNET +57
+- docs/phase4/CENSUS-doc-csharp-samples.md:625 -> docs/ConversionStrategies-Reference/type-aliasing.md:20: DEFINED-ALIAS +14
+- docs/phase4/CENSUS-doc-csharp-samples.md:626 -> docs/ConversionStrategies-Reference/type-aliasing.md:44: DEFINED-ALIAS +14
+- docs/phase4/CENSUS-giants-2026-08-26.md:92 -> visitArrayType.go:119: DEFINED-ALIAS +32
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:1029 -> .claude/skills/gate-forensics/SKILL.md:608: PROBE-CACHE +1
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:593 -> .claude/skills/gate-forensics/SKILL.md:462: PROBE-CACHE +1
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:700 -> visitTypeSpec.go:218: DEFINED-ALIAS +13
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:775 -> .claude/skills/gate-forensics/SKILL.md:462: PROBE-CACHE +1
+- docs/phase4/CENSUS-tfm-inventory.md:156 -> moduleConverter.go:633: RTC +7
+- docs/phase4/CENSUS-tfm-inventory.md:156 -> moduleConverter.go:634: RTC +7
+- docs/phase4/CENSUS-tfm-inventory.md:220 -> src/tests/Behavioral/BehavioralRunner/Program.cs:715: RNR +25
+- docs/phase4/CENSUS-tfm-inventory.md:220 -> src/tests/Behavioral/BehavioralRunner/Program.cs:863: RNR +25
+- docs/phase4/CENSUS-tfm-inventory.md:227 -> .github/workflows/os-matrix.yml:318: TESTS-CNR +1
+- docs/phase4/CENSUS-tfm-inventory.md:228 -> .github/workflows/os-matrix.yml:190: TESTS-CNR +1
+- docs/phase4/CENSUS-tfm-inventory.md:303 -> .github/workflows/os-matrix.yml:318: TESTS-CNR +1
+- docs/phase4/CENSUS-tfm-inventory.md:366 -> .github/workflows/os-matrix.yml:318: TESTS-CNR +1
+- docs/phase4/CENSUS-tfm-inventory.md:52 -> .github/workflows/os-matrix.yml:318: TESTS-CNR +1
+- docs/phase4/CENSUS-type-name-erasure.md:151 -> visitTypeSpec.go:107-108: DEFINED-ALIAS +13
+- docs/phase4/CENSUS-type-name-erasure.md:279 -> visitTypeSpec.go:135-152: DEFINED-ALIAS +13
+- docs/phase4/CENSUS-type-name-erasure.md:309 -> visitTypeSpec.go:107-108: DEFINED-ALIAS +13
+- docs/phase4/CENSUS-type-name-erasure.md:309 -> visitTypeSpec.go:154: DEFINED-ALIAS +13
+- docs/phase4/CENSUS-type-name-erasure.md:317 -> src/core/reflect/value_impl.cs:2075-2082: C45 +41
+- docs/phase4/CENSUS-type-name-erasure.md:318 -> src/core/reflect/value_impl.cs:2063-2065: C45 +41
+- docs/phase4/CENSUS-type-name-erasure.md:320 -> src/core/reflect/value_impl.cs:2089-2091: C45 +41
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:100 -> docs/Limitations.md:88-98: CLASS-C edited
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:158 -> docs/ConversionStrategies-Reference/type-aliasing.md:27: DEFINED-ALIAS +14
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:158 -> docs/ConversionStrategies-Reference/type-aliasing.md:41: DEFINED-ALIAS +14
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:159 -> docs/ConversionStrategies-Reference/pointers.md:100: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:159 -> docs/ConversionStrategies-Reference/pointers.md:120: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:351: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:166 -> docs/ConversionStrategies-Reference/type-aliasing.md:22: DEFINED-ALIAS +14
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:168: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:180: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:189: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:195: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:199: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:201: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:216: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:220: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:320: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:341: ISG +25
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:191 -> docs/ConversionStrategies-Reference/package-conversion.md:450-454: MAIN-GO +12
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:193 -> moduleConverter.go:903-913: RTC +24
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:194 -> moduleConverter.go:996-1016: RTC +24
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:209 -> docs/ConversionStrategies-Reference/package-conversion.md:431: MAIN-GO +12
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:209 -> docs/ConversionStrategies-Reference/package-conversion.md:536: MAIN-GO +12
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:213 -> docs/Limitations.md:88-98: CLASS-C edited
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:242 -> conversionDriver.go:305-308: LEAK +2
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:249 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1696: XNET +57
+- docs/phase4/DATA-la64-s2-prediction.md:322 -> linknameForwardRegistry_test.go:347: C45 +53
+- docs/phase4/DATA-la64-s2-prediction.md:322 -> linknameForwardRegistry_test.go:543: C45 +53
+- docs/phase4/DATA-la64-s2-prediction.md:80 -> stackAppendHints.go:67: PROBE-CACHE +2
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:114 -> docs/KnownIssues.md:621-629: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:115 -> docs/KnownIssues.md:38-65: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:117 -> docs/KnownIssues.md:352-394: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:118 -> docs/KnownIssues.md:439-473: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:120 -> docs/KnownIssues.md:234-236: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:121 -> docs/KnownIssues.md:188-195: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:122 -> docs/KnownIssues.md:726: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:123 -> docs/KnownIssues.md:306: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:124 -> docs/KnownIssues.md:520-527: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:125 -> docs/KnownIssues.md:517-518: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:201 -> internal/clihelp/options.go:302: RTC +4
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:56 -> internal/clihelp/options.go:302: RTC +4
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:62 -> docs/KnownIssues.md:188-195: ISG +5
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:85 -> docs/DiagnosticCodes.md:97: DEFINED-ALIAS +1
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:3192 -> stackAppendHints.go:702: PROBE-CACHE +2
+- docs/phase4/DESIGN-conversion-stall-detection.md:112 -> moduleConverter.go:401: RTC +2
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:143 -> src/core/reflect/value_impl.cs:833: C45 +3
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:1111: C45 +3
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:2763: C45 +41
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:2778: C45 +41
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:3184: C45 +41
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:3199: C45 +41
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:9 -> src/core/reflect/value_impl.cs:2763: C45 +41
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:9 -> src/core/reflect/value_impl.cs:2778: C45 +41
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:9 -> src/core/reflect/value_impl.cs:3184: C45 +41
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:233 -> stackAppendHints.go:67: PROBE-CACHE +2
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:380 -> .github/workflows/os-matrix.yml:2150: TESTS-CNR +14
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:380 -> .github/workflows/os-matrix.yml:2882: TESTS-CNR +50
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:387 -> .github/workflows/os-matrix.yml:551-552: TESTS-CNR +1
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:426 -> stackAppendHints.go:67: PROBE-CACHE +2
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:430 -> .github/workflows/os-matrix.yml:691-693: TESTS-CNR +10
+- docs/phase4/DESIGN-linkname-push-cycles.md:164 -> moduleConverter.go:115: RTC +2
+- docs/phase4/DESIGN-linkname-push-cycles.md:185 -> testConversion.go:1163: LEAK +2
+- docs/phase4/DESIGN-linkname-push-cycles.md:304 -> testConversion.go:1175-1183: LEAK +2
+- docs/phase4/DESIGN-linux-arm64-flavour.md:337 -> moduleConverter.go:1048: RTC +24
+- docs/phase4/DESIGN-linux-arm64-flavour.md:366 -> .github/workflows/os-matrix.yml:327-333: TESTS-CNR +1
+- docs/phase4/DESIGN-linux-arm64-flavour.md:404 -> docs/ConversionStrategies-Reference/package-conversion.md:536: MAIN-GO +12
+- docs/phase4/DESIGN-linux-arm64-flavour.md:414 -> stackAppendHints.go:66: PROBE-CACHE +2
+- docs/phase4/DESIGN-managed-pointer-token.md:58 -> src/core/reflect/value_impl.cs:1184: C45 +3
+- docs/phase4/DESIGN-mn-func-values.md:338 -> convExprList.go:488: UNIFY -6
+- docs/phase4/DESIGN-multi-package-modules.md:140 -> importOperations.go:567: MAIN-GO +27
+- docs/phase4/DESIGN-multi-package-modules.md:24 -> importOperations.go:49-219: MAIN-GO edited
+- docs/phase4/DESIGN-multi-package-modules.md:36 -> importOperations.go:518-596: MAIN-GO +27
+- docs/phase4/DESIGN-multi-package-modules.md:43 -> moduleConverter.go:106-111: RTC +2
+- docs/phase4/DESIGN-multi-package-modules.md:45 -> moduleConverter.go:366-374: RTC +2
+- docs/phase4/DESIGN-multi-package-modules.md:47 -> moduleConverter.go:236-238: RTC +2
+- docs/phase4/DESIGN-multi-package-modules.md:49 -> moduleConverter.go:360-365: RTC +2
+- docs/phase4/DESIGN-multi-package-modules.md:51 -> moduleConverter.go:228: RTC +2
+- docs/phase4/DESIGN-multi-package-modules.md:85 -> importOperations.go:296-298: MAIN-GO +2
+- docs/phase4/DESIGN-reflect-structof.md:161 -> src/core/reflect/value_impl.cs:1492: C45 +3
+- docs/phase4/DESIGN-reflect-structof.md:74 -> testConversion.go:1342: LEAK +2
+- docs/phase4/DESIGN-string-literal-allocation.md:150 -> convCallExpr.go:1691: IMPL-ROOTS +8
+- docs/phase4/DESIGN-token-value-tag-refusal.md:172 -> src/core/reflect/value_impl.cs:1260-1261: C45 +3
+- docs/phase4/DESIGN-type-registry-reach.md:45 -> src/gen/go2cs-gen/MemberRecordGenerator.cs:520: GPE +2
+- docs/phase4/DESIGN-type-switch-dispatch.md:27 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceAdapterImplTemplate.cs:39: ISG +7
+- docs/phase4/DESIGN-zh-box-b1.md:190 -> src/core/reflect/value_impl.cs:308: C45 +3
+- docs/phase4/DESIGN-zh-box-b1.md:194 -> src/core/reflect/value_impl.cs:53: C45 +3
+- docs/phase4/DESIGN-zh-box-three-capabilities.md:174 -> importOperations.go:1018-1060: MAIN-GO +27
+- docs/phase4/DESIGN-zh-box-three-capabilities.md:178 -> importOperations.go:883-897: MAIN-GO +27
+- docs/phase4/DESIGN-zh-box-three-capabilities.md:211 -> importOperations.go:883-897: MAIN-GO +27
+- docs/phase4/EXPERIMENT-ts-readiness-2026-11-07.md:360 -> internal/clihelp/options.go:266: RTC +4
+- docs/phase4/FINDING-array-view-over-managed-box.md:99 -> src/tests/Behavioral/BehavioralRunner/Program.cs:1049: RNR +25
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:122 -> moduleConverter.go:731: RTC +24
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:133 -> importOperations.go:455-473: MAIN-GO +27
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:143 -> importOperations.go:964: MAIN-GO +27
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:44 -> moduleConverter.go:161: RTC +2
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:72 -> moduleConverter.go:235: RTC +2
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:73 -> importOperations.go:375: MAIN-GO +2
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:74 -> importOperations.go:455: MAIN-GO +27
+- docs/phase4/KICKOFF-fleet.md:252 -> .claude/rules/harness-gates.md:513: RNR +6
+- docs/phase4/KICKOFF-fleet.md:252 -> .claude/rules/harness-gates.md:518-519: RNR +6
+- docs/phase4/RECON-go1.24-hop.md:827 -> visitIdent.go:45: IMPL-ROOTS +7
+- docs/phase4/RECON-go1.24-hop.md:827 -> visitTypeSpec.go:414: DEFINED-ALIAS +18
+- docs/phase4/REHEARSAL-go12312.md:526 -> src/tests/Behavioral/BehavioralRunner/Program.cs:340: RNR +25
+- docs/phase4/REVIEW-b1-box-design.md:49 -> src/core/reflect/value_impl.cs:53: C45 +3
+- docs/phase4/REVIEW-b1-box-design.md:58 -> src/core/reflect/value_impl.cs:308: C45 +3
+- docs/phase4/REVIEW-cgo-interop.md:231 -> testConversion.go:1170-1175: LEAK +2
+- docs/phase4/REVIEW-cgo-interop.md:36 -> testConversion.go:1171: LEAK +2
+- docs/phase4/REVIEW-cgo-interop.md:42 -> importOperations.go:1027: MAIN-GO +27
+- docs/phase4/REVIEW-cgo-interop.md:42 -> moduleConverter.go:226: RTC +2
+- docs/phase4/SCOUT-tour-visual-parity.md:205 -> visitSwitchStmt.go:355: PROTOBUF-GONUM +1
+- docs/phase4/SCOUT-tour-visual-parity.md:23 -> convExprList.go:276-337: UNIFY edited
+- docs/phase4/SCOUT-tour-visual-parity.md:88 -> src/core/reflect/value_impl.cs:2167: C45 +41
+- docs/phase4/SIZING-j0-uuid.md:146 -> testConversion.go:850: LEAK +2
+- src/go2cs/ToDo.md:21 -> visitTypeSpec.go:267: DEFINED-ALIAS +13
+
+## C. Cites whose cited lines a seat edited (re-read, not just re-number) (11)
+- docs/PLAN-cgo-interop.md:675 -> conversionDriver.go:884-919: LEAK +2; DEFINED-ALIAS +7; WE2 edited
+- docs/PLAN-comment-and-spacing-parity.md:37 -> visitTypeSpec.go:299-407: DEFINED-ALIAS edited
+- docs/PLAN-comment-and-spacing-parity.md:566 -> visitTypeSpec.go:299-407: DEFINED-ALIAS edited
+- docs/PLAN-dotnet-tool-installer.md:202 -> stackAppendHints.go:714-720: PROBE-CACHE edited
+- docs/PLAN-dotnet-tool-installer.md:41 -> stackAppendHints.go:681-712: PROBE-CACHE edited
+- docs/phase4/BOARD-next-validation-candidates.md:37349 -> convExprList.go:276-337: UNIFY edited
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:100 -> docs/Limitations.md:88-98: CLASS-C edited
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:205 -> conversionDriver.go:550-561: LEAK +2; DEFINED-ALIAS +7; WE3 edited
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:213 -> docs/Limitations.md:88-98: CLASS-C edited
+- docs/phase4/DESIGN-multi-package-modules.md:24 -> importOperations.go:49-219: MAIN-GO edited
+- docs/phase4/SCOUT-tour-visual-parity.md:23 -> convExprList.go:276-337: UNIFY edited
