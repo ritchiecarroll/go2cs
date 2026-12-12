@@ -2,10 +2,17 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using testing = testing_package;
 
 partial class main_package {
 
 partial struct quad /*[4]nint*/;
+
+internal static any sink;
+
+internal static bool costs(Action a, Action b) {
+    return testing.AllocsPerRun(100, a) == testing.AllocsPerRun(100, b);
+}
 
 internal static void row(@string name, any v, reflect.Type want) { GoFrame ᒐ = default; try {
     defer([GoFunc("row.func1")] () => {
@@ -94,6 +101,46 @@ internal static void main() {
     row("b7 var mb map[[3]byte]string", mb.OrTypedNilKeyDims([3L]), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>{}, 3)));
     slice<ж<array<nint>>> sp = default;
     row("c4 var sp []*[4]int", sp.OrTypedNil(4L), reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
+
+    fmt.Println("-- a live slice or map into an interface costs the conversion alone");
+    var lk = GoReflect.WithMapKeyDims(new map<array<byte>, nint>{[array<byte>([1, 2])] = 3}, 2);
+    var ls = new map<@string, nint>{["a"] = 3};
+    var lkʗ1 = lk;
+
+    var lsʗ1 = ls;
+    fmt.Println("e1 live map, key lengths", costs([GoFunc("main.func5")] () => {
+        sink = lkʗ1.OrTypedNilKeyDims([2L]);
+    }, [GoFunc("main.func6")] () => {
+        sink = lsʗ1;
+    }));
+    var lv = GoReflect.WithMapElemDims(new map<@string, array<array<nint>>>{["a"] = new array<nint>[]{}.array(2, () => new(3))}, 2, 3);
+    var lvʗ1 = lv;
+
+    var lsʗ2 = ls;
+    fmt.Println("e2 live map, two value lengths", costs([GoFunc("main.func7")] () => {
+        sink = lvʗ1.OrTypedNil(2L, 3L);
+    }, [GoFunc("main.func8")] () => {
+        sink = lsʗ2;
+    }));
+    var s3 = GoReflect.WithElemDims(new slice<array<array<array<byte>>>>(1, () => new(2, () => new(3, () => new(4)))), 2, 3, 4);
+    var s0 = new slice<nint>(1);
+    var s3ʗ1 = s3;
+
+    var s0ʗ1 = s0;
+    fmt.Println("e3 live slice, three element lengths", costs([GoFunc("main.func9")] () => {
+        sink = s3ʗ1.OrTypedNil(2L, 3L, 4L);
+    }, [GoFunc("main.func10")] () => {
+        sink = s0ʗ1;
+    }));
+    var s1 = GoReflect.WithElemDims(new slice<array<byte>>(1, () => new(2)), 2);
+    var s1ʗ1 = s1;
+
+    var s0ʗ2 = s0;
+    fmt.Println("e4 live slice, one element length", costs([GoFunc("main.func11")] () => {
+        sink = s1ʗ1.OrTypedNil(2L);
+    }, [GoFunc("main.func12")] () => {
+        sink = s0ʗ2;
+    }));
 }
 
 } // end main_package

@@ -3170,7 +3170,7 @@ a channel send, and an `any` field or element of a composite literal.
 	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:69, 90, 96 -->
+<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:76, 97, 103 -->
 ```csharp
     row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
 …

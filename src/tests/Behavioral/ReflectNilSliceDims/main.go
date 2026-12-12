@@ -3,15 +3,26 @@
 // a nil map or slice whose key or element reaches arrays. C# spells every [N]T as array<T>, so a length
 // survives only where a value, a backing, a store or a box carries it. Lines 1c, 1d, 14, b3, b4, b7 and c4 left the
 // compared output at 6ce1d33ca5 while nothing carried a nil slice's or map's lengths; E2 brings them back, carried at
-// the conversion to an interface (P2-DIMS-FOLLOWON E2).
+// the conversion to an interface (P2-DIMS-FOLLOWON E2). Lines e1-e3 pin that a LIVE one pays nothing for the lengths a
+// nil one carries: built before the nil test, they cost two arrays at every crossing (P2-E2-ALLOC); e4 is the control.
 package main
 
 import (
 	"fmt"
 	"reflect"
+	"testing"
 )
 
 type quad [4]int
+
+var sink any
+
+// costs reports whether crossing a into an interface costs what crossing b does. Each pair below sets a live
+// container whose static type names array lengths beside one whose type names none: in Go both cost the
+// conversion alone, so the lengths a nil one carries must add nothing when the container is live.
+func costs(a, b func()) bool {
+	return testing.AllocsPerRun(100, a) == testing.AllocsPerRun(100, b)
+}
 
 func row(name string, v any, want reflect.Type) {
 	defer func() {
@@ -88,4 +99,16 @@ func main() {
 	row("b7 var mb map[[3]byte]string", mb, reflect.TypeOf(map[[3]byte]string{}))
 	var sp []*[4]int
 	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
+
+	fmt.Println("-- a live slice or map into an interface costs the conversion alone")
+	lk := map[[2]byte]int{{1, 2}: 3}
+	ls := map[string]int{"a": 3}
+	fmt.Println("e1 live map, key lengths", costs(func() { sink = lk }, func() { sink = ls }))
+	lv := map[string][2][3]int{"a": {}}
+	fmt.Println("e2 live map, two value lengths", costs(func() { sink = lv }, func() { sink = ls }))
+	s3 := make([][2][3][4]byte, 1)
+	s0 := make([]int, 1)
+	fmt.Println("e3 live slice, three element lengths", costs(func() { sink = s3 }, func() { sink = s0 }))
+	s1 := make([][2]byte, 1)
+	fmt.Println("e4 live slice, one element length", costs(func() { sink = s1 }, func() { sink = s0 }))
 }
