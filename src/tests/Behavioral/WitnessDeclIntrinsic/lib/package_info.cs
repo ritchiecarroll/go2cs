@@ -72,8 +72,8 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface named {}
-    public partial struct Client<T> {}
-    public partial struct Lister<T> {}
+    public partial struct Client<T, TΔnamed> {}
+    public partial struct Lister<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -84,6 +84,20 @@ public static partial class lib_package
 
     // <ImportInitializers>
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface apiꓸObjectΔshape<T> { static abstract ж<@string> GetName(T self); }
+    public interface namedΔshape<T> { static abstract ж<@string> GetName(T self); }
+    public readonly partial struct apiꓸObjectΔshapeDyn<T> : apiꓸObjectΔshape<T> { static global::System.Func<T, ж<@string>> ᴛGetName; public static ж<@string> GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
+    public readonly partial struct apiꓸObjectΔshapeOf<T> : apiꓸObjectΔshape<T> where T : go.WitnessDeclIntrinsic.api_package.Object { public static ж<@string> GetName(T self) => self.GetName(); }
+    public readonly partial struct namedΔshapeDyn<T> : namedΔshape<T> { static global::System.Func<T, ж<@string>> ᴛGetName; public static ж<@string> GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
+    public readonly partial struct namedΔshapeOf<T> : namedΔshape<T> where T : named { public static ж<@string> GetName(T self) => self.GetName(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are
@@ -93,8 +107,8 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(lib_package.Client<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛClient;
-[GoMethodHost(typeof(lib_package.Lister<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛLister;
+[GoMethodHost(typeof(lib_package.Client<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛClient;
+[GoMethodHost(typeof(lib_package.Lister<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛLister;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -103,11 +117,11 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛClient {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T>(this ref Client<T> c, T t) where T : named => lib_package.Add⁔<T>(ref c, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Has<T>(this ref Client<T> c, T t) where T : named => lib_package.Has⁔<T>(ref c, t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T>(this ref Client<T> c) where T : named => lib_package.Names⁔<T>(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔnamed>(this ref Client<T, TΔnamed> c, T t) where TΔnamed : struct, namedΔshape<T> => lib_package.Add⁔<T, TΔnamed>(ref c, t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Has<T, TΔnamed>(this ref Client<T, TΔnamed> c, T t) where TΔnamed : struct, namedΔshape<T> => lib_package.Has⁔<T, TΔnamed>(ref c, t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Names<T, TΔnamed>(this ref Client<T, TΔnamed> c) where TΔnamed : struct, namedΔshape<T> => lib_package.Names⁔<T, TΔnamed>(ref c);
 }
 partial class libᴛLister {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string First<T>(this ref Lister<T> l) where T : api.Object => lib_package.First⁔<T>(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string First<T, TΔObject>(this ref Lister<T, TΔObject> l) where TΔObject : struct, apiꓸObjectΔshape<T> => lib_package.First⁔<T, TΔObject>(ref l);
 }
 // </MethodForwarders>

@@ -103,7 +103,9 @@ public static partial class decl_package
     public interface ObjectΔshape<T> { static abstract ж<@string> GetName(T self); }
     public interface namedΔshape<T> { static abstract ж<@string> GetName(T self); }
     public readonly partial struct LжObjectΔshape : ObjectΔshape<ж<L>> { public static ж<@string> GetName(ж<L> self) => self.GetName(); }
+    public readonly partial struct ObjectΔshapeDyn<T> : ObjectΔshape<T> { static global::System.Func<T, ж<@string>> ᴛGetName; public static ж<@string> GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static ж<@string> GetName(T self) => self.GetName(); }
+    public readonly partial struct namedΔshapeDyn<T> : namedΔshape<T> { static global::System.Func<T, ж<@string>> ᴛGetName; public static ж<@string> GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
     public readonly partial struct namedΔshapeOf<T> : namedΔshape<T> where T : named { public static ж<@string> GetName(T self) => self.GetName(); }
     // </ShapeWitnesses>
 }

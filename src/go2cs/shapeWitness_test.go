@@ -377,6 +377,7 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	})
 
 	t.Cleanup(resetShapeWitnessState)
+	t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
 
 	pkg := loadProductionForDir(t, dir)
 	refusal := prepareShapeWitness(pkg)
@@ -407,6 +408,18 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 
 	if decl := shapeWitnessDecls[cache]; !ok || decl == nil || !decl.carrier || decl.tps[0] == nil {
 		t.Errorf("Cache forwards its own T into a's kept carrier Set and must carry a witness of its own; got %+v", decl)
+	}
+
+	a := pkg.Imports["example/swf/a"].Types
+	foreign := shapeWitnessForeignLoad(a)
+	elem, item := a.Scope().Lookup("Elem"), a.Scope().Lookup("Item")
+
+	if !foreign.interfaces[elem] {
+		t.Error("package a keeps its exported carrier Set under Elem, so it publishes Elem's witnesses with a dynamic one")
+	}
+
+	if !foreign.pairs[shapeWitnessForeignPair{elem: item, iface: elem}] || len(foreign.pairs) != 1 {
+		t.Errorf("package a emits exactly the pair for its own *Item under Elem; got %v", foreign.pairs)
 	}
 }
 

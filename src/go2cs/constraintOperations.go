@@ -1171,7 +1171,7 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 	// THE SHAPE WITNESS'S SUPPLY: a selected function's canonical witness for each selected position, directly after
 	// the declared arguments, where its declaration put the witness parameters (shapeWitness.go).
 	if funcObj, isFunc := v.info.ObjectOf(funIdent).(*types.Func); isFunc {
-		names = append(names, v.shapeWitnessInstanceArgs(funcObj.Origin(), typeArgs, false)...)
+		names = append(names, v.shapeWitnessInstanceArgs(funcObj.Origin(), typeArgs, shapeWitnessCSharp)...)
 	}
 
 	// THE COMPANION'S SUPPLY. A callee that threads gains one argument per name-reading parameter,
