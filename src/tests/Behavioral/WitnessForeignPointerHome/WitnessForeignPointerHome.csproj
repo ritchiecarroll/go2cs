@@ -189,6 +189,7 @@
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="cache/WitnessForeignPointerHome.cache.csproj" />
     <ProjectReference Include="meta/WitnessForeignPointerHome.meta.csproj" />
+    <ProjectReference Include="nest/WitnessForeignPointerHome/deep/WitnessForeignPointerHome.nest.WitnessForeignPointerHome.deep.csproj" />
   </ItemGroup>
 
   <ItemGroup>
