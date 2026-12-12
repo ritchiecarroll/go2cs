@@ -11,6 +11,9 @@ import (
 // *unsafe.Pointer must alias the same storage.
 type Pointer unsafe.Pointer
 
+// Pointer2 is a defined type over the defined type.
+type Pointer2 Pointer
+
 type atomicInfo struct{ p Pointer }
 
 func (mi *atomicInfo) Get() Pointer {
@@ -57,6 +60,14 @@ func main() {
 	np := new(Pointer)
 	atomic.StorePointer((*unsafe.Pointer)(np), unsafe.Pointer(p))
 	fmt.Println("new", *np == p)
+
+	// The indirect form, through unsafe.Pointer(&x), and a defined type over the defined type.
+	var mk atomicInfo
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&mk.p)), unsafe.Pointer(p))
+	fmt.Println("indirect", mk.p == p)
+	var mp struct{ p Pointer2 }
+	atomic.StorePointer((*unsafe.Pointer)(&mp.p), unsafe.Pointer(q))
+	fmt.Println("defined2", mp.p == Pointer2(q), Pointer(mp.p) == q, *(*int)(unsafe.Pointer(mp.p)))
 }
 
 func setVia(slot *Pointer, v Pointer) {

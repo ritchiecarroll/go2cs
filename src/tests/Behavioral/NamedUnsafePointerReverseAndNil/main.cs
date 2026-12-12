@@ -9,6 +9,8 @@ partial class main_package {
 
 partial struct Pointer /*global::go.unsafe_package.Pointer*/;
 
+partial struct Pointer2 /*num:@unsafe.Pointer*/;
+
 partial struct atomicInfo {
     internal Pointer p;
 }
@@ -16,6 +18,10 @@ partial struct atomicInfo {
 partial struct holder {
     internal nint n;
     internal @unsafe.Pointer up;
+}
+
+internal partial struct main_mp /*dyn*/ {
+    internal Pointer2 p;
 }
 
 internal static void main() {
@@ -63,6 +69,20 @@ internal static void main() {
     fmt.Println("reverse-new", @unsafe.Pointer.LoadWord(np) == (@unsafe.Pointer)p);
     var rt = rp.Reinterpret<Pointer, @unsafe.Pointer>();
     fmt.Println("round-trip", rt == Ꮡup);
+
+    ref var mp = ref heap(new main_mp(), out var Ꮡmp);
+    var pp2 = Ꮡmp.of(main_mp.Ꮡp).Reinterpret<Pointer2, @unsafe.Pointer>();
+    atomic.StorePointer(pp2, (@unsafe.Pointer)p);
+    atomic.StorePointer(pp2, nil);
+    Pointer2 z2 = default;
+    fmt.Println("defined2-nil", mp.p == default, mp.p == z2);
+    var m2 = new map<Pointer2, nint>{[z2] = 1};
+    var (_, ok2) = m2[mp.p, ꟷ];
+    fmt.Println("defined2-map", ok2);
+    ref var up2 = ref heap<@unsafe.Pointer>(out var Ꮡup2);
+    var rp2 = Ꮡup2.Reinterpret<@unsafe.Pointer, Pointer2>();
+    rp2.Value = (Pointer2)p;
+    fmt.Println("defined2-reverse", up2 == (@unsafe.Pointer)p, rp2.Value == ((Pointer2)p));
 }
 
 } // end main_package

@@ -61,7 +61,19 @@ func multi(c complex64) string {
 	return "2i"
 }
 
+// iface switches on an interface tag with complex labels: each label is boxed at its own type.
+func iface(v any) string {
+	switch v {
+	case 1 + 2i:
+		return "c128"
+	case complex64(3i):
+		return "c64"
+	}
+	return "other"
+}
+
 func init() {
 	fmt.Println(tagged(0), tagged(1i), tagged(2+3i), tagged(5))
+	fmt.Println(iface(1+2i), iface(complex64(3i)), iface(complex64(1+2i)), iface(5))
 	fmt.Println(multi(1), multi(3), multi(2i))
 }

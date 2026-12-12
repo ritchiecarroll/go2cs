@@ -8,6 +8,8 @@ import (
 
 type Pointer unsafe.Pointer
 
+type Pointer2 Pointer
+
 type atomicInfo struct{ p Pointer }
 
 type holder struct {
@@ -62,4 +64,19 @@ func main() {
 	fmt.Println("reverse-new", *np == unsafe.Pointer(p))
 	rt := (*unsafe.Pointer)(rp)
 	fmt.Println("round-trip", rt == &up)
+
+	// A defined type over the defined type takes the same nil and reverse rules.
+	var mp struct{ p Pointer2 }
+	pp2 := (*unsafe.Pointer)(&mp.p)
+	atomic.StorePointer(pp2, unsafe.Pointer(p))
+	atomic.StorePointer(pp2, nil)
+	var z2 Pointer2
+	fmt.Println("defined2-nil", mp.p == nil, mp.p == z2)
+	m2 := map[Pointer2]int{z2: 1}
+	_, ok2 := m2[mp.p]
+	fmt.Println("defined2-map", ok2)
+	var up2 unsafe.Pointer
+	rp2 := (*Pointer2)(&up2)
+	*rp2 = Pointer2(p)
+	fmt.Println("defined2-reverse", up2 == unsafe.Pointer(p), *rp2 == Pointer2(p))
 }
