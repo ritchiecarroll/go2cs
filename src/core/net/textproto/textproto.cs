@@ -68,8 +68,8 @@ partial struct Conn {
 // NewConn returns a new [Conn] using conn for I/O.
 public static ж<Conn> NewConn(io.ReadWriteCloser conn) {
     return Ꮡ(new Conn(
-        Reader: new Reader(R: bufio.NewReader(io_ReadWriteCloserᴠReader.ᐧFrom(conn))),
-        Writer: new Writer(W: bufio.NewWriter(io_ReadWriteCloserᴠWriter.ᐧFrom(conn))),
+        Reader: new Reader(R: bufio.NewReader(conn)),
+        Writer: new Writer(W: bufio.NewWriter(conn)),
         conn: conn
     ));
 }

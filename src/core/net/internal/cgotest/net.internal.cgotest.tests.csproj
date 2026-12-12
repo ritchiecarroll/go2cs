@@ -119,13 +119,87 @@
   <ItemGroup>
     <None Include="empty_test.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <None Include="resstate.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="sockaddr_len.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="sockaddr_unix.go" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="$(go2csPath)core/bytes/bytes.csproj" />
+    <ProjectReference Include="$(go2csPath)core/cmp/cmp.csproj" />
     <ProjectReference Include="$(go2csPath)core/context/context.csproj" />
+    <ProjectReference Include="$(go2csPath)core/encoding/encoding.csproj" />
+    <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
+    <ProjectReference Include="$(go2csPath)core/flag/flag.csproj" />
+    <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/abi/internal.abi.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/asan/internal.asan.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/bisect/internal.bisect.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/bytealg/internal.bytealg.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/byteorder/internal.byteorder.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/chacha8rand/internal.chacha8rand.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/coverage/rtcov/internal.coverage.rtcov.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/cpu/internal.cpu.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/filepathlite/internal.filepathlite.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/fmtsort/internal.fmtsort.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/goarch/internal.goarch.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/godebug/internal.godebug.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/godebugs/internal.godebugs.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/goexperiment/internal.goexperiment.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/goos/internal.goos.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/msan/internal.msan.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/oserror/internal.oserror.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/poll/internal.poll.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/profilerecord/internal.profilerecord.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/race/internal.race.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/reflectlite/internal.reflectlite.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/atomic/internal.runtime.atomic.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/exithook/internal.runtime.exithook.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/gc/internal.runtime.gc.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/gc/scan/internal.runtime.gc.scan.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/maps/internal.runtime.maps.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/math/internal.runtime.math.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/pprof/label/internal.runtime.pprof.label.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/sys/internal.runtime.sys.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/runtime/syscall/windows/internal.runtime.syscall.windows.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/strconv/internal.strconv.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/stringslite/internal.stringslite.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/sync/internal.sync.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/synctest/internal.synctest.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/syscall/execenv/internal.syscall.execenv.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/syscall/windows/internal.syscall.windows.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/syscall/windows/registry/internal.syscall.windows.registry.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/syscall/windows/sysdll/internal.syscall.windows.sysdll.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/sysinfo/internal.sysinfo.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/testlog/internal.testlog.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/trace/tracev2/internal.trace.tracev2.csproj" />
+    <ProjectReference Include="$(go2csPath)core/internal/unsafeheader/internal.unsafeheader.csproj" />
+    <ProjectReference Include="$(go2csPath)core/io/fs/io.fs.csproj" />
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
+    <ProjectReference Include="$(go2csPath)core/iter/iter.csproj" />
+    <ProjectReference Include="$(go2csPath)core/math/bits/math.bits.csproj" />
+    <ProjectReference Include="$(go2csPath)core/math/math.csproj" />
+    <ProjectReference Include="$(go2csPath)core/math/rand/math.rand.csproj" />
+    <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
+    <ProjectReference Include="$(go2csPath)core/path/filepath/path.filepath.csproj" />
+    <ProjectReference Include="$(go2csPath)core/path/path.csproj" />
+    <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
+    <ProjectReference Include="$(go2csPath)core/runtime/debug/runtime.debug.csproj" />
+    <ProjectReference Include="$(go2csPath)core/runtime/runtime.csproj" />
+    <ProjectReference Include="$(go2csPath)core/runtime/trace/runtime.trace.csproj" />
+    <ProjectReference Include="$(go2csPath)core/slices/slices.csproj" />
+    <ProjectReference Include="$(go2csPath)core/strconv/strconv.csproj" />
+    <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
+    <ProjectReference Include="$(go2csPath)core/structs/structs.csproj" />
+    <ProjectReference Include="$(go2csPath)core/sync/atomic/sync.atomic.csproj" />
+    <ProjectReference Include="$(go2csPath)core/sync/sync.csproj" />
+    <ProjectReference Include="$(go2csPath)core/syscall/syscall.csproj" />
     <ProjectReference Include="$(go2csPath)core/testing/testing.csproj" />
+    <ProjectReference Include="$(go2csPath)core/time/time.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unicode/unicode.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unicode/utf16/unicode.utf16.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unicode/utf8/unicode.utf8.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
     <ProjectReference Include="$(go2csPath)gen/go2cs-gen/go2cs-gen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="All" />
   </ItemGroup>
 
@@ -159,5 +233,15 @@
   <Import Project="$(go2csPath)core/go2cs.CpuProfiler/GoCpuProfiler.targets" Condition="'$(GoCpuProfiler)'=='true'" />
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <!-- `dotnet test` is not how a converted Go test host runs. It is an Exe, not a VSTest project, so the SDK's VSTest
+       target ran nothing and exited 0, which reads as a pass (the .NET 11 usability pass, 2026-11-26). This target
+       comes after the Sdk.targets import, so it replaces the SDK's, and it fails the run naming what to run instead.
+       The comparison with go test needs the Go package's directory, which this project does not record. The run
+       command works as written outside the go2cs tree, where the converter writes a Directory.Build.props pinning
+       go2csPath and the platform (writeTestsHostBuildFiles); inside it the tree's own props pins go2csPath only. -->
+  <Target Name="VSTest">
+    <Error Text="go2cs: $(MSBuildProjectFile) is a converted Go test host, not a VSTest project, so 'dotnet test' does not run it. Compare it with go test: go2cs -tests -test-action compare &lt;Go package directory&gt; $(MSBuildProjectDirectory). Or run the C# side alone: dotnet run --project $(MSBuildProjectFullPath) -- -test.v (a module package's host needs GO2CS_MODULE_ROOT set to the module's directory; a host inside the go2cs tree on Linux or macOS adds -p:GoTargetOS=linux or darwin)." />
+  </Target>
 
 </Project>

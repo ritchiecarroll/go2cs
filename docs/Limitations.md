@@ -12,7 +12,7 @@ spots real code hits today.
      nothing still true and user-facing was dropped. Figures that no standing process re-measures are stated in words;
      each comment keeps the measured numbers. The pre-tightening text is this file at master 091935257c. -->
 
-This page describes go2cs 1.26.11.2, the current release. Where an earlier release differs, it says so.
+This page describes go2cs 1.26.12.1, the current release. Where an earlier release differs, it says so.
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): every "on the master branch" that describes what 1.26.11.2 ships is restated for that
      release, in the present tense; each "In go2cs 1.26.11.1" contrast is kept. -->
@@ -237,7 +237,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   ([func words](ConversionStrategies-Reference/pointers.md#a-func-value-carried-as-a-number--one-word-per-static-function-through-gofunccookie)).
   A callback from C into Go needs no such binding: C calls an `//export` through its native entry point, never
   through a Go func value.
-  This is go2cs 1.26.11.2. In go2cs 1.26.11.1 such a store is lost with no message: the func variable keeps the
+  This is go2cs 1.26.12.1. In go2cs 1.26.11.1 such a store is lost with no message: the func variable keeps the
   value it had, so a func that was nil stays nil and a call through it panics.
   <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the store landed in train 5 (TC-13, claude/h-tc13-funcword,
        merge 3d7d5e6ec0; commit 9cec06ef4c: the earlier emission wrote p into a fresh box nothing reads, so f stayed
@@ -473,20 +473,20 @@ one struct or one scalar by pointer, or a `void *` that is nil or points at C me
 `C.GoString`, `C.GoStringN`, `C.GoBytes`, `C.malloc`, `C.free` and `defer C.f(…)` convert, with the package's C
 types and constants. A program that uses the converted package needs only the C library.
 
-Since 1.26.11.2, a package also converts when it calls C that its preamble or its own C or assembly files define
+Since 1.26.12.1, a package also converts when it calls C that its preamble or its own C or assembly files define
 (go2cs compiles those into a side library beside the bindings), or passes a `void *` that points into Go memory holding
 no Go pointers (held still for the call). It reads and writes a C variable of a scalar or struct type in place, and C
 can call back into an `//export` through a function pointer Go handed it. A struct with a `void *` member converts by
 pointer, the member nil or C memory, and a C pointer typedef (`typedef const char *T`) converts as a result and as a
 parameter.
 
-Since 1.26.11.2, Go code that walks C memory converts too: it reads and writes a pointer field of a C struct
+Since 1.26.12.1, Go code that walks C memory converts too: it reads and writes a pointer field of a C struct
 that lives in C memory (`l.next`), and loads and stores through a `**C.T` (`*p`, as a walk down a C list such as
 `addrinfo`'s `ai_next` does). A pointer field reached through a nested struct value, an array of pointers, a field
 whose type is a C pointer typedef, and a union are still refused by name, and so is storing a pointer into Go memory
 into C memory. In go2cs 1.26.11.1, reading a pointer field of a C struct in C memory fails with a panic.
 
-Since 1.26.11.2, a slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`, or
+Since 1.26.12.1, a slice of C memory whose element is a C struct with a pointer field (from `unsafe.Slice`, or
 `(*[N]C.T)(p)[:]`) converts as in Go: an element's fields are read and written through the index, a pointer field
 included, an element read by value is a copy decoded out of C memory, and a slice of an array member is a window on
 the C bytes. Storing a whole element by value (`s[i] = v`, or a range statement that assigns `s[i]`), storing into an
@@ -505,13 +505,13 @@ A slice of an array member of a nested struct (`s[i].in.a[:]`) is refused by nam
      Train 21 follow-up (P3 185725Z, SHOULD-FIX 1 and NIT 2): slicenodekeptvalue and slicerecmembergo as Go,
      slicerecnested refused by name; P3 120948Z finding 1: slicenodeptrarg and slicenodederef refused by name. -->
 
-Since 1.26.11.2, a number made from a Go pointer (`unsafe.Pointer(uintptr(unsafe.Pointer(&x)) + off)`, in one
+Since 1.26.12.1, a number made from a Go pointer (`unsafe.Pointer(uintptr(unsafe.Pointer(&x)) + off)`, in one
 expression or through a variable) is handed to C as a `void *` when it points into Go memory that holds no Go pointers,
 and that memory is held still for the call. A number one past the end of that memory, the end of a begin/end pair, is
 not held still, so C may only compare it, never read or write through it. A 64-bit integer argument that is go2cs's
 stand-in for the address of a Go value holding Go pointers is refused by name.
 
-Since 1.26.11.2, C may keep a Go pointer past the call when a `runtime.Pinner` pins the memory, as cgo requires:
+Since 1.26.12.1, C may keep a Go pointer past the call when a `runtime.Pinner` pins the memory, as cgo requires:
 the pin holds the value and every array inside it still until `Unpin`. A pinned value whose Go layout is not its C
 layout (a struct holding an array, for instance) is refused by name. Two cases are not covered:
 - A pointer C keeps without a Pinner is invalid Go, though it usually works under Go, whose heap does not move. Here
@@ -549,7 +549,7 @@ it is. So a package that imports `net` or `os/user` gets their builds without cg
 database files directly. go2cs does not convert the `net` resolver with cgo yet ([Roadmap](Roadmap.md#cgo)). A
 package that imports `runtime/cgo` or `plugin` is refused by name: without cgo they are not working builds.
 
-That is go2cs 1.26.11.2. go2cs 1.26.11.1 converts one cgo package at a time, for the machine's own operating system
+That is go2cs 1.26.12.1. go2cs 1.26.11.1 converts one cgo package at a time, for the machine's own operating system
 and architecture only: there `-cgo` does not combine with `-recurse`, a cgo package cannot be packed, and the target
 check runs at the package's first C call rather than when it loads.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2. "Packing a cgo package against the go.* packages for every
@@ -673,7 +673,7 @@ holds a Go pointer.
 
 **A known memory-safety gap: a pointer rebuilt from a number, in three narrow cases.** A number made from a Go
 pointer (`u := uintptr(unsafe.Pointer(p))`, then `unsafe.Pointer(u + n)`, or Go's one-expression form) and handed to
-C as a `void *` crosses, since 1.26.11.2, as that Go memory, held still for the call, while go2cs can tell which
+C as a `void *` crosses, since 1.26.12.1, as that Go memory, held still for the call, while go2cs can tell which
 Go value it came from. In go2cs 1.26.11.1 such a number is refused by name. In both, three cases cross as C memory
 instead, because go2cs is no longer holding the memory, or never was. In each, the call goes ahead, and the memory
 may move while C uses it:
@@ -912,7 +912,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4374 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4379 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :869
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
@@ -945,7 +945,7 @@ verdict, by full test name. That's a real bar, and narrower than the word sounds
        lines: docs/PLAN-version-lines.md (master carries the current Go line with patch hops). -->
 * **One Go release, built for .NET 10.** Convert with the Go release in
   [Requirements](README.md#requirements), which the go2cs dotnet tool downloads for you; building the
-  converter from a clone needs Go 1.26.11 or later (the release `src/go2cs/go.mod` names). `go2cs -version`
+  converter from a clone needs Go 1.26.12 or later (the release `src/go2cs/go.mod` names). `go2cs -version`
   should show that one release throughout. Rebuild after
   every pull. Each [GitHub release](https://github.com/ritchiecarroll/go2cs/releases) carries the converter
   prebuilt for six platforms, with Authenticode-signed Windows executables and a GPG-signed `SHA256SUMS`

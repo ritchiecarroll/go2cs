@@ -183,45 +183,45 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
     }
 
     // Write the filename and IHDR.
-    io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "#SNG: from "u8 + filename + ".png\nIHDR {\n"u8);
-    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "    width: %d; height: %d; bitdepth: %d;\n"u8, bounds.Dx(), bounds.Dy(), bitdepth);
+    io.WriteString(w, "#SNG: from "u8 + filename + ".png\nIHDR {\n"u8);
+    fmt.Fprintf(w, "    width: %d; height: %d; bitdepth: %d;\n"u8, bounds.Dx(), bounds.Dy(), bitdepth);
     {
         var (s, ok) = fakeIHDRUsings[filename, ꟷ]; if (ok) {
-            io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), s);
+            io.WriteString(w, s);
         } else {
             switch (ᐧ) {
             case {} when (AreEqual(cm, color.RGBAModel)) || (AreEqual(cm, color.RGBA64Model)): {
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), usingColorˢ);
+                io.WriteString(w, usingColorˢ);
                 break;
             }
             case {} when (AreEqual(cm, color.NRGBAModel)) || (AreEqual(cm, color.NRGBA64Model)): {
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), usingColorAlphaˢ);
+                io.WriteString(w, usingColorAlphaˢ);
                 break;
             }
             case {} when (AreEqual(cm, color.GrayModel)) || (AreEqual(cm, color.Gray16Model)): {
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), usingGrayscaleˢ);
+                io.WriteString(w, usingGrayscaleˢ);
                 break;
             }
             case {} when cpm != nil: {
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), usingColorPaletteˢ);
+                io.WriteString(w, usingColorPaletteˢ);
                 break;
             }
             default: {
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), unknownPngDecoderColorˢ);
+                io.WriteString(w, unknownPngDecoderColorˢ);
                 break;
             }}
         }
     }
-    io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "}\n");
+    io.WriteString(w, "}\n");
 
     // We fake a gAMA chunk. The test files have a gAMA chunk but the go PNG
     // parser ignores it (the PNG spec section 11.3 says "Ancillary chunks may
     // be ignored by a decoder").
     {
         var (s, ok) = fakegAMAs[filename, ꟷ]; if (ok) {
-            io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), s);
+            io.WriteString(w, s);
         } else {
-            io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), gAMA10000ˢ);
+            io.WriteString(w, gAMA10000ˢ);
         }
     }
 
@@ -229,7 +229,7 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
     var useTransparent = false;
     if (cpm != nil) {
         nint lastAlpha = -1;
-        io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), plteˢ2);
+        io.WriteString(w, plteˢ2);
         foreach (var (i, c) in range<color.Color>(cpm)) {
             uint8 r = default, g = default, b = default, a = default;
             switch (c.type()) {
@@ -249,24 +249,24 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
             if (a != 0xff) {
                 lastAlpha = i;
             }
-            fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "    (%3d,%3d,%3d)     # rgb = (0x%02x,0x%02x,0x%02x)\n"u8, r, g, b, r, g, b);
+            fmt.Fprintf(w, "    (%3d,%3d,%3d)     # rgb = (0x%02x,0x%02x,0x%02x)\n"u8, r, g, b, r, g, b);
         }
-        io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "}\n");
+        io.WriteString(w, "}\n");
         var (s, ok) = fakebKGDs[filename, ꟷ]; if (ok) {
-            io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), s);
+            io.WriteString(w, s);
         }
         if (lastAlpha != -1) {
-            io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), tRNSˢ2);
+            io.WriteString(w, tRNSˢ2);
             for (nint i = 0; i <= lastAlpha; i++) {
                 var (_, _, _, a) = cpm[i].RGBA();
                 a >>= 8;
-                fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), " %d"u8, a);
+                fmt.Fprintf(w, " %d"u8, a);
             }
-            io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "}\n");
+            io.WriteString(w, "}\n");
         }
     } else if (strings.HasPrefix(filename, "ft")) {
         var (s, ok) = fakebKGDs[filename, ꟷ]; if (ok) {
-            io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), s);
+            io.WriteString(w, s);
         }
         // We fake a tRNS chunk. The test files' grayscale and truecolor
         // transparent images all have their top left corner transparent.
@@ -274,72 +274,72 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
         case color.NRGBA c: {
             if (c.A == 0) {
                 useTransparent = true;
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), tRNSˢ2);
+                io.WriteString(w, tRNSˢ2);
                 switch (ᐧ) {
                 case {} when filename == "ftbbn0g01"u8 || filename == "ftbbn0g02"u8 || filename == "ftbbn0g04"u8: {
                     // The standard image package doesn't have a "gray with
                     // alpha" type. Instead, we use an image.NRGBA.
-                    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "    gray: %d;\n"u8, c.R);
+                    fmt.Fprintf(w, "    gray: %d;\n"u8, c.R);
                     break;
                 }
                 default: {
-                    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "    red: %d; green: %d; blue: %d;\n"u8, c.R, c.G, c.B);
+                    fmt.Fprintf(w, "    red: %d; green: %d; blue: %d;\n"u8, c.R, c.G, c.B);
                     break;
                 }}
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "}\n");
+                io.WriteString(w, "}\n");
             }
             break;
         }
         case color.NRGBA64 c: {
             if (c.A == 0) {
                 useTransparent = true;
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), tRNSˢ2);
+                io.WriteString(w, tRNSˢ2);
                 switch (ᐧ) {
                 case {} when filename == "ftbwn0g16"u8: {
                     // The standard image package doesn't have a "gray16 with
                     // alpha" type. Instead, we use an image.NRGBA64.
-                    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "    gray: %d;\n"u8, c.R);
+                    fmt.Fprintf(w, "    gray: %d;\n"u8, c.R);
                     break;
                 }
                 default: {
-                    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "    red: %d; green: %d; blue: %d;\n"u8, c.R, c.G, c.B);
+                    fmt.Fprintf(w, "    red: %d; green: %d; blue: %d;\n"u8, c.R, c.G, c.B);
                     break;
                 }}
-                io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "}\n");
+                io.WriteString(w, "}\n");
             }
             break;
         }}
     }
 
     // Write the IMAGE.
-    io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), imagePixelsHexˢ);
+    io.WriteString(w, imagePixelsHexˢ);
     for (nint y = bounds.Min.Y; y < bounds.Max.Y; y++) {
         switch (ᐧ) {
         case {} when AreEqual(cm, color.GrayModel): {
             for (nint x = bounds.Min.X; x < bounds.Max.X; x++) {
                 var gray = png.At(x, y)._<color.Gray>();
-                fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%02x"u8, gray.Y);
+                fmt.Fprintf(w, "%02x"u8, gray.Y);
             }
             break;
         }
         case {} when AreEqual(cm, color.Gray16Model): {
             for (nint x = bounds.Min.X; x < bounds.Max.X; x++) {
                 var gray16 = png.At(x, y)._<color.Gray16>();
-                fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%04x "u8, gray16.Y);
+                fmt.Fprintf(w, "%04x "u8, gray16.Y);
             }
             break;
         }
         case {} when AreEqual(cm, color.RGBAModel): {
             for (nint x = bounds.Min.X; x < bounds.Max.X; x++) {
                 var rgba = png.At(x, y)._<color.RGBA>();
-                fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%02x%02x%02x "u8, rgba.R, rgba.G, rgba.B);
+                fmt.Fprintf(w, "%02x%02x%02x "u8, rgba.R, rgba.G, rgba.B);
             }
             break;
         }
         case {} when AreEqual(cm, color.RGBA64Model): {
             for (nint x = bounds.Min.X; x < bounds.Max.X; x++) {
                 var rgba64 = png.At(x, y)._<color.RGBA64>();
-                fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%04x%04x%04x "u8, rgba64.R, rgba64.G, rgba64.B);
+                fmt.Fprintf(w, "%04x%04x%04x "u8, rgba64.R, rgba64.G, rgba64.B);
             }
             break;
         }
@@ -348,14 +348,14 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
                 var nrgba = png.At(x, y)._<color.NRGBA>();
                 switch (ᐧ) {
                 case {} when filename == "ftbbn0g01"u8 || filename == "ftbbn0g02"u8 || filename == "ftbbn0g04"u8: {
-                    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%02x"u8, nrgba.R);
+                    fmt.Fprintf(w, "%02x"u8, nrgba.R);
                     break;
                 }
                 default: {
                     if (useTransparent) {
-                        fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%02x%02x%02x "u8, nrgba.R, nrgba.G, nrgba.B);
+                        fmt.Fprintf(w, "%02x%02x%02x "u8, nrgba.R, nrgba.G, nrgba.B);
                     } else {
-                        fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%02x%02x%02x%02x "u8, nrgba.R, nrgba.G, nrgba.B, nrgba.A);
+                        fmt.Fprintf(w, "%02x%02x%02x%02x "u8, nrgba.R, nrgba.G, nrgba.B, nrgba.A);
                     }
                     break;
                 }}
@@ -367,14 +367,14 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
                 var nrgba64 = png.At(x, y)._<color.NRGBA64>();
                 switch (ᐧ) {
                 case {} when filename == "ftbwn0g16"u8: {
-                    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%04x "u8, nrgba64.R);
+                    fmt.Fprintf(w, "%04x "u8, nrgba64.R);
                     break;
                 }
                 default: {
                     if (useTransparent) {
-                        fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%04x%04x%04x "u8, nrgba64.R, nrgba64.G, nrgba64.B);
+                        fmt.Fprintf(w, "%04x%04x%04x "u8, nrgba64.R, nrgba64.G, nrgba64.B);
                     } else {
-                        fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%04x%04x%04x%04x "u8, nrgba64.R, nrgba64.G, nrgba64.B, nrgba64.A);
+                        fmt.Fprintf(w, "%04x%04x%04x%04x "u8, nrgba64.R, nrgba64.G, nrgba64.B, nrgba64.A);
                     }
                     break;
                 }}
@@ -387,7 +387,7 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
                 b = b.Lsh((nuint)bitdepth) | (nint)paletted.ColorIndexAt(x, y);
                 c++;
                 if (c == 8 / bitdepth) {
-                    fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%02x"u8, b);
+                    fmt.Fprintf(w, "%02x"u8, b);
                     b = 0;
                     c = 0;
                 }
@@ -397,13 +397,13 @@ internal static void sng(io.WriteCloser w, @string filename, image.Image png) { 
                     b = b.Lsh((nuint)bitdepth);
                     c++;
                 }
-                fmt.Fprintf(new png_test_package.io_WriteCloserᴠWriter(w), "%02x"u8, b);
+                fmt.Fprintf(w, "%02x"u8, b);
             }
             break;
         }}
-        io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "\n");
+        io.WriteString(w, "\n");
     }
-    io.WriteString(new png_test_package.io_WriteCloserᴠWriter(w), "}\n");
+    io.WriteString(w, "}\n");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

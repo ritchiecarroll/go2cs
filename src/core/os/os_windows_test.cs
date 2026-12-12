@@ -883,7 +883,7 @@ internal static (slice<@string>, error) syscallCommandLineToArgv(@string cmd) { 
     defer(syscall.LocalFree, (syscall.Handle)(uintptr)argv, ref ᒐ);
 
     slice<@string> args = default;
-    foreach (var (_, v) in range((argv.Value).slice(0, argc))) {
+    foreach (var (_, v) in range(GoReflect.WithElemDims((argv.Value).slice(0, argc), 8192))) {
         args = append(argsᴷ, args, syscall.UTF16ToString((v.Value)[..]));
     }
     args = builtin.move2heap(argsᴷ, args);
