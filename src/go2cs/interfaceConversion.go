@@ -931,7 +931,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 			if ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named); ok {
 				if ifacePkg := ifaceNamed.Obj().Pkg(); ifacePkg != nil && ifacePkg != v.pkg {
-					interfacePrefix = getSanitizedIdentifier(ifacePkg.Name()) + "_"
+					interfacePrefix = valueAdapterInterfacePrefix(ifacePkg.Name())
 				}
 			}
 

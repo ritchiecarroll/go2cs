@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABkwgoKClA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABkwgoKCmJQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -109,5 +109,6 @@ partial class ValueAdapterIfaceNameCollisionLibᴛRealClock {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Since(this RealClock c, nint ts) => ValueAdapterIfaceNameCollisionLib_package.Since⁔(c, ts);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Sleep(this RealClock _, nint d) => ValueAdapterIfaceNameCollisionLib_package.Sleep⁔(_, d);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Tick(this RealClock _, nint d) => ValueAdapterIfaceNameCollisionLib_package.Tick⁔(_, d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Record(this RealClock c) => ValueAdapterIfaceNameCollisionLib_package.Record⁔(c);
 }
 // </MethodForwarders>

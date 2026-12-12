@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="../ValueAdapterIfaceNameCollisionLib/ValueAdapterIfaceNameCollisionLib.csproj" />
+    <ProjectReference Include="event/ValueAdapterIfaceNameCollision.event.csproj" />
   </ItemGroup>
 
   <ItemGroup>

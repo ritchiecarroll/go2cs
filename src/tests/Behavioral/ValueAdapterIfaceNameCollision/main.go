@@ -8,6 +8,8 @@ import (
 	"fmt"
 
 	clk "ValueAdapterIfaceNameCollisionLib"
+
+	"ValueAdapterIfaceNameCollision/event"
 )
 
 // Clock embeds the foreign PassiveClock and shares its simple name with the foreign Clock.
@@ -17,6 +19,12 @@ type Clock interface {
 }
 
 var _ Clock = (*clk.RealClock)(nil)
+
+// Recorder shares its simple name with event.Recorder. event is a C# keyword, so the foreign side's qualifier is
+// the package CLASS's name, event_ (event_package), never the escaped identifier @event.
+type Recorder interface {
+	Record() int
+}
 
 type Backoff struct {
 	Clock clk.Clock
@@ -47,4 +55,9 @@ func main() {
 
 	back, ok := local.(clk.RealClock)
 	fmt.Println("back:", back.Base, ok)
+
+	var mine Recorder = real
+	var theirs event.Recorder = real
+	real.Base = 1
+	fmt.Println("recorders:", mine.Record(), theirs.Record(), event.Twice(theirs))
 }

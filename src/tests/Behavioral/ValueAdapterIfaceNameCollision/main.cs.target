@@ -2,6 +2,8 @@ namespace go;
 
 using fmt = fmt_package;
 using clk = ValueAdapterIfaceNameCollisionLib_package;
+using @event = ValueAdapterIfaceNameCollision.event_package;
+using ValueAdapterIfaceNameCollision;
 using ValueAdapterIfaceNameCollisionLib = ValueAdapterIfaceNameCollisionLib_package;
 
 partial class main_package {
@@ -13,6 +15,10 @@ partial interface Clock :
 }
 
 internal static Clock _ᴛ1ʗ = new ValueAdapterIfaceNameCollisionLib_RealClockжClock(((ж<clk.RealClock>)nil));
+
+partial interface Recorder {
+    nint Record();
+}
 
 partial struct Backoff {
     public clk.Clock Clock;
@@ -42,6 +48,11 @@ internal static void main() {
 
     var (back, ok) = local._<clk.RealClock>(ᐧ);
     fmt.Println("back:", back.Base, ok);
+
+    Recorder mine = new ValueAdapterIfaceNameCollisionLib_RealClockᴠRecorder(real);
+    @event.Recorder theirs = new ValueAdapterIfaceNameCollisionLib_RealClockᴠevent_Recorder(real);
+    real.Base = 1;
+    fmt.Println("recorders:", mine.Record(), theirs.Record(), @event.Twice(theirs));
 }
 
 } // end main_package

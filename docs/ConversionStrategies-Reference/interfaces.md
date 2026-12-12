@@ -345,7 +345,8 @@ k8s.io/utils/clock (CS0102, CS0579, CS0111, CS8646). Within such a group, and on
 takes its package prefix, `clock_RealClockᴠclock_Clock`, and the local one stays bare; a group of one composes the
 name it always did. go2cs-gen groups the value records before it names any adapter, and the converter writes each
 cast site's name as a deferred marker that resolves against the same records once the package is written. It is
-the value twin of the pointer rule above. Two foreign STRUCTS of one package name adapting to one interface are a
+the value twin of the pointer rule above. The prefix is the package CLASS's name less its suffix, as go2cs-gen reads
+it off the symbol: a package named for a C# keyword prefixes `event_`, never the escaped `@event`. Two foreign STRUCTS of one package name adapting to one interface are a
 different collision and still compose one name ([Known issues](../KnownIssues.md#two-packages-same-named-types-converted-to-one-interface-do-not-build)).
 (Guarded by `ValueAdapterIfaceNameCollision`, whose library is its own module, output-compared vs Go, by
 `TestValueAdapterNameCollisionQualifiesOnlyTheCollidingForeignInterface` and by

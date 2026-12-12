@@ -132,3 +132,52 @@ func TestResolveValueAdapterNameMarkersRefusesAnUndecodablePayload(t *testing.T)
 		t.Fatalf("refusals = %v, want one naming the value-adapter-name marker", *refusals)
 	}
 }
+
+// P3's read of the seat: the interface qualifier is the package CLASS's name less its suffix, as go2cs-gen reads it
+// off the symbol (AdapterInterfacePrefix). A package named for a C# keyword has the class event_package, so its
+// prefix is event_, never getSanitizedIdentifier's @event, which put an @ inside the identifier
+// (`RealClockᴠ@event_Recorder`, CS1526). The ValueAdapterIfaceNameCollision row's event package pins it end to end.
+func TestValueAdapterInterfacePrefixIsThePackageClassName(t *testing.T) {
+	for packageName, want := range map[string]string{
+		"clock":    "clock_",
+		"event":    "event_",
+		"internal": "internal_",
+		"string":   "string_",
+	} {
+		if got := valueAdapterInterfacePrefix(packageName); got != want {
+			t.Errorf("valueAdapterInterfacePrefix(%q) = %q, want %q", packageName, got, want)
+		}
+	}
+}
+
+// A STRUCT in a keyword-named package composes its cast-site name with a verbatim @ (`@event_Thing`, the same C#
+// identifier as event_Thing), while the group key is read from the record's class spelling. The lookup ignores the
+// leading @, so a colliding group still qualifies its foreign interface.
+func TestValueAdapterNameCollisionMatchesAKeywordNamedStructPackage(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	isolateAdapterPairGlobals(t)
+
+	recordEmittedPointerAdapterPairs([]string{
+		"[assembly: GoImplement<event_package.Thing, Shower>]",
+		"[assembly: GoImplement<event_package.Thing, other_package.Shower>]",
+	})
+
+	composed := "@event_Thing" + ValueAdapterInfix + "Shower"
+	fileName := filepath.Join(t.TempDir(), "keyword.cs")
+
+	if err := os.WriteFile(fileName, []byte("x = new "+valueAdapterNameMarker(composed, "other_")+"(c);\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	resolveAdapterNameMarkers([]string{fileName})
+
+	content, err := os.ReadFile(fileName)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "x = new @event_Thing" + ValueAdapterInfix + "other_Shower(c);\n"; strings.ReplaceAll(string(content), "\r\n", "\n") != want {
+		t.Fatalf("resolved %q, want %q", content, want)
+	}
+}

@@ -28,6 +28,8 @@ internal static nint Since⁔(/*this*/ RealClock c, nint ts) { return c.Base - t
 internal static void Sleep⁔(/*this*/ RealClock _, nint d) { }
 internal static nint Tick⁔(/*this*/ RealClock _, nint d) { return d * 2; }
 
+internal static nint Record⁔(/*this*/ RealClock c) { return c.Base + 1; }
+
 internal static WithTicker _ᴛ1ʗ = ((WithTicker)new RealClock());
 
 } // end ValueAdapterIfaceNameCollisionLib_package

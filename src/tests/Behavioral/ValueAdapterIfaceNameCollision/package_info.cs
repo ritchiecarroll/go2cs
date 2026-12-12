@@ -38,8 +38,10 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<ValueAdapterIfaceNameCollisionLib_package.RealClock, Clock>(Pointer = true)]
 [assembly: GoImplement<ValueAdapterIfaceNameCollisionLib_package.RealClock, Clock>]
+[assembly: GoImplement<ValueAdapterIfaceNameCollisionLib_package.RealClock, Recorder>]
 [assembly: GoImplement<ValueAdapterIfaceNameCollisionLib_package.RealClock, ValueAdapterIfaceNameCollisionLib_package.Clock>]
 [assembly: GoImplement<ValueAdapterIfaceNameCollisionLib_package.RealClock, ValueAdapterIfaceNameCollisionLib_package.PassiveClock>]
+[assembly: GoImplement<ValueAdapterIfaceNameCollisionLib_package.RealClock, go.ValueAdapterIfaceNameCollision.event_package.Recorder>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -57,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4m3JSClIKClIKWlIKClIKClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAqAAkYlIKUgoKUgpaUgoKUgoKUgpSCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,6 +76,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Clock {}
+    public partial interface Recorder {}
     public partial struct Backoff {}
     // </TypeAccessibility>
 

@@ -109,6 +109,15 @@ func foreignValueAdapterCollisionSet(pairs [][2]string) map[string]bool {
 	return colliding
 }
 
+// valueAdapterInterfacePrefix is the qualifier a colliding group's foreign interface takes: the interface package's
+// CLASS name less its suffix, which is what go2cs-gen reads off the symbol (AdapterInterfacePrefix). The class is named
+// through getSanitizedImport, so a package named for a C# keyword (`event`) is `event_package` and prefixes `event_`;
+// getSanitizedIdentifier's `@event` would put an `@` inside the identifier (P3's read of ADAPTER-NAME-ROOTS).
+func valueAdapterInterfacePrefix(packageName string) string {
+	className := strings.TrimPrefix(getSanitizedImport(packageName+PackageSuffix), "@")
+	return strings.TrimSuffix(className, PackageSuffix) + "_"
+}
+
 // valueAdapterNameMarker defers a foreign-struct value-adapter reference until the records are final. The payload
 // carries the composed bare name and the qualifier the interface takes if its group collides — computed at the cast
 // site from go/types, because the cast site's interface SPELLING is an import alias (`clk.Clock`) that names no
@@ -135,7 +144,9 @@ func resolveValueAdapterNameMarkers(outputFileNames []string) {
 				return "", false
 			}
 
-			if !colliding[composedName] || interfacePrefix == "" {
+			// The cast site composes the struct side through getSanitizedIdentifier, so a keyword-named package leads
+			// with a verbatim `@` the record-derived group key does not carry; the identifier is the same either way.
+			if !colliding[strings.TrimPrefix(composedName, "@")] || interfacePrefix == "" {
 				return composedName, true
 			}
 

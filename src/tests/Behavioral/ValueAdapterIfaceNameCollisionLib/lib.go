@@ -26,4 +26,8 @@ func (c RealClock) Since(ts int) int { return c.Base - ts }
 func (RealClock) Sleep(d int)        {}
 func (RealClock) Tick(d int) int     { return d * 2 }
 
+// Record meets main's own Recorder and its event.Recorder: the second colliding group, whose foreign interface
+// lives in a package named for a C# keyword.
+func (c RealClock) Record() int { return c.Base + 1 }
+
 var _ = WithTicker(RealClock{})

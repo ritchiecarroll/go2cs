@@ -1794,6 +1794,7 @@
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/colorlike/ValueAdapterDynamicType.colorlike.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterIfaceNameCollision/ValueAdapterIfaceNameCollision.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterIfaceNameCollision/event/ValueAdapterIfaceNameCollision.event.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterIfaceNameCollisionLib/ValueAdapterIfaceNameCollisionLib.csproj" />
     <Project Path="tests/Behavioral/ValuePunBits/ValuePunBits.csproj" />
     <Project Path="tests/Behavioral/ValueReceiverArgumentOrder/ValueReceiverArgumentOrder.csproj" />
