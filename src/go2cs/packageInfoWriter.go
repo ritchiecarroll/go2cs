@@ -531,11 +531,21 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		// targeted cast needs runtimeSourceᴵSource even though runtimeSourceᴵSource64 also
 		// implements Source through interface inheritance (math/rand CS0246). Only the value-boxing
 		// partial-struct form (one type, one interface list) is redundant under inheritance.
+		// Coverage is read from the sets as they stand BEFORE any pruning. Removing from the live sets made a two-level
+		// chain depend on map order: with WithTicker ⊃ Clock ⊃ PassiveClock, visiting WithTicker→Clock first emptied
+		// Clock's set, so Clock→PassiveClock found nothing common and PassiveClock's value record survived in about one
+		// conversion in seven. C# interface inheritance is transitive, so the snapshot's coverage is sound.
+		originalImplementations := map[string]hashset.HashSet[string]{}
+
+		for interfaceName, implementations := range interfaceImplementations {
+			originalImplementations[interfaceName] = hashset.NewHashSet(implementations.Keys())
+		}
+
 		for interfaceName, inheritedInterfaces := range interfaceInheritances {
 			for _, inheritedInterfaceName := range inheritedInterfaces.Keys() {
 				// Check if the same type implements both interfaces
 				if inheritedImplementations, ok := interfaceImplementations[inheritedInterfaceName]; ok {
-					if baseImplementations, ok := interfaceImplementations[interfaceName]; ok {
+					if baseImplementations, ok := originalImplementations[interfaceName]; ok {
 						// Intersect on a COPY — IntersectWithSet mutates its receiver, and the receiver
 						// here is the DERIVED interface's LIVE implementation set. The old in-place
 						// intersect deleted every derived-only implementation (io: nopCloser →
