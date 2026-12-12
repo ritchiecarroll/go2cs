@@ -314,8 +314,8 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 	}
 }
 
-// Package a witnesses Set (its own pointer instantiation); the importing package refuses, by name, both a written
-// instantiation of a.Set and a value of a carrier reaching it with no instantiating identifier (findings 7 and 9).
+// Package a witnesses Set (its own pointer instantiation, which emits the pair for *Item); the importing package
+// names it with a witness, through an instantiation of a.Set and through a carrier value no identifier instantiates.
 const shapeWitnessForeignA = `package a
 
 type Elem interface{ Name() string }
@@ -341,14 +341,29 @@ type mine struct{}
 
 func (*mine) Name() string { return "" }
 
-var _ a.Set[*mine] // REFUSED foreign-decl
+type val struct{}
 
-var d = a.Default() // REFUSED foreign-flow
+func (val) Name() string { return "" }
+
+var _ a.Set[*mine] // ALLOWED foreign-dyn
+
+var d = a.Default() // ALLOWED foreign-pair
+
+var _ a.Set[val] // REFUSED foreign-value
+
+// Cache holds a's carrier over its own T: it carries a witness of its own, kept with a's carrier.
+type Cache[T a.Elem] struct{ s a.Set[T] } // ALLOWED open-t
+
+func (c *Cache[T]) First() string { return c.s.First() }
+
+var _ Cache[val] // REFUSED open-t-value
 `
 
-// TestShapeWitnessForeignRefusals: another package's witness declaration is refused by name where it is instantiated,
-// and where a value of one of its carriers arrives without an instantiating identifier.
-func TestShapeWitnessForeignRefusals(t *testing.T) {
+// TestShapeWitnessForeignInstantiations: another package's kept declaration is instantiated with the witness that
+// package's own source names for the pair (COORD's ruling (b)): its pair witness where its instantiations emit one, its
+// dynamic witness otherwise, and a declaration of this package forwarding its own T into it carries a witness of its
+// own. Only what no witness can serve stays refused: a value argument, which no assembly witnesses across packages.
+func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
@@ -358,30 +373,36 @@ func TestShapeWitnessForeignRefusals(t *testing.T) {
 	})
 
 	t.Cleanup(resetShapeWitnessState)
-	t.Cleanup(func() { shapeWitnessForeign = map[string]map[types.Object]*shapeWitnessDecl{} })
 
 	pkg := loadProductionForDir(t, dir)
 	refusal := prepareShapeWitness(pkg)
-
-	if refusal == nil {
-		t.Fatal("no site was refused; the fixture instantiates a foreign witness declaration and takes a foreign carrier's value")
-	}
-
 	got := map[int]string{}
 
-	for _, site := range refusal.sites {
-		got[site.position.Line] += site.text + "\n"
+	if refusal != nil {
+		for _, site := range refusal.sites {
+			got[site.position.Line] += site.text + "\n"
+		}
 	}
 
 	for marker, reason := range map[string]string{
-		"REFUSED foreign-decl": "is a shape-witness declaration of package example/swf/a",
-		"REFUSED foreign-flow": "a shape-witness carrier of another package",
+		"REFUSED foreign-value": "is not a pointer",
+		"REFUSED open-t-value":  "is not a pointer",
 	} {
-		line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker)
-
-		if !strings.Contains(got[line], reason) {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
+	}
+
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED open-t"} {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
+			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
+		}
+	}
+
+	cache, ok := pkg.Types.Scope().Lookup("Cache").(*types.TypeName)
+
+	if decl := shapeWitnessDecls[cache]; !ok || decl == nil || !decl.carrier || decl.tps[0] == nil {
+		t.Errorf("Cache forwards its own T into a's kept carrier Set and must carry a witness of its own; got %+v", decl)
 	}
 }
 
