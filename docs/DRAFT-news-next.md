@@ -94,6 +94,13 @@
        go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose
        descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
        KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
+- SEAT claude/p1-reserved-shape-names — **`GO2CS2015` also refuses a type's generic and dynamic shape witness names.**
+  Beside `TΔshape`, a Go name `TΔshapeOf` or `TΔshapeDyn` next to a type `T` of the same package is now refused by
+  name, because go2cs generates the first and reserves the second. A program that declares either converted before
+  and now stops with the error; the code and its severity are unchanged, only the set of names it covers widens.
+  <!-- P1 seat RESERVED-NAME (COORD 20261212T115541Z, stage 1 of the shape-witness Dyn plan): markerGlyphRefusal.go,
+       shapeWitnessReservedSuffixes; unit TestMarkerGlyphIdentifiersAreRefused. Tier: a widened refusal under an
+       existing code (PublicSurface.md, Diagnostic codes). P3's NIT on the full read, 2026-12-12. -->
 
 **Known issues.**
 
