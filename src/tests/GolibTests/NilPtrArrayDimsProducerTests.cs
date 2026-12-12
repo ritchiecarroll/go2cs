@@ -84,6 +84,32 @@ public class NilPtrArrayDimsProducerTests
     }
 
     /// <summary>
+    /// The variable-arity forms cost a live pointer nothing either: three lengths, and a map key's lengths beside
+    /// the element's, ride spans the call builds on the stack, so only a nil copies them out (P2-E2-ALLOC, the
+    /// pointer arm of the container fix).
+    /// </summary>
+    [TestMethod]
+    public void ALivePointerWithMoreLengthsOrAKeyCrossesWithoutAllocating()
+    {
+        ж<array<byte>> live = new StandardBox<array<byte>>(new array<byte>(24));
+        object? last = live.OrTypedNil(2L, 3L, 4L);
+        last = live.OrTypedNilKeyDims([2L], 3L);
+
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < 1000; i++)
+        {
+            last = live.OrTypedNil(2L, 3L, 4L);
+            last = live.OrTypedNilKeyDims([2L], 3L);
+        }
+
+        long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.AreSame(live, last);
+        Assert.AreEqual(0L, allocated, "a live pointer crossing the boundary must not allocate, whatever its lengths");
+    }
+
+    /// <summary>
     /// An empty <c>map[string][4]int</c> has no entry to measure: the record made at creation answers 4.
     /// </summary>
     [TestMethod]
