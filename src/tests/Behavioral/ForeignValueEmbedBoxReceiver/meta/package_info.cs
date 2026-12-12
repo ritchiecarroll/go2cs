@@ -39,11 +39,13 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<E, Mer>(Pointer = true)]
 [assembly: GoImplement<Label, Describer>(Pointer = true)]
 [assembly: GoImplement<Label, Describer>]
 [assembly: GoImplement<TypeMeta, KindedObject>(Pointer = true)]
 [assembly: GoImplement<TypeMeta, ObjectKind>(Pointer = true)]
 [assembly: GoImplement<TypeMeta, go.ForeignValueEmbedBoxReceiver.meta_package.Object>(Pointer = true)]
+[assembly: GoImplement<X, Mer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -57,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("meta.go", "meta.cs", "ABkqlNg=")]
+[assembly: GoPositionMap("meta.go", "meta.cs", "ABkqlNgACxKggOiggA==")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueEmbedBoxReceiver;
@@ -76,10 +78,13 @@ public static partial class meta_package
     // <TypeAccessibility>
     public partial interface Describer {}
     public partial interface KindedObject {}
+    public partial interface Mer {}
     public partial interface Object {}
     public partial interface ObjectKind {}
+    public partial struct E {}
     public partial struct Label {}
     public partial struct TypeMeta {}
+    public partial struct X {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -99,8 +104,10 @@ public static partial class meta_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(meta_package.E)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class metaᴛE;
 [GoMethodHost(typeof(meta_package.Label)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class metaᴛLabel;
 [GoMethodHost(typeof(meta_package.TypeMeta)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class metaᴛTypeMeta;
+[GoMethodHost(typeof(meta_package.X)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class metaᴛX;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -108,11 +115,17 @@ public static partial class meta_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class metaᴛE {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string M(this ж<E> Ꮡe) => meta_package.M⁔(Ꮡe);
+}
 partial class metaᴛLabel {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Describe(this Label l) => meta_package.Describe⁔(l);
 }
 partial class metaᴛTypeMeta {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ObjectKind GetObjectKind(this ж<TypeMeta> Ꮡo) => meta_package.GetObjectKind⁔(Ꮡo);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Kind(this ref TypeMeta o) => meta_package.Kind⁔(ref o);
+}
+partial class metaᴛX {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string M(this ж<X> Ꮡx) => meta_package.M⁔(Ꮡx);
 }
 // </MethodForwarders>

@@ -305,9 +305,12 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
         Assert.AreEqual(0, BindFailures(updated, taggedHint).Count, tagged);
     }
 
-    // The older loud failure the arm also cures (P3's NIT 3 on F1b): a named pointer field and a real pointer embed both
-    // declare M, so the pointer arm, which reads the struct's members by spelling, sees two candidates and declines, and M
-    // stayed on the m_box.Value fallback (CS1061). It now binds through the struct's forwarder for the real embed, Go's answer.
+    // A named pointer field and a real pointer embed both declare M (P3's NIT 3 on F1b), so the pointer arm, which reads
+    // the struct's members by spelling, sees two candidates and declines. The arm then binds the struct's forwarder for the
+    // real embed, Go's answer. This fixture's xpkg class carries ONLY the ж<Pair> overload, so here the fallback would be
+    // CS1061; StructTypeTemplate also mints the value overload, so in a real conversion the fallback (m_box.Value.M())
+    // already compiled and ran correctly at master (behavioral row ForeignValueEmbedBoxReceiver, its Pair line). This arm
+    // pins the ROUTE, not a cure.
     [TestMethod]
     public void ANamedPointerFieldBesideAPointerEmbedBindsTheEmbedsForwarder()
     {

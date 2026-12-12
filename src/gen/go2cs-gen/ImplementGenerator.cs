@@ -944,7 +944,7 @@ public class ImplementGenerator : ISourceGenerator
                     // runtime.Object outside its own package was CS1929 (bytes.Buffer.String is the same shape). By the
                     // same rule it binds a promotion two levels down through value embeds from other packages, and a
                     // member the pointer-embed arm declines because a named *X field and a real *E embed both declare
-                    // it (that member was CS1061). Last, so a member any arm above resolved keeps its route.
+                    // it (that one already compiled, through the class's value overload). Last, so arms above win.
                     if (CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
                     {
                         string xpkgName = xpkgClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);

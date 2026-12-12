@@ -25,3 +25,16 @@ func (o *TypeMeta) Kind() string { return o.K }
 type Label struct{ Text string }
 
 func (l Label) Describe() string { return "label:" + l.Text }
+
+// Mer is met by Pair's M. X and E BOTH declare M, each with a receiver that escapes (a heap box).
+type Mer interface{ M() string }
+
+var Last any
+
+type X struct{ V string }
+
+func (x *X) M() string { Last = x; return "x:" + x.V }
+
+type E struct{ V string }
+
+func (e *E) M() string { Last = e; return "e:" + e.V }

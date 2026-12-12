@@ -37,6 +37,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<go.ForeignValueEmbedBoxReceiver.api_package.Buf, fmt_package.Stringer>(Pointer = true)]
+[assembly: GoImplement<go.ForeignValueEmbedBoxReceiver.api_package.Pair, go.ForeignValueEmbedBoxReceiver.meta_package.Mer>(Pointer = true)]
 [assembly: GoImplement<go.ForeignValueEmbedBoxReceiver.api_package.Pod, go.ForeignValueEmbedBoxReceiver.meta_package.KindedObject>(Pointer = true)]
 [assembly: GoImplement<go.ForeignValueEmbedBoxReceiver.api_package.Pod, go.ForeignValueEmbedBoxReceiver.meta_package.Object>(Pointer = true)]
 [assembly: GoImplement<go.ForeignValueEmbedBoxReceiver.api_package.Tagged, go.ForeignValueEmbedBoxReceiver.meta_package.Describer>(Pointer = true)]
@@ -48,6 +49,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.ForeignValueEmbedBoxReceiver.api_package.Pair))]
 [assembly: GoFieldAccess(typeof(go.ForeignValueEmbedBoxReceiver.api_package.Pod))]
 [assembly: GoFieldAccess(typeof(go.ForeignValueEmbedBoxReceiver.meta_package.TypeMeta))]
 
@@ -59,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkegqaCpoKmgoKCloKUgoKClIKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkegqaCpoKmgoKCloKUgoKClIKCloKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

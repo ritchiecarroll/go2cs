@@ -33,4 +33,32 @@ partial struct Label {
 
 internal static @string Describe⁔(/*this*/ Label l) { return "label:"u8 + l.Text; }
 
+partial interface Mer {
+    @string M();
+}
+
+public static any Last;
+
+partial struct X {
+    public @string V;
+}
+
+internal static @string M⁔(/*this*/ ж<X> Ꮡx) {
+    ref var x = ref Ꮡx.DerefOrNull();
+
+    Last = Ꮡx.OrTypedNil();
+    return "x:"u8 + x.V;
+}
+
+partial struct E {
+    public @string V;
+}
+
+internal static @string M⁔(/*this*/ ж<E> Ꮡe) {
+    ref var e = ref Ꮡe.DerefOrNull();
+
+    Last = Ꮡe.OrTypedNil();
+    return "e:"u8 + e.V;
+}
+
 } // end meta_package

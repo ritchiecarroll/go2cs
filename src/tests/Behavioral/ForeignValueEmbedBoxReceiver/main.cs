@@ -35,6 +35,10 @@ internal static void main() {
     var t = Ꮡ(new api.Tagged(Label: new meta.Label(Text: "x"), N: 3));
     describe(new api_TaggedжDescriber(t));
     describe(new api_TaggedᴠDescriber(t.Value));
+
+    var pr = Ꮡ(new api.Pair(X: Ꮡ(new meta.X(V: "named")), E: Ꮡ(new meta.E(V: "embed"))));
+    meta.Mer m = new api_PairжMer(pr);
+    fmt.Println(m.M(), AreEqual(meta.Last, ((any)pr.E.OrTypedNil())), pr.X.M());
 }
 
 } // end main_package

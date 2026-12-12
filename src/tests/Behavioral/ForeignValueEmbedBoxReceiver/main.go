@@ -41,4 +41,9 @@ func main() {
 	t := &api.Tagged{Label: meta.Label{Text: "x"}, N: 3}
 	describe(t)
 	describe(*t)
+
+	// M through the box: the embed's M, never the named field's.
+	pr := &api.Pair{X: &meta.X{V: "named"}, E: &meta.E{V: "embed"}}
+	var m meta.Mer = pr
+	fmt.Println(m.M(), meta.Last == any(pr.E), pr.X.M())
 }

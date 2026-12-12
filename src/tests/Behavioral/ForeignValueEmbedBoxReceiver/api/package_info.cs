@@ -64,6 +64,7 @@ public static partial class api_package
 
     // <TypeAccessibility>
     public partial struct Buf {}
+    public partial struct Pair {}
     public partial struct Pod {}
     public partial struct Tagged {}
     // </TypeAccessibility>

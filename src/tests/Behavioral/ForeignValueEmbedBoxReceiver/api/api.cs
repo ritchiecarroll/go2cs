@@ -15,6 +15,11 @@ partial struct Buf {
     /*embed*/ public bytes_package.Buffer Buffer;
 }
 
+partial struct Pair {
+    public ж<meta.X> X;
+    /*embed*/ public ж<go.ForeignValueEmbedBoxReceiver.meta_package.E> E;
+}
+
 partial struct Tagged {
     /*embed*/ public go.ForeignValueEmbedBoxReceiver.meta_package.Label Label;
     public nint N;
