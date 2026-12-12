@@ -59,6 +59,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("decl.go", "decl.cs", "AA4cwoKClKiQAAsUkJSigoKU7tqUgoKCgoKCgoKClA==")]
+[assembly: GoPositionMap("fill.go", "fill.cs", "AAwU0oKClKaW")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessDynCrossAssembly;
@@ -77,11 +78,19 @@ public static partial class decl_package
     // <TypeAccessibility>
     internal partial struct local {}
     public partial interface Object {}
+    public partial interface Setter<T> {}
     public partial interface named {}
     [GoValueClone("last")] public partial struct Applier<C, CΔnamed> {}
     public partial struct L {}
     public partial struct Store<T, TΔObject> {}
     // </TypeAccessibility>
+
+    // This package initializes from ᴛᴛinit (package_init.cs). A program's entry point runs
+    // it before main; with no Go main to do that (a library used from C#, a test host), this runs it.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛpackage() => builtin.initLibrary(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
@@ -101,10 +110,14 @@ public static partial class decl_package
     internal readonly partial struct localжObjectΔshape : ObjectΔshape<ж<local>> { public static ж<@string> GetName(ж<local> self) => self.GetName(); }
     internal readonly partial struct localжnamedΔshape : namedΔshape<ж<local>> { public static ж<@string> GetName(ж<local> self) => self.GetName(); }
     public interface ObjectΔshape<T> { static abstract ж<@string> GetName(T self); }
+    public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public interface namedΔshape<T> { static abstract ж<@string> GetName(T self); }
     public readonly partial struct LжObjectΔshape : ObjectΔshape<ж<L>> { public static ж<@string> GetName(ж<L> self) => self.GetName(); }
+    public readonly partial struct LжSetterΔshape : SetterΔshape<ж<L>, L> { public static void Set(ж<L> self, @string p0) => self.Set(p0); }
     public readonly partial struct ObjectΔshapeDyn<T> : ObjectΔshape<T> { static global::System.Func<T, ж<@string>> ᴛGetName; public static ж<@string> GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static ж<@string> GetName(T self) => self.GetName(); }
+    public readonly partial struct SetterΔshapeDyn<TΔself, T> : SetterΔshape<TΔself, T> { static global::System.Action<TΔself, @string> ᴛSet; public static void Set(TΔself self, @string p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛSet, typeof(TΔself), "Set")(self, p0); }
+    public readonly partial struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly partial struct namedΔshapeDyn<T> : namedΔshape<T> { static global::System.Func<T, ж<@string>> ᴛGetName; public static ж<@string> GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); }
     public readonly partial struct namedΔshapeOf<T> : namedΔshape<T> where T : named { public static ж<@string> GetName(T self) => self.GetName(); }
     // </ShapeWitnesses>
@@ -134,6 +147,7 @@ partial class declᴛApplier {
 }
 partial class declᴛL {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<@string> GetName(this ж<L> Ꮡl) => decl_package.GetName⁔(Ꮡl);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref L l, @string s) => decl_package.Set⁔(ref l, s);
 }
 partial class declᴛStore {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this ref Store<T, TΔObject> s, T t) where TΔObject : struct, ObjectΔshape<T> => decl_package.Add⁔<T, TΔObject>(ref s, t);

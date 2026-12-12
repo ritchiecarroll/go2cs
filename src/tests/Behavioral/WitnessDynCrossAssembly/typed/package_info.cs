@@ -73,6 +73,7 @@ public static partial class typed_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸWitnessDynCrossAssemblyꓸdecl() => builtin.initPackage(typeof(go.WitnessDynCrossAssembly.decl_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }

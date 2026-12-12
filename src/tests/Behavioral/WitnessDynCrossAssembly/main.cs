@@ -10,6 +10,7 @@ partial class main_package {
 internal static void main() {
     fmt.Println(typed.Run());
     fmt.Println(user.Run());
+    fmt.Println(user.Fill());
 }
 
 } // end main_package

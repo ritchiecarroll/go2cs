@@ -81,6 +81,7 @@ public static partial class holder_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸWitnessDynCrossAssemblyꓸdecl() => builtin.initPackage(typeof(go.WitnessDynCrossAssembly.decl_package));
     // </ImportInitializers>
 }
 
