@@ -1600,8 +1600,9 @@ and never reaches the rule.
 
 The rooted qualifier names the declaring package's class, so the member is spelled as that package declares
 it: a name C# reserves or keeps as a keyword takes its sanitized spelling (`Equals` is `ΔEquals`, since
-object.Equals is reserved). A rename the declaring package makes for a collision of its own is not known
-here, because a file that does not import the package loads none of its metadata.
+object.Equals is reserved), on a generic type as well (`GetType[int]` is `ΔGetType<nint>`). A rename the
+declaring package makes for a collision of its own is not known here, because a file that does not import the
+package loads none of its metadata.
 
 <!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 -->
 ```csharp
@@ -1616,8 +1617,8 @@ var e = new Equalities(new map<global::go.reflect_package.Type, global::go.refle
 The rule lives in `transitiveImportCollisionQualifier` (`typeNameResolution.go`), consulted by both arms of
 `getAliasQualifiedTypeName` after the dot-import one. Guarded by the behavioral project
 `TransitiveImportNameCollision`: a plain named type and a generic one through same-named forks, the alias
-control, a file that also imports the standard package under another name, a member C# reserves, and a file
-that dot-imports the fork.
+control, a file that also imports the standard package under another name, a member C# reserves on a plain
+and on a generic type, and a file that dot-imports the fork.
 
 ## A method calls a package function of its own name bare
 
