@@ -127,6 +127,17 @@ func (k *keeper[P]) keep(p P) P {
 	return p
 }
 
+// A method of a generic INTERFACE is an instance member whose type argument the receiver fixed,
+// so its argument needs no cast and keeps the spelling of an ordinary call.
+type accum[T any] interface{ add(v T) T }
+
+type counter struct{ n streamState }
+
+func (c *counter) add(v streamState) streamState {
+	c.n += v
+	return c.n
+}
+
 func main() {
 	var i int = 7
 
@@ -186,4 +197,6 @@ func main() {
 	fmt.Println("recv-string", nm.put("c"), nm.last == "c")
 	var kp keeper[*int]
 	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
+	var ac accum[streamState] = &counter{}
+	fmt.Println("recv-iface", ac.add(2), ac.add(3))
 }

@@ -1961,7 +1961,7 @@ func (k *keeper[P]) keep(p P) P {
 	return p
 }
 ```
-<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.go:183-188 -->
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.go:194-199 -->
 ```go
 	var st bitset[streamState]
 	fmt.Println("recv-numeric", st.set(3, 0), st.set(0, 1), st.set(0, 3))
@@ -1970,7 +1970,7 @@ func (k *keeper[P]) keep(p P) P {
 	var kp keeper[*int]
 	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
 ```
-<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:170-175 -->
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:183-188 -->
 ```csharp
     bitset<streamState> st = default;
     fmt.Println("recv-numeric", st.set((streamState)3, (streamState)0), st.set((streamState)0, (streamState)1), st.set((streamState)0, (streamState)3));
@@ -1982,7 +1982,9 @@ func (k *keeper[P]) keep(p P) P {
 
 Only the numeric line fails to compile without its casts; the string and nil lines bind either way, and take the cast because one rule serves all three. Each rule keeps its own narrowing: a numeric constant whose default type IS the instantiation stays bare, and a string literal is cast only for a NAMED string type.
 
-Guarded by `GenericUntypedConstInfer` (one line per face), output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): quic's `s.state.set(0, mask)` on atomicBits[streamState] read CS0411 x3; COORD 204118Z ruled one helper (paramIsTypeParameter) behind all three faces, one row line per face. The inferred generic FUNCTION form was already cast (probe, 2026-12-11). -->
+A method of a generic INTERFACE is not one of these. It is an instance member of the C# interface (`T add(T v)` on `accum<T>`), and the receiver's type already fixed `T`, so nothing is inferred from the argument and it keeps an ordinary call's spelling: `ac.add(2)` for an `accum[streamState]`.
+
+Guarded by `GenericUntypedConstInfer` (one line per face, and the `recv-iface` line for the interface), output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): quic's `s.state.set(0, mask)` on atomicBits[streamState] read CS0411 x3; COORD 204118Z ruled one helper (paramIsTypeParameter) behind all three faces, one row line per face. The inferred generic FUNCTION form was already cast (probe, 2026-12-11). The interface arm is COORD 013704Z item 2, from P3 002532Z NIT 2; at 6d4b386429 the recv-iface line emitted ac.add((streamState)2). -->
 
 ## A type parameter fixed only by untyped constants gets explicit type arguments
 The cast above repairs the invariant positions; it leaves the callee itself instantiated wrong. `show[E any](e E)` called `show(3)` is `show[int]` in Go, and `fmt.Sprintf("%T", e)` inside it prints `int`. Emitted bare, C# infers `E` from the literal and instantiates `show<int>`, so the same line prints `int32`. A named untyped constant is worse: it emits as its golib `UntypedInt` wrapper, so `show(named)` instantiates `show<UntypedInt>` and prints the wrapper's fields.

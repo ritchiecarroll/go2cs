@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<counter, accum<streamState>>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericUntypedConstInfer.go", "GenericUntypedConstInfer.cs", "AAYuopKClAAEEKKCuqKqoqqCpqKmooKCqqKSAAMUopK4ooIACySiggAKDqKC6qKC1oKWgpaClpaWloKClIKClIKClIKWloKWgoKWgpaCgoKCgg==", "24-30:1;37-39:1;72-74:1;84-86:1;90-92:1")]
+[assembly: GoPositionMap("GenericUntypedConstInfer.go", "GenericUntypedConstInfer.cs", "AAYuopKClAAEEKKCuqKqoqqCpqKmooKCqqKSAAMUopK4ooIACySiggAKDqKC6qKCAAoSgoLWgpaCloKWlpaWgoKUgoKUgoKUgpaWgpaCgpaCloKCgoKCgoI=", "24-30:1;37-39:1;72-74:1;84-86:1;90-92:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,7 +66,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface accum<T> {}
     internal partial struct bitset<T> {}
+    internal partial struct counter {}
     [GoValueClone("kept")] internal partial struct keeper<P> {}
     internal partial struct namer<S> {}
     internal partial struct pathName {}

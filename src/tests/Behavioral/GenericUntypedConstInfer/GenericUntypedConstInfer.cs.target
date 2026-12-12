@@ -122,6 +122,19 @@ internal static P keep<P>(this ref keeper<P> k, P p) {
     return p;
 }
 
+partial interface accum<T> {
+    T add(T v);
+}
+
+partial struct counter {
+    internal streamState n;
+}
+
+internal static streamState add(this ref counter c, streamState v) {
+    c.n += v;
+    return c.n;
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string oneˢ = "one"u8;
 
@@ -173,6 +186,8 @@ internal static void main() {
     fmt.Println("recv-string", nm.put((pathName)((@string)"c")), nm.last == "c"u8);
     keeper<ж<nint>> kp = default;
     fmt.Println("recv-nil", kp.keep((ж<nint>)(nil)) == nil, kp.kept == nil);
+    accum<streamState> ac = new counterжaccum(Ꮡ(new counter()));
+    fmt.Println("recv-iface", ac.add(2), ac.add(3));
 }
 
 } // end main_package

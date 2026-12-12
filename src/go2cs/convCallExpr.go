@@ -7995,6 +7995,12 @@ func (v *Visitor) paramIsTypeParameter(callExpr *ast.CallExpr, paramType types.T
 		return false
 	}
 
+	// A method of a generic INTERFACE is an instance member of the C# interface, whose type argument the
+	// receiver already fixed, so nothing is inferred from the argument and it keeps its own spelling.
+	if recv := originSignature.Recv(); recv != nil && types.IsInterface(recv.Type()) {
+		return false
+	}
+
 	originParam, ok := getParameterType(originSignature, i)
 
 	if !ok {
