@@ -317,7 +317,9 @@ type SΔScript struct{}
 // A generic interface's type parameter ΔT shares a scope with the converted interface's own ΔT.
 type Box[ΔT any] interface{ Get() ΔT }
 
-// Main is renamed ΔMain; ΔCopy is a fixed generated member; TΔshape is T's shape witness.
+// Main is renamed ΔMain; ΔCopy is a fixed generated member; TΔshape is T's shape witness, TΔshapeOf its generic
+// witness for a nominal type argument and TΔshapeDyn its dynamic witness. A generic TΔshapeOf would merge with the
+// generated one into a single partial struct.
 func Main()  {}
 func ΔMain() {}
 
@@ -325,6 +327,8 @@ var ΔCopy int
 
 type T struct{}
 type TΔshape struct{}
+type TΔshapeOf[X any] struct{ x X }
+type TΔshapeDyn[X any] struct{}
 
 // The generated local shapes: a shadowed x is renamed xΔ1, and a type switch binds t through a temporary Δt.
 var xΔ1, Δt int
@@ -385,6 +389,11 @@ type I interface{ ΔBar() }
 type ΔMatrix struct{}
 
 type P2 struct{ Δ int }
+
+// A witness spelling whose base is no type of this package names nothing go2cs generates.
+type UΔshape struct{}
+type UΔshapeOf[X any] struct{}
+type UΔshapeDyn struct{}
 `
 
 func TestMarkerGlyphIdentifiersAreRefused(t *testing.T) {
@@ -424,6 +433,8 @@ func TestMarkerGlyphIdentifiersAreRefused(t *testing.T) {
 		"ΔMain":         "is the name go2cs gives this package's Main when it renames it",
 		"ΔCopy":         "is the name go2cs generates for the inline-array copy method",
 		"TΔshape":       "shape witness go2cs generates for this package's type T",
+		"TΔshapeOf":     "generic shape witness go2cs generates for this package's type T",
+		"TΔshapeDyn":    "dynamic shape witness go2cs reserves for this package's type T",
 		"Δt":            "is the temporary go2cs generates for the type switch binding t",
 		"xΔ1":           "is the name go2cs gives a shadowed or repeated x",
 		"ΔarrayΔ1":      "is the name go2cs gives a shadowed or repeated Δarray",
