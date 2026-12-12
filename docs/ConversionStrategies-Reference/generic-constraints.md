@@ -337,9 +337,9 @@ interface at `ж<E>`. When `E` is an exported type of a package the instantiatin
 package emits the pair: it can name `E`, while `E`'s package cannot name the constraint without an import cycle. The
 pair's name carries `E`'s package name (`metaꓸObjectMeta`). Go accepts a type of the instantiating package spelled that
 way, but go2cs refuses it (`ꓸ` is a letter it writes into generated names: `GO2CS2015`, or `GO2CS2013` first when that
-type would share the pair). The pair declaration sits inside the instantiating package's namespace, so it qualifies `E`
-as that package's own import aliases do: from the root (`go.<path>_package.<Type>`) where a relative name's first
-segment would bind to a nearer namespace. client-go's tools/cache is the shape, instantiating its own handlers with
+type would share the pair). The pair declaration sits inside the instantiating package's namespace, where a relative
+name's first segment can bind to a nearer namespace, so it names `E` from the global root
+(`global::go.<path>_package.<Type>`). client-go's tools/cache is the shape, instantiating its own handlers with
 `*metav1.ObjectMeta`:
 
 <!-- source: src/tests/Behavioral/WitnessForeignPointerHome/cache/cache.go:72-73 -->

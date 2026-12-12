@@ -90,7 +90,7 @@ public static partial class deep_package
     // <ShapeWitnesses>
     public interface NamedΔshape<T> { static abstract @string GetName(T self); }
     public readonly partial struct NamedΔshapeOf<T> : NamedΔshape<T> where T : Named { public static @string GetName(T self) => self.GetName(); }
-    public readonly partial struct metaꓸObjectMetaжNamedΔshape : NamedΔshape<ж<go.WitnessForeignPointerHome.meta_package.ObjectMeta>> { public static @string GetName(ж<go.WitnessForeignPointerHome.meta_package.ObjectMeta> self) => self.GetName(); }
+    public readonly partial struct metaꓸObjectMetaжNamedΔshape : NamedΔshape<ж<global::go.WitnessForeignPointerHome.meta_package.ObjectMeta>> { public static @string GetName(ж<global::go.WitnessForeignPointerHome.meta_package.ObjectMeta> self) => self.GetName(); }
     // </ShapeWitnesses>
 }
 

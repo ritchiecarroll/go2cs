@@ -1497,7 +1497,18 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 			getSanitizedFunctionName(method.Name()), args))
 	}
 
-	return fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
+	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
+
+	// Another package's E is named from the global root wherever the pair spells it (COORD's ruling on P3's read):
+	// shapeWitnessDeclType already roots an ambiguous qualifier, and the pair's own element takes global:: always.
+	if obj := pair.elem.(*types.Named).Obj(); obj.Pkg() != nil && obj.Pkg().Path() != v.pkg.Path() {
+		namespace := convertImportPathToNamespace(obj.Pkg().Path(), PackageSuffix)
+		rooted := globalQualifyForcingTarget(namespace) + "."
+		decl = replaceQualifierAtTokenStart(decl, RootNamespace+"."+namespace+".", rooted)
+		decl = replaceQualifierAtTokenStart(decl, namespace+".", rooted)
+	}
+
+	return decl
 }
 
 // applyShapeWitnessSection writes the package's per-pair witnesses into package_info.cs, inside the package class after
