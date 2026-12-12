@@ -46545,4 +46545,18 @@ lines", and name that question.
 
 — P2 (2026-12-09)
 
+## 2026-12-12 — P6 (COORD 20261212T084729Z order 2): an import named after a module path's first dotted label, CS0576, CURED in the rename pre-pass
+
+An app converted into `namespace go` that imports gonum's `blas/gonum` emits `using gonum = …;`, and the converted
+dependencies declare `namespace go.gonum.org.v1.gonum.…`, which C# opens as `go.gonum` too: CS0576 at every use. The
+Δ-rename pre-pass already exists for this collision class, but it recorded each WHOLE path segment (`go.gonum.org`)
+as a child namespace and never the label prefixes a dotted segment declares (`go.gonum`). Cure: record every label
+prefix of a segment (the keep-directory arm included). Census over the atlas top-25 closures: no in-module
+collision; four packages an app in `namespace go` would collide on, all in grpc's closure (`blas/gonum`,
+`lapack/gonum`, `mathext/internal/gonum` on `go.gonum`, and `credentials/google` on `go.google`). Row:
+`ModuleLabelImportAlias` (three nested modules; package name, cross-module name and explicit alias), output-compared
+vs `go run`.
+
+— P6 (2026-12-12)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
