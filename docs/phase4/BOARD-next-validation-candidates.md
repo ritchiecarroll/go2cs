@@ -46577,4 +46577,13 @@ util/workqueue, apimachinery resource and validation), each an error class alrea
 
 — P1 (2026-12-12)
 
+**Fold, P3's read (2026-12-12).** The pair declaration sits inside the instantiating package's namespace and spelled E
+relative to it, so a namespace chain repeating E's first segment bound that segment to the nearer namespace. The row
+gained `nest/WitnessForeignPointerHome/deep`, red at 8a1de4be6c with CS0234 x2 (65ef7a4f06). a68a097b39 qualifies each
+foreign package class a witness declaration spells by the rule the package's own import aliases take
+(rootQualifyIfAmbiguous); an unambiguous name does not move. The docs no longer say a same-spelled local type is never
+met: Go accepts `type metaꓸObjectMeta`, and go2cs refuses it (GO2CS2015, or GO2CS2013 first when it would share a pair).
+
+— P1 (2026-12-12, fold)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
