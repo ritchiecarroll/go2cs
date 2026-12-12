@@ -11,6 +11,9 @@
 > they differ; the earlier text stays visible. Revised again the same day after P3's re-read: see section 8, which
 > supersedes section 7 where they differ. Revised a third time after P3's second re-read: see section 9, which supersedes
 > 8.4 and section 8's tsc prediction where they differ.**
+>
+> **Revised 2026-12-12 (P1) with the first cut's spelling and placement of a foreign pointer pair: see section 10. It
+> records one deviation from 9.2 and supersedes nothing else.**
 
 ## 1. Verdict
 
@@ -459,3 +462,28 @@ differ.
   - autoimport's production assembly emits 15 eager witnesses, and 1 more is emitted in E's assembly.
   - autoimport's test assembly emits its 5 extra.
   - Use sites need 33 pointer witnesses (32 of them in E's assemblies), and nothing is refused.
+
+## 10. Revision 2026-12-12 (P1): the foreign pointer pair as cut, and its name
+
+> COORD's ruling of 2026-12-12 on the tools/cache seat (`claude/p1-shape-witness-foreign-pointer`) asks for its one
+> deviation from section 9.2 to be recorded here. Section 9 still states the rule; this records how the first cut
+> spells and places what it emits.
+
+- **Placement.** Stage 1 keeps the kept declaration, I and the instantiation in one package, so a pointer pair over
+  another package's exported E is emitted by I's package, which can name E and which E's package cannot see without an
+  import cycle. That is section 9.1's nameability rule. An unexported foreign E stays refused by name (GO2CS2013), as
+  9.1 says.
+- **Name: `<pkg>ꓸ<Type>`, not 9.2's `[pkg_]`.** The pair is `metaꓸObjectMetaжObjectΔshape`, spelled with TypeAliasDot,
+  the converter's established spelling for a foreign-qualified name (`ecdhꓸCurve`). COORD kept it over
+  `meta_ObjectMeta`: it reads like the rest of the emission, and an underscore name is an ordinary Go identifier a
+  package can declare. A Go type spelled `metaꓸObjectMeta` is legal Go, and go2cs refuses it (GO2CS2015, `ꓸ` being a
+  letter it writes into generated names; GO2CS2013 first when it would share a pair). Two imported packages of one
+  name declaring one type name would share a pair name, and the second is refused by name (GO2CS2013).
+- **E is spelled from the global root** in the pair (`ж<global::go.WitnessForeignPointerHome.meta_package.ObjectMeta>`):
+  the pair is declared inside the instantiating package's namespace, where a relative name's first segment can bind to a
+  nearer namespace. P3 found it; the row's `nest/WitnessForeignPointerHome/deep` was CS0234 without it.
+- **Carriers.** A declaration that forwards its T into a kept carrier is kept with it (tools/cache's
+  `TypedFilteringResourceEventHandler`), the closure rule of section 8.3 applied to the carrier set.
+- **Population.** client-go's informers stay refused, and now name 1961 sites against 893, over the same 50 packages,
+  because tools/cache witnesses more of the declarations they instantiate. The seat predicted the count unchanged and
+  missed it; it predicted the package set and met it. That is the stage-2 population a later revision takes up.
