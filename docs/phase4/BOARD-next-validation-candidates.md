@@ -46593,4 +46593,22 @@ member, not the symptom, before sizing.
 
 — P6 (2026-12-12)
 
+## 2026-12-12 — P6 (P3 NIT 1 on 53e2f2614a): a defined type over a defined `unsafe.Pointer` type did not compile, CURED in the converter
+
+`type Pointer2 Pointer`, with `type Pointer unsafe.Pointer`, was declared `/*num:@unsafe.Pointer*/`: the same-package
+Ident arm read the basic underlying as a number and kept the file-local `@unsafe` alias, which the generated wrapper
+cannot see (CS0246 x5, all in the generated file). The direct form `type Pointer unsafe.Pointer` was never affected:
+the SelectorExpr arm writes the alias-free descriptor. Cure: the Ident arm takes the same descriptor for an
+`unsafe.Pointer` underlying, so the go2cs-gen equality cure covers `Pointer2` too. That unmasked the next layer: a
+conversion between the two wrappers was a direct cast, which C# does not chain (CS0030); the string/bool twin's hop
+through the shared underlying now admits `unsafe.Pointer`. Census at the base: no `num:` descriptor over
+`unsafe.Pointer` and no such cast in `src/core` or the behavioral tree. Rows: `NamedUnsafePointerAtomicAlias`
+(the indirect form and `Pointer2` lines) and `NamedUnsafePointerReverseAndNil` (`Pointer2` nil, map-key and reverse
+lines), output-compared vs `go run`.
+
+**Lesson.** A row line a reviewer asks for "to pin the shape" can be the first program to reach the shape at all.
+Run the line before treating it as a guard of something already known to work.
+
+— P6 (2026-12-12)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
