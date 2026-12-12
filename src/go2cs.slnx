@@ -573,6 +573,8 @@
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
+    <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
+    <Project Path="tests/Behavioral/RootPackageNameLib/RootPackageNameLib.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/SameNameImportAlias.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/a/foo/SameNameImportAlias.a.foo.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/b/foo/SameNameImportAlias.b.foo.csproj" />

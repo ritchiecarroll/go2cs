@@ -510,6 +510,14 @@ Three differences keep today's spelling, because none of them can collide:
 
 `package main` never moves (it is its own executable and is never referenced), and an external test package is decided by the package it tests (`foo_test` → `foo`), so it shares its production package's namespace. Every other difference moves, a hyphenated module directory included: `github.com/mattn/go-isatty` (`package isatty`) is `go.github.com.mattn.go_isatty.isatty_package`.
 
+A module path with no `/` is its own tail. `go mod init myapp` with a root `package clock` declares
+`namespace go.myapp; partial class clock_package`, and every reference spells it that way: the import alias
+(`using clock = myapp.clock_package;`) and the type references a `GoImplement` record is written from. The
+type-reference spelling (`packageClassPath`) once rewrote only a path that contains a `/`, so a value or pointer
+cast to a local interface recorded `GoImplement<myapp_package.RealClock, Nower>` (CS0246). (Guarded by
+`RootPackageName`, whose library is a slashless module with a root package named unlike it, output-compared vs Go,
+and by `TestPackageClassPathAgreesWithTheImportAlias`.)
+
 A persisted `package_info.cs` is copied through verbatim outside its marker sections, so its own `namespace` declaration
 and the template's `using static <namespace>.<class>;` line are converged on the current namespace
 (`convergePackageNamespace`); otherwise a package that started keeping its directory would carry the old namespace in

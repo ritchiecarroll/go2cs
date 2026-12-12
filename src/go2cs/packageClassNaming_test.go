@@ -100,3 +100,45 @@ func TestMajorVersionFallbackAppliesWithoutGraphMetadata(t *testing.T) {
 			actual, expected)
 	}
 }
+
+// packageClassPath is the spelling every type REFERENCE takes (getFullyQualifiedTypeName's foreign branch, which a
+// GoImplement record is written from), and it must name the class the import alias and the declaration name. A
+// module path with no "/" is its own tail to both of those, and packageClassPath skipped it: `module myapp` with a
+// root `package clock` declares myapp.clock_package, and the record spelled myapp_package (CS0246, the
+// RootPackageName row). The slashed rows are the control, unchanged by the cure.
+func TestPackageClassPathAgreesWithTheImportAlias(t *testing.T) {
+	saved := importPackageDirs
+	defer func() { importPackageDirs = saved }()
+
+	tests := []struct {
+		importPath, pkgName, want string
+	}{
+		{"myapp", "clock", "myapp/clock"},                         // slashless, named unlike the module: keeps the segment
+		{"myapp", "myapp", "myapp"},                               // slashless, named for the module
+		{"fmt", "fmt", "fmt"},                                     // the stdlib's own slashless shape
+		{"myapp", "Myapp", "Myapp"},                               // case only: the tail is replaced, as for a slashed path
+		{"example.com/myapp", "clock", "example.com/myapp/clock"}, // slashed control
+		{"gopkg.in/yaml.v3", "yaml", "gopkg.in/yaml"},             // name.vN control
+		{"math/rand/v2", "rand", "math/rand/rand"},                // /vN control
+		{"github.com/json-iterator/go", "jsoniter", "github.com/json-iterator/go/jsoniter"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.importPath+"|"+test.pkgName, func(t *testing.T) {
+			if actual := packageClassPath(test.importPath, test.pkgName); actual != test.want {
+				t.Fatalf("packageClassPath(%q, %q) = %q, want %q", test.importPath, test.pkgName, actual, test.want)
+			}
+
+			importPackageDirs = map[string]importedPackageMeta{test.importPath: {Name: test.pkgName}}
+
+			alias := convertImportPathToNamespace(test.importPath, PackageSuffix)
+			reference := convertImportPathToNamespace(packageClassPath(test.importPath, test.pkgName), PackageSuffix)
+
+			importPackageDirs = map[string]importedPackageMeta{}
+
+			if reference != alias {
+				t.Errorf("a type reference names %q where the import alias names %q", reference, alias)
+			}
+		})
+	}
+}

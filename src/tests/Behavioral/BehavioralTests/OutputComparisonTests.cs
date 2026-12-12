@@ -3122,6 +3122,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
 
     [TestMethod]
+    public void CheckRootPackageName() => CheckTarget("RootPackageName");
+
+    [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
 
     [TestMethod]

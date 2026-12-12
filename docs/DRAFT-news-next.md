@@ -137,6 +137,11 @@
        shapeWitnessReservedSuffixes; unit TestMarkerGlyphIdentifiersAreRefused. Tier: a widened refusal under an
        existing code (PublicSurface.md, Diagnostic codes). P3's NIT on the full read, 2026-12-12. -->
 
+- SEAT claude/h-root-package-class-path — **Fixed: a package at the root of a `go mod init` module, named unlike
+  the module, could not be converted to an interface.** With `module myapp` and a root `package clock`, converting a
+  `clock` value or pointer to an interface in another package of the module built with CS0246; it now builds.
+  <!-- Lane H, ROOT-NAME RECORD (COORD's GO of 2026-12-12). Row RootPackageName, output-compared vs Go. -->
+
 **Known issues.**
 
 - T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` stops with a named refusal on pointer
