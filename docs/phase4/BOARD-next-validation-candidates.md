@@ -46545,4 +46545,22 @@ lines", and name that question.
 
 — P2 (2026-12-09)
 
+## 2026-12-12 — P6 (x/net roots, COORD 20261212T013704Z item 3): the inline-array face rule counts a declaring-package literal store as unspelled, though the emitter now spells it — OPEN, a follow-on
+
+**What happened.** The x/net roots seat (`claude/p6-xnet-roots`) made an array literal stored into an admitted inline
+array field emit the field type's constructor, `m.Multiaddr = new array4<byte>(...)` (`inlineArrayLiteralStore`,
+`inlineArrayEmission.go`). Admission's face rule (`inlineArrayFaces.go`) was left as it was, so in the DECLARING
+package a literal store still counts as a face with no spelling and keeps an automatically admitted type out. P3's full
+read (inbox/COORD/20261212T002532Z-P3.md, NOTE 3) measured both sides: the struct with literal stores is not admitted
+(P3XnProbe4), the same struct without them is (P3XnProbe7). So the new path never meets an unadmitted field, and nothing
+is wrong today; the rule is only stricter than the emitter.
+
+**Follow-on.** Count a literal store as spelled in the face rule, which admits such types in their own package. It
+moves admission, so it owes a census of declaring-package literal stores (std on five targets, the atlas modules)
+before the cut, and the two-seeded footprint after it.
+
+**Owner.** Unassigned (P6 can take it).
+
+— P6 (2026-12-12)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
