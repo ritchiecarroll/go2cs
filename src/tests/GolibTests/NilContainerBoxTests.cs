@@ -123,6 +123,41 @@ public class NilContainerBoxTests
         Assert.AreEqual(bare, accessor, $"bytes over {Rounds} crossings: bare conversion {bare}, accessor {accessor}");
     }
 
+    /// <summary>
+    /// A NIL slice or map with more lengths than one, or with a key, crosses with no allocation once its box is
+    /// interned: Go's convTslice answers a nil slice with no malloc, and a nil map is one pointer (P2-NIL-DIMS-ALLOC).
+    /// </summary>
+    [TestMethod]
+    public void ANilContainerWithMoreLengthsOrAKeyCrossesWithoutAllocating()
+    {
+        slice<array<array<array<byte>>>> n3 = default;
+        map<@string, array<array<nint>>> nm2 = default;
+        map<array<byte>, nint> nk = default;
+        object sink = null!;
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            sink = n3.OrTypedNil(2L, 3L, 4L);
+            sink = nm2.OrTypedNil(2L, 3L);
+            sink = nk.OrTypedNilKeyDims([2L]);
+        }
+
+        const int Rounds = 1000;
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < Rounds; i++)
+        {
+            sink = n3.OrTypedNil(2L, 3L, 4L);
+            sink = nm2.OrTypedNil(2L, 3L);
+            sink = nk.OrTypedNilKeyDims([2L]);
+        }
+
+        long bytes = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+        System.GC.KeepAlive(sink);
+        Assert.AreEqual(0L, bytes, $"bytes over {Rounds} nil crossings");
+    }
+
     /// <summary><c>var m map[string][4]int; any(m)</c>: Go reads a value of length 4.</summary>
     [TestMethod]
     public void ANilMapOfArrayValuesCrossesCarryingItsValueLength()
