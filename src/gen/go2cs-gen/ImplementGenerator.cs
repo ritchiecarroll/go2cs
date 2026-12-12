@@ -1748,6 +1748,11 @@ public class ImplementGenerator : ISourceGenerator
                 // `this.String()` bound an unrelated same-package extension by NAME (CS1929);
                 // `this.AddrPort.String()` binds the embed's value-receiver method.
                 ValueEmbedHop = embedHop is null && (structDecl?.GetEmbeddedValueHopNames(compilation!) is [var singleValueHop]) ? singleValueHop.Name : null,
+                // A member an embedded interface field declares promotes from that field, which is at the value
+                // embed's own depth, so the value embed cannot supply it as well (Go would reject the tie).
+                ValueEmbedInterfaceFields = embedHop is null && (structDecl?.GetEmbeddedValueHopNames(compilation!) is [_])
+                    ? InterfaceFieldRoutes(structType, partialMethods)
+                    : null,
                 // A FOREIGN value embed's extensions live in another namespace segment
                 // (netip_package sits in go.net; the source file only ALIASES it, which does
                 // not import extensions) - call the package-class static directly:
@@ -2437,6 +2442,32 @@ public class ImplementGenerator : ISourceGenerator
 
         context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageName}{PackageSuffix}.{elementType.Name}{PointerPrefix}{interfaceDef.Name}-bind.g.cs")), bindSource);
     }
+    /// <summary>
+    /// Each member of <paramref name="methods"/> that exactly one embedded interface field of <paramref name="structType"/>
+    /// declares, keyed to that field's name; null when there is none. A name two fields declare is promoted from
+    /// neither, as in Go, and stays on the path it took before.
+    /// </summary>
+    private static Dictionary<string, string>? InterfaceFieldRoutes(ITypeSymbol structType, List<MethodInfo> methods)
+    {
+        List<(string FieldName, HashSet<string> Members)> fields = GetEmbeddedInterfaceFieldMembers(structType);
+
+        if (fields.Count == 0)
+            return null;
+
+        Dictionary<string, string> routes = new(StringComparer.Ordinal);
+
+        foreach (MethodInfo method in methods)
+        {
+            string simpleName = GetSimpleName(method.Name);
+            List<string> declaring = fields.Where(field => field.Members.Contains(simpleName)).Select(field => field.FieldName).ToList();
+
+            if (declaring.Count == 1)
+                routes[simpleName] = declaring[0];
+        }
+
+        return routes.Count > 0 ? routes : null;
+    }
+
 
     /// <summary>
     /// Gets a struct's DEPTH-1 embedded INTERFACE fields, each paired with every member name its

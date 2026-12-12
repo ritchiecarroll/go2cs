@@ -1,0 +1,159 @@
+// ValueEmbedBesideInterfaceFieldTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace go2cs.Tests;
+
+/// <summary>
+/// A struct with ONE value embed beside an embedded INTERFACE field, converted by value to an interface whose members
+/// the two embeds supply between them (<c>type writeWrapper struct { convertFailer; Writer }</c> to
+/// <c>interface{ Writer; Converter }</c>). Go promotes Write from the Writer field and Convert from convertFailer. The
+/// value implementation forwarded EVERY member through the value embed (<c>this.convertFailer.Write()</c>, CS1929):
+/// gin's ugorji/go/codec v1.3.1 (<c>bytesExtWrapper</c>, <c>interfaceExtWrapper</c>) and the behavioral row
+/// ValueAndInterfaceEmbedUnion. Each member now forwards through the embed that supplies it.
+/// </summary>
+[TestClass]
+public class ValueEmbedBesideInterfaceFieldTests
+{
+    private const string Attributes =
+        """
+        namespace go
+        {
+            [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
+            public class GoImplementAttribute<TStruct, TInterface> : System.Attribute
+            {
+                public bool Promoted { get; set; }
+                public bool Pointer { get; set; }
+            }
+        }
+        """;
+
+    // `local` keeps the value embed in this package; `foreign` takes it from another package, whose methods the
+    // implementation calls as package-class statics. `own` declares Write itself, which wins over both embeds.
+    private const string Source =
+        """
+        using go;
+
+        [assembly: GoImplement<go.main_package.local, go.main_package.Both>]
+        [assembly: GoImplement<go.main_package.foreign, go.main_package.Both>]
+        [assembly: GoImplement<go.main_package.own, go.main_package.Both>]
+
+        namespace go.other
+        {
+            public static partial class lib_package
+            {
+                public partial struct convertFailer { }
+
+                public static string Convert(this convertFailer _) => "convert unsupported";
+            }
+        }
+
+        namespace go
+        {
+            public static partial class main_package
+            {
+                public partial interface Writer { string Write(); }
+
+                public partial interface Converter { string Convert(); }
+
+                public partial interface Both : Writer, Converter { }
+
+                public partial struct convertFailer { }
+
+                public static string Convert(this convertFailer _) => "convert unsupported";
+
+                public partial struct local
+                {
+                    /*embed*/ internal convertFailer convertFailer;
+                    /*embed*/ public Writer Writer;
+                }
+
+                public partial struct foreign
+                {
+                    /*embed*/ internal go.other.lib_package.convertFailer convertFailer;
+                    /*embed*/ public Writer Writer;
+                }
+
+                public partial struct own
+                {
+                    /*embed*/ internal convertFailer convertFailer;
+                    /*embed*/ public Writer Writer;
+                }
+
+                public static string Write(this own _) => "own";
+            }
+        }
+        """;
+
+    private static Dictionary<string, string> RunImplementGenerator()
+    {
+        CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
+        string coreDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            "value-embed-beside-interface",
+            [CSharpSyntaxTree.ParseText(Attributes, parseOptions), CSharpSyntaxTree.ParseText(Source, parseOptions)],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location), MetadataReference.CreateFromFile(Path.Combine(coreDir, "System.Runtime.dll"))],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        GeneratorDriverRunResult result = CSharpGeneratorDriver.Create(new ImplementGenerator()).RunGenerators(compilation).GetRunResult();
+
+        foreach (GeneratorRunResult each in result.Results)
+            Assert.IsNull(each.Exception, $"the generator must not throw: {each.Exception}");
+
+        return result.Results
+            .SelectMany(generator => generator.GeneratedSources)
+            .ToDictionary(source => source.HintName, source => source.SourceText.ToString());
+    }
+
+    private static string ValueImplementation(Dictionary<string, string> sources, string structName)
+    {
+        List<string> matches = sources
+            .Where(entry => entry.Key.Contains($"_package.{structName}-") && !entry.Key.EndsWith("-ptr.g.cs"))
+            .Select(entry => entry.Value)
+            .ToList();
+
+        Assert.AreEqual(1, matches.Count, $"one value implementation for {structName} — saw {matches.Count} of: {string.Join(" | ", sources.Keys)}");
+        return matches[0];
+    }
+
+    [TestMethod]
+    public void EachMemberForwardsThroughTheEmbedThatSuppliesIt()
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), "local");
+
+        StringAssert.Contains(implementation, "Writer.Write() => this.Writer.Write();", "Write comes from the interface field");
+        StringAssert.Contains(implementation, "Converter.Convert() => this.convertFailer.Convert();", "Convert comes from the value embed");
+        Assert.IsFalse(implementation.Contains("this.convertFailer.Write("), "the value embed supplies no Write: " + implementation);
+    }
+
+    // A foreign value embed's members are package-class static calls; the interface field's member is still an
+    // instance call on the field, never a static call on the embed's package class.
+    [TestMethod]
+    public void AForeignValueEmbedKeepsItsStaticCallAndTheInterfaceFieldItsInstanceCall()
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), "foreign");
+
+        StringAssert.Contains(implementation, "Writer.Write() => this.Writer.Write();");
+        StringAssert.Contains(implementation, "Converter.Convert() => global::go.other.lib_package.Convert(this.convertFailer);");
+        Assert.IsFalse(implementation.Contains("lib_package.Write("), "the foreign package class holds no Write: " + implementation);
+    }
+
+    [TestMethod]
+    public void TheStructsOwnMethodWinsOverTheInterfaceField()
+    {
+        string implementation = ValueImplementation(RunImplementGenerator(), "own");
+
+        StringAssert.Contains(implementation, "Writer.Write() => this.Write();", "the struct's own Write is at depth 0");
+        StringAssert.Contains(implementation, "Converter.Convert() => this.convertFailer.Convert();");
+    }
+}
