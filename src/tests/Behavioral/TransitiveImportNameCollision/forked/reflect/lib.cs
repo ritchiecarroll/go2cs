@@ -25,7 +25,7 @@ internal static nint Sum⁔(/*this*/ Eqs e) {
     return n;
 }
 
-partial struct Gts /*map[nint, inner.GetType<nint>]*/;
+partial struct Gts /*map[nint, inner.ΔGetType<nint>]*/;
 
 internal static Gts Put⁔(/*this*/ Gts g, nint k, nint v) {
     g[k] = new inner.ΔGetType<nint>(V: v);
