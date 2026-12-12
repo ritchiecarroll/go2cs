@@ -10,4 +10,5 @@ import (
 func main() {
 	fmt.Println(typed.Run())
 	fmt.Println(user.Run())
+	fmt.Println(user.Fill())
 }
