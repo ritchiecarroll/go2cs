@@ -3955,6 +3955,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessForeignPointerHome() => CheckTarget("WitnessForeignPointerHome");
 
     [TestMethod]
+    public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");
 
     [TestMethod]
