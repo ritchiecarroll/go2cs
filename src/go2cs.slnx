@@ -1828,6 +1828,9 @@
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignPointerHome/WitnessForeignPointerHome.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignPointerHome/cache/WitnessForeignPointerHome.cache.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignPointerHome/meta/WitnessForeignPointerHome.meta.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />
     <Project Path="tests/Behavioral/WsaProtocolInfo/WsaProtocolInfo.csproj" />
     <Project Path="tests/Behavioral/WsaSendtoRoundTrip/WsaSendtoRoundTrip.csproj" />
