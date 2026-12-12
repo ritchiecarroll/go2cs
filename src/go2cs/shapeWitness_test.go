@@ -719,3 +719,24 @@ func (l *Label) Set(s string) { l.L = s }
 		t.Errorf("the reconverted package_info.cs differs from a conversion with no earlier output:\n--- reconverted\n%s\n--- fresh\n%s", reconverted, fresh)
 	}
 }
+
+// TestShapeWitnessDeclTypeRootsAQualifierAtANameStartOnly: the rooting a witness declaration takes for a foreign package
+// class (shapeWitnessDeclType) rewrites the qualifier where it begins a name, inside type arguments and parameters too,
+// and never where it continues a longer name or is already rooted.
+func TestShapeWitnessDeclTypeRootsAQualifierAtANameStartOnly(t *testing.T) {
+	const qualifier, rooted = "wfp.meta_package.", "go.wfp.meta_package."
+
+	for text, want := range map[string]string{
+		"wfp.meta_package.ObjectMeta":                                "go.wfp.meta_package.ObjectMeta",
+		"ж<wfp.meta_package.ObjectMeta>":                             "ж<go.wfp.meta_package.ObjectMeta>",
+		"SetterΔshape<ж<wfp.meta_package.T>, wfp.meta_package.T>":    "SetterΔshape<ж<go.wfp.meta_package.T>, go.wfp.meta_package.T>",
+		"go.wfp.meta_package.T":                                      "go.wfp.meta_package.T",
+		"global::go.wfp.meta_package.T":                              "global::go.wfp.meta_package.T",
+		"xwfp.meta_package.T":                                        "xwfp.meta_package.T",
+		"(wfp.meta_package.T self, slice<wfp.meta_package.T> items)": "(go.wfp.meta_package.T self, slice<go.wfp.meta_package.T> items)",
+	} {
+		if got := replaceQualifierAtTokenStart(text, qualifier, rooted); got != want {
+			t.Errorf("%q: got %q, want %q", text, got, want)
+		}
+	}
+}

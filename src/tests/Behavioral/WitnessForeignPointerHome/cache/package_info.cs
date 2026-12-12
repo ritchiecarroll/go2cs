@@ -103,8 +103,8 @@ public static partial class cache_package
     public interface SetterΔshape<TΔself, T> { static abstract void SetNamespace(TΔself self, @string ns); }
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static @string GetName(T self) => self.GetName(); public static @string GetNamespace(T self) => self.GetNamespace(); }
     public readonly partial struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void SetNamespace(TΔself self, @string ns) => self.SetNamespace(ns); }
-    public readonly partial struct metaꓸObjectMetaжObjectΔshape : ObjectΔshape<ж<WitnessForeignPointerHome.meta_package.ObjectMeta>> { public static @string GetName(ж<WitnessForeignPointerHome.meta_package.ObjectMeta> self) => self.GetName(); public static @string GetNamespace(ж<WitnessForeignPointerHome.meta_package.ObjectMeta> self) => self.GetNamespace(); }
-    public readonly partial struct metaꓸObjectMetaжSetterΔshape : SetterΔshape<ж<WitnessForeignPointerHome.meta_package.ObjectMeta>, WitnessForeignPointerHome.meta_package.ObjectMeta> { public static void SetNamespace(ж<WitnessForeignPointerHome.meta_package.ObjectMeta> self, @string ns) => self.SetNamespace(ns); }
+    public readonly partial struct metaꓸObjectMetaжObjectΔshape : ObjectΔshape<ж<go.WitnessForeignPointerHome.meta_package.ObjectMeta>> { public static @string GetName(ж<go.WitnessForeignPointerHome.meta_package.ObjectMeta> self) => self.GetName(); public static @string GetNamespace(ж<go.WitnessForeignPointerHome.meta_package.ObjectMeta> self) => self.GetNamespace(); }
+    public readonly partial struct metaꓸObjectMetaжSetterΔshape : SetterΔshape<ж<go.WitnessForeignPointerHome.meta_package.ObjectMeta>, go.WitnessForeignPointerHome.meta_package.ObjectMeta> { public static void SetNamespace(ж<go.WitnessForeignPointerHome.meta_package.ObjectMeta> self, @string ns) => self.SetNamespace(ns); }
     // </ShapeWitnesses>
 }
 

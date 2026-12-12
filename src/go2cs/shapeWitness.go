@@ -31,8 +31,11 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -1222,8 +1225,103 @@ func (v *Visitor) shapeWitnessSignature(method *types.Func) (string, string, str
 // shapeWitnessDeclType is a type as package_info.cs spells it (finding 4): the witness declarations live there, where
 // only `using go;` and the package's own `using static` are in scope, so a foreign type is named by its package class
 // (`io_package.Reader`), never by a converted file's import alias. The same renderer the file's records already use.
+//
+// The declarations sit INSIDE the package's namespace, so a foreign package class is qualified by the rule the
+// converted files' own import aliases take (rootQualifyIfAmbiguous): a relative `<segment>.<pkg>_package` whose first
+// segment a nearer namespace also declares is rooted, as `using meta = go.WitnessForeignPointerHome.meta_package;` is
+// in the same package. Unrooted, the namespace go.WitnessForeignPointerHome.nest.WitnessForeignPointerHome bound
+// `WitnessForeignPointerHome.meta_package` inside itself (CS0234, P3's read of the foreign-pointer pair).
 func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
-	return convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
+	rendered := convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
+
+	for _, path := range shapeWitnessForeignPaths(t, v.pkg) {
+		namespace := convertImportPathToNamespace(path, PackageSuffix)
+
+		if qualified := rootQualifyIfAmbiguous(namespace); qualified != namespace {
+			rendered = replaceQualifierAtTokenStart(rendered, namespace+".", qualified+".")
+		}
+	}
+
+	return rendered
+}
+
+// shapeWitnessForeignPaths are the import paths, in first-met order, of the packages other than pkg that declare a
+// named type t spells.
+func shapeWitnessForeignPaths(t types.Type, pkg *types.Package) []string {
+	var paths []string
+	seen := map[types.Type]bool{}
+
+	var walk func(t types.Type)
+
+	walk = func(t types.Type) {
+		if t == nil || seen[t] {
+			return
+		}
+
+		seen[t] = true
+
+		switch x := types.Unalias(t).(type) {
+		case *types.Named:
+			if obj := x.Obj(); obj.Pkg() != nil && obj.Pkg().Path() != pkg.Path() && !slices.Contains(paths, obj.Pkg().Path()) {
+				paths = append(paths, obj.Pkg().Path())
+			}
+
+			if args := x.TypeArgs(); args != nil {
+				for i := range args.Len() {
+					walk(args.At(i))
+				}
+			}
+		case *types.Pointer:
+			walk(x.Elem())
+		case *types.Slice:
+			walk(x.Elem())
+		case *types.Array:
+			walk(x.Elem())
+		case *types.Chan:
+			walk(x.Elem())
+		case *types.Map:
+			walk(x.Key())
+			walk(x.Elem())
+		case *types.Signature:
+			for i := range x.Params().Len() {
+				walk(x.Params().At(i).Type())
+			}
+
+			for i := range x.Results().Len() {
+				walk(x.Results().At(i).Type())
+			}
+		}
+	}
+
+	walk(t)
+
+	return paths
+}
+
+// replaceQualifierAtTokenStart replaces each occurrence of qualifier in text that begins a name: at the start, or after
+// a character no C# name or qualifier continues with.
+func replaceQualifierAtTokenStart(text, qualifier, replacement string) string {
+	var out strings.Builder
+
+	for {
+		index := strings.Index(text, qualifier)
+
+		if index == -1 {
+			out.WriteString(text)
+			return out.String()
+		}
+
+		before, _ := utf8.DecodeLastRuneInString(text[:index])
+
+		if index > 0 && (before == '.' || before == ':' || before == '_' || before == '@' || unicode.IsLetter(before) || unicode.IsDigit(before)) {
+			out.WriteString(text[:index+len(qualifier)])
+		} else {
+			out.WriteString(text[:index])
+			out.WriteString(replacement)
+		}
+
+		text = text[index+len(qualifier):]
+	}
 }
 
 // shapeWitnessResultType is a method's C# result type in package_info.cs's spelling: void, one type, or a tuple.
@@ -2253,9 +2351,10 @@ func shapeWitnessNameable(obj types.Object, pkg *types.Package) bool {
 }
 
 // shapeWitnessElemName is a pair witness's leading name for its element: the type's own name in its own package, and
-// `<package>ꓸ<type>` (TypeAliasDot, the converter's imported-type alias spelling, `ecdhꓸCurve`) for another package's, so
-// a foreign E never shares a pair name with a same-named type of this package (shapeWitnessPairOwners refuses the one
-// clash left: two imported packages of one name declaring one type name).
+// `<package>ꓸ<type>` (TypeAliasDot, the converter's imported-type alias spelling, `ecdhꓸCurve`) for another package's.
+// Go accepts a type of this package spelled that way; go2cs refuses it (GO2CS2015, ꓸ being a marker letter), and
+// shapeWitnessPairOwners refuses first any pair two elements would share: such a local type beside the foreign one, or
+// two imported packages of one name declaring one type name.
 func shapeWitnessElemName(obj types.Object, pkg *types.Package) string {
 	name := getSanitizedIdentifier(obj.Name())
 
