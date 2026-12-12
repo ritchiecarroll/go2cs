@@ -14,6 +14,9 @@
 >
 > **Revised 2026-12-12 (P1) with the first cut's spelling and placement of a foreign pointer pair: see section 10. It
 > records one deviation from 9.2 and supersedes nothing else.**
+>
+> **Section 11 (2026-12-12, P1) proposes a Dyn witness for the pairs section 9 cannot place, for P3's review and
+> COORD's ruling; it supersedes nothing.**
 
 ## 1. Verdict
 
@@ -487,3 +490,148 @@ differ.
 - **Population.** client-go's informers stay refused, and now name 1961 sites against 893, over the same 50 packages,
   because tools/cache witnesses more of the declarations they instantiate. The seat predicted the count unchanged and
   missed it; it predicted the package set and met it. That is the stage-2 population a later revision takes up.
+
+## 11. Revision 2026-12-12 (P1): a generic dynamic witness for the pairs no assembly can place
+
+> COORD's ruling 2 on P1's client-go finding asks for this as a dated revision. It proposes one more witness, the Dyn
+> witness, for exactly the pairs section 9's rule cannot place, and answers the six questions the ruling lists. It is a
+> proposal for P3's review and COORD's ruling; nothing here is cut. Section 9's rule still decides every pair it can
+> place. Data: `data/shape-witness-scout/cross-assembly/`.
+
+### 11.1 The pairs section 9 cannot place
+
+Measured on client-go v0.37.0, converted at master plus the go-test heap fix plus the tools/cache seat
+(`claude/p1-shape-witness-foreign-pointer`, 8a1de4be6c; its fold to 9bb53811a1 changes only how a pair spells E). 211 packages are refused, in four groups:
+
+| group | packages | generic (package) | constraint I (where declared) | E (package) | refusal |
+|---|---|---|---|---|---|
+| typed clients | 55 | `ClientWithListAndApply[T, L, C]` and kin (gentype) | `objectWithMeta`, `namedObject` (gentype, unexported); `runtime.Object` (apimachinery) | k8s.io/api types; applyconfigurations | GO2CS2005 |
+| their fakes | 55 | `FakeClientWithListAndApply[T, L, C]` and kin (gentype) | the same | the same | GO2CS2005 |
+| listers | 51 | `ResourceIndexer[T]` (listers) | `runtime.Object` (apimachinery) | k8s.io/api types | GO2CS2005 |
+| informers | 50 | `TypedSharedIndexInformer[T]`, its handlers (tools/cache) | `Object` (tools/cache, exported) | k8s.io/api types | GO2CS2013 |
+
+GO2CS2005 names 1430 sites (224 of them `ResourceIndexer`), GO2CS2013 names 1961. Why section 9's rule places none:
+
+- **gentype's two constraints are unexported**, so no other assembly can name them, and gentype imports neither
+  k8s.io/api nor applyconfigurations, so it cannot name E.
+- **tools/cache cannot name E.** Its production import closure holds no k8s.io/api package (`go list -deps`), and
+  k8s.io/api does not import client-go.
+- **runtime.Object is the one constraint E's assembly sees**: k8s.io/api imports apimachinery's runtime. Section 9
+  places such a pair in E's assembly, EAGERLY, for every witness constraint E's package can see. But runtime.Object is a
+  witness constraint only because listers and gentype, downstream of both, put it under a kept declaration; neither
+  k8s.io/api nor apimachinery can know that. The rule places the pair, and no assembly is in a position to emit it.
+
+The last point is general: section 9's eager emission assumes the witness constraint and the kept declaration share
+a package, which stage 1 guarantees and stage 2 does not.
+
+### 11.2 The proposal
+
+Beside each witness interface `IΔshape<T>`, the assembly that declares it emits one more generic witness, closed over T
+only, beside the `IΔshapeOf<T>` it already emits:
+
+```csharp
+public readonly partial struct ObjectΔshapeDyn<T> : ObjectΔshape<T> { public static ж<@string> GetName(T self) => ObjectΔdyn<T>.GetName(self); }
+internal static class ObjectΔdyn<T> { internal static readonly Func<T, ж<@string>> GetName = ShapeDyn.Bind<T, Func<T, ж<@string>>>("GetName"); }
+```
+
+`ShapeDyn.Bind` (golib, in a cut) takes T's method from the generated method set of T's element (go2cs-gen's
+`IGoMethodSet`, the arms reflect and AdapterBinder already use): one delegate per method of I, bound once per T. A use
+site names `IΔshapeDyn<T>` for a pair no assembly emits.
+
+**Where the witness interface lives in stage 2.** Stage 1 emits `IΔshape<T>` beside I, which is also the package of
+the kept declaration. For a constraint declared elsewhere (listers over runtime.Object) the only package that knows
+the constraint is a witness constraint is the declaration's, so stage 2 emits the witness interface, its `ΔshapeOf` and
+its `ΔshapeDyn` there, named for I as that package sees it (`runtimeꓸObjectΔshape<T>` in listers). Each kept
+declaration names its own package's witness interface; nothing upstream has to know.
+
+### 11.3 Naming and uniqueness, against MUST-FIX 3
+
+- **One witness per pair, by construction.** `IΔshapeDyn<T>` is one generic type, declared once. Every use site closes
+  it over the same T, so `Store<ж<z.Cfg>, ObjectΔshapeDyn<ж<z.Cfg>>>` is one C# type in every assembly: the property
+  MUST-FIX 3's canonical location exists to give, reached without a per-pair declaration.
+- **The choice between a pair and Dyn is decided the same way at every use site.** A use site names the pair when the
+  declaration's assembly or E's assembly holds it (their `<ShapeWitnesses>` sections, which importers already read:
+  `shapeWitnessForeign`), and `IΔshapeDyn<T>` otherwise. Both assemblies are converted before any use site that can
+  name both, so every use site reads the same answer.
+- **What breaks it** is a pair added to one of those assemblies after an importer was converted. That already needs
+  the importer reconverted (a changed dependency), so the rule holds for a consistent tree; a mixed tree is the existing
+  stale-dependency hazard.
+- **Name.** A cut must reserve `IΔshapeDyn` in the GO2CS2015 refusal beside `IΔshape`. Today that refusal reserves
+  `<T>Δshape` alone, and `IΔshapeOf` is not reserved: a generic Go type `ObjectΔshapeOf[T any]` beside a kept `Object`
+  converts into one partial struct with the generic witness and fails to build (CS8340, measured at 9bb53811a1;
+  `reserved-name/`). The same reservation closes both. Accessibility follows `IΔshape`'s, as `IΔshapeOf`'s does.
+
+### 11.4 Cost per call, and where it is paid
+
+Measured (`cross-assembly/cs/bench/Program.cs`, Release, .NET 10 JIT, 4-core cloud box, two runs of three rounds of
+10^8 calls each, after warm-up; `readings/run.txt`): a call through the pair took **2.0-2.2 ns**, the same call through
+Dyn **5.9-6.3 ns**. Two earlier runs on the same box, not kept, read 2.2-3.4 and 6.3-8.2.
+Each call also reads the returned string's length, which both arms pay. Dyn costs about 4 ns more per call: a
+static-field read and a delegate invocation, which the JIT cannot inline. A pair call inlines to E's method.
+
+- **Where:** only at pairs refused today, so nothing that converts now pays it. In client-go that is the typed
+  clients' per-request calls (`obj.GetName()` before a REST call) and the informers' handler dispatch, both beside I/O.
+- **Binding:** once per T and process, at the first call: a static constructor, one `IGoMethodSet` lookup per method.
+
+### 11.5 Equality: comparable beside methods
+
+gentype's `obj == *new(C)` compares C values. T stays the BOX under every witness: no proxy and no copy, so `==` on a
+pointer T compares the `ж<E>` boxes by reference, which is Go's pointer equality. The witness supplies methods only and
+takes no part in a comparison. The probe's Applier carries `named` (comparable beside `GetName`) and prints
+`<nil> a true false`: the nil arm, the method through Dyn, the same pointer equal, an equal pointee at a different
+pointer unequal; Go prints the same.
+
+### 11.6 Native AOT and trimming
+
+- **No run-time generic instantiation.** Every `IΔshapeDyn<ж<E>>` a program uses is named in its source, so the AOT
+  compiler sees it. The binder reads `typeof(T)`'s generic arguments (metadata only) and calls compiled arms through the
+  `IGoMethodSet` slot of E's zero value (`RuntimeHelpers.GetUninitializedObject`); no `MakeGenericType`, no
+  `Reflection.Emit`, no expression compile.
+- **Trimming.** Converted programs publish with a partial trim, which keeps every method of a constructed type, so the
+  arms survive wherever E is constructed (go2cs-gen's MethodSet notes, +2.59 MB measured on a fmt-only program).
+- **Failure is loud.** A T with no arm for a method of I (no generated method set, or a signature past every delegate
+  family) panics at the first call, naming T and the method; it never binds a wrong method.
+- **Not measured:** an AOT publish of the probe. That is owed by a cut, as the AOT-assert seats did.
+
+### 11.7 Visual parity
+
+The probe's y.cs (`cross-assembly/cs/y/y.cs`), written as the converter would emit it:
+
+```csharp
+x.Store<ж<z.Cfg>, x.ObjectΔshapeDyn<ж<z.Cfg>>> s = default;
+s.Add(Ꮡ(new z.Cfg(Name: Ꮡa)));
+x.Applier<ж<z.Cfg>, x.namedΔshapeDyn<ж<z.Cfg>>> ap = default;
+```
+
+That is one more type argument than Go (`x.Store[*z.Cfg]`), the same shape a pair site has
+(`FilteringHandler<ж<meta.ObjectMeta>, metaꓸObjectMetaжObjectΔshape>`), and the name says the binding is dynamic. The
+generic bodies do not change: `TΔObject.GetName(t)` reads the same under either witness.
+
+### 11.8 Selection must widen (owed by stage 2, not by Dyn alone)
+
+Dyn only helps where the declaration already takes a witness parameter. Today a package selects a declaration only
+when it instantiates it with a pointer itself: in the repro, `Applier[C named]` converted as `Applier<C>` (no witness)
+until x gained its own `Applier[*local]`, then as `Applier<C, CΔnamed>`. gentype instantiates none of its clients, so
+stage 2 must select EXPORTED declarations whose methods call T's from the declaration alone, as section 2 first stated.
+That changes the C# arity of such declarations wherever they are exported, so it owes a std census before any cut
+(section 9 counts gen's Ptr and Array as std's kept set; the widened count is not measured).
+
+### 11.9 The falsifier
+
+`data/shape-witness-scout/cross-assembly/` holds the smallest repro. Each package is its own assembly, which is the
+boundary that matters: x declares `named` (unexported, comparable beside `GetName`), `Applier[C named]`, `Object` and
+`Store[T Object]`, and instantiates both with its own pointer; z declares `Cfg` with a pointer method; y instantiates
+`Store` and `Applier` with `*z.Cfg` and sees both. Go prints `<nil> a true false [a b] true [l]`.
+
+| placement | x emits | y emits | result |
+|---|---|---|---|
+| section 9, E's assembly | - | - | none: z cannot see x |
+| section 9, I's assembly | - | - | none: x cannot name `z.Cfg` |
+| at the use site (y) | - | `CfgжObjectΔshape` in y | forbidden by MUST-FIX 2: every instantiating assembly would mint its own |
+| converter at 8a1de4be6c | `Applier<C, CΔnamed>`, `Store<T, TΔObject>`, pairs for `*local` | nothing | y refused: GO2CS2013 x6 (Store, Applier; `readings/refusal-at-8a1de4be6c.txt`) |
+| Dyn (this proposal) | + `namedΔshapeDyn<T>`, `ObjectΔshapeDyn<T>` | `Store<ж<z.Cfg>, x.ObjectΔshapeDyn<ж<z.Cfg>>>`, `Applier<ж<z.Cfg>, x.namedΔshapeDyn<ж<z.Cfg>>>` | builds; prints `<nil> a true false [a b] true [l]`, equal to Go, at default tiering and `TieredCompilation=0` |
+
+A second arm (`go-arm2/`, x and y only; z and main as above) drops x's own `Applier[*local]` and y's Store: x then
+emits `Applier<C>` unselected, and y is refused GO2CS2005 with gentype's text (`readings/refusal-unselected-applier.txt`:
+"a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint
+proxy"). That is gentype's position exactly, and why 11.8 is owed before Dyn can reach it.

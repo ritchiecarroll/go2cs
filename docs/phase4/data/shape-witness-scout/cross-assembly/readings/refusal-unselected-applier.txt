@@ -1,0 +1,2 @@
+y/y.go(14,11): error GO2CS2005: Applier[C WitnessCrossModule/x.named] instantiated with *WitnessCrossModule/z.Cfg: a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint proxy, so a pointer type argument cannot satisfy it (a value type argument converts)
+2026/12/12 09:24:02 Refusing to convert: package WitnessCrossModule/y instantiates a non-self-referential method-set constraint over a pointer element where the constraint proxy cannot carry Go's semantics (1 site(s)); see the GO2CS2005 diagnostics

@@ -1,0 +1,15 @@
+# readings 2026-12-12T11:03:52Z, dotnet 10.0.404, 4 cores
+## go run (WitnessCrossModule)
+<nil> a true false [a b] true [l]
+## C# probe, default tiering
+<nil> a true false [a b] true [l]
+## C# probe, DOTNET_TieredCompilation=0
+<nil> a true false [a b] true [l]
+## bench run 1 (Release)
+round 1: pair 2.18 ns/call, dyn 6.18 ns/call
+round 2: pair 2.23 ns/call, dyn 6.06 ns/call
+round 3: pair 2.03 ns/call, dyn 5.90 ns/call
+## bench run 2 (Release)
+round 1: pair 2.17 ns/call, dyn 6.23 ns/call
+round 2: pair 2.02 ns/call, dyn 6.05 ns/call
+round 3: pair 2.16 ns/call, dyn 6.25 ns/call
