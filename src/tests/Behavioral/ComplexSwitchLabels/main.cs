@@ -1,0 +1,84 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+internal static void scale(complex128 beta, slice<complex128> c) {
+    switch (ᐧ) {
+    case {} when beta is 0D: {
+        foreach (var j in range(len(c))) {
+            c[j] = 0D;
+        }
+        break;
+    }
+    case {} when beta is not 1D: {
+        foreach (var j in range(len(c))) {
+            c[j] *= beta;
+        }
+        break;
+    }}
+
+}
+
+internal static void scale64(complex64 beta, slice<complex64> c) {
+    switch (ᐧ) {
+    case {} when beta is 0F: {
+        c[0] = 0F;
+        break;
+    }
+    case {} when beta is not 1F: {
+        c[0] *= beta;
+        break;
+    }}
+
+}
+
+internal static void main() {
+    var c = slice<complex128>([1D, 2D.i(), 3D]);
+    scale(2D, c);
+    fmt.Println(c);
+    scale(1D, c);
+    fmt.Println(c);
+    scale(0D, c);
+    fmt.Println(c);
+    var d = slice<complex64>([3F + 1F.i()]);
+    scale64(2F.i(), d);
+    fmt.Println(d);
+    scale64(0F, d);
+    fmt.Println(d);
+}
+
+internal static @string tagged(complex128 c) {
+    switch (c) {
+    case 0D: {
+        return "zero";
+    }
+    case 1D or 1D.i(): {
+        return "unit";
+    }
+    case var ᴛ when ᴛ == complex(2D, 3D): {
+        return "two-three";
+    }}
+
+    return "other";
+}
+
+internal static @string multi(complex64 c) {
+    switch (ᐧ) {
+    case {} when c == 0F || c == 1F: {
+        return "small";
+    }
+    case {} when c is not 2F.i(): {
+        return "not-2i";
+    }}
+
+    return "2i";
+}
+
+internal static void init() {
+    fmt.Println(tagged(0D), tagged(1D.i()), tagged(2D + 3D.i()), tagged(5D));
+    fmt.Println(multi(1F), multi(3F), multi(2F.i()));
+}
+
+} // end main_package
