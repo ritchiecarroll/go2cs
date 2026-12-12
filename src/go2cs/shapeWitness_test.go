@@ -100,7 +100,7 @@ type writer interface{ WriteString(string) (int, error) }
 
 func collect[T writer](x T) []T { x.WriteString("x"); return []T{x} }
 
-func foreignPair() []*strings.Builder { return collect(&strings.Builder{}) } // REFUSED foreign-pointer
+func foreignPair() []*strings.Builder { return collect(&strings.Builder{}) } // FOREIGN-ALLOWED an exported type it can name
 
 type Named interface{ Name() string }
 
@@ -237,14 +237,13 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	}
 
 	reasons := map[string]string{
-		"REFUSED foreign-pointer": "is not to a non-generic named type of this package",
-		"REFUSED method-value":    "needs a witness delegate",
-		"REFUSED to-interface":    "converts to the interface",
-		"REFUSED onward":          "keeps its C# constraint",
-		"REFUSED non-carrier":     "converts to the interface",
-		"REFUSED funclit":         "converts to the interface",
-		"REFUSED composite":       "converts to the interface",
-		"REFUSED send":            "converts to the interface",
+		"REFUSED method-value": "needs a witness delegate",
+		"REFUSED to-interface": "converts to the interface",
+		"REFUSED onward":       "keeps its C# constraint",
+		"REFUSED non-carrier":  "converts to the interface",
+		"REFUSED funclit":      "converts to the interface",
+		"REFUSED composite":    "converts to the interface",
+		"REFUSED send":         "converts to the interface",
 	}
 
 	got := map[int]string{}
@@ -267,8 +266,10 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
-	if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, "// ALLOWED"); got[line] != "" {
-		t.Errorf("the witnessed site at line %d was refused", line)
+	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED"} {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
+			t.Errorf("the witnessed site at line %d was refused", line)
+		}
 	}
 }
 
@@ -380,6 +381,143 @@ func TestShapeWitnessForeignRefusals(t *testing.T) {
 
 		if !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
+		}
+	}
+}
+
+// The pair's home when the element is another package's (client-go's tools/cache over *metav1.ObjectMeta): this package
+// names an exported foreign E, so it mints the pair; an unexported one it cannot name, and a second package of the same
+// name declaring the same type name would share the pair, so both stay refused. Wrapped holds a carrier over its own T
+// and is instantiated only with a value: it is kept because the carrier is (carrier propagation).
+const shapeWitnessForeignPointerRoot = `package fph
+
+import (
+	"example/fph/dep"
+	dep2 "example/fph/other"
+)
+
+type Named interface{ Name() string }
+
+func collect[T Named](x T) []T { x.Name(); return []T{x} }
+
+var _ = collect(&dep.Meta{}) // ALLOWED foreign-exported
+
+var _ = collect(dep.Hidden()) // REFUSED foreign-unexported
+
+var _ = collect(&dep2.Meta{}) // REFUSED pair-clash
+
+type Deleted[T Named] struct{ Obj T }
+
+func (d Deleted[T]) Name() string { return d.Obj.Name() }
+
+type Handler[T Named] interface {
+	On(x T)
+	Gone(d Deleted[T])
+}
+
+type Funcs[T Named] struct{ F func(x T) }
+
+func (f Funcs[T]) On(x T) { f.F(x) }
+
+func (f Funcs[T]) Gone(d Deleted[T]) { f.F(d.Obj) }
+
+var _ Handler[*dep.Meta] = Funcs[*dep.Meta]{}
+
+type Wrapped[T Named] struct{ Inner Handler[T] } // ALLOWED carrier-propagation
+
+func (w Wrapped[T]) Add(x T) {
+	w.Inner.On(x)
+	w.Inner.Gone(Deleted[T]{Obj: x})
+}
+
+type val struct{}
+
+func (val) Name() string { return "v" }
+
+var _ = Wrapped[val]{Inner: Funcs[val]{F: func(val) {}}}
+`
+
+const shapeWitnessForeignPointerDep = `package dep
+
+type Meta struct{ N string }
+
+func (m *Meta) Name() string { return m.N }
+
+type hidden struct{}
+
+func (*hidden) Name() string { return "h" }
+
+func Hidden() *hidden { return &hidden{} }
+`
+
+const shapeWitnessForeignPointerOther = `package dep
+
+type Meta struct{}
+
+func (*Meta) Name() string { return "o" }
+`
+
+// TestShapeWitnessForeignPointerHome: a pointer to an exported type of an imported package is witnessed in this package,
+// under a pair name that carries the element's package; an unexported element and a pair-name clash are refused on their
+// own lines; and a generic type holding a kept carrier over its own T is selected rather than refused for having no
+// witness in scope. At d9b1b9f4d5 every collect line and the Wrapped line are refused.
+func TestShapeWitnessForeignPointerHome(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":         "module example/fph\n\ngo 1.23\n",
+		"fph.go":         shapeWitnessForeignPointerRoot,
+		"dep/dep.go":     shapeWitnessForeignPointerDep,
+		"other/other.go": shapeWitnessForeignPointerOther,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+
+	pkg := loadProductionForDir(t, dir)
+	refusal := prepareShapeWitness(pkg)
+
+	if refusal == nil {
+		t.Fatal("no site was refused; the fixture holds an unexported foreign element and a pair-name clash")
+	}
+
+	got := map[int]string{}
+
+	for _, site := range refusal.sites {
+		got[site.position.Line] += site.text + "\n"
+	}
+
+	for marker, reason := range map[string]string{
+		"REFUSED foreign-unexported": "is not to a non-generic named type this package can name",
+		"REFUSED pair-clash":         "would share its pair witness with *example/fph/dep.Meta",
+	} {
+		line := shapeWitnessFixtureLine(t, shapeWitnessForeignPointerRoot, marker)
+
+		if !strings.Contains(got[line], reason) {
+			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
+		}
+
+		delete(got, line)
+	}
+
+	for line, text := range got {
+		t.Errorf("unexpected refusal at line %d: %s", line, text)
+	}
+
+	var selected []string
+
+	for object, decl := range shapeWitnessDecls {
+		selected = append(selected, fmt.Sprintf("%s carrier=%v", object.Name(), decl.carrier))
+	}
+
+	sort.Strings(selected)
+
+	if want := []string{"Deleted carrier=true", "Funcs carrier=true", "Handler carrier=true", "Wrapped carrier=true", "collect carrier=true"}; fmt.Sprint(selected) != fmt.Sprint(want) {
+		t.Errorf("selected %v\nwant     %v", selected, want)
+	}
+
+	for key, owner := range shapeWitnessPairOwners {
+		if key.elem != "depꓸMeta" || owner.Pkg().Path() != "example/fph/dep" {
+			t.Errorf("pair %q is owned by %s.%s; want only depꓸMeta, owned by example/fph/dep", key.elem, owner.Pkg().Path(), owner.Name())
 		}
 	}
 }
