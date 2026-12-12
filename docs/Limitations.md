@@ -83,9 +83,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet: a type argument or constraint from another package, a method value taken through
-  the type parameter (`f := x.M`), or a value of the type parameter converted to a non-empty interface. Each site is
-  named; calling the method instead of taking its value, or converting a concrete value, gets past it.
+  site the witness cannot reach yet: a constraint or value type argument from another package, a method value taken
+  through the type parameter (`f := x.M`), or a value of the type parameter converted to a non-empty interface. Each
+  site is named; calling the method instead of taking its value, or converting a concrete value, gets past it.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.

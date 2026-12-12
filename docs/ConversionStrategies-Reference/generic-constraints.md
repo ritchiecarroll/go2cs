@@ -304,8 +304,8 @@ or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
 Four uses need a witness go2cs cannot place yet, and each is refused by name with `GO2CS2013`: a method value
 taken through `PT` (`f := p.Set`), a `PT` converted to a non-empty interface, a pointer type argument that is not
-to a non-generic named type of the package (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to
-a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds.
+to a non-generic named type the package can name (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed
+on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds.
 
 A function its own package never instantiates with a pointer (`inspector.All` in golang.org/x/tools, instantiated
 only by its importers) has no witness, while `PT` is still erased to `ж<T>`, the box of a type parameter, which
@@ -329,6 +329,54 @@ the interface conversions among them, from the declaring package and from an imp
 refused, where no witness is emitted) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
+
+### A pointer to another package's exported type takes its pair witness in the instantiating package
+
+A shape witness for a pointer type argument is a pair struct, `EжIΔshape`, implementing the constraint's witness
+interface at `ж<E>`. When `E` is an exported type of a package the instantiating package imports, the instantiating
+package emits the pair: it can name `E`, while `E`'s package cannot name the constraint without an import cycle. The
+pair's name carries `E`'s package name (`metaꓸObjectMeta`), so it never meets a same-named type of the instantiating
+package. client-go's tools/cache is the shape, instantiating its own handlers with `*metav1.ObjectMeta`:
+
+<!-- source: src/tests/Behavioral/WitnessForeignPointerHome/cache/cache.go:72-73 -->
+```go
+	h := FilteringHandler[*meta.ObjectMeta]{
+		FilterFunc: func(o *meta.ObjectMeta) bool { return o == nil || o.GetNamespace() != "skip" },
+```
+
+<!-- source: src/tests/Behavioral/WitnessForeignPointerHome/cache/cache.cs:91-92 -->
+```csharp
+    var h = new FilteringHandler<ж<meta.ObjectMeta>, metaꓸObjectMetaжObjectΔshape>(
+        FilterFunc: [GoFunc("Run.func1")] (ж<meta.ObjectMeta> o) => o == nil || o.GetNamespace() != "skip"u8,
+```
+
+The pointer-method idiom takes the same pair (`Move[T any, PT Setter[T]]` over `meta.ObjectMeta` emits
+`Move<meta.ObjectMeta, metaꓸObjectMetaжSetterΔshape>`). A pointer to another package's unexported type, which only
+inference can reach, is refused with `GO2CS2013`, and so is a pointer to a type of a second imported package that
+shares the first one's package name and type name, since the two would share a pair name.
+
+A generic type that holds a witnessed declaration over its own type parameter takes a witness parameter of its own
+even where its package instantiates it only with values, because it must name that declaration's witness:
+
+<!-- source: src/tests/Behavioral/WitnessForeignPointerHome/cache/cache.go:95-97 -->
+```go
+type Wrapped[T Object] struct {
+	Inner Handler[T]
+}
+```
+
+<!-- source: src/tests/Behavioral/WitnessForeignPointerHome/cache/cache.cs:119-123 -->
+```csharp
+partial struct Wrapped<T, TΔObject>
+    where TΔObject : struct, ObjectΔshape<T>
+{
+    public Handler<T, TΔObject> Inner;
+}
+```
+
+Guarded by the `WitnessForeignPointerHome` behavioral test (both shapes and the pointer-method idiom over another
+package's type, output-compared vs Go) and `TestShapeWitnessForeignPointerHome` (the unexported and same-name
+refusals, and the selection of a type that holds a witnessed declaration).
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 

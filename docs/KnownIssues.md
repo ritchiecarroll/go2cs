@@ -1913,15 +1913,15 @@ Four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the pa
 - a method value taken through `PT`: `f := p.Set`;
 - a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`, in a function its own package instantiates
   with a pointer (one its package never instantiates, such as `inspector.All` in golang.org/x/tools, converts it);
-- a type argument whose pointer is not to a non-generic named type of the package being converted: `F[Pair[int]]`,
-  or `F[other.T]`;
+- a type argument whose pointer is not to a non-generic named type the converted package can name (its own, or an
+  exported one of a package it imports): `F[Pair[int]]`, or another package's unexported type reached by inference;
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
   embeds: from `[T any, PT SetGetter[T]]` to `[T any, PT Setter[T]]`, where `SetGetter` lists `Set` without
   embedding `Setter`.
 
 A function its own package never instantiates with a pointer, one written only for its importers, is also refused
 ([`GO2CS2013`](DiagnosticCodes.md)) wherever it calls a method through `PT`, because no witness is emitted for it;
-instantiating it in its own package over one of that package's non-generic named types makes it convert for calls
+instantiating it in its own package over a non-generic named type that package can name makes it convert for calls
 from that package, while a call from another package is still refused. Converting `PT` to the interface and calling
 the method on the interface value converts there: `var q Positioner = p; q.Pos()`.
 **Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; convert a concrete
