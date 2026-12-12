@@ -338,6 +338,19 @@ records: `TypeAssertionSource` (`new strings_ReaderжReader(…)`) and `AliasStr
 library's own `CrossPkgLib.ProbeжSampler`, because the library records the pointer pairs it satisfies
 ([The POINTER method set records the same way](package-conversion.md#the-pointer-method-set-records-the-same-way-for-a-different-contract)).
 
+**A foreign interface that shares a local interface's name takes its package prefix.** The VALUE adapter's name
+composes the interface's SIMPLE name, so one foreign struct converted both to a local `Clock` and to the foreign
+`clock.Clock` composed `clock_RealClockᴠClock` twice — k8s.io/client-go's util/flowcontrol against
+k8s.io/utils/clock (CS0102, CS0579, CS0111, CS8646). Within such a group, and only there, the foreign interface
+takes its package prefix, `clock_RealClockᴠclock_Clock`, and the local one stays bare; a group of one composes the
+name it always did. go2cs-gen groups the value records before it names any adapter, and the converter writes each
+cast site's name as a deferred marker that resolves against the same records once the package is written. It is
+the value twin of the pointer rule above. Two foreign STRUCTS of one package name adapting to one interface are a
+different collision and still compose one name ([Known issues](../KnownIssues.md#two-packages-same-named-types-converted-to-one-interface-do-not-build)).
+(Guarded by `ValueAdapterIfaceNameCollision`, whose library is its own module, output-compared vs Go, by
+`TestValueAdapterNameCollisionQualifiesOnlyTheCollidingForeignInterface` and by
+`ValueAdapterInterfaceNameCollisionTests`.)
+
 ## A generic delegate takes one value adapter over its definition
 A GENERIC named func type with a method is a C# generic delegate, and its conversion to an interface goes through a
 value adapter like any delegate's. go2cs-gen writes **one adapter class generic over the delegate's open
@@ -2015,6 +2028,19 @@ _, ok := any(outer{...}).(localTagger)   // false in both, main's tag() is not i
 
 Guarded by the depth-two arms of `EmbeddedIfaceSecondAssert`: `outer`, `*outer` and `outerp` three ways each,
 `partial` and `mixedPair` for the forwarder path, and the direct calls.
+
+### A promoted interface method the struct shadows with a field is implemented explicitly
+
+A struct that embeds an interface and declares a FIELD of the same name as one of its methods — otel's
+`autoSpan{ trace.Span; span *int }` over the unexported `span()` — has both in C#, so the implicit conformance
+member `public void span() => Span.span();` was CS0102. go2cs-gen now implements that one method EXPLICITLY
+(`void global::go.emb_package.Span.span() => Span.span();`) when the struct declares a field, property or nested
+type of that name, and forwards an explicit member that another interface's partial emits for it through the
+embedded interface field rather than `this.span`, which binds the field. Go has the same split: `s.span` is the
+field, and `Span(s).span()` the promoted method. Every other member keeps its implicit form.
+(Guarded by `PromotedImplFieldShadow` — pointer and value receivers through the interface, an interface embedding
+the promoting one whose record sorts first, and a control with no member of that name, which generates
+byte-identical — output-compared vs Go.)
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 

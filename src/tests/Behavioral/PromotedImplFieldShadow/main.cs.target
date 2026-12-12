@@ -1,0 +1,86 @@
+namespace go;
+
+using fmt = fmt_package;
+using emb = PromotedImplFieldShadow.emb_package;
+using PromotedImplFieldShadow;
+
+partial class main_package {
+
+partial interface Span :
+    emb.Span
+{
+    void End();
+    @string Name();
+}
+
+partial interface Finisher :
+    emb.Span
+{
+    void End();
+}
+
+partial struct autoSpan {
+    /*embed*/ public PromotedImplFieldShadow.emb_package.Span Span;
+    internal @string name;
+    internal ж<nint> span;
+    internal bool ended;
+}
+
+internal static void End(this ref autoSpan s) {
+    s.ended = true;
+    s.span.Value++;
+}
+
+internal static @string Name(this ref autoSpan s) { return s.name; }
+
+partial struct valueSpan {
+    /*embed*/ public PromotedImplFieldShadow.emb_package.Span Span;
+    internal @string name;
+    internal nint span;
+}
+
+internal static void End(this valueSpan s) { }
+internal static @string Name(this valueSpan s) { return fmt.Sprint(s.name, ":", s.span); }
+
+partial struct controlSpan {
+    /*embed*/ public PromotedImplFieldShadow.emb_package.Span Span;
+    internal @string name;
+}
+
+internal static void End(this controlSpan s) { }
+internal static @string Name(this controlSpan s) { return s.name; }
+
+internal static Span _ᴛ1ʗ = new autoSpanжSpan(Ꮡ(new autoSpan()));
+internal static Span _ᴛ2ʗ = new valueSpan();
+internal static Span _ᴛ3ʗ = new controlSpan();
+internal static Finisher _ᴛ4ʗ = new valueSpan();
+
+internal static void main() {
+    ref var count = ref heap<nint>(0, out var Ꮡcount);
+    var p = Ꮡ(new autoSpan(name: "auto", span: Ꮡcount));
+
+    Span s = new autoSpanжSpan(p);
+    s.End();
+    s.End();
+    fmt.Println(s.Name(), p.ended, count, p.span.Value, s._<ж<autoSpan>>() == p);
+
+    var v = new valueSpan(name: "value", span: 3);
+    Span sv = v;
+    v.span = 9;
+    sv.End();
+    fmt.Println(sv.Name(), v.Name());
+
+    Span sc = new controlSpan(name: "control");
+    sc.End();
+    fmt.Println(sc.Name());
+
+    Finisher f = new valueSpan(name: "finisher", span: 5);
+    f.End();
+    fmt.Println(f._<Span>().Name());
+
+    emb.Span e = sv;
+    var (_, isValue) = e._<valueSpan>(ᐧ);
+    fmt.Println(isValue, s._<emb.Span>() != nil);
+}
+
+} // end main_package

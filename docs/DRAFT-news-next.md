@@ -95,6 +95,14 @@
        descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
        KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
 
+- SEAT claude/h-adapter-name-roots — **Fixed: two build errors where a type meets interfaces of the same name.** A
+  value of a foreign type converted both to a package's own interface and to a foreign interface of the same name
+  (k8s.io/client-go's util/flowcontrol, with k8s.io/utils/clock) now builds: the foreign interface's adapter takes
+  its package prefix. And a struct that embeds an interface and declares a field named like one of its methods
+  (go.opentelemetry.io's auto span) now builds, with that method implemented explicitly.
+  <!-- Lane H, ADAPTER-NAME-ROOTS (COORD's GO of 2026-12-12, stacked on ATI 2473839771). Rows
+       ValueAdapterIfaceNameCollision and PromotedImplFieldShadow, output-compared vs Go. -->
+
 **Known issues.**
 
 - T33 claude/i9-atlas-named-refusals-ki — **`github.com/pelletier/go-toml/v2`, `github.com/json-iterator/go` and

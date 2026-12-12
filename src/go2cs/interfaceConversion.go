@@ -919,7 +919,26 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			typeArgs = v.genericDelegateAdapterTypeArguments(targetType)
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
+		adapterName := valueAdapterTypeRef(qualifiedTarget, interfaceTypeName)
+
+		// A NON-GENERIC target's name is deferred until the package's records are final: the interface side takes
+		// its package qualifier only if another interface of the same simple name composes the same class
+		// (valueAdapterNameCollisions.go; client-go util/flowcontrol). The qualifier is read from go/types here,
+		// because the spelled interface may be an import alias that names no package class.
+		if named, ok := types.Unalias(targetType).(*types.Named); ok && named.TypeArgs().Len() == 0 && typeArgs == "" &&
+			!strings.Contains(adapterName, dynamicTypeMarkerPrefix) {
+			interfacePrefix := ""
+
+			if ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named); ok {
+				if ifacePkg := ifaceNamed.Obj().Pkg(); ifacePkg != nil && ifacePkg != v.pkg {
+					interfacePrefix = getSanitizedIdentifier(ifacePkg.Name()) + "_"
+				}
+			}
+
+			adapterName = valueAdapterNameMarker(adapterName, interfacePrefix)
+		}
+
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(adapterName, targetTypeName, interfaceTypeName), typeArgs, exprResult)
 	}
 
 	// A CLOSED CARRIER pair (closedCarrier.go) wraps at the conversion site in its closed adapter, named from the

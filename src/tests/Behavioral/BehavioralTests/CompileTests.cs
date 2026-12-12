@@ -2776,6 +2776,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedForwarderTypeNameCollision() => CheckTarget("PromotedForwarderTypeNameCollision");
 
     [TestMethod]
+    public void CheckPromotedImplFieldShadow() => CheckTarget("PromotedImplFieldShadow");
+
+    [TestMethod]
     public void CheckPromotedInterfacePointerRecord() => CheckTarget("PromotedInterfacePointerRecord");
 
     [TestMethod]
@@ -3854,6 +3857,12 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
+
+    [TestMethod]
+    public void CheckValueAdapterIfaceNameCollision() => CheckTarget("ValueAdapterIfaceNameCollision");
+
+    [TestMethod]
+    public void CheckValueAdapterIfaceNameCollisionLib() => CheckTarget("ValueAdapterIfaceNameCollisionLib");
 
     [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");

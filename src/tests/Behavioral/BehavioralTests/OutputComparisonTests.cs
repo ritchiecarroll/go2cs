@@ -2723,6 +2723,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedForwarderTypeNameCollision() => CheckTarget("PromotedForwarderTypeNameCollision");
 
     [TestMethod]
+    public void CheckPromotedImplFieldShadow() => CheckTarget("PromotedImplFieldShadow");
+
+    [TestMethod]
     public void CheckPromotedInterfacePointerRecord() => CheckTarget("PromotedInterfacePointerRecord");
 
     [TestMethod]
@@ -3783,6 +3786,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
+
+    [TestMethod]
+    public void CheckValueAdapterIfaceNameCollision() => CheckTarget("ValueAdapterIfaceNameCollision");
 
     [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");

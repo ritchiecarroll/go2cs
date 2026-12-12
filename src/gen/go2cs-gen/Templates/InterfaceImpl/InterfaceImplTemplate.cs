@@ -60,6 +60,14 @@ internal class InterfaceImplTemplate : TemplateBase
     public required HashSet<string> Overrides;
     public required List<MethodInfo> Methods;
 
+    // The struct's own non-method member names (its fields): a promoted member of one of these names is
+    // implemented EXPLICITLY, because an implicit member beside the field is CS0102 (otel's autoSpan).
+    public HashSet<string> ShadowedMemberNames = [];
+
+    // For each shadowed name, the embedded interface field that carries the method: an explicit member this partial
+    // emits for it forwards there, since `this.<name>` binds the struct's own field.
+    public Dictionary<string, string> ShadowedMemberForwards = [];
+
     // Single embedded-pointer hop property (`Type` for rtype's `*abi.Type`): an interface member
     // with no direct struct method forwards through it (`this.Type.Value.M()`), matching the
     // converter's syntax-resolved promotion at Go call sites. Null when no (single) hop exists.
@@ -344,8 +352,12 @@ internal class InterfaceImplTemplate : TemplateBase
                     // Go embed name — the Δ-stripped simple name when the interface TYPE was
                     // collision-renamed (bare `ΔHandler.Enabled(…)` binds nothing, CS0103 —
                     // slogtest's `wrapper` embeds slog.ΔHandler as field `Handler`).
-                    result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' implicit implementation mapped to promoted interface receiver method:\r\n        ");
-                    result.Append($"[{NonUserCodeAttribute}] public {method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
+                    // A member the struct SHADOWS with a field of its own takes the explicit form: the generator
+                    // has already qualified its name (shadowingMemberNames), and an explicit member carries no modifier.
+                    bool shadowed = ShadowedMemberNames.Contains(simpleMethodName.TrimStart('@'));
+
+                    result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' {(shadowed ? "explicit" : "implicit")} implementation mapped to promoted interface receiver method{(shadowed ? ", the struct's own member of that name shadows it" : "")}:\r\n        ");
+                    result.Append($"[{NonUserCodeAttribute}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
                 else if (!methodOverriden && method.IsInaccessibleMarker && method.ForwardTargetReachable == false)
                 {
@@ -373,7 +385,12 @@ internal class InterfaceImplTemplate : TemplateBase
 
                     string receiver = "this";
 
-                    if (!methodOverriden && EmbedHop is not null)
+                    if (!methodOverriden && ShadowedMemberForwards.TryGetValue(simpleMethodName.TrimStart('@'), out string? shadowedEmbed))
+                    {
+                        // The struct's own field shadows the promoted method; forward through the embedded interface.
+                        receiver = $"this.{shadowedEmbed}";
+                    }
+                    else if (!methodOverriden && EmbedHop is not null)
                     {
                         if (EmbedHopDeepPaths is not null && EmbedHopDeepPaths.TryGetValue(simpleMethodName, out string? deepPath))
                             receiver = $"this.{EmbedHop}{deepPath}";

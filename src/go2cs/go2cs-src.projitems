@@ -328,6 +328,8 @@
     <None Include="$(MSBuildThisFileDirectory)dynamicTypeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)elementAddressCompare.go" />
     <None Include="$(MSBuildThisFileDirectory)embeddedArrayCopy_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)valueAdapterNameCollisions.go" />
+    <None Include="$(MSBuildThisFileDirectory)valueAdapterNameCollisions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)zeroLengthArrayClone_test.go" />
     <None Include="$(MSBuildThisFileDirectory)zeroSizeEmbedPtrMethods_test.go" />
     <None Include="$(MSBuildThisFileDirectory)embeddedAssets_test.go" />

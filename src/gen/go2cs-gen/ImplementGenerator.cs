@@ -174,6 +174,36 @@ public class ImplementGenerator : ISourceGenerator
 
         HashSet<string> collidingAdapterNames = new(adapterNameGroups.Where(entry => entry.Value.Count > 1).Select(entry => entry.Key), StringComparer.Ordinal);
 
+        // The VALUE-adapter twin of the groups above. A FOREIGN value type's adapter is named
+        // "<pkg>_<structSimple>ᴠ<ifaceSimple>", and k8s.io/client-go's util/flowcontrol converts utils/clock's
+        // RealClock both to its own `Clock` and to clock.Clock: both adapters composed one class (CS0102, CS0579,
+        // CS0111, CS8646). Same rule, same condition: within a colliding group a FOREIGN interface takes its package
+        // prefix and a local one stays bare. Keyed over the PLAIN value records of non-generic foreign types —
+        // exactly the records the foreign-struct value arm below names — and kept in sync with the converter's
+        // valueAdapterNameCollisions.go, which resolves the cast sites from the same records.
+        Dictionary<string, HashSet<string>> valueAdapterNameGroups = new(StringComparer.Ordinal);
+
+        foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, _, _) in attributeFinder.TargetAttributes)
+        {
+            if (attributeSyntax.GetArgumentValues().Length > 0)
+                continue;
+
+            (ITypeSymbol? structType, ITypeSymbol? interfaceType) = attributeSyntax.GetImplementTypeArguments(syntaxContext);
+
+            if (structType is not INamedTypeSymbol { IsGenericType: false } || interfaceType is null || structType.TypeKind == TypeKind.Interface ||
+                SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
+                continue;
+
+            string valueKey = ForeignValueAdapterGroupKey(structType, interfaceType);
+
+            if (!valueAdapterNameGroups.TryGetValue(valueKey, out HashSet<string>? valueInterfaces))
+                valueAdapterNameGroups[valueKey] = valueInterfaces = new HashSet<string>(StringComparer.Ordinal);
+
+            valueInterfaces.Add(interfaceType.ToDisplayString());
+        }
+
+        HashSet<string> collidingValueAdapterNames = new(valueAdapterNameGroups.Where(entry => entry.Value.Count > 1).Select(entry => entry.Key), StringComparer.Ordinal);
+
         // ⚠ THE WRAP TARGETS. A pointer adapter's member is declared with the INTERFACE's own return
         // type and forwards the Go result raw, which is correct until the declared result is itself
         // an interface the Go method does not return — crypto/mlkem's projected
@@ -434,6 +464,36 @@ public class ImplementGenerator : ISourceGenerator
             IEnumerable<MethodInfo>? structMethods = structDecl is null ? [] : structDecl.GetExtensionMethods(compilation!);
             HashSet<string> overrides = new(structMethods?.Select(method => method.Name) ?? [], StringComparer.Ordinal);
 
+            // The struct's own NON-method members — its fields above all. A promoted interface member cannot be
+            // declared IMPLICITLY beside a member of the same name (CS0102): go.opentelemetry.io/otel/trace's
+            // autoSpan embeds embedded.Span, whose one method is `span()`, and declares its own field `span`. In Go
+            // the depth-0 field shadows the promoted method, so nothing can call it as a method of the struct; the
+            // member is implemented EXPLICITLY instead, which is what interface dispatch needs. Empty for nearly
+            // every struct, and then the implicit form below is unchanged.
+            HashSet<string> shadowingMemberNames = new(structType.GetMembers()
+                .Where(member => member is IFieldSymbol or IPropertySymbol or INamedTypeSymbol && !member.IsImplicitlyDeclared)
+                .Select(member => member.Name), StringComparer.Ordinal);
+
+            // ...and, for each such name, the embedded interface FIELD that carries the method. An explicit member
+            // emitted by a partial for ANOTHER interface (one that embeds the promoting interface) forwards there, not
+            // to `this.<name>`, which now binds the struct's own field: the records sort by interface spelling, so the
+            // promoted partial does not reliably come first.
+            Dictionary<string, string> shadowedMemberForwards = new(StringComparer.Ordinal);
+
+            if (shadowingMemberNames.Count > 0)
+            {
+                foreach (IFieldSymbol embedField in structType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface }))
+                {
+                    INamedTypeSymbol embedInterface = (INamedTypeSymbol)embedField.Type;
+
+                    foreach (IMethodSymbol embedMethod in embedInterface.GetAllBaseInterfaces(context.Compilation).Concat([embedInterface]).SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>()))
+                    {
+                        if (shadowingMemberNames.Contains(embedMethod.Name) && !shadowedMemberForwards.ContainsKey(embedMethod.Name))
+                            shadowedMemberForwards[embedMethod.Name] = embedField.Name;
+                    }
+                }
+            }
+
             // Every method this struct DECLARES in the current compilation, in either receiver form —
             // the value/ref extensions above plus the direct-ж primaries. This is the evidence that the
             // adapter has something real to forward to, and it is what keeps the package-sealing stub
@@ -489,7 +549,8 @@ public class ImplementGenerator : ISourceGenerator
                     // A keyword method name (gob's `string()`) read from the interface symbol is
                     // UNescaped; escape it so both the explicit-interface signature and the
                     // forwarding call emit `@string` (bare `string` is a parse error, CS1525/0539).
-                    Name = promoted && !pointer && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
+                    // A member the struct SHADOWS with one of its own takes the explicit form (shadowingMemberNames).
+                    Name = promoted && !pointer && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) && !shadowingMemberNames.Contains(info.method.Name) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
                     // The DECLARED name to forward to, when the collision pass renamed it away from
                     // the interface member's own name — see the note above.
                     ForwardName = ResolveForwardMemberName(GetSimpleName(EscapeCsKeyword(info.method.Name)), localImplNames),
@@ -1644,8 +1705,9 @@ public class ImplementGenerator : ISourceGenerator
                     // PACKAGE-QUALIFIED (syscall_ΔSignalᴠΔSignal), mirroring the pointer arm's
                     // same-simple-name collision guard; a LOCAL delegate stays bare. Both simple
                     // names compose UNESCAPED (an interior "@" marker lexes as two tokens); keep
-                    // in sync with the converter's valueAdapterTypeRef composition.
-                    AdapterName = $"{(structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(genericValueTarget?.Name ?? GetSimpleName(structName))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}",
+                    // in sync with the converter's valueAdapterTypeRef composition. The interface side takes its package
+                    // prefix only inside a colliding group (collidingValueAdapterNames above).
+                    AdapterName = $"{(structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ? ForeignPackagePrefix(structType) : "")}{GetUnsanitizedIdentifier(genericValueTarget?.Name ?? GetSimpleName(structName))}{ValueAdapterInfix}{(genericValueTarget is null && collidingValueAdapterNames.Contains(ForeignValueAdapterGroupKey(structType, interfaceType)) ? AdapterInterfacePrefix(interfaceType, packageClassName) : "")}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}",
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,
@@ -1733,6 +1795,8 @@ public class ImplementGenerator : ISourceGenerator
                 StructTypeParameters = implTypeParameters,
                 StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
+                ShadowedMemberNames = shadowingMemberNames,
+                ShadowedMemberForwards = shadowedMemberForwards,
                 Methods = partialMethods,
                 EmbedHop = embedHop,
                 EmbedHopBoxMethods = embedHopBoxMethods,
@@ -1997,6 +2061,11 @@ public class ImplementGenerator : ISourceGenerator
 
         return $"{packageClassName.Substring(0, packageClassName.Length - PackageSuffix.Length)}_";
     }
+
+    // The collision-grouping key of a FOREIGN value adapter: its composed name with no interface prefix. The
+    // converter's foreignValueAdapterGroupKey computes the same key from the record spelling.
+    private static string ForeignValueAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType) =>
+        $"{ForeignPackagePrefix(structType)}{GetUnsanitizedIdentifier(GetSimpleName(structType.GetFullTypeName()))}{ValueAdapterInfix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)))}";
 
     // Renders the C# `where T : …` clauses for a GENERIC struct's adapter from the struct's own
     // type parameters. The adapter wraps `ж<nistCurve<Point>>`, so it must repeat every constraint

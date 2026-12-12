@@ -158,7 +158,15 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	pairs := [][2]string{}
 	faceted := map[string]bool{}
 
+	valuePairs := [][2]string{}
+
 	for _, line := range lines {
+		// The foreign-struct VALUE records own adapter names too (valueAdapterNameCollisions.go).
+		if valuePair, isValue := foreignValueAdapterPairFromRecord(line); isValue {
+			valuePairs = append(valuePairs, valuePair)
+			continue
+		}
+
 		inner, ok := strings.CutPrefix(strings.TrimSpace(line), "[assembly: GoImplement<")
 
 		if !ok {
@@ -216,6 +224,7 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	packageLock.Lock()
 	emittedPointerAdapterPairs = pairs
 	productionFacetedAdapterPairs = faceted
+	emittedForeignValueAdapterPairs = valuePairs
 	packageLock.Unlock()
 }
 
@@ -240,7 +249,23 @@ func captureAdapterPairsFromInfoFile(packageInfoFileName string, anchorClass ...
 
 	previous := emittedPointerAdapterPairs
 	previousFaceted := productionFacetedAdapterPairs
+	previousValue := emittedForeignValueAdapterPairs
 	recordEmittedPointerAdapterPairs(strings.Split(string(contentBytes), "\n"))
+
+	// The value pairs accumulate across a two-anchor capture as the pointer pairs do below.
+	if len(previousValue) > 0 {
+		packageLock.Lock()
+		seen := map[string]bool{}
+		merged := [][2]string{}
+		for _, pair := range append(append([][2]string{}, emittedForeignValueAdapterPairs...), previousValue...) {
+			if key := pair[0] + "|" + pair[1]; !seen[key] {
+				seen[key] = true
+				merged = append(merged, pair)
+			}
+		}
+		emittedForeignValueAdapterPairs = merged
+		packageLock.Unlock()
+	}
 
 	if len(anchorClass) > 0 && anchorClass[0] != "" {
 		if emittedAdapterPairAnchors == nil {
@@ -843,4 +868,7 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 			// The pair resolves identically wherever it appears, so substitute every occurrence.
 			return resolvedName, true
 		})
+
+	// The value adapters resolve against the same final records, at every site this pass runs.
+	resolveValueAdapterNameMarkers(outputFileNames)
 }
