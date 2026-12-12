@@ -19,12 +19,10 @@ internal static nint /*d*/ depth(this ж<node> Ꮡn) {
     return d;
 }
 
-internal static slice<nint> walk(ж<node> Ꮡpath) {
-    ref var path = ref Ꮡpath.DerefOrNull();
-
+internal static slice<nint> walk(ж<node> path) {
     slice<nint> @out = default;
-    if (Ꮡpath != nil) {
-        @out = new slice<nint>(Ꮡpath.depth());
+    if (path != nil) {
+        @out = new slice<nint>(path.depth());
         for ((nint k, var p) = (len(@out) - 1, path); k >= 0; k--) {
             @out[k] = p.v;
             p = p.parent;
@@ -36,7 +34,7 @@ internal static slice<nint> walk(ж<node> Ꮡpath) {
 internal static nint bump(ж<node> Ꮡpath) {
     ref var path = ref Ꮡpath.DerefOrNull();
 
-    for ((nint k, var p) = (1, path); p != nil; (k, p) = (k + 1, p.parent)) {
+    for ((nint k, var p) = (1, Ꮡpath); p != nil; (k, p) = (k + 1, p.parent)) {
         p.v += k * 10;
     }
     return path.v;

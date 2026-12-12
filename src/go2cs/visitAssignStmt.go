@@ -2425,6 +2425,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			basicLitContext.spanTargetUnsupported = true
 			contexts = append(contexts, basicLitContext)
 
+			// A pointer parameter copied into a declared element (`for k, p := 0, path`) passes
+			// its box `Ꮡpath`, as every other declaring form does; the bare `path` is the
+			// dereferenced value, and the element typed ж<T> would not take it (CS0029:
+			// ugorji's codec, helper.go).
+			contexts = v.appendRhsPtrContext(contexts, rhs)
+
 			rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhsExprs[i]))
 
 			// A for-init tuple element declared from an existing array value takes golib's
