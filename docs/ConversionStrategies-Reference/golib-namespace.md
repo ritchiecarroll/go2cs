@@ -9,13 +9,15 @@ The general form of this collision — a REAL parent/child package pair — is h
 
 Three properties of the rename, established empirically:<!-- 2026-07-16 review of the Δmath emissions; ruled working-as-designed --> **(1) The trigger is per-file and, for a top-level parent package, fires only in packages emitting into `namespace go`.** The collision key is `<packageNS>.<alias>`, and usings are per-file — so `math` (whose own closure always contains `math/bits`, hence `go.math`) renders as `Δmath` in exactly the `namespace go` importers' math-importing files (fmt's scan, reflect's value, expvar, …), while every nested-namespace importer (`go.compress`, `go.crypto`, …) keeps the clean `using math = math_package;`: an alias declared inside the file-scoped nested namespace wins simple-name lookup before the outer `go.math` is consulted. That inner-scope exemption is why the clean form dominates the corpus. **(2) The rename is required wherever the closure is visible.** Every consumption has transitive reference visibility — `src/core` itself, NuGet packages, `-recurse` apps — and there the clean alias is CS0576 at every use, and hoisting it to compilation-unit scope merely trades that for CS0234 (inside `namespace go` the child namespace shadows the alias). Output must be context-independent, so the conservative rename stands.<!-- When this was written the clean alias still compiled against the hand-owned stub baseline, whose csprojs omitted the Go closure (core/math referenced just golib); that baseline retired 2026-08-01 (commit 2e8066da6). --> **(3) The marker cannot be swapped onto "the colliding item".** That item is the child namespace itself — the import-path-mirroring namespace of `math/bits` et al., baked into separately-compiled referenced assemblies — so there is nothing local to rename, and renaming the namespace would break the path-mirroring invariant corpus-wide (the mechanism covers `Δruntime`, `Δsync`, `Δio`, `Δsyscall`, `Δunicode`, …)<!-- ×48, ×38, ×23 files at the time -->. The `MathFloatBits` and `GoNamespaceShadow` goldens pin the `Δmath` form.
 
-A third-party module path gives the same collision through its DOTTED segments. `widgets.org/widgets` converts into `namespace go.widgets.org`, and C# declares a namespace for every dotted label, so `go.widgets` exists as well; `misc.dev/beta` brings `go.misc`, and `beta.io/x` brings `go.beta`. The pre-pass records every label prefix of a segment, not only the whole segment, so an import named after the first label of any such path is Δ-renamed, whether that name is the package name or an explicit alias:
+A third-party module path gives the same collision through its DOTTED segments. `widgets.org/widgets` converts into `namespace go.widgets.org`, and C# declares a namespace for every dotted label, so `go.widgets` exists as well; `misc.dev/beta` brings `go.misc`, and `beta.io/x` brings `go.beta`. The pre-pass records every label prefix of a segment, not only the whole segment, so an import named after the first label of any such path is Δ-renamed, whether that name is the package name or an explicit alias. A standard-library import is no exception: `ast.dev/y` brings `go.ast`, so `go/ast` beside it is renamed `Δast`. Because `go/ast` itself converts into `go.go`, the using targets in that file are rooted with `global::` ([a `go/*` import shadows the root namespace](shadowing.md#a-module-hosted-under-go-shadows-the-root-namespace-the-way-a-go-import-does)):
 
-<!-- source: src/tests/Behavioral/ModuleLabelImportAlias/main.go:6-18 -->
+<!-- source: src/tests/Behavioral/ModuleLabelImportAlias/main.go:7-27 -->
 ```go
 import (
 	"fmt"
+	"go/ast"
 
+	"ast.dev/y"
 	misc "beta.io/x"
 	"misc.dev/beta"
 	"widgets.org/widgets"
@@ -26,15 +28,25 @@ func main() {
 	fmt.Println("self", w.Double(), widgets.Count(w, w))
 	fmt.Println("cross", beta.Greek(1))
 	fmt.Println("alias", misc.Twice(4))
+	var ws []widgets.Widget
+	ws = append(ws, widgets.Widget{N: 1})
+	fmt.Printf("%T %v\n", ws[0], ws)
+
+	// A standard-library import named like a closure module's first label: go/ast beside ast.dev/y.
+	fmt.Println("stdlib", ast.NewIdent("a").Name, y.Name("b"))
 ```
-<!-- source: src/tests/Behavioral/ModuleLabelImportAlias/main.cs.target:3-16 -->
+<!-- source: src/tests/Behavioral/ModuleLabelImportAlias/main.cs.target:3-27 -->
 ```csharp
 using fmt = fmt_package;
-using Δmisc = go.beta.io.x_package;
-using Δbeta = go.misc.dev.beta_package;
-using Δwidgets = go.widgets.org.widgets_package;
-using go.misc.dev;
-using go.widgets.org;
+using Δast = global::go.go.ast_package;
+using y = global::go.ast.dev.y_package;
+using Δmisc = global::go.beta.io.x_package;
+using Δbeta = global::go.misc.dev.beta_package;
+using Δwidgets = global::go.widgets.org.widgets_package;
+using global::go.ast.dev;
+using global::go.go;
+using global::go.misc.dev;
+using global::go.widgets.org;
 
 partial class main_package {
 
@@ -43,9 +55,16 @@ internal static void main() {
     fmt.Println("self", w.Double(), Δwidgets.Count(w, w));
     fmt.Println("cross", Δbeta.Greek(1));
     fmt.Println("alias", Δmisc.Twice(4));
+    slice<Δwidgets.Widget> ws = default;
+    ws = append(ws, new Δwidgets.Widget(N: 1));
+    fmt.Printf("%T %v\n"u8, ws[0], ws);
+
+    var evalᴛ1 = Δast.NewIdent("a");
+    var evalᴛ2 = y.Name("b");
+    fmt.Println("stdlib", evalᴛ1.Name, evalᴛ2);
 ```
 
-Guarded by: `ModuleLabelImportAlias` (a package named after its own module's first label, a package named after another module's first label, and an explicit alias equal to a third module's first label), output-compared vs `go run`.<!-- 2026-12-12, P6 (COORD 20261212T084729Z order 2): gonum's blas/gonum, lapack/gonum and mathext/internal/gonum (go.gonum, from gonum.org) and grpc's credentials/google (go.google, from google.golang.org) read CS0576 in an app converted into namespace go; the atlas top-25 census found those four, all in grpc's closure, and no in-module collision. Before the cure the pre-pass recorded each WHOLE path segment (go.gonum.org) and never the label prefixes the emitted namespace declares. -->
+Guarded by: `ModuleLabelImportAlias` (a package named after its own module's first label, a package named after another module's first label, an explicit alias equal to a third module's first label, and the standard library's `go/ast` beside the module `ast.dev/y`), output-compared vs `go run`.<!-- 2026-12-12, P6 fold (COORD 20261212T202849Z NIT 2): the stdlib arm. The base converter (d9b1b9f4d5) emits `using ast = global::go.go.ast_package;` and the row reads CS0576 x7, `ast` among them; the cut emits `Δast` and builds. --><!-- 2026-12-12, P6 (COORD 20261212T084729Z order 2): gonum's blas/gonum, lapack/gonum and mathext/internal/gonum (go.gonum, from gonum.org) and grpc's credentials/google (go.google, from google.golang.org) read CS0576 in an app converted into namespace go; the atlas top-25 census found those four, all in grpc's closure, and no in-module collision. Before the cure the pre-pass recorded each WHOLE path segment (go.gonum.org) and never the label prefixes the emitted namespace declares. -->
 
 ## Foreign renamed types reference the recorded imported-type alias
 Since 2026-11-11 no type, constant or variable is renamed because a method shares its name: methods stand in their receiver's holder. A foreign type is renamed today only by a remaining package-level rename (a type named `any`, `rune`, `nint`, `nuint`, `closed` or `union`), or reached through a Go type alias (`type Temperature = Celsius`, exported as `global using CrossPkgLibꓸTemperature = go.CrossPkgLib_package.Celsius`). The `time`, `syscall`, `reflect`, `internal/abi`, `go/types` and `encoding/json` examples in this section and the three after it are type-vs-method renames from before that date; the mechanisms they describe serve the aliases and the remaining renames unchanged.

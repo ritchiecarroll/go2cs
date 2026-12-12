@@ -46559,4 +46559,10 @@ vs `go run`.
 
 — P6 (2026-12-12)
 
+Amended 2026-12-12 (fold, COORD 20261212T202849Z NIT 2): the row gains a fourth nested module, `ast.dev/y`, beside
+the standard library's `go/ast`. The base converter reads CS0576 x7 on the row, `ast` among them; the cut renames it `Δast`
+and builds. The comment at the `go`-host arm of the pre-pass now says the label-prefix chain covers that case too; the arm stays.
+
+— P6 (2026-12-12)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
