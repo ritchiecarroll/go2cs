@@ -56,7 +56,9 @@ partial struct hiter {
     internal @unsafe.Pointer elem;
 }
 
-internal static partial void typedmemmove(@unsafe.Pointer rtype, @unsafe.Pointer dst, @unsafe.Pointer src);
+/*linkname*/ internal static partial void typedmemmove(@unsafe.Pointer rtype, @unsafe.Pointer dst, @unsafe.Pointer src) {
+    reflect.GoLinknameTypedmemmove(rtype, dst, src);
+}
 
 internal static partial @unsafe.Pointer /*m*/ makemap(@unsafe.Pointer rtype, nint cap);
 
@@ -86,14 +88,12 @@ internal static void served(@string label, Func<(any, any)> f) { pin(label, "", 
 internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, eface>()).Value.data; }
 
 internal static void main() {
-    @string noAddrArith = "unsafe pointer arithmetic on a managed pointer with no address";
-    @string noAddrDeref = "dereference of a managed pointer with no address";
     @string pointerWord = "unsafe.Pointer word: the slot is a native box over Go storage";
     @string notGoLayout = "cannot read native memory as main.sliceHeader";
 
     var ns = slice<node>([new(kind: 1, child: 2), new(kind: 2, data: slice<byte>("x"u8)), new(kind: 3)]);
     var nsʗ1 = ns;
-    pin("go-toml stride to a later slice element", noAddrArith, [GoFunc("main.func1")] () => {
+    served("go-toml stride to a later slice element", [GoFunc("main.func1")] () => {
         var n = Ꮡ(nsʗ1, 0);
         var c = @unsafe.Pointer.To<node>(stride(@unsafe.Pointer.FromPinnedBox(n), /* unsafe.Sizeof(node{}) */ (uintptr)48, n.child));
         return (c.kind, (nint)3);
@@ -105,14 +105,14 @@ internal static void main() {
     var t = reflect.TypeOf(new rec());
     var (idOff, nOff) = (t.Field(0).Offset, t.Field(2).Offset);
 
-    pin("json-iterator int field read through *int64", noAddrDeref, [GoFunc("main.func2")] () => (~@unsafe.Pointer.To<int64>(add(dataOf(Ꮡv), idOff, "same as non-reflect &v.field")), (int64)41));
+    served("json-iterator int field read through *int64", [GoFunc("main.func2")] () => (~@unsafe.Pointer.To<int64>(add(dataOf(Ꮡv), idOff, "same as non-reflect &v.field")), (int64)41));
     served("boundary: the same int field read through *int", [GoFunc("main.func3")] () => (~@unsafe.Pointer.To<nint>(add(dataOf(Ꮡv), idOff, "same as non-reflect &v.field")), (nint)41));
     served("boundary: an int64 field read through *int64", [GoFunc("main.func4")] () => (~@unsafe.Pointer.To<int64>(add(dataOf(Ꮡv), nOff, "same as non-reflect &v.field")), (int64)7));
 
     ref var vd = ref heap<any>(out var Ꮡvd);
 
     vd = new recDefined(V: 9, Tags: ["a"]);
-    pin("json-iterator MyInt field read through *int64", noAddrDeref, [GoFunc("main.func5")] () => (~@unsafe.Pointer.To<int64>(add(dataOf(Ꮡvd), 0, "same as non-reflect &v.field")), (int64)9));
+    served("json-iterator MyInt field read through *int64", [GoFunc("main.func5")] () => (~@unsafe.Pointer.To<int64>(add(dataOf(Ꮡvd), 0, "same as non-reflect &v.field")), (int64)9));
     served("boundary: the MyInt field read through *MyInt", [GoFunc("main.func6")] () => (~@unsafe.Pointer.To<MyInt>(add(dataOf(Ꮡvd), 0, "same as non-reflect &v.field")), (MyInt)9));
 
     ref var five = ref heap<nint>(5, out var Ꮡfive);

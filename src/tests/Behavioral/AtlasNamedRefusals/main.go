@@ -1,24 +1,25 @@
-// AtlasNamedRefusals pins the unsafe shapes that three libraries in the atlas top 25 reach and that go2cs refuses
-// by name (KnownIssues, "go-toml/v2, json-iterator and reflect2 stop with a named refusal"), each reproduced
-// without the module:
+// AtlasNamedRefusals pins the unsafe shapes that three libraries in the atlas top 25 reach, each reproduced
+// without the module (KnownIssues, "go-toml/v2, json-iterator and reflect2 stop with a named refusal"). Some are
+// served and some go2cs still refuses by name:
 //
 //   - go-toml/v2's unstable.(*Node).Child steps from one element of a []Node to another with uintptr arithmetic
-//     (internal/danger.Stride), so every Unmarshal of a key/value stops;
+//     (internal/danger.Stride). Served: the step reaches the later element;
 //   - json-iterator reads each struct field at the byte offset reflect2 computed, from the data word of the
-//     interface holding the value. Over a struct that holds a reference, these reads stop: an int field read through
-//     its int64 codec's *int64; a field of a defined integer type (MyInt) read through *int64; a pointer field read
-//     through *unsafe.Pointer. A slice is read through reflect2's sliceHeader view of the interface's data word, which
-//     stops too. The same int field read through a *int, an int64 field read through a *int64 and a MyInt field read
-//     through a *MyInt are served, and are kept here as the boundary: those lines accept only Go's value;
+//     interface holding the value. Over a struct that holds a reference, an int field read through its int64
+//     codec's *int64 and a field of a defined integer type (MyInt) read through *int64 are served, as are the same
+//     int field read through a *int, an int64 field read through a *int64 and a MyInt field read through a *MyInt.
+//     Two reads still stop by name: a pointer field read through *unsafe.Pointer, and a slice read through
+//     reflect2's sliceHeader view of the interface's data word;
 //   - reflect2's UnsafeStructField.Set calls reflect.typedmemmove, and its map support calls reflect.makemap and
-//     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes and go2cs does not. Each
-//     declaration converts to a stub (warning GO2CS2012) that throws a .NET NotImplementedException when called,
-//     which recover does not catch, so a call would end this program: the declarations are kept, and the golden pins
-//     the stubs, but they are not called.
+//     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. typedmemmove is forwarded to
+//     reflect's own copy, and the golden pins the forward. makemap and mapiterinit still convert to stubs (warning
+//     GO2CS2012) that throw a .NET NotImplementedException when called, which recover does not catch, so a call
+//     would end this program: the three declarations are kept, and none is called.
 //
-// Each refusal line prints "ok" when the value is Go's or when the operation stops with its own named refusal. A
-// silent wrong value prints WRONG, and any other panic prints its own text, so a refusal that turns into a wrong
-// answer, or into a different failure, changes the output.
+// A served line prints "ok" only for Go's value. A refusal line prints "ok" when the value is Go's or when the
+// operation stops with its own named refusal. A silent wrong value prints WRONG, and any other panic prints its own
+// text, so a served read that starts to refuse, a refusal that turns into a wrong answer, or a different failure
+// changes the output.
 package main
 
 import (
@@ -118,13 +119,11 @@ func served(label string, f func() (got, want any)) { pin(label, "", f) }
 func dataOf(p *any) unsafe.Pointer { return (*eface)(unsafe.Pointer(p)).data }
 
 func main() {
-	const noAddrArith = "unsafe pointer arithmetic on a managed pointer with no address"
-	const noAddrDeref = "dereference of a managed pointer with no address"
 	const pointerWord = "unsafe.Pointer word: the slot is a native box over Go storage"
 	const notGoLayout = "cannot read native memory as main.sliceHeader"
 
 	ns := []node{{kind: 1, child: 2}, {kind: 2, data: []byte("x")}, {kind: 3}}
-	pin("go-toml stride to a later slice element", noAddrArith, func() (any, any) {
+	served("go-toml stride to a later slice element", func() (any, any) {
 		n := &ns[0]
 		c := (*node)(stride(unsafe.Pointer(n), unsafe.Sizeof(node{}), n.child))
 		return c.kind, 3
@@ -134,7 +133,7 @@ func main() {
 	t := reflect.TypeOf(rec{})
 	idOff, nOff := t.Field(0).Offset, t.Field(2).Offset
 
-	pin("json-iterator int field read through *int64", noAddrDeref, func() (any, any) {
+	served("json-iterator int field read through *int64", func() (any, any) {
 		return *(*int64)(add(dataOf(&v), idOff, "same as non-reflect &v.field")), int64(41)
 	})
 	served("boundary: the same int field read through *int", func() (any, any) {
@@ -145,7 +144,7 @@ func main() {
 	})
 
 	var vd any = recDefined{V: 9, Tags: []string{"a"}}
-	pin("json-iterator MyInt field read through *int64", noAddrDeref, func() (any, any) {
+	served("json-iterator MyInt field read through *int64", func() (any, any) {
 		return *(*int64)(add(dataOf(&vd), 0, "same as non-reflect &v.field")), int64(9)
 	})
 	served("boundary: the MyInt field read through *MyInt", func() (any, any) {

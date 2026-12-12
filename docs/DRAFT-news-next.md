@@ -70,6 +70,15 @@
   The Known issue for this case is retired.
   <!-- go2cs-gen InheritedTypeTemplate.ForwardName + TypeGenerator.DeclaredGoMethodNames, behavioral row
        DefinedTypeOwnNamePromotedField; COORD's GEN-DOE-OWNNAME-FORWARD, 2026-12-10, T34 by default. -->
+- T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
+  defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
+  arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that
+  holds a reference both used to panic by name, and both now run as in Go (json-iterator's case is measured on the
+  JIT only). reflect2's `UnsafeStructField.Set` reaches `reflect`'s own `typedmemmove` rather than a stub that ended
+  the program.
+  <!-- golib ж.ElementStorage, the interior pun and the interface words view; the linkname forward to
+       reflect.GoLinknameTypedmemmove. Rows UnsafeInteriorReach, ReflectTypedmemmovePull and AtlasNamedRefusals.
+       COORD's C45 seats of 2026-12-10 (owner yes on go-toml), T34. -->
 - T33 claude/h-gen-atlas-klog-cbor — **A struct named like the struct it embeds satisfies an interface from another
   package.** For `type Buffer struct{ bytes.Buffer }` in one package, `var w io.Writer = &b` in another (k8s.io/klog's
   internal `buffer.Buffer`) now compiles and runs as in Go. Before, the adapter failed with CS1929. A promoted method with
@@ -97,13 +106,13 @@
 
 **Known issues.**
 
-- T33 claude/i9-atlas-named-refusals-ki — **`github.com/pelletier/go-toml/v2`, `github.com/json-iterator/go` and
-  `github.com/modern-go/reflect2` stop with a named refusal.** go-toml's `Unmarshal` panics by name (`Marshal`
-  works). json-iterator works only for a flat struct of `int64`, `string` and interface fields: `int` and
-  defined-integer fields, pointer fields and slices panic by name, and a map ends the program, as reflect2's
-  `UnsafeStructField.Set` does. Each uses `unsafe` in a way .NET cannot serve, on the JIT and under Native AOT. Use
-  `github.com/BurntSushi/toml`, `encoding/json` and `reflect` instead; a program that reaches go-toml through viper
-  or gin has no workaround yet ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+- T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` stops with a named refusal on pointer
+  fields and slices, and a map ends the program.** Each uses `unsafe` in a way .NET cannot serve, on the JIT and
+  under Native AOT. Use `encoding/json` instead
+  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- 2026-12-12, P5: narrowed by the T34 C45 line above. go-toml's Unmarshal, json-iterator's int and
+       defined-integer fields and reflect2's UnsafeStructField.Set are cured, so the bullet names only what still
+       stops (AtlasNamedRefusals at C45's tip: the pointer-field and sliceHeader lines still refuse). -->
   <!-- The mark: COORD's ruling ATLAS-NAMED-REFUSALS-KI of 2026-12-10, T33 if READY before assembly. Source: AOT reach
        batch 6 (master 85f14bbaf4), the three JIT-RED+AOT-RED cases, pinned by row AtlasNamedRefusals. The section
        heading is new in this draft; the release entry's own Known issues list is where it merges at release. -->

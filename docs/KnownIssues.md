@@ -2335,8 +2335,24 @@ occurs on the JIT and under Native AOT.
   `UnsafeStructField.Set`.
 
 A program that reaches go-toml through another library, such as viper's configuration files or gin's TOML binding,
-has no workaround today: BurntSushi/toml helps only a program that chooses its own TOML library. Cures for go-toml's
-`Unmarshal` and for json-iterator's `int` and defined-integer fields are scheduled for the next train.
+has no workaround in 1.26.12.1: BurntSushi/toml helps only a program that chooses its own TOML library.
+
+Fixed on the master branch for the next release: go-toml's `Unmarshal` runs as in Go, on the JIT and under Native
+AOT. json-iterator reads an `int` field, and a field of a defined integer type, in a struct that holds a reference,
+as Go does on the JIT; that case has not been measured under Native AOT yet. reflect2's `UnsafeStructField.Set`
+reaches `reflect`'s own `typedmemmove` rather than a stub. In the next release json-iterator still stops by name on
+a pointer field and on a slice, and a map still ends the program through `makemap` and `mapiterinit`.
+<!-- 2026-12-12, P5 (claude/p5-c45-interior-reach, the fold of its train-33 master merge; COORD 20261211T224629Z and
+     20261212T110941Z). The fixed paragraph replaces "Cures ... are scheduled for the next train". Its sources: the
+     AtlasNamedRefusals row at this branch's tip, run under C# with each refuse-or-equal line told apart (served or
+     refused, Go serves all eight): go-toml's Stride, json-iterator's int field read through *int64 and its MyInt field
+     read through *int64 are SERVED, so the row now pins those three as served lines; the pointer field through
+     *unsafe.Pointer and the slice through sliceHeader still REFUSE by name. go-toml Unmarshal end to end: P5's
+     -recurse probe (case t1) equal to go run on the JIT and under Native AOT at C45's tip b813d5731cc. json-iterator's
+     int field (case j12) equal on the JIT; its Native AOT reading needed P6's AOT-TYPEOPS, which landed in train 33
+     and has not been re-measured on the union. typedmemmove: the linkname forward (seat TYPEDMEMMOVE-FORWARD), whose
+     golden the row now pins, guarded by the ReflectTypedmemmovePull row. The heading and Symptom still describe
+     1.26.12.1; the cured parts move to Issues in older versions when the next release ships. -->
 <!-- 2026-12-10, i9 (claude/i9-atlas-named-refusals-ki, COORD ruling ATLAS-NAMED-REFUSALS-KI). Measured in AOT reach
      batch 6 (a local consumer probe over the atlas top 25's TLS-free reflection cores, master 85f14bbaf4, go1.26.12,
      win-x64, 4 of 24 CPUs), each case identical on the JIT and under Native AOT: go-toml/v2 v2.2.4 stops at
