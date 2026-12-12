@@ -6181,7 +6181,14 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	// arm's contract (non-nil, stable). A STORE through this form still lands in the fresh Ꮡ(…) box --
 	// a box cannot observe a write through a ref it has handed out, so a store owes a statement-level
 	// emission of its own, named as a follow-up rather than approximated here.
-	if levels, ok := unsafePointerTargetLevels(v.info.TypeOf(callExpr)); ok {
+	//
+	// A DEFINED type over unsafe.Pointer is the one source this arm must not take at ONE level. Its storage already
+	// holds an unsafe.Pointer, wrapped in the go2cs-gen struct, so the target names that storage itself:
+	// `(*unsafe.Pointer)(&mi.p)` under `type Pointer unsafe.Pointer` (protobuf's internal/impl, beside sync/atomic) is
+	// an alias of the field, through which a load, a compare-and-swap and a store reach it. The carrying form emitted
+	// `Ꮡ(mi.p)`, a box of the wrong type (ж<Pointer>, CS1503 at every atomic call) holding a copy. The fallthrough's
+	// Reinterpret<Pointer, @unsafe.Pointer> aliases the field instead, through golib's offset-0 interior-alias step.
+	if levels, ok := unsafePointerTargetLevels(v.info.TypeOf(callExpr)); ok && !(levels == 1 && pointeeIsDefinedUnsafePointer(v.info.TypeOf(src))) {
 		boxExpr := v.convExpr(src, []ExprContext{identContext})
 		carried := fmt.Sprintf("new @unsafe.Pointer((uintptr)%s)", boxExpr)
 
@@ -6269,6 +6276,26 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	targetElem = v.reinterpretElemAfterRender(targetElem, callExpr)
 
 	return fmt.Sprintf("%s.Reinterpret<%s, %s>()", rendered, srcElem, targetElem), true
+}
+
+// pointeeIsDefinedUnsafePointer reports whether t is a pointer to a DEFINED type whose underlying type is
+// unsafe.Pointer (`*Pointer` under `type Pointer unsafe.Pointer`). unsafe.Pointer itself is not one.
+func pointeeIsDefinedUnsafePointer(t types.Type) bool {
+	ptr, ok := types.Unalias(t).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	named, ok := types.Unalias(ptr.Elem()).(*types.Named)
+
+	if !ok {
+		return false
+	}
+
+	basic, ok := named.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.UnsafePointer
 }
 
 // reinterpretElemAfterRender answers a Reinterpret element name again from expr's pointer type when the name taken
