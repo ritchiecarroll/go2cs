@@ -108,10 +108,11 @@
   or a dynamic witness that finds each method at run time. Inside such a generic, a value of the type parameter
   converted to an interface now converts too, through its dynamic type. An exported generic of a library package may
   take one more C# type parameter than before, so a C# caller that spelled its instantiation by hand must add the
-  witness.
-  <!-- P1 seat DYN-CUT (COORD 20261212T141442Z GO; ruling (b) 150054Z; EXTEND C1-C4 173441Z), stages A and B plus
-       the kept bodies: shapeWitness.go, interfaceConversion.go, golib GoShapeWitness.cs; rows
-       WitnessDynCrossAssembly, WitnessDeclIntrinsic and WitnessKeptBody; 11.8 census under (b): std
+  witness. A generic that hands its type parameter on to another package's generic takes one more for each such
+  package, so the value it builds has the C# type a direct instantiation names.
+  <!-- P1 seat DYN-CUT (COORD 20261212T141442Z GO; ruling (b) 150054Z; EXTEND C1-C4 173441Z; SF1 option (a)
+       220303Z), stages A and B plus the kept bodies: shapeWitness.go, interfaceConversion.go, golib
+       GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
 
 **Known issues.**

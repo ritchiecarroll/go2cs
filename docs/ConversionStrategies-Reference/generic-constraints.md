@@ -451,11 +451,16 @@ func (c *Client[T, L]) First() api.Object { return c.items[0] }
 ```
 
 A witnessed type parameter handed to another generic of the same package (gentype's `Client` embedding the
-unexported `alsoLister` and handing it its type parameters) witnesses that generic at the position too. One handed to
-another package's generic whose package declares its own witnesses for the same interface (tools/cache calling
-consistencydetector, each declaring `runtimeꓸObjectΔshape`) passes that package's dynamic witness over itself. An
-interface type argument that is the constraint, or embeds it, takes the generic witness, whose calls dispatch through
-the interface; under a dynamic witness it binds the interface's own method:
+unexported `alsoLister` and handing it its type parameters) witnesses that generic at the position too. An interface
+type argument that is the constraint, or embeds it, takes the generic witness, whose calls dispatch through the
+interface; under a dynamic witness it binds the interface's own method.
+
+A witnessed type parameter handed to another package's generic whose package declares its own witnesses for the same
+interface (tools/cache calling consistencydetector, each declaring `runtimeꓸObjectΔshape`) gives its declaration one
+more witness parameter, of that package's family, which it passes on. An instantiation fills it with the witness that
+package's own source names for the type argument, the one its generic takes when named directly, so a value built
+inside keeps one C# type however it is reached. A generic that hands the type parameter on again takes the families of
+the generic it hands it to:
 
 <!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.go:63-66 -->
 ```go
@@ -465,16 +470,42 @@ func names[T api.Object](list check.ListFunc[T]) []string { return check.Names(l
 func ObjectNames(objs []api.Object) []string { return names(func() []api.Object { return objs }) }
 ```
 
-<!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.cs:77-84 -->
+<!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.cs:77-85 -->
 ```csharp
-internal static slice<@string> names<T, TΔObject>(check.ListFunc<T> list)
+internal static slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
     where TΔObject : struct, apiꓸObjectΔshape<T>
-{ return check.Names<T, check.apiꓸObjectΔshapeDyn<T>>(list); }
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
+{ return check.Names<T, TΔcheckꓸObject>(list); }
 
 public static slice<@string> ObjectNames(slice<api.Object> objs) {
     var objsʗ1 = objs;
-    return names<api.Object, apiꓸObjectΔshapeOf<api.Object>>([GoFunc("ObjectNames.func1")] () => objsʗ1);
+    return names<api.Object, apiꓸObjectΔshapeOf<api.Object>, check.apiꓸObjectΔshapeOf<api.Object>>([GoFunc("ObjectNames.func1")] () => objsʗ1);
 }
+```
+
+A generic type that holds another family's carrier takes the same parameter, so the field's C# type is the one an
+importer names for `check.Store[*api.Node]` directly:
+
+<!-- source: src/tests/Behavioral/WitnessCrossFamily/lib/lib.go:9 -->
+```go
+type Client[T api.Object] struct{ S check.Store[T] }
+```
+
+<!-- source: src/tests/Behavioral/WitnessCrossFamily/lib/lib.cs:9-14 -->
+```csharp
+partial struct Client<T, TΔObject, TΔcheckꓸObject>
+    where TΔObject : struct, apiꓸObjectΔshape<T>
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
+{
+    public check.Store<T, TΔcheckꓸObject> S;
+}
+```
+
+<!-- source: src/tests/Behavioral/WitnessCrossFamily/main.cs:13-15 -->
+```csharp
+    lib.Client<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>, check.apiꓸNodeжapiꓸObjectΔshape> c = default;
+    c.Put(Ꮡ(new api.Node(Name: "a")));
+    check.Store<ж<api.Node>, check.apiꓸNodeжapiꓸObjectΔshape> s = c.Store();
 ```
 
 A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
@@ -482,7 +513,7 @@ calls the method converts.
 
 A pointer-method idiom generic keeps the predicate of its own package: it is witnessed where its package instantiates
 it with a pointer, since its pointer instantiations convert without a witness otherwise. Guarded by the
-`WitnessDynCrossAssembly`, `WitnessDeclIntrinsic` and `WitnessKeptBody` behavioral tests (output-compared vs Go) and
+`WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `WitnessKeptBody` and `WitnessCrossFamily` behavioral tests (output-compared vs Go) and
 `TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection` and `TestShapeWitnessRefusalsFireBySite` in
 `shapeWitness_test.go`.
 
