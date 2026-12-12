@@ -46643,4 +46643,97 @@ manifest's converter hash differs).
 
 — P1 (2026-12-11)
 
+## 2026-12-12 — P1 (shape-witness Dyn cut, COORD 20261212T141442Z, ruling (b) 150054Z): another package's generic over a method-set constraint converts at a pointer — CLOSED, claude/p1-shape-witness-dyn-cut
+
+**What stood.** A generic declared in one package over a method-set constraint, instantiated with a pointer from
+another package, was refused: GO2CS2013 ("needs stage 2") at the use site when the declaring package kept a witness
+carrier for its own pointer instantiations, and GO2CS2005 at the declaration when it did not. In client-go these are
+the 161 typed-client packages (gentype) and the 50 informer packages (tools/cache) of the atlas.
+
+**Ruling (b), declaration-intrinsic.** An exported declaration of a non-main package is kept as a witness carrier
+from the declaration alone when one of its selected positions is not the pointer-method idiom. A demand pre-pass over
+importing packages was rejected: what a package emits must not depend on who imports it. Declarations under the
+idiom stay out, as before; they are witnessed only where their own package instantiates them with a pointer.
+
+**Stage A, the use site.** A pointer instantiation of another package's carrier names that package's pair witness
+when the home package's own source instantiates that pair, and otherwise its dynamic witness `IΔshapeDyn<ж<E>>`,
+decided from the home package's source and never from what is on disk. `GoShapeWitness.Bind` (golib) binds the
+dynamic witness's methods lazily, per method, through the generated method set; the delegate is cached per witness
+struct, and a missing method panics as a Go runtime error. A carrier that forwards its own T into another package's
+kept carrier is kept and forwards its witness.
+
+**Stage B, selection.** The predicate above, plus foreign named constraints: when the interface's own package keeps
+an exported carrier under it, that package publishes the witnesses; otherwise the carrier's package mints them as
+`<pkg>ꓸIΔshape`, `Of` and `Dyn`. GO2CS2013's "needs stage 2" arm is gone; where a refusal remains its text names
+the reason (not a pointer, a value type of another package, a structural implementation only, and so on).
+
+**Rows.** `WitnessDynCrossAssembly` (stage A, three packages; red at base with 10 GO2CS2013, plus 2 more for the
+idiom called from another package) and `WitnessDeclIntrinsic` (stage B; red at base with 3 GO2CS2005). Both are
+compared with Go and print Go's output from a linux build.
+
+**Census under (b), base 9bb53811a1 against the cut** (one scratch test, rows are declarations whose arity changes):
+
+| population | rows | added params | which |
+|---|---|---|---|
+| std, windows/linux/darwin (identical) | 4 | 4 | internal/runtime/gc/internal/gen Ptr, Array, Deref, ConstArray |
+| behavioral, 1581 packages | 5 | 5 | the two seat rows only; the 8 idiom rows stay out |
+| atlas client-go | 19 | 34 | gentype 16, listers New and NewNamespaced, CheckDataConsistency |
+| atlas zap, protobuf, 22 others | 0 | 0 | |
+
+**Footprint.** Two-seeded `-stdlib` x3: gen's val.cs and package_info.cs only, byte-identical across the three
+targets, 83 lines; marker gate 0. The regen is committed (1ddca4f2fd). gen is internal, so no package outside the
+standard library can bind it; its ApiCompat break against the published 1.26.11.1 (Array and Ptr gain a type
+parameter; Deref, ConstArray and the extension members change signature) is suppressed in gen's
+CompatibilitySuppressions with that justification, to be deleted once a release with the cut is published: 28
+entries (2 CP0001, 26 CP0002) on the lib/ asset, bounded in the ApiCompat guard's own block, which also asserts the
+package cannot be reached from outside the standard library, so the break floor does not move. stdlib-metadata.txt
+is regenerated from the regen (one record re-spelled, one added). CNR at the cut: the two rows and three Dyn lines in
+WitnessForeignPointerHome (cache 2, deep 1), nothing else. Re-scored after C1-C4: the std diff is the same 83 lines
+on all three targets and equals the committed regen, and CNR is byte-identical across 1593 packages.
+
+**The kept body (C1 to C4, COORD 20261212T173441Z).** The first client-go run left two packages refused, tools/cache
+(2 sites) and gentype (26 sites), whose 41 converting dependents would have stopped converting. Four shapes inside a
+kept body were still refused, and the seat covers them:
+
+- C1: a witnessed value converted to an interface converts dynamically, `((any)(x).OrTypedNilOf())?._<I>()`, because
+  the value is the box or the value itself and does not implement the interface in C#.
+- C2: a same-package generic type, or a position under another package's constraint, that receives the witnessed T
+  drops its where-clause as a function did.
+- C3: an open T forwarded into another package's carrier names that package's `Dyn<T>`.
+- C4: an interface type argument names the generic witness `Of<I>`, locally and across packages, and
+  `GoShapeWitness.Bind` gained an interface arm, so a `Dyn<I>` reached by forwarding binds the interface's own
+  method. Of is chosen where the interface is known at the use site because it is static; Dyn must handle an
+  interface anyway, since C3 forwards a T that can close over one.
+
+A method value of a witnessed T is still refused: it needs a witness delegate, which go2cs does not emit; a closure
+that calls the method converts. Row `WitnessKeptBody` (api, check, lib, main) is red at base with 13 GO2CS2013 and
+prints Go's three lines from a linux build, through the interface arm.
+
+**client-go.** v0.37.0, the same module and flags at each step:
+
+| | class C 9bb53811a1 | cut 7e897ef3af | cut with C1-C4 |
+|---|---|---|---|
+| packages refused | 211 | 2 | 0 |
+| packages converted | 435/646 | 644/646 | 646/646 |
+| GO2CS2005 error lines | 1430 | 0 | 0 |
+| GO2CS2013 error lines | 1961 | 28 | 0 |
+
+The 161 typed clients, the 50 informers, gentype and tools/cache all convert, and so do the 41 packages that
+converted at class C and import gentype or tools/cache. listers.New and NewNamespaced convert. Warnings are
+unchanged at each step (GO2CS2009 20, GO2CS2010 1, GO2CS2012 13). A C# build of tools/cache was blocked at class C
+by four dependency projects of other classes; this seat does not change that.
+
+**AOT.** Native AOT publish, linux-x64, Release, one self-contained ELF each, output equal to `go run`:
+`WitnessDynCrossAssembly` 153,975,120 bytes (the lazy bind through the generated method set) and `WitnessKeptBody`
+152,495,224 bytes (the interface arm, an open delegate over an interface method). Sizes are reported, not gated.
+
+**The go-test heap fix.** The seat merges claude/p1-leak-gotest-heap (f6aade1216, accepted for train 34): that
+branch empties `shapeWitnessForeign` per load with the old map type, and the cut changes the type, so the two do not
+compile together until the reset is adapted (3e17a26852).
+
+**Not done here.** A declaration the cut still refuses locally (for example a pointer that is not the pointer term of
+a generic constraint) could in principle be served by the dynamic witness as well; that is a separate seat.
+
+— P1 (2026-12-12)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
