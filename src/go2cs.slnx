@@ -1086,6 +1086,7 @@
     <Project Path="tests/Behavioral/ModuleLabelImportAlias/beta/misc.dev.beta.csproj" />
     <Project Path="tests/Behavioral/ModuleLabelImportAlias/widgets/widgets.org.widgets.csproj" />
     <Project Path="tests/Behavioral/ModuleLabelImportAlias/x/beta.io.x.csproj" />
+    <Project Path="tests/Behavioral/ModuleLabelImportAlias/y/ast.dev.y.csproj" />
     <Project Path="tests/Behavioral/MultiFileInitOrder/MultiFileInitOrder.csproj" />
     <Project Path="tests/Behavioral/MultiNameVarSpec/MultiNameVarSpec.csproj" />
     <Project Path="tests/Behavioral/MultiPointerEmbedPromotion/MultiPointerEmbedPromotion.csproj" />

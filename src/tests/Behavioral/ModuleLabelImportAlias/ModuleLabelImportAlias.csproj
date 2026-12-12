@@ -187,9 +187,11 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/go/ast/go.ast.csproj" />
     <ProjectReference Include="beta/misc.dev.beta.csproj" />
     <ProjectReference Include="widgets/widgets.org.widgets.csproj" />
     <ProjectReference Include="x/beta.io.x.csproj" />
+    <ProjectReference Include="y/ast.dev.y.csproj" />
   </ItemGroup>
 
   <ItemGroup>
