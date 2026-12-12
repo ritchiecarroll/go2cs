@@ -39,7 +39,8 @@ import (
 //   - A name EQUAL to one go2cs generates in that package (deltaMintedNames): the Δ rename of any name the package
 //     declares, in any scope (a C# local may shadow a static member silently, so a renamed local `slice` -> `Δslice`
 //     would capture a package-level `Δslice`); a fixed generated member (deltaMintedMemberNames); a type's shape
-//     witness (<T>Δshape); and the generated local shapes deltaMintedShapeOf reads (xΔ1, ΔpN, xΔp, Δe1).
+//     witness (<T>Δshape), its generic witness (<T>ΔshapeOf) and its dynamic witness (<T>ΔshapeDyn); and the generated
+//     local shapes deltaMintedShapeOf reads (xΔ1, ΔpN, xΔp, Δe1).
 //
 // The set is the union of the converter's markers and the generator's and golib's: markerGlyphRefusal_test.go fails
 // when a non-ASCII letter appears in a converter string literal or embedded template, a go2cs-gen source or a golib
@@ -236,11 +237,22 @@ func markerGlyphReason(name string, obj types.Object, sets *deltaNameSets) strin
 		return "is " + what
 	}
 
-	if base, isWitness := strings.CutSuffix(name, ShapeWitnessSuffix); isWitness && sets.typeNames[base] {
-		return fmt.Sprintf("is the name of the shape witness go2cs generates for this package's type %s", base)
+	for _, witness := range shapeWitnessReservedSuffixes {
+		if base, isWitness := strings.CutSuffix(name, witness.suffix); isWitness && sets.typeNames[base] {
+			return fmt.Sprintf("is the name of the %s go2cs %s for this package's type %s", witness.what, witness.verb, base)
+		}
 	}
 
 	return deltaMintedShapeOf(name, sets)
+}
+
+// shapeWitnessReservedSuffixes are the witness names go2cs writes after a type's name: its witness interface, the
+// generic witness that serves a nominal type argument, and the dynamic witness stage 2 places. A Go type spelled the
+// same would bind to the generated one, and a generic one would merge with it into a single partial struct.
+var shapeWitnessReservedSuffixes = []struct{ suffix, what, verb string }{
+	{ShapeWitnessSuffix, "shape witness", "generates"},
+	{ShapeWitnessGenericSuffix, "generic shape witness", "generates"},
+	{ShapeWitnessDynSuffix, "dynamic shape witness", "reserves"},
 }
 
 // deltaMintedShapePatterns are the Δ local and parameter names go2cs generates by shape, each read against the

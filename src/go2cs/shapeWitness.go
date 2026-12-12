@@ -40,6 +40,14 @@ import (
 // ShapeWitnessSuffix names a witness interface and its implementations: IΔshape<T>, IΔshapeOf<T>, EжIΔshape.
 const ShapeWitnessSuffix = "Δshape"
 
+// ShapeWitnessGenericSuffix names the generic witness IΔshapeOf<T> that serves a nominal T. ShapeWitnessDynSuffix names
+// the dynamic witness IΔshapeDyn<T> that stage 2 places where no assembly can name a pair (DESIGN-shape-witness-scout,
+// section 11); the converter does not emit it yet. GO2CS2015 reserves both beside IΔshape (markerGlyphReason).
+const (
+	ShapeWitnessGenericSuffix = ShapeWitnessSuffix + "Of"
+	ShapeWitnessDynSuffix     = ShapeWitnessSuffix + "Dyn"
+)
+
 // shapeWitnessDecl is one selected declaration of the package being converted.
 type shapeWitnessDecl struct {
 	obj     types.Object             // the origin *types.Func or *types.TypeName
@@ -1031,7 +1039,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			}
 		}
 
-		return fmt.Sprintf("%s%sOf%s%s%s", v.shapeWitnessBaseName(iface), ShapeWitnessSuffix, open, strings.Join(args, ", "), close), ""
+		return fmt.Sprintf("%s%s%s%s%s", v.shapeWitnessBaseName(iface), ShapeWitnessGenericSuffix, open, strings.Join(args, ", "), close), ""
 	}
 
 	return "", fmt.Sprintf("the type argument %s has no witness form", arg)
@@ -1296,7 +1304,7 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 	}
 
 	witnessInterface := fmt.Sprintf("%s interface %s%s<%s>%s { %s }", access, base, ShapeWitnessSuffix, paramList, inherits, strings.Join(abstracts, " "))
-	genericWitness := fmt.Sprintf("%s readonly partial struct %s%sOf<%s> : %s%s<%s> where %s : %s%s { %s }", access, base, ShapeWitnessSuffix, paramList,
+	genericWitness := fmt.Sprintf("%s readonly partial struct %s%s<%s> : %s%s<%s> where %s : %s%s { %s }", access, base, ShapeWitnessGenericSuffix, paramList,
 		base, ShapeWitnessSuffix, paramList, selfName, constraintRef, interfaceClauses, strings.Join(forwarders, " "))
 
 	return witnessInterface, genericWitness
@@ -1308,7 +1316,8 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 // gets GoImplement<E, I>, cast or no cast, so IΔshapeOf<E> binds (DESIGN 8.1).
 func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
 	origin := named.Origin()
-	key := v.shapeWitnessBaseName(origin) + ShapeWitnessSuffix
+	base := v.shapeWitnessBaseName(origin)
+	key := base + ShapeWitnessSuffix
 
 	if _, recorded := shapeWitnessPairs[key]; recorded {
 		return
@@ -1316,7 +1325,7 @@ func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
 
 	witnessInterface, genericWitness := v.shapeWitnessInterfaceDecl(origin)
 	shapeWitnessPairs[key] = witnessInterface
-	shapeWitnessPairs[key+"Of"] = genericWitness
+	shapeWitnessPairs[base+ShapeWitnessGenericSuffix] = genericWitness
 
 	v.recordShapeWitnessImplementations(origin)
 }
