@@ -955,6 +955,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForInitShadowedUse() => CheckTarget("ForInitShadowedUse");
 
     [TestMethod]
+    public void CheckForInitTupleCopiesPointerParam() => CheckTarget("ForInitTupleCopiesPointerParam");
+
+    [TestMethod]
     public void CheckForLoopPerIterationVars() => CheckTarget("ForLoopPerIterationVars");
 
     [TestMethod]

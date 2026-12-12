@@ -926,6 +926,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForInitShadowedUse() => CheckTarget("ForInitShadowedUse");
 
     [TestMethod]
+    public void CheckForInitTupleCopiesPointerParam() => CheckTarget("ForInitTupleCopiesPointerParam");
+
+    [TestMethod]
     public void CheckForLoopPerIterationVars() => CheckTarget("ForLoopPerIterationVars");
 
     [TestMethod]
