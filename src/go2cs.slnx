@@ -1802,6 +1802,7 @@
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/aliaslib/UsingStaticNamespaceAlias.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/colorlike/ValueAdapterDynamicType.colorlike.csproj" />
+    <Project Path="tests/Behavioral/ValueAndInterfaceEmbedUnion/ValueAndInterfaceEmbedUnion.csproj" />
     <Project Path="tests/Behavioral/ValuePunBits/ValuePunBits.csproj" />
     <Project Path="tests/Behavioral/ValueReceiverArgumentOrder/ValueReceiverArgumentOrder.csproj" />
     <Project Path="tests/Behavioral/ValueReceiverPointerMethodCall/ValueReceiverPointerMethodCall.csproj" />

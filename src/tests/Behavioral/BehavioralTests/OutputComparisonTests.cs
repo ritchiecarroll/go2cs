@@ -3803,6 +3803,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
+    public void CheckValueAndInterfaceEmbedUnion() => CheckTarget("ValueAndInterfaceEmbedUnion");
+
+    [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");
 
     [TestMethod]

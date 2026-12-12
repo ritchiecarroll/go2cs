@@ -3874,6 +3874,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
 
     [TestMethod]
+    public void CheckValueAndInterfaceEmbedUnion() => CheckTarget("ValueAndInterfaceEmbedUnion");
+
+    [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");
 
     [TestMethod]
