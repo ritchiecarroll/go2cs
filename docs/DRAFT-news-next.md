@@ -123,3 +123,9 @@
   <!-- The mark: COORD's ruling ATLAS-NAMED-REFUSALS-KI of 2026-12-10, T33 if READY before assembly. Source: AOT reach
        batch 6 (master 85f14bbaf4), the three JIT-RED+AOT-RED cases, pinned by row AtlasNamedRefusals. The section
        heading is new in this draft; the release entry's own Known issues list is where it merges at release. -->
+
+- T34 — **A long conversion run no longer keeps every package it has converted in memory.** Three caches inside the
+  converter were never emptied between packages, so a `-stdlib` run, or any run converting many packages, held
+  each package's type information until it exited. The converter's own test suite peaked at 5.3 GB and now peaks
+  at 1.3 GB.
+  <!-- claude/p1-leak-gotest-heap; docs/phase4/BOARD-next-validation-candidates.md, 2026-12-11 (P1). -->

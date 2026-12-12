@@ -46587,4 +46587,60 @@ unambiguous one does not move. The docs no longer say a same-spelled local type 
 
 — P1 (2026-12-12, fold)
 
+## 2026-12-11 — P1 (LEAK-GOTEST-RETAINED-HEAP, COORD 20261211T023414Z and 043416Z): the converter's go test kept every load again (CURED on claude/p1-leak-gotest-heap)
+
+**The reading.** The go-test legs' go2cs test binary grew to 4.5-5 GB and arm64 timed out. Measured at master
+85f14bbaf4 (go1.26.12, linux/amd64, 4 cores) with a local instrument: heap sampled between test lines, gctrace, and an
+end-of-suite census of how many distinct `*types.Package` each package-level variable reaches. Live heap after GC
+climbed from 0.45 GB to 2.3 GB, and 1.86 GB stayed live after the last test, 90% of it `go/packages` type-checked
+packages. Five goroutines remained, so it was not a goroutine leak. Two caches added after the 2026-11-26 cure
+(above) were only ever added to: `packageClassMethodTypes` (a `sync.Map` by `*types.Named` origin, 4d22819305) and
+`declaredInterfacesByPackage` (9dc1cc805f; at the end 16 keys reached 618 packages).
+
+| arm, full suite, same box | peak RSS | max live after GC | live at the end |
+|---|---|---|---|
+| master 85f14bbaf4 | 5.27 GB | 2.32 GB | 1.86 GB |
+| `declaredInterfacesByPackage` emptied per root | 4.72 GB | 2.24 GB | 1.80 GB |
+| `packageClassMethodTypes` emptied per root | 1.93 GB | 0.80 GB | 0.46 GB |
+| both | 1.42 GB | 0.66 GB | 0.33 GB |
+| the cut, 7e1f33650d | 1.31 GB | 0.66 GB | 0.33 GB |
+
+`converterRevision` also read the whole running executable on every package digest: about 820 reads of the 41 MB
+test binary, 33.7 GB allocated over the suite.
+
+**The cure.** `resetLoadScopedCaches` empties both caches, and a third the new guard found, `shapeWitnessForeign` (a
+foreign package path to its selected shape-witness declarations, matched by name and `token.Pos`, so a later root
+read an earlier load's positions). `converterRevision` is computed once per process and hashes the executable as a
+stream. `TestEveryLoadObjectCacheIsEmptied` fails on any package-level map naming `go/types` or `go/packages` types,
+or any `sync.Map`, that no statement empties and no allowlist entry excuses; dropping either reset line turns it red
+and names the cache. `TestLoadScopedCachesEmptyAtEachRoot` holds all three.
+
+One emission change rides with the third reset, and neither the std A/B (`-stdlib`) nor CNR (one root per run) can
+see it. A `-tests` run converts production through its own load and the test variants through a second load with a
+different file set. Before the cut, a variant reused the production load's selection for a foreign path, so the
+position match missed and a foreign generic the production load had selected as a shape witness read as not
+selected in the test files; now the variant recomputes and gets the production answer. Reach today is 0: no file
+under src/core contains `Δshape` (git grep at 85f14bbaf4); only behavioral rows do, and each converts one root.
+
+**Not cured here.** The `rangeFunc*` maps in rangeFuncLowering.go, keyed by `go/ast` nodes, are never emptied by
+design (their comment: a syntax tree outlives the package state). They stay small, 919 `rangeFuncLits` entries
+and about 3 MB at the end of the suite, and the guard reads only `go/types` and `go/packages` types. The same holds
+for `blankTypeParamDefs` (blankTypeParams.go:36, keyed by `*ast.Ident`), which holds blank type parameters only.
+The guard also reads a map only when its own type expression names one of those packages, so a map of local
+structs that hold load objects would be invisible to it; at this tip no such map exists.
+The windows go-test leg's intermittent runtime fatal is not expected to clear, and is its own item
+(WINDOWS-GOTEST-RUNTIME-FATAL). In all three hosted logs the fault comes from outside the Go binary, at a system
+DLL address, with the stack pointer 7 KB below an 8 KB goroutine stack: not how an allocation failure reports.
+
+**At the train 33 merge (master d9b1b9f4d5).** The guard went red on a fourth cache, one master brought in:
+`structTwinFieldsCache` (structLoadCycleRefusal.go, a `sync.Map` by `*types.Package`). It is emptied when a load
+begins, after `packages.Load` in `processConversion` and in `processTestConversion`, not per root: the roots of one
+load share its packages, and the cache keeps whichever answer comes first, with or without a root's type-check info,
+so emptying it between roots could move the emission. `TestStructTwinFieldsResetFollowsEachLoad` pins both call
+sites; deleting either turns it red and names it. A `-tests` conversion of a package whose production and test files
+both store twins, built with and without the variant-load reset, emits the same files byte for byte (only the
+manifest's converter hash differs).
+
+— P1 (2026-12-11)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
