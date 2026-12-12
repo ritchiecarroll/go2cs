@@ -207,6 +207,33 @@ module's tests were the first. (Guarded by `MultiValueFuncLiteralDefine` — fun
 values through a pointer receiver, a func literal beside a pointer, and generic instantiations, output vs Go — and by
 `multiValueFuncDefine_test.go`.)
 
+## A pointer parameter copied in a for-init tuple declaration passes its box
+
+A pointer parameter copied into a new variable is a Go pointer copy: writes through the copy land in the
+caller's object. Every declaring form passes the parameter's box for it (`q := p` emits `var q = Ꮡp;`),
+and so does a for-init clause that declares two or more variables at once, which takes the tuple form:
+
+<!-- source: src/tests/Behavioral/ForInitTupleCopiesPointerParam/main.go:33 -->
+```go
+	for k, p := 1, path; p != nil; k, p = k+1, p.parent {
+```
+
+<!-- source: src/tests/Behavioral/ForInitTupleCopiesPointerParam/main.cs.target:34-37 -->
+```csharp
+internal static nint bump(ж<node> Ꮡpath) {
+    ref var path = ref Ꮡpath.DerefOrNull();
+
+    for ((nint k, var p) = (1, Ꮡpath); p != nil; (k, p) = (k + 1, p.parent)) {
+```
+
+The tuple arm alone converted the right-hand side without the pointer-copy context, so it emitted the
+dereferenced value `path`, which the element typed `ж<node>` does not take (CS0029; ugorji/go/codec's
+`rget`, `for k, p := len(si.parents)-1, path; k >= 0; k--`, reached through gin). No standard-library
+or behavioral site had this shape<!-- a type-aware census over Go 1.26.12's std on windows, linux and darwin
+(production and tests) and all 1359 behavioral modules read 0; the codec's helper.go:2434 and the row are the only
+sites -->. (Guarded by the `ForInitTupleCopiesPointerParam` behavioral test: one loop that walks a parent chain
+through the copy and one that writes through it, output-compared vs Go.)
+
 ## A multi-value RETURN reads its plain operands AFTER its calls
 
 The read-after-write hazard above has a **return-statement** sibling, and it arrives from the opposite direction: there Go's ordering is fixed and C#'s sequential emission breaks it; here Go's ordering is *free* and C#'s tuple literal fixes it the other way.

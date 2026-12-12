@@ -2510,6 +2510,24 @@ A struct embedding a FOREIGN pointer (`net/http`'s `http2timeTimer struct { *tim
 ## Promoted methods through embedded INTERFACE fields route per-member to the declaring field
 A struct whose embeds are INTERFACE fields (httputil's `dumpConn struct { io.Writer; io.Reader }` adapted to `net.Conn`) satisfies interface members through the fields' method sets. Gated to a SINGLE field, the pointer adapter's embedded-interface-field arm would give a multi-field struct no forwarding at all (`m_box.Read(…)` — CS1061), so the arm resolves per member: each still-unbound interface member forwards through the UNIQUE embedded field whose interface declares it (`m_box.Value.Reader.Read(p)` / `m_box.Value.Writer.Write(p)`); a member declared by several fields is left unbound (Go's promotion ambiguity rules reject it unless the struct overrides, and a struct override is already resolved earlier). The single-field behavior is unchanged (zip's `nopCloser`, slogtest's Δ-renamed `Handler` field). (Guarded by the `IfaceFieldEmbedAdapter` behavioral test — a two-interface-field struct adapted by pointer to a third interface needing members from both fields plus one declared on the struct, output-compared vs Go.)
 
+## A value implementation beside a single value embed routes interface-field members to the field
+A struct with one value embed and an embedded INTERFACE field, converted BY VALUE to an interface that
+needs members from both (ugorji/go/codec's `bytesExtWrapper struct { interfaceExtFailer; BytesExt }`,
+reached through gin), satisfies each member from the embed that declares it: Go promotes `WriteExt`
+from the `BytesExt` field and `ConvertExt` from `interfaceExtFailer`, both at depth one. The value form's
+`ImplementGenerator` partial forwards an unbound member through the single value embed
+(`this.AddrPort.String()`, see the single-hop arm above), and it sent EVERY member that way, including the
+interface field's (`this.interfaceExtFailer.WriteExt(v)`, CS1929 x4 in the codec). It now looks each member
+up in the struct's embedded interface fields first and forwards one that exactly one field declares through
+that field (`this.Writer.Write()`); the rest keep the value embed's forward, as a package-class static call
+when the embed is foreign. A member the value embed and an interface field both declare at depth one is not
+in Go's method set, so it never reaches the generator, and the struct's own method still wins over both.
+The pointer adapter already routed per member (`m_box.Value.BytesExt.WriteExt(v)`, the section above).
+(Guarded by the `ValueAndInterfaceEmbedUnion` behavioral test: two wrappers, each a value failer beside an
+interface field, called through a union interface on the value and the pointer arm and after a store
+through the pointer, output-compared vs Go; and by `ValueEmbedBesideInterfaceFieldTests` in GenTests,
+which covers a local and a foreign value embed and a struct that declares the member itself.)
+
 ## A pointer parameter used only through its box gets no deref VALUE alias
 Every named pointer parameter is emitted as its box `ж<T> Ꮡp` with an entry-time value alias
 `ref var p = ref Ꮡp.DerefOrNull()` (so a value use `p.field` reads through `p`). But a parameter that the body
