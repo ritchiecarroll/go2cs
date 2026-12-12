@@ -1466,16 +1466,62 @@ was the measured member: CS1503 x2 at master d9b1b9f4d5. Census at the same mast
 the grpc and protobuf closure exactly those 2. Of two candidate shapes, Reinterpret was chosen over a generated accessor
 for the wrapper's m_value because golib's FromNumber already aliases each box kind at offset 0 (measured for four). -->
 
-**Limits.** Two neighbouring shapes are not served. The REVERSE conversion, `(*Pointer)(&up)` with `up` an
-`unsafe.Pointer`, takes the address route (the target wrapper holds a managed reference, so no alias is
-representable) and a store through it panics where Go stores. And after a nil is stored through the aliased
-`*unsafe.Pointer`, the wrapper's `mi.p == nil` reads false where Go reads true: the store writes the nil
-`unsafe.Pointer` value into the wrapper, and the wrapper's nil comparison tests for the wrapper's zero value.
-`(unsafe.Pointer)(mi.p) == nil` reads true. Neither shape has a site in the standard library.
+The REVERSE conversion, `(*Pointer)(&up)` with `up` an `unsafe.Pointer`, is the same storage reinterpret the
+other way round, `Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>()`. `unsafe.Pointer` is a CLASS in golib, and the
+wrapper struct's whole layout is the one reference its field holds, so golib aliases the source slot for a
+destination that is a single-field struct over the source's own reference type (`ReinterpretAliasing.Holds`). Any
+other pair with a reference-typed side stays refused by name. A store through the derived pointer lands in `up`,
+and converting it back yields the original pointer:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.go:46-51 -->
+```go
+	var up unsafe.Pointer
+	rp := (*Pointer)(&up)
+	*rp = p
+	fmt.Println("reverse-store", up == unsafe.Pointer(p))
+	up = nil
+	fmt.Println("reverse-read", *rp == nil)
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.cs.target:47-52 -->
+```csharp
+    ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
+    var rp = Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>();
+    rp.Value = p;
+    fmt.Println("reverse-store", up == (@unsafe.Pointer)p);
+    up = default;
+    fmt.Println("reverse-read", rp.Value == default);
+```
+
+A nil `unsafe.Pointer` has two representations in golib, a null reference (the wrapper's zero value) and a
+nil-constructed box (what `nil` converts to), and a nil stored through the aliased `*unsafe.Pointer` puts the
+second into the wrapper. go2cs-gen therefore gives a defined type over `unsafe.Pointer` its own equality: `==`,
+`== nil`, `Equals` and `GetHashCode` all go through golib's box operator, which treats both representations as nil.
+After a nil store the wrapper equals nil and its zero value, finds its own map key, and compares equal through an
+interface:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.go:35-43 -->
+```go
+	atomic.StorePointer(pp, nil)
+	m := map[Pointer]int{q: 1}
+	v, ok := m[mi.p]
+	fmt.Println("map-key", v, ok, len(m))
+	m[mi.p] = 2
+	fmt.Println("map-store", len(m), m[q])
+	var e any = mi.p
+	var z any = q
+	fmt.Println("iface", e == z)
+```
 
 Guarded by: `NamedUnsafePointerAtomicAlias` (load, compare-and-swap, a held pointer read and written both ways, a
-store, a `*Pointer` parameter, a heap local, a slice element and `new(Pointer)`; non-nil values), output-compared
-vs `go run`.
+store, a `*Pointer` parameter, a heap local, a slice element and `new(Pointer)`; non-nil values) and
+`NamedUnsafePointerReverseAndNil` (nil through a store, a swap and a compare-and-swap; nil as a map key and through
+`any`; the reverse conversion over a heap local, a struct field, a slice element and `new`, and back), both
+output-compared vs `go run`.
+<!-- 2026-12-12, P6 (COORD 20261212T084729Z order 1): the two notes on the BOARD's 2026-12-12 P6 entry. Before the
+cures the reverse conversion panicked by name ("cannot read native memory as main.Pointer") and the nil arms read
+false; the row's RED commit is the measurement. Census at the same base: no emitted Reinterpret pair in src/core or
+the behavioral tree has a reference-typed source and a single-field struct destination over it, so no existing site
+changes route. -->
 
 ## The pointer WORD through a `*unsafe.Pointer` — the word doors, and the managed slots they skip
 
