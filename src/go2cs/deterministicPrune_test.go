@@ -20,14 +20,16 @@ import (
 // derived interface the same type also records. It walked interfaceInheritances (a map) and removed from the LIVE
 // implementation sets, so over a two-level chain the result followed the walk order: with WithTicker ⊃ Clock ⊃
 // PassiveClock all recorded for RealClock, visiting WithTicker→Clock first emptied Clock before Clock→PassiveClock
-// ran, and PassiveClock's value record survived — in about one conversion in seven (P3's read of ADAPTER-NAME-ROOTS:
-// 3/30 and 5/30; lane H: 6/30, and this test at the unfixed prune: 7, 3 and 8 of 40). The prune now intersects against the sets as they stood before it, so coverage is
-// transitive and the record set is a function of the source.
+// ran, and PassiveClock's value record survived. Measured at the unfixed prune, pooled over every reading: 50
+// conversions in 400 kept it, a rate of 0.125 (P3: 3/30, 5/30 and 32/280; lane H: 6/30, then this test's 7, 3 and 8
+// of 40). The prune now intersects against the sets as they stood before it, so coverage is transitive and the
+// record set is a function of the source.
 //
-// N conversions of the k8s.io/utils/clock shape must produce ONE record set, and it must be the pruned one: at the
-// measured 18 in 120, a converter with the order dependence escapes all N with probability 0.85^40, about 0.002.
+// N conversions of the k8s.io/utils/clock shape must produce ONE record set, and it must be the pruned one. At the
+// pooled rate, a converter with the order dependence escapes all N with probability 0.875^N: about 0.005 at 40
+// conversions, about 1e-7 at the 120 used here.
 func TestInterfaceInheritancePruneIsDeterministic(t *testing.T) {
-	const conversions = 40
+	const conversions = 120
 
 	forms := map[string]int{}
 
