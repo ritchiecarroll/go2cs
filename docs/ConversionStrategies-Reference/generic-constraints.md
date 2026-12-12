@@ -382,6 +382,64 @@ Guarded by the `WitnessForeignPointerHome` behavioral test (both shapes and the 
 package's type, output-compared vs Go) and `TestShapeWitnessForeignPointerHome` (the unexported and same-name
 refusals, and the selection of a type that holds a witnessed declaration).
 
+### Another package's witness declaration takes its pair, or its dynamic witness `IΔshapeDyn`
+
+A package that instantiates ANOTHER package's witness declaration at a pointer names the witness that package
+declares. When the declaring package's own source instantiates the same pair, it names that pair
+(`decl.LжObjectΔshape`); otherwise it names the declaring package's dynamic witness, `IΔshapeDyn<ж<E>>`. The choice is
+read from the declaring package's source, never from what is on disk, so the C# names a package emits do not depend
+on which other packages are converted beside it. A carrier over its own type parameter that holds another package's
+carrier (`Cache[T decl.Object]` holding `decl.Store[T]`) takes a witness parameter and forwards it:
+
+<!-- source: src/tests/Behavioral/WitnessDynCrossAssembly/user/user.go:15-18 -->
+```go
+	var c holder.Cache[*elem.Cfg]
+	c.Put(&elem.Cfg{Name: &a})
+	var d holder.Cache[*decl.L]
+	d.Put(&decl.L{N: "L"})
+```
+
+<!-- source: src/tests/Behavioral/WitnessDynCrossAssembly/user/user.cs:13-16 -->
+```csharp
+    holder.Cache<ж<elem.Cfg>, decl.ObjectΔshapeDyn<ж<elem.Cfg>>> c = default;
+    c.Put(Ꮡ(new elem.Cfg(Name: Ꮡa)));
+    holder.Cache<ж<decl.L>, decl.LжObjectΔshape> d = default;
+    d.Put(Ꮡ(new decl.L(N: "L")));
+```
+
+`decl` imports neither `elem` nor `holder`, so no assembly could declare a pair for `*elem.Cfg` under `decl.Object`.
+The dynamic witness binds each method on first call, from the generated method set of the type argument's element
+(`GoShapeWitness.Bind` over `GoReflect.GeneratedMethodSet`), and caches the delegate; a type with no such method
+panics as a Go runtime error. It is declared beside the interface's other witnesses only where an exported carrier of
+a package other than `main` takes that interface, since only another package can need it.
+
+An exported generic of a package other than `main` is witnessed from its declaration alone, whether or not its own
+package instantiates it, when a selected type parameter is not the pointer-method idiom's: its importers instantiate
+it, and its C# arity must not depend on which of them are converted. Such a generic may also be constrained by
+another package's interface. That interface's witnesses are declared by its own package when that package has an
+exported witnessed generic under it; otherwise the generic's package declares them under a qualified name
+(`apiꓸObjectΔshape`, `apiꓸObjectΔshapeOf`, `apiꓸObjectΔshapeDyn`). client-go's gentype and listers are the shape:
+
+<!-- source: src/tests/Behavioral/WitnessDeclIntrinsic/lib/lib.go:38-43 -->
+```go
+// Lister is constrained by ANOTHER package's interface, whose package declares no generics.
+type Lister[T api.Object] struct{ items []T }
+
+func (l *Lister[T]) First() string { return *l.items[0].GetName() }
+
+func New[T api.Object](items ...T) *Lister[T] { return &Lister[T]{items: items} }
+```
+
+<!-- source: src/tests/Behavioral/WitnessDeclIntrinsic/main.cs:20 -->
+```csharp
+    var l = lib.New<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>>(Ꮡ(new api.Node(ID: "n")), Ꮡ(new api.Node(ID: "m")));
+```
+
+A pointer-method idiom generic keeps the predicate of its own package: it is witnessed where its package instantiates
+it with a pointer, since its pointer instantiations convert without a witness otherwise. Guarded by the
+`WitnessDynCrossAssembly` and `WitnessDeclIntrinsic` behavioral tests (output-compared vs Go) and
+`TestShapeWitnessForeignInstantiations` and `TestShapeWitnessSelection` in `shapeWitness_test.go`.
+
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
 A generic NAMED type erases its pointer-core parameter only where a shape witness is placed, and stage 1 places one
