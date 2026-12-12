@@ -105,10 +105,13 @@
   instantiated with a pointer.** A package that instantiates another package's generic at a pointer, where that
   generic calls its type parameter's methods, stopped with `GO2CS2013` or `GO2CS2005`; client-go's typed clients and
   listers are the common case. It now converts: the call site names the declaring package's witness for that pointer,
-  or a dynamic witness that finds each method at run time. An exported generic of a library package may take one more
-  C# type parameter than before, so a C# caller that spelled its instantiation by hand must add the witness.
-  <!-- P1 seat DYN-CUT (COORD 20261212T141442Z GO; ruling (b) 150054Z), stages A and B: shapeWitness.go,
-       golib GoShapeWitness.cs; rows WitnessDynCrossAssembly and WitnessDeclIntrinsic; 11.8 census under (b): std
+  or a dynamic witness that finds each method at run time. Inside such a generic, a value of the type parameter
+  converted to an interface now converts too, through its dynamic type. An exported generic of a library package may
+  take one more C# type parameter than before, so a C# caller that spelled its instantiation by hand must add the
+  witness.
+  <!-- P1 seat DYN-CUT (COORD 20261212T141442Z GO; ruling (b) 150054Z; EXTEND C1-C4 173441Z), stages A and B plus
+       the kept bodies: shapeWitness.go, interfaceConversion.go, golib GoShapeWitness.cs; rows
+       WitnessDynCrossAssembly, WitnessDeclIntrinsic and WitnessKeptBody; 11.8 census under (b): std
        internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
 
 **Known issues.**
