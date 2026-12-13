@@ -776,7 +776,10 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 		}
 
 		if hop := genericStructHop(pkg.Types, edge); hop != "" {
-			sites = append(sites, structLoadCycleSite{
+			// The hop is named as the hop, not as a member: a cycle of generic types only (A[T] and B[T] through
+			// E[A[T]]) is found from A's root as A and B and from B's root as A, B and E, and names it once.
+			names = withoutName(names, types.Unalias(edge.open).(*types.Named).Obj().Name())
+			sites = appendLoadCycleSite(sites, structLoadCycleSite{
 				position: position,
 				text: fmt.Sprintf("the types %s reach one another by value, and %s closes the cycle through %s, a generic type the "+
 					"package declares. .NET's type loader refuses the instantiation itself, whatever the generic type stores "+
@@ -788,7 +791,7 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 			continue
 		}
 
-		sites = append(sites, structLoadCycleSite{
+		sites = appendLoadCycleSite(sites, structLoadCycleSite{
 			position: position,
 			text: fmt.Sprintf("the types %s reach one another by value, and %s closes the cycle through a generic struct. "+
 				".NET's type loader refuses a value type that reaches itself through another value type and a generic struct "+
@@ -803,6 +806,35 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 	}
 
 	return &structLoadCycleRefusal{pkgPath: pkg.PkgPath, sites: sites}
+}
+
+// appendLoadCycleSite appends a refused cycle's diagnostic unless the same one, at the same field, is already listed: two roots
+// can find one cycle through different members.
+func appendLoadCycleSite(sites []structLoadCycleSite, site structLoadCycleSite) []structLoadCycleSite {
+	for _, s := range sites {
+		if s.position == site.position && s.text == site.text {
+			return sites
+		}
+	}
+
+	return append(sites, site)
+}
+
+// withoutName is names less name, unless that would leave none.
+func withoutName(names []string, name string) []string {
+	kept := make([]string, 0, len(names))
+
+	for _, n := range names {
+		if n != name {
+			kept = append(kept, n)
+		}
+	}
+
+	if len(kept) == 0 {
+		return names
+	}
+
+	return kept
 }
 
 // genericStructHop names the generic type of the package's own through which a cycle's closing field passes

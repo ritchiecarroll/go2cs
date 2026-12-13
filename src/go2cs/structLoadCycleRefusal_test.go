@@ -84,6 +84,16 @@ func TestStructLoadCycleRefused(t *testing.T) {
 		{"through the package's own generic struct over a slice", `type Expected[T any] struct{ Null bool; Value T }; ` +
 			`type A struct{ b B }; type B struct{ kids Expected[[]A] }`,
 			[]string{"A", "B", "B.kids", "Expected[[]A], a generic type the package declares"}},
+
+		// Refused: a cycle of generic types only, decided by namedKey's identity branch (A[T] inside B[T] is A itself),
+		// at the types' own parameters and at a concrete argument (measured: TypeLoadException at A[int] each). Roots A
+		// and B find it through different members; it is one diagnostic, naming the members and not the hop E.
+		{"generic types only, at their own parameters", `type E[T any] struct{ v []T }; type A[T any] struct{ b B[T] }; ` +
+			`type B[T any] struct{ a E[A[T]] }`,
+			[]string{"the types A and B reach", "B.a (E[A[T]])", "E[A[T]], a generic type the package declares"}},
+		{"generic types only, at a concrete argument", `type E[T any] struct{ v []T }; type A[T any] struct{ b B[T] }; ` +
+			`type B[T any] struct{ a E[A[int]] }; type U struct{ x A[int] }`,
+			[]string{"the types A and B reach", "B.a (E[A[int]])", "E[A[int]], a generic type the package declares"}},
 	}
 
 	for _, c := range cases {
