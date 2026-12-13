@@ -3584,12 +3584,12 @@ public static partial class builtin
     internal static T AssertedCopy<T>(T value) => global::go.golib.GoValueAssign.Copy(value);
 
     // The head of every `x.(T)`: a HIT it can prove cheaply, or false to send the assertion to TryTypeAssert's
-    // body. It inlines into the four _<T> entry points, which do NOT inline into their callers: for a reference T
-    // (every pointer and every interface) an entry point runs as ONE shared body, where `is T`, typeof(T) and each
-    // per-T static is a runtime lookup, so the hit still pays that lookup. Inlining the entry points made T exact at the
-    // call site (11.84 to 3.91 ns a hit, tiering off, a micro-benchmark) but pasted their bodies into every asserting
-    // caller, and the whole program lost: TypeScript's checkdemo +12 s, +17% (a split measurement, 2026-11-21; the
-    // attributes were ruled out, 29a075a00e). Keeping the micro gain needs a whole-program arm (TS items 4 and 6).
+    // body. It inlines into the four _<T> entry points. The two returning T do NOT inline into their callers: for a
+    // reference T (every pointer and every interface) such an entry runs as ONE shared body, where `is T`, typeof(T)
+    // and each per-T static is a runtime lookup, so the hit still pays that lookup. Inlining the entry points made T
+    // exact at the call site (11.84 to 3.91 ns a hit, tiering off, a micro-benchmark), and TypeScript's checkdemo lost
+    // +12 s, +17% (a split measurement, 2026-11-21; ruled out, 29a075a00e). The comma-ok pair _<T>(object, ꟷ) and
+    // _<T>(object, out T) DO inline: checkdemo's whole-program arm (2026-12-13, DATA-aot-lane section 11), AOT -0.67%.
     //
     // It answers only what the body would answer, and only where that is cheap to prove:
     //  - a concrete T other than object: `target is T`. No adapter is ever a concrete Go type, so this is the body's
@@ -4013,6 +4013,7 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="_">Overload discriminator for different return type, <see cref="ꟷ"/>.</param>
     /// <returns>Tuple of <paramref name="target"/> value cast as <typeparamref name="T"/> and success boolean.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static (T?, bool) _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
@@ -4033,6 +4034,7 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="value">Value cast as <typeparamref name="T"/>, if successful; otherwise <c>default</c>.</param>
     /// <returns><c>true</c> if type assertion was successful; otherwise, <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool _<[DynamicallyAccessedMembers(
         DynamicallyAccessedMemberTypes.PublicMethods |
         DynamicallyAccessedMemberTypes.PublicConstructors |
