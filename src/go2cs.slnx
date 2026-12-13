@@ -857,6 +857,7 @@
     <Project Path="tests/Behavioral/GenericStringTypeArg/GenericStringTypeArg.csproj" />
     <Project Path="tests/Behavioral/GenericStructEquality/GenericStructEquality.csproj" />
     <Project Path="tests/Behavioral/GenericStructFields/GenericStructFields.csproj" />
+    <Project Path="tests/Behavioral/GenericStructInterfaceRecord/GenericStructInterfaceRecord.csproj" />
     <Project Path="tests/Behavioral/GenericTypeAlias/GenericTypeAlias.csproj" />
     <Project Path="tests/Behavioral/GenericTypeAliasBystander/GenericTypeAliasBystander.csproj" />
     <Project Path="tests/Behavioral/GenericTypeAliasLib/GenericTypeAliasLib.csproj" />
@@ -941,6 +942,8 @@
     <Project Path="tests/Behavioral/InitImportsInternalPath/writer/InitImportsInternalPath.writer.csproj" />
     <Project Path="tests/Behavioral/InitOrderTupleSpecs/InitOrderTupleSpecs.csproj" />
     <Project Path="tests/Behavioral/InitStatementScope/InitStatementScope.csproj" />
+    <Project Path="tests/Behavioral/InterfaceAdapterDefinedForeignSource/InterfaceAdapterDefinedForeignSource.csproj" />
+    <Project Path="tests/Behavioral/InterfaceAdapterDefinedForeignSource/lib/InterfaceAdapterDefinedForeignSource.lib.csproj" />
     <Project Path="tests/Behavioral/InterfaceAdapterNetChain/InterfaceAdapterNetChain.csproj" />
     <Project Path="tests/Behavioral/InterfaceAdapterNilRoundTrip/InterfaceAdapterNilRoundTrip.csproj" />
     <Project Path="tests/Behavioral/InterfaceAssertionMapKey/InterfaceAssertionMapKey.csproj" />
@@ -1365,6 +1368,7 @@
     <Project Path="tests/Behavioral/PipeCloseUnblocksRead/PipeCloseUnblocksRead.csproj" />
     <Project Path="tests/Behavioral/PipeSharedFileObject/PipeSharedFileObject.csproj" />
     <Project Path="tests/Behavioral/PlainSendOperandOrder/PlainSendOperandOrder.csproj" />
+    <Project Path="tests/Behavioral/PointerAdapterClosedGeneric/PointerAdapterClosedGeneric.csproj" />
     <Project Path="tests/Behavioral/PointerAliasForms/PointerAliasForms.csproj" />
     <Project Path="tests/Behavioral/PointerArraySlice/PointerArraySlice.csproj" />
     <Project Path="tests/Behavioral/PointerEmbedQualified/PointerEmbedQualified.csproj" />
