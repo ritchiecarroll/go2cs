@@ -111,6 +111,21 @@ public-fields-only and no method forwarders; verified end-to-end by net's linux-
 `net.tests.csproj` building clean, with the promotion errors and the shadowing class both
 closed.)<!-- the 8 promotion errors and the 46-site shadowing class -->
 
+**Two Go packages that share a NAME are still two packages.** The `[GoPackage]` identity the generator compares is
+the package name AND its import path: the converter's verbatim `ImportPath` stamp where it wrote one, else the
+package class's namespace, which spells the path wherever no stamp was needed (`GetGoPackageIdentity`). The name
+alone is not an identity, because Go packages share names freely: `k8s.io/api/rbac/v1` and
+`k8s.io/apimachinery/pkg/apis/meta/v1` are both `package v1`, and rbac's `Role` embeds meta's `ObjectMeta`. Read by
+name alone, that embed looked same-package, so its promoted methods went to the same-package class `v1ᴛRoleᴛpkg`
+without the `using` of meta's namespace. Each forwarder calls the promoted method in extension form, which C# finds
+only through that using, so every one was CS1929 unless the embedding file happened to call a meta method itself.
+With the identity, the embed is cross-package, and its forwarders go to the sibling class `v1ᴛRoleᴛxpkg`, which adds
+the using. The `-tests` white-box class keeps its production package's name, namespace and stamp, so it stays the
+same package. (Guarded by the `SameNamePackagePromotion` behavioral test, two sub-libraries both named `v1`, output
+compared with Go, and by `GenTests/SameNamePackageIdentityTests`.)<!-- 2026-12-13, P2 T36 seat: 1925 CS1929 in the
+client-go closure (P1's re-measure at b8d59ddcc1), 192 of them in k8s.io/api/rbac/v1; the row read 18 CS1929 at
+88a8e5dd5c (Role 8, RoleList 4, Binding 6). -->
+
 ## An embedded struct is an INLINE field, so a value copy copies it
 
 Go gives an embedded field no special storage: it is a field like any other, and a struct value copy

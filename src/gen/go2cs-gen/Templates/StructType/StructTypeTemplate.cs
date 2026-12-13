@@ -907,7 +907,7 @@ internal class StructTypeTemplate : TemplateBase
             // promoted selection was a missing member). The friend grant
             // (InternalsVisibleTo) is what makes those members legal C# here, and
             // IsSymbolAccessibleWithin is what consults it.
-            string? embedGoPackage = GetGoPackageName(typeSymbol.ContainingType);
+            string? embedGoPackage = GetGoPackageIdentity(typeSymbol.ContainingType);
 
             // `fieldSymbol`, not `field`: this local function is nested inside the
             // `PromotedStructDeclarations` GET accessor, and C# 14 makes `field` a KEYWORD there
@@ -1667,13 +1667,12 @@ internal class StructTypeTemplate : TemplateBase
     private string? m_enclosingGoPackage;
     private bool m_enclosingGoPackageResolved;
 
-    // The Go package identity of the ENCLOSING struct's containing package class, read from its
-    // [GoPackage] attribute — the identity that survives the `-tests` reference model's assembly
-    // split (net_package and net_internal_test_package both carry [GoPackage("net")]; the
-    // external-test class carries [GoPackage("net_test")], a DIFFERENT Go package, exactly as Go
-    // defines it). Null when the struct or its container cannot be resolved, which every consumer
-    // reads as "not the same package" — the conservative, pre-existing behavior.
-    private string? EnclosingGoPackageName
+    // The Go package identity of the ENCLOSING struct's containing package class (GetGoPackageIdentity) — the
+    // identity that survives the `-tests` reference model's assembly split (net_package and net_internal_test_package
+    // both carry [GoPackage("net")] in one namespace; the external-test class carries [GoPackage("net_test")], a
+    // DIFFERENT Go package, exactly as Go defines it). Null when the struct or its container cannot be resolved, which
+    // every consumer reads as "not the same package" — the conservative, pre-existing behavior.
+    private string? EnclosingGoPackageIdentity
     {
         get
         {
@@ -1681,21 +1680,34 @@ internal class StructTypeTemplate : TemplateBase
                 return m_enclosingGoPackage;
 
             m_enclosingGoPackageResolved = true;
-            m_enclosingGoPackage = GetGoPackageName(Context.Compilation.FindTypeSymbol(FullyQualifiedStructType)?.ContainingType);
+            m_enclosingGoPackage = GetGoPackageIdentity(Context.Compilation.FindTypeSymbol(FullyQualifiedStructType)?.ContainingType);
 
             return m_enclosingGoPackage;
         }
     }
 
-    // Reads the [GoPackage("…")] identity off a package class symbol (source or metadata), or null
-    // when the class carries none (hand-written classes outside the conversion model).
-    private static string? GetGoPackageName(INamedTypeSymbol? packageClass)
+    // Reads the Go package identity off a package class symbol (source or metadata), or null when the class carries no
+    // [GoPackage("…")] (hand-written classes outside the conversion model). The identity is the package NAME and its
+    // import path: the converter's verbatim ImportPath stamp where it wrote one, else the class's namespace, which
+    // spells the path wherever no stamp was needed. The name alone is not an identity: Go packages share names freely
+    // (k8s.io/api/rbac/v1 and k8s.io/apimachinery/pkg/apis/meta/v1 are both `package v1`, and rbac's Role embeds meta's
+    // ObjectMeta), and a cross-package embed read as same-package mints its forwarders without the embed's namespace
+    // using, so every one is CS1929. The `-tests` white-box class keeps its production package's name, namespace and
+    // stamp, so it stays the same package.
+    private static string? GetGoPackageIdentity(INamedTypeSymbol? packageClass)
     {
-        return packageClass?.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass is
+        AttributeData? stamp = packageClass?.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass is
         {
             Name: "GoPackageAttribute",
             ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true }
-        })?.ConstructorArguments.FirstOrDefault().Value as string;
+        });
+
+        if (stamp?.ConstructorArguments.FirstOrDefault().Value is not string name)
+            return null;
+
+        string? importPath = stamp.NamedArguments.FirstOrDefault(argument => argument.Key == "ImportPath").Value.Value as string;
+
+        return $"{name}|{importPath ?? packageClass!.ContainingNamespace.ToDisplayString()}";
     }
 
     // Go's promotion rule for a member read from METADATA, projected through what the compiler
@@ -1712,7 +1724,7 @@ internal class StructTypeTemplate : TemplateBase
             return false;
 
         return member.DeclaredAccessibility == Accessibility.Public ||
-               (memberGoPackage is not null && memberGoPackage == EnclosingGoPackageName);
+               (memberGoPackage is not null && memberGoPackage == EnclosingGoPackageIdentity);
     }
 
     // METADATA sibling of the syntax method harvests (GetExtensionMethods /
@@ -1744,7 +1756,7 @@ internal class StructTypeTemplate : TemplateBase
         if (embedType?.ContainingType is not INamedTypeSymbol packageClass)
             return (valueMethods, boxMethods);
 
-        string? embedGoPackage = GetGoPackageName(packageClass);
+        string? embedGoPackage = GetGoPackageIdentity(packageClass);
 
         if (embedGoPackage is null)
             return (valueMethods, boxMethods);
@@ -1753,7 +1765,7 @@ internal class StructTypeTemplate : TemplateBase
         // the run-time method set is read from emitted extension methods, so an unminted promotion
         // is a method the type does not have (`struct{ time.Time }` had none of Time's methods).
         // Its methods are marked IsCrossPackage, which routes their forwarders to the sibling class.
-        bool crossPackage = embedGoPackage != EnclosingGoPackageName;
+        bool crossPackage = embedGoPackage != EnclosingGoPackageIdentity;
 
         // Names that must stay resolvable as BARE calls inside the embedding struct's own class.
         // Go lets a package-level FUNCTION and a METHOD share a name (they live in different
@@ -2090,7 +2102,7 @@ internal class StructTypeTemplate : TemplateBase
                 return result;
 
             INamedTypeSymbol? sibling = packageClass.ContainingNamespace.GetTypeMembers(XpkgClassName(packageClass.Name, embed.Name)).FirstOrDefault();
-            string? embedPackage = GetGoPackageName(packageClass);
+            string? embedPackage = GetGoPackageIdentity(packageClass);
 
             // The surface splits by WHERE it lives. A sibling-class (ᴛxpkg) name is a cross-package forwarder the
             // embed's own compile already proved unique: ONE provider. A package-class name comes from a SAME-package
@@ -2144,7 +2156,7 @@ internal class StructTypeTemplate : TemplateBase
 
                         if (inline is INamedTypeSymbol { TypeKind: TypeKind.Struct } inlineNested)
                         {
-                            bool crossBelow = GetGoPackageName(inlineNested.ContainingType) != embedPackage;
+                            bool crossBelow = GetGoPackageIdentity(inlineNested.ContainingType) != embedPackage;
 
                             foreach (KeyValuePair<string, int> entry in metadataCounts(inlineNested, new(seen, SymbolEqualityComparer.Default)))
                                 addTo(crossBelow ? subCross : subSame, entry.Key, entry.Value);
