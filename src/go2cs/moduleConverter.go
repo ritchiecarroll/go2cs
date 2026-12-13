@@ -58,6 +58,7 @@ type ModuleConverter struct {
 	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
+	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
 
 	// -nuget-map (nugetMap.go): every third-party module of the closure, converted or only referenced; the
 	// resolver's answer per module; and the source and lock warnings printed with its report.
@@ -686,6 +687,11 @@ func (m *ModuleConverter) convertAll() {
 		if err != nil {
 			log.Printf("WARNING: %v", err)
 			failed = append(failed, pkgPath)
+
+			if writeErr := (*outputWriteError)(nil); errors.As(err, &writeErr) {
+				m.writeFailed = append(m.writeFailed, pkgPath)
+			}
+
 			continue
 		}
 

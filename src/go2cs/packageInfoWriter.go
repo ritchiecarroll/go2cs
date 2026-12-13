@@ -224,7 +224,11 @@ func exportedTypeAliasRecord(alias, typeName, packageInfoFileName string) string
 // so the emission semantics (pointer-form GoImplement unwrapping, alias-covered dedup,
 // inheritance pruning, constraint proxies, numeric conversions, manual-type skips) can never
 // drift between the two.
-func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
+//
+// It returns an error when the file cannot be read back or written (a full disk, an unwritable file), so the caller
+// fails the package as it does for a source it could not write; the package's records would otherwise be an earlier
+// conversion's, or missing. A missing marker section stays fatal: that is a converter defect, not the disk.
+func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error {
 	var packageInfoLines []string
 
 	if _, err := os.Stat(packageInfoFileName); err == nil {
@@ -232,7 +236,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		packageInfoBytes, err := os.ReadFile(packageInfoFileName)
 
 		if err != nil {
-			log.Fatalf("Failed to read existing package info file \"%s\": %s\n", packageInfoFileName, err)
+			return fmt.Errorf("failed to read existing package info file \"%s\": %w", packageInfoFileName, err)
 		}
 
 		// EOL-agnostic: this file is READ BACK off disk, so its line endings are the checkout's, not
@@ -1057,8 +1061,10 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 	}
 
 	if _, err := writeSourceIfChanged(packageInfoFileName, []byte(contents.String())); err != nil {
-		log.Fatalf("Failed to write package info file \"%s\": %s\n", packageInfoFileName, err)
+		return fmt.Errorf("failed to write package info file \"%s\": %w", packageInfoFileName, err)
 	}
+
+	return nil
 }
 
 // importsRootNamespace reports whether a package info file carries the compilation-unit directive

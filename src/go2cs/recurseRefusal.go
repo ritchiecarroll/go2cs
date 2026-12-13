@@ -61,6 +61,18 @@ func packageFailuref(options Options, format string, args ...any) error {
 	return fmt.Errorf(strings.TrimSuffix(format, "\n"), args...)
 }
 
+// outputWriteError is a package failure whose cause is the disk, not the package: one of its converted files (a source,
+// package_info.cs, its .editorconfig) could not be read back or written, so what is on disk is an earlier
+// conversion's, or nothing. runError counts it even where it lets other failures go by.
+type outputWriteError struct {
+	pkgPath string
+	err     error
+}
+
+func (e *outputWriteError) Error() string { return fmt.Sprintf("package %s: %v", e.pkgPath, e.err) }
+
+func (e *outputWriteError) Unwrap() error { return e.err }
+
 // refusedPackage is one package a -recurse run refused.
 type refusedPackage struct {
 	path string
@@ -119,7 +131,9 @@ func (e *refusalError) Error() string { return e.text }
 // runError is ConvertModule's error when a package was refused or failed (did not load, or panicked), raised after
 // the rest of the run's output is written; nil when every package converted. -tests -recurse (includeTestClosure)
 // goes on past a failed package, as it always did: its phase A converts the closure for phase B, and a failed
-// third-party package there is not a reason to stop (ruled out of scope with that driver's refusals).
+// third-party package there is not a reason to stop (ruled out of scope with that driver's refusals). A package that
+// could not write its output is the exception (outputWriteError, m.writeFailed): phase B would build and test its
+// stale files as though it converted, so it fails phase A there too (COORD, 2026-12-10).
 func (m *ModuleConverter) runError() error {
 	var parts []string
 
@@ -137,6 +151,10 @@ func (m *ModuleConverter) runError() error {
 
 	if len(m.failed) > 0 && !m.includeTestClosure {
 		parts = append(parts, fmt.Sprintf("%d %s failed: %s", len(m.failed), plural(len(m.failed), "package", "packages"), strings.Join(m.failed, ", ")))
+		refusedOnly = false
+	} else if len(m.writeFailed) > 0 {
+		parts = append(parts, fmt.Sprintf("%d %s could not write %s output: %s", len(m.writeFailed),
+			plural(len(m.writeFailed), "package", "packages"), plural(len(m.writeFailed), "its", "their"), strings.Join(m.writeFailed, ", ")))
 		refusedOnly = false
 	}
 
