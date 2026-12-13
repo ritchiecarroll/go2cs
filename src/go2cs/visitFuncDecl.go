@@ -2825,6 +2825,9 @@ var linknameForwardTargets = map[string]bool{
 	// and a raw SYS_UTIMENSAT on linux. The one-arg handle is in syscall_darwin.go ONLY, so linux
 	// widens it through linknameForwardHandleElsewhere below. No new project reference.
 	"syscall.utimensat": true,
+	// reflect's typedmemmove, pulled by github.com/modern-go/reflect2 (json-iterator's reflection layer). Bodyless in
+	// Go; it forwards to the hand-owned bridge linknameForwardBridges names.
+	"reflect.typedmemmove": true,
 }
 
 // linknameForwardHandleElsewhere names linknameForwardTargets rows that packageFuncAccess widens
@@ -2856,6 +2859,66 @@ var linknameForwardDefinitions = map[string]string{
 	"runtime.fastrand":   "runtime.legacy_fastrand",
 	"runtime.fastrandn":  "runtime.legacy_fastrandn",
 	"runtime.fastrand64": "runtime.legacy_fastrand64",
+}
+
+// linknameForwardBridges names linknameForwardTargets rows whose Go target has NO body the converter emits -- a
+// bodyless declaration Go's runtime pushes its implementation into -- and which the managed model answers with a
+// PUBLIC bridge in the target package's hand-owned companion. Keyed by the forward row; the value is
+// "<pkgPath>.<bridgeFunc>", in the target's own package. The forwarder calls the bridge, whose parameters are the
+// PULLER's: a puller declares its own signature for the symbol (reflect2 passes the type as an unsafe.Pointer where
+// reflect declares *abi.Type), and a bridge exists for one such pull shape: linknameForwardBridgeShapes names it, and
+// a pull of any other shape is not forwarded (it stays the bodyless partial, which compiles and throws if called).
+//
+// reflect.typedmemmove (C45 TYPEDMEMMOVE-FORWARD, train 34): github.com/modern-go/reflect2's unsafe_link.go pulls it
+// (`//go:linkname typedmemmove reflect.typedmemmove`) for UnsafeStructField.Set and UnsafeSet, which json-iterator
+// reaches. reflect's own declaration is bodyless (runtime's mbarrier.go pushes reflect_typedmemmove into it) and stays
+// the generator's throwing stub, so the pull was a NotImplementedException recover cannot catch. The bridge copies
+// through reflect.NewAt's resolution and refuses BY NAME where a pointer names no storage it can resolve.
+// TestLinknameForwardTargetsMatchGoSource verifies each entry: a forward row, a bodyless Go target, and a hand-owned
+// public static bridge.
+var linknameForwardBridges = map[string]string{
+	"reflect.typedmemmove": "reflect.GoLinknameTypedmemmove",
+}
+
+// linknameForwardBridgeShapes is the one pull shape each linknameForwardBridges bridge answers: the puller's parameter
+// kinds, in order, with no results and no variadic. Go accepts any signature for a pull, so a puller may declare
+// another (a typed first parameter, `t *rtype`); forwarding that to the bridge would not compile, since nothing
+// converts a ж<T> to unsafe.Pointer, so funcLinknameForward forwards only a pull of exactly this shape (P3, C45
+// TYPEDMEMMOVE-FORWARD review). reflect.typedmemmove: reflect2's `func typedmemmove(rtype unsafe.Pointer, dst, src
+// unsafe.Pointer)`.
+var linknameForwardBridgeShapes = map[string][]types.BasicKind{
+	"reflect.typedmemmove": {types.UnsafePointer, types.UnsafePointer, types.UnsafePointer},
+}
+
+// linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
+func (v *Visitor) linknameBridgeShapeHolds(funcDecl *ast.FuncDecl, target string) bool {
+	shape, hasShape := linknameForwardBridgeShapes[target]
+
+	if !hasShape || v.info == nil {
+		return false
+	}
+
+	funcObj, isFunc := v.info.Defs[funcDecl.Name].(*types.Func)
+
+	if !isFunc {
+		return false
+	}
+
+	signature := funcObj.Type().(*types.Signature)
+
+	if signature.Variadic() || signature.Results().Len() != 0 || signature.Params().Len() != len(shape) {
+		return false
+	}
+
+	for i, kind := range shape {
+		basic, isBasic := signature.Params().At(i).Type().(*types.Basic)
+
+		if !isBasic || basic.Kind() != kind {
+			return false
+		}
+	}
+
+	return true
 }
 
 // xsysDarwinLibcTwins maps each pull golang.org/x/sys makes of syscall's darwin libc family to the PUBLIC
@@ -2971,6 +3034,14 @@ func (v *Visitor) funcLinknameForward(funcDecl *ast.FuncDecl) (alias string, tar
 		// carries the package: a method-shaped symbol (time.Time.abs) has no package at its last dot.
 		if definition, isDefined := linknameForwardDefinitions[target]; isDefined {
 			target = definition
+		} else if bridge, isBridge := linknameForwardBridges[target]; isBridge {
+			// A bodyless target the managed model answers with a hand-owned public bridge (linknameForwardBridges),
+			// for the one pull shape it answers (linknameForwardBridgeShapes); any other shape is not forwarded.
+			if !v.linknameBridgeShapeHolds(funcDecl, target) {
+				return "", "", false
+			}
+
+			target = bridge
 		}
 
 		dot := strings.LastIndex(target, ".")

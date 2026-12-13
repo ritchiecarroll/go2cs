@@ -3760,6 +3760,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafeHeaderViewRefusals() => CheckTarget("UnsafeHeaderViewRefusals");
 
     [TestMethod]
+    public void CheckUnsafeInteriorReach() => CheckTarget("UnsafeInteriorReach");
+
+    [TestMethod]
+    public void CheckReflectTypedmemmovePull() => CheckTarget("ReflectTypedmemmovePull");
+
+    [TestMethod]
     public void CheckUnsafeOperations() => CheckTarget("UnsafeOperations");
 
     [TestMethod]
