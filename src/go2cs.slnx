@@ -416,6 +416,8 @@
     <Project Path="tests/Behavioral/PackageNameNotDirName/user/PackageNameNotDirName.user.csproj" />
     <Project Path="tests/Behavioral/PanicWhilePrintingPanic/PanicWhilePrintingPanic.csproj" />
     <Project Path="tests/Behavioral/PerLoopAnonStructRangeLift/PerLoopAnonStructRangeLift.csproj" />
+    <Project Path="tests/Behavioral/PromotedImplFieldShadow/PromotedImplFieldShadow.csproj" />
+    <Project Path="tests/Behavioral/PromotedImplFieldShadow/emb/PromotedImplFieldShadow.emb.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/PromotedInterfacePointerRecord.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/infoalias/PromotedInterfacePointerRecord.infoalias.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/PackageVarBlankImportInit.csproj" />
@@ -1832,6 +1834,9 @@
     <Project Path="tests/Behavioral/ValueAdapterClosedGeneric/ifc/ValueAdapterClosedGeneric.ifc.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/colorlike/ValueAdapterDynamicType.colorlike.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterIfaceNameCollision/ValueAdapterIfaceNameCollision.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterIfaceNameCollision/event/ValueAdapterIfaceNameCollision.event.csproj" />
+    <Project Path="tests/Behavioral/ValueAdapterIfaceNameCollisionLib/ValueAdapterIfaceNameCollisionLib.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterIfaceSourceGeneric/ValueAdapterIfaceSourceGeneric.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterIfaceSourceGeneric/clock/ValueAdapterIfaceSourceGeneric.clock.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterIfaceSourceGeneric/ifc/ValueAdapterIfaceSourceGeneric.ifc.csproj" />
