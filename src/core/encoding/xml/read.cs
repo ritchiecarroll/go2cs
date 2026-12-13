@@ -496,7 +496,7 @@ internal static error unmarshal⁔(/*this*/ ж<Decoder> Ꮡd, reflect.Value val,
             foreach (var i in range(len(tinfo.fields))) {
                 var finfo = Ꮡ(tinfo.fields, i);
                 switch ((fieldFlags)(finfo.flags & fMode)) {
-                case var ᴛ2 when ᴛ2 == fAttr: {
+                case var ᴛ6 when ᴛ6 == fAttr: {
                     var strv = finfo.value(sv, initNilPointers);
                     if (a.Name.Local == finfo.name && (finfo.xmlns == ""u8 || finfo.xmlns == a.Name.Space)) {
                         var errΔ8 = d.unmarshalAttr(strv, a); if (errΔ8 != nil) {
@@ -506,7 +506,7 @@ internal static error unmarshal⁔(/*this*/ ж<Decoder> Ꮡd, reflect.Value val,
                     }
                     break;
                 }
-                case var ᴛ2 when ᴛ2 == (fieldFlags)((fieldFlags)(fAny | fAttr)): {
+                case var ᴛ6 when ᴛ6 == (fieldFlags)((fieldFlags)(fAny | fAttr)): {
                     if (any == -1) {
                         any = i;
                     }
@@ -526,25 +526,25 @@ internal static error unmarshal⁔(/*this*/ ж<Decoder> Ꮡd, reflect.Value val,
         foreach (var i in range(len(tinfo.fields))) {
             var finfo = Ꮡ(tinfo.fields, i);
             switch ((fieldFlags)(finfo.flags & fMode)) {
-            case var ᴛ2 when ᴛ2 == fCDATA || ᴛ2 == fCharData: {
+            case var ᴛ6 when ᴛ6 == fCDATA || ᴛ6 == fCharData: {
                 if (!saveData.IsValid()) {
                     saveData = finfo.value(sv, initNilPointers);
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == fComment: {
+            case var ᴛ6 when ᴛ6 == fComment: {
                 if (!saveComment.IsValid()) {
                     saveComment = finfo.value(sv, initNilPointers);
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == fAny || ᴛ2 == (fieldFlags)((fieldFlags)(fAny | fElement)): {
+            case var ᴛ6 when ᴛ6 == fAny || ᴛ6 == (fieldFlags)((fieldFlags)(fAny | fElement)): {
                 if (!saveAny.IsValid()) {
                     saveAny = finfo.value(sv, initNilPointers);
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == fInnerXML: {
+            case var ᴛ6 when ᴛ6 == fInnerXML: {
                 if (!saveXML.IsValid()) {
                     saveXML = finfo.value(sv, initNilPointers);
                     if (d.saved == nil) {
