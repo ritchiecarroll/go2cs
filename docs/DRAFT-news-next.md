@@ -157,6 +157,10 @@
        COORD 2026-12-13). Rows PromotedImplFieldShadow (the shadow fix) and ValueAdapterIfaceNameCollision +
        ValueAdapterIfaceNameCollisionLib (VACG's value-adapter naming over an aliased foreign module and a
        keyword-named package), output-compared vs Go. -->
+- SEAT claude/h-root-package-class-path — **Fixed: a package at the root of a `go mod init` module, named unlike
+  the module, could not be converted to an interface.** With `module myapp` and a root `package clock`, converting a
+  `clock` value or pointer to an interface in another package of the module built with CS0246; it now builds.
+  <!-- Lane H, ROOT-NAME RECORD (COORD's GO of 2026-12-12). Row RootPackageName, output-compared vs Go. -->
 
 **Known issues.**
 

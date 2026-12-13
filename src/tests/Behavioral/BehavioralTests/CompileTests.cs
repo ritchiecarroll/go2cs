@@ -3187,6 +3187,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
 
     [TestMethod]
+    public void CheckRootPackageName() => CheckTarget("RootPackageName");
+
+    [TestMethod]
+    public void CheckRootPackageNameLib() => CheckTarget("RootPackageNameLib");
+
+    [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
 
     [TestMethod]
