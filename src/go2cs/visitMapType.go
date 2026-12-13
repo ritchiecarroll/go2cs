@@ -16,12 +16,20 @@ import (
 
 // Handles map types in context of a TypeSpec
 func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name string) {
+	v.emitDefinedMapType(v.info.TypeOf(mapType.Key), v.info.TypeOf(mapType.Value), identType, name)
+}
+
+// emitDefinedMapType writes a defined map type's declaration from its key and value types. A defined type over
+// an ALIAS of a map, protobuf's `type weakFields WeakFields` with `WeakFields = map[int32]protoreflect.ProtoMessage`,
+// comes here too (visitIdent), so it takes the same marker as the map literal would: before, it took the
+// underlying's Go text, whose package PATHS go2cs-gen read as namespaces (`io.fs.FileMode`, CS0234).
+func (v *Visitor) emitDefinedMapType(keyGoType, valueGoType types.Type, identType types.Type, name string) {
 	// A defined map type — `type Grades map[string]int` — emits the `[GoType("map[K, V]")]
 	// partial struct` forward declaration whose Map template go2cs-gen implements (the
 	// generator's attribute format is comma-separated `map[K, V]`, not Go's `map[K]V`). The
 	// old stub emitted only a comment, leaving the type undeclared (CS0246).
-	keyType := convertToCSTypeName(v.getAliasQualifiedTypeName(v.info.TypeOf(mapType.Key), false))
-	valueType := convertToCSTypeName(v.getAliasQualifiedTypeName(v.info.TypeOf(mapType.Value), false))
+	keyType := convertToCSTypeName(v.getAliasQualifiedTypeName(keyGoType, false))
+	valueType := convertToCSTypeName(v.getAliasQualifiedTypeName(valueGoType, false))
 	access := v.consumePendingTypeAccess()
 
 	// A map type declared inside a function body (`type M map[int]bool`, maps_test.go) cannot be a
@@ -37,13 +45,13 @@ func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name 
 	// actually renamed the declaration; a package-level declaration never renames, so its
 	// emission is unchanged.
 	if name != preLiftName {
-		if keyGoType := v.info.TypeOf(mapType.Key); keyGoType != nil {
+		if keyGoType != nil {
 			if lifted, ok := v.liftedTypeMap[keyGoType]; ok {
 				keyType = lifted
 			}
 		}
 
-		if valueGoType := v.info.TypeOf(mapType.Value); valueGoType != nil {
+		if valueGoType != nil {
 			if lifted, ok := v.liftedTypeMap[valueGoType]; ok {
 				valueType = lifted
 			}

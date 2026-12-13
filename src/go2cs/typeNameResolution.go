@@ -733,6 +733,25 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		if unaliased := types.Unalias(t); unaliased != t {
 			return v.getFullyQualifiedTypeName(unaliased, isUnderlying)
 		}
+
+		// A map is rendered structurally here, its key and value each through this function, as the
+		// array, slice and channel arms below render their element. The t.String() tail spells a
+		// nested alias by its own name (x/tools' `type References = map[PackageName]map[Symbol]bool`
+		// over `type PackageName = string` emitted `go.imports_package.PackageName`, a member the
+		// package class does not have: CS0426 in the RHS and in every generator file that copies it),
+		// and a foreign type by its bare package name (`go.fmt.Stringer`), dropping the map itself
+		// when that package's path has a slash (`map[string]http.Header` emitted `go.http.Header`).
+		if m, ok := t.(*types.Map); ok {
+			return "map[" + v.getFullyQualifiedTypeName(m.Key(), isUnderlying) + "]" + v.getFullyQualifiedTypeName(m.Elem(), isUnderlying)
+		}
+
+		// A func type nested in a composite (`map[PackageName]func(PackageName) int`) takes the same
+		// structural render, each parameter and result through this function: its t.String() tail spelled
+		// the nested alias by its own name, CS0426 like the map's. A top-level func alias is built from its
+		// signature by usingAliasDelegateType, which reads its elements through this function too.
+		if sig, ok := t.(*types.Signature); ok {
+			return signatureText(sig, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
+		}
 	}
 
 	// getAliasQualifiedTypeName's ambiguous-alias arm, kept in lockstep: an alias name two

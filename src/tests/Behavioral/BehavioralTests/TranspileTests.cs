@@ -46,6 +46,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAliasDirectionalChanTargets() => CheckTarget("AliasDirectionalChanTargets");
 
     [TestMethod]
+    public void CheckAliasEmbedMapPtrAtomicStore() => CheckTarget("AliasEmbedMapPtrAtomicStore");
+
+    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]
@@ -674,6 +677,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
+
+    [TestMethod]
+    public void CheckDefinedMapAliasParenDeref() => CheckTarget("DefinedMapAliasParenDeref");
 
     [TestMethod]
     public void CheckDefinedNamedPointer() => CheckTarget("DefinedNamedPointer");
@@ -3848,6 +3854,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnwitnessedPointerMethodNearMiss() => CheckTarget("UnwitnessedPointerMethodNearMiss");
+
+    [TestMethod]
+    public void CheckUsingAliasMapTarget() => CheckTarget("UsingAliasMapTarget");
 
     [TestMethod]
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");

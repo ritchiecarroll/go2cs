@@ -1174,6 +1174,7 @@ public class ImplementGenerator : ISourceGenerator
                     // value form reads too (ResolveEmbedFieldName): x/net's ipv4/ipv6 PacketConn.
                     string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
                         (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
+                        AliasEmbedFieldName(structType, interfaceType) ??
                         GetSimpleName(interfaceName, dropCollisionPrefix: true);
 
                     foreach (MethodInfo method in methods)
@@ -2475,12 +2476,52 @@ public class ImplementGenerator : ISourceGenerator
                             field.Type is INamedTypeSymbol &&
                             (field.Name == field.Type.Name || ShadowVarMarker + field.Name == field.Type.Name && GetGoNameStamp(field.Type) is null ||
                              GetGoLocalName(field.Type) == field.Name ||
-                             field.Type.Name == structType.Name && field.Name == ShadowVarMarker + field.Type.Name))
+                             field.Type.Name == structType.Name && field.Name == ShadowVarMarker + field.Type.Name ||
+                             MemberMarkers.IsGoEmbedded(field)))
             .Select(field => (field.Name, new HashSet<string>(((INamedTypeSymbol)field.Type).AllInterfaces
                 .Concat([(INamedTypeSymbol)field.Type])
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
                 .Select(method => method.Name), StringComparer.Ordinal)))
             .ToList();
+
+    /// <summary>
+    /// The name of the struct's one Go-embedded field of <paramref name="interfaceType"/> when it is not the interface's
+    /// own name: an embed declared through a type ALIAS (protoreflect's <c>type ExtensionDescriptor = FieldDescriptor</c>)
+    /// is named after the alias, while its C# type is the interface the alias names. Null otherwise.
+    /// </summary>
+    /// <remarks>
+    /// The embed may sit below struct embeds (<c>type outer struct{ inner }</c> over <c>type inner struct{ ExtensionDescriptor }</c>):
+    /// TypeGenerator declares the promoted accessor on the outer struct under the field's own name, so the walk takes
+    /// the shallowest depth holding such an embed, as Go's selector does, and answers only when exactly one is there
+    /// and no shallower level declares a FIELD of that name. Only a field can shadow it: a Go method is an extension
+    /// method, never a struct member, and a promoted accessor TypeGenerator declared (visible on a struct read from
+    /// metadata) is a property under the very name the walk is looking for.
+    /// </remarks>
+    private static string? AliasEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType)
+    {
+        List<ITypeSymbol> level = [structType];
+        List<ITypeSymbol> shallower = [];
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default);
+
+        while (level.Count > 0)
+        {
+            List<IFieldSymbol> embeds = level.SelectMany(type => type.GetMembers())
+                .OfType<IFieldSymbol>()
+                .Where(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType) && MemberMarkers.IsGoEmbedded(field))
+                .ToList();
+
+            if (embeds.Count > 0)
+            {
+                return embeds is [var embed] && embed.Name != interfaceType.Name &&
+                       !shallower.Any(type => type.GetMembers(embed.Name).OfType<IFieldSymbol>().Any(field => !field.IsStatic)) ? embed.Name : null;
+            }
+
+            shallower.AddRange(level);
+            level = [.. level.Where(visited.Add).SelectMany(EmbeddedValueStructs).Where(type => !visited.Contains(type))];
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Resolves the name of the struct FIELD embedding <paramref name="interfaceType"/> when it
@@ -2501,7 +2542,7 @@ public class ImplementGenerator : ISourceGenerator
         string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType) ?? SameNameEmbedFieldName(structType, interfaceType);
 
         if (string.IsNullOrEmpty(localName))
-            return null;
+            return AliasEmbedFieldName(structType, interfaceType);
 
         bool declared = structType.GetMembers()
             .OfType<IFieldSymbol>()
@@ -2525,8 +2566,12 @@ public class ImplementGenerator : ISourceGenerator
     /// <remarks>
     /// Go's rule, walked over symbols: the shallowest depth holding a member of that name decides, and it selects only
     /// when exactly one member there carries the name. Embeds are value struct fields named after their type (the
-    /// converter's `/*embed*/` fields, the Δ-escaped spelling included). A pointer embed is not walked: no case
-    /// needs it, and leaving it out can only keep today's derivation, never bind a wrong field.
+    /// converter's `/*embed*/` fields, the Δ-escaped spelling included), or marked embedded under another name (an
+    /// embed declared through an alias, MemberMarkers.IsGoEmbedded). A Go NAMED field spelled like its type
+    /// (`inner inner`) still passes the name test, as before. A pointer embed is not walked: no case
+    /// needs it, and leaving it out can only keep today's derivation, never bind a wrong field. Only a FIELD counts at a
+    /// level, as in AliasEmbedFieldName: Go methods are extension methods, and a TypeGenerator promoted accessor on a
+    /// struct read from metadata is a property that stands for a DEEPER field, so it must not veto a real one here.
     /// </remarks>
     private static bool PromotesFieldThroughStructEmbeds(ITypeSymbol structType, ITypeSymbol interfaceType)
     {
@@ -2536,7 +2581,7 @@ public class ImplementGenerator : ISourceGenerator
 
         while (level.Count > 0)
         {
-            List<ISymbol> named = level.SelectMany(type => type.GetMembers(fieldName)).Where(member => !member.IsStatic).ToList();
+            List<IFieldSymbol> named = level.SelectMany(type => type.GetMembers(fieldName)).OfType<IFieldSymbol>().Where(field => !field.IsStatic).ToList();
 
             if (named.Count > 0)
                 return named is [IFieldSymbol only] && SymbolEqualityComparer.Default.Equals(only.Type, interfaceType);
@@ -2551,7 +2596,7 @@ public class ImplementGenerator : ISourceGenerator
         structType.GetMembers()
             .OfType<IFieldSymbol>()
             .Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } &&
-                            (field.Name == field.Type.Name || field.Name == ShadowVarMarker + field.Type.Name))
+                            (field.Name == field.Type.Name || field.Name == ShadowVarMarker + field.Type.Name || MemberMarkers.IsGoEmbedded(field)))
             .Select(field => (INamedTypeSymbol)field.Type);
 
     /// <summary>

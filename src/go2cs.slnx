@@ -294,6 +294,8 @@
     <Project Path="tests/Behavioral/AddressOfParenthesizedOperand/AddressOfParenthesizedOperand.csproj" />
     <Project Path="tests/Behavioral/AddressThroughPointerHop/AddressThroughPointerHop.csproj" />
     <Project Path="tests/Behavioral/AliasDirectionalChanTargets/AliasDirectionalChanTargets.csproj" />
+    <Project Path="tests/Behavioral/AliasEmbedMapPtrAtomicStore/AliasEmbedMapPtrAtomicStore.csproj" />
+    <Project Path="tests/Behavioral/AliasEmbedMapPtrAtomicStore/lib/AliasEmbedMapPtrAtomicStore.lib.csproj" />
     <Project Path="tests/Behavioral/AliasImport/AliasImport.csproj" />
     <Project Path="tests/Behavioral/AliasImportLib/AliasImportLib.csproj" />
     <Project Path="tests/Behavioral/AliasKeywordPackage/AliasKeywordPackage.csproj" />
@@ -612,6 +614,8 @@
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/DefinedFuncTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/hooks/DefinedFuncTypeIdentity.hooks.csproj" />
     <Project Path="tests/Behavioral/DefinedInterfaceOverNamed/DefinedInterfaceOverNamed.csproj" />
+    <Project Path="tests/Behavioral/DefinedMapAliasParenDeref/DefinedMapAliasParenDeref.csproj" />
+    <Project Path="tests/Behavioral/DefinedMapAliasParenDeref/lib/DefinedMapAliasParenDeref.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedNamedPointer/DefinedNamedPointer.csproj" />
     <Project Path="tests/Behavioral/DefinedNamedPointer/lib/DefinedNamedPointer.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/DefinedOverForeignNamedSlice.csproj" />
@@ -1787,6 +1791,8 @@
     <Project Path="tests/Behavioral/UntypedIntWideShift/UntypedIntWideShift.csproj" />
     <Project Path="tests/Behavioral/UnwitnessedPointerMethodNearMiss/UnwitnessedPointerMethodNearMiss.csproj" />
     <Project Path="tests/Behavioral/UnwitnessedPointerMethodNearMiss/upmlib/UnwitnessedPointerMethodNearMiss.upmlib.csproj" />
+    <Project Path="tests/Behavioral/UsingAliasMapTarget/UsingAliasMapTarget.csproj" />
+    <Project Path="tests/Behavioral/UsingAliasMapTarget/lib/UsingAliasMapTarget.lib.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/UsingStaticNamespaceAlias.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/aliaslib/UsingStaticNamespaceAlias.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />
