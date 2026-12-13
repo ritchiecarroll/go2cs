@@ -348,8 +348,8 @@ internal static error convertAssignRows(any dest, any src, ж<Rows> Ꮡrows) {
     case {} Δs when Δs._<decimalDecompose>(out var s): {
         switch (dest.type()) {
         case {} Δd when Δd._<decimalCompose>(out var d): {
-            var (ᴛ1, ᴛ2, ᴛ3, ᴛ4) = s.Decompose(default);
-            return d.Compose(ᴛ1, ᴛ2, ᴛ3, ᴛ4);
+            var (ᴛ31, ᴛ32, ᴛ33, ᴛ34) = s.Decompose(default);
+            return d.Compose(ᴛ31, ᴛ32, ᴛ33, ᴛ34);
         }}
         break;
     }
