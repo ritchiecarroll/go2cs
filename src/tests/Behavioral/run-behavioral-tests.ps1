@@ -128,15 +128,24 @@ $env:GO2CS_SHUTDOWN_BUILD_SERVERS = if ($ShutdownBuildServers) { '1' } else { '0
 # Release closure (golib and the core packages a row links) takes longer than the 180s --blame-hang inactivity window,
 # and than Exec's own 180s cap on that build. Measured 2026-12-10 on a 4-CPU lane: one row's cold Release build took
 # 188s, and a run that started cold aborted on its first Compile test every time. Building the same rows here, with
-# the test's own command, moves that work out of the window. The Compile test then finds the executable current
-# (ExecutableIsCurrent) and skips its build, so this adds no build the run would not have made.
-# The rows are those with a Compile test that the filter can select: each value after = or ~ is matched, ignoring case, against the four test
-# classes' names for the row. That over-approximates, so it can only warm more. Without a filter, every row is warmed.
+# the test's own command, moves that work out of the window.
+# B2 still builds every row: CheckTarget calls CompileCSProject(targetProject, true), which forces the build past
+# ExecutableIsCurrent, and it stays forced because B2 measures that build. What the warm pass changes is that B2's
+# forced build is now INCREMENTAL over a warm closure, so it finishes inside the window. D4_OutputComparisonTests
+# builds without forcing, so it finds the executable current and skips.
+# The warm pass builds the COMMITTED .cs. After a converter change a warm build can fail; that is harmless, since the
+# run's own transpile replaces those files before its Compile tests build them.
+# The rows are those with a Compile test that the filter can select: each value after = or ~ is matched, ignoring case,
+# against the names of the two classes that build a row, B2_CompileTests and D4_OutputComparisonTests (A1 and C3
+# compile nothing). That over-approximates, so it can only warm more. Without a filter, every row is warmed. A filter
+# that negates (!= or !~) warms every row too: its values name rows to LEAVE OUT, and matching them would warm
+# exactly the rows the run skips.
 # A row whose [GoPlatformExclusive] list leaves out this host is left to the test, which reports it Inconclusive.
 # A failed warm build is reported and the run goes on: the Compile test then makes and reports the same build.
 if (-not $NoWarm) {
-    $classes = @('A1_TranspileTests', 'B2_CompileTests', 'C3_TargetComparisonTests', 'D4_OutputComparisonTests')
-    $values = if ($Filter) { @([regex]::Matches($Filter, '[~=]\s*([^|&()]+)') | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { $_ }) } else { @() }
+    $classes = @('B2_CompileTests', 'D4_OutputComparisonTests')
+    $negated = $Filter -and $Filter -match '![=~]'
+    $values = if ($Filter -and -not $negated) { @([regex]::Matches($Filter, '[~=]\s*([^|&()]+)') | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { $_ }) } else { @() }
     $hostGoos = if ($IsWindowsHost) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
     $compiled = @{}
     foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $PSScriptRoot 'BehavioralTests/CompileTests.cs')), 'CheckTarget\("([^"]+)"\)')) { $compiled[$m.Groups[1].Value] = $true }
@@ -145,7 +154,7 @@ if (-not $NoWarm) {
         if (-not $compiled.ContainsKey($row) -or -not (Test-Path (Join-Path $_.FullName "$row.csproj"))) { return $false }
         $info = Join-Path $_.FullName 'package_info.cs'
         if ((Test-Path $info) -and ((Get-Content -Raw $info) -match 'GoPlatformExclusive\(([^)]*)\)') -and ($Matches[1] -notmatch "`"$hostGoos`"")) { return $false }
-        if (-not $Filter) { return $true }
+        if (-not $Filter -or $negated) { return $true }
         foreach ($v in $values) {
             foreach ($c in $classes) {
                 if ("BehavioralTests.$c.Check$row".IndexOf($v, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
@@ -154,6 +163,7 @@ if (-not $NoWarm) {
         $false
     })
 
+    if ($negated) { Write-Host "==> the filter negates (!= or !~), so every row is warmed, not only the rows it keeps" -ForegroundColor Cyan }
     Write-Host "==> warming the Release build of $($rows.Count) row(s) (the Compile tests' own build, outside the hang window)" -ForegroundColor Cyan
     $priorGo2csPath = $env:go2csPath
     $env:go2csPath = ([string]$SrcRoot).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
