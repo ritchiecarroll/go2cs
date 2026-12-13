@@ -46756,5 +46756,46 @@ lines), output-compared vs `go run`.
 Run the line before treating it as a guard of something already known to work.
 
 — P6 (2026-12-12)
+## 2026-12-12 — P1 (client-go class C, COORD 20261212T064015Z): tools/cache's shape witness over another package's pointer — CLOSED, claude/p1-shape-witness-foreign-pointer
+
+**What the atlas showed.** At master plus the go-test heap fix, client-go v0.37.0 refused 212 of its packages. 161
+typed-client packages are GO2CS2005 (gentype's clients instantiated across packages with pointers) and 50 informer
+packages are GO2CS2013 (they instantiate tools/cache's witness declarations); those two classes need the witness to
+cross a package boundary and wait on a design ruling. The 212th, tools/cache, was refused at 11 sites of its own.
+
+**Defect 1, a pointer to an imported package's exported type.** tools/cache instantiates its own handlers
+(`TypedResourceEventHandler[T Object]`, `Object` = `comparable` plus methods) with `*metav1.ObjectMeta`. Stage 1
+placed a pair witness only for a pointer to a type of the converting package (5 sites, "is not to a non-generic
+named type of this package"). The design's placement already rules this case: the pair lives in the assembly of the
+constraint's package when that assembly can name the element, and the element's package cannot import the
+constraint's. shapeWitnessArg now admits an exported element of another package, names the pair
+`<package>ꓸ<Type>ж<I>Δshape`, and refuses by name an unexported element or two imported packages of one name whose
+same-named types would share a pair.
+
+**Defect 2, a type holding a kept carrier over its own T.** TypedFilteringResourceEventHandler and
+typedSharedIndexInformer hold carriers over their own T but are never instantiated with a pointer in tools/cache,
+so the predicate dropped them and their uses of the carrier had no witness (6 sites, "the type parameter T has no
+witness in scope"). The predicate now keeps a declaration that forwards its T into a kept carrier.
+
+**Row** `WitnessForeignPointerHome` (both shapes, plus the pointer-method idiom over another package's type);
+unit test `TestShapeWitnessForeignPointerHome`, red on each of its three arms with that arm reverted.
+
+**Footprint.** Every changed path is reached only at a site master refuses by name, and neither std nor the
+behavioral corpus has one. In client-go, tools/cache converts (212 to 211 refused); the 50 informer packages stay
+refused, now naming more sites (893 to 1961), because tools/cache now witnesses more declarations they
+instantiate. tools/cache's own C# build is not reached: four dependency projects fail first (util/flowcontrol,
+util/workqueue, apimachinery resource and validation), each an error class already routed to its own seat.
+
+— P1 (2026-12-12)
+
+**Fold, P3's read (2026-12-12).** The pair declaration sits inside the instantiating package's namespace and spelled E
+relative to it, so a namespace chain repeating E's first segment bound that segment to the nearer namespace. The row
+gained `nest/WitnessForeignPointerHome/deep`, red at 8a1de4be6c with CS0234 x2 (65ef7a4f06). The pair now spells E
+from the global root, `global::go.<path>_package.<Type>` (COORD's ruling), and any other foreign package class a witness
+declaration spells is qualified by the rule the package's own import aliases take (rootQualifyIfAmbiguous), so an
+unambiguous one does not move. The docs no longer say a same-spelled local type is never met: Go accepts
+`type metaꓸObjectMeta`, and go2cs refuses it (GO2CS2015, or GO2CS2013 first when it would share a pair).
+
+— P1 (2026-12-12, fold)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
