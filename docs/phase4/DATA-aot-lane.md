@@ -446,6 +446,41 @@ That does not refute a whole-program cost.
 **Owed, post-.5 (COORD's ruling).** The whole-program arm: `checkdemo` under the JIT and under AOT, master against A.
 It is the evidence the A decision waits on, and it is not measured here.
 
+**Resolved, 2026-12-13: the whole-program arm.** Measured on the i9 lane after the owed arm was unblocked. Kept
+beside the owed paragraph above, which stays as written.
+
+- Tree: TypeScript `checkdemo`, converted at `c0e7e1b75b` (G's GO2CS2021 cure: `88a8e5dd5c` plus a converter-only fix,
+  golib equal to master's). The conversion at `88a8e5dd5c` itself was refused by that false positive.
+- Arms: M is `c0e7`; A is `c0e7` plus the two attributes of the candidate A patch above. Both were converted in fresh
+  roots, and the 604 `.cs` are identical between them. A's `golib.dll` and executable differ from M's, so the variant
+  built.
+- Box: win-x64, the 4-core mask, `GOMAXPROCS=4`, go1.26.12. Health unchanged across every build and run.
+- Timing: `bench_win.py` (the section 12 harness), 1 warm-up and 3 timed runs per bench, benches in ABBA order. Every
+  output hashes equal to native Go's (check `3eb1134a0d5b`, startup `940d350f87fb`).
+
+| Case | M | A | A against M | Note |
+|:--|--:|--:|--:|:--|
+| AOT `check` | 30.012 s | 29.812 s | -0.67% | both A runs beat both M runs; spreads M 0.13%, A 0.32% |
+| AOT `startup` | 0.595 s | 0.570 s | -4.1% | M's spread 4.2% |
+| JIT `check`, round 1 | 33.678 s | 34.342 s | +1.97% | M's spread 3.31% |
+| JIT `check`, rounds 2 and 3 | 34.819 s | 34.551 s | -0.77% | M's spread 1.07%; per round -1.27% and -0.27% |
+| AOT executable | 512,497,152 B | 512,638,464 B | +0.028% | ILC warnings identical |
+
+The JIT repeat (rounds 2 and 3, M A A M each) was COORD's arm to resolve round 1, whose cost sat inside M's own spread.
+Pooled over all 12 JIT benches, A reads +0.13% against M with M's spread 5.55%. That spread is drift between rounds
+(round 1's M averaged 33.68 s, rounds 2 and 3's 34.82 s), and the ABBA order cancels it inside each round, so the
+per-round reading is the valid one. **The JIT effect is zero within about 1% either way. The 2026-11-21 split
+measurement (+17% under the JIT) is not reproduced.**
+
+Predictions were written before each arm and scored as worded. For the whole-program arm, 6 of 8 were MET. Two were
+MISSED: the round 1 JIT cost (+1.97%) fell just under the predicted 2 to 20%, and the executable grew by 0.028% where
+it was predicted not to grow. For the JIT repeat, the falsifier of the predicted JIT cost (+0.5 to +2.5%) fired: A read
+faster than M.
+
+**Ruling (COORD, 2026-12-13): SEAT, for T36.** COORD's rule was met as written: JIT cost under 1%, M's spread under
+1.5%, and the AOT direction held. Candidate A is cut as `claude/i9-candA-assert-inline` at `cdedf9e46e`: the two attributes on
+`88a8e5dd5c`, plus the comment and four provenance re-cites they needed. The comment beside `AssertHit` now records which entries inline and why. Candidate M stays a wash.
+
 **Reading.** No large, safe golib fast path remains after the slice one that landed (section 9). The two largest
 gaps, String and FieldView, are not call-inlining misses. Interface dispatch is the JIT's profile, which is static
 PGO's question (section 6, lever (b)), not golib's.
