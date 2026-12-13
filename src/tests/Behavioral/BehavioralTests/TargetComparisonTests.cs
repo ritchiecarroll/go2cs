@@ -1918,6 +1918,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMnWaitGroup() => CheckTarget("MnWaitGroup");
 
     [TestMethod]
+    public void CheckModuleLabelImportAlias() => CheckTarget("ModuleLabelImportAlias");
+
+    [TestMethod]
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]

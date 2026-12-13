@@ -1915,6 +1915,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMnWaitGroup() => CheckTarget("MnWaitGroup");
 
     [TestMethod]
+    public void CheckModuleLabelImportAlias() => CheckTarget("ModuleLabelImportAlias");
+
+    [TestMethod]
     public void CheckMultiFileInitOrder() => CheckTarget("MultiFileInitOrder");
 
     [TestMethod]
