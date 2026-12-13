@@ -280,7 +280,12 @@ func packageVarAccess(goIDName string, varType types.Type) string {
 // exactly the symbols that need to move. The handle is still required: it is Go's authorization for
 // the pull, and forwarding to a symbol its own package never opened would not be faithful.
 func packageFuncAccess(goIDName string, isFreeFunction bool) string {
-	if isFreeFunction && linknameForwardTargets[currentPackagePath+"."+goIDName] {
+	// A BRIDGED row (linknameForwardBridges) is the exception to the exception: its forwarder calls the bridge, a
+	// public hand-owned body, and never the target, so the target keeps its Go access (reflect.mapassign, which
+	// has a body and a handle, stays internal).
+	_, bridged := linknameForwardBridges[currentPackagePath+"."+goIDName]
+
+	if isFreeFunction && !bridged && linknameForwardTargets[currentPackagePath+"."+goIDName] {
 		// The handle can be in a file another target builds (linknameForwardHandleElsewhere).
 		if _, handledElsewhere := linknameForwardHandleElsewhere[currentPackagePath+"."+goIDName]; handledElsewhere || linknameHandles.Contains(goIDName) {
 			return "public"

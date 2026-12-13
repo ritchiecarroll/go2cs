@@ -15,6 +15,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/ritchiecarroll/hashset"
 )
 
 // TestRecurseLinknameForwarder guards the cross-package //go:linkname forwarder: a bodyless function
@@ -165,6 +167,28 @@ func TestRecurseLinknameBridgeShape(t *testing.T) {
 
 	if !regexp.MustCompile(`static partial void tmTyped\(ж<rtype> t, @unsafe\.Pointer dst, @unsafe\.Pointer src\);`).MatchString(mainCs) {
 		t.Errorf("the typed pull is not left the bodyless partial:\n%s", mainCs)
+	}
+}
+
+// TestPackageFuncAccessKeepsABridgedTargetsGoAccess pins the bridged exception in packageFuncAccess: a forward row's
+// target is widened to public on its handle so the puller's forwarder can call it, but a bridged row's forwarder calls
+// the bridge and never the target. reflect.mapassign has a Go body and a handle, and stays internal; a forward row
+// with no bridge (syscall.utimensat, under linknameForwardHandleElsewhere) is still widened.
+func TestPackageFuncAccessKeepsABridgedTargetsGoAccess(t *testing.T) {
+	savedPath, savedHandles := currentPackagePath, linknameHandles
+	defer func() { currentPackagePath, linknameHandles = savedPath, savedHandles }()
+
+	linknameHandles = hashset.NewHashSet([]string{"mapassign"})
+	currentPackagePath = "reflect"
+
+	if got := packageFuncAccess("mapassign", true); got == "public" {
+		t.Errorf("reflect.mapassign: access %q; a bridged row's target is never called by its forwarder, so it keeps its Go access", got)
+	}
+
+	currentPackagePath = "syscall"
+
+	if got := packageFuncAccess("utimensat", true); got != "public" {
+		t.Errorf("syscall.utimensat: access %q, want public (a forward row with no bridge is still widened)", got)
 	}
 }
 
