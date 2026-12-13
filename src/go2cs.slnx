@@ -330,6 +330,14 @@
     <Project Path="tests/Behavioral/AnonStructAliasForwardFile/AnonStructAliasForwardFile.csproj" />
     <Project Path="tests/Behavioral/AnonStructAssertLiftDedupe/AnonStructAssertLiftDedupe.csproj" />
     <Project Path="tests/Behavioral/AdapterNameInterfaceCollision/AdapterNameInterfaceCollision.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollision/AdapterStructSideCollision.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollision/api/show/AdapterStructSideCollision.api.show.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollision/api/v2/show/AdapterStructSideCollision.api.v2.show.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollision/proto/pb/AdapterStructSideCollision.proto.pb.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollision/proto/v2/pb/AdapterStructSideCollision.proto.v2.pb.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollisionSingle/AdapterStructSideCollisionSingle.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollisionSingle/a/util/AdapterStructSideCollisionSingle.a.util.csproj" />
+    <Project Path="tests/Behavioral/AdapterStructSideCollisionSingle/b/util/AdapterStructSideCollisionSingle.b.util.csproj" />
     <Project Path="tests/Behavioral/AliasStructToInterface/AliasStructToInterface.csproj" />
     <Project Path="tests/Behavioral/AliasStructToInterfaceLib/AliasStructToInterfaceLib.csproj" />
     <Project Path="tests/Behavioral/AliasedImportRenamedMember/AliasedImportRenamedMember.csproj" />

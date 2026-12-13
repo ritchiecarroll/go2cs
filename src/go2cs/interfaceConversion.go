@@ -896,6 +896,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		// (`ifc_GetterᴠIntGetter`). Kept, the list landed inside the name and a named argument was cut at its last dot.
 		bareSource := closedCarrierBareName(targetTypeName)
 		adapterSource := bareSource
+		adapterSourceIdentity := ""
 
 		// A SAME-ASSEMBLY source interface (the -tests production-under-test package, B4/B5)
 		// composes UNPREFIXED: the generator's foreign check is by containing assembly, so it
@@ -917,6 +918,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				}
 
 				adapterSource = getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget
+				adapterSourceIdentity = targetTypeName
 			}
 		} else if prefix := v.foreignAnonymousLiftPrefix(targetType, targetTypeName, whiteboxProductionTarget); prefix != "" {
 			// A FOREIGN ANONYMOUS lift composes prefixed too (W8): go2cs-gen's foreign check is by containing assembly
@@ -943,7 +945,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			typeArgs = v.genericAdapterTypeArguments(targetType)
 		}
 
-		return fmt.Sprintf("%s%s.ᐧFrom(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterSource, interfaceTypeName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
+		return fmt.Sprintf("%s%s.ᐧFrom(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterSource, interfaceTypeName, adapterSourceIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 	}
 
 	// A POINTER-sourced cast to a locally-implemented interface routes through the generated
@@ -959,6 +961,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// otherwise compose a single colliding class (math/big's bytes.Reader + strings.Reader).
 	if recordableValueForeign && exprResult != "" {
 		qualifiedTarget := targetTypeName
+		qualifiedIdentity := ""
 
 		if named, ok := types.Unalias(targetType).(*types.Named); ok {
 			// The white-box production target composes the same `<pkg>_<Simple>` form: the
@@ -974,6 +977,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				}
 
 				qualifiedTarget = getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget
+				qualifiedIdentity = targetTypeName
 			}
 		}
 
@@ -984,7 +988,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			typeArgs = v.genericDelegateAdapterTypeArguments(targetType)
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName, qualifiedIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 	}
 
 	// A CLOSED CARRIER pair (closedCarrier.go) wraps at the conversion site in its closed adapter, named from the
@@ -1171,7 +1175,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 					qualifiedTarget := getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget + typeArgs
 
-					return fmt.Sprintf("new %s(%s)", adapterTypeRef(qualifiedTarget, interfaceTypeName), exprResult)
+					return fmt.Sprintf("new %s(%s)", adapterTypeRef(qualifiedTarget, interfaceTypeName, targetTypeName), exprResult)
 				}
 			}
 		}
@@ -1312,7 +1316,10 @@ func (v *Visitor) whiteboxVariantAdapterStructName(structTypeName string) string
 // collision-conditional rule is applied to value adapters too (valueAdapterNameCollisionSet).
 // Whether a pair collides depends on the package's FINAL GoImplement records, so the name is
 // deferred as a value-adapter marker and resolveAdapterNameMarkers rewrites it afterwards.
-func valueAdapterTypeRef(structTypeName string, interfaceTypeName string) string {
+//
+// identity, when given, is the source type's record spelling, carried in the marker for a group whose
+// foreign sources share a package name (adapterStructSideCollisions.go).
+func valueAdapterTypeRef(structTypeName string, interfaceTypeName string, identity ...string) string {
 	structSimple := structTypeName
 
 	if idx := strings.LastIndex(structSimple, "."); idx >= 0 {
@@ -1355,7 +1362,7 @@ func valueAdapterTypeRef(structTypeName string, interfaceTypeName string) string
 		return composed
 	}
 
-	return valueAdapterNameMarker(composed, structSimple, interfaceTypeName)
+	return valueAdapterNameMarker(composed, structSimple, interfaceTypeName, identity...)
 }
 
 // genericDelegateAdapterTypeArguments renders the type-argument list that instantiates a GENERIC named func type's
@@ -1539,7 +1546,8 @@ func mentionsTypeParam(t types.Type, seen map[types.Type]bool) bool {
 	return false
 }
 
-func adapterTypeRef(structTypeName string, interfaceTypeName string) string {
+// identity, when given, is the struct's record spelling (see adapterNameMarker).
+func adapterTypeRef(structTypeName string, interfaceTypeName string, identity ...string) string {
 	ifaceSimple := interfaceTypeName
 
 	// Keep a deferred dynamic-type marker intact (see valueAdapterTypeRef).
@@ -1609,7 +1617,7 @@ func adapterTypeRef(structTypeName string, interfaceTypeName string) string {
 		interfaceBase = interfaceBase[:idx]
 	}
 
-	return adapterNameMarker(structBase, interfaceBase) + typeArgs
+	return adapterNameMarker(structBase, interfaceBase, identity...) + typeArgs
 }
 
 // interfaceTypeLiteralTarget reports the ANONYMOUS interface type literal a conversion targets --

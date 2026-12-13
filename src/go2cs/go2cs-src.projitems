@@ -13,6 +13,8 @@
     <None Include="$(MSBuildThisFileDirectory)adapterNameCollisions.go" />
     <None Include="$(MSBuildThisFileDirectory)adapterPassSeparation_test.go" />
     <None Include="$(MSBuildThisFileDirectory)adapterStructLocality_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)adapterStructSideCollisions.go" />
+    <None Include="$(MSBuildThisFileDirectory)adapterStructSideCollisions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)adapterValueCollision_test.go" />
     <None Include="$(MSBuildThisFileDirectory)addCleanupCaptures.go" />
     <None Include="$(MSBuildThisFileDirectory)addressDerefFieldOperand.go" />
