@@ -381,20 +381,23 @@ public class ImplementGenerator : ISourceGenerator
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             }
 
-            // A DEFINITION record of a LOCAL generic DELEGATE over a generic interface DEFINITION,
-            // `GoImplement(typeof(valueFunc<>), typeof(Value<>))`: the converter writes it for a conversion inside a
-            // generic function whose interface takes the delegate's own type parameters, in order (`valueFunc[T](fn)`
-            // returned as `Value[T]`), and only then. Both arguments arrive as their definitions, so the interface is
-            // constructed over the delegate's parameters position by position: `valueFuncᴠValue<T> : Value<T>`, the
-            // same class the re-open above folds every closed record of the pair into.
-            if (structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate, IsGenericType: true } delegateDefinition &&
-                SymbolEqualityComparer.Default.Equals(delegateDefinition, delegateDefinition.OriginalDefinition) &&
+            // A DEFINITION record of a LOCAL generic DELEGATE or STRUCT over a generic interface DEFINITION,
+            // `GoImplement(typeof(valueFunc<>), typeof(Value<>))` or `GoImplement(typeof(once<>), typeof(Value<>),
+            // Pointer = true)`: the converter writes it for a conversion inside a generic function whose interface takes
+            // the type's own type parameters (`valueFunc[T](fn)` or `&once[T]{…}` returned as `Value[T]`;
+            // k8s.io/kube-openapi's pkg/cached), and only then. Both arguments arrive as their definitions, so the
+            // interface is constructed over the type's parameters: position by position, or as the record's
+            // InterfaceArguments names them (`listMerger[T, V]` returned as `Value[V]` is `new[] { 1 }`). That gives
+            // `valueFuncᴠValue<T> : Value<T>`, `onceжValue<T> : Value<T>` or `partial struct Result<T> : Value<T>`, the
+            // same class or partial the re-open above folds every closed record of the pair into.
+            if (structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate or TypeKind.Struct, IsGenericType: true } typeDefinition &&
+                SymbolEqualityComparer.Default.Equals(typeDefinition, typeDefinition.OriginalDefinition) &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } interfaceDefinition &&
                 SymbolEqualityComparer.Default.Equals(interfaceDefinition, interfaceDefinition.OriginalDefinition) &&
-                interfaceDefinition.TypeParameters.Length == delegateDefinition.TypeParameters.Length &&
-                SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly))
+                SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
+                InterfaceArgumentPositions(arguments, interfaceDefinition.TypeParameters.Length, typeDefinition.TypeParameters.Length) is { } positions)
             {
-                interfaceType = interfaceDefinition.Construct(delegateDefinition.TypeParameters.Cast<ITypeSymbol>().ToArray());
+                interfaceType = interfaceDefinition.Construct(positions.Select(position => (ITypeSymbol)typeDefinition.TypeParameters[position]).ToArray());
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             }
 
@@ -3508,6 +3511,27 @@ public class ImplementGenerator : ISourceGenerator
             return type;
 
         return named.OriginalDefinition.Construct(arguments);
+    }
+
+    /// <summary>
+    /// Gets the positions of a type definition's parameters that a definition record's generic interface is constructed
+    /// over, one per interface argument: the record's <c>InterfaceArguments = new[] { 1 }</c> when it names them, else
+    /// the definition's parameters in order. Null when they cannot be: a position out of range, a count that does not
+    /// match the interface's, or an interface with more parameters than the definition and no positions named.
+    /// </summary>
+    private static int[]? InterfaceArgumentPositions((string name, string value)[] arguments, int interfaceArity, int definitionArity)
+    {
+        string? named = arguments.FirstOrDefault(argument => argument.name.Equals("InterfaceArguments")).value;
+
+        if (named is null)
+            return interfaceArity == definitionArity ? Enumerable.Range(0, definitionArity).ToArray() : null;
+
+        int[] positions = System.Text.RegularExpressions.Regex.Matches(named, "[0-9]+")
+            .Cast<System.Text.RegularExpressions.Match>()
+            .Select(match => int.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture))
+            .ToArray();
+
+        return positions.Length == interfaceArity && positions.All(position => position < definitionArity) ? positions : null;
     }
 
     // The golib pointer box over the open target, ж<target<T…>>, matched by the box's own (glyph) name.

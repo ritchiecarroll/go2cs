@@ -36,6 +36,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Result<>), typeof(Value<>))]
+[assembly: GoImplement(typeof(listMerger<,>), typeof(Value<>), Pointer = true, InterfaceArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(once<>), typeof(Value<>), Pointer = true)]
 [assembly: GoImplement<counter, Value<nint>>(Pointer = true)]
 // </InterfaceImplementations>
 

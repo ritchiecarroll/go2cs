@@ -287,6 +287,11 @@ var adapterClassImplementations hashset.HashSet[string]
 // type's own type parameter (closedCarrier.go). Their records are written with `Closed = true`. Guarded by packageLock.
 var closedCarrierImplementations hashset.HashSet[string]
 
+// genericInterfaceRecordArguments holds, for a recorded "iface|impl" definition pair whose generic interface does not
+// take the type's parameters in order (genericInterfaceRecordName), the position of the type's parameter each interface
+// argument names. Its record is written with `InterfaceArguments = new[] { … }`. Guarded by packageLock.
+var genericInterfaceRecordArguments map[string][]int
+
 // implementerConstraintRecords marks the recorded interface keys of constraints that take their implementer as a
 // type argument (`Stringer<Mode>`, constraintInterfaceTakesImplementer). Such an interface inherits static abstract
 // operators from its type term, so it cannot be an attribute's generic type argument (CS8920): its records are
