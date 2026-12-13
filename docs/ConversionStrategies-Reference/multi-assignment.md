@@ -230,8 +230,12 @@ counter alone it took `ᴛ1, ᴛ2` and the section declared both again. The `ret
 function, so in `f2` it took `ᴛ1, ᴛ2` beside the label `ᴛ1`; it now takes the file's counter like the others. A
 func literal's parameters are exempt: a `defer` or `go` thunk's `ᴛ1` is a lambda parameter, which C# lets shadow an
 enclosing `ᴛ1`. (Guarded by `TempNameFamilies`, compared with Go: a spread, a `return` and a tuple hoist each beside
-type-switch labels, nested pattern-switch tags, a hoist in a package-level func literal's section, and a thunk
-parameter beside a statement temp.)
+type-switch labels, nested pattern-switch tags, a hoist in a package-level func literal's section, two converting
+`return`s in one function with the first nested in an `if`, and a thunk parameter beside a statement temp.)
+<!-- 2026-12-11, N1 TUPLE-TEMP-NESTED-SCOPE (COORD FLEET 20261211T135225Z; i9 batch 6b at the T33 union):
+     k8s.io/apimachinery@v0.37.0 pkg/api/resource Quantity.AsScale emitted `var (ᴛ1, ᴛ2)` inside its `if` and again after
+     it (CS0136). The rule above already numbers both returns from one counter; TempNameFamilies second.go f10 pins the
+     shape (master 85f14bbaf4's emission: CS0136 at second.cs(37,14) and (37,18)). -->
 <!-- 2026-12-10, P6-TEMP-FAMILY-UNIFY (T34; COORD 20261210T123944Z, census posted 20261210T124145Z): every ᴛ<n>
      statement-temp emitter (convExprList short-circuit and spread, refLowering, visitReturnStmt x2, visitAssignStmt's
      tuple-conversion arm) now takes its numbers from reserveStatementTemps in tempNumbering.go, and visitSwitchStmt's

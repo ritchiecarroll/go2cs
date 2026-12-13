@@ -32,9 +32,22 @@ internal static void f8(any x, any a, any b) {
 
 }
 
+internal static (fmt.Stringer, bool) f10(bool b) {
+    if (b) {
+        var (ᴛ3, ᴛ4) = mkStr();
+        return (new strжStringer(ᴛ3), ᴛ4);
+    }
+    var (ᴛ5, ᴛ6) = mkStr();
+    return (new strжStringer(ᴛ5), ᴛ6);
+}
+
 internal static void second() {
     f7();
     f8((str)(@string)"s", (str)(@string)"p", (str)(@string)"q");
+    var (ᴛ7, ᴛ8) = f10(true);
+    fmt.Println(ᴛ7, ᴛ8);
+    var (ᴛ9, ᴛ10) = f10(false);
+    fmt.Println(ᴛ9, ᴛ10);
 }
 
 } // end main_package

@@ -52,7 +52,7 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "AAgOlICApJaCkrTagqS0qIKSgqSoggAJBLQACQyCkpSUkgAIDIKSgoKCgpSCgpKSgoKCgg==", "", "", "", "99:17,101:17")]
 [assembly: GoPositionMap("pkglit.go", "pkglit.cs", "7IKClKSS2II=")]
-[assembly: GoPositionMap("second.go", "second.cs", "7IKSgoKWgrSUlAALDIKC", "", "", "", "11:17")]
+[assembly: GoPositionMap("second.go", "second.cs", "7IKSgoKWgrSUlAALEoKCpLaCgoKS", "", "", "", "11:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
