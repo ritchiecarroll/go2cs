@@ -311,13 +311,18 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
     // CS1061; StructTypeTemplate also mints the value overload, so in a real conversion the fallback (m_box.Value.M())
     // already compiled and ran correctly at master (behavioral row ForeignValueEmbedBoxReceiver, its Pair line). This arm
     // pins the ROUTE, not a cure.
+    // T34 union (2026-12-13): with P5 GEN-POINTER-EMBED-NAMED-FIELD (3733f975fa) in the same tree, the pointer-embed arm
+    // resolves the named-field/embed pair itself and binds the REAL embed's own forwarder through the embed field,
+    // metaᴛE.M(m_box.Value.E), before this arm's Pair forwarder is reached. That is still Go's answer (M through the
+    // embed E, never through X, no fallback), so the pinned route is the embed E's forwarder; the three other assertions
+    // stand unchanged.
     [TestMethod]
     public void ANamedPointerFieldBesideAPointerEmbedBindsTheEmbedsForwarder()
     {
         (Dictionary<string, string> sources, Compilation updated) = Run();
 
         (string hintName, string adapter) = PointerAdapter(sources, "Pair", "Mer");
-        StringAssert.Contains(adapter, "global::go.example.api.apiᴛPairᴛxpkg.M(m_box)", $"M binds Pair's forwarder for the embed E\n{adapter}");
+        StringAssert.Contains(adapter, "global::go.example.meta.metaᴛE.M(m_box.Value.E)", $"M binds the embed E's forwarder through the embed\n{adapter}");
         Assert.IsFalse(adapter.Contains("m_box.Value.M("), $"no fallback call remains\n{adapter}");
         Assert.IsFalse(adapter.Contains("m_box.Value.X."), $"the named field X is never the route\n{adapter}");
         Assert.AreEqual(0, BindFailures(updated, hintName).Count, $"{string.Join("; ", BindFailures(updated, hintName))}\n{adapter}");
