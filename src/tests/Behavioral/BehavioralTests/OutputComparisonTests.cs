@@ -3956,7 +3956,19 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
+    public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");
+
+    [TestMethod]
+    public void CheckWitnessDeclIntrinsic() => CheckTarget("WitnessDeclIntrinsic");
+
+    [TestMethod]
+    public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
+
+    [TestMethod]
     public void CheckWitnessForeignPointerHome() => CheckTarget("WitnessForeignPointerHome");
+
+    [TestMethod]
+    public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");

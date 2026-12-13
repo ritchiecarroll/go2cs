@@ -69,13 +69,15 @@ func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // NOT sel
 
 func ViaInline[T interface{ Text() string }](s T) []T { s.Text(); return nil } // NOT inline constraint
 
-func ViaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // NOT foreign constraint
+func ViaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // SELECTED exported, foreign constraint
+
+func viaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // NOT foreign constraint, unexported
 
 func onlyValue[T Script](s T) []T { s.Text(); return nil } // NOT only a nominal instantiation
 
 var _ = onlyValue(mem{})
 
-func ExportedNominal[T Script](s T) []T { s.Text(); return nil } // NOT exported, used only nominally
+func ExportedNominal[T Script](s T) []T { s.Text(); return nil } // SELECTED exported, used only nominally
 
 var _ = ExportedNominal(mem{})
 
@@ -86,6 +88,12 @@ func helperText[T Script](s T) string { return s.Text() } // SELECTED downward
 func idOf[T Script](s T) T { return s } // NOT elided clause
 
 var _ = keptByPointer(&file{})
+
+type stringerHolder[S fmt.Stringer] struct{ s S } // SELECTED downward, a type under another package's interface
+
+func (h stringerHolder[S]) Label() string { return h.s.String() }
+
+type Outer[S fmt.Stringer] struct{ stringerHolder[S] } // SELECTED exported, forwarding into it
 `
 
 // One site per GO2CS2013 refusal of stage 1, each on its own marked line, and a witnessed site that must not be refused.
@@ -119,7 +127,7 @@ func values[T Named](xs []T) ([]T, []func() string) {
 var _, _ = values([]*item{})
 
 func boxed[T Named](x T) ([]T, Named) {
-	var n Named = x // REFUSED to-interface
+	var n Named = x // CONVERTS to-interface
 	return []T{x}, n
 }
 
@@ -135,11 +143,14 @@ type tag struct{ s string }
 
 func (t *tag) String() string { return t.s }
 
-func ext[U fmt.Stringer](u U) string { return u.String() }
+func ext[U interface{ String() string }](u U) string { return u.String() }
+
+func stringer[U fmt.Stringer](u U) string { return u.String() }
 
 func labels[T stringish](x T) []T {
 	_ = x.String()
-	_ = ext(x) // REFUSED onward
+	_ = ext(x)      // REFUSED onward
+	_ = stringer(x) // REFUSED other-witness
 	return []T{x}
 }
 
@@ -147,14 +158,14 @@ var _ = labels(&tag{})
 
 type Box[T Named] struct{ v T }
 
-func (b Box[T]) Get() Named { return b.v } // REFUSED non-carrier
+func (b Box[T]) Get() Named { return b.v } // CONVERTS non-carrier
 
 var _ Box[*item]
 
 func closure[T Named](x T) []T {
 	x.Name()
 	go func() {
-		var n Named = x // REFUSED funclit
+		var n Named = x // CONVERTS funclit
 		_ = n
 	}()
 	return []T{x}
@@ -164,8 +175,8 @@ var _ = closure(&item{})
 
 func positions[T Named](x T, ch chan Named) []T {
 	x.Name()
-	_ = []Named{x} // REFUSED composite
-	ch <- x // REFUSED send
+	_ = []Named{x} // CONVERTS composite
+	ch <- x        // CONVERTS send
 	return []T{x}
 }
 
@@ -203,9 +214,10 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
-// hands its T to (DOWNWARD) -- and none of the NOT
-// ones: a plain parameter, a self-referential, inline or foreign constraint (each EXPORTED, so P3's predicate keeps it
-// and only its own rule can exclude it), an unexported declaration instantiated only nominally, a helper whose clause is
+// hands its T to (DOWNWARD), and an EXPORTED declaration selected from its own source whatever instantiates it
+// (COORD's ruling (b)), a foreign constraint included -- and none of the NOT ones: a plain parameter, a self-referential
+// or inline constraint (each EXPORTED, so the declaration-intrinsic keep holds it and only its own rule can exclude it),
+// an unexported foreign constraint, an unexported declaration instantiated only nominally, a helper whose clause is
 // elided (its T binds the box as it is). Each NOT line is a red arm of its own (safety floor 13): loosen its rule and its name joins the set.
 func TestShapeWitnessSelection(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "sw", shapeWitnessSelectionFixture)
@@ -219,15 +231,17 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Span carrier=false", "Spans carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true"}
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Span carrier=false", "Spans carrier=true",
+		"ViaForeign carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("selected %v\nwant     %v", got, want)
 	}
 }
 
-// TestShapeWitnessRefusalsFireBySite: each stage-1 limit refuses (GO2CS2013) on exactly its own line, with its reason,
-// and a witnessed site stage 1 places is not refused.
+// TestShapeWitnessRefusalsFireBySite: each arm the witness does not serve refuses (GO2CS2013) on exactly its own line,
+// with its reason, and a witnessed site it places is not refused: a witnessed value converted to an interface, at every
+// position, takes the dynamic conversion.
 func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "swr", shapeWitnessRefusalFixture)
 	refusal := prepareShapeWitness(pkg)
@@ -237,13 +251,9 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	}
 
 	reasons := map[string]string{
-		"REFUSED method-value": "needs a witness delegate",
-		"REFUSED to-interface": "converts to the interface",
-		"REFUSED onward":       "keeps its C# constraint",
-		"REFUSED non-carrier":  "converts to the interface",
-		"REFUSED funclit":      "converts to the interface",
-		"REFUSED composite":    "converts to the interface",
-		"REFUSED send":         "converts to the interface",
+		"REFUSED method-value":  "needs a witness delegate",
+		"REFUSED onward":        "keeps its C# constraint",
+		"REFUSED other-witness": "where Stringer is required",
 	}
 
 	got := map[int]string{}
@@ -266,7 +276,7 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
-	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED"} {
+	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
 			t.Errorf("the witnessed site at line %d was refused", line)
 		}
@@ -314,8 +324,8 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 	}
 }
 
-// Package a witnesses Set (its own pointer instantiation); the importing package refuses, by name, both a written
-// instantiation of a.Set and a value of a carrier reaching it with no instantiating identifier (findings 7 and 9).
+// Package a witnesses Set (its own pointer instantiation, which emits the pair for *Item); the importing package
+// names it with a witness, through an instantiation of a.Set and through a carrier value no identifier instantiates.
 const shapeWitnessForeignA = `package a
 
 type Elem interface{ Name() string }
@@ -341,14 +351,29 @@ type mine struct{}
 
 func (*mine) Name() string { return "" }
 
-var _ a.Set[*mine] // REFUSED foreign-decl
+type val struct{}
 
-var d = a.Default() // REFUSED foreign-flow
+func (val) Name() string { return "" }
+
+var _ a.Set[*mine] // ALLOWED foreign-dyn
+
+var d = a.Default() // ALLOWED foreign-pair
+
+var _ a.Set[val] // REFUSED foreign-value
+
+// Cache holds a's carrier over its own T: it carries a witness of its own, kept with a's carrier.
+type Cache[T a.Elem] struct{ s a.Set[T] } // ALLOWED open-t
+
+func (c *Cache[T]) First() string { return c.s.First() }
+
+var _ Cache[val] // REFUSED open-t-value
 `
 
-// TestShapeWitnessForeignRefusals: another package's witness declaration is refused by name where it is instantiated,
-// and where a value of one of its carriers arrives without an instantiating identifier.
-func TestShapeWitnessForeignRefusals(t *testing.T) {
+// TestShapeWitnessForeignInstantiations: another package's kept declaration is instantiated with the witness that
+// package's own source names for the pair (COORD's ruling (b)): its pair witness where its instantiations emit one, its
+// dynamic witness otherwise, and a declaration of this package forwarding its own T into it carries a witness of its
+// own. Only what no witness can serve stays refused: a value argument, which no assembly witnesses across packages.
+func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
@@ -358,30 +383,49 @@ func TestShapeWitnessForeignRefusals(t *testing.T) {
 	})
 
 	t.Cleanup(resetShapeWitnessState)
-	t.Cleanup(func() { shapeWitnessForeign = map[string]map[types.Object]*shapeWitnessDecl{} })
+	t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
 
 	pkg := loadProductionForDir(t, dir)
 	refusal := prepareShapeWitness(pkg)
-
-	if refusal == nil {
-		t.Fatal("no site was refused; the fixture instantiates a foreign witness declaration and takes a foreign carrier's value")
-	}
-
 	got := map[int]string{}
 
-	for _, site := range refusal.sites {
-		got[site.position.Line] += site.text + "\n"
+	if refusal != nil {
+		for _, site := range refusal.sites {
+			got[site.position.Line] += site.text + "\n"
+		}
 	}
 
 	for marker, reason := range map[string]string{
-		"REFUSED foreign-decl": "is a shape-witness declaration of package example/swf/a",
-		"REFUSED foreign-flow": "a shape-witness carrier of another package",
+		"REFUSED foreign-value": "is not a pointer",
+		"REFUSED open-t-value":  "is not a pointer",
 	} {
-		line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker)
-
-		if !strings.Contains(got[line], reason) {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
+	}
+
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED open-t"} {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
+			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
+		}
+	}
+
+	cache, ok := pkg.Types.Scope().Lookup("Cache").(*types.TypeName)
+
+	if decl := shapeWitnessDecls[cache]; !ok || decl == nil || !decl.carrier || decl.tps[0] == nil {
+		t.Errorf("Cache forwards its own T into a's kept carrier Set and must carry a witness of its own; got %+v", decl)
+	}
+
+	a := pkg.Imports["example/swf/a"].Types
+	foreign := shapeWitnessForeignLoad(a)
+	elem, item := a.Scope().Lookup("Elem"), a.Scope().Lookup("Item")
+
+	if !foreign.interfaces[elem] {
+		t.Error("package a keeps its exported carrier Set under Elem, so it publishes Elem's witnesses with a dynamic one")
+	}
+
+	if !foreign.pairs[shapeWitnessForeignPair{elem: item, iface: elem}] || len(foreign.pairs) != 1 {
+		t.Errorf("package a emits exactly the pair for its own *Item under Elem; got %v", foreign.pairs)
 	}
 }
 
@@ -519,6 +563,172 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 		if key.elem != "depꓸMeta" || owner.Pkg().Path() != "example/fph/dep" {
 			t.Errorf("pair %q is owned by %s.%s; want only depꓸMeta, owned by example/fph/dep", key.elem, owner.Pkg().Path(), owner.Name())
 		}
+	}
+}
+
+// shapeWitnessCrossFamilyRoot: api publishes no witnesses for Object, so lib (this package) and check each declare their
+// own. Every carrier of lib forwarding its T into one of check's takes a witness parameter of check's family too
+// (shapeWitnessComputeFamilies): a type holding check.Store[T], and functions handing T to check's functions, whether
+// their witness builds a type or only calls T's methods (COORD's ruling on SF1). Chain is a type that forwards into a
+// lib carrier with check's family, so it takes check's family through it.
+const shapeWitnessCrossFamilyRoot = `package lib
+
+import (
+	"example/xf/api"
+	"example/xf/check"
+)
+
+type Client[T api.Object] struct{ S check.Store[T] }
+
+func (c Client[T]) Name(x T) string { return x.GetName() }
+
+type Chain[T api.Object] struct{ C Client[T] }
+
+func ViaUse[T api.Object](x T) string { return check.Use(map[string]T{"k": x}) }
+
+func ViaWrap[T api.Object](x T) any { return check.Wrap(x) }
+
+func Own[T api.Object](xs map[string]T) string { return xs["k"].GetName() }
+
+func Direct() check.Store[*api.Node] { return check.Store[*api.Node]{} }
+`
+
+const shapeWitnessCrossFamilyAPI = `package api
+
+type Object interface{ GetName() string }
+
+type Node struct{ Name string }
+
+func (n *Node) GetName() string { return n.Name }
+`
+
+const shapeWitnessCrossFamilyCheck = `package check
+
+import "example/xf/api"
+
+type Store[T api.Object] struct{ items []T }
+
+func (s *Store[T]) Add(x T) { s.items = append(s.items, x) }
+
+func (s Store[T]) First() string { return s.items[0].GetName() }
+
+func Use[T api.Object](m map[string]T) string { return m["k"].GetName() }
+
+func Wrap[T api.Object](x T) any {
+	var s Store[T]
+	s.Add(x)
+	return s
+}
+
+var _ = Store[*api.Node]{}
+`
+
+// TestShapeWitnessCrossFamilyForward: each carrier of lib that forwards its T into check's carriers takes check's family
+// as an extra witness family at T, and nothing is refused; a carrier forwarding into none takes none, and check's own
+// carriers take none (their own family is check's).
+func TestShapeWitnessCrossFamilyForward(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":         "module example/xf\n\ngo 1.23\n",
+		"lib.go":         shapeWitnessCrossFamilyRoot,
+		"api/api.go":     shapeWitnessCrossFamilyAPI,
+		"check/check.go": shapeWitnessCrossFamilyCheck,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+	t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
+
+	pkg := loadProductionForDir(t, dir)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Fatalf("refused %d site(s); every forward converts:\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selection := computeShapeWitnessSelection(pkg)
+	scope := pkg.Types.Scope()
+
+	for name, want := range map[string]string{
+		"Client":  "example/xf/check example/xf/api.Object",
+		"Chain":   "example/xf/check example/xf/api.Object",
+		"ViaUse":  "example/xf/check example/xf/api.Object",
+		"ViaWrap": "example/xf/check example/xf/api.Object",
+		"Own":     "",
+	} {
+		decl := selection[scope.Lookup(name)]
+
+		if decl == nil {
+			if want != "" {
+				t.Errorf("lib.%s: not selected; want the extra family %q", name, want)
+			}
+
+			continue
+		}
+
+		var got []string
+
+		for _, extra := range decl.extras[0] {
+			got = append(got, extra.key)
+		}
+
+		if strings.Join(got, ";") != want {
+			t.Errorf("lib.%s: extra families %q, want %q", name, got, want)
+		}
+	}
+
+	check := pkg.Imports["example/xf/check"].Types
+
+	for _, name := range []string{"Store", "Use", "Wrap"} {
+		if decl := shapeWitnessForeignSelected(check.Scope().Lookup(name)); decl == nil || len(decl.extras) != 0 {
+			t.Errorf("check.%s: want a selected carrier with no extra family, got %+v", name, decl)
+		}
+	}
+}
+
+// TestShapeWitnessUnnamedConstraintForward: a type whose T has an UNNAMED constraint and forwards T into another
+// package's carrier has no witness interface to forward, so the site is refused by name; a carrier of the same package
+// whose constraint is named (Own, which makes lib declare witnesses for api.Object) does not change that. Before the
+// refusal covered it, Own's presence let the site through and the conversion panicked emitting Narrow's witness slot.
+func TestShapeWitnessUnnamedConstraintForward(t *testing.T) {
+	for _, tc := range []struct{ name, own string }{
+		{"alone", ""},
+		{"beside a carrier", "\ntype Own[T api.Object] struct{ x T }\n\nfunc (o Own[T]) N() string { return o.x.GetName() }\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+
+			writeModuleFiles(t, dir, map[string]string{
+				"go.mod": "module example/xf\n\ngo 1.23\n",
+				"lib.go": `package lib
+
+import (
+	"example/xf/api"
+	"example/xf/check"
+)
+
+type Narrow[T interface {
+	api.Object
+	comparable
+}] struct{ S check.Store[T] }
+` + tc.own,
+				"api/api.go":     shapeWitnessCrossFamilyAPI,
+				"check/check.go": shapeWitnessCrossFamilyCheck,
+			})
+
+			t.Cleanup(resetShapeWitnessState)
+			t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
+
+			pkg := loadProductionForDir(t, dir)
+			refusal := prepareShapeWitness(pkg)
+
+			if refusal == nil || len(refusal.sites) != 1 {
+				t.Fatalf("want exactly one refused site at Narrow's check.Store[T], got %+v", refusal)
+			}
+
+			if site := refusal.sites[0]; site.position.Line != 11 || !strings.Contains(site.text, "the type parameter T forwards a witness for") {
+				t.Errorf("refused %s: %s; want line 11, the type parameter T forwards a witness for its unnamed constraint", site.position, site.text)
+			}
+		})
 	}
 }
 

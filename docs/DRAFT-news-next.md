@@ -150,6 +150,19 @@
   <!-- P1 seat RESERVED-NAME (COORD 20261212T115541Z, stage 1 of the shape-witness Dyn plan): markerGlyphRefusal.go,
        shapeWitnessReservedSuffixes; unit TestMarkerGlyphIdentifiersAreRefused. Tier: a widened refusal under an
        existing code (PublicSurface.md, Diagnostic codes). P3's NIT on the full read, 2026-12-12. -->
+- SEAT claude/p1-shape-witness-dyn-cut — **Another package's generic over a method-set constraint now converts when
+  instantiated with a pointer.** A package that instantiates another package's generic at a pointer, where that
+  generic calls its type parameter's methods, stopped with `GO2CS2013` or `GO2CS2005`; client-go's typed clients and
+  listers are the common case. It now converts: the call site names the declaring package's witness for that pointer,
+  or a dynamic witness that finds each method at run time. Inside such a generic, a value of the type parameter
+  converted to an interface now converts too, through its dynamic type. An exported generic of a library package may
+  take one more C# type parameter than before, so a C# caller that spelled its instantiation by hand must add the
+  witness. A generic that hands its type parameter on to another package's generic takes one more for each such
+  package, so the value it builds has the C# type a direct instantiation names.
+  <!-- P1 seat DYN-CUT (COORD 20261212T141442Z GO; ruling (b) 150054Z; EXTEND C1-C4 173441Z; SF1 option (a)
+       220303Z), stages A and B plus the kept bodies: shapeWitness.go, interfaceConversion.go, golib
+       GoShapeWitness.cs; rows WitnessDynCrossAssembly, WitnessDeclIntrinsic, WitnessKeptBody and WitnessCrossFamily; 11.8 census under (b): std
+       internal/runtime/gc/internal/gen 4 declarations (binary break suppressed, internal package), client-go 19. -->
 
 - SEAT claude/h-adapter-name-roots — **Fixed: a struct that embeds an interface and declares a field named like one
   of its methods now builds** (go.opentelemetry.io's auto span): go2cs-gen implements that method explicitly.
