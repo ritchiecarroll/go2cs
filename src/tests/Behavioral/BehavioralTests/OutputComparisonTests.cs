@@ -1646,6 +1646,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
 
     [TestMethod]
+    public void CheckMainGoLibraryName() => CheckTarget("MainGoLibraryName");
+
+    [TestMethod]
     public void CheckMainNameReservation() => CheckTarget("MainNameReservation");
 
     [TestMethod]

@@ -1693,6 +1693,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
 
     [TestMethod]
+    public void CheckMainGoLibraryName() => CheckTarget("MainGoLibraryName");
+
+    [TestMethod]
     public void CheckMainNameReservation() => CheckTarget("MainNameReservation");
 
     [TestMethod]
