@@ -153,8 +153,16 @@ func TestStallWatchDumpsEveryStackToAFileOnce(t *testing.T) {
 	out := &lockedBuffer{}
 	config := stallWatchConfig{dump: 10 * time.Millisecond, out: out, dumpDir: t.TempDir()}
 
+	// The conversion stays stuck until its dump is on disk (or a generous cap passes), rather than for a fixed 120 ms:
+	// on a loaded runner the 10 ms timer can fire after a fixed sleep ends, and the watch then disarms first (T33
+	// union, darwin go-test 48761818611: no dump file, no output).
 	if err := watchForStall(config, "example.com/stuck", func() error {
-		time.Sleep(120 * time.Millisecond)
+		for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+			if found, _ := filepath.Glob(filepath.Join(config.dumpDir, "go2cs-stall-*.txt")); len(found) > 0 {
+				break
+			}
+		}
+
 		return nil
 	}); err != nil {
 		t.Fatalf("got %v, want nil", err)
@@ -255,8 +263,9 @@ func TestStallWatchCoversTheBatchDrivers(t *testing.T) {
 
 	stdlib := &StdLibConverter{go2csPath: root, options: options, graph: graph(), totalCount: 1, startTime: time.Now()}
 
-	if err := stdlib.convertAllPackages(); err != nil {
-		t.Fatalf("convertAllPackages: %v", err)
+	// The recorder fails the one package, so the run must report it (TestStdLibFailedPackageFailsTheRun).
+	if err := stdlib.convertAllPackages(); err == nil || !strings.Contains(err.Error(), "failed to convert") {
+		t.Fatalf("convertAllPackages = %v, want the failed package reported", err)
 	}
 
 	if err := convertAndActOnPackageTests(root, filepath.Join(root, "out"), Options{testAction: "convert", targetPlatform: "linux/amd64"}, "example.com/tested"); err == nil {

@@ -395,4 +395,139 @@ public class FieldArrayViewOverGoStructTests
 
         StringAssert.Contains(PanicText(() => _ = p.Value), "has no array<T> to dereference");
     }
+
+    // ---- a view of the field's own type (the ARRAY-ALIAS-SCALAR-FIELD seat) ----
+    //
+    // Go's `(*[2]int)(unsafe.Pointer(&p.A))` over `struct{ A, B int }` reads A and B as the array's two elements. The
+    // converter emitted array<T>.AliasPointer for it, whose window opens only over element storage; a field is none,
+    // so the first index panicked with length 0. It now emits the field view for a numeric element of any type, the
+    // field's own included. The behavioral row is ArrayAliasScalarField; these arms hold what the row cannot print:
+    // the refusal past the struct's end, and the two differences docs/KnownIssues.md discloses.
+
+    // A Go struct of two words and no reference: 16 bytes on a 64-bit target.
+    private struct Pair
+    {
+        public nint A;
+        public nint B;
+
+        internal static ref nint ᏑA(ref Pair instance) => ref instance.A;
+
+        internal static ref nint ᏑB(ref Pair instance) => ref instance.B;
+    }
+
+    // The same two words beside a reference: its storage has no address.
+    private struct NamedPair
+    {
+        public nint A;
+        public nint B;
+        public @string Name;
+
+        internal static ref nint ᏑA(ref NamedPair instance) => ref instance.A;
+    }
+
+    /// <summary>
+    /// The first field read as two of its own type is the struct's two fields, and a write through the second
+    /// element lands in B. A later field read as one element is that field alone.
+    /// </summary>
+    [TestMethod]
+    public void ASameTypeViewReadsTheFieldAndTheFieldAfterIt()
+    {
+        ж<Pair> pair = new StandardBox<Pair>(new Pair { A = 1, B = 2 });
+        ж<array<nint>> ar = @unsafe.ArrayPointer<nint>.Of(pair.of(Pair.ᏑA), 2);
+
+        Assert.AreEqual((nint)1, ar.ElementRef(0));
+        Assert.AreEqual((nint)2, ar.ElementRef(1));
+
+        ar.ElementRef(1) = 9;
+
+        Assert.AreEqual((nint)9, pair.Value.B, "the write lands in the field after the one viewed");
+
+        ж<array<nint>> b = @unsafe.ArrayPointer<nint>.Of(pair.of(Pair.ᏑB), 1);
+
+        b.ElementRef(0) = 4;
+
+        Assert.AreEqual((nint)4, pair.Value.B);
+        Assert.AreEqual((nint)1, pair.Value.A, "a view of the later field does not reach back to the first");
+
+        array<nint> whole = @unsafe.ArrayPointer<nint>.Load(ar);
+
+        Assert.AreEqual((nint)1, whole[0]);
+        Assert.AreEqual((nint)4, whole[1]);
+    }
+
+    /// <summary>
+    /// The must-still-refuse arm. Go's checkptr refuses a converted pointer that straddles the end of its
+    /// allocation; the view refuses one that would pass the end of the struct, by name, from either field.
+    /// </summary>
+    [TestMethod]
+    public void ASameTypeViewPastTheStructsEndIsRefusedByName()
+    {
+        ж<Pair> pair = new StandardBox<Pair>(new Pair { A = 1, B = 2 });
+
+        string fromFirst = PanicText(() => @unsafe.ArrayPointer<nint>.Of(pair.of(Pair.ᏑA), 3));
+
+        StringAssert.Contains(fromFirst, "(*[3]int)(unsafe.Pointer(&p.f))");
+        StringAssert.Contains(fromFirst, "would pass the end of the Go value");
+
+        string fromLater = PanicText(() => @unsafe.ArrayPointer<nint>.Of(pair.of(Pair.ᏑB), 2));
+
+        StringAssert.Contains(fromLater, "(*[2]int)(unsafe.Pointer(&p.f))");
+        StringAssert.Contains(fromLater, "would pass the end of the Go value");
+
+        Assert.AreEqual((nint)1, pair.Value.A, "a refusal writes nothing");
+        Assert.AreEqual((nint)2, pair.Value.B);
+    }
+
+    /// <summary>
+    /// PIN, disclosed (docs/KnownIssues.md, "A same-type array view of a struct field ..."): in Go
+    /// <c>&amp;ar[1] == &amp;p.B</c> is true. Here the element's box and the field's box alias the same word, so a write
+    /// through either reads back through the other, and they compare unequal. When the two compare equal, this arm
+    /// fails and the disclosure retires with it.
+    /// </summary>
+    [TestMethod]
+    public void PinAnElementOfTheViewIsNotTheFieldsPointer()
+    {
+        ж<Pair> pair = new StandardBox<Pair>(new Pair { A = 1, B = 2 });
+        ж<array<nint>> ar = @unsafe.ArrayPointer<nint>.Of(pair.of(Pair.ᏑA), 2);
+        ж<nint> element = ar.at<nint>(1);
+        ж<nint> field = pair.of(Pair.ᏑB);
+
+        element.Value = 7;
+
+        Assert.AreEqual((nint)7, field.Value, "the element and the field are one word");
+        Assert.IsFalse(element == field, "disclosed: the two pointers compare unequal where Go's compare equal");
+    }
+
+    /// <summary>
+    /// PIN, disclosed (the same KnownIssues entry): a struct that holds a reference has no address, so the view is
+    /// over the field's own bytes, and a view wider than the field is refused in words that are true. Go reads A and
+    /// B. A one-element view is indexed in place; its slice (which a range over its values also takes) and an
+    /// element's address are refused by name, where Go answers both. When any of these reads as Go does, this arm
+    /// fails and the disclosure retires with it.
+    /// </summary>
+    [TestMethod]
+    public void PinASameTypeViewOfAStructThatHoldsAReferenceEndsWithTheField()
+    {
+        ж<NamedPair> named = new StandardBox<NamedPair>(new NamedPair { A = 1, B = 2, Name = "x" });
+        ж<array<nint>> one = @unsafe.ArrayPointer<nint>.Of(named.of(NamedPair.ᏑA), 1);
+
+        Assert.AreEqual((nint)1, one.ElementRef(0));
+
+        // Go's `(*[1]int)(unsafe.Pointer(&n.A))[:]` and `for _, v := range` over it: the converter emits `.slice()`.
+        string sliced = PanicText(() => one.slice());
+
+        StringAssert.Contains(sliced, "has no array<T> to dereference");
+        StringAssert.Contains(sliced, "a slice of it, a range over its values and the address of an element");
+
+        // Go's `&v[0]`: the converter emits `at<T>(0)`.
+        string address = PanicText(() => one.at<nint>(0));
+
+        StringAssert.Contains(address, "has no array<T> to dereference");
+
+        string text = PanicText(() => @unsafe.ArrayPointer<nint>.Of(named.of(NamedPair.ᏑA), 2));
+
+        StringAssert.Contains(text, "(*[2]int)(unsafe.Pointer(&p.f))");
+        StringAssert.Contains(text, "holds references");
+        Assert.AreEqual((nint)2, named.Value.B);
+    }
 }

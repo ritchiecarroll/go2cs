@@ -41,9 +41,6 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<clientCodec, go.net.rpc_package.ClientCodec>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Closer>]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Reader>]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Writer>]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriteCloser>]
 [assembly: GoImplement<serverCodec, go.net.rpc_package.ServerCodec>(Pointer = true)]
 // </InterfaceImplementations>

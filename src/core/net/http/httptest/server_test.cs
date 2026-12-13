@@ -159,7 +159,7 @@ internal static void testServerCloseBlocking(ж<testing.T> t, newServerFunc newS
     var cidleʗ1 = cidle;
     defer(() => cidleʗ1.Close(), ref ᒐ);
     cidle.Write(slice<byte>("HEAD / HTTP/1.1\r\nHost: foo\r\n\r\n"u8));
-    var (_, err) = http.ReadResponse(bufio.NewReader(new httptest_test_package.net_ConnᴠReader(cidle)), nil);
+    var (_, err) = http.ReadResponse(bufio.NewReader(httptest_test_package.net_ConnᴠReader.ᐧFrom(cidle)), nil);
     if (err != nil) {
         t.Fatal(err);
     }

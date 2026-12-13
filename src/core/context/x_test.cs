@@ -704,7 +704,7 @@ public static partial void TestWithCancelSimultaneouslyCanceledParent(ж<testing
         var (parent, pcancel) = WithCancelCause(Background());
         var cause = fmt.Errorf("Because!"u8);
         var pcancelʗ1 = pcancel;
-        goǃ(builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(pcancelʗ1), cause);
+        goǃ((pcancelʗ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), cause);
 
         var (c, _) = WithCancel(parent);
         ᐸꟷ(c.Done());

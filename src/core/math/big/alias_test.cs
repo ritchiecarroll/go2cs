@@ -21,7 +21,7 @@ internal static bool equal(ж<big.Int> z, ж<big.Int> x) {
 }
 
 partial struct bigInt {
-    /*embed*/ public ж<math.big_package.Int> Int;
+    /*embed*/ public ж<go.math.big_package.Int> Int;
 }
 
 internal static ж<big.Int> generatePositiveInt(ж<Δrand.Rand> Ꮡrand, nint size) {
@@ -44,7 +44,7 @@ internal static reflect.Value Generate⁔(/*this*/ bigInt _, ж<Δrand.Rand> Ꮡ
 }
 
 partial struct notZeroInt {
-    /*embed*/ public ж<math.big_package.Int> Int;
+    /*embed*/ public ж<go.math.big_package.Int> Int;
 }
 
 internal static reflect.Value Generate⁔(/*this*/ notZeroInt _, ж<Δrand.Rand> Ꮡrand, nint size) {
@@ -61,7 +61,7 @@ internal static reflect.Value Generate⁔(/*this*/ notZeroInt _, ж<Δrand.Rand>
 }
 
 partial struct positiveInt {
-    /*embed*/ public ж<math.big_package.Int> Int;
+    /*embed*/ public ж<go.math.big_package.Int> Int;
 }
 
 internal static reflect.Value Generate⁔(/*this*/ positiveInt _, ж<Δrand.Rand> randΔ1, nint size) {
@@ -70,7 +70,7 @@ internal static reflect.Value Generate⁔(/*this*/ positiveInt _, ж<Δrand.Rand
 }
 
 partial struct prime {
-    /*embed*/ public ж<math.big_package.Int> Int;
+    /*embed*/ public ж<go.math.big_package.Int> Int;
 }
 
 internal static reflect.Value Generate⁔(/*this*/ prime _, ж<Δrand.Rand> Ꮡr, nint size) {

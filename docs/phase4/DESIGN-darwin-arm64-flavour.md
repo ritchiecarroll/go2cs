@@ -250,12 +250,12 @@ flavour, the comment census and the behavioral harness, each read on the applied
   cgo osx-arm64 arm.
 - **GoBreakFloor at D6 (P3's NIT).** It depends on whether the package already ships an osx-arm64 asset. A package
   RID-split today ships `runtimes/osx-arm64/lib` with darwin/amd64 bytes, and the guard compares that asset against
-  the last published one (`src/tools/pushnuget/Test-GoApiCompat.ps1`:132-141 is the fixture: a break on the
+  the last published one (`src/tools/pushnuget/Test-GoApiCompat.ps1`:186-195 is the fixture: a break on the
   osx-arm64 asset alone is red). So a public member that exists at amd64 and not at arm64 (syscall's zerrors
   constants are the known case) is a BREAK, not a new-RID baseline: D6 owes the suppression entries, the floor rule
   for a reachable package, and a NEWS paragraph, and asks P2 (the floor's owner) before it packs. A package that
   becomes RID-split only at D6 gains new `runtimes/` folders with no baseline, and its `lib/` is compared as before
-  (:145-146). D6's first step is the list of packages in each class.
+  (:199-200). D6's first step is the list of packages in each class.
 
 ## 4. The darwin hand-owns at arm64 (D3)
 

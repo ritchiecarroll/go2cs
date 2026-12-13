@@ -133,6 +133,18 @@ fresh output directory, or clear the old one first. <!-- history: until the issu
 the first go-file-free ancestor and named the project after the leaf; the fix renamed 743 of the 1,727
 packages in the reported conversion. -->
 
+A `main.go` stops the walk only when it is a **command's**: the conversion's build must select it and its
+package clause must read `package main` (`hasMainPackageFile`, which parses the clause alone). A library may
+keep code in a file named `main.go` — gnostic-models' `compiler` package does — and taking that file as a root
+named the project after its leaf directory: `compiler.csproj` in `namespace go;`, while every importer spelled
+the import path (`using compiler = MainGoLibraryName.compiler_package;`) and failed CS0246 (CS0234 where part
+of the namespace exists, as in gnostic-models). With the clause check the walk goes on to `go.mod`, so the
+declaration lands on `namespace go.MainGoLibraryName;` beside its importer's spelling. A `package main`
+generator script tagged `//go:build ignore` beside a library's files is not selected, so it stops nothing
+either. Guarded by `TestProjectNameLibraryMainGoIsNoRoot` (both sites, each with a `package main` control, and
+an ignored generator) and the `MainGoLibraryName` behavioral test. <!-- kube-openapi: the last wall behind protobuf
+impl was this shape, three CS0234 in gnostic-models openapiv2. -->
+
 Guarded by `TestProjectNameSurvivesGoFileFreeContainerDir` and
 `TestProjectNameFallsBackWhenNoModuleRoot` (the unit invariant, including the fallback arm) and
 `TestRecurseGoFileFreeContainerDirsKeepDistinctProjectNames` (the whole `-recurse` conversion: distinct
@@ -1665,7 +1677,7 @@ The remedy is one hook, seeded into `package_test_info.cs`'s anchor class by
 `referenceModelTestPackageInfoSeed`, using the same `RunModuleConstructor` mechanism as the import
 hooks:
 
-<!-- source: src/core/net/http/pprof/package_test_info.cs:62-105 -->
+<!-- source: src/core/net/http/pprof/package_test_info.cs:61-104 -->
 ```csharp
 [GoPackage("pprof")]
 public static partial class pprof_internal_test_package

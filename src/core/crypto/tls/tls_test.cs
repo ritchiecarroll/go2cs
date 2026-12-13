@@ -431,7 +431,7 @@ public static partial void TestDeadlineOnWrite(ж<testing.T> t) { GoFrame ᒐ = 
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal delegate (nint, error) readerFunc(slice<byte> _Δp0);
+internal delegate (nint, error) readerFunc(slice<byte> _);
 
 internal static (nint, error) Read⁔(/*this*/ readerFunc f, slice<byte> b) { return f(b); }
 
@@ -812,7 +812,7 @@ public static partial void TestConnCloseBreakingWrite(ж<testing.T> t) { GoFrame
     var connClosedʗ2 = connClosed;
     var errConnClosedʗ1 = errConnClosed;
     var inWriteʗ1 = inWrite;
-    conn.writeFunc = [GoFunc("TestConnCloseBreakingWrite.func3")] (slice<byte> p) => {
+    conn.writeFunc = [GoFunc("TestConnCloseBreakingWrite.func3")] (nint n, error err) (slice<byte> p) => {
         inWriteʗ1.ᐸꟷ(true);
         ᐸꟷ(connClosedʗ2);
         return (0, errConnClosedʗ1);

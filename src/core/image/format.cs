@@ -45,7 +45,7 @@ public static void RegisterFormat(@string name, @string magic, Func<io.Reader, (
 partial interface reader :
     io.Reader
 {
-    (slice<byte>, error) Peek(nint _Δp0);
+    (slice<byte>, error) Peek(nint _);
 }
 
 // asReader converts an io.Reader to a reader.

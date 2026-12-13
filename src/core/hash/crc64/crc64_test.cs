@@ -14,7 +14,7 @@ using static go.hash.crc64_package;
 partial class crc64_internal_test_package {
 
 public static void TestCRC64Hash(ж<testing.T> t) {
-    testhash.TestHash(t, [GoFunc("TestCRC64Hash.func1")] () => new crc64_internal_test_package.hash_Hash64ᴠHash(New(MakeTable(ISO))));
+    testhash.TestHash(t, [GoFunc("TestCRC64Hash.func1")] () => New(MakeTable(ISO)));
 }
 
 internal partial struct test {
@@ -66,13 +66,13 @@ public static void TestGolden(ж<testing.T> t) {
     for (nint i = 0; i < len(golden); i++) {
         var g = golden[i];
         var c = New(tabISO);
-        io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(c), g.@in);
+        io.WriteString(c, g.@in);
         var s = c.Sum64();
         if (s != g.outISO) {
             t.Fatalf("ISO crc64(%s) = 0x%x want 0x%x", g.@in, s, g.outISO);
         }
         c = New(tabECMA);
-        io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(c), g.@in);
+        io.WriteString(c, g.@in);
         s = c.Sum64();
         if (s != g.outECMA) {
             t.Fatalf("ECMA crc64(%s) = 0x%x want 0x%x", g.@in, s, g.outECMA);
@@ -93,7 +93,7 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
             var h = New(table);
             var h2 = New(table);
 
-            io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(h), g.@in.slice(0, len(g.@in) / 2));
+            io.WriteString(h, g.@in.slice(0, len(g.@in) / 2));
 
             var (state, err) = h._<encoding.BinaryMarshaler>().MarshalBinary();
             if (err != nil) {
@@ -123,8 +123,8 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
                 continue;
             }
 
-            io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(h), g.@in.slice(len(g.@in) / 2));
-            io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(h2), g.@in.slice(len(g.@in) / 2));
+            io.WriteString(h, g.@in.slice(len(g.@in) / 2));
+            io.WriteString(h2, g.@in.slice(len(g.@in) / 2));
 
             if (h.Sum64() != h2.Sum64()) {
                 tΔ1.Errorf("ISO crc64(%s) = 0x%x != marshaled (0x%x)", g.@in, h.Sum64(), h2.Sum64());
@@ -137,7 +137,7 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
             var h = New(table);
             var h2 = New(table);
 
-            io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(h), g.@in.slice(0, len(g.@in) / 2));
+            io.WriteString(h, g.@in.slice(0, len(g.@in) / 2));
 
             var (state, err) = h._<encoding.BinaryMarshaler>().MarshalBinary();
             if (err != nil) {
@@ -167,8 +167,8 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
                 continue;
             }
 
-            io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(h), g.@in.slice(len(g.@in) / 2));
-            io.WriteString(new crc64_internal_test_package.hash_Hash64ᴠWriter(h2), g.@in.slice(len(g.@in) / 2));
+            io.WriteString(h, g.@in.slice(len(g.@in) / 2));
+            io.WriteString(h2, g.@in.slice(len(g.@in) / 2));
 
             if (h.Sum64() != h2.Sum64()) {
                 tΔ2.Errorf("ECMA crc64(%s) = 0x%x != marshaled (0x%x)", g.@in, h.Sum64(), h2.Sum64());

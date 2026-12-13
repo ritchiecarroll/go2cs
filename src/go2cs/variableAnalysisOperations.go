@@ -748,9 +748,9 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		var adjustedName string
 
 		// First check if this variable name conflicts with a function name
-		if v.isFunctionNameInScope(varName) {
+		if v.isFunctionNameInScope(varName, funcDecl) {
 			adjustedName = getShadowedVarName(varName)
-		} else if v.shadowsCalledBuiltin(varName) {
+		} else if v.shadowsCalledBuiltin(varName, funcDecl) {
 			// A local named like a Go built-in (e.g. `len := len(buf)` in hash/maphash)
 			// is fine in Go — the built-in call still resolves to the predeclared function.
 			// But in C# the built-in is a `using static go.builtin` method, so a same-named
@@ -1625,7 +1625,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 						// A guard named like a TYPE PARAMETER (typeParamNames above) is renamed the same way:
 						// each arm declares it as a C# local, CS0412.
-						if v.isFunctionNameInScope(guardName) || v.shadowsCalledBuiltin(guardName) || typeParamNames.Contains(guardName) || isDeclaredInOuterScopes(guardName, false) || isForwardDeclaredInOuterBlocks(guardName) {
+						if v.isFunctionNameInScope(guardName, funcDecl) || v.shadowsCalledBuiltin(guardName, funcDecl) || typeParamNames.Contains(guardName) || isDeclaredInOuterScopes(guardName, false) || isForwardDeclaredInOuterBlocks(guardName) {
 							adjustedName := getShadowedVarName(guardName)
 							v.identNames[lhsIdent] = adjustedName
 
@@ -3395,7 +3395,13 @@ func (v *Visitor) shouldCapture(varObj *types.Var, ident *ast.Ident) bool {
 // built-in is a `using static go.builtin` method that a same-named local would shadow,
 // breaking the call. Detecting an actual call (rather than any local matching a built-in
 // name) keeps the rename — and thus golden churn — limited to the cases that need it.
-func (v *Visitor) shadowsCalledBuiltin(name string) bool {
+//
+// scope is the declaration performVariableAnalysis is analyzing: the function, or for a package-level var
+// initializer holding a func literal the synthetic declaration visitValueSpec builds around its values. It is
+// not v.currentFuncDecl, which names no declaration while an initializer converts (visitFuncDecl clears it at
+// the function's end), so the initializer's own calls decide, as a function's do. The same holds for
+// isFunctionNameInScope.
+func (v *Visitor) shadowsCalledBuiltin(name string, scope ast.Node) bool {
 	// Only built-in functions can be shadowed this way (not predeclared types/consts like
 	// int, true, nil): a built-in resolves to *types.Builtin in the universe scope.
 	if obj := types.Universe.Lookup(name); obj == nil {
@@ -3404,13 +3410,13 @@ func (v *Visitor) shadowsCalledBuiltin(name string) bool {
 		return false
 	}
 
-	if v.currentFuncDecl == nil {
+	if scope == nil {
 		return false
 	}
 
 	var found bool
 
-	ast.Inspect(v.currentFuncDecl, func(n ast.Node) bool {
+	ast.Inspect(scope, func(n ast.Node) bool {
 		if found {
 			return false
 		}
@@ -3434,7 +3440,7 @@ func (v *Visitor) shadowsCalledBuiltin(name string) bool {
 	return found
 }
 
-func (v *Visitor) isFunctionNameInScope(name string) bool {
+func (v *Visitor) isFunctionNameInScope(name string, scope ast.Node) bool {
 	// Check package scope for the name
 	obj := v.pkg.Scope().Lookup(name)
 	if obj == nil {
@@ -3447,10 +3453,10 @@ func (v *Visitor) isFunctionNameInScope(name string) bool {
 		return false
 	}
 
-	// Now we need to analyze the current function's scope to see if:
+	// Now we need to analyze the scope (see shadowsCalledBuiltin) to see if:
 	// 1. The function is used before any variable declaration with the same name
 	// 2. The function is used as a value (delegate) rather than called
-	if v.currentFuncDecl == nil {
+	if scope == nil {
 		return false // Not in a function scope
 	}
 
@@ -3460,7 +3466,7 @@ func (v *Visitor) isFunctionNameInScope(name string) bool {
 	// Track parent node during traversal
 	var parent ast.Node
 
-	ast.Inspect(v.currentFuncDecl, func(n ast.Node) bool {
+	ast.Inspect(scope, func(n ast.Node) bool {
 		if n == nil {
 			return true
 		}

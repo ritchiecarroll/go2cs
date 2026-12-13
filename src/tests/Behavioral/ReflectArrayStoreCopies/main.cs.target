@@ -32,7 +32,7 @@ internal static void main() {
 
 internal static void setMapIndexThenSetZero() {
     var m = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<@string>, array<ж<float64>>>{}, 2), 2);
-    var mv = reflect.ValueOf(m);
+    var mv = reflect.ValueOf(m.OrTypedNilKeyDims([2L], 2L));
     var keyP = reflect.New(reflect.TypeOf(new @string[]{}.array(2)));
     var elemP = reflect.New(reflect.TypeOf(new ж<float64>[]{}.array(2)));
     ref var a = ref heap<float64>(out var Ꮡa);
@@ -52,7 +52,7 @@ internal static void setMapIndexThenSetZero() {
 
 internal static void setMapIndexThenSet() {
     var m = GoReflect.WithMapElemDims(new map<@string, array<nint>>{}, 2);
-    var mv = reflect.ValueOf(m);
+    var mv = reflect.ValueOf(m.OrTypedNil(2L));
     var elemP = reflect.New(reflect.TypeOf(new nint[]{}.array(2)));
     elemP.Elem().Index(0).SetInt(7);
     elemP.Elem().Index(1).SetInt(8);

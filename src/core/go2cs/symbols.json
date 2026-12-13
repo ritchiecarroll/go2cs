@@ -251,6 +251,13 @@
       "note": "U+1D3E - non-self-referential constraint proxy suffix."
     },
     {
+      "name": "TwinFieldMarker",
+      "value": "ᵂ",
+      "goEscape": true,
+      "goTrailing": "ᵂ - prefixes a layout-twin field's storage (ᵂList), the cell behind a Go field that closes a struct load cycle",
+      "note": "U+1D42 - layout-twin field storage prefix (structTwinEmission.go)."
+    },
+    {
       "name": "OverloadDiscriminator",
       "value": "\uA7F7",
       "goEscape": true,

@@ -667,3 +667,49 @@ func TestTestsRecurseRecordsAPackageFailureAndGoesOn(t *testing.T) {
 		t.Errorf("zz/ has test projects %v; want one: a failure in aa/ must not stop it\n%s", projects, output)
 	}
 }
+
+// TestTestsRecurseRootsTheImportOfAPackageNamedUnlikeItsDirectory pins PKG-NAME-DIR-SHADOW through the -tests
+// pipeline. Directory ustr declares `package strings` and imports the standard strings, so the package's own class
+// strings_package sits in its own namespace and a bare `using strings = strings_package;` binds it instead of the
+// standard one. The production file and the white-box test file both emitted that bare alias before the own class
+// was keyed by the package NAME as well as the directory; the external `package strings_test` file was already
+// rooted, because it imports the package and so reaches its class through the closure. All three must be rooted.
+func TestTestsRecurseRootsTheImportOfAPackageNamedUnlikeItsDirectory(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "pnsprobe")
+	outRoot := filepath.Join(root, "out")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/pnsprobe\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "ustr", "lib.go"),
+		"package strings\n\nimport \"strings\"\n\nfunc Shout(s string) string {\n\treturn strings.ToUpper(s)\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "ustr", "internal_test.go"),
+		"package strings\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n"+
+			"func TestShoutInternal(t *testing.T) {\n\tif Shout(\"a\") != strings.ToUpper(\"a\") {\n\t\tt.Fatal(\"shout\")\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "ustr", "lib_test.go"),
+		"package strings_test\n\nimport (\n\t\"strings\"\n\t\"testing\"\n\n\tus \"example.test/pnsprobe/ustr\"\n)\n\n"+
+			"func TestShoutExternal(t *testing.T) {\n\tif us.Shout(\"b\") != strings.ToUpper(\"b\") {\n\t\tt.Fatal(\"shout\")\n\t}\n}\n")
+
+	output, err := runTestsRecurse(t, moduleDir, outRoot)
+
+	if err != nil {
+		t.Fatalf("go2cs -tests -recurse failed: %v\n%s", err, output)
+	}
+
+	pkgDir := filepath.Join(outRoot, "src", "example.test", "pnsprobe", "ustr")
+
+	for _, name := range []string{"lib.cs", "internal_test.cs", "lib_test.cs"} {
+		emitted := readGenerated(t, filepath.Join(pkgDir, name))
+
+		if strings.Contains(emitted, "using strings = strings_package;") {
+			t.Errorf("%s binds the package's own class: bare `using strings = strings_package;`", name)
+		}
+
+		if !strings.Contains(emitted, "using strings = go.strings_package;") && !strings.Contains(emitted, "using strings = global::go.strings_package;") {
+			t.Errorf("%s does not root the standard strings import:\n%s", name, emitted)
+		}
+	}
+}

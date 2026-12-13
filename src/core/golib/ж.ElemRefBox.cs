@@ -39,7 +39,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -306,6 +306,23 @@ namespace go;
             return unchecked(AllocationBase(ManagedPointerTokens.AllocationIdOf(storage)) + (nuint)(uint)((nuint)element * s_goStride));
         }
     }
+
+    // C45-INTERIOR-REACH (a), ж.ElementStorage.cs: a registered element token remembers its backing array, so a number
+    // stepped from it by Go's element stride (go-toml's danger.Stride) resolves to the sibling element it names. Only a
+    // managed token over the fast arm's backing, and only where T's Go size is known: the stride is that size.
+    void IElementStorageAnchor.RememberStorage(nuint token)
+    {
+        if (m_backing is null || !s_goStrideKnown || NamesZeroBase || !ManagedPointerTokens.IsTaggedToken(token))
+            return;
+
+        ElementStorages.Remember(token & ~(nuint)0xFFFFFFFFu, m_backing, s_goStride, s_element);
+    }
+
+    // The box of (backing, absolute index): the persistent box where T keeps one, so `&a[j]` and a stride to j answer one box.
+    private static readonly Func<Array, nint, object> s_element = static (backing, index) => OfArrayElement(new array<T>((T[])backing), (int)index);
+
+    // Whether s_goStride is T's Go size rather than the fallback step of 1, and T is not zero-size.
+    private static readonly bool s_goStrideKnown = GoReflect.TryGoSizeOf(typeof(T), null, out nuint goSize) && goSize != 0;
 
     // T's Go size, the step between elements' offsets. Underivable or zero (a zero-size element) steps by
     // 1, which keeps distinct elements distinct, as the unscaled index did.

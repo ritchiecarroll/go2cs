@@ -713,6 +713,9 @@ public static partial class GoReflect
     /// the route that exists is the reverse of <see cref="InvokeVariadic"/>'s typed family
     /// trampolines (one generic factory per golib <c>Actionꓸꓸꓸ</c>/<c>Funcꓸꓸꓸ</c> arity, rebound onto
     /// the natural type through <c>Invoke</c>), left unbuilt for want of a demonstrated consumer.
+    /// Under Native AOT a func type no compiled code constructs (one only <c>reflect.FuncOf</c> built)
+    /// has no native type handle, so no delegate of it can exist; a non-variadic one is refused by name as a
+    /// Go panic (a variadic one meets the family registry's refusal first, in its own branch).
     /// </remarks>
     public static Delegate MakeGoFuncDelegate(Type delegateType, Func<object?[], object?> invoker)
     {
@@ -740,6 +743,36 @@ public static partial class GoReflect
             return BuildVariadicMakeFactory(delegateType, invoke, parameters);
         }
 
+        // Under Native AOT a func type that only reflect.FuncOf built has no native type handle: its
+        // value-type instantiation (Func<float64, ValueTuple<...>>) was never compiled, and nothing can
+        // create one at run time, so no delegate of the type can exist by any route (the runtime's own
+        // object-array delegate refuses it at the same handle). Refused by name, as a Go panic, never
+        // the runtime's missing-native-code exception. Under the JIT the handle always exists.
+        if (!HasTypeHandle(delegateType))
+            throw refuseUnconstructedFunc(delegateType);
+
+        return CompileGoFuncExpressionFactory(delegateType, invoke, parameters);
+    }
+
+    private static bool HasTypeHandle(Type type)
+    {
+        try
+        {
+            return type.TypeHandle.Value != IntPtr.Zero;
+        }
+        catch (NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private static PanicException refuseUnconstructedFunc(Type delegateType) =>
+        builtin.panic($"go2cs: reflect cannot make the func {GoTypeName(delegateType)}: no compiled code constructs this func " +
+            "type and this runtime cannot create it");
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReferenceTypeJustification)]
+    private static Func<Func<object?[], object?>, Delegate> CompileGoFuncExpressionFactory(Type delegateType, MethodInfo invoke, ParameterInfo[] parameters)
+    {
         ParameterExpression invokerParameter = Expression.Parameter(typeof(Func<object?[], object?>), "invoker");
         ParameterExpression[] arguments = [.. parameters.Select(static (p, i) => Expression.Parameter(p.ParameterType, p.Name ?? $"arg{i}"))];
 

@@ -340,9 +340,9 @@ public class EscapeRegistryGeneratorTests
         Assert.AreEqual(0, neutral.Length, "a neutral package registers only what it converts: " + string.Join(", ", neutral));
     }
 
-    // Seat #34, gap 1: a struct's operations face (IGoTypeOpsSource) is generated in its OWN compilation, and only when that
-    // compilation spells a pointer to it (TypeOpsScope). A pointer to it spelled in ANOTHER compilation therefore reached
-    // golib's dynamic fallback for its operations, which Native AOT cannot run for a value type it never compiled (the
+    // Seat #34, gap 1: a struct's operations face (IGoTypeOpsSource) is generated in its OWN compilation, and until
+    // 2026-12-09 only when that compilation spelled a pointer to it. A pointer to it spelled in ANOTHER compilation therefore
+    // reached golib's dynamic fallback for its operations, which Native AOT cannot run for a value type it never compiled (the
     // AotReflectGaps probe's fmt %v over a nil *lib.Hidden field: "GoTypeOps`1[Hidden] is missing native code"). The walk
     // registers GoTypeOps<X> where it crosses ж<X> for a struct X of another assembly that lacks the face; X with the face
     // is never registered twice (the control), nor is the compilation's own struct (its face is generated beside it), nor a

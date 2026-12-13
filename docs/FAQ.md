@@ -64,7 +64,7 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
 ## What does not convert?
 
 - **Parts of cgo.** `go2cs -cgo`, on a machine with a C compiler, converts a package that calls C library
-  functions. Since 1.26.11.2 it also converts C the package defines itself (in its preamble or its own C
+  functions. Since 1.26.12.1 it also converts C the package defines itself (in its preamble or its own C
   files) and C variables of a scalar or struct type, and lets C call an `//export` back through a function pointer
   Go handed it.
   Other C uses are refused, by name: among them unions, a package's own C++ or Objective-C files, a callback on a

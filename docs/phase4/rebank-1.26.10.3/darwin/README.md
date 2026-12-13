@@ -302,4 +302,13 @@ os-matrix `sweep-shard` run 46158971675, filter `reflect`: PASS, 466 verdicts, 4
 20 disclosed, 20 divergent, 0 undisclosed, on osx-arm64 and osx-x64 alike. The row banks `darwin: 446 + 20` (it read
 `445 + 21` before); every cell is read from the run's comparison artifacts.
 
+## reflect after the TestStructOf and TestStructOfAnonymous retirement (`reread/P2-RFXb.tsv`, a re-dispatch of `P2-RFX`, COORD 2026-12-09)
+
+Both tests pass once `reflect.StructOf` returns the program's own struct type (`claude/p4-structof-eq`). At the seat
+tip `96f6506eca5` both RIDs read 448 matched + 18 disclosed against the row's expectation of 446 + 20 (run
+48344605630), so the sweep word was DISC. The roster row was folded to 448 + 18 at `ce24d59a4f5`, and both RIDs were
+re-read there, os-matrix `sweep-shard` run 48384161653, filter `reflect`: PASS, 466 verdicts, 448 matched,
+18 disclosed, 18 divergent, 0 undisclosed, on osx-arm64 and osx-x64 alike. The row banks `darwin: 448 + 18` (it read
+`446 + 20` before); every cell is read from the run's comparison artifacts.
+
 <!-- {% endraw %} -->

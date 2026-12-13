@@ -212,8 +212,8 @@ internal static void done⁔(/*this*/ ж<Call> Ꮡcall) {
 // concurrently so the implementation of conn should protect against
 // concurrent reads or concurrent writes.
 public static ж<Client> NewClient(io.ReadWriteCloser conn) {
-    var encBuf = bufio.NewWriter(io_ReadWriteCloserᴠWriter.ᐧFrom(conn));
-    var client = Ꮡ(new gobClientCodec(conn, gob.NewDecoder(io_ReadWriteCloserᴠReader.ᐧFrom(conn)), gob.NewEncoder(new bufio_WriterжWriter(encBuf)), encBuf));
+    var encBuf = bufio.NewWriter(conn);
+    var client = Ꮡ(new gobClientCodec(conn, gob.NewDecoder(conn), gob.NewEncoder(new bufio_WriterжWriter(encBuf)), encBuf));
     return NewClientWithCodec(new gobClientCodecжClientCodec(client));
 }
 

@@ -455,7 +455,7 @@ public static void TestBlocking(ж<testing.T> t) {
 
             // If Decode reads beyond what w.Write writes above,
             // it will block, and the test will deadlock.
-            var err = NewDecoder(new json_test_package.net_ConnᴠReader(r)).Decode(Ꮡval); if (err != nil) {
+            var err = NewDecoder(json_test_package.net_ConnᴠReader.ᐧFrom(r)).Decode(Ꮡval); if (err != nil) {
                 tΔ1.Errorf("%s: NewDecoder(%s).Decode error: %v", ttʗ1.Where.ΔClone(), ttʗ1.@in, err);
             }
             r.Close();
@@ -623,7 +623,7 @@ public static void TestHTTPDecoding(ж<testing.T> t) { GoFrame ᒐ = default; tr
 
     ref var foo = ref heap<TestHTTPDecoding_foo>(new TestHTTPDecoding_foo(), out var Ꮡfoo);
 
-    var d = NewDecoder(new json_test_package.io_ReadCloserᴠReader(res.Body));
+    var d = NewDecoder(res.Body);
     err = d.Decode(Ꮡfoo);
     if (err != nil) {
         t.Fatalf("Decode error: %v", err);

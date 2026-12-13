@@ -27,7 +27,8 @@ var options = []Option{
 			"staged on this machine** by `deploy-core.ps1`, at `<gopath>/src/go2cs`, so pass `-go2cspath " +
 			"<gopath>/src/go2cs` with it; most conversions want `-recurse=nuget`, which needs nothing staged. An " +
 			"optional second positional sets the output root for the generated `src\\` (app) and `pkg\\` (dependency) " +
-			"trees. A package that fails to convert (it does not load, or the converter panics) is reported and " +
+			"trees. A package that fails to convert (it does not load, the converter panics, or one of its converted " +
+			"files cannot be written) is reported and " +
 			"skipped, and so is a package the converter **refuses** (any refusal error, listed in [Diagnostic " +
 			"codes](DiagnosticCodes.md)): its diagnostics print as errors, it gets " +
 			"no project, every other package still converts, and the run ends with exit 1, naming each failed and " +
@@ -36,7 +37,11 @@ var options = []Option{
 			"still stops at a refusal and writes nothing. `-tests -recurse` skips a refused package too and tests " +
 			"each package as `go test ./...` does: a tested package that is refused, or whose test closure imports a " +
 			"refused package, is named with that reason and gets no test project, the others are converted and " +
-			"tested, and the run ends with exit 1. Its conversion step also goes on past a failed package as before. " +
+			"tested, and the run ends with exit 1. A package its conversion step fails on or drops a file of " +
+			"(`GO2CS2008`), untested and third-party packages included, is named the same way, as is each tested " +
+			"package whose test closure imports one, and the run ends with exit 1; when a package's converted files " +
+			"could not be written, the conversion step finishes and the run then stops with exit 1 before testing " +
+			"anything, rather than test that package's earlier files. " +
 			"The module is converted, and validated, as Go builds it with the build tags `safe,purego,noasm`, which " +
 			"the run prints at its start (see [Build tags](ConvertingAModule.md#build-tags-for-a-module)). See " +
 			"[Converting a real-world Go module](ConvertingAModule.md).\n\n" +
@@ -120,7 +125,9 @@ var options = []Option{
 			"clone's `src/core`: in any other root the hand-written files are replaced by automatic conversions that " +
 			"compile and do not work. With " +
 			"no `-tags` it applies the build tags `purego,math_big_pure_go`, which select the portable Go " +
-			"implementations over the assembly ones; an explicit `-tags` replaces them, and `-tags=` applies none.",
+			"implementations over the assembly ones; an explicit `-tags` replaces them, and `-tags=` applies none. " +
+			"A package that fails to convert is named in the log and listed in `failed_packages.txt`, every other " +
+			"package still converts, and the run ends with exit 1.",
 	},
 	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:

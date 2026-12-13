@@ -178,7 +178,7 @@ public static void TestQualifiedTypeString(ж<testing.T> t) {
             }
             return ""u8;
         };
-        @string got = TypeString(test.typ, builtin.NilSafeDelegateConversion<types.Qualifier, Func<ж<types.Package>, @string>>(qualifier)); if (got != test.want) {
+        @string got = TypeString(test.typ, (qualifier is {} fnᴛ1 ? new types.Qualifier(fnᴛ1) : null)); if (got != test.want) {
             t.Errorf("TypeString(%s, %s) = %s, want %s",
                 test.@this.OrTypedNil(), test.typ, got, test.want);
         }

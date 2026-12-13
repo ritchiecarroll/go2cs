@@ -152,7 +152,6 @@
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
 [assembly: GoImplement<bufio_package.Reader, go.compress.flate_package.Reader>(Pointer = true)]
-[assembly: GoImplement<go.compress.flate_package.Reader, io_package.Reader>]
 [assembly: GoImplement<reader, io_package.ReadCloser>(Pointer = true)]
 
 ##container.heap
@@ -641,7 +640,6 @@
 [assembly: GoImplement<lruSessionCache, ClientSessionCache>(Pointer = true)]
 [assembly: GoImplement<marshalingFunction, go.vendor.golang.org.x.crypto.cryptobyte_package.MarshalingValue>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]
-[assembly: GoImplement<net_package.Error, error>]
 [assembly: GoImplement<newSessionTicketMsg, handshakeMessage>(Pointer = true)]
 [assembly: GoImplement<newSessionTicketMsgTLS13, handshakeMessage>(Pointer = true)]
 [assembly: GoImplement<permanentError, error>(Pointer = true)]
@@ -804,7 +802,6 @@
 [assembly: GoImplement<errorReader, error>(Promoted = true)]
 [assembly: GoImplement<errorReader, io_package.ReadSeeker>]
 [assembly: GoImplement<go.@internal.zstd_package.Reader, io_package.Reader>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadSeeker, io_package.Reader>]
 [assembly: GoImplement<nobitsSectionReader, io_package.ReaderAt>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.Closer>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.ReaderAt>(Pointer = true)]
@@ -2648,7 +2645,6 @@
 [assembly: GoImplement<failureToReadBody, io_package.ReadCloser>]
 [assembly: GoImplement<go.net.http_package.ResponseWriter, io_package.Writer>]
 [assembly: GoImplement<io_package.ReadWriteCloser, io_package.ReadWriter>]
-[assembly: GoImplement<io_package.WriteCloser, io_package.Writer>]
 [assembly: GoImplement<maxLatencyWriter, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriter>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]
@@ -2683,7 +2679,6 @@
 [assembly: GoImplement<bytes_package.Buffer, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<go.net.http_package.ResponseWriter, io_package.Writer>]
 [assembly: GoImplement<handler, go.net.http_package.Handler>]
-[assembly: GoImplement<io_package.ReadCloser, io_package.Reader>]
 [assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 
 ##net.internal.socktest
@@ -2720,8 +2715,6 @@
 [assembly: GoImplement<go.net.http_package.ResponseWriter, io_package.Writer>]
 [assembly: GoImplement<gobClientCodec, ClientCodec>(Pointer = true)]
 [assembly: GoImplement<gobServerCodec, ServerCodec>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Reader>]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Writer>]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriteCloser>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]
 [assembly: GoImplement<net_package.Conn, io_package.Writer>]
@@ -2730,9 +2723,6 @@
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
 [assembly: GoImplement<clientCodec, go.net.rpc_package.ClientCodec>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Closer>]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Reader>]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Writer>]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriteCloser>]
 [assembly: GoImplement<serverCodec, go.net.rpc_package.ServerCodec>(Pointer = true)]
 
@@ -2752,8 +2742,6 @@
 [assembly: GoImplement<bufio_package.Writer, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<dotReader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<dotWriter, io_package.WriteCloser>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Reader>]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Writer>]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriteCloser>]
 
 ##net.url

@@ -306,7 +306,7 @@ public static void ExampleAfterFunc_merge() { GoFrame ᒐ = default; try {
 
     var (ctx1, cancel1) = context.WithCancelCause(context.Background());
     var cancel1ʗ1 = cancel1;
-    defer(builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(cancel1ʗ1), errors.New(ctx1Canceledˢ), ref ᒐ);
+    defer((cancel1ʗ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), errors.New(ctx1Canceledˢ), ref ᒐ);
 
     var (ctx2, cancel2) = context.WithCancelCause(context.Background());
 

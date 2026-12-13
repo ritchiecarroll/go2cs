@@ -49,8 +49,8 @@ internal static slice<byte> newNetlinkRouteRequest(nint proto, nint seq, nint fa
 }
 
 [GoLazy] partial class lazyᴛpageBufPool { internal static ж<Δsync.Pool> pageBufPool = Ꮡ(new Δsync.Pool(New: [GoFunc("init.func2")] () => {
-    var b = new slice<byte>(Getpagesize());
-    return Ꮡ(b);
+    ref var b = ref heap<slice<byte>>(new slice<byte>(Getpagesize()), out var Ꮡb);
+    return Ꮡb;
 }
 )); }
 

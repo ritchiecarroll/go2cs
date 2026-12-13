@@ -26,8 +26,13 @@ namespace go;
 /// nil map answers for just as well as a populated one. It rides through a POINTER's <c>Elem()</c>
 /// unshifted, the same hop the array dims and the channel direction take.
 /// </para>
+/// <para>
+/// On a DEFINED map type's wrapper (<c>type MK map[[2]int]int</c>) it is the type's own key cargo, read by
+/// <see cref="GoReflect.TypeStampedKeyDims"/>: the twin of the element dims a defined container carries as
+/// <see cref="GoArrayDimsAttribute"/>.
+/// </para>
 /// </remarks>
-[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Struct | AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoMapKeyDimsAttribute(params int[] dims) : Attribute
 {
     /// <summary>The Go array dimensions of the map's key type, outermost first.</summary>

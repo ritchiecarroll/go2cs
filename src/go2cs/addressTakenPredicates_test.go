@@ -30,7 +30,8 @@ import (
 // silent per-call allocation regression across the corpus, which no compile check would catch, so
 // it is pinned here instead.
 //
-// identAddressTaken is the direct-only sense scoped to the current function declaration, and this
+// identAddressTaken is the direct-only sense scoped to the current function declaration (outside one, to the
+// top-level declaration that declares the local: TestIdentAddressTakenScopesAPackageVarInitializer), and this
 // asserts that equivalence explicitly: it is what licenses the two predicates sharing one walk.
 
 // addressTakenFixture type-checks a function exercising every address-of shape and returns a
@@ -155,11 +156,94 @@ func TestIdentAddressTakenMemoizesPerObject(t *testing.T) {
 		t.Fatal("the answer was not memoized")
 	}
 
-	// With no current function declaration a fresh call cannot walk anything, so a second true
-	// answer can only have come from the cache.
+	// With neither a current function declaration nor a file a fresh call cannot walk anything, so a
+	// second true answer can only have come from the cache: the lookup comes before addressTakenScope.
 	visitor.currentFuncDecl = nil
+	visitor.astFile = nil
+
+	if !visitor.identAddressTaken(obj) {
+		t.Fatal("a memoized answer must be served from the cache before any scope is computed")
+	}
+
+	// Uncached, the same call has nothing to walk: it answers false and does not memoize the miss.
+	delete(visitor.identAddressTakenCache, obj)
 
 	if visitor.identAddressTaken(obj) {
-		t.Fatal("identAddressTaken must return false with no current function, cache or not")
+		t.Fatal("identAddressTaken must return false with nothing to walk")
+	}
+
+	if _, found := visitor.identAddressTakenCache[obj]; found {
+		t.Fatal("a nil scope must not be memoized")
+	}
+}
+
+// A package-level var initializer's function literal is converted outside every function declaration: none is
+// current, or a stale one is (the last converted; nothing clears it). Its own locals still need the direct-form
+// answer: a pointer or interface local whose address is taken there takes its box from it, and before 2026-12-09
+// identAddressTaken answered false for every one of them (VARINIT-LAMBDA-ADDR-LIFT: `var v any; set(&v)` rendered
+// the `Ꮡ(v)` copy box and the write through it was lost). The walk is the file's top-level declaration that
+// declares the local, so the nested literal's `&inner` counts and `untouched` does not.
+func TestIdentAddressTakenScopesAPackageVarInitializer(t *testing.T) {
+	dir := t.TempDir()
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/varinitscope\n\ngo 1.23\n",
+		"prod.go": "package varinitscope\n" +
+			"func set(p *any) { *p = 42 }\n" +
+			"func setPtr(pp **int) { x := 7; *pp = &x }\n" +
+			"var fs = []func() any{func() any {\n" +
+			"\tvar v any\n" +
+			"\tvar p *int\n" +
+			"\tvar untouched any\n" +
+			"\tvar inner any\n" +
+			"\tset(&v)\n" +
+			"\tsetPtr(&p)\n" +
+			"\tfunc() { set(&inner) }()\n" +
+			"\treturn untouched\n" +
+			"}}\n",
+	})
+
+	production := loadProductionForDir(t, dir)
+
+	if len(production.Syntax) != 1 {
+		t.Fatalf("want one file, got %d", len(production.Syntax))
+	}
+
+	file := production.Syntax[0]
+	locals := map[string]types.Object{}
+
+	ast.Inspect(file, func(n ast.Node) bool {
+		if ident, ok := n.(*ast.Ident); ok {
+			if obj, defined := production.TypesInfo.Defs[ident]; defined && obj != nil {
+				locals[ident.Name] = obj
+			}
+		}
+
+		return true
+	})
+
+	// The converter clears no current function declaration after converting one, so a var initializer that follows a
+	// function in its file converts with that function still current: the walk must not take it for the scope.
+	var stale *ast.FuncDecl
+
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == "setPtr" {
+			stale = fn
+		}
+	}
+
+	for _, current := range []*ast.FuncDecl{nil, stale} {
+		visitor := &Visitor{info: production.TypesInfo, astFile: file, currentFuncDecl: current}
+
+		for name, want := range map[string]bool{"v": true, "p": true, "inner": true, "untouched": false} {
+			obj := locals[name]
+
+			if obj == nil {
+				t.Fatalf("fixture local %q was not resolved", name)
+			}
+
+			if got := visitor.identAddressTaken(obj); got != want {
+				t.Errorf("identAddressTaken(%s) with current function %v = %v, want %v", name, current != nil, got, want)
+			}
+		}
 	}
 }

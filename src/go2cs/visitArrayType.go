@@ -76,6 +76,38 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 		return
 	}
 
+	// The length is converted from its written expression (`[bufSize]byte`); a slice has none.
+	var length func() (value, expr string)
+
+	if arrayType.Len != nil {
+		length = func() (string, string) {
+			var arrayLenValue string
+			arrayLenExpr := v.convExpr(arrayType.Len, nil)
+
+			// Check if length expression is in type information
+			if tv, ok := v.info.Types[arrayType.Len]; ok {
+				// Check if it's a constant
+				if tv.Value != nil {
+					if length, ok := constArrayLength(tv.Value); ok {
+						arrayLenValue = length
+					}
+				}
+			}
+
+			return arrayLenValue, arrayLenExpr
+		}
+	}
+
+	v.emitDefinedArrayType(csTypeName, goTypeName, v.info.TypeOf(arrayType.Elt), length, identType, name, comment, arrayType.Elt.End())
+}
+
+// emitDefinedArrayType writes a defined slice or array type's declaration from its resolved element names, its element
+// type and, for an array, a length callback (nil for a slice) answering the exact constant value and the converted
+// length expression. A defined type over ANOTHER package's alias of a slice or array, `type DS lib.SA` with
+// `SA = []fs.FileMode`, comes here too (emitDefinedOverAliasTarget), so it takes the same marker as the literal would:
+// before, it took the alias's spelling, which the generated wrapper cannot index or range. The trailing comment rides
+// commentAnchor for the literal; the alias route's comment is the pending one visitTypeSpec set for it.
+func (v *Visitor) emitDefinedArrayType(csTypeName, goTypeName string, eltType types.Type, length func() (value, expr string), identType types.Type, name string, comment *ast.CommentGroup, commentAnchor token.Pos) {
 	access := v.consumePendingTypeAccess()
 
 	// A slice/array type declared inside a function body (`type People []Person`, example_test.go)
@@ -91,7 +123,7 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	// whenever a hoist actually renamed the declaration; a package-level declaration never
 	// renames, so its emission is unchanged.
 	if name != preLiftName {
-		if eltType := v.info.TypeOf(arrayType.Elt); eltType != nil {
+		if eltType != nil {
 			if liftedElt, ok := v.liftedTypeMap[eltType]; ok {
 				csTypeName, goTypeName = liftedElt, liftedElt
 			}
@@ -113,23 +145,12 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	// `/* [expr]T */` annotation line ahead of the declaration.
 	var definition, annotation string
 
-	if arrayType.Len == nil {
+	if length == nil {
 		// Handle slice type
 		definition = fmt.Sprintf("[]%s", rootGoTypeDescriptor(csTypeName))
 	} else {
 		// Handle array type
-		var arrayLenValue string
-		arrayLenExpr := v.convExpr(arrayType.Len, nil)
-
-		// Check if length expression is in type information
-		if tv, ok := v.info.Types[arrayType.Len]; ok {
-			// Check if it's a constant
-			if tv.Value != nil {
-				if length, ok := constArrayLength(tv.Value); ok {
-					arrayLenValue = length
-				}
-			}
-		}
+		arrayLenValue, arrayLenExpr := length()
 
 		if len(arrayLenValue) > 0 && arrayLenValue != arrayLenExpr {
 			// arrayLenExpr may itself carry a `/* Go source */` comment from a folded
@@ -149,7 +170,7 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	}
 
 	goTypeAttr, goTypeComment := goTypeMarker(definition)
-	v.writeString(target, "%s%s%s", localName, goTypeAttr, annotation)
+	v.writeString(target, "%s%s%s%s", localName, v.twinValueAttribute(identType), goTypeAttr, annotation)
 
 	// Append generic type parameters and constraints (e.g. `<K, V> where K : new()`) for a generic
 	// named array type so the forward declaration matches its uses, and the constraints propagate
@@ -157,8 +178,9 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	typeParams, constraints := v.getGenericDefinition(identType)
 
 	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
-	v.writeString(target, "%s%spartial struct %s%s%s%s;", namedArrayElemDimsAttr(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
-	v.writeCommentString(target, comment, arrayType.Elt.End()+typeLenDeviation)
+	v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", keyDimsComment(definedContainerKeyDims(identType)), namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
+	v.writeCommentString(target, comment, commentAnchor+typeLenDeviation)
+	v.writePendingTypeComment(target, identType)
 	target.WriteString(v.newline)
 	finish()
 }
@@ -241,6 +263,112 @@ func namedArrayElemDimsAttr(namedType types.Type) string {
 	}
 
 	return ""
+}
+
+// definedContainerDimsComment renders the dims comment (dimsComment) a DEFINED slice, map or channel type
+// carries when its element chain reaches an unnamed fixed array (`type S [][3]int` -> `/*[3]*/`), or "" for
+// every other shape. go2cs-gen re-emits it as `[GoArrayDims(...)]` on a generated partial, where golib's
+// TypeStampedDims reads it as the type's own descriptor cargo -- the stamp a defined POINTER to an array
+// already carries (visitTypeSpec, 7g).
+//
+// The wrapper's descriptor spells `[]array<nint>`, and an `array<T>`'s length is instance state, so a route
+// with no value to measure (TypeFor, a nil S, Elem() of []S, a struct field of type S) read every length
+// as 0, while a value's WithElemDims cargo built a second descriptor for the same Go type. The stamp holds
+// the lengths the type spells itself: the walk passes through slices, pointers, channels and map values
+// (golib hands the cargo down unshifted at each, abi.Elem) and counts array levels, and it stops at a
+// named type, which answers for its own lengths (a named array its marker, a defined container its own
+// stamp). A chain that ends at a type parameter stamps nothing: the type argument's arrays would be
+// cargo the declaration cannot spell for every instantiation.
+func definedContainerDimsComment(namedType types.Type) string {
+	if dims := definedContainerDims(namedType); len(dims) > 0 {
+		return dimsComment(dims)
+	}
+
+	return ""
+}
+
+// definedContainerDims answers the dims definedContainerDimsComment renders, outermost first, or nil.
+func definedContainerDims(namedType types.Type) []int64 {
+	if namedType == nil {
+		return nil
+	}
+
+	var elem types.Type
+
+	switch container := namedType.Underlying().(type) {
+	case *types.Slice:
+		elem = container.Elem()
+	case *types.Map:
+		elem = container.Elem()
+	case *types.Chan:
+		elem = container.Elem()
+	default:
+		return nil
+	}
+
+	return elementChainArrayDims(elem)
+}
+
+// definedContainerKeyDims answers the map KEY dims a DEFINED container carries as its own key cargo, walked as
+// definedContainerDims walks an element, or nil: a defined map's own key (`type MK map[[2]int]int` -> [2]), and
+// for a defined slice, array or channel the key of the first map its element chain reaches through slices,
+// arrays, pointers and channels (`type SM []map[[2]int]bool` -> [2]). golib hands the key cargo down each of
+// those hops unshifted (abi.Elem), so it arrives at that map; a map consumes it as its own, so a map reached
+// through another map's value has no slot and stamps nothing.
+func definedContainerKeyDims(namedType types.Type) []int64 {
+	if namedType == nil {
+		return nil
+	}
+
+	var t types.Type
+
+	switch container := namedType.Underlying().(type) {
+	case *types.Map:
+		return elementChainArrayDims(container.Key())
+	case *types.Slice:
+		t = container.Elem()
+	case *types.Array:
+		t = container.Elem()
+	case *types.Chan:
+		t = container.Elem()
+	default:
+		return nil
+	}
+
+	if key := elementChainMapKey(t); key != nil {
+		return elementChainArrayDims(key)
+	}
+
+	return nil
+}
+
+// elementChainArrayDims walks t through slices, pointers, channels, map values and unnamed arrays, collecting
+// each array's length, and stops at the first named type or anything else. It answers nil when the chain
+// ends at a type parameter.
+func elementChainArrayDims(t types.Type) []int64 {
+	var dims []int64
+
+	for range 64 {
+		switch e := types.Unalias(t).(type) {
+		case *types.Array:
+			dims = append(dims, e.Len())
+			t = e.Elem()
+		case *types.Slice:
+			t = e.Elem()
+		case *types.Pointer:
+			t = e.Elem()
+		case *types.Chan:
+			t = e.Elem()
+		case *types.Map:
+			t = e.Elem()
+		case *types.TypeParam:
+			return nil
+		default:
+			return dims
+		}
+	}
+
+	return nil
 }
 
 // arrayZeroValueArgs renders the constructor arguments for a fixed-size array's zero value: the

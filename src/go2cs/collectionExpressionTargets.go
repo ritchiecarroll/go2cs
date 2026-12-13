@@ -69,6 +69,12 @@ func (v *Visitor) sliceLiteralIsTargeted(lit *ast.CompositeLit, stack []ast.Node
 		return false
 	}
 
+	// A literal that records its element lengths is wrapped (GoReflect.WithElemDims), and a wrapper's parameter is
+	// generic, so C# has no target to build a bare collection expression from (CS0411): it keeps `slice<T>([…])`.
+	if len(sliceElemArrayDims(litType)) > 0 {
+		return false
+	}
+
 	for _, elt := range lit.Elts {
 		if v.exprHoldsCall(elt) {
 			return false

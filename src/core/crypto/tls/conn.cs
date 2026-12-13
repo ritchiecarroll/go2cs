@@ -175,7 +175,7 @@ partial struct permanentError {
 }
 
 internal static @string Error⁔(/*this*/ ref permanentError e) { return e.err.Error(); }
-internal static error Unwrap⁔(/*this*/ ref permanentError e) { return net_Errorᴠerror.ᐧFrom(e.err); }
+internal static error Unwrap⁔(/*this*/ ref permanentError e) { return e.err; }
 internal static bool Timeout⁔(/*this*/ ref permanentError e) { return e.err.Timeout(); }
 internal static bool Temporary⁔(/*this*/ ref permanentError e) { return false; }
 

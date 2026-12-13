@@ -201,7 +201,7 @@ namespace go;
     internal static Type? ValueAdapterWrappedType(Type adapterType)
     {
         return s_valueAdapterFieldTypes.GetOrAdd(adapterType, static t =>
-            t.GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic)?.FieldType);
+            GoFieldNamed(t, "m_value") is { } valueField ? GoFieldTypeOf(valueField) : null);
     }
 
     /// <summary>
@@ -395,7 +395,11 @@ namespace go;
     {
         foreach (FieldInfo f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
         {
-            if (!IsComparable(f.FieldType))
+            // A layout twin's cell is plain integers and a reference; the Go field is the slice, array, map or
+            // channel it stores (GoTwinFieldAttribute), and that decides.
+            Type goType = GoFieldTypeOf(f);
+
+            if (!IsComparable(goType))
                 return false;
         }
 

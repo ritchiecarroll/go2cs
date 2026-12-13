@@ -106,7 +106,7 @@ partial struct C {
 partial struct F /*num:nint*/;
 
 internal static void Format⁔(/*this*/ F f, fmt.State s, rune c) {
-    Fprintf(new fmt_test_package.fmt_StateᴠWriter(s), "<%c=F(%d)>"u8, c, (nint)f);
+    Fprintf(fmt_test_package.fmt_StateᴠWriter.ᐧFrom(s), "<%c=F(%d)>"u8, c, (nint)f);
 }
 
 partial struct G /*num:nint*/;
@@ -167,7 +167,7 @@ internal static slice<byteStringer> byteStringerSlice = [(rune)'h', (rune)'e', (
 partial struct byteFormatter /*num:byte*/;
 
 internal static void Format⁔(/*this*/ byteFormatter _Δp0, fmt.State f, rune _Δp2) {
-    Fprint(new fmt_test_package.fmt_StateᴠWriter(f), "X");
+    Fprint(fmt_test_package.fmt_StateᴠWriter.ᐧFrom(f), "X");
 }
 
 internal static slice<byteFormatter> byteFormatterSlice = [(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o'];
@@ -1872,7 +1872,7 @@ internal static void Format⁔(/*this*/ flagPrinter _, fmt.State f, rune c) {
         }
     }
     s += ((@string)c);
-    Δio.WriteString(new fmt_test_package.fmt_StateᴠWriter(f), "["u8 + s + "]"u8);
+    Δio.WriteString(fmt_test_package.fmt_StateᴠWriter.ᐧFrom(f), "["u8 + s + "]"u8);
 }
 
 partial struct flagtestsᴛ1 /*dyn*/ {

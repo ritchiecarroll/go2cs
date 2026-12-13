@@ -672,7 +672,7 @@ internal static void testWalk(ж<testing.T> t, Func<@string, fs.WalkDirFunc, err
     var clear = true;
     var markFn = [GoFunc("testWalk.func1")] (@string path, fs.DirEntry d, error errΔ1) => mark(d, errΔ1, Ꮡerrors, clear);
     // Expect no errors.
-    var err = walk(tree.name, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(markFn));
+    var err = walk(tree.name, (markFn is {} fnᴛ1 ? new fs.WalkDirFunc(fnᴛ1) : null));
     if (err != nil) {
         t.Fatalf("no error expected, found: %s", err);
     }
@@ -709,7 +709,7 @@ internal static void testWalk(ж<testing.T> t, Func<@string, fs.WalkDirFunc, err
         // correct double-marking of directory itself
         tree.entries[1].mark -= errVisit;
         tree.entries[3].mark -= errVisit;
-        var errΔ2 = walk(tree.name, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(markFnʗ1));
+        var errΔ2 = walk(tree.name, (markFnʗ1 is {} fnᴛ2 ? new fs.WalkDirFunc(fnᴛ2) : null));
         if (errΔ2 != nil) {
             tΔ1.Fatalf("expected no error return from Walk, got %s", errΔ2);
         }
@@ -728,7 +728,7 @@ internal static void testWalk(ж<testing.T> t, Func<@string, fs.WalkDirFunc, err
         tree.entries[1].mark -= errVisit;
         tree.entries[3].mark -= errVisit;
         clear = false; // error will stop processing
-        errΔ2 = walk(tree.name, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(markFnʗ1));
+        errΔ2 = walk(tree.name, (markFnʗ1 is {} fnᴛ3 ? new fs.WalkDirFunc(fnᴛ3) : null));
         if (errΔ2 == nil) {
             tΔ1.Fatalf("expected error return from Walk");
         }
@@ -813,7 +813,7 @@ public static void TestWalkSkipDirOnFile(ж<testing.T> t) {
     var walkFnʗ1 = walkFn;
     t.Run(walkˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestWalkSkipDirOnFile.func5")] (ж<testing.T> tΔ2) => {
         var walkFnʗ2 = walkFnʗ1;
-        var Walk = [GoFunc("TestWalkSkipDirOnFile.func5.1")] (@string root) => filepath.Walk(td, builtin.NilSafeDelegateConversion<filepath.WalkFunc, Func<@string, fs.FileInfo, error, error>>(walkFnʗ2));
+        var Walk = [GoFunc("TestWalkSkipDirOnFile.func5.1")] (@string root) => filepath.Walk(td, (walkFnʗ2 is {} fnᴛ1 ? new filepath.WalkFunc(fnᴛ1) : null));
         checkʗ1(tΔ2, Walk, td);
         checkʗ1(tΔ2, Walk, filepath.Join(td, dirˢ));
     });
@@ -821,7 +821,7 @@ public static void TestWalkSkipDirOnFile(ж<testing.T> t) {
     var walkDirFnʗ1 = walkDirFn;
     t.Run(walkDirˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestWalkSkipDirOnFile.func6")] (ж<testing.T> tΔ3) => {
         var walkDirFnʗ2 = walkDirFnʗ1;
-        var WalkDir = [GoFunc("TestWalkSkipDirOnFile.func6.1")] (@string root) => filepath.WalkDir(td, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(walkDirFnʗ2));
+        var WalkDir = [GoFunc("TestWalkSkipDirOnFile.func6.1")] (@string root) => filepath.WalkDir(td, (walkDirFnʗ2 is {} fnᴛ2 ? new fs.WalkDirFunc(fnᴛ2) : null));
         checkʗ2(tΔ3, WalkDir, td);
         checkʗ2(tΔ3, WalkDir, filepath.Join(td, dirˢ));
     });
@@ -894,7 +894,7 @@ public static void TestWalkSkipAllOnFile(ж<testing.T> t) {
     var walkFnʗ1 = walkFn;
     t.Run(walkˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestWalkSkipAllOnFile.func5")] (ж<testing.T> tΔ2) => {
         var walkFnʗ2 = walkFnʗ1;
-        var Walk = [GoFunc("TestWalkSkipAllOnFile.func5.1")] (@string _) => filepath.Walk(td, builtin.NilSafeDelegateConversion<filepath.WalkFunc, Func<@string, fs.FileInfo, error, error>>(walkFnʗ2));
+        var Walk = [GoFunc("TestWalkSkipAllOnFile.func5.1")] (@string _) => filepath.Walk(td, (walkFnʗ2 is {} fnᴛ1 ? new filepath.WalkFunc(fnᴛ1) : null));
         checkʗ1(tΔ2, Walk, td);
         checkʗ1(tΔ2, Walk, filepath.Join(td, dirˢ));
     });
@@ -902,7 +902,7 @@ public static void TestWalkSkipAllOnFile(ж<testing.T> t) {
     var walkDirFnʗ1 = walkDirFn;
     t.Run(walkDirˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestWalkSkipAllOnFile.func6")] (ж<testing.T> tΔ3) => {
         var walkDirFnʗ2 = walkDirFnʗ1;
-        var WalkDir = [GoFunc("TestWalkSkipAllOnFile.func6.1")] (@string _) => filepath.WalkDir(td, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(walkDirFnʗ2));
+        var WalkDir = [GoFunc("TestWalkSkipAllOnFile.func6.1")] (@string _) => filepath.WalkDir(td, (walkDirFnʗ2 is {} fnᴛ2 ? new fs.WalkDirFunc(fnᴛ2) : null));
         checkʗ2(tΔ3, WalkDir, td);
         checkʗ2(tΔ3, WalkDir, filepath.Join(td, dirˢ));
     });

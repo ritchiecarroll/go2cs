@@ -43,6 +43,9 @@ internal static class GoBoxTables
     /// <summary>The canonical typed nil for a pointer to a Go array, per (pointee type, dims).</summary>
     internal static readonly ConcurrentDictionary<(Type, GoArrayDimsKey), object> NilArrayBoxes = new();
 
+    /// <summary>The canonical typed nil that also carries a reached map's KEY dims, per (pointee type, key dims, dims).</summary>
+    internal static readonly ConcurrentDictionary<(Type, GoArrayDimsKey, GoArrayDimsKey), object> NilKeyDimsBoxes = new();
+
     /// <summary>A field accessor's Go offset (<c>FieldRefBox&lt;T&gt;</c>).</summary>
     internal static readonly ConditionalWeakTable<Delegate, FieldGoOffset> GoOffsetsByAccessor = new();
 

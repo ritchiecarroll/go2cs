@@ -51,8 +51,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<go.net.http_package.ResponseWriter, io_package.Writer>]
 [assembly: GoImplement<gobClientCodec, ClientCodec>(Pointer = true)]
 [assembly: GoImplement<gobServerCodec, ServerCodec>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Reader>]
-[assembly: GoImplement<io_package.ReadWriteCloser, io_package.Writer>]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriteCloser>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]
 [assembly: GoImplement<net_package.Conn, io_package.Writer>]

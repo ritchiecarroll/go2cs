@@ -133,6 +133,86 @@ func nilPointeeDims(t types.Type) []int64 {
 	}
 }
 
+// nilArrayPtrKeyDims is the KEY twin of nilArrayPtrDims: the Go array dimensions of the key of the map an
+// UNDEFINED pointer reaches through pointers alone, outermost first, or nil. golib's flat dims list follows a
+// map's VALUE (nilPointeeDims does not walk a key), so `(*map[[2]int32]bool)(nil)` and `(*map[[3]int32]bool)(nil)`
+// emitted the identical nil and reflect.TypeFor[map[[2]int32]bool]().Key().Len() refused. A pointer descriptor's
+// key cargo is the slot that reaches the map: abi.TypeOf fills it from the nil (ж<T>.NilBoxOfKeyDims) and Elem()
+// hands it down through pointers, and through nothing else. So a map reached through a slice, array, channel or
+// another map's value carries no key dims, and neither does a key whose arrays are not all on its own element
+// chain (a struct field, a func signature): both keep today's emission.
+func nilArrayPtrKeyDims(t types.Type) []int64 {
+	ptr, isPtr := types.Unalias(t).(*types.Pointer)
+
+	if !isPtr {
+		return nil
+	}
+
+	for depth := 0; depth < 64; depth++ {
+		switch e := types.Unalias(ptr.Elem()).(type) {
+		case *types.Pointer:
+			ptr = e
+			continue
+		case *types.Map:
+			if !arrayChainFullyCarried(e.Key()) {
+				return nil
+			}
+
+			return nilPointeeDims(e.Key())
+		}
+
+		return nil
+	}
+
+	return nil
+}
+
+// arrayChainFullyCarried reports whether every unnamed array t holds lies on the element chain nilPointeeDims
+// walks, so its flat dims list describes all of them. The walk stops where nilPointeeDims stops; an unnamed
+// array beyond that point (a struct field, a func signature) is one the list cannot carry.
+func arrayChainFullyCarried(t types.Type) bool {
+	var seen map[*types.Named]bool
+
+	for {
+		t = types.Unalias(t)
+
+		if named, isNamed := t.(*types.Named); isNamed {
+			array, isArray := named.Underlying().(*types.Array)
+
+			if !isArray || seen[named] {
+				return true
+			}
+
+			if seen == nil {
+				seen = make(map[*types.Named]bool)
+			}
+
+			seen[named] = true
+			t = array.Elem()
+			continue
+		}
+
+		switch elem := t.(type) {
+		case *types.Array:
+			t = elem.Elem()
+		case *types.Slice:
+			t = elem.Elem()
+		case *types.Pointer:
+			t = elem.Elem()
+		case *types.Map:
+			if typeHoldsUnnamedArray(elem.Key(), 0) {
+				return false
+			}
+
+			t = elem.Elem()
+		case *types.Chan:
+			t = elem.Elem()
+		default:
+			return !typeHoldsUnnamedArray(t, 0)
+		}
+	}
+}
+
 // nilArrayPtrValue renders the NIL pointer to an array carrying its dimensions — what
 // `(*[N]E)(nil)` is — or "" when the target carries no dimensions this emission stamps.
 //
@@ -141,20 +221,28 @@ func nilPointeeDims(t types.Type) []int64 {
 // `int`, and the standard library uses the full range: runtime/vdso_linux.go declares
 // `*[1<<50 - 1]byte`, Go's pointer-to-unbounded-array idiom, which reaches the bridge as a FIELD
 // today and reaches THIS site the first time anyone writes it as a conversion.
+//
+// A pointer that reaches a map whose key holds arrays carries the key's lengths too (nilArrayPtrKeyDims):
+// `ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L])`, the element chain's lengths following the key's.
 func (v *Visitor) nilArrayPtrValue(t types.Type, targetCS string) string {
 	dims := nilArrayPtrDims(t)
+	keyDims := nilArrayPtrKeyDims(t)
 
-	if len(dims) == 0 || targetCS == "" {
+	if (len(dims) == 0 && len(keyDims) == 0) || targetCS == "" {
 		return ""
 	}
 
-	rendered := make([]string, len(dims))
+	if len(keyDims) > 0 {
+		args := "[" + dimsLiteralArgs(keyDims) + "]"
 
-	for i, dim := range dims {
-		rendered[i] = strconv.FormatInt(dim, 10) + "L"
+		if len(dims) > 0 {
+			args += ", " + dimsLiteralArgs(dims)
+		}
+
+		return targetCS + ".NilBoxOfKeyDims(" + args + ")"
 	}
 
-	return targetCS + ".NilBoxOfDims(" + strings.Join(rendered, ", ") + ")"
+	return targetCS + ".NilBoxOfDims(" + dimsLiteralArgs(dims) + ")"
 }
 
 // nilArrayPtrValueForTarget is nilArrayPtrValue for the positions where the target is known as a
@@ -166,7 +254,7 @@ func (v *Visitor) nilArrayPtrValue(t types.Type, targetCS string) string {
 // Returns "" for anything that is not an UNDEFINED pointer to an array, so a caller can use it as
 // a straight substitution test.
 func (v *Visitor) nilArrayPtrValueForTarget(t types.Type) string {
-	if len(nilArrayPtrDims(t)) == 0 {
+	if len(nilArrayPtrDims(t)) == 0 && len(nilArrayPtrKeyDims(t)) == 0 {
 		return ""
 	}
 
@@ -290,8 +378,21 @@ func (v *Visitor) nilArrayPtrSpecValue(valueSpec *ast.ValueSpec, i int) bool {
 // pointer reaches whatever produced it: a struct field, a slice, array or map element, a map miss and a channel
 // receive are all `default` where they are minted, and no declaration can stamp them. Every other pointer keeps
 // the bare accessor, byte for byte.
+//
+// A pointer that reaches a map whose key holds arrays passes the key's lengths first, `OrTypedNilKeyDims([2L])`,
+// for nilArrayPtrValue's reason.
 func typedNilBoxAccessorFor(t types.Type) string {
 	dims := nilArrayPtrDims(t)
+
+	if keyDims := nilArrayPtrKeyDims(t); len(keyDims) > 0 {
+		args := "[" + dimsLiteralArgs(keyDims) + "]"
+
+		if len(dims) > 0 {
+			args += ", " + dimsLiteralArgs(dims)
+		}
+
+		return "OrTypedNilKeyDims(" + args + ")"
+	}
 
 	if len(dims) == 0 {
 		return TypedNilBoxAccessor

@@ -148,7 +148,7 @@ internal static StructFewRegs AllRegsCall⁔(/*this*/ ref StructWithMethods m, S
     return s;
 }
 
-internal static (StructFewRegs, array<uint64>) RegsAndStackCall⁔(/*this*/ ref StructWithMethods m, StructFewRegs s, /*[4]*/ array<uint64> a, MagicLastTypeNameForTestingRegisterABI _) {
+internal static (StructFewRegs, /*[4]*/ array<uint64>) RegsAndStackCall⁔(/*this*/ ref StructWithMethods m, StructFewRegs s, /*[4]*/ array<uint64> a, MagicLastTypeNameForTestingRegisterABI _) {
     a = a.Clone();
 
     m.Value = 2;
@@ -439,7 +439,7 @@ internal static partial complex128 passComplex128(complex128 a) {
 
 //go:registerparams
 //go:noinline
-internal static partial array<uint32> passArray1(/*[1]*/ array<uint32> a) {
+internal static partial /*[1]*/ array<uint32> passArray1(/*[1]*/ array<uint32> a) {
     a = a.Clone();
 
     return a.Clone();
@@ -447,7 +447,7 @@ internal static partial array<uint32> passArray1(/*[1]*/ array<uint32> a) {
 
 //go:registerparams
 //go:noinline
-internal static partial array<uintptr> passArray(/*[2]*/ array<uintptr> a) {
+internal static partial /*[2]*/ array<uintptr> passArray(/*[2]*/ array<uintptr> a) {
     a = a.Clone();
 
     return a.Clone();
@@ -455,7 +455,7 @@ internal static partial array<uintptr> passArray(/*[2]*/ array<uintptr> a) {
 
 //go:registerparams
 //go:noinline
-internal static partial (nint, array<uint32>, float64) passArray1Mix(nint a, /*[1]*/ array<uint32> b, float64 c) {
+internal static partial (nint, /*[1]*/ array<uint32>, float64) passArray1Mix(nint a, /*[1]*/ array<uint32> b, float64 c) {
     b = b.Clone();
 
     return (a, b.Clone(), c);
@@ -752,7 +752,7 @@ internal static partial complex128 callArgsComplex128(Func<complex128, MagicLast
 
 //go:registerparams
 //go:noinline
-internal static partial array<uint32> callArgsArray1(Func<array<uint32>, MagicLastTypeNameForTestingRegisterABI, array<uint32>> f, /*[1]*/ array<uint32> a0) {
+internal static partial /*[1]*/ array<uint32> callArgsArray1(/*func([1],)([1])*/ Func<array<uint32>, MagicLastTypeNameForTestingRegisterABI, array<uint32>> f, /*[1]*/ array<uint32> a0) {
     a0 = a0.Clone();
 
     return f(a0, new MagicLastTypeNameForTestingRegisterABI());
@@ -760,7 +760,7 @@ internal static partial array<uint32> callArgsArray1(Func<array<uint32>, MagicLa
 
 //go:registerparams
 //go:noinline
-internal static partial array<uintptr> callArgsArray(Func<array<uintptr>, MagicLastTypeNameForTestingRegisterABI, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
+internal static partial /*[2]*/ array<uintptr> callArgsArray(/*func([2],)([2])*/ Func<array<uintptr>, MagicLastTypeNameForTestingRegisterABI, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
     a0 = a0.Clone();
 
     return f(a0, new MagicLastTypeNameForTestingRegisterABI());
@@ -768,7 +768,7 @@ internal static partial array<uintptr> callArgsArray(Func<array<uintptr>, MagicL
 
 //go:registerparams
 //go:noinline
-internal static partial (nint, array<uint32>, float64) callArgsArray1Mix(Func<nint, array<uint32>, float64, MagicLastTypeNameForTestingRegisterABI, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
+internal static partial (nint, /*[1]*/ array<uint32>, float64) callArgsArray1Mix(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, MagicLastTypeNameForTestingRegisterABI, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
     a1 = a1.Clone();
 
     return f(a0, a1, a2, new MagicLastTypeNameForTestingRegisterABI());

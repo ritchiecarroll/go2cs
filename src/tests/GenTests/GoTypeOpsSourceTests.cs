@@ -53,7 +53,7 @@ public class GoTypeOpsSourceTests
 
             partial struct Unpointed { internal nint x; }
 
-            // The compilation spells a pointer to each face-bearing type (TypeOpsScope); Unpointed's is never spelled.
+            // The compilation spells a pointer to each type but Unpointed, which carries the face all the same.
             internal static void Points(ж<Plain> a, ж<Generic<nint>> b, ж<WrappedPlain> c, ж<Ints> d) { _ = @new<Needy>(); }
         }
         """;
@@ -120,16 +120,14 @@ public class GoTypeOpsSourceTests
         AssertFace(PartFor(" partial struct Ints"), "Ints");
     }
 
-    // The face goes only where the compilation spells a pointer to the type (ж<S> or @new<S>): a type no code points to
-    // would otherwise pull the whole ж<S> machinery into a Native AOT executable (measured +41% on an fmt/reflect program
-    // when every struct carried it; the stage-3 table, rows D and E).
+    // The face goes on every struct, pointed to or not: encoding/json and encoding/gob reflect.New every map value and key,
+    // and a struct that is only a map value is never pointed to in source, so a face limited to the structs whose pointer
+    // the compilation spelled (the rule until 2026-12-09) left a Native AOT decoder at golib's fallback, exit 2 (behavioral
+    // AotDecodeStructValues).
     [TestMethod]
-    public void ANeverPointedToStructCarriesNoFace()
+    public void ANeverPointedToStructCarriesItsFace()
     {
-        string part = PartFor(" partial struct Unpointed");
-
-        Assert.IsFalse(part.Contains("IGoTypeOpsSource"), "no pointer to Unpointed is spelled, so it carries no face");
-        Assert.IsFalse(part.Contains("GoTypeOps<"), "and names no operations");
+        AssertFace(PartFor(" partial struct Unpointed"), "Unpointed");
     }
 
     [TestMethod]
@@ -145,7 +143,7 @@ public class GoTypeOpsSourceTests
 
         foreach (string part in GeneratedParts())
         {
-            foreach (string declaration in new[] { "Plain", "Generic<T>", "Needy", "WrappedPlain", "Ints" })
+            foreach (string declaration in new[] { "Plain", "Generic<T>", "Needy", "WrappedPlain", "Ints", "Unpointed" })
             {
                 if (!part.Contains($" partial struct {declaration}") || !part.Contains("IGoTypeOpsSource"))
                     continue;
@@ -157,7 +155,7 @@ public class GoTypeOpsSourceTests
             }
         }
 
-        Assert.AreEqual(5, checkedFaces, "the guard read every face it exists for");
+        Assert.AreEqual(6, checkedFaces, "the guard read every face it exists for");
     }
 
     [TestMethod]

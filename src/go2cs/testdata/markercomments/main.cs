@@ -64,6 +64,13 @@ partial struct tagged {
 
 /*[4]*/ partial class P /*ж<array<byte>>*/;
 
+/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;
+
+/*key[2]*/ /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;
+
+/* key[11]*/
+partial struct keyed /*map[nint, nint]*/;
+
 partial struct holder {
     internal /*[3]*/ ж<array<nint>> p;
     internal /*[3]*/ map</*[2]*/ array<@string>, array<nint>> m;

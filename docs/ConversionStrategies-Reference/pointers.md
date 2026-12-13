@@ -95,6 +95,31 @@ into a bare `FileжWriter` that resolves nowhere. (Guarded by `AdapterNameInterf
 `Reader` and `io.Reader` reached from one `*src`, verified by reverting the fix: `CS0102` + `CS8646`
 on `srcжReader`.) <!-- This unblocked compress/flate's Phase-4 test host. -->
 
+The VALUE adapter (`[<pkg>_]<structSimple>ᴠ<ifaceSimple>`, minted when a foreign struct or a func type
+converts by value) follows the same collision-conditional rule. One foreign struct converted by value to
+a local interface and to a foreign one of the same simple name composes one class name twice; within such
+a group the foreign interface takes its package qualifier and the local one keeps the bare name:
+
+```go
+var local Clock = clock.Real{Base: 20}
+var foreign clock.Clock = clock.Real{Base: 30}
+```
+
+<!-- source: src/tests/Behavioral/ValueAdapterNameCollision/main.cs.target:28-29 -->
+```csharp
+Clock local = new clock_RealᴠClock(new clock.Real(Base: 20));
+clock.Clock foreign = new clock_Realᴠclock_Clock(new clock.Real(Base: 30));
+```
+
+The cast site emits its own deferred marker carrying the name it would have composed, so a pair outside
+any group resolves to that name verbatim and every non-colliding emission stays byte-identical. A side
+that is a lifted anonymous interface keeps the inline composition, because its dynamic-type marker must
+reach that earlier barrier intact. A closed generic interface's argument list never reaches the name, on either side, as for the pointer adapter: the adapter is one non-generic class implementing the closed interface (`clock_RealᴠNower : Nower<nint>`), so the key carries no arity, and a closed generic interface and a plain one of the same simple name compose one name and group (`clock_RealᴠSource` and `clock_Realᴠifc_Source`). Two instantiations of one generic interface from one struct compose one name and fail with `CS0102`, as the pointer adapter does. The generator groups value records by the same key and names its
+class by the same rule. Limit: value records have no separate production facet, so a test variant's
+extra value casts are grouped with production's. (Guarded by `ValueAdapterNameCollision`: red at the
+base with `CS0102`, `CS0111` and `CS8646`; the stripped name by `ValueAdapterClosedGeneric`, red at its base with `CS1526`, and the key by `TestValueAdapterCollisionKeysTheStrippedName`.) <!-- k8s.io/client-go flowcontrol, clock.RealClock to its own
+Clock and to clock.Clock; P4 seat (b) of the client-go residual roots, 2026-12-10. -->
+
 The `Value`-not-`m_val` rule of `ж<T>.at` (see [the top of this page](#pointers)) applies to the **dereference operator** `~` too. A value read through a pointer — `(~c).field`, the form the converter emits for `c.field` where `c` is a `*T` — must resolve through `Value`. For a *field-reference* pointer (`c := &b.w` → `Ꮡb.of(box.Ꮡw)`) or an array-element pointer, the real storage lives behind `Value` and `m_val` is an empty default, so `operator ~` returning `m_val` would read a **zero-valued copy** (`(~c).a` → `0`) — it compiles but is silently wrong. `ж<T>.operator ~` therefore reads the box's real slot — `ValueSlot`, after a structural nil check (see *A pointer's nilness and identity are STRUCTURAL* below) — which resolves struct-field / array-element references and, for a standard pointer, is the box's own value; the `IPointer<T>.operator ~` reads the same way. This surfaced when a defined-type-over-struct's forwarded fields were read back through a `*wrapper`, but it is general to any `*x.field` value read. (Guarded by the `NamedTypeOverStruct` behavioral test's read-back path.)
 
 The `at<E>(i)` **element type `E` is rendered fully-qualified** — `at<sync.atomic_package.Int32>`, not the file-local alias `at<atomic.Int32>`. A namespace-rooted type resolves inside `namespace go;` without any `using <pkg>` alias, whereas the alias form needs the file to import that package. A file can index a cross-package-typed array field of a struct without ever naming the element type (so Go requires no import, and the converter emits no `using atomic`), which would leave the alias unresolved (CS0246, e.g. runtime's `tracecpu.go` indexing `trace.cpuLogWrite`). A current-package or basic element renders identically either way, so this is churn-free. (Guarded by the `ArrayOfCrossPackageType` behavioral test's `&x.c[i]` element-address case.)
@@ -354,6 +379,19 @@ nint c2 = digits(10, ref ((ж<nint>)default).DerefOrNull());
 ```
 
 **The counter-examples are guarded beside the lowered ones** (`RefLoweredParams`), so the boundary is itself under test: a parameter compared to `nil` keeps its box (its *identity* is observed); one used as a func value keeps it (a method group cannot close over a `ref`); a `defer`/`go` site keeps it and derives the ref at invoke time (`defer(ᴛ1 => bump(ref ᴛ1.DerefOrNull()), Ꮡresult, ref ᒐ);`); in-lambda call sites are uniformly boxed-fallback wrapped `.DerefOrNull()`; string/numeric wrapper reinterprets sit outside row 5's family; and a blank or unnamed pointer parameter is never a candidate.
+
+## A parenthesized dereference is the same dereference — `*(p)`
+
+The converter reads a dereference's operand through its parentheses, so `*(p)` takes every rule `*p` takes. This matters most for a ref-lowered or deref-aliased pointer parameter, whose `*p` is the alias itself. gnostic-models' jsonschema writer ranges over `*(array)`, with `array *[]*NamedSchema`; before, the parenthesized operand missed the parameter rule and fell to the generic accessor, which applied the box's `ValueSlot` to the already-dereferenced alias (`range((Δarray).ValueSlot)`, CS1061 with CS8130/CS8183 behind it). The source's parentheses stay in the output:
+
+<!-- source: src/tests/Behavioral/DefinedMapAliasParenDeref/lib/lib.cs:62, 71 -->
+```csharp
+    foreach (var (_, pair) in range((Δarray))) {
+…
+    nint n = len((Δarray));
+```
+
+(Guarded by the `DefinedMapAliasParenDeref` behavioral test: `range *(array)` and `len(*(array))` beside an unparenthesized `range *array` on the same parameter; output-compared vs Go.)
 
 ## Pointer-typed globals and double-pointer walks (`&head`, `*pp`, `ValueSlot`)
 A package-level global of **pointer type** whose address is taken — `var head *node` with `pp := &head` — is heap-boxed like any addressed global, yielding a **double box**: `ж<ж<node>> Ꮡhead`. Three rules make the classic linked-list walk (`for pp := &head; *pp != nil; pp = &(*pp).next { … *pp = n }`) faithful:
@@ -858,7 +896,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:1946-1954 -->
+<!-- source: src/core/unsafe/unsafe.cs:1955-1963 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -992,7 +1030,7 @@ The remedy is smaller than the blittable-mirror and byte-buffer answers above, b
 
 ⚠ **What did NOT land, and why it is recorded rather than shipped.** The failure MODE is the expensive half: an `AccessViolationException` cannot be recovered, carries no diagnostic, and names whichever consumer first touched the fabricated reference rather than the reinterpret that built the box. A refusal was therefore built and measured -- `ж<T>` raising a contained panic instead of reading. **Two counter-examples, both found by gates rather than by reasoning, sank it.** (1) `RuntimeHelpers.IsReferenceOrContainsReferences<T>()` alone is too wide: `time.syncTimer`'s `~Ꮡc.Reinterpret<channel<Time>, unsafe.Pointer>()` lands on the same address route because `unsafe.Pointer` is a CLASS, and reading it yields the real channel object -- type-CONFUSED rather than fabricated, which is the managed-referent model the corpus is built on. Refusing it took down `time.NewTimer` and every `crypto/tls` test that opens a pipe. Adding a `typeof(T).IsValueType` term fixed that. (2) The narrowed form still regressed `ArrayCastDerefClone`, the behavioral guard for this very fork: its `*(*Row)(unsafe.Pointer(&r))` over a ZERO-valued array reads an `array<nint>` whose fabricated backing reference is **null**, which `array<T>`'s null-safe zero value absorbs -- so the site produced garbage harmlessly, which is exactly the "compiles and does not crash" bar raw-metal stubs are held to, and the refusal turned it into `exit 2`. **The distinction the remedy actually needs is not the pointee's TYPE but whether the fabricated reference comes out NULL** -- and that cannot be tested without first materializing a `T` with a wild reference in a stack slot, which is itself unsafe. So the class keeps the AccessViolation for now; the corpus files carrying the shape (most of them under `runtime`, plus <!-- 43 files, 26 under runtime, at the time --> `internal/syscall/windows/registry`'s `SetDWordValue`/`SetQWordValue` and `reflect`/`runtime`'s `name.pkgPath`) are each fixed when a suite reaches them, and the null-check sketch is the starting point for whoever revisits it.
 
-**Atomic pointer ops on a MANAGED pointer field read/write the reference, not a `uintptr`.** The lock-free-cache idiom `atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&x.field)))` / `atomic.StorePointer(…, unsafe.Pointer(v))` — where `x.field` has type `*T` and so holds a `ж<T>` reference — cannot go through the literal conversion: `new @unsafe.Pointer(v)` round-trips the managed reference through its (transient) address, and `(ж<@unsafe.Pointer>)(uintptr)(FromRef(ref …field))` dereferences raw memory, losing GC identity (it NRE'd on the very first read — x/sys/windows's `LazyDLL`/`LazyProc` proc caches at package-init). `convCallExpr.managedAtomicPointerIdiom` recognizes the idiom (the callee is `sync/atomic.LoadPointer`/`StorePointer` and the argument is `(*unsafe.Pointer)(unsafe.Pointer(&Z))` with `Z` of pointer type) and emits golib's managed-referent overloads on the **field box** directly: `atomic.LoadPointer(Ꮡx.of(T.Ꮡfield))` → `ж<ж<T>>` → `Volatile.Read` returning `ж<T>`, and `atomic.StorePointer(Ꮡx.of(T.Ꮡfield), v)` → `Volatile.Write` of the plain `ж<T>` (the stored value unwrapped from its `unsafe.Pointer(…)` conversion). The overloads are additive — a `ж<ж<T>>` argument never matches the existing `ж<@unsafe.Pointer>` (`= ж<Pointer>`) signature, so ordinary `unsafe.Pointer` atomics are untouched. The load stays `unsafe.Pointer`-typed to Go, so a caller's `== nil` still renders `(uintptr)… == nil`; the `ж<T> → uintptr` operator (above) yields 0 for a nil box, so the nil test is correct with no change to the surrounding emission. Blast radius is only the packages using the idiom (x/sys/windows and a handful of stdlib sites), each a pure re-shaping to the managed overload; the behavioral corpus is byte-identical. (Guarded by the `ManagedAtomicPointer` behavioral **output** test — a `*proc`-field lock-free cache initialized once and re-read, vs Go; it NRE'd before the fix.)
+**Atomic pointer ops on a MANAGED pointer field read/write the reference, not a `uintptr`.** The lock-free-cache idiom `atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&x.field)))` / `atomic.StorePointer(…, unsafe.Pointer(v))` — where `x.field` has type `*T` and so holds a `ж<T>` reference — cannot go through the literal conversion: `new @unsafe.Pointer(v)` round-trips the managed reference through its (transient) address, and `(ж<@unsafe.Pointer>)(uintptr)(FromRef(ref …field))` dereferences raw memory, losing GC identity (it NRE'd on the very first read — x/sys/windows's `LazyDLL`/`LazyProc` proc caches at package-init). `convCallExpr.managedAtomicPointerIdiom` recognizes the idiom (the callee is `sync/atomic.LoadPointer`/`StorePointer` and the argument is `(*unsafe.Pointer)(unsafe.Pointer(&Z))` with `Z` of pointer type) and emits golib's managed-referent overloads on the **field box** directly: `atomic.LoadPointer(Ꮡx.of(T.Ꮡfield))` → `ж<ж<T>>` → `Volatile.Read` returning `ж<T>`, and `atomic.StorePointer(Ꮡx.of(T.Ꮡfield), v)` → `Volatile.Write` of the plain `ж<T>` (the stored value unwrapped from its `unsafe.Pointer(…)` conversion). The overloads are additive — a `ж<ж<T>>` argument never matches the existing `ж<@unsafe.Pointer>` (`= ж<Pointer>`) signature, so ordinary `unsafe.Pointer` atomics are untouched. The load stays `unsafe.Pointer`-typed to Go, so a caller's `== nil` still renders `(uintptr)… == nil`; the `ж<T> → uintptr` operator (above) yields 0 for a nil box, so the nil test is correct with no change to the surrounding emission. Blast radius is only the packages using the idiom (x/sys/windows and a handful of stdlib sites), each a pure re-shaping to the managed overload; the behavioral corpus is byte-identical. (Guarded by the `ManagedAtomicPointer` behavioral **output** test — a `*proc`-field lock-free cache initialized once and re-read, vs Go; it NRE'd before the fix.) A stored value that is a pointer PARAMETER, or the pointer RECEIVER of a direct-ж method, renders in pointer context, as its box: either bare name is the deref'd value alias, which bound neither overload (protobuf's `StoreMessageInfo`, CS1503 twice, while the `LoadPointer` twin, with no value argument, compiled). Parentheses around the operand (`unsafe.Pointer((mi))`) do not change it. A parameter's alias then goes unused and the parameter keeps its Go name: `atomic.StorePointer(Ꮡms.ᏑatomicMessageInfo, mi);`; a receiver stores its box, `atomic.StorePointer(ms.ᏑatomicMessageInfo, Ꮡmi);`. (Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral output test.)
 
 The mint depends on how the pointer argument **renders**. A genuine box — an address-of expression, a local pointer variable, a pointer field, a call result, and a pointer *parameter*, which renders as its box `Ꮡp` in pointer context — mints through a retaining door (`FromBox` / `FromPinnedBox`). A **deref-aliased** pointer *receiver* — a `this ref T` receiver, which has no box and renders as the pointed-to value alias — takes its ref directly: `FromRef(ref p)`. <!-- history: that arm was first written for pointer parameters under the earlier FromRef(ref (box).Value) mint, where .Value on a deref alias was CS1061 (runtime select.go unsafe.Pointer(pc0) and heapdump.go unsafe.Pointer(pstk), both *uintptr parameters, which take the element-aliasing AliasPointer route). --> Detection reuses `exprIsDerefAliasedPointer` (the same discriminator the pointer-reinterpret block uses). The `guintptr`/`muintptr` receiver family (`runtime2.go` `(*uintptr)(unsafe.Pointer(gp))` inside `guintptr.cas`) takes this form too — `ref (gp).Value` would bind the generated wrapper's `Value` *property* (CS0206); the CAS it feeds (`atomic.Casuintptr`) is a `partial` asm stub, so the copy-box semantics match the established reinterpret precedent (compile-milestone bar; the faithful managed-referent `ж<T>` model for those types remains a separate effort). (The bare `unsafe.Pointer(p)` pin stays exercised across the stdlib — runtime `select.go`/`heapdump.go`, and `runtime2.go`'s genuine `*guintptr`→`*uintptr` reinterpret here, whose differing element types keep it off the identity path. The `UnsafePointerParamPin` behavioral **output** test guards the same-type **identity collapse** of the `(*uintptr)(unsafe.Pointer(p))` shape it originally used — see *A SAME-TYPE reinterpret … collapses to the pointer itself* below — where the whole conversion elides to the box; a `(*byte)(unsafe.Pointer(&value))`-style DIFFERENT-type reinterpret still pins through `FromRef`.)
 
@@ -1000,7 +1038,7 @@ The mint depends on how the pointer argument **renders**. A genuine box — an a
 
 **Returning an `unsafe.Pointer` parameter whole is a plain value return.** The return path boxes a *pointer parameter* returned whole (`return p` → `return Ꮡp` — the value alias cannot bind the pointer result), and the pointer-result check counts the `UnsafePointer` basic as a pointer. But an `unsafe.Pointer` parameter renders as a plain **value** param (`@unsafe.Pointer zero`) with *no* box, so a `Ꮡ` prefix would reference a nonexistent `Ꮡzero`/`Ꮡv`/`Ꮡfd` (CS0103 — runtime `map.go` `mapaccess1_fat`/`mapaccess2_fat`'s `return zero`, `mem_windows.go`, and `panic.go` `readvarintUnsafe`'s tuple return). The box form applies only when the returned parameter's own type is a **genuine `*T`** (deref-aliased, so `Ꮡp` exists); an `unsafe.Pointer` param returns as-is. (Guarded by the `UnsafePointerParamPin` extension — the whole-return, tuple-return, and genuine-`*T`-control shapes, values vs Go.) <!-- cleared 4 runtime CS0103, 63 → 59 -->
 
-The **reverse** direction — reinterpreting a raw address *as* a pointer, `(*T)(p)` where `p` is an `unsafe.Pointer` (or `uintptr`) — is the reinterpret pattern referenced above. Its result is the pointer type `ж<T>`. A plain `(ж<T>)p` cast is `CS0030`: because `unsafe.Pointer` is `Pointer : ж<uintptr>`, reaching `ж<T>` needs the two chained user-defined conversions `Pointer → uintptr → ж<T>`, and C# performs at most one user-defined conversion in a cast. The converter emits golib's typed conversion, `@unsafe.Pointer.To<T>(p)` ([its own section](#tp-over-an-unsafepointer-is-emitted-as-unsafepointertotp--the-typed-pointer-keeps-what-p-carries)), which takes the pointer and what it carries. <!-- history: until 2026-11-14 the converter routed explicitly through `uintptr`, `(ж<T>)(uintptr)(p)`, and every form in this paragraph was spelled with that cast. --> A span view still routes through the number, `(T*)(uintptr)(p)`, and golib's `explicit operator ж<T>(uintptr value)` (with `uintptr(Pointer) => Value`, the address the pointer holds) is the conversion of a number: a native-address box, or the very box a managed pointer's order token names (see [A reinterpreted raw address ALIASES native memory instead of boxing a copy](#a-reinterpreted-raw-address-aliases-native-memory-instead-of-boxing-a-copy)). <!-- history: the operator boxed a COPY of the T read there when this arm was written. --> The deref `*((*unsafe.Pointer)(k))` then adds `.Value`: `(@unsafe.Pointer.To<@unsafe.Pointer>(k)).Value` — Go's read of the `unsafe.Pointer` stored at `k`. This is the identical routing the *dereference* path (`(*int)(p)` inside `*(...)`) uses via its `isPointerCast` flag, extended to the two shapes that do **not** set that flag: a bare call **argument** `atomicwb((*unsafe.Pointer)(ptr), new)` (runtime `atomic_pointer.go`) and an **extra-paren** deref `*((*unsafe.Pointer)(k))` (`internal/runtime/maps`' indirect key, `*((*unsafe.Pointer)(slotKey))` — `convStarExpr`'s dereference branch sees a `ParenExpr`, not the `CallExpr`, so it never marks the cast). Gated to a **pointer-result** conversion whose **argument** is a raw address (`unsafe.Pointer`/`uintptr` basic); the pointer-to-*named*-type value conversion `(*Base)(defPtr)` (below) has a `*T` argument, is handled earlier, and is not affected. Like every reinterpret through the `uintptr` round-trip, this is memory-layout-dependent code whose runtime values are **not the contract** — golib's own `map<K,V>` is what actually runs; the converted map implementation only needs to compile. (Guarded by the `UnsafePointerReinterpret` behavioral **Compile + Target** test — both the extra-paren deref and the bare-argument shapes.) <!-- cleared all 21 unsafe.Pointer → ж<unsafe.Pointer> CS0030 in runtime, 137 → 114 -->
+The **reverse** direction — reinterpreting a raw address *as* a pointer, `(*T)(p)` where `p` is an `unsafe.Pointer` (or `uintptr`) — is the reinterpret pattern referenced above. Its result is the pointer type `ж<T>`. A plain `(ж<T>)p` cast is `CS0030`: because `unsafe.Pointer` is `Pointer : ж<uintptr>`, reaching `ж<T>` needs the two chained user-defined conversions `Pointer → uintptr → ж<T>`, and C# performs at most one user-defined conversion in a cast. The converter emits golib's typed conversion, `@unsafe.Pointer.To<T>(p)` ([its own section](#tp-over-an-unsafepointer-is-emitted-as-unsafepointertotp--the-typed-pointer-keeps-what-p-carries)), which takes the pointer and what it carries. <!-- history: until 2026-11-14 the converter routed explicitly through `uintptr`, `(ж<T>)(uintptr)(p)`, and every form in this paragraph was spelled with that cast. --> <!-- history: a span view routed through the number, `(T*)(uintptr)(p)`, until W12 retired it. --> golib's `explicit operator ж<T>(uintptr value)` (with `uintptr(Pointer) => Value`, the address the pointer holds) is the conversion of a number: a native-address box, or the very box a managed pointer's order token names (see [A reinterpreted raw address ALIASES native memory instead of boxing a copy](#a-reinterpreted-raw-address-aliases-native-memory-instead-of-boxing-a-copy)). <!-- history: the operator boxed a COPY of the T read there when this arm was written. --> The deref `*((*unsafe.Pointer)(k))` then adds `.Value`: `(@unsafe.Pointer.To<@unsafe.Pointer>(k)).Value` — Go's read of the `unsafe.Pointer` stored at `k`. This is the identical routing the *dereference* path (`(*int)(p)` inside `*(...)`) uses via its `isPointerCast` flag, extended to the two shapes that do **not** set that flag: a bare call **argument** `atomicwb((*unsafe.Pointer)(ptr), new)` (runtime `atomic_pointer.go`) and an **extra-paren** deref `*((*unsafe.Pointer)(k))` (`internal/runtime/maps`' indirect key, `*((*unsafe.Pointer)(slotKey))` — `convStarExpr`'s dereference branch sees a `ParenExpr`, not the `CallExpr`, so it never marks the cast). Gated to a **pointer-result** conversion whose **argument** is a raw address (`unsafe.Pointer`/`uintptr` basic); the pointer-to-*named*-type value conversion `(*Base)(defPtr)` (below) has a `*T` argument, is handled earlier, and is not affected. Like every reinterpret through the `uintptr` round-trip, this is memory-layout-dependent code whose runtime values are **not the contract** — golib's own `map<K,V>` is what actually runs; the converted map implementation only needs to compile. (Guarded by the `UnsafePointerReinterpret` behavioral **Compile + Target** test — both the extra-paren deref and the bare-argument shapes.) <!-- cleared all 21 unsafe.Pointer → ж<unsafe.Pointer> CS0030 in runtime, 137 → 114 -->
 
 **A SAME-TYPE reinterpret `(*T)(unsafe.Pointer(p))` where `p` is already `*T` collapses to the pointer itself.** Converting a `*T` to `unsafe.Pointer` and back to the *same* `*T` is a no-op identity in Go — the language spec makes `(*Builder)(abi.NoEscape(unsafe.Pointer(b)))` exactly `b.addr = b` (strings.Builder's copy-by-value guard; the type's own TODO says to revert it to that once escape analysis improves). The `uintptr` round-trip above is **wrong** for this shape: a round-trip that copies would make `b.addr` a fresh box over a *copy* of the receiver, never reference-equal to it — and the guard's own `b.addr != b` self-check would FALSE-PANIC on the second call to any `strings.Builder` method (a `Grow` then a `WriteString`, or `strings.Join`'s repeated `WriteString`): `panic: strings: illegal use of non-zero Builder copied by value`. <!-- It surfaced in the converted fatih/color -recurse sample the moment color was enabled, when golib's ж<T>(uintptr) dereferenced-and-copied. --> `convCallExpr.pointerReinterpretIdentitySource` intercepts this exact shape at the top of the conversion path — a `(*T)(…)` whose source, after peeling an optional escape-analysis identity wrapper (`abi.NoEscape` or a package-local `noescape`, matched by name **and** `unsafe.Pointer→unsafe.Pointer` signature), is `unsafe.Pointer(p)` with `p` of the *identical* pointer type `*T` — and emits `p`'s **box** directly (in the `isPointer` context, so a deref-aliased receiver/param renders `Ꮡb`, not its value alias `b`):
 <!-- illustration: adapted, owed a real excerpt -->
@@ -1402,6 +1440,203 @@ through the derived pointer
 stores into a detached box rather than corrupting punned memory; real write-through semantics for it are
 not implemented.
 
+## A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage
+
+Go code that keeps a pointer in a field of a defined type, `type Pointer unsafe.Pointer`, reaches that field
+through `(*unsafe.Pointer)(&mi.p)` so `sync/atomic` can load, compare-and-swap and store it. The carrying form of
+the section above does not apply: the field's storage already holds an `unsafe.Pointer`, inside the go2cs-gen
+wrapper struct the defined type becomes, so the target names that storage itself. The conversion is emitted as
+the storage reinterpret, and golib's `Reinterpret` aliases the field through its offset-0 interior step:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.go:24-34 -->
+```go
+type atomicInfo struct{ p Pointer }
+
+func (mi *atomicInfo) Get() Pointer {
+	return Pointer(atomic.LoadPointer((*unsafe.Pointer)(&mi.p)))
+}
+
+func (mi *atomicInfo) SetIfNil(p Pointer) Pointer {
+	if atomic.CompareAndSwapPointer((*unsafe.Pointer)(&mi.p), nil, unsafe.Pointer(p)) {
+		return p
+	}
+	return mi.Get()
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:12-32 -->
+```csharp
+partial struct Pointer /*global::go.unsafe_package.Pointer*/;
+
+partial struct Pointer2 /*global::go.unsafe_package.Pointer*/;
+
+partial struct Pointer3 /*global::go.unsafe_package.Pointer*/;
+
+partial struct ViaAlias /*global::go.unsafe_package.Pointer*/;
+
+partial struct atomicInfo {
+    internal Pointer p;
+}
+
+internal static Pointer Get(this ж<atomicInfo> Ꮡmi) {
+    return (Pointer)atomic.LoadPointer(Ꮡmi.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>());
+}
+
+internal static Pointer SetIfNil(this ж<atomicInfo> Ꮡmi, Pointer p) {
+    if (atomic.CompareAndSwapPointer(Ꮡmi.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>(), nil, (@unsafe.Pointer)p)) {
+        return p;
+    }
+    return Ꮡmi.Get();
+```
+
+A pointer held from the conversion keeps aliasing the field in both directions, so a write to `mi.p` is read
+through it and a store through it is read from `mi.p`:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:58-64 -->
+```csharp
+    var pp = Ꮡmi.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>();
+    mi.p = q;
+    fmt.Println("read-through", @unsafe.Pointer.LoadWord(pp) == (@unsafe.Pointer)q);
+    @unsafe.Pointer.StoreWord(pp, (@unsafe.Pointer)p);
+    fmt.Println("write-through", mi.p == p);
+    atomic.StorePointer(pp, (@unsafe.Pointer)q);
+    fmt.Println("store", mi.p == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mi.p));
+```
+
+The carrying form would be wrong here twice over: `Ꮡ(mi.p)` is a box of the wrong type (`ж<Pointer>`, which no
+`*unsafe.Pointer` parameter takes), and it holds a copy of the field, which an atomic operation through it never reaches. The
+rule is one pointer level only; the source may be any box, and the row covers a field, a heap local, a slice
+element, `new(Pointer)` and a `*Pointer` parameter.
+<!-- protobuf's internal/impl pointer_unsafe_opaque.go:34,38 (atomicLoadOpaquePointer / atomicCompareAndSwapOpaquePointer)
+was the measured member: CS1503 x2 at master d9b1b9f4d5. Census at the same master: std (windows, linux, darwin) 0 sites,
+the grpc and protobuf closure exactly those 2. Of two candidate shapes, Reinterpret was chosen over a generated accessor
+for the wrapper's m_value because golib's FromNumber already aliases each box kind at offset 0 (measured for four). -->
+
+The REVERSE conversion, `(*Pointer)(&up)` with `up` an `unsafe.Pointer`, is the same storage reinterpret the
+other way round, `Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>()`. `unsafe.Pointer` is a CLASS in golib, and the
+wrapper struct's whole layout is the one reference its field holds, so golib aliases the source slot for a
+destination that is a single-field struct over the source's own reference type (`ReinterpretAliasing.Holds`). Any
+other pair with a reference-typed side stays refused by name. A store through the derived pointer lands in `up`,
+and converting it back yields the original pointer:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.go:48-53 -->
+```go
+	var up unsafe.Pointer
+	rp := (*Pointer)(&up)
+	*rp = p
+	fmt.Println("reverse-store", up == unsafe.Pointer(p))
+	up = nil
+	fmt.Println("reverse-read", *rp == nil)
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.cs.target:53-58 -->
+```csharp
+    ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
+    var rp = Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>();
+    rp.Value = p;
+    fmt.Println("reverse-store", up == (@unsafe.Pointer)p);
+    up = default;
+    fmt.Println("reverse-read", rp.Value == default);
+```
+
+A nil `unsafe.Pointer` has two representations in golib, a null reference (the wrapper's zero value) and a
+nil-constructed box (what `nil` converts to), and a nil stored through the aliased `*unsafe.Pointer` puts the
+second into the wrapper. go2cs-gen therefore gives a defined type over `unsafe.Pointer` its own equality: `==`,
+`== nil`, `Equals` and `GetHashCode` all go through golib's box operator, which treats both representations as nil.
+After a nil store the wrapper equals nil and its zero value, finds its own map key, and compares equal through an
+interface:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.go:37-45 -->
+```go
+	atomic.StorePointer(pp, nil)
+	m := map[Pointer]int{q: 1}
+	v, ok := m[mi.p]
+	fmt.Println("map-key", v, ok, len(m))
+	m[mi.p] = 2
+	fmt.Println("map-store", len(m), m[q])
+	var e any = mi.p
+	var z any = q
+	fmt.Println("iface", e == z)
+```
+
+A defined type over the defined type, `type Pointer2 Pointer`, is the same kind of type: it takes its base's
+declaration form, `/*global::go.unsafe_package.Pointer*/`, and so the same wrapper and the same equality. A
+conversion between the two, in either direction, passes through the `unsafe.Pointer` they share, since C# does
+not chain the two wrappers' own conversions. The indirect form `(*unsafe.Pointer)(unsafe.Pointer(&mk.p))` is the
+same storage reinterpret as the direct one:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.go:71-77 -->
+```go
+	// The indirect form, through unsafe.Pointer(&x), and a defined type over the defined type.
+	var mk atomicInfo
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&mk.p)), unsafe.Pointer(p))
+	fmt.Println("indirect", mk.p == p)
+	var mp struct{ p Pointer2 }
+	atomic.StorePointer((*unsafe.Pointer)(&mp.p), unsafe.Pointer(q))
+	fmt.Println("defined2", mp.p == Pointer2(q), Pointer(mp.p) == q, *(*int)(unsafe.Pointer(mp.p)))
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:81-86 -->
+```csharp
+    ref var mk = ref heap(new atomicInfo(), out var Ꮡmk);
+    atomic.StorePointer(Ꮡmk.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>(), (@unsafe.Pointer)p);
+    fmt.Println("indirect", mk.p == p);
+    ref var mp = ref heap(new main_mp(), out var Ꮡmp);
+    atomic.StorePointer(Ꮡmp.of(main_mp.Ꮡp).Reinterpret<Pointer2, @unsafe.Pointer>(), (@unsafe.Pointer)q);
+    fmt.Println("defined2", mp.p == ((Pointer2)(@unsafe.Pointer)q), ((Pointer)(@unsafe.Pointer)mp.p) == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mp.p));
+```
+The same declaration form holds at any depth and through any route to `unsafe.Pointer`: a third level
+(`type Pointer3 Pointer2`), a defined type over an alias of it (`type ViaAlias UP` with `type UP = unsafe.Pointer`),
+and a defined type over another package's defined type. In the last, `spl` is the imported package that declares
+`type Ptr unsafe.Pointer`, and a nil of the wrapper compares as `default`:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/foreign.go:10-20 -->
+```go
+// Foreign2 is a defined type over another package's defined type over unsafe.Pointer.
+type Foreign2 spl.Ptr
+
+func foreignArm() {
+	n := 5
+	var z Foreign2
+	f := Foreign2(unsafe.Pointer(&n))
+	s := spl.Ptr(f)
+	g := Foreign2(s)
+	fmt.Println("foreign2", z == nil, f != nil, g == f, spl.ReadInt(s, 1), *(*int)(unsafe.Pointer(g)))
+}
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/foreign.cs.target:9-18 -->
+```csharp
+partial struct Foreign2 /*global::go.unsafe_package.Pointer*/;
+
+internal static void foreignArm() {
+    ref var n = ref heap<nint>(5, out var Ꮡn);
+    Foreign2 z = default;
+    Foreign2 f = (Foreign2)@unsafe.Pointer.FromPinnedBox(Ꮡn);
+    spl.Ptr s = (spl.Ptr)(@unsafe.Pointer)f;
+    Foreign2 g = (Foreign2)(@unsafe.Pointer)s;
+    fmt.Println("foreign2", z == default, f != default, g == f, spl.ReadInt(s, 1), ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)g));
+}
+```
+<!-- 2026-12-12, P6, P3 NIT on e8d118f7e9: Pointer3, ViaAlias and Foreign2 were cured by the same visitIdent arm and
+had no row line; at the 53e2f2614a converter each declared `/*num:@unsafe.Pointer*/` and its generated wrapper failed
+CS0246 x5, measured by transpiling these sources with that converter and building with GoTargetOS=linux. -->
+
+<!-- 2026-12-12, P6, P3 NIT 1 on 53e2f2614a. Before the cure Pointer2 was declared `/*num:@unsafe.Pointer*/`: the
+generated wrapper could not see the file-local `@unsafe` alias (CS0246 x5 in the generated file) and the `num:` form
+gave a pointer the arithmetic set; once declared, the direct cast between the two wrappers was CS0030. Census at the
+same base: no declaration of that form and no such cast in src/core or the behavioral tree, so no existing site
+changes. -->
+
+Guarded by: `NamedUnsafePointerAtomicAlias` (load, compare-and-swap, a held pointer read and written both ways, a
+store, a `*Pointer` parameter, a heap local, a slice element and `new(Pointer)`; the indirect form; a defined type
+over the defined type, a third level and a defined type over an alias of `unsafe.Pointer`; non-nil values),
+`NamedUnsafePointerConversion` (`foreign.go`: a defined type over another package's defined type, nil compare and
+the casts both ways) and `NamedUnsafePointerReverseAndNil` (nil through a store, a swap and a
+compare-and-swap; nil as a map key and through `any`; the reverse conversion over a heap local, a struct field, a
+slice element and `new`, and back; the same nil, map-key and reverse lines over the defined type over the defined
+type), all output-compared vs `go run`.
+<!-- 2026-12-12, P6 (COORD 20261212T084729Z order 1): the two notes on the BOARD's 2026-12-12 P6 entry. Before the
+cures the reverse conversion panicked by name ("cannot read native memory as main.Pointer") and the nil arms read
+false; the row's RED commit is the measurement. Census at the same base: no emitted Reinterpret pair in src/core or
+the behavioral tree has a reference-typed source and a single-field struct destination over it, so no existing site
+changes route. -->
+
 ## The pointer WORD through a `*unsafe.Pointer` — the word doors, and the managed slots they skip
 
 `*p` and `*p = v`, where `p`'s static type is exactly `*unsafe.Pointer`, are emitted as calls: the word doors
@@ -1661,7 +1896,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:689 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1163 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:698 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1162 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -1903,13 +2138,17 @@ their emission. It materializes the header from the live interface on each acces
   and by `uintptr`. golib is below internal/abi, which registers the provider (`go.golib.InterfaceHeaders`, first
   registrant wins) and which golib initializes on first use. A nil interface reads nil words.
 - **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
-  word is the `*rtype`, not the adapter. Every other dynamic type reads a pointer to a fresh box holding a copy.
+  word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
+  generated wrapper class over the `ж<T>` box, and its Data is the box the wrapper holds, nil for P's nil, so
+  `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
+  holding a copy.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
 `OnHeaderStore`, because a store through `Value`'s `ref` is invisible to the box (the wall
 `nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
-for a pointer type, otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
+for a pointer type (for a named pointer type, the box wrapped into its class, and the type's canonical nil for a
+nil Data word), otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
 golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
 implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
@@ -1918,7 +2157,12 @@ Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
 `TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
 listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
-round trips; a pointer pack; against Go).
+round trips; a pointer pack; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
+the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
+type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
+<!-- 2026-12-08, claude/p5-eface-namedptr (COORD dispatch, i9's probe). Red at 93f68bcabe: packs refused by name
+     ("its Data word names no value", "holds a pair where the Type names P") and the unpack of P(p), P(nil) and
+     Q(p) read false where Go reads true, because IsGoPointer is false for the wrapper class. -->
 <!-- 2026-12-06, claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics; the converter arm
      accepted at the correction). Red at 00b3f3e93b: the row's first read panicked "cannot read native memory as
      main.eface" (exit 2, Go 0). Census of std emission: 3 interface-to-struct reinterprets, none of the shape and
@@ -2088,8 +2332,8 @@ record through `(*[0xffff]uint16)(unsafe.Pointer(&data.PathBuffer[0]))[:n:n]`.
 The raw-address route (`(ж<array<T>>)(uintptr)(…)`) cannot express the shape in either of its two
 forms. Dereferenced, that box reads an `array<T>` STRUCT — a
 backing-store reference plus bounds — out of the pointed-at *data*, i.e. a fabricated managed
-reference. Sliced, the `isPointerCast` fusion in `convSliceExpr` catches it first and produces a
-`slice<T>` COPY of the memory, so every write through it is discarded: `TestReadStdin`'s subtests
+reference. Sliced, the `isPointerCast` fusion in `convSliceExpr` caught it first (until that lowering was retired) and
+produced a `slice<T>` COPY of the memory, so every write through it was discarded: `TestReadStdin`'s subtests
 would all read back zeros (`have [0 0 0…] want [abc…]`). <!-- all 462 of them, when measured -->
 
 Three rules bound the arm, and each is a real limit of the managed model rather than a convenience:
@@ -2098,7 +2342,9 @@ Three rules bound the arm, and each is a real limit of the managed model rather 
   over a `uint16` keeps the address route — that is the raw-metal fork, unchanged.
 - **The window is decided at RUNTIME.** Only a pointer that actually addresses managed array/slice
   storage has a backing to window; a heap box, a struct field or a native address falls back to the
-  identical address route inside golib, so nothing that worked before changes shape.
+  identical address route inside golib, so nothing that worked before changes shape. A field reached by
+  field selections off a variable, with a numeric element, takes the field view instead
+  ([A same-type array view of a struct field](#a-same-type-array-view-of-a-struct-field)).
 - **`N` is CLAMPED to the storage that exists.** Go's `N` in this idiom is a promise, not a length —
   it is spelled `10000` / `1<<16` / `0xffff` over buffers a few elements long and the result is
   always immediately re-sliced to the real count. Honoring it literally would put the window's own
@@ -2255,6 +2501,19 @@ var sizeFunc = (int64, error) () => { …; return (0, errSeeker); };
 A declared element the literal's natural type already matches (`int32` for an INT literal, `float64` for a FLOAT literal) infers correctly and stays inferred, and Go `int` (C# `nint`) is deliberately exempt — `return 0, err` against `(int, error)` results is pervasive and correct (the element converts implicitly at every use site), so marking it would churn stdlib-wide for no observed defect, the same reasoning that keeps `lambdaConstReturnCastType` away from signed single results. A SUB-negated literal (`return -1, …`) is unwrapped and marked the same way. (<!-- Full-stdlib A/B footprint at landing: net/http fs.cs sizeFunc — the target — plus three latent same-shape repairs, internal/coverage/decodecounter rdu32 ×3 and net/http h2_bundle allocatePromisedID (both (uint32, error)) and internal/zstd fetchHuff ((uint16, error)). -->Guarded by the `FuncLitNumericTupleReturn` behavioral test — the sizeFunc shape and a float64 shape both PASSED to typed function parameters, the `-1` arm, and the int/float64-identical controls that must keep inferred typing; the pre-fix converter fails it with exactly the fs.cs trio CS1662/CS0029/CS1503 ×2.)
 
 That Go-`int` exemption is **narrowed, not absolute**: it holds only while every numeric arm at the declared-`int` position is a literal. When such a position carries BOTH a bare-`0` arm (naturally C# `int`) AND a **non-literal** Go-`int` arm (`i + 1` → C# `nint`) — and the other tuple slots on the non-literal arms are typeless (`default`), leaving a single naturally-typed literal arm to drive inference — C# infers the delegate's first element as `int`, so the `nint` arm then fails to convert (CS0029/CS1662) and the assignment-inferred delegate is rejected at the invariant use site (CS0407). This is bufio `ExampleScanner_*`'s `onComma := func(…) (advance int, token []byte, err error) { …; return i+1, data[:i], nil; …; return 0, data, ErrFinalToken; }`. The multi-result scan therefore additionally records, per declared-`int` position, whether an int-LITERAL arm and a non-literal `nint`-expression arm both occur; when they do, the explicit `(nint, …)` return type is forced (`(nint advance, slice<byte> token, error err) (…) => …`) and each arm converts in place. The all-literal `return 0, err` shape has no non-literal arm, so it keeps its inferred emission untouched — the corpus is undisturbed (the behavioral corpus is byte-identical <!-- across all 451 projects at landing -->). (Guarded by the `FuncLitNumericTupleReturn` extension — the `mixedIntArms`/`onComma` shape assigned and passed to a typed parameter, alongside the unchanged all-literal `intControl`; the pre-fix converter fails it with CS0029/CS1662/CS1503.)
+
+A fully typed arm can still infer the **wrong** tuple when one of its elements has a natural C# type other than the declared element's: an INT literal at a Go `int` position (the exemption above: C# `int`, not `nint`), an untyped literal or constant expression at a NAMED declared element (`return 3, err` against `(Kind, error)` emits `(3, err)`, naturally `(int, error)`), any numeric constant expression other than a lone literal (an untyped named constant emits as golib's `UntypedInt` or `UntypedFloat` — `const c = 5; return c, err` is naturally `(UntypedInt, error)`, and so is `-c` or `math.MaxInt8` — and an expression of literals emits as written, so `return 1 << 3, err` is naturally `(int, error)`; a call or conversion inside, or a typed named constant, makes it typed), or a value of a different Go type that Go assigns to a non-interface result (a `type Raw []byte` value returned as `[]byte`; a channel's direction does not count, C# does not carry it). Beside one EXACTLY typed arm this is harmless: C# picks the declared tuple as the arms' best common type and the narrower arms convert to it, which is the pervasive `return 0, err` / `return n, nil` shape. When **no** fully typed arm is exact, the lambda's inferred delegate carries the wrong tuple, and the declared result tuple is stated. The delegate type is only observable where the literal is used as a value (assigned, passed or stored): a literal bound to a name that is only ever called is a local function with an explicit result type and never reaches this arm, so the cure changes exactly the value uses. These were two module blockers: backoff's `f := func() (int, error) { if n > 0 { return 42, nil }; return 1, errors.New("e") }` handed to `Retry[T any](o Op[T])` (the nil arm has no natural type, the other infers `(int, error)`: CS0407 at `new Op<nint>(f)`), and go-sqlmock's `scan := func() ([]byte, error) { var raw Raw; return raw, fill(&raw) }` passed to a `func() ([]byte, error)` parameter (CS1503):
+
+<!-- source: src/tests/Behavioral/FuncLitValueResultTyping/main.cs.target:97-102 -->
+```csharp
+    var scan = [GoFunc("sqlmockShape.func1")] (slice<byte>, error) () => {
+        ref var raw = ref heap<Raw>(out var Ꮡraw);
+        var evalᴛ1 = fill(ref (Ꮡraw).DerefOrNull());
+        return (raw, evalᴛ1);
+    };
+    use(scan);
+```
+(<!-- Census at landing (base 235de739d3): zero such literals in std production on windows/amd64, linux/amd64, darwin/amd64, linux/arm64 and darwin/arm64, and one in the behavioral corpus, FuncLitNumericTupleReturn's intControl, a local function the arm never reaches. Std footprint 0 on all five targets. -->Guarded by the `FuncLitValueResultTyping` behavioral test: both module shapes, an all-literal `(int, error)` arm, the named-literal `Kind`/`Flag`/`Label` arms, seven untyped-constant arms, the literal expressions `1 << 3` and `2 * 3`, and a `(int, int)` pair whose `return x, 4` arm is not exact, each used through its value; the invoked-only, exact-arm, returned and channel-direction controls keep their emission, and the float expression `1.5 * 2` gains a stated tuple and keeps compiling. The pre-fix converter fails it with CS0407 and CS1503 ×15.)
 
 A **func value** element marks its arm not-fully-typed too: a func literal, a method value (`timer.Stop`), a named function used as a value (`time.Now`) or an instantiated generic function used as a value (`id[int]`, emitted `id<nint>`) renders as a C# lambda or method group, and neither has a type of its own inside a tuple literal. A method expression (`(*T).Len`) does not count: it renders as a cast to its signature's delegate, which is typed. A literal whose every arm holds one, declared with `:=` and used as a value (so it is not emitted as a local function), has no arm to infer from (CS8917, then CS8130 at each deconstruction). x/time/rate's `(*Limiter).WaitN` has the shape, `newTimer := func(d time.Duration) (<-chan time.Time, func() bool, func()) { …; return timer.C, timer.Stop, func() {} }`, passed on to `lim.wait`:
 
@@ -2472,6 +2731,24 @@ A struct embedding a FOREIGN pointer (`net/http`'s `http2timeTimer struct { *tim
 
 ## Promoted methods through embedded INTERFACE fields route per-member to the declaring field
 A struct whose embeds are INTERFACE fields (httputil's `dumpConn struct { io.Writer; io.Reader }` adapted to `net.Conn`) satisfies interface members through the fields' method sets. Gated to a SINGLE field, the pointer adapter's embedded-interface-field arm would give a multi-field struct no forwarding at all (`m_box.Read(…)` — CS1061), so the arm resolves per member: each still-unbound interface member forwards through the UNIQUE embedded field whose interface declares it (`m_box.Value.Reader.Read(p)` / `m_box.Value.Writer.Write(p)`); a member declared by several fields is left unbound (Go's promotion ambiguity rules reject it unless the struct overrides, and a struct override is already resolved earlier). The single-field behavior is unchanged (zip's `nopCloser`, slogtest's Δ-renamed `Handler` field). (Guarded by the `IfaceFieldEmbedAdapter` behavioral test — a two-interface-field struct adapted by pointer to a third interface needing members from both fields plus one declared on the struct, output-compared vs Go.)
+
+## A value implementation beside a single value embed routes interface-field members to the field
+A struct with one value embed and an embedded INTERFACE field, converted BY VALUE to an interface that
+needs members from both (ugorji/go/codec's `bytesExtWrapper struct { interfaceExtFailer; BytesExt }`,
+reached through gin), satisfies each member from the embed that declares it: Go promotes `WriteExt`
+from the `BytesExt` field and `ConvertExt` from `interfaceExtFailer`, both at depth one. The value form's
+`ImplementGenerator` partial forwards an unbound member through the single value embed
+(`this.AddrPort.String()`, see the single-hop arm above), and it sent EVERY member that way, including the
+interface field's (`this.interfaceExtFailer.WriteExt(v)`, CS1929 x4 in the codec). It now looks each member
+up in the struct's embedded interface fields first and forwards one that exactly one field declares through
+that field (`this.Writer.Write()`); the rest keep the value embed's forward, as a package-class static call
+when the embed is foreign. A member the value embed and an interface field both declare at depth one is not
+in Go's method set, so it never reaches the generator, and the struct's own method still wins over both.
+The pointer adapter already routed per member (`m_box.Value.BytesExt.WriteExt(v)`, the section above).
+(Guarded by the `ValueAndInterfaceEmbedUnion` behavioral test: two wrappers, each a value failer beside an
+interface field, called through a union interface on the value and the pointer arm and after a store
+through the pointer, output-compared vs Go; and by `ValueEmbedBesideInterfaceFieldTests` in GenTests,
+which covers a local and a foreign value embed and a struct that declares the member itself.)
 
 ## A pointer parameter used only through its box gets no deref VALUE alias
 Every named pointer parameter is emitted as its box `ж<T> Ꮡp` with an entry-time value alias
@@ -2775,6 +3052,64 @@ element, a map value, a channel element, a typed nil in an interface, a type-swi
 parameter's constraint, and the frame names of literals in two methods declared through the aliases. And by
 the converter tests `TestPointerAliasEmitsAsPointer`, which converts the
 source as written and with `*Node` and requires one emission, and `TestPointerTypeReadsResolveAliases`.)
+
+## A defined type over a named pointer type is a pointer class over the same box
+A defined type over a named pointer type is a pointer type in Go: under `type P *pair` and `type P2 P`, `P2`'s
+underlying type is `*pair`. It is nil-able, reaches `pair`'s fields, converts to and from `*pair` and `P`, and has
+no methods. The converter emits it in the named pointer's own form, a pointer class over the underlying pointer,
+at any depth and across packages:
+
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:18-26 -->
+```csharp
+partial class P /*ж<pair>*/;
+
+partial class P2 /*ж<pair>*/;
+
+partial class P3 /*ж<pair>*/;
+
+partial class X /*ж<pair>*/;
+
+partial class B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
+```
+
+`P3` is `type P3 P2`, `X` is `type X AP` over an alias of the unnamed pointer (`type AP = *pair`, so `X`'s
+underlying type is `*pair` too), and `B` is `type B lib.P` over another package's `type P *T`. The classes are
+unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes the box from one to the other. A nil wrapper
+can be a C# null (`P np = default;`), and its conversion to the box answers a null box, which golib reads as nil,
+so nil survives the round trip:
+
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
+```csharp
+        P np = default;
+        var q = new P2((ж<pair>)np);
+        var back = new P((ж<pair>)q);
+        return fmt.Sprint(q == nil, " ", back == nil, " ", (ж<pair>)(back) == nil, " ", (ж<pair>)(q) == nil);
+```
+
+**The rule in the converter**: `visitIdent` and `visitTypeSpec`'s selector arm emit a defined type whose
+underlying type is a pointer as the pointer class the StarExpr arm emits for `type P *pair`;
+`namedPointerToNamedPointer` (convCallExpr.go) renders a conversion between two named pointer types over one
+pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer class converts to its box, to `uintptr` and to
+`void*` with `value?.m_value`, so a nil named pointer reaches `unsafe.Pointer` and `uintptr` as 0, as in Go.
+A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its class takes no type
+parameters ([known issue](../KnownIssues.md#generic-named-pointer-refused)). <!-- history: P5-DEFINED-NAMEDPTR,
+2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
+it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on
+P2), CS1061 (field A on P2) and CS0030 (P2 to ж<pair>, and between P and P2). The nil-safe outbound operator was
+proved by its negative control: with `value.m_value` restored, the row's lines 5, 7 and 10 panic with a nil
+dereference where Go prints the nil comparisons. Census: std has no defined type over a named pointer type and 8
+named pointer types in production code; the 100-module atlas has none and 13. The `uintptr` and `void*` operators
+followed the same day (P3 review finding, COORD ruling 20261208T222554Z, fold): with `value.m_value` a nil `P`
+or `P2` through `unsafe.Pointer` faulted where Go prints 0; red at a6fde202ba in row line 13 and in
+NamedPointerNilOperatorTests. They are the only operators of the pointer class that read a possibly-null wrapper:
+the instance members (Value, of, at) are dereferences, which Go also panics on for a nil pointer. -->
+
+(Guarded by the `DefinedNamedPointer` behavioral test, output-compared vs `go run`: P2 and P3 nil in an
+interface and compared nil, field writes through each, conversions between P and P2 both ways and P3 straight to
+P, a nil P converted to P2 and back, `%T` of each through an interface, the cross-package `B` over `lib.P`, P2
+through the interface header, `X` over an alias of `*pair` (a field write and a nil round trip), and a nil P and P2
+through `unsafe.Pointer` and `uintptr`; by GenTests' `NamedPointerNilOperatorTests`, which runs the generated
+conversions of a nil wrapper; and by the converter test `TestGenericNamedPointerRefused`.)
 
 ## A pointer PARAMETER is nil-deferring for exactly the reason a receiver is
 Go's nil rule does not distinguish the two. Passing a nil `*T` to a function is as legal as calling a
@@ -3425,10 +3760,9 @@ through the `int8` view, checks the write in the `int32`, and reads a `uint16` v
 for it — `array<U>` is an 8-byte struct holding a backing-store *reference*, so it fails the size
 gate against any smaller pointee and the reference gate against any numeric one, and `Reinterpret`
 falls straight through to the address route it was meant to replace. But the address route's **text**
-is not inert: the slice-of-pointer-cast fusion in `convSliceExpr` keys on a leading `(ж<…>`
-(`isPointerCast`) to lower `(*[N]T)(ptr)[:n]` into a `slice<T>` over a `ReadOnlySpan<T>` of the
-pointed-to memory — the only correct lowering of that idiom, since an `array<T>` can neither view
-native memory nor be punned out of a scalar's bytes. Emitting `Reinterpret` defeats the match and
+was not inert when this was measured: a slice-of-pointer-cast fusion in `convSliceExpr` keyed on a leading
+`(ж<…>` to lower `(*[N]T)(ptr)[:n]` into a `slice<T>` over a `ReadOnlySpan<T>` of the pointed-to memory (the
+view doors replaced it, and it is retired). Emitting `Reinterpret` defeats the match and
 leaves `(~box).slice(…)` over an `array<T>` whose backing reference was read out of the **pointee's
 data**: a fabricated managed reference, i.e. an `AccessViolationException` that kills the process
 rather than the contained wrong read the address route gives. Measured end to end on
@@ -3455,8 +3789,8 @@ pointer-cast slice that `PointerCastSliceRange` explicitly defers to "the stdlib
 shape" — which is exactly how the fabrication reached the corpus untested.)
 
 ## A slice taken through `(*[N]T)(p)` ALIASES the memory p names: the view doors
-Go's `(*A)(p)[lo:hi]`, with `A` an array type and `p` an `unsafe.Pointer`, is a slice of the memory `p`
-names. Nothing is copied: a write through the slice is a write to that memory. The idiom is how C-shaped Go
+Go's `(*A)(p)[lo:hi]`, with `A` an array type and `p` an `unsafe.Pointer` (or a defined type over one, such as
+`type Pointer unsafe.Pointer`), is a slice of the memory `p` names. Nothing is copied: a write through the slice is a write to that memory. The idiom is how C-shaped Go
 reaches memory by address. modernc.org/libc declares `type RawMem [1<<50 - 1]byte`, an array far larger than
 any memory, only to cut slices from it, and its `memcpy` is one `copy` between two such slices:
 
@@ -3544,11 +3878,27 @@ rule: a conversion back to the pointer's own type slices the box; two array type
 [the managed reinterpret](#a-reinterpret-of-a-managed-pointer-aliases-the-box--it-never-round-trips-through-the-address);
 a same-element view of an unnamed array is `array<T>.AliasPointer`; and a view of one field's bytes is
 [the field view](#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view),
-`@unsafe.ArrayPointer<T>.Of(field, N)`. One operand keeps the copying span: a `FromRef` mint, whose address
-is true for one statement only, so a window over it would outlive the statement that made it true. No Go
-operand reaches it today: a pointer receiver, the last one, mints from its own box (see *A pointer receiver
+`@unsafe.ArrayPointer<T>.Of(field, N)`. No operand keeps the copying span; the span is retired. A slice over an
+`unsafe.Pointer` operand (its underlying type, so a defined `type P unsafe.Pointer` too) that no door takes and no
+other rule renders is refused by name at the site: an element that holds a reference with "over a managed element has
+no managed aliasing pair", and any other with "has no aliasing door for its operand". Any other operand is not a view
+of raw memory and slices as ordinary Go: a slice, `(*[8]byte)(s)[2:6]` (Go 1.17's slice-to-array-pointer conversion,
+which aliases `s`), or a defined pointer type, `type BP *[8]byte`, whose `(*[8]byte)(bp)[lo:hi]` slices the array
+`bp` points to (over a named array, `type BPA *A8`, `(*A8)(bpa)[lo:hi]` is `((ж<A8>)(bpa)).Value[lo..hi]`, the cast
+parenthesized before the wrapper member). The refused operand is a `FromRef` mint, whose address is true for one statement only, so a window over it would
+outlive the statement that made it true. No Go operand reaches that refusal today: a pointer receiver, the last one, mints from its own box (see *A pointer receiver
 inside its own method*), so `internal/abi`'s `Methods` and `ExportedMethods` take the view door. A function whose spans all became doors
 no longer needs the `unsafe` modifier and loses it.
+<!-- history: until W12 (2026-12-09) a FromRef operand kept the copying span, and the doors admitted only the
+basic unsafe.Pointer, so a slice with a high bound over a defined pointer type took the span and did not build
+(CS0030: no conversion from the wrapper to uintptr). A defined pointer type's view, `(*[8]byte)(bp)[lo:hi]` with
+`type BP *[8]byte`, took the span too, compiled, and copied (a lost write). Behavioral row:
+NamedUnsafePointerArrayView, which also holds the slice operand `(*[8]byte)(b)[2:6]` (P3's review of the first W12
+cut found it refused there). A defined pointer to a named array, `type BPA *A8`, copied the same way, and its open
+slice `(*A8)(bpa)[:]` did not build: `.Value` bound to the operand inside the cast (CS0030). The first W12 fold cured
+the copy but left the cast unparenthesized; P3's NIT asked for the pin, and the C# compile found it. -->
+<!-- Guard of the parentheses: arrayPointerViewDoor_test.go controls 13 (`definedNamedPointer`, both forms) and
+NamedUnsafePointerArrayView's bpa arms; the helper is convSliceExpr.go sliceReceiver. -->
 <!-- history: until 2026-11-15 every form here was `new slice<E>(new ReadOnlySpan<E>((E*)(uintptr)p + lo, n))`,
 a COPY: a write through the slice never reached the memory, the open form built nothing usable, and a named
 array was read as a managed wrapper out of C memory. Design and measurements:
@@ -3560,8 +3910,9 @@ GolibTests, whose `TenThousandRoundsOfWriteCollectReadKeepEveryViewOnItsValue` h
 forced compacting collections, whose `WithoutItsAnchorTheSameWindowDoesNotKeepTheValue` is its control, and
 whose `AViewAtAnAddressInsideAGoValueEndsWhereTheValueEnds` and its three siblings hold the interior address; the
 converter's `TestArrayPointerViewDoorReplacesTheCopyingSpan`, one arm per form and one control per route that keeps
-its own emission; and repoguard's `TestArrayPointerViewDoors`, which holds the census of copying spans left
-in the corpus and refuses a `FromRef` mint at a door.
+its own emission; the behavioral program `NamedUnsafePointerArrayView`, every array use through a defined pointer
+type against Go; and repoguard's `TestArrayPointerViewDoors`, which refuses any copying span in the corpus and a
+`FromRef` mint at a door.
 
 ## An index, an element's address or a whole array through `(*[N]T)(p)` reaches the memory p names: the element doors
 Go's `(*A)(p)[i]`, with `A` an array type and `p` an `unsafe.Pointer`, is the element at `p + i*size`. No array
@@ -4152,6 +4503,61 @@ converter's `TestNativeFieldArrayViewEmitsTheDoorAndElementRef`,
 `TestNativeFieldArrayViewIndexedDirectlyReadsThroughElementRef` and
 `TestNativeFieldArrayViewWholeArrayGoesThroughTheHelpers` and
 `TestNativeFieldArrayViewTakesAChainOfFieldSelections`.
+
+## A same-type array view of a struct field
+
+`(*[N]T)(unsafe.Pointer(&p.f))` where `f` is itself a `T` reads `f` and the fields after it as the array's
+elements: over `struct{ A, B int }`, `ar[0]` is `A` and `ar[1]` is `B`. For a numeric `T` reached by field
+selections off a variable, the converter emits the same field view as for a view of another element type, so a
+read, a write through to the next field, a range and the whole-array forms all work, and a view that would pass
+the end of the struct is refused by name:
+
+<!-- source: src/tests/Behavioral/ArrayAliasScalarField/main.go:38-45 -->
+```go
+	p := &P{1, 2}
+	ar := (*[2]int)(unsafe.Pointer(&p.A))
+	fmt.Println("1 first field as [2]int:", ar[0], ar[1], len(ar))
+
+	ar[1] = 9
+	fmt.Println("2 write through to the next field:", p.B, *ar)
+
+	fmt.Println("3 same address as the struct read as [2]int:", ar == (*[2]int)(unsafe.Pointer(p)))
+```
+<!-- source: src/tests/Behavioral/ArrayAliasScalarField/main.cs.target:39-46 -->
+```csharp
+    var p = Ꮡ(new P(1, 2));
+    var ar = @unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2);
+    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), 2);
+
+    ar.ElementRef(1) = 9;
+    fmt.Println("2 write through to the next field:", p.B, @unsafe.ArrayPointer<nint>.Load(ar));
+
+    fmt.Println("3 same address as the struct read as [2]int:", ar == @unsafe.Pointer.ToArray<nint>(@unsafe.Pointer.FromPinnedBox(p), 2));
+```
+
+**Why not the element alias.** [`array<T>.AliasPointer`](#an-element-pointer-reinterpreted-as-an-array-pointer-aliases-the-elements-storage)
+is the route for a `*T` of the same element type, and it windows element storage only. A field is no element
+storage, so it fell to the raw route, whose array has no elements: the first index panicked with
+`index out of range [0] with length 0`. The alias route declines a field address through the field view's own
+predicate, so the two cannot both claim one conversion. An element address, `&xs[i]`, keeps the alias.
+
+**Limits.** An element's address is not the field's pointer (`&ar[1] == &p.B` is false where Go answers true,
+though both name one word); over a struct that holds a reference the view ends at the field, as for every field
+view; and a non-numeric element, a promoted field, a field of a slice or array element or of a call's result, or
+a named array type keeps its old route, which does not read the fields after it. All three are in [Known issues](../KnownIssues.md#a-same-type-array-view-of-a-struct-field-has-three-limits).
+<!-- 2026-12-09, P5 ARRAY-ALIAS-SCALAR-FIELD (COORD 012941Z, from i9's probe): the field view's predicate dropped its
+     "element type differs" exclusion and array<T>.AliasPointer's source predicate declines a shape the field view
+     admits. Census before the cut: std 0 on four flavours, golang.org/x/sys 1, behavioral goldens 0. Scope probe with
+     the base and cut converters: only same-type numeric field sites moved; element, non-numeric, promoted,
+     slice-element-field, named-array-target and unsafe.Pointer-operand controls byte-identical. The named array
+     target is a limit, not only a control (P3 072507Z): `(*A2)(unsafe.Pointer(&p.A))` emits
+     @unsafe.Pointer.To<A2>(...) and refuses by name at run time. -->
+
+Guarded by: the behavioral program `ArrayAliasScalarField` (first and later fields, a write through to the next
+field, the equality with the struct read as the array, a one-element view of a byte field, a struct variable and
+a range, a field two selections deep and a package variable, against Go); `FieldArrayViewOverGoStructTests` in GolibTests (`ASameTypeViewReadsTheFieldAndTheFieldAfterIt`,
+`ASameTypeViewPastTheStructsEndIsRefusedByName`, and the two pins of the limits); and the converter's
+`TestNativeFieldArrayViewTakesASameTypeField`, whose controls are the shapes that keep the alias.
 
 <a id="a-pointer-cast-slice-with-a-low-bound-offsets-the-span"></a>
 

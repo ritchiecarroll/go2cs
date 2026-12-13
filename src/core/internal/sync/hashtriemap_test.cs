@@ -1409,7 +1409,7 @@ public static partial void TestConcurrentCache(ж<testing.T> t) {
             var a = getʗ1(Ꮡm, i % P);
             var b = getʗ1(Ꮡm, i % P);
             if (a != b) {
-                t.Errorf("consecutive cache reads returned different values: a != b (%p vs %p)\n", a.OrTypedNil(), b.OrTypedNil());
+                t.Errorf("consecutive cache reads returned different values: a != b (%p vs %p)\n", a.OrTypedNil(32L), b.OrTypedNil(32L));
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }

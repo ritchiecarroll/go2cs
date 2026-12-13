@@ -149,8 +149,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<http09Writer, go.net.http_package.ResponseWriter>(Pointer = true)]
 [assembly: GoImplement<http09Writer, io_package.Writer>(Promoted = true)]
 [assembly: GoImplement<infiniteReader, io_package.Reader>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadCloser, io_package.Reader>]
-[assembly: GoImplement<io_package.WriteCloser, io_package.Writer>]
 [assembly: GoImplement<issue12991FS, go.net.http_package.FileSystem>]
 [assembly: GoImplement<issue12991File, go.net.http_package.File>(Promoted = true)]
 [assembly: GoImplement<issue12991File, go.net.http_package.File>]

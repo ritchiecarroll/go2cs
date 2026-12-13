@@ -896,11 +896,11 @@ public static partial void TestShutdown(ж<testing.T> t) {
     var newServer = NewServer();
     newServer.Register(@new<Arith>());
     var newServerʗ1 = newServer;
-    goǃ(newServerʗ1.ServeConn, new rpc_internal_test_package.net_ConnᴠReadWriteCloser(c1));
+    goǃ(newServerʗ1.ServeConn, rpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(c1));
 
     var args = Ꮡ(new Args(7, 8));
     var reply = @new<Reply>();
-    var client = NewClient(new rpc_internal_test_package.net_ConnᴠReadWriteCloser(c));
+    var client = NewClient(rpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(c));
     err = client.Call(arithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
     if (err != nil) {
         t.Fatal(err);

@@ -135,11 +135,11 @@ public static void TestNISTECAllocations(ж<testing.T> t) {
 internal partial interface nistPoint<T> {
     slice<byte> Bytes();
     T SetGenerator();
-    (T, error) SetBytes(slice<byte> _Δp0);
+    (T, error) SetBytes(slice<byte> _);
     T Add(T _Δp0, T _Δp1);
-    T Double(T _Δp0);
+    T Double(T _);
     (T, error) ScalarMult(T _Δp0, slice<byte> _Δp1);
-    (T, error) ScalarBaseMult(slice<byte> _Δp0);
+    (T, error) ScalarBaseMult(slice<byte> _);
 }
 
 public static void TestEquivalents(ж<testing.T> t) {

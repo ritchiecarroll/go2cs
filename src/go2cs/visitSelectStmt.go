@@ -167,14 +167,16 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 		} else {
 			var chanExpr ast.Expr
 
+			// Go's RecvExpr is a "(possibly parenthesized) receive operation", so every reader of a case's receive
+			// looks through parentheses: `case r, ok := (<-ch):` is the receive `case r, ok := <-ch:`.
 			if assignStmt, ok := comClause.Comm.(*ast.AssignStmt); ok {
 				if (len(assignStmt.Lhs) == 1 || len(assignStmt.Lhs) == 2) && len(assignStmt.Rhs) == 1 {
-					if unaryExpr, ok := assignStmt.Rhs[0].(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
+					if unaryExpr, ok := ast.Unparen(assignStmt.Rhs[0]).(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
 						chanExpr = unaryExpr.X
 					}
 				}
 			} else if exprStmt, ok := comClause.Comm.(*ast.ExprStmt); ok {
-				if unaryExpr, ok := exprStmt.X.(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
+				if unaryExpr, ok := ast.Unparen(exprStmt.X).(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
 					chanExpr = unaryExpr.X
 				}
 			}
@@ -248,7 +250,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 				if (lhsCount == 1 || lhsCount == 2) && len(assignStmt.Rhs) == 1 {
 					rhs := assignStmt.Rhs[0]
 
-					if unaryExpr, ok := rhs.(*ast.UnaryExpr); ok {
+					if unaryExpr, ok := ast.Unparen(rhs).(*ast.UnaryExpr); ok {
 						if unaryExpr.Op == token.ARROW {
 
 							if v.chanOperatorSpelling(unaryExpr.X) {
@@ -280,7 +282,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 				v.outputBuilder.WriteString(caseTemps[i])
 				handled = true
 			} else if exprStmt, ok := comClause.Comm.(*ast.ExprStmt); ok {
-				if unaryExpr, ok := exprStmt.X.(*ast.UnaryExpr); ok {
+				if unaryExpr, ok := ast.Unparen(exprStmt.X).(*ast.UnaryExpr); ok {
 					if unaryExpr.Op == token.ARROW {
 						if v.chanOperatorSpelling(unaryExpr.X) {
 							v.outputBuilder.WriteString(ChannelLeftOp)
@@ -345,7 +347,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 						lhs := assignStmt.Lhs[0]
 						rhs := assignStmt.Rhs[0]
 
-						if unaryExpr, ok := rhs.(*ast.UnaryExpr); ok {
+						if unaryExpr, ok := ast.Unparen(rhs).(*ast.UnaryExpr); ok {
 							if unaryExpr.Op == token.ARROW {
 								v.outputBuilder.WriteString(" when ")
 								v.outputBuilder.WriteString(caseTemps[i])
@@ -423,7 +425,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 					// body. Go's remaining rules live in the runtime: a nil channel is never
 					// ready, and a send on a CLOSED channel panics — even when a default exists —
 					// rather than falling to the default.)
-					if unaryExpr, ok := exprStmt.X.(*ast.UnaryExpr); ok {
+					if unaryExpr, ok := ast.Unparen(exprStmt.X).(*ast.UnaryExpr); ok {
 						if unaryExpr.Op == token.ARROW {
 							v.outputBuilder.WriteString(" when ")
 							v.outputBuilder.WriteString(caseTemps[i])
@@ -581,19 +583,19 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName stri
 }
 
 // selectCaseChannel returns the channel expression of a select case: the send statement's channel, or the operand of
-// the receive in `<-ch`, `v := <-ch` or `v, ok = <-ch`; nil for the default case.
+// the receive in `<-ch`, `v := <-ch` or `v, ok = <-ch`, parenthesized or not; nil for the default case.
 func selectCaseChannel(comClause *ast.CommClause) ast.Expr {
 	switch comm := comClause.Comm.(type) {
 	case *ast.SendStmt:
 		return comm.Chan
 	case *ast.AssignStmt:
 		if len(comm.Rhs) == 1 {
-			if unaryExpr, ok := comm.Rhs[0].(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
+			if unaryExpr, ok := ast.Unparen(comm.Rhs[0]).(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
 				return unaryExpr.X
 			}
 		}
 	case *ast.ExprStmt:
-		if unaryExpr, ok := comm.X.(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
+		if unaryExpr, ok := ast.Unparen(comm.X).(*ast.UnaryExpr); ok && unaryExpr.Op == token.ARROW {
 			return unaryExpr.X
 		}
 	}

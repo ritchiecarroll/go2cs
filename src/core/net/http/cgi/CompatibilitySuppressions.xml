@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The interface adapter tier is internal (H ADAPTER-TIER-INTERNAL, train 34; COORD ruling 2026-12-11): an adapter
+  between a type and an interface, or between two interfaces, is converter plumbing that only the package declaring
+  it names, so the generator no longer makes it public. Each entry is one adapter that the baseline published as
+  public and this release does not (CP0001), written by New-GoApiCompatAdapterSuppressions.ps1. Announced in the
+  1.26.12.1 release notes, Upgrading. Delete these entries once 1.26.12.1 is published: the release after it
+  compares with 1.26.12.1.
+-->
+<Suppressions>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:go.net.http.cgi_package.http_HandlerFuncᴠHandler</Target>
+    <Left>lib/net10.0/go.net.http.cgi.dll</Left>
+    <Right>lib/net10.0/go.net.http.cgi.dll</Right>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:go.net.http.cgi_package.http_ResponseWriterᴠWriter</Target>
+    <Left>lib/net10.0/go.net.http.cgi.dll</Left>
+    <Right>lib/net10.0/go.net.http.cgi.dll</Right>
+  </Suppression>
+</Suppressions>

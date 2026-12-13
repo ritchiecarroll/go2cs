@@ -477,7 +477,18 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 					aliasQualifier = qualifier
 				}
 
-				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, obj.Name(), strings.Join(args, ", "))
+				// The qualifier names the declaring package's class, so the member is spelled as that package
+				// declares it: a name C# reserves or keeps as a keyword takes its sanitized spelling. That holds
+				// for every foreign qualifier, not only a rooted one: a direct import of `inner.GetType[int]`
+				// otherwise names `inner.GetType<nint>`, which the declaring package emits as `ΔGetType<nint>`
+				// (CS0426 in the generated marker of a type built over it).
+				member := getCoreSanitizedIdentifier(obj.Name())
+
+				if qualifier, ok := v.transitiveImportCollisionQualifier(pkg); ok {
+					aliasQualifier = qualifier
+				}
+
+				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, member, strings.Join(args, ", "))
 			}
 
 			// A SAME-PACKAGE instantiated generic must ALSO render structurally — each type ARGUMENT
@@ -519,6 +530,12 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				aliasQualifier = qualifier
 			}
 
+			qualifier, transitive := v.transitiveImportCollisionQualifier(pkg)
+
+			if transitive {
+				aliasQualifier = qualifier
+			}
+
 			// Two same-named imports both publish this type's key (see ambiguousImportedTypeAliases),
 			// so no `global using` names it and the short Go name would be the qualified fallback --
 			// which must spell the TARGET's member, collision rename included: log/slog's `Level` is
@@ -537,6 +554,14 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				// the member and keep the alias. A member the table does not rename (cryptobyte's
 				// `encoding_asn1.BitString`) keeps its spelling.
 				if fileAlias, ok := v.importPathAliases[pkg.Path()]; ok && fileAlias != "" && fileAlias != pkg.Name() {
+					// A key whose published target is NO member of the package's class (`type Token interface{}`
+					// publishes the C# built-in `object`) names no member to swap: the file reaches it through the
+					// `global using xmlꓸToken = object;` the import minted, exactly as an unaliased import does
+					// (`ixml.Token` rendered `ixml.@object`, CS0426 x5, x/net webdav).
+					if explicitAliasTargetIsNoMember(key, pkg) {
+						return getAliasedTypeName(key)
+					}
+
 					if member, renamed := explicitAliasRenamedTypeMember(key, obj.Name(), pkg); renamed {
 						return aliasQualifier + "." + member
 					}
@@ -550,6 +575,13 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				// package holds the key and keeps its `pkgꓸName` alias route unchanged.
 				if !importedTypeAliasPublished(key) && foreignUsingAliasOverEmptyInterface(obj) {
 					return v.getAliasQualifiedTypeName(named.Underlying(), isUnderlying)
+				}
+
+				// The rooted qualifier names the declaring package's class, so the member is spelled as that package
+				// declares it: `Equals` is `ΔEquals` there (object.Equals is reserved). A rename the declaring package
+				// decides for a collision of its own has no record in a file that loads none of its metadata.
+				if transitive {
+					return aliasQualifier + "." + getCoreSanitizedIdentifier(obj.Name())
 				}
 			}
 
@@ -711,6 +743,25 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		if unaliased := types.Unalias(t); unaliased != t {
 			return v.getFullyQualifiedTypeName(unaliased, isUnderlying)
 		}
+
+		// A map is rendered structurally here, its key and value each through this function, as the
+		// array, slice and channel arms below render their element. The t.String() tail spells a
+		// nested alias by its own name (x/tools' `type References = map[PackageName]map[Symbol]bool`
+		// over `type PackageName = string` emitted `go.imports_package.PackageName`, a member the
+		// package class does not have: CS0426 in the RHS and in every generator file that copies it),
+		// and a foreign type by its bare package name (`go.fmt.Stringer`), dropping the map itself
+		// when that package's path has a slash (`map[string]http.Header` emitted `go.http.Header`).
+		if m, ok := t.(*types.Map); ok {
+			return "map[" + v.getFullyQualifiedTypeName(m.Key(), isUnderlying) + "]" + v.getFullyQualifiedTypeName(m.Elem(), isUnderlying)
+		}
+
+		// A func type nested in a composite (`map[PackageName]func(PackageName) int`) takes the same
+		// structural render, each parameter and result through this function: its t.String() tail spelled
+		// the nested alias by its own name, CS0426 like the map's. A top-level func alias is built from its
+		// signature by usingAliasDelegateType, which reads its elements through this function too.
+		if sig, ok := t.(*types.Signature); ok {
+			return signatureText(sig, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
+		}
 	}
 
 	// getAliasQualifiedTypeName's ambiguous-alias arm, kept in lockstep: an alias name two
@@ -767,6 +818,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 			return "chan<- " + elem
 		default:
 			return "chan " + elem
+		}
+	case *types.Map:
+		// Structural inside a `global using` target, like the arms above, so a map key or value takes the
+		// per-depth qualifier and a lifted local's name: the t.String() fall-through spelled the key and value by
+		// their Go names and the production class (`type MA = map[string]O` inside a Test func emitted
+		// `go.map<go.@string, go.lat_package.O>` where O is `TestAlias_O` in the internal test class, CS0426).
+		// Other contexts keep the fall-through. A map that nests a directional channel takes this arm too: the string
+		// renderer keeps a channel's arrow out of the import-path sanitizer and out of the generic bracket count
+		// (renderCSFullTypeNameAs), so `map[string][]chan<- T` and `map[string]Box[chan<- T]` render per depth.
+		if v.inUsingAliasTarget {
+			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
 		}
 	}
 
@@ -936,6 +998,19 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	return typeName
 }
 
+// keepingChanArrows applies sanitize, an identifier or import-path sanitizer that maps `-` to `_`, to text that may
+// still carry a channel arrow `<-` (`chan<- `, `<-chan `, or the `/*<-*/` comment of a rendered channel), holding
+// each arrow out of it. `<-` cannot occur in an identifier or an import path, so nothing else is held.
+func keepingChanArrows(text string, sanitize func(string) string) string {
+	const arrowMask = "<\x00"
+
+	if !strings.Contains(text, "<-") {
+		return sanitize(text)
+	}
+
+	return strings.ReplaceAll(sanitize(strings.ReplaceAll(text, "<-", arrowMask)), arrowMask, "<-")
+}
+
 // usingAliasTypeQualifier returns the `<ns>.<pkg>_package/` prefix a SAME-PACKAGE type name needs
 // while a `global using` alias RHS is being rendered, and "" in every other context.
 //
@@ -954,11 +1029,17 @@ func (v *Visitor) usingAliasTypeQualifier(t types.Type) string {
 	}
 
 	if named, ok := t.(*types.Named); ok {
-		if obj := named.Obj(); obj == nil || obj.Pkg() == nil || obj.Pkg() != v.pkg {
+		obj := named.Obj()
+
+		if obj == nil || obj.Pkg() == nil || obj.Pkg() != v.pkg {
 			return ""
 		} else if _, isCgo := cgoPseudoPackageNames[obj.Name()]; isCgo {
 			return cgoPseudoPackageQualifier()
 		}
+
+		// A type declared in a _test.go file lives in the test variant's class, not the production one
+		// (spf13/cast's TestAlias: `global using TestAlias_A = …cast_package.TestAlias_O` was CS0426).
+		return samePackageTypeQualifierIn(v.packageScopeClassName(obj))
 	}
 
 	return samePackageTypeQualifier()
@@ -1185,6 +1266,22 @@ func explicitAliasRenamedTypeMember(key, goName string, pkg *types.Package) (str
 	return member, true
 }
 
+// explicitAliasTargetIsNoMember reports whether the published TYPE alias entry behind key, from pkg, targets a type
+// that is not a member of the declaring package's class: a C# built-in (`object` from `type Token any`) or a rooted
+// BCL type, which the import loader keeps unqualified (loadImportedTypeAliases).
+func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
+	packageLock.Lock()
+	target, published := importedTypeAliases[key]
+	isConst := constImportedTypeAliases.Contains(key)
+	packageLock.Unlock()
+
+	if !published || isConst || !aliasSourceMatchesPackage(key, pkg) {
+		return false
+	}
+
+	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.")
+}
+
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.
 // A Go pointer parameter that the converter passes by reference is `ref T`, not the `ж<T>` box the
 // ordinary C# rendering would produce — the box is the heap-allocated form, while a `ref` param is
@@ -1228,6 +1325,63 @@ func (v *Visitor) dotImportCollisionQualifier(pkg *types.Package) (string, bool)
 	}
 
 	return globalQualifyForcingTarget(target), true
+}
+
+// transitiveImportCollisionQualifier is the qualifier for a type of a package THIS FILE does not import at all --
+// a type it reaches only through another package's declaration -- when an import of the file binds that package's
+// NAME to a DIFFERENT target. With no import there is no alias of its own, so the type renders through
+// importQualifier(pkg.Name()), and that name resolves to the import: a fork named like the standard package it builds
+// on (k8s.io/apimachinery's third_party/forked/golang/reflect is `package reflect`) declares `type Equalities
+// map[reflect.Type]reflect.Value` over the standard reflect, and an importer's `reflect.Equalities{}` spelled the map
+// `map<reflect.Type, reflect.Value>` against `using reflect = <fork>;` (CS0426). The package's namespace names the right
+// class; it is rooted with global:: as the dot-import arm roots its target. A file that imports the package, under any
+// name, never reaches here, and a name no import binds keeps the short form the supplied using answers.
+func (v *Visitor) transitiveImportCollisionQualifier(pkg *types.Package) (string, bool) {
+	if v.canonicalAliasImported.Contains(pkg.Path()) || v.canonicalAliasImported.Contains(resolveGorootVendoredPath(pkg.Path())) {
+		return "", false
+	}
+
+	if _, imported := v.importPathAliases[pkg.Path()]; imported {
+		return "", false
+	}
+
+	if _, dotImported := v.dotImportTargets[pkg.Path()]; dotImported {
+		return "", false
+	}
+
+	target := rootQualifyIfAmbiguous(convertImportPathToNamespace(pkg.Path(), PackageSuffix))
+	bound, taken := v.importAliasTargets[getSanitizedImport(importQualifier(pkg.Name()))]
+
+	if taken && bound == target {
+		return "", false
+	}
+
+	// A DOT import binds no name, so it leaves the name unbound here, yet the package it brings in shares the name:
+	// the using that would answer the short form is one name for two reached packages, and visitFile supplies neither.
+	if !taken && !v.dotImportsOtherPackageNamed(pkg) {
+		return "", false
+	}
+
+	return globalQualifyForcingTarget(target), true
+}
+
+// dotImportsOtherPackageNamed reports whether this file dot-imports a package other than pkg that has pkg's name.
+func (v *Visitor) dotImportsOtherPackageNamed(pkg *types.Package) bool {
+	for _, imported := range v.pkg.Imports() {
+		if imported.Path() == pkg.Path() || imported.Name() != pkg.Name() {
+			continue
+		}
+
+		if _, dotImported := v.dotImportTargets[imported.Path()]; dotImported {
+			return true
+		}
+
+		if _, dotImported := v.dotImportTargets[resolveGorootVendoredPath(imported.Path())]; dotImported {
+			return true
+		}
+	}
+
+	return false
 }
 
 // wrapperValueMember names the underlying-value property of the named non-struct wrapper t (slice, map, chan,
@@ -1722,9 +1876,16 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			// The scan is bounded by scanEnd, not by the whole string: past it lie the generic
 			// ARGUMENTS, whose `,`/space/`]` are not constructor text and would strand the scan at
 			// the tail of the string, leaving the path in front of them unconverted.
+			//
+			// When the scan region is empty (a leading `[]`/`[N]`, or a generic argument list right after the type
+			// name), the converted text still holds constructors, and a directional channel's arrow among them must
+			// not reach the sanitizer, which maps the `-` of `chan<-`/`<-chan` to `_` like a path hyphen
+			// (`[]chan<- T` emitted `go.slice<go.chan<_ T>`). `<-` cannot occur inside an import path.
 			pathStart := importPathStart(typeName[:scanEnd])
 
-			typeName = typeName[:pathStart] + convertImportPathToNamespace(typeName[pathStart:], "")
+			typeName = typeName[:pathStart] + keepingChanArrows(typeName[pathStart:], func(text string) string {
+				return convertImportPathToNamespace(text, "")
+			})
 		}
 	}
 
@@ -1873,6 +2034,12 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 
 		for i := start; i < len(typeName); i++ {
 			if typeName[i] == '<' {
+				// A channel arrow's '<' (`chan<-`, `<-chan`, `/*<-*/`) is not a bracket, as in splitMapKeyValue;
+				// counting it left `Box<chan<- T>` unbalanced, so the arguments were never rendered.
+				if i+1 < len(typeName) && typeName[i+1] == '-' {
+					continue
+				}
+
 				depth++
 			} else if typeName[i] == '>' {
 				depth--
@@ -2014,7 +2181,9 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			}
 		}
 
-		return fmt.Sprintf("%s.%s", RootNamespace, getSanitizedIdentifier(getAliasedTypeName(typeName)))
+		// A generic name reaches here with its arguments already rendered, and a directional channel argument
+		// carries its arrow in the `/*<-*/` comment, which the sanitizer would turn into `/*<_*/`.
+		return fmt.Sprintf("%s.%s", RootNamespace, keepingChanArrows(getAliasedTypeName(typeName), getSanitizedIdentifier))
 	}
 }
 

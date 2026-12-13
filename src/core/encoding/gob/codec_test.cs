@@ -655,7 +655,7 @@ public static void TestEndToEnd(ж<testing.T> t) {
         Mstring: new map<@string, @string>{["pi"] = "3.14", ["e"] = "2.71"},
         Mintptr: new map<nint, ж<nint>>{[meaning] = Ꮡfingers, [fingers] = Ꮡmeaning},
         Mcomp: new map<complex128, complex128>{[comp1] = comp2, [comp2] = comp1},
-        Marr: new map<array<@string>, array<ж<float64>>>{[arr1.Clone()] = floatArr1.Clone(), [arr2.Clone()] = floatArr2.Clone()},
+        Marr: GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<@string>, array<ж<float64>>>{[arr1.Clone()] = floatArr1.Clone(), [arr2.Clone()] = floatArr2.Clone()}, 2), 2),
         EmptyMap: new map<@string, nint>(),
         N: Ꮡ(array<float64>([1.5D, 2.5D, 3.5D])),
         Strs: Ꮡ(array<@string>([s1, s2])),

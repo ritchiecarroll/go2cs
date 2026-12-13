@@ -271,8 +271,7 @@ internal class StructTypeTemplate : TemplateBase
             if (NeedsZeroConstruction)
                 bases.Add("global::go.IGoZeroConstructed");
 
-            if (TypeOpsScope.Wants(StructName))
-                bases.Add("global::go.IGoTypeOpsSource");
+            bases.Add("global::go.IGoTypeOpsSource");
 
             if (WantsFieldBoxTable)
                 bases.Add("global::go.IGoFieldBoxSource");
@@ -281,13 +280,15 @@ internal class StructTypeTemplate : TemplateBase
         }
     }
 
-    // reflect's operations for this struct (golib's IGoTypeOpsSource; trim stage 3c-2b): a struct whose pointer the
-    // compilation spells (TypeOpsScope) names exactly GoTypeOps<itself>, so golib reaches a value type it knows only at run
-    // time (reflect.New, a canonical nil pointer)
-    // without closing a generic method over it. Never a deeper level: GenTests' GoTypeOpsSourceTests fails on a member that
+    // reflect's operations for this struct (golib's IGoTypeOpsSource; trim stage 3c-2b): EVERY struct names exactly
+    // GoTypeOps<itself>, so golib reaches a value type it knows only at run time (reflect.New, a canonical nil pointer)
+    // without closing a generic method over it. A decoder builds structs no source ever points to: encoding/json and
+    // encoding/gob reflect.New each map value and key, so a face limited to the structs whose pointer the compilation
+    // spelled (the rule until 2026-12-09) left those to golib's fallback, which Native AOT cannot run for a value type
+    // (exit 2; behavioral AotDecodeStructValues). Never a deeper level: GenTests' GoTypeOpsSourceTests fails on a member that
     // names anything but the struct itself. A pointer to it is a reference type, whose operations golib's fallback loads
     // under Native AOT; naming them here per struct grew the package consumer's full-trim executable ~50% (measured).
-    private string TypeOpsSourceMembers => !TypeOpsScope.Wants(StructName) ? "" :
+    private string TypeOpsSourceMembers =>
         $"\r\n{TypeElemIndent}global::go.IGoTypeOps global::go.IGoTypeOpsSource.TypeOps => global::go.GoTypeOps<{StructName}>.Instance;\r\n";
 
     // reflect's field-box table (golib's IGoFieldBoxSource; trim stage 3d, family E): an addressable Value.Field(i) builds
@@ -295,8 +296,8 @@ internal class StructTypeTemplate : TemplateBase
     // where golib emitted a DynamicMethod, which Native AOT cannot run. Keyed by the GO field name (golib's projection:
     // the converter's Δ collision marker stripped); a blank field, whose `_` repeats, by its C# name, through a generated
     // object-parameter accessor (blanks have no Ꮡ accessor: Go gives them no address, but reflect still reads them).
-    // On EVERY struct with fields, not only the operations face's (TypeOpsScope): that rule misses a struct whose pointer
-    // its compilation reaches only through `&s` of an inferred variable, which is how most reflect.ValueOf(&s) calls look.
+    // On EVERY struct with fields: a struct's pointer is often reached only through `&s` of an inferred variable, which is
+    // how most reflect.ValueOf(&s) calls look, so no rule keyed on a spelled pointer could find them.
     private bool WantsFieldBoxTable => StructMembers.Count > 0;
 
     private string FieldBoxTableMembers
@@ -433,10 +434,13 @@ internal class StructTypeTemplate : TemplateBase
         {
             result.Append($"\r\n{TypeElemIndent}    this.{fieldName} = ownᴛ.{fieldName};");
 
+            // A layout twin is a value property: its storage is taken by reference through GoTwin's door (TwinFields).
+            string ownRef = TwinFields.RefTo("this", fieldName, OwnTwins);
+
             if (TypeParameterValueCloneFields.Contains(fieldName))
-                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.CopyInto(ref this.{fieldName}, fromᴛ.{fieldName});");
+                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.CopyInto(ref {ownRef}, fromᴛ.{fieldName});");
             else
-                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.Into(ref this.{fieldName}, fromᴛ.{fieldName});");
+                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.Into(ref {ownRef}, fromᴛ.{fieldName});");
         }
 
         result.Append($"\r\n{TypeElemIndent}}}");
@@ -451,10 +455,25 @@ internal class StructTypeTemplate : TemplateBase
         return result.ToString();
     }
 
+    // The promoted FIELD surface PromotedStructDeclarations emits, recorded AS it emits it, so a defined type over this
+    // struct (`type D S`, InheritedTypeTemplate) forwards exactly that surface and never a second derivation of Go's
+    // promotion rules: in Go `type D S` has S's promoted fields, so `d.n` and `&d.n` select what `s.n` and `&s.n` do.
+    // Accessors are the ref properties (`n`); references are the `Ꮡn` statics, whose shape is a ref into this struct
+    // (a value-embed path) or a box rooted in the pointed-to allocation (a path through a pointer embed).
+    internal readonly List<(string typeName, string accessorName, string scope)> PromotedFieldAccessors = [];
+
+    internal readonly List<(string typeName, string referenceName, string scope, bool returnsBox)> PromotedFieldReferences = [];
+
+    // Fills the two lists above without generating the whole type, for a defined type over this struct.
+    internal void CollectPromotedFieldSurface() => _ = PromotedStructDeclarations;
+
     private string PromotedStructDeclarations
     {
         get
         {
+            PromotedFieldAccessors.Clear();
+            PromotedFieldReferences.Clear();
+
             (string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)[] promotedStructs = StructMembers.Where(item => item.isPromotedStruct).ToArray();
 
             if (promotedStructs.Length == 0)
@@ -583,9 +602,10 @@ internal class StructTypeTemplate : TemplateBase
                     // promoting deepTok through `struct{ deepTok }`).
                     string promotedTarget = depth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
                         ? ZeroSizeSlotRef(promotedType)
-                        : $"ref {EmbedHop(promotedStructType, promotedMemberName)}.{memberName}";
+                        : $"ref {TwinFields.RefTo(AccessorHop(EmbedHop(promotedStructType, promotedMemberName)), memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
                     result.Append($"\r\n{TypeElemIndent}[global::System.Diagnostics.CodeAnalysis.UnscopedRef] {typeScope} ref {promotedType} {accessorName} => {promotedTarget};");
+                    PromotedFieldAccessors.Add((promotedType, accessorName, typeScope));
                 }
             }
 
@@ -645,11 +665,12 @@ internal class StructTypeTemplate : TemplateBase
                     // Through a readonly zero-size embed of this struct too, as the accessor above.
                     string promotedRefTarget = depth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
                         ? ZeroSizeSlotRef(promotedFieldType)
-                        : $"ref instance.{EmbedHop(promotedStructType, promotedMemberName)}.{memberName}";
+                        : $"ref {TwinFields.RefTo($"instance.{EmbedHop(promotedStructType, promotedMemberName)}", memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
                     result.Append(pointerEmbedInnerType is null
                         ? $"\r\n{TypeElemIndent}{typeScope} static ref {promotedFieldType} {accessorRef}(ref {StructName} instance) => {promotedRefTarget};"
                         : $"\r\n{TypeElemIndent}{typeScope} static {PointerPrefix}<{promotedFieldType}> {accessorRef}(ref {StructName} instance) => instance.{promotedMemberName}.of({pointerEmbedInnerType}.{accessorRef});");
+                    PromotedFieldReferences.Add((promotedFieldType, accessorRef, typeScope, pointerEmbedInnerType is not null));
                 }
             }
 
@@ -712,6 +733,25 @@ internal class StructTypeTemplate : TemplateBase
 
     // goName is the member's [GoName] stamp where it has one: a Go name that starts with Δ, which the emitted name cannot
     // tell from the converter's own Δ rename, so the promoted accessor's scope reads it (GetStampedScope).
+    // This struct's layout-twin fields, by Go name (TwinFields).
+    private IReadOnlyDictionary<string, (string door, string storage)> OwnTwins => m_ownTwins ??= TwinsOf(FullyQualifiedStructType);
+
+    private IReadOnlyDictionary<string, (string door, string storage)>? m_ownTwins;
+
+    // A struct's layout-twin fields, by Go name: read from its declaration when this compilation or a referenced
+    // source compilation holds it, else from its metadata.
+    private IReadOnlyDictionary<string, (string door, string storage)> TwinsOf(string structTypeName)
+    {
+        (StructDeclarationSyntax? declaration, Compilation? compilation) = Context.GetStructDeclaration(structTypeName);
+
+        if (declaration is not null && compilation is not null)
+            return TwinFields.Of(declaration, compilation.GetSemanticModel(declaration.SyntaxTree));
+
+        return Context.Compilation.FindTypeSymbol(structTypeName) is { } symbol ?
+            TwinFields.Of(symbol) :
+            new Dictionary<string, (string door, string storage)>();
+    }
+
     private IEnumerable<(string typeName, string memberName, int depth, string? goName)> GetPromotedStructMembers(string structTypeName)
     {
         // Collect the embedded struct's members TRANSITIVELY: a member promoted into the
@@ -1582,6 +1622,12 @@ internal class StructTypeTemplate : TemplateBase
     // its `ж<T>` box form; a GENERIC embed's declared member never carries type arguments (the
     // converter strips them), so StripGenericTypeArguments keeps a generic embed's simple name
     // comparable against the `.Value` suffix this test is really asking about.
+    // A hop that opens a property ACCESSOR body: inside one, a bare `field` is C# 14's contextual backing-field
+    // keyword, so `=> ref field.name` reads as an auto-property returning by ref (CS8145; cbor embeds a struct
+    // named `field`). `@field` names the member.
+    private static string AccessorHop(string hop) =>
+        hop == "field" || hop.StartsWith("field.", StringComparison.Ordinal) ? $"@{hop}" : hop;
+
     private static string EmbedHop(string promotedStructType, string memberName) =>
         IsPointerHop(promotedStructType) ? $"{memberName}.Value" : memberName;
 
@@ -2496,7 +2542,7 @@ internal class StructTypeTemplate : TemplateBase
                 string fieldScope = MemberScope(memberName);
 
                 // A readonly zero-size field answers the shared per-type slot (see ReadOnlyZeroSizeMembers).
-                string target = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref instance.{memberName}";
+                string target = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref {TwinFields.RefTo("instance", memberName, OwnTwins)}";
                 string accessor = $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}";
                 result.Append($"{fieldScope} static ref {typeName} {accessor}(ref {StructName} instance) => {target};");
 

@@ -66,10 +66,6 @@ func (v *Visitor) keptArrayDoorEmission(callExpr *ast.CallExpr, arg ast.Expr, po
 // whose element holds no reference, the operand is an unsafe.Pointer, and no other route renders the conversion
 // (declining through that route's own predicate, never a copy of it).
 func (v *Visitor) keptArrayDoorLength(callExpr *ast.CallExpr, arg ast.Expr) (int64, bool) {
-	if v.spanViewConversions[callExpr] {
-		return 0, false
-	}
-
 	argType := v.info.TypeOf(arg)
 
 	if argType == nil {

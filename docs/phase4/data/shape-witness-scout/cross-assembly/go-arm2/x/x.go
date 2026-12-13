@@ -1,0 +1,54 @@
+// Package x declares the generics. It imports nothing of y or z, so it can name neither's types.
+package x
+
+// named is gentype's namedObject: unexported, comparable beside a method.
+type named interface {
+	comparable
+	GetName() *string
+}
+
+// Applier is gentype's ClientWithApply: a generic named type whose method compares against the zero C and calls C's
+// method.
+type Applier[C named] struct{ last C }
+
+func (a *Applier[C]) Apply(c C) string {
+	a.last = c
+	if c == *new(C) {
+		return "<nil>"
+	}
+	return *c.GetName()
+}
+
+// Same is Go's pointer equality on C: the same pointer, not an equal pointee.
+func (a *Applier[C]) Same(c C) bool { return a.last == c }
+
+// Object is tools/cache's Object: exported.
+type Object interface {
+	GetName() *string
+}
+
+// Store is a generic named type whose methods call T's: it carries a witness in its identity.
+type Store[T Object] struct{ items []T }
+
+func (s *Store[T]) Add(t T) { s.items = append(s.items, t) }
+
+func (s *Store[T]) Names() []string {
+	var out []string
+	for _, t := range s.items {
+		out = append(out, *t.GetName())
+	}
+	return out
+}
+
+// local keeps Store and Applier witnessed in x (tools/cache's own pointer instantiations), so y's use is an instantiation of
+// another package's witness declaration (the informers' class).
+type local struct{ n string }
+
+func (l *local) GetName() *string { return &l.n }
+
+func Local() []string {
+	var s Store[*local]
+	l := &local{n: "l"}
+	s.Add(l)
+	return s.Names()
+}

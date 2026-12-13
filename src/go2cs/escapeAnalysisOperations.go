@@ -2211,7 +2211,8 @@ func (v *Visitor) identHasHeapBox(obj types.Object, identType types.Type) bool {
 
 // identAddressTaken reports whether the bare form `&ident` occurs for obj anywhere in the current
 // function, including nested function literals. Only the bare form: this is objectAddressTaken's
-// directOnly sense, scoped to the current function declaration and memoized, and it is the sense
+// directOnly sense, scoped by addressTakenScope (the top-level declaration that declares obj: the
+// current function declaration, or a package-level var initializer) and memoized, and it is the sense
 // its one caller wants — see the section note above for why `&ident[i]` must not count here.
 //
 // The memo is what earns the wrapper. This runs per identifier OCCURRENCE during emission, while
@@ -2223,18 +2224,17 @@ func (v *Visitor) identHasHeapBox(obj types.Object, identType types.Type) bool {
 // an earlier function can never be consulted while converting a later one. That is why the cache is
 // only lazily created and never cleared.
 func (v *Visitor) identAddressTaken(obj types.Object) bool {
-	// Also the guard that keeps the delegation safe: a nil *ast.FuncDecl passed as an ast.Node
-	// would arrive as a non-nil interface holding a nil pointer, which objectAddressTaken's own
-	// `body == nil` check cannot see.
-	if v.currentFuncDecl == nil || obj == nil {
-		return false
-	}
-
 	if taken, found := v.identAddressTakenCache[obj]; found {
 		return taken
 	}
 
-	taken := v.objectAddressTaken(obj, v.currentFuncDecl, true)
+	scope := v.addressTakenScope(obj)
+
+	if scope == nil {
+		return false
+	}
+
+	taken := v.objectAddressTaken(obj, scope, true)
 
 	if v.identAddressTakenCache == nil {
 		v.identAddressTakenCache = make(map[types.Object]bool)
@@ -2242,6 +2242,44 @@ func (v *Visitor) identAddressTaken(obj types.Object) bool {
 
 	v.identAddressTakenCache[obj] = taken
 	return taken
+}
+
+// addressTakenScope answers the node identAddressTaken walks for obj: the top-level declaration of the file that
+// declares obj. For a local of the function declaration being emitted that is v.currentFuncDecl; for a local of a
+// package-level var initializer's function literal (`var fs = []func() string{func() string { var v any; set(&v);
+// … }}`) it is the var's declaration (localFunctionDefine's proof walks the same node). v.currentFuncDecl cannot
+// answer the second: while an initializer converts it is nil (visitFuncDecl clears it at the function's end; until
+// 2026-12-09 it held the LAST function converted, which never contains obj). Before then identAddressTaken walked it
+// regardless, so a pointer or interface local of such a literal (a slice, map, chan or func local too) never took
+// its box: `&v` rendered the `Ꮡ(v)` copy box and the callee's write through it was lost (Go 42, the conversion
+// <nil>; a `*int` local panicked on a nil dereference). A value local was unaffected, since identHasHeapBox boxes an
+// escaping value local without asking. Returns nil (never a typed nil *ast.FuncDecl inside the interface, which
+// objectAddressTaken's own `body == nil` check cannot see) when there is nothing to walk.
+func (v *Visitor) addressTakenScope(obj types.Object) ast.Node {
+	if obj == nil {
+		return nil
+	}
+
+	if v.currentFuncDecl != nil && nodeContains(v.currentFuncDecl, obj.Pos()) {
+		return v.currentFuncDecl
+	}
+
+	if v.astFile == nil || !obj.Pos().IsValid() {
+		return nil
+	}
+
+	for _, decl := range v.astFile.Decls {
+		if nodeContains(decl, obj.Pos()) {
+			return decl
+		}
+	}
+
+	return nil
+}
+
+// nodeContains reports whether pos lies within node's source range.
+func nodeContains(node ast.Node, pos token.Pos) bool {
+	return node.Pos() <= pos && pos < node.End()
 }
 
 // heapTypeDeclWithValue turns a zero-valued box declaration from convertToHeapTypeDecl(ident, false)

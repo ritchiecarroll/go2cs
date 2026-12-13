@@ -11,7 +11,7 @@
 > **The Native AOT column predates the Native AOT work** that shipped in 1.26.10.3 and 1.26.11.1
 > ([November 8](https://github.com/ritchiecarroll/go2cs/blob/master/docs/NEWS.md#november-8-2026--faster-native-aot-and-a-release-standard-library-from-source) and
 > [November 19](https://github.com/ritchiecarroll/go2cs/blob/master/docs/NEWS.md#november-19-2026--go-12611-cgo-conversion-linux-arm64-packages-and-typescripts-compiler-and-sqlite-in-c)).
-> It is re-measured after 1.26.11.2.
+> It is re-measured after 1.26.12.1.
 <!-- 2026-11-23 .5 docs pass (P1), UX-6, at master 97cca467a2: the tables were measured on the 1.26.10.2 packages
      (the "Measured on" note above; DATA-hop126-perf.md section 1); the Native AOT changes since are NEWS.md's
      November 8 (1.26.10.3) and November 19 (1.26.11.1) entries. The re-measure is scheduled after .5 (owner's
@@ -131,7 +131,7 @@ cd src/tests/Performance
 ./run-performance.ps1 --runs 10 --update-readme   # refresh the results block below
 ```
 
-Requirements: the Go release go2cs converts (Go 1.26.11, the `<GoStdLibVersion>` in `src/version.props`), a .NET SDK matching the corpus target
+Requirements: the Go release go2cs converts (Go 1.26.12, the `<GoStdLibVersion>` in `src/version.props`), a .NET SDK matching the corpus target
 framework (`net10.0`, named by `src/Directory.Build.props`), and — for the AOT column — a native
 linker and toolchain, which differs by host:
 

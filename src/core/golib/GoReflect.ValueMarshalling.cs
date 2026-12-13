@@ -674,12 +674,14 @@ public static partial class GoReflect
             if (df.Name.Contains("k__BackingField", StringComparison.Ordinal))
                 continue;
 
-            FieldInfo? sf = srcType.GetField(df.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            // Matched by GO name and copied as the Go type: a layout-twin field on either side (GoReflect.TwinFields.cs)
+            // is stored under a marked name as its cell, so the C# names and types of the two sides can differ.
+            FieldInfo? sf = GoFieldNamed(srcType, GoFieldNameOf(df));
 
             if (sf is null)
                 return false;
 
-            df.SetValue(dst, sf.GetValue(src));
+            SetGoFieldValue(df, dst, GetGoFieldValue(sf, src));
         }
 
         marshalled = dst;
@@ -921,6 +923,30 @@ public static partial class GoReflect
         return GoTypeOps.Of(pointeeType).NewBox(value);
     }
 
+    /// <summary>
+    /// <see cref="NewPointerBox(Type, object?)"/> for a pointee whose value cannot carry the array lengths its type
+    /// reaches: the box carries <paramref name="dims"/> (the flat list abi's Elem rule consumes) and
+    /// <paramref name="keyDims"/> (a map key's), so abi.TypeOf of the box answers what the reflect.Type that asked for
+    /// it answers. With neither it is the plain box.
+    /// </summary>
+    /// <remarks>
+    /// Before this, <c>reflect.New(reflect.TypeOf([][2]byte{})).Interface()</c> handed out a box whose CLR type,
+    /// <c>ж&lt;slice&lt;array&lt;byte&gt;&gt;&gt;</c>, names no length, and its nil slice had none to read: TypeOf read
+    /// <c>*[][]uint8</c> where Go reads <c>*[][2]uint8</c> (i9's reflect2 probe, rows 7 and 8; COORD 2026-12-08T08:38Z).
+    /// </remarks>
+    public static object NewPointerBox(Type pointeeType, object? value, nint[]? dims, nint[]? keyDims)
+    {
+        if (dims is not { Length: > 0 } && keyDims is not { Length: > 0 })
+            return NewPointerBox(pointeeType, value);
+
+        if (GoTypeOps.Of(pointeeType) is not GoTypeOps.IDimsBox ops)
+            return NewPointerBox(pointeeType, value);
+
+        return ops.NewBoxOfDims(value,
+            dims is { Length: > 0 } ? System.Array.ConvertAll(dims, static d => (long)d) : [],
+            keyDims is { Length: > 0 } ? System.Array.ConvertAll(keyDims, static d => (long)d) : null);
+    }
+
     // -------- the []byte VIEW of any Uint8-element slice (reflect.Value.Bytes / SetBytes) --------
     //
     // Go's Bytes()/SetBytes() are defined over the element KIND, not the element TYPE: any slice
@@ -1150,12 +1176,14 @@ public static partial class GoReflect
         if (goTypeMarkerOf(t) is not { Definition.Length: > 0 } def || def.Definition == "dyn")
             return false;
 
-        FieldInfo? valueField = t.GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic);
+        // A named slice or channel whose own value closes a struct load cycle stores it as a layout twin
+        // (GoTwinValueAttribute): GoFieldNamed finds that cell under its Go name and GetGoFieldValue reboxes it.
+        FieldInfo? valueField = GoFieldNamed(t, "m_value");
 
         if (valueField is null)
             return false;
 
-        underlying = valueField.GetValue(src);
+        underlying = GetGoFieldValue(valueField, src);
 
         // A named FIXED-SIZE ARRAY wrapper holds its `array<T>` inside a one-word publish holder, so
         // that the lazily-allocated backing can be installed with an interlocked CAS instead of a racy

@@ -29,7 +29,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<bytes_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<go.net.http_package.HandlerFunc, go.net.http_package.Handler>]
 [assembly: GoImplement<go.net.http_package.ResponseWriter, io_package.Writer>]
-[assembly: GoImplement<io_package.ReadCloser, io_package.Reader>]
 [assembly: GoImplement<nilCloser, io_package.ReadWriteCloser>(Pointer = true)]
 [assembly: GoImplement<nilCloser, io_package.ReadWriter>(Promoted = true)]
 [assembly: GoImplement<nopWriteCloser, io_package.ReadWriteCloser>]

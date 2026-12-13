@@ -12,7 +12,7 @@ public static ref Action<ж<array<uint64>>, ж<array<uint64>>, uint32> Block => 
 public static readonly ж<Action<ж<array<uint64>>, ж<array<uint64>>, uint32>> ᏑBlock_generic = new StaticBox<Action<ж<array<uint64>>, ж<array<uint64>>, uint32>>(block_generic);
 public static ref Action<ж<array<uint64>>, ж<array<uint64>>, uint32> Block_generic => ref ((StaticBox<Action<ж<array<uint64>>, ж<array<uint64>>, uint32>>)ᏑBlock_generic).ValueSlot;
 
-public static array<uint64> Seed(ж<global::go.@internal.chacha8rand_package.State> Ꮡs) {
+public static /*[4]*/ array<uint64> Seed(ж<global::go.@internal.chacha8rand_package.State> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     return s.seed.Clone();

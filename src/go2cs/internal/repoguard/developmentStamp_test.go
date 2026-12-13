@@ -20,7 +20,7 @@ import (
 )
 
 // Between releases, a plain build of master is a DEVELOPMENT build of the next release: its go2cs.release
-// is releasestamp.DevelopmentStamp(corpus-release.txt, go.mod's go line), e.g. 1.26.11.2-dev, and only a
+// is releasestamp.DevelopmentStamp(corpus-release.txt, go.mod's go line), e.g. 1.26.12.1-dev, and only a
 // release build (-ldflags "-X main.releaseBuild=true", at the record commit) reports corpus-release.txt
 // (src/go2cs/converterStamp.go). Before it, master reported the last published release and -recurse=nuget
 // restored that release's packages, which lack the API master's emission uses.

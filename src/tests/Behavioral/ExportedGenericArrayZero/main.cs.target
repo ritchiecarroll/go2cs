@@ -68,7 +68,7 @@ internal static void main() {
     var evalᴛ2 = Wrap<array<nint>, ᴀ2>();
     var evalᴛ3 = Zero<pair, ᴀnone>();
     var evalᴛ4 = Zero<nint, ᴀnone>();
-    fmt.Println(evalᴛ1.Value.Clone(), evalᴛ2, evalᴛ3, evalᴛ4);
+    fmt.Println(evalᴛ1.Value.Clone(), evalᴛ2.OrTypedNil(2L), evalᴛ3, evalᴛ4);
 
     var m = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
     fmt.Println(Get<@string, array<nint>, ᴀ2>(m, (@string)"a"), Get<@string, array<nint>, ᴀ2>(m, (@string)"z"), len(Get<@string, array<nint>, ᴀ2>(m, (@string)"z")));

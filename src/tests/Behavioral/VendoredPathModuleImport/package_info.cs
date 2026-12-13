@@ -36,7 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<go.golang.org.x.text.transform_package.SpanningTransformer, go.golang.org.x.text.transform_package.Transformer>]
 [assembly: GoImplement<upper, go.golang.org.x.text.transform_package.Transformer>]
 // </InterfaceImplementations>
 

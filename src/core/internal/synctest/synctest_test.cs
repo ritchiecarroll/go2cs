@@ -785,7 +785,7 @@ public static void TestIteratorPull(ж<testing.T> t) {
         ref var got = ref heap<slice<time.Time>>(out var Ꮡgot);
         var seqʗ1 = seq;
         goǃ([GoFunc("TestIteratorPull.func1.2")] () => { GoFrame ᒐ = default; try {
-            var (next, stop) = iter.Pull(builtin.NilSafeDelegateConversion<iter.Seq<time.Time>, Action<Func<time.Time, bool>>>(seqʗ1));
+            var (next, stop) = iter.Pull((seqʗ1 is {} fnᴛ1 ? new iter.Seq<time.Time>(fnᴛ1) : null));
             var stopʗ1 = stop;
             defer(stopʗ1, ref ᒐ);
             while (len(Ꮡgot.ValueSlot) < 3) {

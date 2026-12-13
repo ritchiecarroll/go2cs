@@ -80,6 +80,10 @@ type CallExprContext struct {
 	// renders the type as a wrapper CLASS whose zero value is a null reference, so a nil one boxes as
 	// nothing unless it crosses as the type's canonical typed nil (typedNilInterfaceBoxing.go's fourth arm).
 	anyBoxedNamedPointerArgs map[int]bool
+	// anyBoxedContainerArgs is the SLICE and MAP sibling, at the same slots: a nil slice or map whose element, key or
+	// value reaches an unnamed array has no backing or store to carry the lengths, so it crosses as the interned box
+	// that carries them (typedNilInterfaceBoxing.go's container arm, typedNilContainerAccessorFor).
+	anyBoxedContainerArgs map[int]bool
 	// inlineArrayBoxArgs marks the arguments that box an INLINE array (a go.arrays member, inlineArrayEmission.go) into
 	// an interface parameter: each crosses as its deep array<T> copy (inlineArrayBoxCopy), the one representation every
 	// other Go [N]T has in interface space.
@@ -227,6 +231,16 @@ func (c *CallExprContext) markAnyBoxedNamedPointerArg(i int) {
 	}
 
 	c.anyBoxedNamedPointerArgs[i] = true
+}
+
+// markAnyBoxedContainerArg marks slot i for the typed-nil boundary's container arm (see anyBoxedContainerArgs),
+// created on first use as the unsafe.Pointer marker is.
+func (c *CallExprContext) markAnyBoxedContainerArg(i int) {
+	if c.anyBoxedContainerArgs == nil {
+		c.anyBoxedContainerArgs = make(map[int]bool)
+	}
+
+	c.anyBoxedContainerArgs[i] = true
 }
 
 // markAnyBoxedTypeParamArg marks slot i for the typed-nil boundary's type-parameter arm (see anyBoxedTypeParamArgs),

@@ -695,7 +695,7 @@ public static void TestReadResponseCloseInMiddle(ж<testing.T> t) {
         }
         io.Writer wr = new http_test_package.bytes_BufferжWriter(Ꮡbuf);
         if (test.chunked) {
-            wr = http_test_package.io_WriteCloserᴠWriter.ᐧFrom(@internal.NewChunkedWriter(wr));
+            wr = @internal.NewChunkedWriter(wr);
         }
         if (test.compressed) {
             buf.WriteString(contentEncodingGzipˢ);

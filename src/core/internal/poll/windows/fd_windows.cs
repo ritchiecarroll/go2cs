@@ -97,8 +97,8 @@ internal static ж<Δsyscall.WSABuf> newWsaBuf(slice<byte> b) {
 
 [GoLazy] partial class lazyᴛwsaBufsPool { internal static readonly ж<sync.Pool> ᏑwsaBufsPool = new StaticBox<sync.Pool>(new sync.Pool(
     New: [GoFunc("init.func3")] () => {
-        var buf = new slice<Δsyscall.WSABuf>(0, 16);
-        return Ꮡ(buf);
+        ref var buf = ref heap<slice<Δsyscall.WSABuf>>(new slice<Δsyscall.WSABuf>(0, 16), out var Ꮡbuf);
+        return Ꮡbuf;
     }
 )); }
 internal static ref sync.Pool wsaBufsPool => ref ((StaticBox<sync.Pool>)ᏑwsaBufsPool).ValueSlot;

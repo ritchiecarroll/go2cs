@@ -102,7 +102,7 @@ internal static void main() {
     check("int32", [GoFunc("main.func15")] () => reflect.TypeFor<int32>(), i32);
 
     fmt.Println("kept TypeFor (answers or refuses by name):");
-    answersOrRefuses("map[[2]int32]bool", [GoFunc("main.func16")] () => reflect.TypeFor<map<array<int32>, bool>>(),
+    answersOrRefuses("map[[2]int32]bool", [GoFunc("main.func16")] () => reflect.TypeOf(ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L])).Elem(),
         reflect.MapOf(reflect.ArrayOf(2, i32), reflect.TypeOf(true)), "map[[2]int32]bool");
     answersOrRefuses("[2]quad", [GoFunc("main.func17")] () => reflect.TypeFor<array<quad>>(),
         reflect.ArrayOf(2, reflect.TypeOf(new quad(new int32[4].array()))), "[2][4]int32");

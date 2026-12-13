@@ -38,12 +38,12 @@ public static void TestDwarf5Ranges(ж<testing.T> t) {
     if (err != nil) {
         t.Fatalf("could not read rnglist: %v", err);
     }
-    t.Logf("%#v", ret);
+    t.Logf("%#v", ret.OrTypedNil(2L));
 
     var tgt = GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0000000000006712, 0x000000000000679f]), array<uint64>(2, [0x00000000000067af]), array<uint64>(2, [0x00000000000067b3])}.slice(), 2);
 
-    if (reflect.DeepEqual(ret, tgt)) {
-        t.Errorf("expected %#v got %#x", tgt, ret);
+    if (reflect.DeepEqual(ret.OrTypedNil(2L), tgt.OrTypedNil(2L))) {
+        t.Errorf("expected %#v got %#x", tgt.OrTypedNil(2L), ret.OrTypedNil(2L));
     }
 }
 

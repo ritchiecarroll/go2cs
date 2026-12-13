@@ -66,7 +66,15 @@ func splitTopLevelTypes(typeArgs string) []string {
 
 	for i := 0; i < len(typeArgs); i++ {
 		switch typeArgs[i] {
-		case '<', '(', '[':
+		case '<':
+			// A channel arrow's '<' is not a bracket (see splitMapKeyValue); counted, it kept a comma after
+			// `chan<- T` from splitting two type arguments.
+			if i+1 < len(typeArgs) && typeArgs[i+1] == '-' {
+				continue
+			}
+
+			depth++
+		case '(', '[':
 			depth++
 		case '>', ')', ']':
 			depth--

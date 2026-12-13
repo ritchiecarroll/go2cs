@@ -134,14 +134,11 @@ func main() {
 		{"typednil", func() reflect.Type { return reflect.TypeOf(([][]quad)(nil)) }},
 		{"SliceOf2", func() reflect.Type { return reflect.SliceOf(reflect.SliceOf(q)) }},
 	})
+	// StructOf answers the program's own struct{ F [2]quad }, as Go's does for a type already in
+	// the binary.
 	show("struct{f [2]quad}", []route{
 		{"TypeFor", func() reflect.Type { return reflect.TypeFor[struct{ F [2]quad }]() }},
 		{"TypeOf", func() reflect.Type { return reflect.TypeOf(struct{ F [2]quad }{}) }},
-	})
-	// StructOf mints its own struct type, which go2cs does not yet unify with the program's own
-	// struct{...} (a separate identity, true for struct{ F int } as well), so it is its own group:
-	// its layout columns still read against Go.
-	show("StructOf", []route{
 		{"StructOf", func() reflect.Type {
 			return reflect.StructOf([]reflect.StructField{{Name: "F", Type: reflect.ArrayOf(2, q)}})
 		}},
@@ -195,5 +192,20 @@ func main() {
 	var ifc any = []quad{{1, 2, 3, 4}}
 	fmt.Println("iface:", cell(func() string {
 		return fmt.Sprint(reflect.TypeOf(ifc) == reflect.SliceOf(q), reflect.TypeOf(ifc) == reflect.TypeFor[[]quad]())
+	}))
+
+	// A value StructOf builds is a value of the program's type, so it asserts to it; the second
+	// line is reflect's TestStructOfAnonymous shape, a field copied from the program's own
+	// struct with an embedded field.
+	fmt.Println("structof:", cell(func() string {
+		st := reflect.StructOf([]reflect.StructField{{Name: "F", Type: reflect.ArrayOf(2, q)}})
+		_, ok := reflect.New(st).Elem().Interface().(struct{ F [2]quad })
+		return fmt.Sprint(st == reflect.TypeOf(struct{ F [2]quad }{}), ok)
+	}))
+	fmt.Println("structof embed:", cell(func() string {
+		var s any = struct{ M }{}
+		st := reflect.StructOf([]reflect.StructField{reflect.TypeOf(s).Field(0)})
+		_, ok := reflect.New(st).Elem().Interface().(struct{ M })
+		return fmt.Sprint(st == reflect.TypeOf(s), ok)
 	}))
 }

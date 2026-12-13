@@ -28,8 +28,11 @@ import (
 // call site in std, which is the only code that can import it. X must be concrete: a type parameter's
 // dims are E's (generic forwarding), not the call site's. And X must hold an UNNAMED array the nil's
 // walk reaches: a named array (`type quad [4]int32`) brings its own length, so `TypeFor[quad]` and
-// every array-free X keep today's emission byte for byte. An unnamed array the walk cannot reach --
-// a map KEY, a struct field, a func signature -- keeps today's emission too, which refuses by name.
+// every array-free X keep today's emission byte for byte. A map KEY's arrays ride the nil too, when the
+// map is reached through pointers alone (`map[[2]int32]bool`, `*map[[3]byte]string`): emitted as
+// `NilBoxOfKeyDims([2L])`. An unnamed array the walk cannot reach -- the key of a map under a slice,
+// array, channel or another map, a struct field, a func signature -- keeps today's emission, which
+// refuses by name.
 // So does an unnamed array OF a named array (`[2]quad`): its typed nil would carry quad's length as
 // well, and golib's reflect.New and Zero walk that cargo into quad and throw an exception recover()
 // cannot see. A refusal by name is a correct answer; that is not.
@@ -101,8 +104,8 @@ func indexedCallee(fun ast.Expr) ast.Expr {
 
 // typeForCarriesArrayDims reports whether a TypeFor type argument is in scope: concrete, holding at
 // least one UNNAMED array, every unnamed array in it on the element chain the nil's walk follows
-// (array, slice, pointer, map value, channel element; nilPointeeDims), and no named array at the
-// end of that chain.
+// (array, slice, pointer, map value, channel element; nilPointeeDims) or on the key of a map reached
+// through pointers alone (nilArrayPtrKeyDims), and no named array at the end of that chain.
 func typeForCarriesArrayDims(t types.Type) bool {
 	if typeContainsTypeParams(t) {
 		return false
@@ -110,24 +113,36 @@ func typeForCarriesArrayDims(t types.Type) bool {
 
 	unnamed := false
 
+	// A map KEY's arrays ride the nil's key cargo (nilArrayPtrKeyDims), which reaches only the first map, and
+	// only through pointers: the emitted nil is a pointer to X, so X itself counts as reached.
+	throughPointers := true
+
 	for range 64 {
 		t = types.Unalias(t)
 
 		switch e := t.(type) {
 		case *types.Array:
 			unnamed = true
+			throughPointers = false
 			t = e.Elem()
 		case *types.Slice:
+			throughPointers = false
 			t = e.Elem()
 		case *types.Pointer:
 			t = e.Elem()
 		case *types.Chan:
+			throughPointers = false
 			t = e.Elem()
 		case *types.Map:
 			if typeHoldsUnnamedArray(e.Key(), 0) {
-				return false
+				if !throughPointers || !arrayChainFullyCarried(e.Key()) {
+					return false
+				}
+
+				unnamed = true
 			}
 
+			throughPointers = false
 			t = e.Elem()
 		default:
 			// An unnamed array whose chain reaches a NAMED array ([2]quad, [2]*quad) stays out: its

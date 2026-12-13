@@ -1,0 +1,3 @@
+shard	row	RID	verdicts	matched	disclosed	divergent	new	status	agree	win_expected	win_disclosed	darwin_seg	win_differs	run	wall_s	cells	absent
+P2-RFXb	reflect	osx-x64	466	448	18	18	0	validated	yes	448	18	448/18	no	48384161653	1973	read	-
+P2-RFXb	reflect	osx-arm64	466	448	18	18	0	validated	yes	448	18	448/18	no	48384161653	930	read	-

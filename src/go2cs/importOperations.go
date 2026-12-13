@@ -15,6 +15,8 @@ import (
 	"errors"
 	"fmt"
 	"go/build"
+	"go/parser"
+	"go/token"
 	"go/types"
 	"os"
 	"path"
@@ -84,7 +86,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 		// under GOROOT/src, and the untrimmed value still names the package sensibly for the caller.
 		importPath, _ = pathReplace(filepath.Clean(importPath), filepath.Join(options.goRoot, "src"), "")
 	} else {
-		// Check if current folder has go.mod or main.go
+		// Check if current folder has go.mod or a command's main.go (hasMainPackageFile)
 		if goMod, ok := goModFile(importPath); ok {
 			// If we have a go.mod, try to read the module name from it
 			if moduleName := readModuleFromGoMod(goMod); moduleName != "" {
@@ -101,7 +103,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 			} else {
 				importPath = filepath.Base(importPath)
 			}
-		} else if _, err := os.Stat(filepath.Join(importPath, "main.go")); err == nil {
+		} else if hasMainPackageFile(importPath, options) {
 			importPath = filepath.Base(importPath)
 		} else {
 			// Check if current folder has no go files
@@ -110,8 +112,8 @@ func getProjectName(importPath string, options Options) (string, string) {
 				// for project name and let parser fail since it is not a valid package
 				importPath = filepath.Base(importPath)
 			} else {
-				// At this point, current folder has go files, but no go.mod or main.go
-				// Keep traversing up the directory tree until we find go.mod or main.go
+				// At this point, current folder has go files, but no go.mod or command main.go
+				// Keep traversing up the directory tree until we find go.mod or a command main.go
 				// or we reach the root directory
 				currentPath := importPath
 				lastGoFilePath := currentPath // Keep track of the last path with Go files
@@ -172,8 +174,8 @@ func getProjectName(importPath string, options Options) (string, string) {
 						}
 
 						break
-					} else if _, err := os.Stat(filepath.Join(currentPath, "main.go")); err == nil {
-						// Found main.go, get relative path from main.go directory to import path
+					} else if hasMainPackageFile(currentPath, options) {
+						// Found a command main.go, get relative path from its directory to import path
 						relPath := getRelativePath(importPath, currentPath)
 
 						if relPath != "" {
@@ -388,6 +390,31 @@ func getRelativePath(targetPath, basePath string) string {
 	}
 
 	return rel
+}
+
+// hasMainPackageFile reports whether dirPath holds a main.go that the conversion's build selects and whose
+// package clause is `package main`. Only a command's main.go marks a project root. A library package may
+// also name a file main.go (gnostic-models' compiler package does), and treating that one as a root named
+// the project after the leaf directory alone, so its namespace lost the module path and no importer could
+// resolve it. A `package main` file the build does not select is no command either: a generator script
+// tagged `//go:build ignore` beside a library's own files. The constraints are read with the context the
+// conversion selects files with (asmBuildContext: target platform, -tags, the loader's release tags).
+func hasMainPackageFile(dirPath string, options Options) bool {
+	platform := options.targetPlatform
+
+	if platform == "" {
+		platform = build.Default.GOOS + "/" + build.Default.GOARCH
+	}
+
+	context := asmBuildContext(dirPath, platform, options.buildTags)
+
+	if included, err := context.MatchFile(dirPath, "main.go"); err != nil || !included {
+		return false
+	}
+
+	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dirPath, "main.go"), nil, parser.PackageClauseOnly)
+
+	return err == nil && file.Name.Name == "main"
 }
 
 // hasGoFiles checks if the specified directory contains any .go files
@@ -1319,7 +1346,12 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		packageLock.Lock()
 
 		for _, pair := range pairs {
-			importedPointerImplements.Add(implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName))
+			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
+			importedPointerImplements.Add(key)
+
+			if implementRecordNamesForeignInterface(pair[1], importPath) {
+				importedForeignInterfaceImplementKeys.Add(key)
+			}
 		}
 
 		packageLock.Unlock()
@@ -1335,7 +1367,12 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		packageLock.Lock()
 
 		for _, pair := range pairs {
-			importedValueImplements.Add(implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName))
+			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
+			importedValueImplements.Add(key)
+
+			if implementRecordNamesForeignInterface(pair[1], importPath) {
+				importedForeignInterfaceImplementKeys.Add(key)
+			}
 		}
 
 		packageLock.Unlock()
@@ -1640,6 +1677,62 @@ func implementRecordKey(declaringPackageName string, csTypeName string, ifaceNam
 	return fmt.Sprintf("%s|%s|%s", getSanitizedIdentifier(declaringPackageName),
 		removeLeadingSanitizationMarker(simpleCSTypeName(csTypeName)),
 		canonicalImplementRecordIfaceName(ifaceName, ifacePackageName))
+}
+
+// implementRecordKeyNamesAnotherPackage reports whether a matched record key, composed for a type
+// declared in declaringPkg and an interface declared in ANOTHER package, is the record of an
+// interface declaringPkg declares itself. The key spells both packages by NAME, so where the
+// interface's package shares the declaring package's name but not its path, the key of a record for
+// the declaring package's OWN interface (spelled bare, canonicalized to `<name>_package.<Iface>`)
+// equals the key the lookup composes for the other package's interface.
+//
+// sigs.k8s.io/json's internal encoding/json is `package json`, aliases the standard RawMessage and
+// declares its own Marshaler. The standard package records `*RawMessage -> Marshaler` for ITS
+// Marshaler, and the lookup matched that record for every conversion to the local one: the cast bound
+// `gojson.RawMessageжMarshaler` (CS0029), and a value cast from a third package passed the bare value.
+//
+// The record's own spelling tells the two apart: a record naming a FOREIGN interface qualifies it
+// (importedForeignInterfaceImplementKeys), one naming the declaring package's own interface does not.
+// So where the names coincide, only a key some record spelled foreign is evidence; a key only an own
+// interface's record produced is refused, and the use site records the pair locally, which is correct
+// for any pair. A record for a same-named package's interface that is not the declaring package's
+// stays accepted, as before (SameNamePackageInterface: a `slog` package's Handler implementing
+// log/slog.Handler). The key keeps its spelling, and nothing changes where the names differ.
+//
+// Named residual: two FOREIGN packages that share the declaring package's name still compose one key.
+func implementRecordKeyNamesAnotherPackage(declaringPkg *types.Package, interfaceType types.Type, key string) bool {
+	ifaceNamed, ok := types.Unalias(interfaceType).(*types.Named)
+
+	if !ok || declaringPkg == nil {
+		return false
+	}
+
+	ifacePkg := ifaceNamed.Obj().Pkg()
+
+	if ifacePkg == nil || ifacePkg.Path() == declaringPkg.Path() || ifacePkg.Name() != declaringPkg.Name() {
+		return false
+	}
+
+	// Every caller reads the key sets under packageLock already, so this does not take it.
+	return !importedForeignInterfaceImplementKeys.Contains(key)
+}
+
+// implementRecordNamesForeignInterface reports whether an imported GoImplement record's interface
+// spelling names an interface of a package other than importPath, the declaring package: it is
+// qualified, and not by the declaring package's own class. A closed generic argument list is cut
+// first, since its arguments carry qualifiers of their own.
+func implementRecordNamesForeignInterface(interfaceName string, importPath string) bool {
+	name := strings.TrimPrefix(strings.TrimPrefix(interfaceName, "global::"), RootNamespace+".")
+
+	if idx := strings.Index(name, "<"); idx >= 0 {
+		name = name[:idx]
+	}
+
+	if !strings.Contains(name, ".") {
+		return false
+	}
+
+	return !strings.HasPrefix(name, convertImportPathToNamespace(importPath, PackageSuffix)+".")
 }
 
 // simpleCSTypeName reduces a rendered C# type name to its last dot-segment — the form both a

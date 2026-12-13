@@ -2,11 +2,19 @@
 // golang.org/x/net/icmp's `parseFns = map[Type]func(...){ipv4.ICMPTypeEcho: parseEcho, ...}`, where Type is
 // icmp's own interface and ipv4.ICMPType satisfies it only by method set. The map keys were emitted unconverted,
 // and C# found no conversion from the foreign named type to the interface (CS1503, 30 errors in x/net/icmp).
+//
+// literalShapes widens the guard to the shapes P4 reported as H-MAPLIT-IFACE-KEY (`map[os.Signal]int{syscall.SIGTERM:
+// 7}`, CS1503 before this fix): an interface declared in a THIRD package, keyed by a type from a fourth; a struct key;
+// a defined map type; a nested map literal value; a function-local literal; and a key already typed as the interface,
+// which must not be wrapped twice.
 package main
 
 import (
 	"fmt"
+	"os"
 	"sort"
+	"syscall"
+	"time"
 
 	"IfaceMapKeyCrossPackage/proto"
 )
@@ -72,4 +80,38 @@ func main() {
 	var t Type = proto.ICMPType(0)
 	fmt.Println("assign:", t, t == Type(proto.TypeEchoReply))
 	fmt.Println("arg:", describe(proto.TypeEcho), describe(local(6)))
+
+	literalShapes()
+}
+
+// pair is a same-package STRUCT key: a value of it converts to Type as the named integer does.
+type pair struct{ a, b int }
+
+func (p pair) Protocol() int { return p.a + p.b }
+
+// signals is a DEFINED map type over an interface declared in os, keyed by syscall's Signal.
+type signals map[os.Signal]int
+
+var pkgSignals = map[os.Signal]string{syscall.SIGINT: "interrupt"}
+
+func literalShapes() {
+	local := map[os.Signal]int{syscall.SIGTERM: 15}
+	fmt.Println("foreign iface:", local[syscall.SIGTERM], pkgSignals[syscall.SIGINT], len(local))
+
+	defined := signals{syscall.SIGTERM: 7, syscall.SIGINT: 2}
+	fmt.Println("defined map:", defined[syscall.SIGTERM], defined[syscall.SIGINT], len(defined))
+
+	nested := map[string]map[os.Signal]int{"outer": {syscall.SIGTERM: 9}}
+	fmt.Println("nested:", nested["outer"][syscall.SIGTERM])
+
+	var already os.Signal = syscall.SIGTERM
+	same := map[os.Signal]int{already: 1}
+	fmt.Println("already iface:", same[already], same[syscall.SIGTERM])
+
+	structs := map[Type]string{pair{1, 2}: "pair", proto.TypeEcho: "echo"}
+	fmt.Println("struct key:", structs[pair{1, 2}], structs[pair{2, 1}] == "", structs[proto.TypeEcho])
+
+	moment := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	stringers := map[fmt.Stringer]int{moment: 1, time.March: 3}
+	fmt.Println("foreign struct key:", stringers[moment], stringers[time.Month(3)], len(stringers))
 }

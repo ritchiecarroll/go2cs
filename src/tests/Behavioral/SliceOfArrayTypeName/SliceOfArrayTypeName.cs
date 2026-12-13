@@ -28,7 +28,7 @@ internal static void main() {
     show("[][2][3]int", GoReflect.WithElemDims(new array<array<nint>>[]{new array<nint>[]{array<nint>([1, 2, 3]), array<nint>([4, 5, 6])}.array()}.slice(), 2, 3));
     show("map[[2]int][]int", GoReflect.WithMapKeyDims(new map<array<nint>, slice<nint>>{[new nint[]{}.array(2)] = default}, 2));
     show("[]Grid", GoReflect.WithElemDims(new Grid[]{new nint[]{}.array(3)}.slice(), 3));
-    show("[]*[4]byte", slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]));
+    show("[]*[4]byte", GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]), 4));
 
     ref var unexportedOnly = ref heap<main_unexportedOnly>(out var ᏑunexportedOnly);
     ref var mixedExportedness = ref heap<main_mixedExportedness>(out var ᏑmixedExportedness);

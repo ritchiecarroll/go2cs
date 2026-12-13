@@ -57,7 +57,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<failureToReadBody, io_package.ReadCloser>]
 [assembly: GoImplement<go.net.http_package.ResponseWriter, io_package.Writer>]
 [assembly: GoImplement<io_package.ReadWriteCloser, io_package.ReadWriter>]
-[assembly: GoImplement<io_package.WriteCloser, io_package.Writer>]
 [assembly: GoImplement<maxLatencyWriter, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriter>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]

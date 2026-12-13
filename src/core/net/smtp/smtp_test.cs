@@ -1069,7 +1069,7 @@ public static partial void TestSendMail(ж<testing.T> t) { GoFrame ᒐ = default
         var connʗ1 = conn;
         defer(() => connʗ1.Close(), ref ᒐ);
 
-        var tc = textproto.NewConn(new smtp_test_package.net_ConnᴠReadWriteCloser(conn));
+        var tc = textproto.NewConn(smtp_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(conn));
         for (nint i = 0; i < len(data) && data[i] != ""; i++) {
             tc.of(textproto.Conn.ᏑWriter).PrintfLine("%s", data[i]);
             while (len(data[i]) >= 4 && data[i][3] == '-') {
@@ -1175,7 +1175,7 @@ public static partial void TestSendMailWithAuth(ж<testing.T> t) { GoFrame ᒐ =
         var connʗ1 = conn;
         defer(() => connʗ1.Close(), ref ᒐ);
 
-        var tc = textproto.NewConn(new smtp_test_package.net_ConnᴠReadWriteCloser(conn));
+        var tc = textproto.NewConn(smtp_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(conn));
         tc.of(textproto.Conn.ᏑWriter).PrintfLine(helloWorldˢ);
         (var msg, errΔ1) = tc.of(textproto.Conn.ᏑReader).ReadLine();
         if (errΔ1 != nil) {
@@ -1383,7 +1383,7 @@ internal static error serverHandle(net.Conn c, ж<testing.T> t) { GoFrame ᒐ = 
     var recvʗ1 = new smtpSender(c);
     var send = (@string p1) => recvʗ1.send(p1);
     send(esmtpServiceReadyˢ);
-    var s = bufio.NewScanner(new smtp_test_package.net_ConnᴠReader(c));
+    var s = bufio.NewScanner(smtp_test_package.net_ConnᴠReader.ᐧFrom(c));
     while (s.Scan()) {
         var exprᴛ1 = s.Text();
         switch (ᐧ) {
@@ -1421,7 +1421,7 @@ private static readonly @string serviceClosingˢᵇ = "221 127.0.0.1 Service clo
 internal static error serverHandleTLS(net.Conn c, ж<testing.T> t) {
     var recvʗ1 = new smtpSender(c);
     var send = (@string p1) => recvʗ1.send(p1);
-    var s = bufio.NewScanner(new smtp_test_package.net_ConnᴠReader(c));
+    var s = bufio.NewScanner(smtp_test_package.net_ConnᴠReader.ᐧFrom(c));
     while (s.Scan()) {
         var exprᴛ1 = s.Text();
         switch (ᐧ) {

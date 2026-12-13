@@ -106,12 +106,12 @@ internal static void main() {
 
     fmt.Println("(e) slice and channel elements:");
     var s = GoReflect.WithElemDims(new slice<array<ж<array<int64>>>>(0, () => new(2)), 2, 3);
-    report("slice.Elem", reflect.TypeOf(s).Elem());
+    report("slice.Elem", reflect.TypeOf(s.OrTypedNil(2L, 3L)).Elem());
     var arr = new array<ж<array<int64>>>[]{}.array(3, () => new(2));
     report("arr[:].Elem", reflect.TypeOf(GoReflect.WithElemDims(arr[..], 2, 3)).Elem());
     var ch = new channel<array<ж<array<int64>>>>(0, ChanCargo.Of(null, new nint[] { 2, 3 }));
     report("chan.Elem", reflect.TypeOf(ch).Elem());
-    fmt.Println("slice.Elem==chan.Elem:", AreEqual(reflect.TypeOf(s).Elem(), reflect.TypeOf(ch).Elem()));
+    fmt.Println("slice.Elem==chan.Elem:", AreEqual(reflect.TypeOf(s.OrTypedNil(2L, 3L)).Elem(), reflect.TypeOf(ch).Elem()));
 
     fmt.Println("(f) a generic receiving the value:");
     report("typeOfValue(v)", typeOfValue(v));

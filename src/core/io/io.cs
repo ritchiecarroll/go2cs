@@ -697,8 +697,8 @@ internal static (nint, error) WriteString⁔(/*this*/ discard _, @string s) {
 
 [GoLazy] partial class lazyᴛblackHolePool { internal static readonly ж<Δsync.Pool> ᏑblackHolePool = new StaticBox<Δsync.Pool>(new Δsync.Pool(
     New: [GoFunc("init.func1")] () => {
-        var b = new slice<byte>(8192);
-        return Ꮡ(b);
+        ref var b = ref heap<slice<byte>>(new slice<byte>(8192), out var Ꮡb);
+        return Ꮡb;
     }
 )); }
 internal static ref Δsync.Pool blackHolePool => ref ((StaticBox<Δsync.Pool>)ᏑblackHolePool).ValueSlot;

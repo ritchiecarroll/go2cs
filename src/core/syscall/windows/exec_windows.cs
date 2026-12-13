@@ -694,6 +694,7 @@ public static (nint pid, uintptr handle, error err) StartProcess(@string argv0, 
         si.StartupInfo.StdErr = (IntPtr)(nint)(nuint)(uintptr)fd[2];
 
         sip = Marshal.AllocHGlobal(Marshal.SizeOf<NativeStartupInfoExW>());
+        // AOT-CONSTRUCT: closed-set -- a struct argument binds the inferred generic StructureToPtr<NativeStartupInfoExW> over the object overload, so the type is spelled in source (i9's IL3050 list does not name this line)
         Marshal.StructureToPtr(si, sip, false);
 
         pip = Marshal.AllocHGlobal(Marshal.SizeOf<NativeProcessInformation>());
@@ -769,6 +770,7 @@ private static IntPtr allocSecurityAttributes(ж<SecurityAttributes> Ꮡsa) {
     };
 
     IntPtr ptr = Marshal.AllocHGlobal(Marshal.SizeOf<NativeSecurityAttributes>());
+    // AOT-CONSTRUCT: closed-set -- a struct argument binds the inferred generic StructureToPtr<NativeSecurityAttributes> over the object overload, so the type is spelled in source (i9's IL3050 list does not name this line)
     Marshal.StructureToPtr(native, ptr, false);
     return ptr;
 }

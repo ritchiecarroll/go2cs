@@ -27,7 +27,7 @@ public delegate bool By(ж<Planet> p1, ж<Planet> p2);
 internal static void Sort⁔(/*this*/ By by, slice<Planet> planets) {
     var ps = Ꮡ(new planetSorter(
         planets: planets,
-        by: builtin.NilSafeDelegateConversion<Func<ж<Planet>, ж<Planet>, bool>, By>(by) // The Sort method's receiver is the function (closure) that defines the sort order.
+        by: (by is {} fnᴛ1 ? new Func<ж<Planet>, ж<Planet>, bool>(fnᴛ1) : null) // The Sort method's receiver is the function (closure) that defines the sort order.
     ));
     sort.Sort(new sort_test_package.planetSorterжInterface(ps));
 }
@@ -76,16 +76,16 @@ public static void Example_sortKeys() {
     var decreasingDistance = [GoFunc("Example_sortKeys.func4")] (ж<Planet> p1, ж<Planet> p2) => distanceʗ1(p2, p1);
 
     // Sort the planets by the various criteria.
-    builtin.NilSafeDelegateConversion<By, Func<ж<Planet>, ж<Planet>, bool>>(name).Sort(planets);
+    (name is {} fnᴛ1 ? new By(fnᴛ1) : null).Sort(planets);
     fmt.Println(byNameˢ, planets);
 
-    builtin.NilSafeDelegateConversion<By, Func<ж<Planet>, ж<Planet>, bool>>(mass).Sort(planets);
+    (mass is {} fnᴛ2 ? new By(fnᴛ2) : null).Sort(planets);
     fmt.Println(byMassˢ, planets);
 
-    builtin.NilSafeDelegateConversion<By, Func<ж<Planet>, ж<Planet>, bool>>(distance).Sort(planets);
+    (distance is {} fnᴛ3 ? new By(fnᴛ3) : null).Sort(planets);
     fmt.Println(byDistanceˢ, planets);
 
-    builtin.NilSafeDelegateConversion<By, Func<ж<Planet>, ж<Planet>, bool>>(decreasingDistance).Sort(planets);
+    (decreasingDistance is {} fnᴛ4 ? new By(fnᴛ4) : null).Sort(planets);
     fmt.Println(byDecreasingDistanceˢ, planets);
 
     // Output: By name: [{Earth 1 1} {Mars 0.107 1.5} {Mercury 0.055 0.4} {Venus 0.815 0.7}]

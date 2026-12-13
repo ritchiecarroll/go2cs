@@ -9,7 +9,7 @@ partial struct UUID /*[16]byte*/;
 
 partial struct UUIDs /*[]UUID*/;
 
-partial struct Rows /*[]array<nint>*/;
+/*[3]*/ partial struct Rows /*[]array<nint>*/;
 
 partial struct Names /*[]@string*/;
 

@@ -140,7 +140,7 @@ internal static void initᴛsortTests() { sortTests = slice<sortTest>([
         "{3 4}:34 {7 1}:71 {7 2}:72"
     ),
     new(
-        new map<array<nint>, @string>{[array<nint>([7, 2])] = "72", [array<nint>([7, 1])] = "71", [array<nint>([3, 4])] = "34"},
+        GoReflect.WithMapKeyDims(new map<array<nint>, @string>{[array<nint>([7, 2])] = "72", [array<nint>([7, 1])] = "71", [array<nint>([3, 4])] = "34"}, 2),
         "[3 4]:34 [7 1]:71 [7 2]:72"
     )
 ]); }

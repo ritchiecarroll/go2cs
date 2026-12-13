@@ -88,7 +88,7 @@ public static void TestHandlers(ж<testing.T> t) {
                 }
             }
 
-            var (body, err) = io.ReadAll(new pprof_internal_test_package.io_ReadCloserᴠReader(resp.Body));
+            var (body, err) = io.ReadAll(resp.Body);
             if (err != nil) {
                 tΔ1.Errorf("when reading response body, expected non-nil err; got %v", err);
             }
@@ -287,7 +287,7 @@ internal static (ж<profile.Profile>, error) query(@string endpoint) {
         return (default, fmt.Errorf("failed to fetch %q: %v"u8, url, r.Status));
     }
 
-    (var b, err) = io.ReadAll(new pprof_internal_test_package.io_ReadCloserᴠReader(r.Body));
+    (var b, err) = io.ReadAll(r.Body);
     r.Body.Close();
     if (err != nil) {
         return (default, fmt.Errorf("failed to read and parse the result from %q: %v"u8, url, err));

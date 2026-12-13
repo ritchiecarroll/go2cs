@@ -33,6 +33,8 @@ type StdLibConverter struct {
 	graph      *DependencyGraph // Shared package dependency graph + conversion order
 	startTime  time.Time        // Start time for reporting progress
 	totalCount int              // Total number of packages
+
+	failedPackages []string // Packages this run did not convert: failed, timed out, or not reached after a timeout
 }
 
 // NewStdLibConverter creates a new standard library converter
@@ -111,8 +113,12 @@ func (c *StdLibConverter) ScanAndConvertFiltered(packageFilter []string) error {
 	// Step 4: Convert all packages
 	c.totalCount = len(c.graph.sortedQueue)
 	fmt.Printf("Beginning conversion of %d packages...\n", c.totalCount)
-	if err := c.convertAllPackages(); err != nil {
-		return fmt.Errorf("error during package conversion: %w", err)
+	convertErr := c.convertAllPackages()
+
+	// A package that failed on its own leaves nothing running, so the run finishes the output root (steps 5 and 6) and
+	// reports the failure after. A timeout, or any other error, ends the run here.
+	if convertErr != nil && !errors.Is(convertErr, errPackagesFailed) {
+		return fmt.Errorf("error during package conversion: %w", convertErr)
 	}
 
 	// Step 5: Emit a Visual Studio .slnx solution referencing every converted project, the
@@ -131,8 +137,19 @@ func (c *StdLibConverter) ScanAndConvertFiltered(packageFilter []string) error {
 		fmt.Printf("WARNING: Failed to copy root attribution files: %v\n", err)
 	}
 
+	if convertErr != nil {
+		return fmt.Errorf("error during package conversion: %w", convertErr)
+	}
+
 	return nil
 }
+
+// errPackagesFailed marks the error convertAllPackages returns when packages failed on their own (not by a timeout).
+// A failed package keeps whatever its output root already held, which in a seeded root is the seed, so a run that
+// exited 0 read as "no difference" to a two-seeded footprint (P4, 2026-12-10: differ=0 with 294 of 366 packages
+// emitted, on a full disk). It is a sentinel so a multi-target run can still record each target's failures before
+// it fails (platformCensus.go).
+var errPackagesFailed = errors.New("the run did not convert every package")
 
 // errNoMatchingPackages reports that a -stdlib package filter named nothing this conversion holds. It is
 // a sentinel so a multi-target run (platformCensus.go, platformEmit.go) can tell "this target has none of
@@ -703,25 +720,53 @@ func (c *StdLibConverter) convertAllPackages() error {
 		}
 	}
 
-	// If any packages failed, create a resume file with just the failed packages
+	// If any packages failed, create a resume file with just the failed packages. On a full disk it may not be written,
+	// and then the run's error points at the log instead (resumeList).
+	resumeList := ""
 	if len(failedPackages) > 0 {
 		resumeFile := filepath.Join(c.go2csPath, "failed_packages.txt")
-		if file, err := os.Create(resumeFile); err == nil {
-			defer file.Close()
-			for _, pkg := range failedPackages {
-				fmt.Fprintln(file, pkg)
-			}
+		if err := writeResumeList(resumeFile, failedPackages); err != nil {
+			showWarning("the list of failed packages could not be written: %v", err)
+			resumeList = fmt.Sprintf("the log above names them (%s could not be written)", resumeFile)
+		} else {
 			fmt.Printf("\nList of failed packages written to: %s\n", resumeFile)
+			resumeList = fmt.Sprintf("%s lists them", resumeFile)
 		}
 	}
 
+	c.failedPackages = failedPackages
+
 	if timedOut != "" {
 		return fmt.Errorf("%s timed out after %s, so the run stopped there: its abandoned conversion keeps running and must not "+
-			"overlap another package's; %d later package(s) were not converted, and %s lists every package to convert again",
-			timedOut, c.packageConvertTimeout(), len(notConverted), filepath.Join(c.go2csPath, "failed_packages.txt"))
+			"overlap another package's; %d later package(s) were not converted, and %s, every package to convert again",
+			timedOut, c.packageConvertTimeout(), len(notConverted), resumeList)
+	}
+
+	if len(failedPackages) > 0 {
+		return fmt.Errorf("%w: %d of %d package(s) failed to convert, each named in the log above; a failed package keeps "+
+			"what its output root already held, so a seeded root reads as unchanged there, and %s, to convert again",
+			errPackagesFailed, len(failedPackages), c.totalCount, resumeList)
 	}
 
 	return nil
+}
+
+// writeResumeList writes failed_packages.txt, one package per line, and returns the first error from creating, writing
+// or closing it.
+func writeResumeList(path string, packages []string) error {
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+
+	for _, pkg := range packages {
+		if _, err := fmt.Fprintln(file, pkg); err != nil {
+			file.Close()
+			return err
+		}
+	}
+
+	return file.Close()
 }
 
 // getOutputPath determines the output path for a package

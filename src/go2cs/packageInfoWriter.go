@@ -224,7 +224,11 @@ func exportedTypeAliasRecord(alias, typeName, packageInfoFileName string) string
 // so the emission semantics (pointer-form GoImplement unwrapping, alias-covered dedup,
 // inheritance pruning, constraint proxies, numeric conversions, manual-type skips) can never
 // drift between the two.
-func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
+//
+// It returns an error when the file cannot be read back or written (a full disk, an unwritable file), so the caller
+// fails the package as it does for a source it could not write; the package's records would otherwise be an earlier
+// conversion's, or missing. A missing marker section stays fatal: that is a converter defect, not the disk.
+func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error {
 	var packageInfoLines []string
 
 	if _, err := os.Stat(packageInfoFileName); err == nil {
@@ -232,7 +236,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		packageInfoBytes, err := os.ReadFile(packageInfoFileName)
 
 		if err != nil {
-			log.Fatalf("Failed to read existing package info file \"%s\": %s\n", packageInfoFileName, err)
+			return fmt.Errorf("failed to read existing package info file \"%s\": %w", packageInfoFileName, err)
 		}
 
 		// EOL-agnostic: this file is READ BACK off disk, so its line endings are the checkout's, not
@@ -531,11 +535,21 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 		// targeted cast needs runtimeSourceᴵSource even though runtimeSourceᴵSource64 also
 		// implements Source through interface inheritance (math/rand CS0246). Only the value-boxing
 		// partial-struct form (one type, one interface list) is redundant under inheritance.
+		// Coverage is read from the sets as they stand BEFORE any pruning. Removing from the live sets made a two-level
+		// chain depend on map order: with WithTicker ⊃ Clock ⊃ PassiveClock, visiting WithTicker→Clock first emptied
+		// Clock's set, so Clock→PassiveClock found nothing common and PassiveClock's value record survived in about one
+		// conversion in seven. C# interface inheritance is transitive, so the snapshot's coverage is sound.
+		originalImplementations := map[string]hashset.HashSet[string]{}
+
+		for interfaceName, implementations := range interfaceImplementations {
+			originalImplementations[interfaceName] = hashset.NewHashSet(implementations.Keys())
+		}
+
 		for interfaceName, inheritedInterfaces := range interfaceInheritances {
 			for _, inheritedInterfaceName := range inheritedInterfaces.Keys() {
 				// Check if the same type implements both interfaces
 				if inheritedImplementations, ok := interfaceImplementations[inheritedInterfaceName]; ok {
-					if baseImplementations, ok := interfaceImplementations[interfaceName]; ok {
+					if baseImplementations, ok := originalImplementations[interfaceName]; ok {
 						// Intersect on a COPY — IntersectWithSet mutates its receiver, and the receiver
 						// here is the DERIVED interface's LIVE implementation set. The old in-place
 						// intersect deleted every derived-only implementation (io: nopCloser →
@@ -650,6 +664,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 				}
 
 				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
+					// A generic interface over the target's own type parameters is recorded by its definition too
+					// (identityGenericInterfaceRecordName): `typeof(Value<>)`, already in record form.
+					if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s)]", openGenericTypeofRef(implementation), openGenericTypeofRef(interfaceName)))
+						continue
+					}
+
 					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s))]", openGenericTypeofRef(implementation), qualifyLocalTypeRef(interfaceName)))
 					continue
 				}
@@ -1057,8 +1078,10 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) {
 	}
 
 	if _, err := writeSourceIfChanged(packageInfoFileName, []byte(contents.String())); err != nil {
-		log.Fatalf("Failed to write package info file \"%s\": %s\n", packageInfoFileName, err)
+		return fmt.Errorf("failed to write package info file \"%s\": %w", packageInfoFileName, err)
 	}
+
+	return nil
 }
 
 // importsRootNamespace reports whether a package info file carries the compilation-unit directive

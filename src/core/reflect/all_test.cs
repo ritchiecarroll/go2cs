@@ -2166,7 +2166,7 @@ public static void TestNilMap(ж<Δtesting.T> t) {
 
     // Check big value too.
     map<@string, array<byte>> mbig = default;
-    x = ValueOf(mbig).MapIndex(ValueOf(helloˢ));
+    x = ValueOf(mbig.OrTypedNil(10485760L)).MapIndex(ValueOf(helloˢ));
     if (x.Kind() != Invalid) {
         t.Errorf("mbig.MapIndex(\"hello\") for nil map = %v, want Invalid Value", x);
     }
@@ -2786,7 +2786,7 @@ public static void TestCallReturnsEmpty(ж<Δtesting.T> t) {
     // nonzero-sized frame and zero-sized return value.
     Δruntime.GC();
     ref var cleanedUp = ref heap(new atomic.Uint32(), out var ᏑcleanedUp);
-    var f = [GoFunc("TestCallReturnsEmpty.func1")] () => {
+    var f = [GoFunc("TestCallReturnsEmpty.func1")] [return: GoSigDims("func()(,[2])")] () => {
         var i = Ꮡ(new array<int64>(2)); // big enough to not be tinyalloc'd, so cleanup always runs when i dies
         Δruntime.AddCleanup(i, [GoFunc("TestCallReturnsEmpty.func1.1")] (ж<atomic.Uint32> cu) => {
             cu.Store((uint32)1);
@@ -5976,7 +5976,7 @@ internal static slice<convertTestsᴛ1> convertTests = slice<convertTestsᴛ1>([
 ]);
 
 public static void TestConvert(ж<Δtesting.T> t) {
-    var canConvert = new map<array<Δreflect.Type>, bool>{};
+    var canConvert = GoReflect.WithMapKeyDims(new map<array<Δreflect.Type>, bool>{}, 2);
     var all = new map<Δreflect.Type, bool>{};
 
     foreach (var (_, tt) in range(convertTests)) {
@@ -6074,7 +6074,7 @@ public static void TestConvertPanic(ж<Δtesting.T> t) {
     var s = new slice<byte>(4);
     var p = Ꮡ(new array<byte>(8));
     ref var v = ref heap<Δreflect.Value>(ValueOf(s), out var Ꮡv);
-    var pt = TypeOf(p.OrTypedNil());
+    var pt = TypeOf(p.OrTypedNil(8L));
     if (!v.Type().ConvertibleTo(pt)) {
         t.Errorf("[]byte should be convertible to *[8]byte");
     }
@@ -9037,13 +9037,13 @@ public static void TestGCBits(ж<Δtesting.T> t) {
     verifyGCBits(t, TypeOf(((Action<array<Xscalarptr>>)(default)).OrTypedNilFunc()), lit(1));
     verifyGCBits(t, FuncOf(slice<Δreflect.Type>([ArrayOf(10000, Tscalarptr)]), default, false), lit(1));
 
-    verifyGCBits(t, TypeOf((map<array<Xscalarptr>, Xscalar>)default), lit(1));
+    verifyGCBits(t, TypeOf((((map<array<Xscalarptr>, Xscalar>)default)).OrTypedNilKeyDims([10000L])), lit(1));
     verifyGCBits(t, MapOf(ArrayOf(10000, Tscalarptr), Tscalar), lit(1));
 
     verifyGCBits(t, TypeOf(ж<array<Xscalar>>.NilBoxOfDims(10000L)), lit(1));
     verifyGCBits(t, PointerTo(ArrayOf(10000, Tscalar)), lit(1));
 
-    verifyGCBits(t, TypeOf((slice<array<Xscalar>>)(default)), lit(1));
+    verifyGCBits(t, TypeOf(((slice<array<Xscalar>>)(default)).OrTypedNil(10000L)), lit(1));
     verifyGCBits(t, SliceOf(ArrayOf(10000, Tscalar)), lit(1));
 
     // For maps, we don't manually construct GC data, instead using the
@@ -9229,9 +9229,9 @@ internal partial struct TestExported_P /*num:nint*/;
 
 internal partial class TestExported_p /*ж<TestExported_P>*/;
 
-internal partial struct TestExported_P2 /*TestExported_p*/;
+internal partial class TestExported_P2 /*ж<TestExported_P>*/;
 
-internal partial struct TestExported_p3 /*TestExported_p*/;
+internal partial class TestExported_p3 /*ж<TestExported_P>*/;
 
 internal partial struct TestExported_exportTest /*dyn*/ {
     internal any v;
@@ -9959,13 +9959,13 @@ private static readonly @string reflectCallOfReflectˢᵇ = "reflect: call of re
 
 public static void TestValue_Cap(ж<Δtesting.T> t) {
     var a = Ꮡ(array<nint>([1, 2, 3]));
-    var v = ValueOf(a.OrTypedNil());
+    var v = ValueOf(a.OrTypedNil(3L));
     if (v.Cap() != 3) {
         t.Errorf("Cap = %d want %d", v.Cap(), 3);
     }
 
     a = ж<array<nint>>.NilBoxOfDims(3L);
-    v = ValueOf(a.OrTypedNil());
+    v = ValueOf(a.OrTypedNil(3L));
     if (v.Cap() != 3) {
         t.Errorf("Cap = %d want %d", v.Cap(), 3);
     }
@@ -9996,13 +9996,13 @@ private static readonly @string reflectCallOfReflectˢ2ᵇ = "reflect: call of r
 
 public static void TestValue_Len(ж<Δtesting.T> t) {
     var a = Ꮡ(array<nint>([1, 2, 3]));
-    var v = ValueOf(a.OrTypedNil());
+    var v = ValueOf(a.OrTypedNil(3L));
     if (v.Len() != 3) {
         t.Errorf("Len = %d want %d", v.Len(), 3);
     }
 
     a = ж<array<nint>>.NilBoxOfDims(3L);
-    v = ValueOf(a.OrTypedNil());
+    v = ValueOf(a.OrTypedNil(3L));
     if (v.Len() != 3) {
         t.Errorf("Len = %d want %d", v.Len(), 3);
     }

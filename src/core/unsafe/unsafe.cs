@@ -228,6 +228,15 @@ internal static class PointerOfWordRegistration {
     internal static void Register() => CgoPointerWords.UnsafePointerOfWord = static word => new Pointer((uintptr)word);
 }
 
+// Registers the one instantiation of golib's interface-words view that can apply, an interface variable read as
+// [2]unsafe.Pointer (go-toml's MakeTypeID; ж.InterfaceWordsBox.cs), with this package's FromBoxObject as the factory of
+// each word. golib cannot name array<Pointer>, and naming the box from its generic number conversion built it for every
+// pointee type under Native AOT (COORD 20261212T174306Z).
+internal static class InterfaceWordsRegistration {
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromBoxObject(box));
+}
+
 public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // The ZERO address IS the nil pointer: Go's `unsafe.Pointer(uintptr(0)) == nil` holds, and
     // every uintptr round-trip of a nil pointer lands here (the converter bridges an
@@ -1965,7 +1974,10 @@ public static uintptr Sizeof<T>(T x) {
 // A promoted field is measured against the struct that DECLARES it, per Go's
 // rule that the offset is relative to the immediately enclosing struct.
 public static uintptr Offsetof(Type structType, string fieldName) {
-    return (uintptr)Marshal.OffsetOf(structType, fieldName);
+    // A field stored as a layout twin keeps its Go name on its [GoTwinField], not as its C# name; the twin has the
+    // generic struct's layout, so its offset is the Go field's.
+    string storageName = GoReflect.GoFieldNamed(structType, fieldName)?.Name ?? fieldName;
+    return (uintptr)Marshal.OffsetOf(structType, storageName);
 }
 
 // Alignof takes an expression x of any type and returns the required alignment

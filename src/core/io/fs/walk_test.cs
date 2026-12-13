@@ -100,7 +100,7 @@ public static void TestWalkDir(ж<testing.T> t) {
     var clear = true;
     var markFn = [GoFunc("TestWalkDir.func1")] (@string path, fs.DirEntry entry, error errΔ1) => mark(entry, errΔ1, Ꮡerrors, clear);
     // Expect no errors.
-    var err = WalkDir(fsys, ".", builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(markFn));
+    var err = WalkDir(fsys, ".", (markFn is {} fnᴛ1 ? new fs.WalkDirFunc(fnᴛ1) : null));
     if (err != nil) {
         t.Fatalf("no error expected, found: %s", err);
     }
@@ -147,7 +147,7 @@ public static void TestWalkDirSymlink(ж<testing.T> t) {
     };
 
     // Expect no errors.
-    var err = WalkDir(new fstest_MapFSᴠFS(fsys), linkˢ, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(walkFn));
+    var err = WalkDir(new fstest_MapFSᴠFS(fsys), linkˢ, (walkFn is {} fnᴛ1 ? new fs.WalkDirFunc(fnᴛ1) : null));
     if (err != nil) {
         t.Fatalf("no error expected, found: %s", err);
     }

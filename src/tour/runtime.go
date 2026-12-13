@@ -197,7 +197,7 @@ func nugetReady(source, version, releasedConverter string) bool {
 	return source != "" && version != "" && (isPrereleaseVersion(version) || releasedConverter != "")
 }
 
-// isPrereleaseVersion reports whether a go.* package version carries a prerelease suffix (1.26.11.2-local.1): a
+// isPrereleaseVersion reports whether a go.* package version carries a prerelease suffix (1.26.12.1-local.1): a
 // pack of a clone, never a published release.
 func isPrereleaseVersion(version string) bool {
 	return strings.Contains(version, "-")

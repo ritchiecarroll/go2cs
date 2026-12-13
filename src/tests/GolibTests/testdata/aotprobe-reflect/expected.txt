@@ -1,0 +1,23 @@
+# One line per case: go run's output, then what a Native AOT publish (linux-x64) does with that case.
+# The JIT prints go's line for every case. Measured at the union of claude/p5-aot-deepequal 5a1d6bc185
+# and claude/p6-aot-typeops a56d28e48e, 2026-12-10. "exit 2" names the type the NotSupportedException
+# ("is missing native code or metadata") reports, in the golib namespace go. Without the typeops seat
+# (claude/p5-aot-deepequal alone, or master 1053fcf9ce) case 1 exits 2 too, on GoTypeOps`1[qt].
+1 New qt *main.qt 0
+  aot: same line
+2 New ArrayOf qt [3]main.qt 3
+  aot: exit 2, array`1[qt]
+3 MakeChan qt chan main.qt 1
+  aot: exit 2, channel`1[qt]
+4 MakeChan string chan string 2
+  aot: exit 2, channel`1[string]
+5 MakeMap qt->pt map[main.qt]main.pt 1
+  aot: exit 2, map`2[qt,pt]
+6 MakeMap *qt->string map[*main.qt]string 0
+  aot: exit 2, map`2[ж`1[qt],string]
+7 control New *qt **main.qt true
+  aot: same line
+8 control MakeMap string->*qt, MakeChan *qt 0 3
+  aot: same line
+9 control types only *main.qt [2]main.qt []main.qt <-chan main.qt map[main.qt]main.qt
+  aot: same line

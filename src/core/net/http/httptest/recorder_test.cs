@@ -217,7 +217,7 @@ public static void TestRecorder(ж<testing.T> t) {
         new(
             "write string",
             [GoFunc("TestRecorder.func17")] (http.ResponseWriter w, ж<http.Request> r) => {
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), hiFirstˢ);
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), hiFirstˢ);
             },
             check(
                 hasStatus(200),
@@ -236,7 +236,7 @@ public static void TestRecorder(ж<testing.T> t) {
         new(
             "Content-Type detection",
             [GoFunc("TestRecorder.func19")] (http.ResponseWriter w, ж<http.Request> r) => {
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), htmlˢ);
             },
             check(hasHeader(contentTypeˢ, textHtmlCharsetUtf8ˢ))
         ),
@@ -244,7 +244,7 @@ public static void TestRecorder(ж<testing.T> t) {
             "no Content-Type detection with Transfer-Encoding",
             [GoFunc("TestRecorder.func20")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.Header().Set(transferEncodingˢ, someEncodingˢ);
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), htmlˢ);
             },
             check(hasHeader(contentTypeˢ, ""u8)) // no header
 
@@ -253,7 +253,7 @@ public static void TestRecorder(ж<testing.T> t) {
             "no Content-Type detection if set explicitly",
             [GoFunc("TestRecorder.func21")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.Header().Set(contentTypeˢ, someTypeˢ);
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), htmlˢ);
             },
             check(hasHeader(contentTypeˢ, someTypeˢ))
         ),
@@ -264,7 +264,7 @@ public static void TestRecorder(ж<testing.T> t) {
                 // rather than using NewRecorder (which initializes
                 // HeaderMap)
                 w._<ж<global::go.net.http.httptest_package.ResponseRecorder>>().HeaderMap = default;
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), htmlˢ);
             },
             check(hasHeader(contentTypeˢ, textHtmlCharsetUtf8ˢ))
         ),
@@ -284,7 +284,7 @@ public static void TestRecorder(ж<testing.T> t) {
                 w.Header().Set(nonTrailerˢ, correctˢ);
                 w.Header().Set(trailerˢ, trailerATrailerBˢ);
                 w.Header().Add(trailerˢ, trailerCˢ);
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), htmlˢ);
                 w.Header().Set(nonTrailerˢ, incorrectˢ);
                 w.Header().Set(trailerAˢ, valueaˢ);
                 w.Header().Set(trailerCˢ, valuecˢ);
@@ -340,7 +340,7 @@ public static void TestRecorder(ж<testing.T> t) {
                 @string body = someBodyˢ;
                 @string contentLength = fmt.Sprintf("%d"u8, len(body));
                 w.Header().Set(contentLengthˢ, contentLength);
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), body);
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), body);
             },
             check(hasStatus(200), hasContents(someBodyˢ), hasContentLength(9))
         ),
@@ -348,7 +348,7 @@ public static void TestRecorder(ж<testing.T> t) {
             "nil ResponseRecorder.Body", // Issue 26642
             [GoFunc("TestRecorder.func28")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w._<ж<global::go.net.http.httptest_package.ResponseRecorder>>().Body = default;
-                io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), "hi");
+                io.WriteString(httptest_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "hi");
             },
             check(hasResultContents(""u8)) // check we don't crash reading the body
 
@@ -360,7 +360,7 @@ public static void TestRecorder(ж<testing.T> t) {
         var ttʗ1 = tt;
         t.Run(tt.name, [GoFunc("TestRecorder.func29")] (ж<testing.T> tΔ1) => {
             var (r, _) = http.NewRequest(getˢ, httpFooComˢ, default);
-            var h = builtin.NilSafeDelegateConversion<http.HandlerFunc, Action<http.ResponseWriter, ж<http.Request>>>(ttʗ1.h);
+            var h = ttʗ1.h is {} fnᴛ1 ? new http.HandlerFunc(fnᴛ1) : null;
             var rec = NewRecorder();
             h.ServeHTTP(new httptest_test_package.httptest_ResponseRecorderжResponseWriter(rec), r);
             foreach (var (_, checkΔ1) in range(ttʗ1.checks)) {

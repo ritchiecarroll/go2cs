@@ -9,7 +9,7 @@ partial class cgotest_internal_test_package {
 
 // Nothing to test here.
 // The test is that the package compiles at all.
-// See resstate.go.
+// See resstate.go, sockaddr_unix.go, and sockaddr_len.go.
 public static void Test(ж<testing.T> t) {
 }
 

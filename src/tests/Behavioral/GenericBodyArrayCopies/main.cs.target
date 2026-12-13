@@ -630,18 +630,18 @@ internal static void main() {
     var kept = del[2].Clone();
     del = slices.Delete<slice<array<nint>>, array<nint>>(del, 0, 1);
     del[1][0] = 9;
-    fmt.Println("slices.Delete:", kept, del);
+    fmt.Println("slices.Delete:", kept, del.OrTypedNil(2L));
 
     var rv = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
     slices.Reverse<slice<array<nint>>, array<nint>>(rv);
     rv[0][0] = 9;
-    fmt.Println("slices.Reverse:", rv);
+    fmt.Println("slices.Reverse:", rv.OrTypedNil(2L));
 
     var so = GoReflect.WithElemDims(new array<nint>[]{array<nint>([3, 4]), array<nint>([1, 2])}.slice(), 2);
     var soʗ1 = so;
-    sort.Slice(so, [GoFunc("main.func1")] (nint i, nint j) => soʗ1[i][0] < soʗ1[j][0]);
+    sort.Slice(so.OrTypedNil(2L), [GoFunc("main.func1")] (nint i, nint j) => soʗ1[i][0] < soʗ1[j][0]);
     so[0][0] = 9;
-    fmt.Println("sort.Slice:", so);
+    fmt.Println("sort.Slice:", so.OrTypedNil(2L));
 
     var mv = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
     var mc = maps.Clone<map<@string, array<nint>>, @string, array<nint>>(mv);
@@ -700,12 +700,12 @@ internal static void main() {
 
     var rep = slices.Repeat<slice<array<nint>>, array<nint>>(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2), 2);
     rep[0][0] = 9;
-    fmt.Println("slices.Repeat:", rep);
+    fmt.Println("slices.Repeat:", rep.OrTypedNil(2L));
 
     var cc = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2])}.slice(), 2);
     var con = slices.Concat<slice<array<nint>>, array<nint>>(cc, cc);
     con[0][0] = 9;
-    fmt.Println("slices.Concat:", cc[0], con);
+    fmt.Println("slices.Concat:", cc[0], con.OrTypedNil(2L));
 
     ref var ov = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡov);
     var ovʗ1 = ov;
@@ -772,9 +772,9 @@ internal static void main() {
     var sw = switchWrite<array<nint>, ᴀ2>(swa);
     var sp = switchAddress<array<nint>>(swa);
     fmt.Println("type switch write, address:", sw.Clone(), sp.Value.Clone(), swa);
-    fmt.Println("for clause captured, element write:", clauseCapture(array<nint>([0, 5])));
-    fmt.Println("for clause captured, address write:", clauseAddressWrite(array<nint>([0, 5])));
-    fmt.Println("for clause captured, element field write and address:", clauseElemField(new cell[]{}.array(2)), clauseElemFieldAddr(new cell[]{}.array(2)));
+    fmt.Println("for clause captured, element write:", (clauseCapture(array<nint>([0, 5]))).OrTypedNil(2L));
+    fmt.Println("for clause captured, address write:", (clauseAddressWrite(array<nint>([0, 5]))).OrTypedNil(2L));
+    fmt.Println("for clause captured, element field write and address:", (clauseElemField(new cell[]{}.array(2))).OrTypedNil(2L), (clauseElemFieldAddr(new cell[]{}.array(2))).OrTypedNil(2L));
 
     ref var da = ref heap<A3>(new A3(new nint[]{1, 2, 3}.array()), out var Ꮡda);
     ref var dout = ref heap(new @string(), out var Ꮡdout);
@@ -793,7 +793,7 @@ internal static void main() {
     var zm = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, array<nint>>{[array<nint>([1, 2])] = array<nint>([3, 4])}, 2), 2);
     var (zk, zv) = mapPtrs(zm);
     (zk.Value[0], zv.Value[0]) = (5, 7);
-    fmt.Println("address of a range key and value:", zk.Value, zv.Value, zm);
+    fmt.Println("address of a range key and value:", zk.Value, zv.Value, zm.OrTypedNilKeyDims([2L], 2L));
 
     var zch = new channel<array<nint>>(2, ChanCargo.Of(null, new nint[] { 2 }));
     zch.ᐸꟷ(array<nint>([1, 2]));

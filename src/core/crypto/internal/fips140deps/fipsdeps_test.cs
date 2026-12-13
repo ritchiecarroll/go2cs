@@ -86,7 +86,7 @@ public static void TestImports(ж<testing.T> t) {
     // importCheck is the set of packages that import crypto/internal/fips140/check.
     var importCheck = new map<@string, bool>();
 
-    foreach (var (_, line) in strings.Split(@out, "\n")) {
+    foreach (var (_, line) in range(strings.Split(@out, "\n"))) {
         if (line == ""u8) {
             continue;
         }
@@ -114,30 +114,29 @@ public static void TestImports(ж<testing.T> t) {
 
     // Ensure that all packages except check and check's dependencies import check.
     foreach (var (pkg, _) in allPackages) {
-        var exprᴛ1 = pkg;
         switch (ᐧ) {
-        case {} when exprᴛ1 == "crypto/internal/fips140/check"u8: {
+        case {} when pkg == "crypto/internal/fips140/check"u8: {
             break;
         }
-        case {} when exprᴛ1 == "crypto/internal/fips140"u8: {
+        case {} when pkg == "crypto/internal/fips140"u8: {
             break;
         }
-        case {} when exprᴛ1 == "crypto/internal/fips140/alias"u8: {
+        case {} when pkg == "crypto/internal/fips140/alias"u8: {
             break;
         }
-        case {} when exprᴛ1 == "crypto/internal/fips140/subtle"u8: {
+        case {} when pkg == "crypto/internal/fips140/subtle"u8: {
             break;
         }
-        case {} when exprᴛ1 == "crypto/internal/fips140/hmac"u8: {
+        case {} when pkg == "crypto/internal/fips140/hmac"u8: {
             break;
         }
-        case {} when exprᴛ1 == "crypto/internal/fips140/sha3"u8: {
+        case {} when pkg == "crypto/internal/fips140/sha3"u8: {
             break;
         }
-        case {} when exprᴛ1 == "crypto/internal/fips140/sha256"u8: {
+        case {} when pkg == "crypto/internal/fips140/sha256"u8: {
             break;
         }
-        case {} when exprᴛ1 == "crypto/internal/fips140/sha512"u8: {
+        case {} when pkg == "crypto/internal/fips140/sha512"u8: {
             break;
         }
         default: {

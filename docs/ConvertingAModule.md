@@ -109,7 +109,7 @@ export GOTOOLCHAIN=local     # bash / zsh
 
 The setting lasts for this shell and applies to every Go build you run in it. With a Go older than a module asks
 for, `go build` there stops with `go.mod requires go >= …` instead of downloading that release (building go2cs
-itself from source needs Go 1.26.11), so clear it when you are done: `Remove-Item Env:GOTOOLCHAIN` or
+itself from source needs Go 1.26.12), so clear it when you are done: `Remove-Item Env:GOTOOLCHAIN` or
 `unset GOTOOLCHAIN`.
 <!-- 2026-12-03 (H), .5 visitor pass (b), windows: with GOTOOLCHAIN=local kept and go1.26.10 on PATH, the README's
      source build (`go install .` in src/go2cs) stopped with "go: go.mod requires go >= 1.26.11 (running go 1.26.10;

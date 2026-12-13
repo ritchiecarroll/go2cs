@@ -58,7 +58,7 @@ public static partial void TestLargeCopyViaNetwork(ж<Δtesting.T> t) { GoFrame 
     var serverʗ1 = server;
     goǃ([GoFunc("TestLargeCopyViaNetwork.func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
-        var (n, errΔ3) = Δio.Copy(new Δos.FileжWriter(dstʗ2), new os_test_package.net_ConnᴠReader(serverʗ1)); if (n != size || errΔ3 != nil) {
+        var (n, errΔ3) = Δio.Copy(new Δos.FileжWriter(dstʗ2), os_test_package.net_ConnᴠReader.ᐧFrom(serverʗ1)); if (n != size || errΔ3 != nil) {
             t.Errorf("copy to destination = %v, %v; want %v, nil", n, errΔ3, (nint)(size));
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -68,7 +68,7 @@ public static partial void TestLargeCopyViaNetwork(ж<Δtesting.T> t) { GoFrame 
         defer(Ꮡwg.Done, ref ᒐ);
         var clientʗ2 = clientʗ1;
         defer(() => clientʗ2.Close(), ref ᒐ);
-        var (n, errΔ4) = Δio.Copy(new os_test_package.net_ConnᴠWriter(clientʗ1), new os_test_package.os_FileжReader(srcʗ2)); if (n != size || errΔ4 != nil) {
+        var (n, errΔ4) = Δio.Copy(os_test_package.net_ConnᴠWriter.ᐧFrom(clientʗ1), new os_test_package.os_FileжReader(srcʗ2)); if (n != size || errΔ4 != nil) {
             t.Errorf("copy from source = %v, %v; want %v, nil", n, errΔ4, (nint)(size));
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

@@ -2419,7 +2419,7 @@ public static void TestAs4(ж<testing.T> t) {
             wantPanic: true
         )
     ]);
-    [GoFunc("TestAs4.func1")] (array<byte> v, bool gotPanic) as4(netip.Addr ip) { array<byte> v = new(4); bool gotPanic = default; GoFrame ᒐ = default; try {
+    [GoFunc("TestAs4.func1")] [return: GoSigDims("func()([4],)")] (array<byte> v, bool gotPanic) as4(netip.Addr ip) { array<byte> v = new(4); bool gotPanic = default; GoFrame ᒐ = default; try {
         defer([GoFunc("TestAs4.func1.1")] () => {
             if (recover() != nil) {
                 gotPanic = true;

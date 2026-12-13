@@ -40,9 +40,8 @@ namespace go2cs;
 /// <item>a container reachable only through a PER-OS assembly's non-exported surface from a platform-NEUTRAL package (see
 /// Fields and <see cref="IsPerOS"/>: the neutral registry must be the same in every OS flavor; what a neutral package
 /// reaches through a per-OS assembly's EXPORTED structs, that assembly registers itself);</item>
-/// <item>a struct of THIS compilation that carries no face (it never spells a pointer to it, TypeOpsScope's syntax read;
-/// one reached only through <c>var</c> inference). A struct of another assembly without the face is registered where the
-/// walk crosses a pointer to it (seat #34).</item>
+/// <item>no struct: every converted struct carries its own face (StructTypeTemplate, since 2026-12-09). A struct of an
+/// assembly built before that, without the face, is registered where the walk crosses a pointer to it (seat #34).</item>
 /// </list>
 /// <para>
 /// MEASURED (2026-10-10, the stage-3 table's row G+(iii), win-x64 Native AOT): the container probe's reflect.New / Zero(*C)
@@ -232,8 +231,8 @@ public class EscapeRegistryGenerator : ISourceGenerator
         }
 
         // ж<T>, Go's pointer: its target is reachable through Elem. A foreign struct target without the operations face
-        // is registered itself (seat #34): its face is generated only in its own compilation, and only when that one
-        // spells a pointer to it (TypeOpsScope), so a pointer spelled here would reach golib's dynamic fallback.
+        // is registered itself (seat #34): its face is generated only in its own compilation, so a struct of an assembly
+        // built before every struct carried one (2026-12-09) would otherwise reach golib's dynamic fallback.
         if (named.Name == "ж" && named.TypeArguments.Length == 1)
         {
             if (ForeignWithoutFace(compilation, package, named.TypeArguments[0], walkPerOS))
@@ -266,8 +265,8 @@ public class EscapeRegistryGenerator : ISourceGenerator
     }
 
     // A pointer target whose operations only a registry can name: a closed converted struct of ANOTHER assembly (not golib)
-    // that does not carry golib's IGoTypeOpsSource. The compilation's own structs get the face beside them, which this
-    // generator cannot see, so they are left to TypeOpsScope. A neutral package registers a per-OS assembly's struct
+    // that does not carry golib's IGoTypeOpsSource. The compilation's own structs get the face beside them (every one, from
+    // StructTypeTemplate), which this generator cannot see. A neutral package registers a per-OS assembly's struct
     // whatever its face, which may differ by OS flavor: the neutral registry stays OS-invariant, and a second registration
     // of the same GoTypeOps<X>.Instance is a no-op (GoTypeOps.Register is TryAdd).
     private static bool ForeignWithoutFace(Compilation compilation, INamedTypeSymbol package, ITypeSymbol target, bool walkPerOS) =>

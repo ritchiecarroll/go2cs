@@ -298,6 +298,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A switch on a `static readonly` constant tag compares in `when` guards](expression-switch.md#a-switch-on-a-static-readonly-constant-tag-compares-in-when-guards)
   - [A leading constant-true case stays opaque to the compiler](expression-switch.md#a-leading-constant-true-case-stays-opaque-to-the-compiler)
   - [No constant pattern against a named-numeric wrapper](expression-switch.md#no-constant-pattern-against-a-named-numeric-wrapper)
+  - [A complex or `uintptr` label compares with `==`, never as a constant pattern](expression-switch.md#a-complex-or-uintptr-label-compares-with--never-as-a-constant-pattern)
   - [An index-expression case label falls back to equality](expression-switch.md#an-index-expression-case-label-falls-back-to-equality)
   - [Literal case labels under a named-type tag compare through a cast](expression-switch.md#literal-case-labels-under-a-named-type-tag-compare-through-a-cast)
   - [A trailing `default` in a switch WITH `fallthrough` is guarded on `!match`](expression-switch.md#a-trailing-default-in-a-switch-with-fallthrough-is-guarded-on-match)
@@ -339,6 +340,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A non-canonically-aliased import renders foreign types via the file's alias](struct-types.md#a-non-canonically-aliased-import-renders-foreign-types-via-the-files-alias)
   - [An empty struct literal `T{}` reads `new T()`](struct-types.md#an-empty-struct-literal-t-reads-new-t)
   - [A ONE-FIELD struct's positional `nil` literal names its field constructor](struct-types.md#a-one-field-structs-positional-nil-literal-names-its-field-constructor)
+  - [A field that closes a struct cycle .NET cannot load is stored as its layout twin](struct-types.md#a-field-that-closes-a-struct-cycle-net-cannot-load-is-stored-as-its-layout-twin)
 - **[Struct Type Embedding](struct-embedding.md)**
   - [An embedded struct is an INLINE field, so a value copy copies it](struct-embedding.md#an-embedded-struct-is-an-inline-field-so-a-value-copy-copies-it)
   - [The address of a FIELD of a slice or array element aliases the element](struct-embedding.md#the-address-of-a-field-of-a-slice-or-array-element-aliases-the-element)
@@ -427,6 +429,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [`unsafe.Pointer(uintptr(p) + n)` is emitted as `unsafe.Add(p, n)` — the moved pointer keeps what `p` carries](pointers.md#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries)
   - [A numeric value pun READ is a bitcast — `*(*uint64)(unsafe.Pointer(&f))` boxes nothing](pointers.md#a-numeric-value-pun-read-is-a-bitcast--uint64unsafepointerf-boxes-nothing)
   - [The pointer-word read — `*(*unsafe.Pointer)(unsafe.Pointer(&x))` emits a CARRYING pointer, never a byte pun](pointers.md#the-pointer-word-read--unsafepointerunsafepointerx-emits-a-carrying-pointer-never-a-byte-pun)
+  - [A pointer to a DEFINED type over `unsafe.Pointer` converts to `*unsafe.Pointer` by aliasing its storage](pointers.md#a-pointer-to-a-defined-type-over-unsafepointer-converts-to-unsafepointer-by-aliasing-its-storage)
   - [A func value carried as a number — one word per static function, through `GoFuncCookie`](pointers.md#a-func-value-carried-as-a-number--one-word-per-static-function-through-gofunccookie)
   - [A pointer `reflect` handed out as an `unsafe.Pointer` must convert BACK — the order token is remembered, not redefined](pointers.md#a-pointer-reflect-handed-out-as-an-unsafepointer-must-convert-back--the-order-token-is-remembered-not-redefined)
   - [An OPAQUE `*struct{}` conversion mints a recoverable token — `syscall.Pointer(unsafe.Pointer(p))` keeps its referent](pointers.md#an-opaque-struct-conversion-mints-a-recoverable-token--syscallpointerunsafepointerp-keeps-its-referent)
@@ -514,6 +517,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Marker comments: what converted code carries instead of an attribute](source-generators.md#marker-comments-what-converted-code-carries-instead-of-an-attribute)
   - [The no-inline mark rides a generated declaring part](source-generators.md#the-no-inline-mark-rides-a-generated-declaring-part)
   - [Run-time registrations wait for the first lookup that misses](source-generators.md#run-time-registrations-wait-for-the-first-lookup-that-misses)
+  - [A wrapper spells an element from another package class in full](source-generators.md#a-wrapper-spells-an-element-from-another-package-class-in-full)
 - **[The standard-library conversion applies `-tags purego`](purego.md)**
   - [Under purego the P256 scalar inverse is a stub, and its one caller steps around it](purego.md#under-purego-the-p256-scalar-inverse-is-a-stub-and-its-one-caller-steps-around-it)
 - **[Manually-Converted Declarations](manual-conversions.md)**

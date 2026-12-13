@@ -17,8 +17,6 @@ using static global::go.hash.adler32_internal_test_package;
 // </ExportedTypeAliases>
 
 // <InterfaceImplementations>
-[assembly: GoImplement<hash_package.Hash32, hash_package.Hash>]
-[assembly: GoImplement<hash_package.Hash32, io_package.Writer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

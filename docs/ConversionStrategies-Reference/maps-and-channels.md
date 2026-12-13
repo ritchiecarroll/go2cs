@@ -310,7 +310,7 @@ var names = map[Type]string{
     lp:                  "local pointer",        // lp is a *lptr; only the pointer has Protocol
 }
 ```
-<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:26-31 -->
+<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:29-34 -->
 ```csharp
 [GoLazy] partial class lazyᴛnames { internal static map<Type, @string> names = new map<Type, @string>{
     [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo",
@@ -336,10 +336,29 @@ exactly these 30 errors in message.cs; the base converter's emission of the guar
 foreign keys. --> (Guarded by the `IfaceMapKeyCrossPackage` behavioral test: foreign, local and local-pointer keys, lookup by a
 freshly converted key, a missing key, iteration, and the value, slice, field, assignment and argument controls.)
 
+The rule keys on the map's KEY TYPE alone, so it holds wherever the interface and the key are declared. The
+interface can come from another package and the key from a third: `map[os.Signal]int{syscall.SIGTERM: 7}`
+emits `[new syscall_SignalᴠSignal(syscall.SIGTERM)] = 7`. The same holds for a defined map type
+(`signals{…}`), a nested literal value, a function-local or package-level literal, and a struct key, local or
+foreign (`[new pair(1, 2)]`, `[new time_TimeᴠStringer(moment)]`). A key already typed as the interface is
+emitted unchanged (`[already] = 1`), never wrapped twice.<!-- history: 2026-12-09, H-MAPLIT-IFACE-KEY. P4 reported the
+os.Signal shape at a base older than the fix above, and the item was closed as already cured. The row's literalShapes
+widening fails at that older converter with 11 distinct CS1503 sites (3 are the original keys, 8 the new shapes) and passes
+all four phases at the fix. --> (Guarded by `IfaceMapKeyCrossPackage`'s `literalShapes`.)
+
 ## Named map types and constrained map access
 
 A defined map type — `type Grades map[string]int` — emits the `partial struct … /*map[K, V]*/` forward declaration, implemented by go2cs-gen's Map template: full forwarding of `IMap<K, V>` (including the two-value comma-ok indexer), `IDictionary<K, V>`, enumeration, and the `ISupportMake` factory through the wrapped `map<K, V>`. Its composite literal wraps the concrete map literal in the named constructor — `new Grades(new map<@string, nint>{["a"] = 1})` — mirroring named arrays/slices (a direct indexer-initializer would target a default wrapper with no backing dictionary).<!-- history: visitMapType was a stub before this; the old emission produced Go-style `key: value` inside C# braces (CS1513). --> Comma-ok indexing works through a **constrained map type parameter** too: `v, ok := m[k]` where `M ~map[K]V` detects the map CORE of the constraint (both at the assignment's tuple gate and in the index emission) and routes the same `m[k, ꟷ]` two-value indexer, which lives on `IMap<K, V>` itself. The **nil comparison** `m == nil` — Go's only legal map comparison, maps.Clone's nil-preserve guard — emits the `IMap.IsNil` property (`if (m.IsNil)`; backing-store null, distinct from an allocated empty map — no operator exists on a type parameter, CS8761), and `delete(m, k)` on a constrained map binds a golib `delete(IMap<K, V>, K)` overload (key/value types infer from the interface conversion). (Guarded by the `GenericTypeInference` extension `EqualMaps` — a maps.Equal clone over a named map type through the constraint, comma-ok + comparable-erased equality, values vs Go.)
 For source-generated named-map wrappers, the generator parses the `/*map[K, V]*/` payload at the top-level comma, not every comma in the string. This matters for function-valued maps: `type opTable map[CrossPkgLib.Ticks]func(int, int) int` emits `map<global::go.CrossPkgLib_package.Ticks, Func<nint, nint, nint>>`, preserving the full delegate as the value type. Any source-file alias used inside the definition comment is resolved through Roslyn and rewritten to its fully-qualified target before the template emits `IMap<K, V>`, `IDictionary<K, V>`, and `ICollection<KeyValuePair<K, V>>`; generated files therefore do not depend on file-local package aliases such as `using token = ...`. (Guarded by `NamedMapCrossPkgKey`.)
+
+**A defined type over an ALIAS of a map is a defined map type.** protobuf's `internal/impl` declares `type WeakFields = map[int32]protoreflect.ProtoMessage` and then `type weakFields WeakFields` to hang methods on it. The type spec's right-hand side is an identifier, so it reached the named-type wrapper path, which unaliased it to the unnamed map and wrote the map's Go text into the marker: `map<int32, google.golang.org.protobuf.reflect.protoreflect.ProtoMessage>`. go2cs-gen read those package paths as namespaces (CS0234 in every member of the generated wrapper). The definition now converts over the alias's map literal, exactly as `type weakFields map[int32]protoreflect.ProtoMessage` would (the rule for every kind, and for another package's alias, is under [Type Definitions](type-aliasing.md#type-definitions)), so the declaration is the one the map literal spelling would give:
+
+<!-- source: src/tests/Behavioral/DefinedMapAliasParenDeref/lib/lib.cs:11 -->
+```csharp
+partial struct fields /*map[Key, fs.FileMode]*/;
+```
+
+(Guarded by the `DefinedMapAliasParenDeref` behavioral test: a library's defined type over a map alias keyed by another alias and valued by a foreign type, with value- and pointer-receiver methods and a `make(fields)` stored through a `*Fields`, plus a root's local one; output-compared vs Go.)
 
 The named arm must also **carry the map type into the key/value slot emission**, exactly as the
 unnamed arm does. Every `MapSource` slot rule in `convKeyValueExpr` is gated on that type: a pointer
@@ -405,6 +424,16 @@ A pointer-typed send value renders as its box (parity with the argument-position
 The string-literal empty-interface arm of the same helper is described under
 [Empty Interface (`any`)](empty-interface.md#empty-interface-any). (Guarded by `AnyStringLitChanSend` — a value impl and a pointer
 impl sent through a `chan speaker`, method-dispatched on receive, output-compared vs Go.)
+
+**A pointer to a map and a pointer to a defined map over it name one variable.** protobuf's `internal/impl` reads `(*extensionMap)(p).Len()` with `p *map[int32]ExtensionField`. The pointer arms that re-view a defined type over a reference header existed for slices only (see `NamedSlicePointerReinterpret` in [slices-and-arrays.md](slices-and-arrays.md)), so the map pair was a bare `(ж<extensionMap>)p` cast, CS0030. A named map's wrapper holds the map in the same single `m_value` field, so both arms take maps too, and in both directions through golib's storage `Reinterpret`. Named to unnamed reaches the identical-type arm only when the unnamed map is spelled through an alias (`type plainMap = map[int32]extensionField; (*plainMap)(m)`); that arm's `.of(Named.Ꮡm_value)` view is for slices, whose wrappers have the accessor, so a map takes the reinterpret there as well. A store through either pointer is seen through the other, as in Go. In a dereference (`*(*extensionMap)(p) = …`) the raw-address route had already taken `Reinterpret`.
+
+<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:52-53 -->
+```csharp
+    nint n = (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).Len();
+    (Ꮡp.Reinterpret<map<int32, extensionField>, extensionMap>()).ValueSlot = new extensionMap(new map<int32, extensionField>{[7] = new(v: 1), [8] = new(v: 2), [9] = new(v: 3)});
+```
+
+(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a method call through `(*extensionMap)(p)`, a whole-map store through it read back through `p`, a nil store through `(*map[…]…)(m)` read back through `m`, and a whole-map store through the alias pointer `(*plainMap)(m)` read back through `m`; output-compared vs Go.)
 
 ## Named channel types
 
@@ -793,6 +822,42 @@ already-correct receive-first direction as a regression anchor. Every select the
 by construction — exactly one case can ever be ready — so the uniform-random commit never affects
 the output. Inline send operands print `3:recv-chan 1:send-chan 2:send-val` where Go prints
 `1:send-chan 2:send-val 3:recv-chan`.)
+
+## A case's receive may sit in parentheses
+
+Go's grammar takes a select case's receive as a "(possibly parenthesized) receive operation", so
+`case r, ok := (<-ch):` means `case r, ok := <-ch:`. Every part of the lowering that finds a case's receive (the
+operand hoist, the registration list and the case guard) reads through the parentheses, so the case lowers as the
+plain form does:
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.go:20-24 -->
+```go
+	ch <- 7
+	select {
+	case r, ok := (<-ch):
+		fmt.Println("S1", r, ok)
+	}
+```
+
+<!-- source: src/tests/Behavioral/ParenSelectRecvIfaceCommaOk/main.cs.target:15-21 -->
+```csharp
+    ch.ᐸꟷ(7);
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var rΔ1, out var ok): {
+        fmt.Println("S1", rΔ1, ok);
+        break;
+    }}
+```
+
+Without this, the case matched none of the receive shapes: the converter warned of an unexpected statement and
+emitted `select()` with no case, while the clause body still read `r` and `ok`.
+
+Guarded by `ParenSelectRecvIfaceCommaOk`, compared with Go: the define, assign, single-name and bare forms, a receive
+from a closed channel, and the same receive without parentheses as the control.
+<!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 4): visitSelectStmt matched the case's
+     right side as *ast.UnaryExpr without ast.Unparen, so the hoist, the registration list and the guard all missed it
+     (CS0103 on every binding). selectCaseChannel and bodyUsesBlankDiscard read through parentheses too. -->
 
 ## A receive into a map element binds a temp and stores it in the clause body
 

@@ -81,7 +81,7 @@ internal static void testClient(ж<testing.T> t, testMode mode) {
     var (r, err) = c.Get(ts.URL);
     slice<byte> b = default;
     if (err == nil) {
-        (b, err) = pedanticReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(r.Body));
+        (b, err) = pedanticReadAll(r.Body);
         r.Body.Close();
     }
     if (err != nil) {
@@ -239,7 +239,7 @@ public static void TestPostFormRequestFormat(ж<testing.T> t) { GoFrame ᒐ = de
             t.Errorf("got ContentLength %d, want %d", g, e);
         }
     }
-    var (bodyb, err) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(tr.req.Body));
+    var (bodyb, err) = io.ReadAll(tr.req.Body);
     if (err != nil) {
         t.Fatalf("ReadAll on req.Body: %v", err);
     }
@@ -534,7 +534,7 @@ internal static void testRedirectsByMethod(ж<testing.T> t, testMode mode, @stri
     ref var ts = ref heap<ж<httptest.Server>>(out var Ꮡts);
     ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testRedirectsByMethod.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         Ꮡlog.of(testRedirectsByMethod_log.ᏑMutex).Lock();
-        var (slurp, _) = io.ReadAll(http_test_package.io_ReadCloserᴠReader.ᐧFrom(r.Body));
+        var (slurp, _) = io.ReadAll(r.Body);
         fmt.Fprintf(new http_test_package.bytes_BufferжWriter(Ꮡlog.of(testRedirectsByMethod_log.ᏑBuffer)), "%s %s %q"u8, r.Method, r.RequestURI, slurp);
         @string cl = r.Header.Get(contentLengthˢ); if (r.Method == "GET"u8 && len(slurp) == 0 && (r.ContentLength != 0 || cl != ""u8)) {
             fmt.Fprintf(new http_test_package.bytes_BufferжWriter(Ꮡlog.of(testRedirectsByMethod_log.ᏑBuffer)), " (but with body=%T, content-length = %v, %q)"u8, r.Body, r.ContentLength, cl);

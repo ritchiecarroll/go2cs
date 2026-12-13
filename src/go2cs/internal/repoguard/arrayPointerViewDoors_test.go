@@ -19,13 +19,16 @@ import (
 
 // WHAT THIS WATCHES (docs/phase4/DESIGN-array-pointer-doors.md 4.6 and 4.7).
 //
-// Go's `(*A)(p)[lo:hi]`, A an array type and p an unsafe.Pointer, is emitted as one of golib's view doors, which
-// ALIAS the memory p names (src/go2cs/arrayPointerViewDoor.go). One operand keeps the emission the doors replaced,
-// a span that copies: an operand that holds a `FromRef` mint. That number is an address read under `fixed` for one
-// statement, so a window that aliases it would outlive the statement that made the address true. Two arms:
+// Go's `(*A)(p)[lo:hi]`, A an array type and p an unsafe.Pointer (basic or defined), is emitted as one of golib's
+// view doors, which ALIAS the memory p names (src/go2cs/arrayPointerViewDoor.go). The emission the doors replaced, a
+// span that copies, is retired (W12): what the doors decline is refused by name at the site. An operand that holds
+// a `FromRef` mint takes no door: that number is an address read under `fixed` for one statement, so a window that
+// aliases it would outlive the statement that made the address true. Two arms:
 //
-//	THE SPAN EMISSIONS  every converted file that still holds the copying span, by file and count, each with the
-//	                    reason it kept it. A file no row names is a view that copies and that nobody read.
+//	NO COPYING SPAN       no converted file holds a slice built from a span over a raw pointer. The converter has no
+//	                      path that writes one, so a site is a hand edit to converted output or the lowering's return.
+//	                      (Until W12 this arm was a table of the files that kept the span, by file and count; it had
+//	                      been empty since W11, and with the lowering gone a table has nothing left to declare.)
 //	NO FromRef AT A DOOR  no line that calls a view door holds a FromRef mint.
 //
 // The element doors (door B, src/go2cs/arrayPointerElementDoor.go: an index, an element's address, a whole array
@@ -39,19 +42,12 @@ var copyingSpanEmission = regexp.MustCompile(`new slice<[^()]+>\(new ReadOnlySpa
 // viewDoorCall is a call of one of the doors: the view doors, and the element doors.
 var viewDoorCall = regexp.MustCompile(`@unsafe\.Pointer\.(?:View<|CopyInto[<(]|CopyFrom<|ElementRef<|Element<|LoadArray<|StoreArray<)`)
 
-type copyingSpanRow struct {
-	sites  int
-	reason string
-}
-
-// copyingSpanEmissions is the declared census: converted file under src/core -> its copying spans. It is empty.
-// Until 2026-12-07 it held internal/abi/type.cs's two (Methods and ExportedMethods, whose operand was addChecked
-// over a FromRef mint of the receiver); since W11 the receiver mints from its box, the operand is a pointer, and
-// both take the view door.
-var copyingSpanEmissions = map[string]copyingSpanRow{}
-
-// viewDoorFindings reads one converted file: its copying spans against the table, and its door lines for a
-// FromRef mint. spans collects the count per file for the rows-with-no-site check.
+// viewDoorFindings reads one converted file: its copying spans, and its door lines for a FromRef mint. spans
+// collects the count per file for the READING line.
+//
+// The table this arm replaced held internal/abi/type.cs's two spans until 2026-12-07 (Methods and ExportedMethods,
+// whose operand was addChecked over a FromRef mint of the receiver); since W11 the receiver mints from its box, the
+// operand is a pointer, and both take the view door.
 func viewDoorFindings(under, text string, spans map[string]int) []string {
 	var findings []string
 	found := 0
@@ -74,17 +70,9 @@ func viewDoorFindings(under, text string, spans map[string]int) []string {
 
 	if found > 0 {
 		spans[under] = found
-	}
-
-	row, declared := copyingSpanEmissions[under]
-
-	switch {
-	case found > 0 && !declared:
-		findings = append(findings, fmt.Sprintf("NEW COPYING SPAN: %s holds %d slice(s) built from a span over a raw pointer and is in no row. A write "+
-			"through such a slice never reaches the memory. Read why the converter kept the span there, and add the row with the reason", under, found))
-	case declared && found != row.sites:
-		findings = append(findings, fmt.Sprintf("copying spans: %s holds %d and its row says %d: read the site that was added or removed and correct the row",
-			under, found, row.sites))
+		findings = append(findings, fmt.Sprintf("COPYING SPAN: %s holds %d slice(s) built from a span over a raw pointer. A write through such a "+
+			"slice never reaches the memory, and the converter has no path that emits one since W12 (a slice of `(*A)(p)` takes a view door or "+
+			"a refusal by name): this was written by hand into converted output, or the lowering came back", under, found))
 	}
 
 	return findings
@@ -141,12 +129,6 @@ func TestArrayPointerViewDoors(t *testing.T) {
 			"(runtime's heapdump.cs among them); if the converter no longer emits them, this guard describes a tree that is gone")
 	}
 
-	for under := range copyingSpanEmissions {
-		if spans[under] == 0 {
-			t.Errorf("copying spans: the table names %s and it holds none: remove the row", under)
-		}
-	}
-
 	t.Logf("READING: %d converted files, %d of them call a view door, %d hold a copying span", converted, doorFiles, len(spans))
 }
 
@@ -176,29 +158,22 @@ internal static slice<byte> view(uintptr p, nint n) {
 	spans := map[string]int{}
 	findings := viewDoorFindings("runtime/planted.cs", planted, spans)
 
-	expect("a span in a file no row names", findings, "NEW COPYING SPAN: runtime/planted.cs holds 1 slice(s)")
+	expect("a span", findings, "COPYING SPAN: runtime/planted.cs holds 1 slice(s)")
 	expect("a door over FromRef", findings, "FromRef AT A DOOR: runtime/planted.cs:6")
 
 	if len(findings) != 2 {
 		t.Errorf("the planted file: %d findings, want 2 (the comment and the clean door line are not findings): %v", len(findings), findings)
 	}
 
-	// A listed file that gained a span, and one that holds exactly its row. The table holds no row since W11, so the
-	// control plants one for its own length.
-	const plantedListed = "internal/abi/type.cs"
-
-	if _, declared := copyingSpanEmissions[plantedListed]; declared {
-		t.Fatalf("the control's planted row %s is in the table; plant another key", plantedListed)
-	}
-
-	copyingSpanEmissions[plantedListed] = copyingSpanRow{2, "a planted row"}
-	defer delete(copyingSpanEmissions, plantedListed)
-
+	// The span the converter last emitted (internal/abi/type.cs's Methods, before W11), counted per site.
 	listed := "var a = new slice<Method>(new ReadOnlySpan<Method>((Method*)(uintptr)(x), 1));\n"
-	expect("a third span in a listed file", viewDoorFindings("internal/abi/type.cs", strings.Repeat(listed, 3), spans), "internal/abi/type.cs holds 3 and its row says 2")
+	expect("three spans", viewDoorFindings("internal/abi/type.cs", strings.Repeat(listed, 3), spans), "internal/abi/type.cs holds 3 slice(s)")
 
-	if findings := viewDoorFindings("internal/abi/type.cs", strings.Repeat(listed, 2), spans); len(findings) != 0 {
-		t.Errorf("a listed file at its row's count was reported: %v", findings)
+	// A refusal by name is no span.
+	refusal := `var a = (false ? default(slice<byte>) : throw panic("go2cs: a slice view (*[N]byte)(p)[...] has no aliasing door for its operand (x.go:1)"));` + "\n"
+
+	if findings := viewDoorFindings("runtime/planted.cs", refusal, map[string]int{}); len(findings) != 0 {
+		t.Errorf("a refusal by name was reported: %v", findings)
 	}
 
 	// The copy doors are doors too.

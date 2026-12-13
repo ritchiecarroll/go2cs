@@ -139,7 +139,7 @@ public static void TestBuckets(ж<testing.T> t) {
     if (evs.buckets[0] != nil) {
         t.Fatalf("expected first bucket to have been dropped");
     }
-    foreach (var (i, b) in range(evs.buckets[1..])) {
+    foreach (var (i, b) in range(GoReflect.WithElemDims(evs.buckets[1..], 524288))) {
         if (b == nil) {
             t.Fatalf("expected bucket %d to be non-nil", i + 1);
         }

@@ -499,8 +499,9 @@ private static void checkArg(object? value, Type staticType, bool top)
             if (!type.IsValueType || !hasPointerWords(type))
                 return;
 
+            // A layout-twin field is checked as the generic struct it stores (GoReflect.TwinFields.cs).
             foreach (FieldInfo field in pointerBearingFields(type))
-                checkArg(field.GetValue(value), field.FieldType, top);
+                checkArg(GoReflect.GetGoFieldValue(field, value), GoReflect.GoFieldTypeOf(field), top);
 
             return;
         }
@@ -628,7 +629,7 @@ private static void checkWordsOfValue(object? value, Type staticType)
                 return;
 
             foreach (FieldInfo field in pointerBearingFields(type))
-                checkWordsOfValue(field.GetValue(value), field.FieldType);
+                checkWordsOfValue(GoReflect.GetGoFieldValue(field, value), GoReflect.GoFieldTypeOf(field));
 
             return;
         }

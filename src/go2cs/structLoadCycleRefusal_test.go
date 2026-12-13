@@ -9,6 +9,7 @@
 package main
 
 import (
+	"sort"
 	"strings"
 	"testing"
 )
@@ -24,18 +25,38 @@ func TestStructLoadCycleRefused(t *testing.T) {
 		body  string
 		names []string // the cycle's types and its closing field; nil when the package is admitted
 	}{
-		// Refused.
-		{"one hop", `type A struct{ b B }; type B struct{ list []A }`, []string{"A", "B", "B.list"}},
-		{"generic first", `type A struct{ list []B }; type B struct{ a A }`, []string{"A", "B", "A.list"}},
-		{"mutual, slice and map", `type A struct{ list []B }; type B struct{ m map[string]A }`, []string{"A", "B"}},
-		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, []string{"Node", "Nodes"}},
-		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, []string{"GA", "GB", "GB.list"}},
-		{"through an array of slices", `type A struct{ b B }; type B struct{ arr [2][]A }`, []string{"A", "B", "B.arr"}},
-		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, []string{"A", "B", "B.kids"}},
-		{"protobuf's descriptor shape", `type Message struct{ L1 MessageL1 }; type MessageL1 struct{ Messages Messages }; type Messages struct{ List []Message }`,
-			[]string{"Message", "MessageL1", "Messages", "Messages.List"}},
+		// Refused: the closing field's declared type is a generic type of the package's own, whose instantiation the loader
+		// refuses whatever it stores, so no layout twin cures it (O2c). The diagnostic names the hop.
+		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`,
+			[]string{"A", "B", "B.kids", "Wrap[A], a generic type the package declares", "(O2c)"}},
+		{"through the package's own generic slice", `type List[T any] []T; type A struct{ b B }; type B struct{ kids List[A] }`,
+			[]string{"A", "B", "B.kids", "List[A], a generic type the package declares"}},
 
-		// Admitted.
+		// Refused: a blank field is never stored as a twin (structFieldTwin), so the cycle it closes stays one the loader
+		// refuses at first load; counting it as a twin turned this refusal into that run-time failure.
+		{"through a blank field", `type Node struct{ k Kids }; type Kids struct{ _ []Node; n int }`,
+			[]string{"Kids", "Node", "Kids._"}},
+
+		// Admitted: a value closing the cycle is stored as a layout twin (TestStructTwinFieldsChosen names which): a field
+		// of a struct, generic or anonymous too (O2a, O2b), or a named slice or channel type's own value (O2b).
+		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, nil},
+		{"a field renamed for its struct's name", `type Node struct{ k Kids }; type Kids struct{ Kids []Node }`, nil},
+		{"a generic field renamed for its struct's name", `type GNode[T any] struct{ g GKids[T] }; type GKids[T any] struct{ GKids []GNode[T]; v T }`, nil},
+		{"named channel", `type Job struct{ next Queue }; type Queue chan Job`, nil},
+		{"generic named slice", `type Tree[T any] struct{ v T; kids Forest[T] }; type Forest[T any] []Tree[T]`, nil},
+		{"named slice of a named slice", `type Node struct{ kids Kids }; type Kids Nodes; type Nodes []Node`, nil},
+		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, nil},
+		{"anonymous owner", `type A struct{ s struct{ list []B } }; type B struct{ a A }`, nil},
+
+		// Admitted: a named array holds its value in a class (go2cs-gen's StrongBox), so it is no by-value link.
+		{"named array", `type A struct{ b Arr }; type Arr [2][]A`, nil},
+		{"one hop", `type A struct{ b B }; type B struct{ list []A }`, nil},
+		{"generic first", `type A struct{ list []B }; type B struct{ a A }`, nil},
+		{"mutual, slice and map", `type A struct{ list []B }; type B struct{ m map[string]A }`, nil},
+		{"through an array of slices", `type A struct{ b B }; type B struct{ arr [2][]A }`, nil},
+		{"protobuf's descriptor shape", `type Message struct{ L1 MessageL1 }; type MessageL1 struct{ Messages Messages }; type Messages struct{ List []Message }`, nil},
+
+		// Admitted: no cycle .NET refuses.
 		{"direct", `type S struct{ kids []S }`, nil},
 		{"direct, nested generics", `type S struct{ kids [][]S }`, nil},
 		{"through a pointer", `type A struct{ b *B }; type B struct{ list []A }`, nil},
@@ -83,6 +104,63 @@ func TestStructLoadCycleRefused(t *testing.T) {
 				if !strings.Contains(text, want) {
 					t.Errorf("diagnostic does not carry %q: %s", want, text)
 				}
+			}
+		})
+	}
+}
+
+// TestStructTwinFieldsChosen pins which values are stored as layout twins: exactly the fields of structs (named,
+// generic or anonymous) whose declared type is golib's slice, array, map or channel naming a cycle member through its
+// type argument, and the own value of a named slice or channel type that does ("Nodes." below, the empty field name),
+// chosen until no refused cycle is left that such a value closes. A shape no twin cures chooses none.
+func TestStructTwinFieldsChosen(t *testing.T) {
+	cases := []struct {
+		name  string
+		body  string
+		twins []string // Owner.field, sorted
+	}{
+		{"one hop", `type A struct{ b B }; type B struct{ list []A }`, []string{"B.list"}},
+		{"generic first", `type A struct{ list []B }; type B struct{ a A }`, []string{"A.list"}},
+		{"mutual, slice and map", `type A struct{ list []B }; type B struct{ m map[string]A }`, []string{"A.list", "B.m"}},
+		{"through an array of slices", `type A struct{ b B }; type B struct{ arr [2][]A }`, []string{"B.arr"}},
+		{"protobuf's descriptor shape", `type Message struct{ L1 MessageL1 }; type MessageL1 struct{ Messages Messages }; type Messages struct{ List []Message }`,
+			[]string{"Messages.List"}},
+		{"a schema tree", `type Props struct{ AllOf []Schema; Properties map[string]Schema; Not *Schema; Type string }; type Schema struct{ Props; Title string }`,
+			[]string{"Props.AllOf", "Props.Properties"}},
+		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, []string{"Nodes."}},
+		{"named channel", `type Job struct{ next Queue }; type Queue chan Job`, []string{"Queue."}},
+		{"generic named slice", `type Tree[T any] struct{ v T; kids Forest[T] }; type Forest[T any] []Tree[T]`, []string{"Forest."}},
+		{"named slice of a named slice", `type Node struct{ kids Kids }; type Kids Nodes; type Nodes []Node`, []string{"Kids."}},
+		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, []string{"GB.list"}},
+		{"anonymous owner", `type A struct{ s struct{ list []B } }; type B struct{ a A }`, []string{"struct struct{list []example/twins.B}.list"}},
+		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, nil},
+		{"named array", `type A struct{ b Arr }; type Arr [2][]A`, nil},
+		{"direct", `type S struct{ kids []S }`, nil},
+		{"through a pointer", `type A struct{ b *B }; type B struct{ list []A }`, nil},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			source := "package main\n\n" + c.body + "\n\nfunc main() {}\n"
+
+			dir := t.TempDir()
+			writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/twins\n\ngo 1.24\n", "main.go": source})
+
+			pkg := loadProductionForDir(t, dir)
+			var got []string
+
+			for key := range structTwinFieldsOf(pkg.Types, pkg.TypesInfo) {
+				got = append(got, key.ownerName()+"."+key.name)
+			}
+
+			sort.Strings(got)
+
+			if strings.Join(got, ",") != strings.Join(c.twins, ",") {
+				t.Fatalf("twin fields %v, want %v", got, c.twins)
+			}
+
+			if refusal := refuseStructLoadCycles(pkg); c.twins != nil && refusal != nil {
+				t.Fatalf("a cycle the twins cure is still refused: %s", refusal.sites[0].text)
 			}
 		})
 	}

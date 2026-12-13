@@ -87,7 +87,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<lruSessionCache, ClientSessionCache>(Pointer = true)]
 [assembly: GoImplement<marshalingFunction, go.vendor.golang.org.x.crypto.cryptobyte_package.MarshalingValue>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]
-[assembly: GoImplement<net_package.Error, error>]
 [assembly: GoImplement<newSessionTicketMsg, handshakeMessage>(Pointer = true)]
 [assembly: GoImplement<newSessionTicketMsgTLS13, handshakeMessage>(Pointer = true)]
 [assembly: GoImplement<permanentError, error>(Pointer = true)]

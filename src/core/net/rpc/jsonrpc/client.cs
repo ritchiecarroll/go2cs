@@ -36,9 +36,9 @@ partial struct clientCodec {
 // NewClientCodec returns a new [rpc.ClientCodec] using JSON-RPC on conn.
 public static rpc.ClientCodec NewClientCodec(io.ReadWriteCloser conn) {
     return new clientCodecжClientCodec(Ꮡ(new clientCodec(
-        dec: json.NewDecoder(io_ReadWriteCloserᴠReader.ᐧFrom(conn)),
-        enc: json.NewEncoder(io_ReadWriteCloserᴠWriter.ᐧFrom(conn)),
-        c: io_ReadWriteCloserᴠCloser.ᐧFrom(conn),
+        dec: json.NewDecoder(conn),
+        enc: json.NewEncoder(conn),
+        c: conn,
         pending: new map<uint64, @string>()
     )));
 }

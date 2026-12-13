@@ -320,12 +320,9 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 					tempNames := make([]string, tuple.Len())
 
 					if shortCircuit {
-						for ti := range tuple.Len() {
-							tempNames[ti] = fmt.Sprintf("%s%d", TempVarMarker, v.tupleTempIndex+ti+1)
-						}
-
-						v.tupleTempIndex += tuple.Len()
-						v.shortCircuitTempCount += tuple.Len()
+						counterBefore := v.tupleTempIndex
+						tempNames = v.reserveStatementTemps(tuple.Len())
+						v.shortCircuitTempCount += v.tupleTempIndex - counterBefore
 						v.shortCircuitPrefix.WriteString(fmt.Sprintf("%s is var (%s) && ", innerExpr, strings.Join(tempNames, ", ")))
 					} else if globalFieldHoist {
 						// Hidden tuple holder field; the arguments read its components.
@@ -341,12 +338,9 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 						tupleHoist.WriteString(v.newline)
 					} else {
 						// Per-file monotonic marker index: two expansions in nested scopes of one
-						// function otherwise collide (norm's Properties if-arm + tail, CS0136 ×4).
-						for ti := range tuple.Len() {
-							tempNames[ti] = fmt.Sprintf("%s%d", TempVarMarker, v.tupleTempIndex+ti+1)
-						}
-
-						v.tupleTempIndex += tuple.Len()
+						// function otherwise collide (norm's Properties if-arm + tail, CS0136 ×4). The
+						// numbers stay clear of the function's switch temps (tempNumbering.go).
+						tempNames = v.reserveStatementTemps(tuple.Len())
 
 						// Right after an operand hoist, which ends its own line (afterOperandHoist), the spread
 						// continues the prelude without a blank line.
@@ -456,6 +450,11 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// crosses as the type's canonical typed nil.
 		if callContext != nil && callContext.anyBoxedNamedPointerArgs[i] && !spreadArg && !totalReplacement {
 			resultExpr = v.applyTypedNilNamedPointerBox(v.getType(expr, false), v.namedPointerExprNeverRendersNull(expr), resultExpr)
+		}
+
+		// The CONTAINER sibling: a nil slice or map whose element, key or value reaches an array.
+		if callContext != nil && callContext.anyBoxedContainerArgs[i] && !spreadArg && !totalReplacement {
+			resultExpr = v.applyTypedNilContainerBox(expr, resultExpr)
 		}
 
 		// The TYPE-PARAMETER sibling: `fmt.Sprintf("%T", e)` and `[]any{e}` inside a generic body, where E may be a nil

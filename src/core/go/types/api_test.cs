@@ -1945,7 +1945,7 @@ public static void TestSelection(ж<testing.T> t) {
     @string libSrc = libSrcᶜ;
     @string mainSrc = mainSrcᶜ;
 
-    var wantOut = new map<@string, array<@string>>{
+    var wantOut = GoReflect.WithMapElemDims(new map<@string, array<@string>>{
         ["lib.T.M"] = array<@string>(["method expr (lib.T) M(lib.T)", ".[0]"]),
 
         ["A{}.B"] = array<@string>(["field (main.A) B *main.B", ".[0]"]),
@@ -1976,7 +1976,7 @@ public static void TestSelection(ж<testing.T> t) {
         ["(*B).f"] = array<@string>(["method expr (*main.B) f(*main.B, int)", "->[0]"]),
         ["G[string].m"] = array<@string>(["method expr (main.G[string]) m(main.G[string], string)", ".[0]"]),
         ["G[string]{}.p"] = array<@string>(["field (main.G[string]) p string", ".[0]"])
-    };
+    }, 2);
 
     makePkg(libˢ, libSrc);
     makePkg(mainˢ, mainSrc);

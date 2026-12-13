@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
-	"strings"
 )
 
 func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) string {
@@ -54,7 +53,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		return emission
 	}
 
-	ident := getIdentifier(starExpr.X)
+	// The operand is read through its parentheses: `*(p)` is `*p`. Gnostic's jsonschema writer.go ranges over
+	// `*(array)`, a pointer parameter: the shortcut below missed it and the generic accessor applied the box's
+	// `.ValueSlot` to the already-dereferenced ref local (`(Δarray).ValueSlot`, CS1061 with CS8130/CS8183 behind it).
+	operand := ast.Unparen(starExpr.X)
+	ident := getIdentifier(operand)
 	pointerRecv, recvName := v.isPointerReceiver()
 
 	// A deref whose RESULT is still a reference-like value (pointer/slice/map/chan/func/
@@ -81,12 +84,12 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 	// the shortcut returned the field pointer un-dereferenced (`gp.ancestors` instead of
 	// `gp.ancestors.Value`), e.g. `for _, a := range *gp.ancestors` → a Span/slice mismatch (CS8130). A
 	// selector operand falls through to the selector handling below, which derefs via `.Value`.
-	_, starXIsSelector := starExpr.X.(*ast.SelectorExpr)
+	_, starXIsSelector := operand.(*ast.SelectorExpr)
 
 	if ident != nil && v.isDerefdPointerParamIdent(ident) && !starXIsSelector {
 		// Check if the star expression is a pointer to pointer dereference
 		if v.isPointer(ident) {
-			if _, ok := starExpr.X.(*ast.StarExpr); ok {
+			if _, ok := operand.(*ast.StarExpr); ok {
 				return v.convExpr(starExpr.X, nil) + derefAccessor
 			}
 		}
@@ -97,7 +100,7 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		// slice-of-pointers ELEMENT deref) — is a distinct lvalue that still needs its own
 		// dereference; eliding it left the raw ж<nat> flowing into every use (CS1929/CS1503
 		// ×29). Mirrors the earlier `*p.field` selector exclusion.
-		if _, isDirectIdent := starExpr.X.(*ast.Ident); isDirectIdent {
+		if _, isDirectIdent := operand.(*ast.Ident); isDirectIdent {
 			// A pointer parameter is dereferenced in the function body via a `ref var p = ref
 			// Ꮡp.Value` local. That ref-local cannot be captured by a lambda/closure (CS8175 —
 			// "cannot use ref local inside an anonymous method"), so inside a lambda dereference
@@ -105,12 +108,20 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 			// A parameter a func literal repoints has no alias anywhere (see
 			// closureRepointedPointerParams): it takes the box form in the body too, with the
 			// nil-deferring accessor its alias was declared with (as convIdent reads it).
+			//
+			// The box is named for the GO parameter name, as the signature declares it
+			// (AddressPrefix + param.Name()), never for the rendered value name: a parameter whose
+			// name is escaped (`slice` renders `Δslice`) or shadow-renamed (`rand` renders `randΔ1`)
+			// keeps its box `Ꮡslice` / `Ꮡrand`, and `ᏑΔslice` is a name nothing declares (CS0103,
+			// robfig/cron's chain_test). boxBaseName is not used here: it keys the raw name on a
+			// *types.Pointer parameter type, and an erased pointer-core type parameter
+			// (`[P *rand.Rand](rand P)`) reaches this shortcut too.
 			if v.paramReadsThroughBox(v.info.ObjectOf(ident)) {
-				return AddressPrefix + strings.TrimPrefix(v.getIdentName(ident), "@") + "." + NilDeferringDerefAccessor
+				return AddressPrefix + ident.Name + "." + NilDeferringDerefAccessor
 			}
 
 			if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda {
-				return AddressPrefix + strings.TrimPrefix(v.getIdentName(ident), "@") + derefAccessor
+				return AddressPrefix + ident.Name + derefAccessor
 			}
 
 			// Prefer to use local reference instead of dereferencing a pointer

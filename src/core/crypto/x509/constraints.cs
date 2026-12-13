@@ -467,7 +467,7 @@ internal static (@string, bool) query⁔(/*this*/ ref emailConstraints ec, rfc28
 }
 
 partial interface constraints_permitted<T, V> /*dyn*/ {
-    (T, bool) query(V _Δp0);
+    (T, bool) query(V _);
 }
 partial interface newEmailConstraints_R0 : constraints_permitted<@string, rfc2821Mailbox> {}
 partial interface newIPNetConstraints_R0 : constraints_permitted<ж<net.IPNet>, net.IP> {}

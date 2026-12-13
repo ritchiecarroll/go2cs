@@ -31,6 +31,22 @@ namespace go;
 // unknowable layout — answers null, and the operator keeps TODAY's refusal exactly as it was. A
 // layout-identical DEFINED type (Go's `type T int64` against `int64`) is a type mismatch here by
 // ruling; widening that is a named follow-up, not a silent extension.
+//
+// THAT RULING IS REVERSED FOR ONE SHAPE, the size-equal pun at the walk's offset-0 terminal (C45-INTERIOR-REACH
+// (b), train 34). The walk itself is unchanged and still stops on exact type only; it now also REPORTS the scalar
+// node it refused at offset 0, and ж<T>.resolveInterior answers that node through the reinterpret view the
+// DIRECT conversion already builds, where the node holds no reference, T holds none, the two CLR sizes are equal
+// and ReinterpretAliasing.HoldsForRoot holds. Every other refusal above stands: a smaller node (int32 asked as
+// int64), a node holding a reference (a pointer slot asked as int64), and every remainder inside a scalar.
+// reflect.NewAt keeps the exact walk.
+// Provenance, 2026-12-10. Owner ruling, relayed by COORD (181212Z): "Yes on go-toml and other fixes in train 34", which
+//      COORD's order states covers reversing this exactness ruling for (b). The consumer is json-iterator's
+//      reflect2 field access over a defined integer field (`type MyInt int64` read through *int64), which panicked
+//      at the refusal ("dereference of a managed pointer with no address (*Int64 over 0x8...)"); priced in P5's
+//      C45-REACH-PRICING (W1), row UnsafeInteriorReach cases 6-9.
+//      Pun scope: EQUAL CLR size, ruled right by COORD (210931Z) beside the owner's words. A node smaller or larger
+//      than T is not punned (an int32 read as int64 would read a neighbour's bytes; a wider node would answer half
+//      of itself), so only a same-width reinterpretation of one reference-free scalar is admitted.
 // ---------------------------------------------------------------------------------------------
 public static partial class GoReflect
 {
@@ -86,17 +102,60 @@ public static partial class GoReflect
     /// uses: a managed, non-nil, non-zerobase box, and a number that is its address rather than a token, or that is
     /// the box's own order token (a box whose pointee holds a reference has no address). Every derivation
     /// (<c>unsafe.Add</c>) replaces the source, so a carried source is never offset. The resolution is the same EXACT
-    /// interior-alias walk at offset 0, so a type the source does not hold there is a miss, never a reinterpret.
+    /// interior-alias walk at offset 0, so a type the source does not hold there is a miss here; a pointee of another
+    /// type is <see cref="ReinterpretNewAtSource"/>'s question, asked only after the number's own registrants.
+    /// <para>
+    /// THE OFFSET-0 INVARIANT IS KEPT BY THE MINT SITES, NOT HERE. A carried managed source whose number is not a tagged
+    /// token names offset 0 because every door that mints such a pair mints it so: <c>FromBox</c> and
+    /// <c>FromBoxObject</c> (the box's address, native address or transient slot), <c>FromPinnedBox</c> (the pinned
+    /// address or the order token), and <c>Pointer.Moved</c> (which re-mints a native box, keeps the source only under
+    /// a token this predicate rejects, or carries none). A new door that carries a source under any other number must
+    /// keep the invariant or drop the source, or NewAt and the reinterpret below read the wrong storage.
+    /// </para>
     /// </remarks>
     public static object? ResolveNewAtSource(object? source, nuint number, Type target)
     {
+        return sourceNamesOffsetZero(source, number) ? ResolveInteriorAlias(source!, 0, target, out _) : null;
+    }
+
+    /// <summary>
+    /// reflect.NewAt over a pointer that carries a box of ANOTHER pointee type: the box viewed as a <paramref name="target"/>
+    /// through <see cref="TryConvertPointer"/>, the door Go's <c>(*T2)(p)</c> takes, so the result aliases the source's
+    /// storage; <c>null</c> when the pointer does not name its source at offset 0. Where the two pointees have no one
+    /// representation the read is refused by name, never answered with a zero value.
+    /// </summary>
+    /// <remarks>
+    /// Go reads the variable the pointer was taken from as <paramref name="target"/>: float64 bits as uint64, the low half
+    /// of an int64 as int32 (every target go2cs ships is little-endian), a struct as a struct of the same fields. The
+    /// exact resolutions run first (<see cref="ResolveNewAtSource"/>, then the number's registrants in
+    /// <see cref="ResolveNewAtPointee"/>), so a container and its first field sharing a number still answer the
+    /// container (COORD ruling 2026-12-07, I9-NEWAT-CROSS). A struct's first field starts the struct, so a pointer to
+    /// it read as the struct answers the struct even when no pointer to the struct was taken (COORD 2026-12-08,
+    /// I9-NEWAT-FIRSTFIELD). The view is <see cref="TryConvertPointer"/>'s, which reaches what go2cs's own cast aliases: a
+    /// first-field container, the cast's aliasing arms, and each container outward, FIRSTFIELD's outward step, which the cast
+    /// takes on its prefix downcast's miss (I9-CAST-OUTWARD-CONTAINER). A pointer that
+    /// carries no source (a number round-tripped through <c>uintptr</c>) is not reached here and keeps NewAt's zero box (docs/KnownIssues.md).
+    /// </remarks>
+    public static object? ReinterpretNewAtSource(object? source, nuint number, Type target, Type pointerType)
+    {
+        if (!sourceNamesOffsetZero(source, number))
+            return null;
+
+        // The view door an interface header's store takes too, so the two read one pointer family (COORD 2026-12-08).
+        if (TryConvertPointer(source, pointerType, out object? viewed) && pointerType.IsInstanceOfType(viewed))
+            return viewed;
+
+        throw new PanicException($"go2cs: reflect.NewAt: a pointer to {GoTypeName(boxPointeeType(source!.GetType()))} read as *{GoTypeName(target)}: the two types have no one representation in managed storage, so the read is refused rather than answered with a zero value");
+    }
+
+    // The carried source names offset 0 of a managed box: a non-nil, non-zerobase box with no native address, and a
+    // number that is its address rather than a tagged token, or that is the box's own order token.
+    private static bool sourceNamesOffsetZero(object? source, nuint number)
+    {
         if (number == 0 || source is not IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
-            return null;
+            return false;
 
-        if (ManagedPointerTokens.IsTaggedToken(number) && (source is not INilPointer pointer || pointer.PointerOrderToken != number))
-            return null;
-
-        return ResolveInteriorAlias(source, 0, target, out _);
+        return !ManagedPointerTokens.IsTaggedToken(number) || source is INilPointer pointer && pointer.PointerOrderToken == number;
     }
 
     /// <summary>
@@ -145,7 +204,17 @@ public static partial class GoReflect
     /// <param name="shape">The PATH SHAPE taken (<c>.f[i].g</c>) or, on a refusal, its NAME — the census record.</param>
     internal static object? ResolveInteriorAlias(object baseBox, nuint offset, Type target, out string shape)
     {
-        return resolveInteriorNode(baseBox, offset, target, out _, out shape);
+        return resolveInteriorNode(baseBox, offset, target, out _, out shape, out _);
+    }
+
+    /// <summary>
+    /// <see cref="ResolveInteriorAlias(object, nuint, Type, out string)"/>, also reporting in
+    /// <paramref name="scalarTerminal"/> the alias box of the SCALAR node the walk refused as a type mismatch at
+    /// offset 0 (null for every other outcome), for the size-equal pun the caller decides (header, C45-INTERIOR-REACH (b)).
+    /// </summary>
+    internal static object? ResolveInteriorAlias(object baseBox, nuint offset, Type target, out string shape, out object? scalarTerminal)
+    {
+        return resolveInteriorNode(baseBox, offset, target, out _, out shape, out scalarTerminal);
     }
 
     /// <summary>
@@ -159,7 +228,7 @@ public static partial class GoReflect
     /// </summary>
     internal static object? ResolveInteriorFuncSlot(object baseBox, nuint offset, out Type? slotType, out string shape)
     {
-        return resolveInteriorNode(baseBox, offset, null, out slotType, out shape);
+        return resolveInteriorNode(baseBox, offset, null, out slotType, out shape, out _);
     }
 
     // Whether a node of the layout is one a func store can land on: a func, or the word a func is carried as.
@@ -169,10 +238,11 @@ public static partial class GoReflect
     }
 
     // The walk both resolutions share. `target` is the pointee type asked for, or null for the func-or-word slot.
-    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape)
+    private static object? resolveInteriorNode(object baseBox, nuint offset, Type? target, out Type? found, out string shape, out object? scalarTerminal)
     {
         shape = "";
         found = null;
+        scalarTerminal = null;
 
         if (boxPointeeType(baseBox) is not { } nodeType)
         {
@@ -280,6 +350,9 @@ public static partial class GoReflect
                 }
 
                 default:
+                    if (offset == 0 && target is not null)
+                        scalarTerminal = node;
+
                     shape += offset == 0
                         ? $" refused: type mismatch ({nodeType.Name} is not {target?.Name ?? "a func or a uintptr"})"
                         : " refused: offset inside a scalar";

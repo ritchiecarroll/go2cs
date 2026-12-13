@@ -1,0 +1,101 @@
+// GoReflect.TwinFields.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Collections.Concurrent;
+using System.Reflection;
+using go.golib;
+
+namespace go;
+
+// -------- layout-twin fields, for the readers that walk C# fields themselves --------
+
+public static partial class GoReflect
+{
+    private static readonly ConcurrentDictionary<FieldInfo, GoTwinFieldAttribute?> s_twinFields = new();
+
+    /// <summary>
+    /// The <see cref="GoTwinFieldAttribute"/> of a struct field the converter stores as a layout twin, or null for any
+    /// other field. Such a field's C# type is golib's non-generic cell; its Go type is the generic struct it stores.
+    /// </summary>
+    internal static GoTwinFieldAttribute? TwinFieldOf(FieldInfo field) =>
+        s_twinFields.GetOrAdd(field, static candidate => candidate.GetCustomAttribute<GoTwinFieldAttribute>(false));
+
+    private static readonly ConcurrentDictionary<FieldInfo, Type> s_twinLogicalTypes = new();
+
+    /// <summary>The Go type of a struct field: the generic struct a twin stores, else the field's own type.</summary>
+    internal static Type GoFieldTypeOf(FieldInfo field) => TwinFieldOf(field) is { } twin ? TwinLogicalType(field, twin) : field.FieldType;
+
+    /// <summary>The marker before a twin's storage name (<c>ᵂList</c>): the converter's TwinFieldMarker.</summary>
+    internal const string TwinStorageMarker = "ᵂ";
+
+    /// <summary>
+    /// The name of the property a twin's storage stands behind: the storage's name past the marker, which spells the
+    /// field's C# name (<c>ᵂΔKids</c> for a Go field <c>Kids</c> renamed <c>ΔKids</c>), or the Go name for a storage
+    /// without it.
+    /// </summary>
+    internal static string TwinPropertyNameOf(FieldInfo field, GoTwinFieldAttribute twin) =>
+        field.Name.StartsWith(TwinStorageMarker, StringComparison.Ordinal) && field.Name.Length > TwinStorageMarker.Length ? field.Name[TwinStorageMarker.Length..] : twin.GoName;
+
+    /// <summary>
+    /// The closed generic struct a twin stores. A twin of a GENERIC struct's field, or a generic named slice's own value,
+    /// names the unbound generic (C# refuses a type parameter in an attribute argument, CS0416); its closed type is the
+    /// type of the property beside the storage (<see cref="TwinPropertyNameOf"/>) on the field's declaring type, which
+    /// is closed (a ref property's type is read through its reference).
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2080", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    internal static Type TwinLogicalType(FieldInfo field, GoTwinFieldAttribute twin)
+    {
+        if (!twin.Logical.IsGenericTypeDefinition)
+            return twin.Logical;
+
+        return s_twinLogicalTypes.GetOrAdd(field, static (candidate, name) =>
+        {
+            Type? property = candidate.DeclaringType?.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.PropertyType;
+
+            return (property is { IsByRef: true } ? property.GetElementType() : property) ??
+                throw new InvalidOperationException($"layout twin {candidate.DeclaringType}.{candidate.Name} has no property {name} to close its type");
+        }, TwinPropertyNameOf(field, twin));
+    }
+
+    /// <summary>The Go name of a struct field as its C# field spells it: a twin's Go name, else the field's name.</summary>
+    internal static string GoFieldNameOf(FieldInfo field) => TwinFieldOf(field)?.GoName ?? field.Name;
+
+    /// <summary>A struct field's value as its Go type: a twin's cell reboxed as the generic struct it stores.</summary>
+    internal static object? GetGoFieldValue(FieldInfo field, object target)
+    {
+        object? value = field.GetValue(target);
+
+        return value is not null && TwinFieldOf(field) is { } twin ? GoTwin.Rebox(value, TwinLogicalType(field, twin)) : value;
+    }
+
+    /// <summary>Stores a value of the field's Go type: into a twin, as the cell holding it.</summary>
+    internal static void SetGoFieldValue(FieldInfo field, object target, object? value)
+    {
+        if (value is not null && TwinFieldOf(field) is not null)
+            value = GoTwin.Unbox(value, field.FieldType);
+
+        field.SetValue(target, value);
+    }
+
+    /// <summary>The instance field of <paramref name="type"/> holding the Go field <paramref name="goName"/>, twin or not.</summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    internal static FieldInfo? GoFieldNamed(Type type, string goName)
+    {
+        const BindingFlags Instance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        if (type.GetField(goName, Instance) is { } direct && TwinFieldOf(direct) is null)
+            return direct;
+
+        foreach (FieldInfo field in type.GetFields(Instance))
+        {
+            if (TwinFieldOf(field) is { } twin && twin.GoName == goName)
+                return field;
+        }
+
+        return null;
+    }
+}

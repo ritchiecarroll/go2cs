@@ -75,7 +75,7 @@ internal interface ISliceBacking
     ISlice? Append(object[] elems);
 }
 
-[EditorBrowsable(EditorBrowsableState.Never)] public interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
+[EditorBrowsable(EditorBrowsableState.Never)] public partial interface ISlice<T> : IArray<T>, ISlice, IGoReflectSlice
 {
     // The slice's spread as a variadic pack carrying the slice (Go's f(s...) hands f the slice itself). It hides
     // IArray<T>'s Span spread, so a spread reached through a constraint (`func F[S ~[]E, E any](s S) { g(s...) }`)
@@ -222,7 +222,7 @@ internal interface ISliceBacking
 /// stages 3a and 3c-1; see <see cref="IGoReflectSequence"/>).
 /// </summary>
 [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-public interface IGoReflectSlice
+public partial interface IGoReflectSlice
 {
     /// <summary>A slice with room for <paramref name="extra"/> more elements past its length; this value when it has it.</summary>
     object ReflectGrow(nint extra);
@@ -279,7 +279,7 @@ public interface IGoReflectSlice
 [System.Diagnostics.DebuggerDisplay("len = {Length}, cap = {Capacity}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(slice<>.DebugView))]
 [CollectionBuilder(typeof(SliceBuilder), nameof(SliceBuilder.Create))]
-public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquatable<ISlice>, IEquatable<IArray>, ISupportMake<slice<T>>, ISliceWrap<slice<T>, T>, IByteSeq<slice<T>, T>, ISliceBacking
+public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquatable<ISlice>, IEquatable<IArray>, ISupportMake<slice<T>>, ISliceWrap<slice<T>, T>, IByteSeq<slice<T>, T>, ISliceBacking
 {
     // The debugger's view (DebuggerTypeProxy): Go's len and cap, and the elements of the len window --
     // never the backing array around it. Built only when a debugger expands a slice.

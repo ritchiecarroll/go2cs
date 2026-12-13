@@ -49,7 +49,16 @@ func bytesAsWords(b []byte, n int) []uint16 {
 	return (*[1 << 16]uint16)(unsafe.Pointer(&b[0]))[:n:n]
 }
 
+type P unsafe.Pointer
+
+// REFUSAL -- the same view through a defined type over unsafe.Pointer (W12): the doors admit the operand, and the
+// managed element is refused by this name, ahead of the refusal for an operand no door takes.
+func namedAsPointers(p P, n int) []unsafe.Pointer {
+	return (*[1 << 16]unsafe.Pointer)(p)[:n:n]
+}
+
 func main() {
+	_ = namedAsPointers
 	words := []uintptr{1, 2}
 	var ptrs [4]*int
 	b := []byte{1, 2, 3, 4}
@@ -133,5 +142,11 @@ func TestManagedSliceViewRefusesWithoutAnAliasingPair(t *testing.T) {
 
 	if !strings.Contains(control, "@unsafe.Pointer.View<uint16>(") || strings.Contains(control, "throw panic(") {
 		t.Errorf("an unmanaged element takes the view door, not the refusal:\n%s", control)
+	}
+
+	named := emittedFunctionText(t, mainCs, "namedAsPointers")
+
+	if !strings.Contains(named, `throw panic("go2cs: a slice view (*[N]unsafe.Pointer)(p)[...] over a managed element has no managed aliasing pair (main.go:25)")`) {
+		t.Errorf("a managed view through a defined unsafe.Pointer type must refuse by the managed name:\n%s", named)
 	}
 }

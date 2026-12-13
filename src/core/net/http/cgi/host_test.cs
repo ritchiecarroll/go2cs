@@ -421,8 +421,8 @@ private static readonly @string getTestCgiLocFooHttp10ˢᵇ = "GET /test.cgi?loc
 public static void TestInternalRedirect(ж<testing.T> t) {
     testenv.MustHaveExec(new cgi_internal_test_package.testing_TжTB(t));
     var baseHandler = new http.HandlerFunc([GoFunc("TestInternalRedirect.func1")] (http.ResponseWriter rw, ж<http.Request> req) => {
-        fmt.Fprintf(new cgi_internal_test_package.http_ResponseWriterᴠWriter(rw), "basepath=%s\n"u8, req.URL.Path);
-        fmt.Fprintf(new cgi_internal_test_package.http_ResponseWriterᴠWriter(rw), "remoteaddr=%s\n"u8, req.RemoteAddr);
+        fmt.Fprintf(cgi_internal_test_package.http_ResponseWriterᴠWriter.ᐧFrom(rw), "basepath=%s\n"u8, req.URL.Path);
+        fmt.Fprintf(cgi_internal_test_package.http_ResponseWriterᴠWriter.ᐧFrom(rw), "remoteaddr=%s\n"u8, req.RemoteAddr);
     });
     var h = Ꮡ(new Handler(
         Path: os.Args[0],
@@ -463,18 +463,18 @@ public static void TestCopyError(ж<testing.T> t) { GoFrame ᒐ = default; try {
         t.Fatal(err);
     }
     var (req, _) = http.NewRequest(getˢ, httpExampleComTestCgiˢ, default);
-    err = req.Write(new cgi_internal_test_package.net_ConnᴠWriter(conn));
+    err = req.Write(cgi_internal_test_package.net_ConnᴠWriter.ᐧFrom(conn));
     if (err != nil) {
         t.Fatalf("Write: %v", err);
     }
-    (var res, err) = http.ReadResponse(bufio.NewReader(new cgi_internal_test_package.net_ConnᴠReader(conn)), req);
+    (var res, err) = http.ReadResponse(bufio.NewReader(cgi_internal_test_package.net_ConnᴠReader.ᐧFrom(conn)), req);
     if (err != nil) {
         t.Fatalf("ReadResponse: %v", err);
     }
     var resʗ1 = res;
     defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
     array<byte> buf = new(5000);
-    (var n, err) = io.ReadFull(new cgi_internal_test_package.io_ReadCloserᴠReader(res.Body), buf[..]);
+    (var n, err) = io.ReadFull(res.Body, buf[..]);
     if (err != nil) {
         t.Fatalf("ReadFull: %d bytes, %v", n, err);
     }

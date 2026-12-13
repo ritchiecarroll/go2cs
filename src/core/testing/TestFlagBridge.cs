@@ -433,7 +433,7 @@ internal static class TestFlagBridge
             ResetSetFlagsToDefaults(flagPackage);
 
             MethodInfo reset = typeof(TestFlagBridge).GetMethod(nameof(ResetParseState), BindingFlags.NonPublic | BindingFlags.Static)!
-                .MakeGenericMethod(setType);
+                .MakeGenericMethod(setType); // AOT-CONSTRUCT: guarded -- BeginInProcessRun's catch returns null: no in-process flag run
 
             object? previous = reset.Invoke(null, [commandLine, null, false]);
             bool emulate = Equals(previous, exitOnError);
@@ -501,7 +501,7 @@ internal static class TestFlagBridge
         if (BoxedElementType(action.GetGenericArguments()[0]) is not { } flagType)
             return;
 
-        Delegate reset = Delegate.CreateDelegate(action,
+        Delegate reset = Delegate.CreateDelegate(action, // AOT-CONSTRUCT: guarded -- its only caller is inside BeginInProcessRun's try, whose catch returns null
             typeof(TestFlagBridge).GetMethod(nameof(ResetFlagToDefault), BindingFlags.NonPublic | BindingFlags.Static)!.MakeGenericMethod(flagType));
 
         visit.Invoke(null, [reset]);

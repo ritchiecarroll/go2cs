@@ -18,8 +18,8 @@ partial struct Buffer /*[]byte*/;
 // Having an initial size gives a dramatic speedup.
 [GoLazy] partial class lazyᴛbufPool { internal static readonly ж<sync.Pool> ᏑbufPool = new StaticBox<sync.Pool>(new sync.Pool(
     New: [GoFunc("init.func1")] () => {
-        var b = new slice<byte>(0, 1024);
-        return Ꮡ(b).Reinterpret<slice<byte>, Buffer>();
+        ref var b = ref heap<slice<byte>>(new slice<byte>(0, 1024), out var Ꮡb);
+        return Ꮡb.Reinterpret<slice<byte>, Buffer>();
     }
 )); }
 internal static ref sync.Pool bufPool => ref ((StaticBox<sync.Pool>)ᏑbufPool).ValueSlot;

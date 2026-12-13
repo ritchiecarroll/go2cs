@@ -1390,7 +1390,8 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 // recordFuncElementConversions marks each positional element of a slice or array literal whose element type is a
 // func type the element is not: Go converts a defined func type and its unnamed signature implicitly (`[]F{plain}`),
 // and the element converts through the nil-safe delegate copy as an assignment does (funcValueForSlot). A
-// func literal or method group converts natively and is not marked; a keyed element is not either.
+// func literal or method group converts natively and is not marked; a method expression takes the type's constructor
+// (it renders as a delegate value); a keyed element is not marked.
 func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType types.Type, context *CallExprContext) {
 	if context == nil || elementType == nil {
 		return
@@ -1415,12 +1416,25 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 			continue
 		}
 
-		if kind, _ := v.delegateWrap(elementType, elt, eltType); kind == delegateWrapNilSafe {
+		switch kind, _ := v.delegateWrap(elementType, elt, eltType); kind {
+		case delegateWrapNilSafe:
 			if context.nilSafeDelegateArgs == nil {
 				context.nilSafeDelegateArgs = make(map[int]string)
 			}
 
 			context.nilSafeDelegateArgs[i] = v.getCSharpTypeName(elementType)
+		case delegateWrapConstruct:
+			// A method expression, `(*Session).stdin`, renders as a cast to its unnamed signature's delegate, a
+			// delegate VALUE that reaches the defined func type only through that type's constructor, as an
+			// assignment's does (funcValueForTarget); `[]F{(*Session).stdin}` was CS0029 (golang.org/x/crypto/ssh
+			// session.go). A func literal or a method group still converts natively.
+			if v.isMethodExpression(elt) {
+				if context.wrapArgWithNew == nil {
+					context.wrapArgWithNew = make(map[int]string)
+				}
+
+				context.wrapArgWithNew[i] = v.getCSharpTypeName(elementType)
+			}
 		}
 	}
 }
@@ -1774,6 +1788,11 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 				context.markAnyBoxedNamedPointerArg(i)
 			}
 
+			// The container sibling: `[]struct{ v any }{{s}}` with `var s [][2]byte`.
+			if typedNilContainerAccessorFor(eltType) != "" {
+				context.markAnyBoxedContainerArg(i)
+			}
+
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
 			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
 				context.markAnyBoxedTypeParamArg(i)
@@ -1844,6 +1863,12 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 			// And the named-pointer sibling: `[]any{p}` with `var p P` (type P *T).
 			if isNamedPointerType(eltType) {
 				context.markAnyBoxedNamedPointerArg(i)
+				marked = true
+			}
+
+			// And the container sibling: `[]any{s}` with `var s [][2]byte`.
+			if typedNilContainerAccessorFor(eltType) != "" {
+				context.markAnyBoxedContainerArg(i)
 				marked = true
 			}
 

@@ -74,7 +74,7 @@ internal static void rangeValues() {
         row[1] = 99;
     }
 
-    fmt.Println("rangeSlice:", s);
+    fmt.Println("rangeSlice:", s.OrTypedNil(3L));
 
     var deep = new array<array<nint>>[]{new array<nint>[]{array<nint>([1, 2, 3]), array<nint>([4, 5, 6])}.array(), new array<nint>[]{array<nint>([7, 8, 9]), array<nint>([10, 11, 12])}.array()}.array();
 

@@ -25,7 +25,6 @@ using static global::go.archive.tar_test_package;
 [assembly: GoImplement<bytes_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<global::go.archive.tar_package.headerError, error>]
 [assembly: GoImplement<go.testing.fstest_package.MapFS, go.io.fs_package.FS>]
-[assembly: GoImplement<hash_package.Hash32, io_package.Writer>]
 [assembly: GoImplement<os_package.File, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<strings_package.Reader, io_package.ReadSeeker>(Pointer = true)]

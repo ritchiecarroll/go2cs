@@ -111,6 +111,10 @@ internal partial struct main_type /*dyn*/ {
     public array<quad> F = new(2);
 }
 
+internal partial struct main_typeᴛ1 /*dyn*/ {
+    /*embed*/ public M M;
+}
+
 internal static void main() {
     var q = reflect.TypeFor<quad>();
         var qʗ1 = q;
@@ -176,12 +180,11 @@ internal static void main() {
         new("SliceOf2", [GoFunc("main.func25")] () => reflect.SliceOf(reflect.SliceOf(qʗ7)))
     }.slice());
 
+
+        var qʗ8 = q;
     show("struct{f [2]quad}", new route[]{
         new("TypeFor", [GoFunc("main.func26")] () => reflect.TypeFor<main_type>()),
-        new("TypeOf", [GoFunc("main.func27")] () => reflect.TypeOf(new main_type()))
-    }.slice());
-        var qʗ8 = q;
-    show("StructOf", new route[]{
+        new("TypeOf", [GoFunc("main.func27")] () => reflect.TypeOf(new main_type())),
         new("StructOf", [GoFunc("main.func28")] () => reflect.StructOf(slice<reflect.StructField>([new(Name: "F", Type: reflect.ArrayOf(2, qʗ8))])))
     }.slice());
 
@@ -190,7 +193,7 @@ internal static void main() {
         var qʗ9 = q;
     show("func([]quad)", new route[]{
         new("TypeFor", [GoFunc("main.func29")] () => reflect.TypeFor<Action<slice<quad>>>()),
-        new("TypeOf", [GoFunc("main.func30")] () => reflect.TypeOf([GoFunc("main.func30.1")] (slice<quad> _) => {
+        new("TypeOf", [GoFunc("main.func30")] () => reflect.TypeOf([GoFunc("main.func30.1")] (slice<quad> _Δp0) => {
             })),
         new("typednil", [GoFunc("main.func31")] () => reflect.TypeOf(((Action<slice<quad>>)(default)).OrTypedNilFunc())),
         new("FuncOf", [GoFunc("main.func32")] () => reflect.FuncOf(slice<reflect.Type>([reflect.SliceOf(qʗ9)]), default, false))
@@ -249,6 +252,19 @@ internal static void main() {
     var ifcʗ1 = ifc;
     var qʗ13 = q;
     fmt.Println("iface:", cell([GoFunc("main.func50")] () => fmt.Sprint(AreEqual(reflect.TypeOf(ifcʗ1), reflect.SliceOf(qʗ13)), AreEqual(reflect.TypeOf(ifcʗ1), reflect.TypeFor<slice<quad>>()))));
+
+    var qʗ14 = q;
+    fmt.Println("structof:", cell([GoFunc("main.func51")] () => {
+        var st = reflect.StructOf(slice<reflect.StructField>([new(Name: "F", Type: reflect.ArrayOf(2, qʗ14))]));
+        var (_, ok) = reflect.New(st).Elem().Interface()._<main_type>(ᐧ);
+        return fmt.Sprint(AreEqual(st, reflect.TypeOf(new main_type())), ok);
+    }));
+    fmt.Println("structof embed:", cell([GoFunc("main.func52")] () => {
+        any s = new main_typeᴛ1();
+        var st = reflect.StructOf(slice<reflect.StructField>([reflect.TypeOf(s).Field(0)]));
+        var (_, ok) = reflect.New(st).Elem().Interface()._<main_typeᴛ1>(ᐧ);
+        return fmt.Sprint(AreEqual(st, reflect.TypeOf(s)), ok);
+    }));
 }
 
 } // end main_package

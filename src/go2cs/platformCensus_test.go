@@ -20,6 +20,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -601,19 +602,41 @@ func TestReadCensusSeedHashesAndCensusesHandOwnedFiles(t *testing.T) {
 	}
 }
 
-func TestReadFailedPackagesReadsTheResumeList(t *testing.T) {
-	root := t.TempDir()
-
-	if got := readFailedPackages(root); len(got) != 0 {
-		t.Errorf("readFailedPackages(no file) = %v, want none", got)
+// A target's failed packages come from the conversion, in name order for the manifest; failedTargetsError names every
+// target that failed one and no other, so the census fails after its manifest and the emission refuses to merge.
+func TestFailedTargetsErrorNamesEveryFailedTarget(t *testing.T) {
+	if got := sortedFailedPackages(nil); got != nil {
+		t.Errorf("sortedFailedPackages(nil) = %v, want nil", got)
 	}
 
-	if err := os.WriteFile(filepath.Join(root, "failed_packages.txt"), []byte("net/http\n\nruntime\n"), 0644); err != nil {
-		t.Fatalf("write: %v", err)
+	queued := []string{"runtime", "net/http"}
+
+	if got := sortedFailedPackages(queued); !reflect.DeepEqual(got, []string{"net/http", "runtime"}) || queued[0] != "runtime" {
+		t.Errorf("sortedFailedPackages = %v (input now %v), want [net/http runtime] and the input untouched", got, queued)
 	}
 
-	if got := readFailedPackages(root); !reflect.DeepEqual(got, []string{"net/http", "runtime"}) {
-		t.Errorf("readFailedPackages = %v, want [net/http runtime]", got)
+	clean := &platformEmission{target: "windows/amd64"}
+
+	if err := failedTargetsError([]*platformEmission{clean}); err != nil {
+		t.Errorf("failedTargetsError(no failures) = %v, want nil", err)
+	}
+
+	linux := &platformEmission{target: "linux/amd64", packagesFailed: 2, failedPackages: []string{"net/http", "runtime"}}
+	darwin := &platformEmission{target: "darwin/amd64", packagesFailed: 1, failedPackages: []string{"os"}}
+	err := failedTargetsError([]*platformEmission{clean, linux, darwin})
+
+	if !errors.Is(err, errPackagesFailed) {
+		t.Fatalf("failedTargetsError = %v, want errPackagesFailed", err)
+	}
+
+	for _, want := range []string{"2 target(s)", "linux/amd64 (2, first net/http)", "darwin/amd64 (1, first os)"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("failedTargetsError = %q, want it to name %q", err, want)
+		}
+	}
+
+	if strings.Contains(err.Error(), "windows/amd64") {
+		t.Errorf("failedTargetsError = %q names the target that converted every package", err)
 	}
 }
 

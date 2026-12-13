@@ -46,7 +46,7 @@ internal static void main() {
 
     holder h = default;
     show("struct field:", reflect.TypeOf(h.p.OrTypedNil(2L)).Elem());
-    var elems = slice<ж<array<nint>>>([default]);
+    var elems = GoReflect.WithElemDims(slice<ж<array<nint>>>([default]), 4);
     show("slice element:", reflect.TypeOf(elems[0].OrTypedNil(4L)).Elem());
     array<ж<array<nint>>> arr = new(2);
     show("array element:", reflect.TypeOf(arr[1].OrTypedNil(4L)).Elem());
@@ -59,19 +59,19 @@ internal static void main() {
     fmt.Printf("%T %v\n"u8, boxed, boxed == nil);
 
     var values = GoReflect.WithMapElemDims(new map<@string, array<nint>>{}, 4);
-    show("map literal value:", reflect.TypeOf(values).Elem());
+    show("map literal value:", reflect.TypeOf(values.OrTypedNil(4L)).Elem());
     var made = GoReflect.WithMapElemDims(new map<@string, array<nint>>(), 4);
-    show("make value:", reflect.TypeOf(made).Elem());
+    show("make value:", reflect.TypeOf(made.OrTypedNil(4L)).Elem());
     var keys = GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8);
-    show("make key:", reflect.TypeOf(keys).Key());
+    show("make key:", reflect.TypeOf(keys.OrTypedNilKeyDims([8L])).Key());
     var nested = GoReflect.WithMapElemDims(new map<@string, map<nint, array<float64>>>{}, 2);
-    show("nested value:", reflect.TypeOf(nested).Elem().Elem());
-    fmt.Printf("%T %T\n"u8, values, keys);
+    show("nested value:", reflect.TypeOf(nested.OrTypedNil(2L)).Elem().Elem());
+    fmt.Printf("%T %T\n"u8, values.OrTypedNil(4L), keys.OrTypedNilKeyDims([8L]));
     values["a"] = array<nint>([1, 2, 3, 4]);
     delete(values, "a"u8);
-    show("emptied again:", reflect.TypeOf(values).Elem());
+    show("emptied again:", reflect.TypeOf(values.OrTypedNil(4L)).Elem());
     var full = GoReflect.WithMapElemDims(new map<@string, array<rune>>{["x"] = array<rune>(['a', 'b'])}, 2);
-    show("map literal entries:", reflect.TypeOf(full).Elem());
+    show("map literal entries:", reflect.TypeOf(full.OrTypedNil(2L)).Elem());
 }
 
 } // end main_package

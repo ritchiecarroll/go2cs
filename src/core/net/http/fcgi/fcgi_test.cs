@@ -261,7 +261,7 @@ public static void TestChildServeCleansUp(ж<testing.T> t) {
         var ttʗ1 = tt;
         var c = newChild(rc, new fcgi_internal_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("TestChildServeCleansUp.func1")] (http.ResponseWriter w, ж<http.Request> r) => {
             // block on reading body of request
-            var (_, err) = io.Copy(io.Discard, new fcgi_internal_test_package.io_ReadCloserᴠReader(r.Body));
+            var (_, err) = io.Copy(io.Discard, r.Body);
             if (!AreEqual(err, ttʗ1.err)) {
                 t.Errorf("Expected %#v, got %#v", ttʗ1.err, err);
             }
@@ -413,7 +413,7 @@ public static void TestResponseWriterSniffsContentType(ж<testing.T> t) {
             var doneʗ1 = done;
             var ttʗ2 = ttʗ1;
             var c = newChild(rc, new fcgi_internal_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("TestResponseWriterSniffsContentType.func1.1")] (http.ResponseWriter w, ж<http.Request> r) => {
-                io.WriteString(new fcgi_internal_test_package.http_ResponseWriterᴠWriter(w), ttʗ2.body);
+                io.WriteString(fcgi_internal_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), ttʗ2.body);
                 Ꮡresp.ValueSlot = w._<ж<global::go.net.http.fcgi_package.response>>();
                 close(doneʗ1);
             })));

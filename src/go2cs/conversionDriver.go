@@ -255,6 +255,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		pkgs, err = packages.Load(cfg, inputFilePath)
 	}
 
+	resetStructTwinFields()
+
 	// A package that loads WITH errors still converts, best-effort — but say so, and name it. Every
 	// expression downstream of one of these errors is left untyped by go/types, so the emitted C# for
 	// that region cannot compile no matter how the converter behaves; the surrounding declarations
@@ -454,6 +456,20 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticStructLoadCycleRefused, refusal)
 		}
 
+		// ...and a generic named pointer type, or a type over one, whose pointer class takes no type parameters
+		// (genericNamedPointerRefusal.go).
+		if refusal := refuseGenericNamedPointers(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticGenericNamedPointerRefused, refusal)
+		}
+
+		// ...and a defined type over another package's alias of a func, pointer or struct type, which no emitter
+		// declares from its go/types type (definedOverAliasTargetRefusal.go).
+		if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticDefinedOverAliasTargetRefused, refusal)
+		}
+
 		// ...and an assembly function go2cs forwards to a managed body, declared with another signature than
 		// that body answers (asmForwardBodies.go).
 		if refusal := refuseAsmForwardSignatures(pkg); refusal != nil {
@@ -490,7 +506,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		packageHoistsLiterals = literalsHoistedFor(packageInputPath, options)
 
 		if projectFileName, projectFileContents, err = prepareProjectFiles(projectName, packageNamespace, packageOutputPath); err != nil {
-			log.Fatalf("Failed to write project files for directory \"%s\": %s\n", packageOutputPath, err)
+			// The package's first write (its directory and icon) fails the package as a later write does; none of its
+			// sources is written yet, so nothing is restored. Until 2026-12-11 this was fatal.
+			return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to write project files for directory \"%s\": %w", packageOutputPath, err)}
 		} else {
 			// A selected cgo source never reaches here (refused above, before any file is written), so
 			// what remains is a toolchain-GENERATED file that is not a cgo intermediate. Its content
@@ -546,8 +564,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 				manualConv, err := containsManualConversionMarker(outputFileName)
 
+				// An output file the check cannot read fails this package before it writes any source, as a write failure
+				// does (outputWriteError); until 2026-12-11 it was fatal, ending a -stdlib or -recurse run here.
 				if err != nil {
-					log.Fatalf("Failed to check for manual conversion in file \"%s\": %s\n", outputFileName, err)
+					return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to check for manual conversion in file \"%s\": %w", outputFileName, err)}
 				}
 
 				if !manualConv {
@@ -625,7 +645,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				options.inputDigest = moduleInputDigest(projectFileName, fset, files, packageOutputPath, route.digestHeader(), options)
 
 				if err = writeProjectFile(projectFileName, projectFileContents, packageOutputPath, packageTypes, options); err != nil {
-					log.Fatalf("Error while writing project file \"%s\": %s\n", projectFileName, err)
+					restoreUnchangedMarkedSources(autoFileNames)
+					return &outputWriteError{pkg.PkgPath, fmt.Errorf("project file \"%s\": %w", projectFileName, err)}
 				}
 
 				if err := collectPublishedRefVerdicts(pkg, packageOutputPath); err != nil {
@@ -635,7 +656,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					return err
 				}
 
-				writePackageInfoFile(packageInfoPath(packageOutputPath, isDir, options), !isDir)
+				if err := writePackageInfoFile(packageInfoPath(packageOutputPath, isDir, options), !isDir); err != nil {
+					restoreUnchangedMarkedSources(autoFileNames)
+					return &outputWriteError{pkg.PkgPath, err}
+				}
 
 				// The siblings' deferred pointer-adapter markers resolve now that the GoImplement records are final, as
 				// the normal path does after its own writePackageInfoFile. This path wrote its siblings before the
@@ -775,6 +799,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// conversion that will write the file, not to the reset.
 		options.positionMapTarget = claimPositionMapTarget(packageInfoPath(packageOutputPath, isDir, options))
 
+		// The converted sources this conversion could not write (writeFailures, below the loop).
+		var writeFailures []string
+
 		for _, fileEntry := range files {
 			func(fileEntry FileEntry) {
 				defer func() {
@@ -859,11 +886,15 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					visitor.finalizePositionMap(outputFileName)
 					visitor.alignEmittedTrailingComments()
 
+					// A sibling that cannot be written stays a warning, unlike a converted source: it is a review artifact
+					// that nothing compiles, and the hand-owned file beside it is what builds. The package still converts;
+					// the tracked sibling is then stale until the next run writes it (COORD, 2026-12-10).
 					if err := writeAutoConversionSibling(outputFileName, baseName, visitor.outputBuilder.String(), visitor.alignedRuns); err != nil {
 						showWarning("%s", err)
 					}
 				} else if err := visitor.writeOutputFile(outputFileName); err != nil {
 					log.Printf("%s\n", err)
+					writeFailures = append(writeFailures, err.Error())
 				} else if fileEntry.cgoBindings {
 					cgoBindingsWritten = true
 				}
@@ -891,6 +922,15 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return packageFailuref(options, "Refusing to convert: cgo: package %s's bindings file was not written by this conversion (%s); see the errors above\n", pkg.PkgPath, route.bindingsPath(packageOutputPath, packageName))
 		}
 
+		// A converted source that could not be written (a full disk, an unwritable file) leaves whatever was on disk
+		// before, so the package did not convert. Its failure is returned, not fatal, the way a load failure is: -stdlib
+		// lists the package in failed_packages.txt and exits 1, and -recurse goes on to the next package. Until
+		// 2026-12-10 the error was only logged, and the package counted converted.
+		if len(writeFailures) > 0 {
+			restoreUnchangedMarkedSources(outputFileNames)
+			return &outputWriteError{pkg.PkgPath, fmt.Errorf("did not write %d converted source file(s): %s", len(writeFailures), strings.Join(writeFailures, "; "))}
+		}
+
 		// Record the [assembly: GoImplement] pairs this package SATISFIES but never WITNESSES —
 		// a defined type whose VALUE or POINTER method set implements an exported interface the SAME
 		// package declares, with no cast anywhere to record it (encoding/binary's `var BigEndian
@@ -913,8 +953,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		options.inputDigest = moduleInputDigest(projectFileName, fset, files, packageOutputPath, route.digestHeader(), options)
 		err = writeProjectFile(projectFileName, projectFileContents, packageOutputPath, packageTypes, options)
 
+		// A project file that cannot be written fails the package as a source file does; until 2026-12-11 it was fatal.
 		if err != nil {
-			log.Fatalf("Error while writing project file \"%s\": %s\n", projectFileName, err)
+			restoreUnchangedMarkedSources(outputFileNames)
+			return &outputWriteError{pkg.PkgPath, fmt.Errorf("project file \"%s\": %w", projectFileName, err)}
 		}
 
 		// A MAIN package converted under -recurse is a program of its module, so its assembly carries the
@@ -959,7 +1001,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		packageInfoFileName := packageInfoPath(packageOutputPath, isDir, options)
 
-		writePackageInfoFile(packageInfoFileName, !isDir)
+		// A package_info.cs that cannot be written fails the package like a source that cannot (writeFailures, above).
+		// The remembered sources are cleared on the way out, as the hand-owned path's returns do.
+		if err := writePackageInfoFile(packageInfoFileName, !isDir); err != nil {
+			restoreUnchangedMarkedSources(outputFileNames)
+			return &outputWriteError{pkg.PkgPath, err}
+		}
 
 		// Resolve the deferred pointer-adapter names now that the GoImplement records are FINAL —
 		// after the interface-inheritance prune and the alias-covered skip, both of which decide
@@ -978,8 +1025,11 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 			facts := resolveWarningFacts(warningFacts, collectPackageVarWrites(astFiles, info), hasSiblingInternalTestFiles)
 
+			// The entries decide which warnings the package's build reports, so a file that cannot be read or written
+			// fails the package too.
 			if err := updateWarningEntries(warningEntriesDir(packageOutputPath, outputFileNames[0], isDir), goosOfTarget(options.targetPlatform), false, facts); err != nil {
-				showWarning("%s", err)
+				restoreUnchangedMarkedSources(outputFileNames)
+				return &outputWriteError{pkg.PkgPath, err}
 			}
 		}
 
@@ -997,8 +1047,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			// the directory this writer joins its fixed file name onto.
 			packageInitDir := platformLayoutDir(packageOutputPath, options.targetPlatform, PackageInitFileName)
 
+			// The marked sources were restored just above, so nothing is left to put back; until 2026-12-11 this was fatal.
 			if err := writePackageInitFile(packageInitDir, packageNamespace, packageName); err != nil {
-				log.Fatalf("Failed to write package init file for \"%s\": %s\n", packageOutputPath, err)
+				return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to write package init file for \"%s\": %w", packageOutputPath, err)}
 			}
 
 			// A cgo-on conversion into a root seeded from the corpus: the C# of each cgo-off file this load deselects

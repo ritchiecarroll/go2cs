@@ -1603,8 +1603,8 @@ internal static void invalidate⁔(/*this*/ ref http2FrameHeader h) { h.valid = 
 // Used only by ReadFrameHeader.
 [GoLazy] partial class lazyᴛhttp2fhBytes { internal static readonly ж<sync.Pool> Ꮡhttp2fhBytes = new StaticBox<sync.Pool>(new sync.Pool(
     New: [GoFunc("init.func6")] () => {
-        var buf = new slice<byte>(http2frameHeaderLen);
-        return Ꮡ(buf);
+        ref var buf = ref heap<slice<byte>>(new slice<byte>(http2frameHeaderLen), out var Ꮡbuf);
+        return Ꮡbuf;
     }
 )); }
 internal static ref sync.Pool http2fhBytes => ref ((StaticBox<sync.Pool>)Ꮡhttp2fhBytes).ValueSlot;
@@ -3356,8 +3356,8 @@ internal static partial uint64 http2curGoroutineID() { GoFrame ᒐ = default; tr
 
 [GoLazy] partial class lazyᴛhttp2littleBuf { internal static readonly ж<sync.Pool> Ꮡhttp2littleBuf = new StaticBox<sync.Pool>(new sync.Pool(
     New: [GoFunc("init.func7")] () => {
-        var buf = new slice<byte>(64);
-        return Ꮡ(buf);
+        ref var buf = ref heap<slice<byte>>(new slice<byte>(64), out var Ꮡbuf);
+        return Ꮡbuf;
     }
 )); }
 internal static ref sync.Pool http2littleBuf => ref ((StaticBox<sync.Pool>)Ꮡhttp2littleBuf).ValueSlot;

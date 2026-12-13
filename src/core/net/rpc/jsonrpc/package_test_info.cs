@@ -25,7 +25,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<TestServerErrorHasNullResult_conn, io_package.ReadWriteCloser>]
 [assembly: GoImplement<TestServerErrorHasNullResult_conn, io_package.Reader>(Promoted = true)]
 [assembly: GoImplement<TestServerErrorHasNullResult_conn, io_package.Writer>(Promoted = true)]
-[assembly: GoImplement<io_package.ReadCloser, io_package.Closer>]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriteCloser>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]
 [assembly: GoImplement<net_package.Conn, io_package.Writer>]

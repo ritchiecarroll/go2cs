@@ -30,7 +30,7 @@ internal static (nint nDst, nint nSrc, error err) Transform(this upper _, slice<
 }
 
 internal static void main() {
-    var (s, n, err) = transform.String(transform_SpanningTransformerᴠTransformer.ᐧFrom(transform.Nop), "abc");
+    var (s, n, err) = transform.String(transform.Nop, "abc");
     fmt.Println(s, n, err);
 
     (s, n, err) = transform.String(new upper(), "vendored path");

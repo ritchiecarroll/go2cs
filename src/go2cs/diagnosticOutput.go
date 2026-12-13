@@ -225,6 +225,17 @@ const (
 	// value type with a TypeLoadException naming no reason, so the package would fail the first time it loads; the
 	// conversion is refused instead, naming the cycle and the field that closes it (structLoadCycleRefusal.go).
 	diagnosticStructLoadCycleRefused = "GO2CS2021"
+
+	// diagnosticGenericNamedPointerRefused: a generic named pointer type (`type G[T any] *T`), or a defined type over an
+	// instantiation of one. Its pointer class takes no type parameters, so the package would not compile; the
+	// conversion is refused, naming the declaration (genericNamedPointerRefusal.go).
+	diagnosticGenericNamedPointerRefused = "GO2CS2022"
+
+	// diagnosticDefinedOverAliasTargetRefused: a defined type over an alias of a func, pointer or struct literal type
+	// that no declaration of the converting package spells: another package's alias, one reached through a dot import
+	// or an alias of such an alias, or an instantiated generic alias. The emitters for those kinds read the literal's
+	// syntax (definedOverAliasTargetRefusal.go).
+	diagnosticDefinedOverAliasTargetRefused = "GO2CS2023"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

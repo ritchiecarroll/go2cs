@@ -1021,6 +1021,7 @@ partial class syscall_package
                 shim = goCallbackBindReflective(d);
             }
 
+            // AOT-CONSTRUCT: guarded -- under AOT shim is go2cs-gen's closed binder; an unregistered type refused above on !IsDynamicCodeSupported
             uintptr code = (nuint)(nint)Marshal.GetFunctionPointerForDelegate(shim);
             s_goCallbacks[d] = (shim, code);
             return code;
@@ -1062,6 +1063,7 @@ partial class syscall_package
         // TargetInvocationException. A wrapped panic is not a panic: `recover()` would not see
         // it and the caller would get an infrastructure error where Go gives a fatal with its
         // own message. Measured by the i7 on 193af90f5 as a latent defect behind refusals d2/d3.
+        // AOT-CONSTRUCT: guarded -- reached only from compileCallback's else branch, after the !IsDynamicCodeSupported refusal
         return (Delegate)open.MakeGenericType(targs)
             .GetMethod("BindReflective", BindingFlags.Public | BindingFlags.Static)!
             .Invoke(null, BindingFlags.DoNotWrapExceptions, null, [d], null)!;
@@ -1081,7 +1083,7 @@ partial class syscall_package
 
     // The reflective binders retarget the converted delegate the caller passed onto the binder's Func.
     private static TFunc goCallbackRetarget<TFunc>(Delegate d) where TFunc : Delegate =>
-        (TFunc)Delegate.CreateDelegate(typeof(TFunc), d.Target, d.Method);
+        (TFunc)Delegate.CreateDelegate(typeof(TFunc), d.Target, d.Method); // AOT-CONSTRUCT: guarded -- only BindReflective reaches it, through goCallbackBindReflective
 
     // Go refuses float arguments and float results by KIND. The converted float types alias the CLR's,
     // so identity against them is the same test.

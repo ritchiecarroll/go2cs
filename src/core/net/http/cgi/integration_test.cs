@@ -76,7 +76,7 @@ public static void TestHostingOurselves(ж<testing.T> t) {
 
 internal partial struct customWriterRecorder {
     internal io.Writer w;
-    /*embed*/ public ж<net.http.httptest_package.ResponseRecorder> ResponseRecorder;
+    /*embed*/ public ж<go.net.http.httptest_package.ResponseRecorder> ResponseRecorder;
 }
 
 internal static (nint n, error err) Write⁔(/*this*/ ref customWriterRecorder r, slice<byte> p) {

@@ -30,18 +30,18 @@ internal partial struct main_sa /*dyn*/ {
 }
 
 internal static void main() {
-    var pa = slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]);
+    var pa = GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]), 4);
     fmt.Println("pa:", len(pa), len(pa[0].Value), pa[0].Value);
     pa[0].Value[1] = 9;
     fmt.Printf("pa written: %v\n"u8, pa[0].Value);
 
-    var paExplicit = slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]);
+    var paExplicit = GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]), 4);
     fmt.Println("paExplicit:", len(paExplicit), len(paExplicit[0].Value), paExplicit[0].Value);
 
-    var paPop = slice<ж<array<byte>>>([Ꮡ(array<byte>([1, 2, 3, 4]))]);
+    var paPop = GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(array<byte>([1, 2, 3, 4]))]), 4);
     fmt.Println("paPop:", len(paPop[0].Value), paPop[0].Value);
 
-    var paShort = slice<ж<array<byte>>>([Ꮡ(array<byte>(4, [1, 2]))]);
+    var paShort = GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(array<byte>(4, [1, 2]))]), 4);
     fmt.Println("paShort:", len(paShort[0].Value), paShort[0].Value);
 
     var pna = slice<ж<nb>>([Ꮡ(new nb(new byte[4].array()))]);
@@ -64,9 +64,9 @@ internal static void main() {
     var pnaPop = slice<ж<nb>>([Ꮡ(new nb(new byte[]{1, 2, 3, 4}.array()))]);
     fmt.Println("pnaPop:", len(pnaPop[0].Value), pnaPop[0].Value);
 
-    var pnn = slice<ж<nn>>([Ꮡ(new nn(new array<array<nint>>(2, () => new(3))))]);
+    var pnn = GoReflect.WithElemDims(slice<ж<nn>>([Ꮡ(new nn(new array<array<nint>>(2, () => new(3))))]), 2, 3);
     fmt.Println("pnn:", len(pnn[0].Value), len((pnn[0].Value)[0]), pnn[0].Value);
-    var pnnExplicit = slice<ж<nn>>([Ꮡ(new nn(new array<array<nint>>(2, () => new(3))))]);
+    var pnnExplicit = GoReflect.WithElemDims(slice<ж<nn>>([Ꮡ(new nn(new array<array<nint>>(2, () => new(3))))]), 2, 3);
     fmt.Println("pnnExplicit:", len(pnnExplicit[0].Value), len((pnnExplicit[0].Value)[0]), pnnExplicit[0].Value);
 
     var mpn = GoReflect.WithMapElemDims(new map<@string, ж<nb>>{["a"] = Ꮡ(new nb(new byte[4].array()))}, 4);
@@ -74,7 +74,7 @@ internal static void main() {
     var apn = array<ж<nb>>([Ꮡ(new nb(new byte[4].array())), Ꮡ(new nb(new byte[4].array()))]);
     fmt.Println("apn:", len(apn), len(apn[0].Value), apn[0].Value, apn[1].Value);
 
-    var pnest = slice<ж<array<array<nint>>>>([Ꮡ(new array<nint>[]{}.array(2, () => new(3)))]);
+    var pnest = GoReflect.WithElemDims(slice<ж<array<array<nint>>>>([Ꮡ(new array<nint>[]{}.array(2, () => new(3)))]), 2, 3);
     fmt.Println("pnest:", len(pnest[0].Value), len(pnest[0].Value[0]), pnest[0].Value);
 
     var ps = slice<ж<S>>([Ꮡ(new S())]);

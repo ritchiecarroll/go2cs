@@ -70,3 +70,56 @@ func TestImportAliasTargetShadowedByOwnClassIsRooted(t *testing.T) {
 		t.Fatalf("a root-namespace package: want the bare %q, got %q", "errors_package", got)
 	}
 }
+
+// The same shadow when the package's NAME differs from its directory. example.com/unet declares
+// `package net`, so its class keeps the directory as a namespace segment (packageKeepsDirectorySegment):
+// go.example.com.unet.net_package. The own-class key was derived from the import path through the
+// import graph, which holds the package's imports and not the package itself, so it keyed
+// go.example.com.unet_package, a class that does not exist, and the import of the standard library's
+// net stayed a bare `using net = net_package;` that C# binds to the package's own class (CS0426 on
+// net.IP; Behavioral PackageNameDirShadow).
+func TestImportAliasTargetShadowedByOwnClassOfRenamedDirectoryIsRooted(t *testing.T) {
+	stdNet := types.NewPackage("net", "net")
+
+	alias := func(pkg *types.Package, packageNS string, includeSiblingClosure bool) string {
+		t.Helper()
+		withCleanAliasRenameState(t)
+		setShadowState(t, packageNS, nil)
+		computeImportAliasRenames(nil, pkg, packageNS, "", "", includeSiblingClosure)
+		return rootQualifyIfAmbiguous("net_package")
+	}
+
+	self := types.NewPackage("example.com/unet", "net")
+	self.SetImports([]*types.Package{stdNet})
+
+	for _, unit := range []bool{false, true} {
+		if got := alias(self, "go.example.com.unet", unit); got != "go.net_package" {
+			t.Fatalf("own class go.example.com.unet.net_package shadows the import (test unit %v): want %q, got %q", unit, "go.net_package", got)
+		}
+	}
+
+	// The external test package of the same directory is keyed by the package it tests: its
+	// compilation declares the same namespace, where the production class lives.
+	external := types.NewPackage("example.com/unet_test", "net_test")
+	external.SetImports([]*types.Package{stdNet, self})
+
+	if got := alias(external, "go.example.com.unet", true); got != "go.net_package" {
+		t.Fatalf("external test package of unet: want %q, got %q", "go.net_package", got)
+	}
+
+	// No churn: the directory named for the package already keyed the class correctly, and a
+	// package whose name differs from its directory but matches no import keeps the bare target.
+	named := types.NewPackage("example.com/utils/net", "net")
+	named.SetImports([]*types.Package{stdNet})
+
+	if got := alias(named, "go.example.com.utils", false); got != "go.net_package" {
+		t.Fatalf("directory named for the package: want %q, got %q", "go.net_package", got)
+	}
+
+	other := types.NewPackage("example.com/unet2", "netx")
+	other.SetImports([]*types.Package{stdNet})
+
+	if got := alias(other, "go.example.com.unet2", false); got != "net_package" {
+		t.Fatalf("no class named net_package in the namespace chain: want the bare %q, got %q", "net_package", got)
+	}
+}

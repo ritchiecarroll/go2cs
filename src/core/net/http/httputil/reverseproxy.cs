@@ -278,7 +278,7 @@ partial struct ReverseProxy {
 // byte slices for use by [io.CopyBuffer].
 partial interface BufferPool {
     slice<byte> Get();
-    void Put(slice<byte> _Δp0);
+    void Put(slice<byte> _);
 }
 
 internal static @string singleJoiningSlash(@string a, @string b) {

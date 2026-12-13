@@ -48,7 +48,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<errorReader, error>(Promoted = true)]
 [assembly: GoImplement<errorReader, io_package.ReadSeeker>]
 [assembly: GoImplement<go.@internal.zstd_package.Reader, io_package.Reader>(Pointer = true)]
-[assembly: GoImplement<io_package.ReadSeeker, io_package.Reader>]
 [assembly: GoImplement<nobitsSectionReader, io_package.ReaderAt>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.Closer>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.ReaderAt>(Pointer = true)]

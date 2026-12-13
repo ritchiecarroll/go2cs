@@ -207,7 +207,7 @@ internal static (@string @file, @string data) openTestbase(ж<testing.T> t, @str
     if (resp.StatusCode != 200) {
         t.Fatalf("%s: %s", url, resp.Status);
     }
-    (var bytes, err) = io.ReadAll(new strconv_test_package.io_ReadCloserᴠReader(resp.Body));
+    (var bytes, err) = io.ReadAll(resp.Body);
     resp.Body.Close();
     if (err != nil) {
         t.Fatalf("%s: %s", url, err);

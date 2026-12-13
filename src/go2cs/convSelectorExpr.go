@@ -2812,6 +2812,25 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							}
 						}
 
+						// A POINTER embed of a type from a package the converter never emits (testing's
+						// T, B and F are hand-owned) with the method deeper than the embed: Go's promotion
+						// runs through fields the hand-written type does not declare (`T.common`), so the
+						// all-value tail below named `testing.T.Ꮡcommon` (CS0117, gorilla/websocket's
+						// `type h struct{ *testing.T }` calling `t.Logf`). The hand-owned type declares the
+						// promoted surface itself (testing.cs's `Logf(this ж<T> t, …)`), so the call binds
+						// on the embed field's box: `t.T.Logf("x")`.
+						if handOwned, isNamed := types.Unalias(ptr.Elem()).(*types.Named); isNamed && len(sel.Index()) > 2 &&
+							handOwned.Obj().Pkg() != nil && isNonConvertedStdLibPackage(handOwned.Obj().Pkg().Path()) {
+							xExpr := v.convExpr(selectorExpr.X, nil)
+
+							if _, xIsPtr := v.info.TypeOf(selectorExpr.X).Underlying().(*types.Pointer); xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X) {
+								xExpr += ".Value"
+							}
+
+							return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s.%s", xExpr,
+								v.structFieldMemberName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+						}
+
 						// A POINTER embed followed by an all-VALUE tail. net/http's transport test is
 						// the shape — `type breakableConn struct { net.Conn; *brokenState }` over
 						// `type brokenState struct { sync.Mutex; broken bool }` — so `w.Lock()` inside

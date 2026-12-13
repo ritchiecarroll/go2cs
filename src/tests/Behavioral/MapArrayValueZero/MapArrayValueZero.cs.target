@@ -32,7 +32,7 @@ internal static void mapMissNested() {
     fmt.Println("nested hit:", len(h), len(h[0]), h[0][2], h[1][0]);
 }
 
-partial struct quadMap /*map[nint, array<byte>]*/;
+/*[4]*/ partial struct quadMap /*map[nint, array<byte>]*/;
 
 internal static void namedMap() {
     quadMap nilMap = default;

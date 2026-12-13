@@ -171,6 +171,12 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		renderLambdaParams = true
 	}
 
+	// A VALUE argument to an INTERFACE parameter cannot pass through the method group (CS0123): take the
+	// lambda form. Exact mirror of the arm in visitDeferStmt (goDeferValueToInterfaceArg).
+	if paramCount > 0 && v.goDeferValueToInterfaceArg(goStmt.Call) {
+		renderLambdaParams = true
+	}
+
 	// A MULTI-VALUE call as the SOLE argument (`go f(g())`) always takes the temp-parameter form —
 	// exact mirror of the arm in visitDeferStmt. Go evaluates `g()` on the CURRENT goroutine at the
 	// `go` statement and only `f` runs on the new one, so the whole tuple is the eager argument and
@@ -331,7 +337,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		boxGroup := ""
 
 		if !hasResults && !namedFuncType && !variadicCallee {
-			boxGroup = v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun)
+			boxGroup = v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun, false)
 		}
 
 		// C# `go` method implementation expects an Action (or WaitCallback delegate)
@@ -393,7 +399,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 			// A matching-arity pointer-receiver method group has the same CS1113 as the
 			// nullary form — the deref-alias render is a struct VALUE against the [GoRecv]
 			// ref extension (os/exec's `go c.watchCtx(resultc)`); bind the BOX overload.
-			if boxGroup := v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun); boxGroup != "" {
+			if boxGroup := v.pointerReceiverBoxMethodGroup(goStmt.Call.Fun, false); boxGroup != "" {
 				callExpr = boxGroup
 			}
 

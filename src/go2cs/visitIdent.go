@@ -21,6 +21,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	// pair[int], through any number of alias hops. Unaliased, it takes the named-type wrapper below; left as
 	// the alias it fell to the underlying's raw Go text (`struct{A int; B int}`), which is no C# type.
 	resolvedIdentType := types.Unalias(v.getIdentType(ident))
+
 	underlyingIdentType := resolvedIdentType.Underlying()
 
 	// A defined type over a NAMED type whose underlying is a struct/array/etc. (`type winlibcall
@@ -34,6 +35,17 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		if _, isBasic := underlyingIdentType.(*types.Basic); !isBasic {
 			goTypeName = v.getFullyQualifiedTypeName(named, false)
 		}
+	}
+
+	// A defined type over a named POINTER type (`type P2 P`, with `type P *pair`) is itself a pointer type: its
+	// underlying is `*pair`, it has no methods, and it is nil-able and reaches the pointee's fields. It takes the
+	// named pointer's own form, a `[GoType("ж<pair>")] partial class` over the underlying pointer (visitTypeSpec's
+	// StarExpr arm), never a struct wrapping P's class, which had none of the pointer's nil handling, field access
+	// or conversions (CS0019, CS1061, CS0030).
+	_, definedOverNamedPointer := underlyingIdentType.(*types.Pointer)
+
+	if definedOverNamedPointer {
+		goTypeName = v.getFullyQualifiedTypeName(underlyingIdentType, false)
 	}
 
 	csTypeName := convertToCSTypeName(goTypeName)
@@ -75,18 +87,26 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
 	definition := rootGoTypeDescriptor(csTypeName)
 
-	if isNumericType(underlyingIdentType) {
+	// A defined type over a defined unsafe.Pointer type (`type Pointer2 Pointer`, with `type Pointer
+	// unsafe.Pointer`) is the same kind of type as its base and takes its base's descriptor, the alias-free
+	// `unsafe_package.Pointer` the SelectorExpr arm writes (visitTypeSpec). The generated `<X>.g.cs` reads
+	// the descriptor without the file's `using` aliases, so `@unsafe.Pointer` does not resolve there
+	// (CS0246), and the `num:` form gives a pointer the arithmetic set. Guarded by
+	// NamedUnsafePointerAtomicAlias.
+	if basic, ok := underlyingIdentType.(*types.Basic); ok && basic.Kind() == types.UnsafePointer {
+		definition = rootGoTypeDescriptor("unsafe_package.Pointer")
+	} else if isNumericType(underlyingIdentType) {
 		definition = "num:" + definition
 	}
 
 	goTypeAttr, goTypeComment := goTypeMarker(definition)
-	v.writeString(target, "%s%s", localName, goTypeAttr)
+	v.writeString(target, "%s%s%s", localName, v.twinValueAttribute(identType), goTypeAttr)
 
 	// Consume any pending publicized-type access modifier (an unexported type used as an
 	// exported field — CS0051/CS0052).
 	access := v.consumePendingTypeAccess()
 
-	if strings.HasPrefix(name, PointerPrefix) {
+	if strings.HasPrefix(name, PointerPrefix) || definedOverNamedPointer {
 		// Handle pointer types
 		v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
 		v.writeString(target, "%spartial class %s%s;", access, getSanitizedIdentifier(name), goTypeComment)

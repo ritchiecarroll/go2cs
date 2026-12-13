@@ -11,7 +11,7 @@ using static go.testing.quick_package;
 
 partial class quick_internal_test_package {
 
-internal static array<byte> fArray(/*[4]*/ array<byte> a) {
+internal static /*[4]*/ array<byte> fArray(/*[4]*/ array<byte> a) {
     a = a.Clone();
 
     return a.Clone();

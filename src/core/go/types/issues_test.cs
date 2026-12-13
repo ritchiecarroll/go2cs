@@ -671,7 +671,7 @@ public static void TestIssue44515(ж<testing.T> t) {
         }
         return ""u8;
     };
-    got = TypeString(typ, builtin.NilSafeDelegateConversion<types.Qualifier, Func<ж<types.Package>, @string>>(qf));
+    got = TypeString(typ, (qf is {} fnᴛ1 ? new types.Qualifier(fnᴛ1) : null));
     want = fooPointerˢ;
     if (got != want) {
         t.Errorf("got %q; want %q", got, want);
