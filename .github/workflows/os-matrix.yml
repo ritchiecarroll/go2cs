@@ -1278,6 +1278,9 @@ jobs:
               "runner os       : $([System.Runtime.InteropServices.RuntimeInformation]::OSDescription.Trim())"
               "runner arch     : $([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
               "logical cores   : $([Environment]::ProcessorCount)"
+              # The host's CPU, so a host-dependent reading ties to the host by evidence: windows behavioral-full's Go-side
+              # host fatal (golang/go#81238, see bf-verdict.ps1) is suspected on hosts with large XSAVE contexts (P6, 2026-12-13).
+              "cpu model       : $(if ($IsWindows) { (Get-CimInstance Win32_Processor | Select-Object -First 1).Name } elseif ($IsLinux) { ((Select-String -Path /proc/cpuinfo -Pattern '^model name\s*:\s*(.*)$' | Select-Object -First 1).Matches[0].Groups[1].Value) } else { & sysctl -n machdep.cpu.brand_string })"
               "pwsh            : $($PSVersionTable.PSVersion)"
               "go              : $(& go version)"
               "go env GOVERSION: $(& go env GOVERSION)"
