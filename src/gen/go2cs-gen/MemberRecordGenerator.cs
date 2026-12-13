@@ -34,7 +34,9 @@ public static class MemberMarkers
     /// converter carries is never spelled as one (memberMarkers.go, carriedComment), so neither can be read as
     /// a fact about this field. After an attribute list on the same line (the zero-size layout arc's
     /// <c>[FieldOffset(0)] /*embed*/ internal readonly T T;</c>) the comment is that list's TRAILING trivia, which is
-    /// where C# puts a comment that follows a token on its line, so it is read there.
+    /// where C# puts a comment that follows a token on its line, so it is read there. Anywhere else the mark must begin
+    /// the field's line: after <c>{</c> or <c>;</c> on the same line it is that token's trailing trivia and is not read,
+    /// which is safe only because the converter writes one field per line (visitStructType.go).
     /// </summary>
     public static bool HasEmbed(FieldDeclarationSyntax field)
     {
