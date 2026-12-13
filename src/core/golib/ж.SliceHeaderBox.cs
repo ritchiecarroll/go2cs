@@ -276,7 +276,7 @@ internal static class HeaderData
 internal static class SliceHeaderViews
 {
     // H -> the header box's mint over a slice box and its slice<X> type, answering a ж<H>.
-    private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, object>> s_mints = new();
+    private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, bool, object>> s_mints = new();
 
     /// <summary>
     /// Registers the header view for <typeparamref name="H"/>. Idempotent; a type that is not a slice header's shape is
@@ -285,13 +285,21 @@ internal static class SliceHeaderViews
     internal static void Register<H>()
     {
         if (SliceHeaderBox<H>.Applies)
-            s_mints.TryAdd(typeof(H), static (box, sliceType) => SliceHeaderBox<H>.MintOver(box, sliceType));
+            s_mints.TryAdd(typeof(H), static (box, sliceType, readOnly) => SliceHeaderBox<H>.MintOver(box, sliceType, readOnly));
     }
 
     /// <summary>
     /// The header view of the slice <paramref name="source"/> holds, as a pointer to <paramref name="target"/>; or null
-    /// where the source is not a live box of a <c>slice&lt;X&gt;</c>, or no compilation registered the target as a header.
+    /// where the source is not a live <c>ж&lt;slice&lt;X&gt;&gt;</c>, or no compilation registered the target as a header.
     /// </summary>
+    /// <remarks>
+    /// The source is tested by its POINTEE TYPE, the X of its <c>ж&lt;X&gt;</c>, never by the value its slot holds: a pointer
+    /// to an interface variable holding a slice (<c>(*sliceHeader)(unsafe.Pointer(&amp;vs))</c> with <c>vs any</c>) is not a
+    /// pointer to a slice, and Go reads the interface's two words there, not the slice's three. Testing the type also reads
+    /// nothing out of a box that is not a slice's. A source that is an interface's data word over a slice, a copy of the
+    /// slice the interface holds (<see cref="InterfaceHeaders.IsSliceDataWordCopy"/>), gets a header whose stores are refused
+    /// by name.
+    /// </remarks>
     internal static object? TryMint(Type target, object? source)
     {
         if (!target.IsValueType || target.IsPrimitive || target.IsEnum)
@@ -300,18 +308,30 @@ internal static class SliceHeaderViews
         // The source before the registry: a slice source is the rare case, and a registry miss runs the deferred
         // registrations that can name the target.
         if (source is not IGoReflectBox { IsNilPointer: false } box || source is not INilPointer || source is not IAllocationIdentity ||
-            box.ReadBoxSlot() is not { } value || !IsSliceType(value.GetType()))
+            PointeeOf(source.GetType()) is not { } sliceType || !IsSliceType(sliceType))
         {
             return null;
         }
 
-        if (!s_mints.TryGetValue(target, out Func<IGoReflectBox, Type, object>? mint) &&
+        if (!s_mints.TryGetValue(target, out Func<IGoReflectBox, Type, bool, object>? mint) &&
             !(GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_mints.TryGetValue(target, out mint)))
         {
             return null;
         }
 
-        return mint(box, value.GetType());
+        return mint(box, sliceType, InterfaceHeaders.IsSliceDataWordCopy(source));
+    }
+
+    // The X of a ж<X> box type, as InterfaceWordsBox and InterfaceHeaderBox read it.
+    private static Type? PointeeOf(Type box)
+    {
+        for (Type? type = box; type is not null; type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
+                return type.GetGenericArguments()[0];
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -400,16 +420,18 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     /// </summary>
     internal static ж<TDst> Mint<T>(ж<T> source)
     {
-        return new SliceHeaderBox<TDst>(source, typeof(T));
+        return new SliceHeaderBox<TDst>(source, typeof(T), readOnly: false);
     }
 
     /// <summary>
     /// The number conversion's mint (<see cref="SliceHeaderViews"/>): the header over the box of a <paramref name="sliceType"/>
-    /// known only as an object (a field's alias box, an interface's data box, a slice variable's own box).
+    /// known only as an object (a field's alias box, an interface's data box, a slice variable's own box). A
+    /// <paramref name="readOnly"/> header is over an interface's data word, a copy of the slice the interface holds, and
+    /// refuses every store by name.
     /// </summary>
-    internal static ж<TDst> MintOver(IGoReflectBox source, Type sliceType)
+    internal static ж<TDst> MintOver(IGoReflectBox source, Type sliceType, bool readOnly)
     {
-        return new SliceHeaderBox<TDst>(source, sliceType);
+        return new SliceHeaderBox<TDst>(source, sliceType, readOnly);
     }
 
     // ---- the instance ----
@@ -417,6 +439,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     private readonly IGoReflectBox m_source;   // the slice variable's box: read and written through its untyped slot
     private readonly Type m_sliceType;         // its slice<X>, for the commit's nil slice and the refusals' names
     private readonly object m_nilSlice;        // that slice type's nil value
+    private readonly bool m_readOnly;          // over an interface's data word: a copy, so a store is refused by name
     private TDst m_value = default!;   // the header handed out through Value (a ref into this field)
     private TDst m_handedOut = default!; // what that header held when it was handed out
     private bool m_materialized;
@@ -428,11 +451,12 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     private bool m_held;                 // L2: the header holds inconsistent words the slice does not show
     private (object? backing, nint low, nint len, nint cap) m_heldOver; // the slice's words when the header was held
 
-    private SliceHeaderBox(IGoReflectBox source, Type sliceType)
+    private SliceHeaderBox(IGoReflectBox source, Type sliceType, bool readOnly)
     {
         m_source = source;
         m_sliceType = sliceType;
         m_nilSlice = GoReflect.DefaultValueOf(sliceType)!;
+        m_readOnly = readOnly;
         AllocationCounter.Count();
     }
 
@@ -510,10 +534,19 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     /// <item>a native Data is the slice over that memory (an unmanaged element type only, as
     /// <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/> requires).</item>
     /// </list>
-    /// Any other Data is refused by name (L3).
+    /// Any other Data is refused by name (L3), and so is every store through a header over an interface's data word: that
+    /// word is a copy of the slice the interface holds, so a commit would never reach the interface.
     /// </summary>
     public override void OnHeaderStore()
     {
+        if (m_readOnly)
+        {
+            m_materialized = false;
+            m_held = false;
+
+            throw new PanicException($"slice header not committed: a {typeof(TDst).Name} over the data word of an interface holding a {GoReflect.GoTypeName(m_sliceType)} reads a copy of the slice the interface holds, so a store through it would never reach the interface (go2cs; the view is read only)");
+        }
+
         object boxed = m_value!;
         object? data = s_fields![0].GetValue(boxed);
         nint len = (nint)s_fields[1].GetValue(boxed)!;
@@ -613,13 +646,13 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         m_materialized = false;
         m_held = false;
 
-        return new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {m_sliceType.Name} names no slice the managed runtime can build, because {reason} ({data.GetType().Name})");
+        return new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_sliceType)} names no slice the managed runtime can build, because {reason} ({data.GetType().Name})");
     }
 
     private void Materialize()
     {
         if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
-            throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {m_sliceType.Name} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
+            throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {GoReflect.GoTypeName(m_sliceType)} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
 
         IGoReflectSlice slice = current();
         (object? backing, nint low, nint len, nint cap) = slice.ReflectDescribe();

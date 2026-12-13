@@ -2479,9 +2479,12 @@ AOT. json-iterator reads an `int` field, and a field of a defined integer type, 
 as Go does, on the JIT and under Native AOT. reflect2's `UnsafeStructField.Set` reaches `reflect`'s own
 `typedmemmove` rather than a stub. json-iterator's `Marshal` of a slice, including a slice field of a struct, runs
 as in Go: reflect2 reads the slice through `unsafe.Pointer` as its own slice header, and go2cs serves that view at
-a field's offset and through an interface's data word. `Unmarshal` into a slice still ends the program, now at
+a field's offset and through an interface's data word. A store through the view of an interface's data word is
+refused by name, because that word names a copy of the slice the interface holds. `Unmarshal` into a slice still ends the program, now at
 reflect2's `unsafe_NewArray`, which converts to a stub that throws. json-iterator also still stops by name on a
-pointer field, and a map still ends the program through `makemap` and `mapiterinit`.
+pointer field, and on a map field of a struct, which its encoder reads as `*unsafe.Pointer` at the field's offset
+(`unsafe pointer arithmetic on a managed pointer with no address`). A map passed to `Marshal` or `Unmarshal`
+itself still ends the program through `makemap` and `mapiterinit`.
 <!-- 2026-12-13, P5 (claude/p5-slice-header-cure, the slice-header view seat; COORD 20261212T164831Z, T35). The
      slice sentence replaces "In the next release json-iterator still stops by name at any slice ... So a struct with
      an int field and a slice field still stops, at the slice." Source: P5's json-iterator v1.1.12 + reflect2 v1.0.2
@@ -2489,7 +2492,12 @@ pointer field, and a map still ends the program through `makemap` and `mapiterin
      IntRef{ID int; Tags []string}, a slice field at offset 0 and at offset 8, and a top-level []int all print Go's
      JSON; Unmarshal of the three slice cases ends with unsafe_NewArray's NotImplementedException (exit 2), and
      IntRef's Unmarshal of a document with no Tags key prints Go's value. The pointer field and the map cases read
-     as before. The view: golib's SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews). -->
+     as before. The view: golib's SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews).
+     The map sentence covers two shapes (COORD 20261213T091557Z, from i9's atlas 20-case run at 6ab7391d6f): P5's
+     probe Marshals and Unmarshals a top-level map[string]int, which reaches makemap and mapiterinit; i9's struct
+     case, a Tags []string field (now served) followed by an Attrs map[string]string field, panics recoverably in
+     sortKeysMapEncoder.Encode (reflect_map.go:286, *(*unsafe.Pointer)(ptr) == nil) with unsafe.cs's FromNumber
+     refusal, before any map function is called. -->
 <!-- 2026-12-12, P5 (claude/p5-c45-interior-reach, the fold of its train-33 master merge; COORD 20261211T224629Z and
      20261212T110941Z). The fixed paragraph replaces "Cures ... are scheduled for the next train". Its sources: the
      AtlasNamedRefusals row at this branch's tip, run under C# with each refuse-or-equal line told apart (served or

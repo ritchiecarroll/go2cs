@@ -200,6 +200,47 @@ public class SliceHeaderViewTests
     }
 
     [TestMethod]
+    public void AStoreThroughAnInterfacesDataWordIsRefusedByName()
+    {
+        // The data word names a copy of the slice the interface holds (InterfaceHeaders.WordSourcesOf), so a commit there
+        // would never reach the interface: Go's store would rewrite the slice the interface holds. Refused by name.
+        heap((object?)numbers(3, 4), out ж<object?> x);
+        ж<SliceHeader> header = @unsafe.Pointer.To<SliceHeader>(Words(x).Value[1]);
+
+        SliceHeader h = header.Value;
+        h.Len = 1;
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => HeaderStore.Store(header, h));
+
+        StringAssert.Contains(refusal.Message, "over the data word of an interface holding a []int");
+        StringAssert.Contains(refusal.Message, "the view is read only");
+        Assert.AreEqual(3, (int)((slice<nint>)x.Value!).Length, "the interface still holds its slice");
+        Assert.AreEqual((nint)3, header.Value.Len, "and the view still reads it");
+    }
+
+    [TestMethod]
+    public void AnInterfaceVariableHoldingASliceIsNotAHeader()
+    {
+        // (*sliceHeader)(unsafe.Pointer(&vs)) with vs any: Go reads the interface's two words there, not a slice's
+        // three, so the view is never minted over the interface variable (keyed on the box's pointee, not its value).
+        heap((object?)numbers(3, 4), out ж<object?> x);
+
+        object? header = null;
+        PanicException? refusal = null;
+        try
+        {
+            header = @unsafe.Pointer.To<SliceHeader>(@unsafe.Pointer.FromPinnedBox(x));
+        }
+        catch (PanicException ex)
+        {
+            refusal = ex;
+        }
+
+        Assert.IsNotInstanceOfType(header, typeof(SliceHeaderBox<SliceHeader>), "an interface variable is not a slice");
+        Assert.IsNull(refusal, refusal?.Message);
+        Assert.AreEqual(3, (int)((slice<nint>)x.Value!).Length, "the interface still holds its slice");
+    }
+
+    [TestMethod]
     public void ACarriedPointerToASliceVariableReadsItsWords()
     {
         ref slice<nint> s = ref heap(numbers(2, 6), out ж<slice<nint>> Ꮡs);

@@ -40,6 +40,11 @@ public static class InterfaceHeaders
 
     private static Provider_? s_provider;
 
+    // The Data boxes WordSourcesOf minted as a COPY of a slice an interface holds. A header view over one reads Go's words
+    // (the data word names the slice the interface holds) but cannot commit a store, so SliceHeaderViews mints it read only.
+    // Keyed weakly: the box dies with the last view over it.
+    private static readonly ConditionalWeakTable<object, object> s_sliceDataWordCopies = new();
+
     /// <summary>
     /// Registers internal/abi's canonical descriptor of a value's dynamic type (its <c>abi.TypeOf</c>, the descriptor
     /// reflect hands out) and the CLR type a descriptor stands for. The FIRST registration wins, so one process has one
@@ -69,8 +74,15 @@ public static class InterfaceHeaders
             GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _) ? NamedPointerDataBox(dynamicValue, view, over) :
             GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
 
+        // A copy of a slice the interface holds: a store through a header view of it would never reach the interface.
+        if (data is not null && !ReferenceEquals(data, dynamicValue) && SliceHeaderViews.IsSliceType(dynamicValue!.GetType()))
+            s_sliceDataWordCopies.AddOrUpdate(data, dynamicValue);
+
         return (DescriptorOf(value), data);
     }
+
+    // Whether box is a Data box WordSourcesOf minted as a copy of a slice an interface holds.
+    internal static bool IsSliceDataWordCopy(object box) => s_sliceDataWordCopies.TryGetValue(box, out _);
 
     // The box a named pointer value wraps, or null for that type's nil. A live value whose wrapper hands out no box is
     // refused by name: reading it as nil would answer Data 0 for a pointer that points somewhere. Every go2cs-gen
