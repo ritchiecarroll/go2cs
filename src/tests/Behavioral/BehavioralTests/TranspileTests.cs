@@ -712,9 +712,6 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]
-    public void CheckDefinedTypeOverLiteralAlias() => CheckTarget("DefinedTypeOverLiteralAlias");
-
-    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
@@ -722,6 +719,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedTypeOverInterface() => CheckTarget("DefinedTypeOverInterface");
+
+    [TestMethod]
+    public void CheckDefinedTypeOverLiteralAlias() => CheckTarget("DefinedTypeOverLiteralAlias");
 
     [TestMethod]
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
@@ -3034,6 +3034,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectMakeSliceElementZero() => CheckTarget("ReflectMakeSliceElementZero");
 
     [TestMethod]
+    public void CheckReflectMapLinknamePull() => CheckTarget("ReflectMapLinknamePull");
+
+    [TestMethod]
     public void CheckReflectMapRangeNilKey() => CheckTarget("ReflectMapRangeNilKey");
 
     [TestMethod]
@@ -3070,13 +3073,13 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectShellAccessors() => CheckTarget("ReflectShellAccessors");
 
     [TestMethod]
-    public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
-
-    [TestMethod]
     public void CheckReflectSizedArrayNamedElem() => CheckTarget("ReflectSizedArrayNamedElem");
 
     [TestMethod]
     public void CheckReflectSliceArrayPtrDims() => CheckTarget("ReflectSliceArrayPtrDims");
+
+    [TestMethod]
+    public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
@@ -3104,6 +3107,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectTypedNilStore() => CheckTarget("ReflectTypedNilStore");
+
+    [TestMethod]
+    public void CheckReflectTypedmemmovePull() => CheckTarget("ReflectTypedmemmovePull");
 
     [TestMethod]
     public void CheckReflectUnexportedFieldFlags() => CheckTarget("ReflectUnexportedFieldFlags");
@@ -3785,12 +3791,6 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafeInteriorReach() => CheckTarget("UnsafeInteriorReach");
-
-    [TestMethod]
-    public void CheckReflectMapLinknamePull() => CheckTarget("ReflectMapLinknamePull");
-
-    [TestMethod]
-    public void CheckReflectTypedmemmovePull() => CheckTarget("ReflectTypedmemmovePull");
 
     [TestMethod]
     public void CheckUnsafeOperations() => CheckTarget("UnsafeOperations");
