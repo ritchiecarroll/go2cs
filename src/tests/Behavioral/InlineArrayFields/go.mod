@@ -1,3 +1,3 @@
-module go2cs/InlineArrayFields
+module InlineArrayFields
 
 go 1.23

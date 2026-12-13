@@ -190,11 +190,12 @@
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
     <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="mreqn/InlineArrayFields.mreqn.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <AssemblyAttribute Include="go.GoModInfoAttribute">
-      <_Parameter1>path&#9;go2cs/InlineArrayFields&#10;mod&#9;go2cs/InlineArrayFields&#9;(devel)&#9;&#10;</_Parameter1>
+      <_Parameter1>path&#9;InlineArrayFields&#10;mod&#9;InlineArrayFields&#9;(devel)&#9;&#10;</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 

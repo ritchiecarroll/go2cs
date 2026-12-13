@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using cryptoꓸPublicKey = object;
 // </ImportedTypeAliases>
 
 using go;
@@ -49,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0ogqaCpoKClIKSgqaUlIKUgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA82gqaC7oKCgpTWgoKUgpKCppSUgpSClIKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +66,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoMemberRecord("pub", GoMemberFact.Descriptor, typeof(go.crypto_package.PublicKeyᴅ))] internal partial struct signer {}
     internal partial struct tzLocation {}
     // </TypeAccessibility>
 
@@ -75,6 +77,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸcrypto() => builtin.initPackage(typeof(crypto_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
