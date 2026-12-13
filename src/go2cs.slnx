@@ -542,6 +542,7 @@
     <Project Path="tests/Behavioral/ComplexConstContext/ComplexConstContext.csproj" />
     <Project Path="tests/Behavioral/ComplexFormat/ComplexFormat.csproj" />
     <Project Path="tests/Behavioral/ComplexImaginaryShadow/ComplexImaginaryShadow.csproj" />
+    <Project Path="tests/Behavioral/ComplexSwitchLabels/ComplexSwitchLabels.csproj" />
     <Project Path="tests/Behavioral/CombinedStructFields/CombinedStructFields.csproj" />
     <Project Path="tests/Behavioral/CompositeElementStringConcat/CompositeElementStringConcat.csproj" />
     <Project Path="tests/Behavioral/CompositeLiteralElements/CompositeLiteralElements.csproj" />
@@ -1200,6 +1201,7 @@
     <Project Path="tests/Behavioral/NamedTypeBitwiseConst/NamedTypeBitwiseConst.csproj" />
     <Project Path="tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerArrayView/NamedUnsafePointerArrayView.csproj" />
+    <Project Path="tests/Behavioral/NamedUnsafePointerAtomicAlias/NamedUnsafePointerAtomicAlias.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerConversion/NamedUnsafePointerConversion.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerConversion/spllib/go.namedunsafeptr.csproj" />
     <Project Path="tests/Behavioral/NamedValueTypeClash/NamedValueTypeClash.csproj" />

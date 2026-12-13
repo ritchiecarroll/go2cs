@@ -487,6 +487,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckComplexImaginaryShadow() => CheckTarget("ComplexImaginaryShadow");
 
     [TestMethod]
+    public void CheckComplexSwitchLabels() => CheckTarget("ComplexSwitchLabels");
+
+    [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
 
     [TestMethod]
@@ -2198,6 +2201,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedUnsafePointerArrayView() => CheckTarget("NamedUnsafePointerArrayView");
+
+    [TestMethod]
+    public void CheckNamedUnsafePointerAtomicAlias() => CheckTarget("NamedUnsafePointerAtomicAlias");
 
     [TestMethod]
     public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
