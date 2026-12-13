@@ -39,6 +39,7 @@ using static go.main_package;
 [assembly: GoImplement(typeof(Result<>), typeof(Value<>))]
 [assembly: GoImplement(typeof(listMerger<,>), typeof(Value<>), Pointer = true, InterfaceArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(once<>), typeof(Value<>), Pointer = true)]
+[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]
 [assembly: GoImplement<counter, Value<nint>>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -57,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEolIIACBKCgoKUpoIABxKCgoKUpoLqgoK2goKClIKCgoKUgoKClJSClIKUgoKC", "80-86:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEolIIACBKCgoKUpoIABxKCgoKUpoIACBKCgqbYgoK2goKClIKCgoKUgoKClJSClIKUgoKClIKC", "93-99:1;111-111:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +77,7 @@ public static partial class main_package
     internal partial struct counter {}
     internal partial struct listMerger<T, V> {}
     [GoValueClone("result")] internal partial struct once<T> {}
+    public partial interface Pair<K, E> {}
     public partial interface Value<T> {}
     [GoValueClone("Value")] public partial struct Result<T> {}
     // </TypeAccessibility>

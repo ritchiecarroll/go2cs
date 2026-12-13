@@ -59,6 +59,19 @@ func MergeList[T, V any](mergeFn func([]Result[T]) (V, string, error), delegates
 	return &listMerger[T, V]{mergeFn: mergeFn, delegates: delegates}
 }
 
+// Pair names its arguments in the reverse order of swapFunc's parameters: a generic func type converted to a
+// generic interface over a PERMUTATION of its own type parameters.
+type Pair[K, E any] interface{ Key() K }
+
+type swapFunc[K, E any] func() (E, K)
+
+func (f swapFunc[K, E]) Key() E {
+	e, _ := f()
+	return e
+}
+
+func Swap[K, E any](fn func() (E, K)) Pair[E, K] { return swapFunc[K, E](fn) }
+
 type counter struct{ n int }
 
 func (c *counter) Get() (int, string, error) {
@@ -94,4 +107,8 @@ func main() {
 	_, isOnce := o.(*once[int])
 	_, isMerger := m.(*listMerger[int, string])
 	fmt.Println("asserts:", isResult, isOnce, isMerger)
+
+	p := Swap[int](func() (string, int) { return "s", 4 })
+	_, isSwap := p.(swapFunc[int, string])
+	fmt.Println("swap:", p.Key(), isSwap)
 }

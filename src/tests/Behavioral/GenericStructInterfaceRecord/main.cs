@@ -56,6 +56,19 @@ public static Value<V> MergeList<T, V>(Func<slice<Result<T>>, (V, @string, error
     return new listMergerжValue<T, V>(Ꮡ(new listMerger<T, V>(mergeFn: mergeFn, delegates: delegates)));
 }
 
+partial interface Pair<K, E> {
+    K Key();
+}
+
+internal delegate (E, K) swapFunc<K, E>();
+
+internal static E Key<K, E>(this swapFunc<K, E> f) {
+    var (e, _) = f();
+    return e;
+}
+
+public static Pair<E, K> Swap<K, E>(Func<(E, K)> fn) { return new swapFuncᴠPair<K, E>((fn is {} fnᴛ1 ? new swapFunc<K, E>(fnᴛ1) : null)); }
+
 partial struct counter {
     internal nint n;
 }
@@ -94,6 +107,10 @@ internal static void main() {
     var (_, isOnce) = o._<ж<once<nint>>>(ᐧ);
     var (_, isMerger) = m._<ж<listMerger<nint, @string>>>(ᐧ);
     fmt.Println("asserts:", isResult, isOnce, isMerger);
+
+    var p = Swap<nint, @string>([GoFunc("main.func2")] () => ("s", 4));
+    var (_, isSwap) = p._ᶠ<swapFunc<nint, @string>>(ᐧ);
+    fmt.Println("swap:", p.Key(), isSwap);
 }
 
 } // end main_package
