@@ -139,3 +139,18 @@
   target's constraints on those parameters.
   <!-- P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z, GO 032235Z), branch
        claude/p4-iface-source-generic-adapter on P1's VACG tip; row ValueAdapterIfaceSourceGeneric. -->
+- T34 claude/h-gen-foreign-value-embed-box-receiver — **A struct from another package satisfies an interface through a
+  method of its embedded struct that keeps its receiver.** For `type Pod struct{ metav1.TypeMeta }`,
+  `var o runtime.Object = &pod` outside Pod's package now compiles and runs as in Go (`GetObjectKind` returns its
+  receiver; every k8s API type embeds TypeMeta). `type Buf struct{ bytes.Buffer }` as `fmt.Stringer` is the same shape.
+  Before, the adapter failed with CS1929.
+  <!-- go2cs-gen ImplementGenerator, the foreign-struct pointer adapter binds {pkg}ᴛ{S}ᴛxpkg.M(m_box), whose ж<S>
+       overloads StructTypeTemplate mints for every promoted method of a marked embed; behavioral row
+       ForeignValueEmbedBoxReceiver (its Pair line is the named-*X-beside-*E shape, compared with go run); GenTests ForeignValueEmbedBoxReceiverAdapterTests (the named-*X-beside-*E arm)
+       and ForeignValueEmbedBoxReceiverMintTests (the minted forwarder); COORD's GEN-FOREIGN-VALUE-EMBED-BOX-RECEIVER
+       (F1b), 2026-12-10, and P3's three NITs, ruled 2026-12-11. A two-level promotion through value embeds from other
+       packages binds by the same rule, by reading; it is not pinned. A named *X field beside a real *E embed, both
+       declaring M, now routes through the box forwarder too, but that shape was NOT broken before: at master the
+       adapter's m_box.Value.M() fallback binds the value overload StructTypeTemplate mints, and the row's Pair line
+       compiles there; the CS1061 seen in GenTests came from a fixture whose hand-written class has no value overload.
+       The earlier draft's CS1061 claim (fb4683416c) is withdrawn. -->

@@ -1036,6 +1036,47 @@ public class ImplementGenerator : ISourceGenerator
                             forwardReceivers[simpleName] = $"m_box.Value.{pointerEmbedName}";
                         }
                     }
+
+                    // Any member STILL on the m_box.Value fallback after the arms above binds, when the foreign struct's
+                    // cross-package class has one, to the forwarder StructTypeTemplate minted there that takes the box:
+                    // `{pkg}ᴛ{S}ᴛxpkg.M(this ж<S>)`. That class holds a ж<S> overload for EVERY promoted method, value-,
+                    // ref- and box-receiver alike, and its promoted-member list reads only marked embeds, so the arm
+                    // binds whatever Go promotes that no arm above resolved, through the real embed path, and never a
+                    // named field. The case it was written for is a method whose own declaration takes a heap BOX
+                    // (`M⁔(/*this*/ ж<E>)`, a pointer receiver that escapes), which the value-embed arm cannot route:
+                    // apimachinery's TypeMeta.GetObjectKind returns its receiver, and every k8s API type converted to
+                    // runtime.Object outside its own package was CS1929 (bytes.Buffer.String is the same shape). By the
+                    // same rule it binds a promotion two levels down through value embeds from other packages, and a
+                    // member the pointer-embed arm declines because a named *X field and a real *E embed both declare
+                    // it (that one already compiled, through the class's value overload). Last, so arms above win.
+                    if (CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
+                    {
+                        string xpkgName = xpkgClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+                        foreach (MethodInfo method in methods)
+                        {
+                            string simpleName = GetSimpleName(method.Name);
+
+                            if (boxBound.Contains(simpleName) ||
+                                structOwnMethods.ContainsKey(simpleName) ||
+                                !forwardReceivers.TryGetValue(simpleName, out string? xpkgReceiver) ||
+                                xpkgReceiver != "m_box.Value")
+                            {
+                                continue;
+                            }
+
+                            bool boxForwarder = xpkgClass.GetMembers(simpleName).OfType<IMethodSymbol>().Any(forwarder =>
+                                forwarder is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None, Type: INamedTypeSymbol { Name: "ж", TypeArguments: [ITypeSymbol boxed] } }, ..] } &&
+                                SymbolEqualityComparer.Default.Equals(boxed.OriginalDefinition, structType.OriginalDefinition) &&
+                                StructDeclarationSyntaxExtensions.ForeignExtensionBinds(forwarder, syntaxContext.SemanticModel.Compilation.Assembly));
+
+                            if (!boxForwarder)
+                                continue;
+
+                            forwardStaticCalls[simpleName] = $"{xpkgName}.{simpleName}";
+                            forwardReceivers[simpleName] = "m_box";
+                        }
+                    }
                 }
 
                 // Interface members with NO struct method forward through a single embedded-pointer
