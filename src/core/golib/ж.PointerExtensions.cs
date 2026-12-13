@@ -1067,6 +1067,15 @@ internal static class ReinterpretAliasing
             static (key, state) => Holds(key.Root, state.root.PointeeSize, state.root.PointeeContainsReferences, key.Dst, state.dstSize, state.dstRefs),
             (root, dstSize, dstRefs));
 
+    // The size-equal pun's root (ж<T>.resolveInterior; C45-INTERIOR-REACH (b)): the scalar node the interior walk refused at
+    // offset 0, read as a reference-free dst of the same CLR size where the direct form's rule holds over the same root; or
+    // null. Not generic, so the per-pointee code of the number conversion carries only the box it mints (AOT size).
+    internal static IReinterpretSource? SizeEqualPunRoot(object scalarTerminal, Type dst, int dstSize) =>
+        UltimateRoot(scalarTerminal) is IReinterpretSource { PointeeContainsReferences: false } root &&
+        root.PointeeSize == dstSize && HoldsForRoot(root, dst, dstSize, dstRefs: false)
+            ? root
+            : null;
+
     // The first box of a reinterpret chain that is not itself a reinterpret view. Finite: each view's root was built before it.
     internal static object UltimateRoot(object box)
     {

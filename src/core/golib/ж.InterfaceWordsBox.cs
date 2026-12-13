@@ -7,8 +7,6 @@
 // ReSharper disable InconsistentNaming
 
 using System;
-using System.Reflection;
-using System.Diagnostics.CodeAnalysis;
 
 namespace go.golib;
 
@@ -42,39 +40,76 @@ namespace go.golib;
 // class is admitted: [2]uintptr would need the words' numbers, which a reference-bearing Data has not.
 // ---------------------------------------------------------------------------------------------
 
+// AOT SIZE (2026-12-12, P5 claude/p5-c45-aot-size; COORD 20261212T174306Z). The number conversion named
+// InterfaceWordsBox<T>.Applies and .Mint for EVERY pointee T, so Native AOT built this class, its static constructor and
+// its vtable for every ж<T> a program has: i9 attributed +7.95 MB of a 20-case module's map to it (3,991 vtables). Only
+// ONE instantiation can ever apply, an array of unsafe.Pointer, and golib cannot name it. So the conversion asks the
+// non-generic InterfaceWordsViews below, and the unsafe package's module initializer registers that one instantiation
+// (InterfaceWordsRegistration, unsafe.cs) with unsafe.Pointer's own FromBoxObject as the word factory: no reflection
+// over the word type, and no InterfaceWordsBox<T> named from generic code.
+
+/// <summary>
+/// The number conversion's one door to <see cref="InterfaceWordsBox{TDst}"/>. It is not generic, so a conversion to a
+/// pointer of any other pointee builds nothing of the box.
+/// </summary>
+internal static class InterfaceWordsViews
+{
+    private static Type? s_target;
+    private static Func<object, object?>? s_mint;
+
+    /// <summary>
+    /// Called once, from the unsafe package's module initializer, with the one target type the view serves
+    /// (<c>array&lt;unsafe.Pointer&gt;</c>) and its mint.
+    /// </summary>
+    internal static void Register(Type target, Func<object, object?> mint)
+    {
+        s_mint = mint;
+        System.Threading.Volatile.Write(ref s_target, target);
+    }
+
+    /// <summary>
+    /// The words view of <paramref name="source"/> as a pointer to <paramref name="target"/>, or null where the target is
+    /// not the registered array of unsafe.Pointer or the source's pointee is not an interface type.
+    /// </summary>
+    internal static object? TryMint(Type target, object source)
+    {
+        if (!target.IsGenericType || target.GetGenericTypeDefinition() != typeof(array<>))
+            return null;
+
+        Type word = target.GetGenericArguments()[0];
+
+        if (!word.IsClass || !typeof(IUnsafePointer).IsAssignableFrom(word))
+            return null;
+
+        // The registration is the unsafe module's initializer, which a conversion reaching here need not have run yet
+        // (TypedNilOf's bridge to the same module does the same).
+        if (System.Threading.Volatile.Read(ref s_target) is null)
+            System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(word.Module.ModuleHandle);
+
+        return target == System.Threading.Volatile.Read(ref s_target) ? s_mint!(source) : null;
+    }
+}
+
 /// <summary>
 /// An interface variable seen as <c>[2]unsafe.Pointer</c>, Go's (Type, Data) words, materialized on every read.
 /// Read only: a write through it is refused by name on the next access.
 /// </summary>
 internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 {
-    private static readonly MethodInfo? s_fromBox;
+    // unsafe.Pointer.FromBoxObject, registered with the one instantiation that applies.
+    private static Func<object?, object>? s_wordOf;
 
-    /// <summary>Whether <typeparamref name="TDst"/> is an array of the unsafe.Pointer class.</summary>
-    internal static readonly bool Applies;
+    /// <summary>Whether <typeparamref name="TDst"/> is the registered array of the unsafe.Pointer class.</summary>
+    internal static bool Applies => s_wordOf is not null;
 
-    [DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The word type is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
-    static InterfaceWordsBox()
+    /// <summary>
+    /// Registers this instantiation, <c>array&lt;unsafe.Pointer&gt;</c>, with <paramref name="wordOf"/> (unsafe.Pointer's
+    /// FromBoxObject) as the factory of each word, and makes it the target <see cref="InterfaceWordsViews"/> answers.
+    /// </summary>
+    internal static void Register(Func<object?, object> wordOf)
     {
-        Type target = typeof(TDst);
-
-        if (!target.IsGenericType || target.GetGenericTypeDefinition() != typeof(array<>))
-            return;
-
-        Type word = target.GetGenericArguments()[0];
-
-        if (!word.IsClass || !typeof(IUnsafePointer).IsAssignableFrom(word))
-            return;
-
-        MethodInfo? fromBox = word.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
-
-        if (fromBox is null || !word.IsAssignableFrom(fromBox.ReturnType))
-            return;
-
-        s_fromBox = fromBox;
-        Applies = true;
+        s_wordOf = wordOf;
+        InterfaceWordsViews.Register(typeof(TDst), static source => Mint(source));
     }
 
     /// <summary>
@@ -151,7 +186,7 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
             dataWord = data;
         }
 
-        object?[] words = [s_fromBox!.Invoke(null, [typeWord]), s_fromBox.Invoke(null, [dataWord])];
+        object?[] words = [s_wordOf!(typeWord), s_wordOf(dataWord)];
         object array = GoReflect.MakeSizedArray(typeof(TDst), [2], 0);
         Array storage = ((IArray)array).Source!;
 

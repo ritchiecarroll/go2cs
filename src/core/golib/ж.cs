@@ -1277,7 +1277,8 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         // MakeTypeID reads a reflect.Type variable as [2]unsafe.Pointer; an interface box's token has no memory
         // behind it, so the words are materialized from the live interface, read only. Taken only where the flag
         // above is set and the box's pointee is an interface type; every other carrier is unchanged.
-        if (aliasesAnOrderToken && InterfaceWordsBox<T>.Applies && InterfaceWordsBox<T>.Mint(resolved!) is { } words)
+        // Asked through the non-generic door, so that no conversion to another pointee builds the box (AOT size).
+        if (aliasesAnOrderToken && InterfaceWordsViews.TryMint(typeof(T), resolved!) is ж<T> words)
             return words;
 
         // THE REINTERPRET STEP, at offset 0: the view the DIRECT conversion builds. Go's
@@ -1493,9 +1494,7 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         // holds over the same root. `type MyInt int64` read through *int64 is the case; int32 asked as int64 (size) and
         // a pointer slot asked as int64 (references) keep the refusal.
         if (alias is null && scalarTerminal is not null && !RuntimeHelpers.IsReferenceOrContainsReferences<T>() &&
-            ReinterpretAliasing.UltimateRoot(scalarTerminal) is IReinterpretSource { PointeeContainsReferences: false } root &&
-            root.PointeeSize == Unsafe.SizeOf<T>() &&
-            ReinterpretAliasing.HoldsForRoot(root, typeof(T), Unsafe.SizeOf<T>(), dstRefs: false))
+            ReinterpretAliasing.SizeEqualPunRoot(scalarTerminal, typeof(T), Unsafe.SizeOf<T>()) is { } root)
         {
             alias = root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
             shape += " (size-equal pun)";
