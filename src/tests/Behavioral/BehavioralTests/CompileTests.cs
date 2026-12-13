@@ -991,6 +991,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignAnonStructForwardAlias() => CheckTarget("ForeignAnonStructForwardAlias");
 
     [TestMethod]
+    public void CheckForeignCarrierRootShadow() => CheckTarget("ForeignCarrierRootShadow");
+
+    [TestMethod]
     public void CheckForeignConstraintProxy() => CheckTarget("ForeignConstraintProxy");
 
     [TestMethod]
@@ -3647,6 +3650,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTypeSwitchCollapsedFuncCase() => CheckTarget("TypeSwitchCollapsedFuncCase");
+
+    [TestMethod]
+    public void CheckTypeSwitchEmptyDefault() => CheckTarget("TypeSwitchEmptyDefault");
 
     [TestMethod]
     public void CheckTypeSwitchGuardLaterRedeclare() => CheckTarget("TypeSwitchGuardLaterRedeclare");
