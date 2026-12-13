@@ -79,6 +79,50 @@ public class NilContainerBoxTests
         Assert.IsTrue(((map<array<byte>, @string>)x).IsNil);
     }
 
+    /// <summary>
+    /// A LIVE map of array keys and array values crosses with no allocation beyond the bare conversion's, as Go's
+    /// map-to-interface conversion allocates nothing: the converter's <c>m.OrTypedNilKeyDims([2L], 3L)</c> and a
+    /// three-length <c>s.OrTypedNil(2L, 3L, 4L)</c> build their lengths on the stack (P3's E2 nit, 2026-12-10).
+    /// </summary>
+    [TestMethod]
+    public void ALiveContainerCrossesWithNoAllocationBeyondTheConversion()
+    {
+        map<array<byte>, array<nint>> m = GoReflect.WithMapKeyDims(new map<array<byte>, array<nint>>(), 2);
+        slice<array<byte>> s = new array<byte>[] { new array<byte>(2) }.slice();
+        object sink = null!;
+
+        for (int warm = 0; warm < 3; warm++)
+        {
+            sink = m.OrTypedNilKeyDims([2L], 3L);
+            sink = s.OrTypedNil(2L, 3L, 4L);
+            sink = m;
+            sink = s;
+        }
+
+        const int Rounds = 1000;
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < Rounds; i++)
+        {
+            sink = m;
+            sink = s;
+        }
+
+        long bare = System.GC.GetAllocatedBytesForCurrentThread() - before;
+        before = System.GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < Rounds; i++)
+        {
+            sink = m.OrTypedNilKeyDims([2L], 3L);
+            sink = s.OrTypedNil(2L, 3L, 4L);
+        }
+
+        long accessor = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+        System.GC.KeepAlive(sink);
+        Assert.AreEqual(bare, accessor, $"bytes over {Rounds} crossings: bare conversion {bare}, accessor {accessor}");
+    }
+
     /// <summary><c>var m map[string][4]int; any(m)</c>: Go reads a value of length 4.</summary>
     [TestMethod]
     public void ANilMapOfArrayValuesCrossesCarryingItsValueLength()

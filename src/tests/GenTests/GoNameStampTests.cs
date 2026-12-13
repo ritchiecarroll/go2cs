@@ -177,7 +177,9 @@ public class GoNameStampTests
 
     // An interface whose Go name is ΔFooer (stamped), embedded in Wrap under that name, and H, whose fields one Δ away
     // from embeds are named Matrix (of type *ΔMatrix, a stamped struct) and Fooer (of type ΔFooer): Go embeds neither.
-    // ΔRenamed2 is a struct the converter renamed (Go's Renamed2), embedded by pointer in Holder under its Go name.
+    // ΔRenamed2 is a struct the converter renamed (Go's Renamed2), embedded by pointer in Holder under its Go name. The
+    // field sits on its own line, as the converter writes it: `{ /*embed*/ public ...` on one line makes the mark the
+    // brace's trailing trivia, which no embed reader sees.
     private const string EmbedPackage =
         """
         using go;
@@ -201,7 +203,10 @@ public class GoNameStampTests
             [GoType] partial struct H { public ж<ΔMatrix> Matrix; public ΔFooer Fooer; }
 
             [GoType] partial struct ΔRenamed2 { internal nint r; }
-            [GoType] partial struct Holder { /*embed*/ public ж<ΔRenamed2> Renamed2; }
+            [GoType] partial struct Holder
+            {
+                /*embed*/ public ж<ΔRenamed2> Renamed2;
+            }
         }
         """;
 

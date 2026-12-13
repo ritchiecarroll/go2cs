@@ -22,6 +22,9 @@ internal static void main() {
     var q = new reflect.Eqs(new map<global::go.TransitiveImportNameCollision.inner.reflect_package.ΔEquals, nint>{[1] = 2});
     fmt.Println("reserved member:", q.Sum());
 
+    var g = new reflect.Gts(new map<nint, global::go.TransitiveImportNameCollision.inner.reflect_package.ΔGetType<nint>>{});
+    fmt.Println("reserved generic member:", g.Put(1, 3).Put(2, 4).Sum());
+
     importedControl();
     dotControl();
 }

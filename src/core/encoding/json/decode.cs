@@ -703,7 +703,7 @@ internal static error object⁔(/*this*/ ж<decodeState> Ꮡd, reflect.Value v) 
         // Map key must either have string kind, have an integer kind,
         // or be an encoding.TextUnmarshaler.
         switch (t.Key().Kind()) {
-        case var ᴛ2 when ᴛ2 == reflect.String || ᴛ2 == reflect.Int || ᴛ2 == reflect.Int8 || ᴛ2 == reflect.Int16 || ᴛ2 == reflect.Int32 || ᴛ2 == reflect.Int64 || ᴛ2 == reflect.Uint || ᴛ2 == reflect.Uint8 || ᴛ2 == reflect.Uint16 || ᴛ2 == reflect.Uint32 || ᴛ2 == reflect.Uint64 || ᴛ2 == reflect.Uintptr: {
+        case var ᴛ4 when ᴛ4 == reflect.String || ᴛ4 == reflect.Int || ᴛ4 == reflect.Int8 || ᴛ4 == reflect.Int16 || ᴛ4 == reflect.Int32 || ᴛ4 == reflect.Int64 || ᴛ4 == reflect.Uint || ᴛ4 == reflect.Uint8 || ᴛ4 == reflect.Uint16 || ᴛ4 == reflect.Uint32 || ᴛ4 == reflect.Uint64 || ᴛ4 == reflect.Uintptr: {
             break;
         }
         default: {

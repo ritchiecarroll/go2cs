@@ -20,7 +20,7 @@ namespace go2cs.Tests;
 /// and the foreign <c>lib.Clock</c> — composed one value-adapter class twice: k8s.io/client-go's util/flowcontrol
 /// against k8s.io/utils/clock (CS0102, CS0579, CS0111, CS8646). Within a colliding group the FOREIGN interface
 /// now takes its package prefix (<c>lib_RealClockᴠlib_Clock</c>) and the local one stays bare; a group of one
-/// composes exactly the name it always did. The converter's valueAdapterNameCollisions.go resolves the cast sites
+/// composes exactly the name it always did. The converter's valueAdapterNameCollisionSet (adapterNameCollisions.go) resolves the cast sites
 /// to the same names from the same records.
 /// </summary>
 [TestClass]

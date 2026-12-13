@@ -83,9 +83,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet: a type argument or constraint from another package, a method value taken through
-  the type parameter (`f := x.M`), or a value of the type parameter converted to a non-empty interface. Each site is
-  named; calling the method instead of taking its value, or converting a concrete value, gets past it.
+  site the witness cannot reach yet: a constraint or value type argument from another package, a method value taken
+  through the type parameter (`f := x.M`), or a value of the type parameter converted to a non-empty interface. Each
+  site is named; calling the method instead of taking its value, or converting a concrete value, gets past it.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
@@ -912,8 +912,8 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4360 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
-       Example- and Benchmark-only test files are left out of the compile set, :869
+  <!-- src/go2cs/testConversion.go:4386 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+       Example- and Benchmark-only test files are left out of the compile set, :871
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
 * **Disclosed differences are real differences.** Where a Go test asserts something a managed runtime

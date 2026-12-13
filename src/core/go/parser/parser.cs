@@ -2108,11 +2108,11 @@ internal static ast.Expr parsePrimaryExpr⁔(/*this*/ ж<parser> Ꮡp, ast.Expr 
         case var ᴛ when ᴛ == token.PERIOD: {
             Ꮡp.next();
             switch (p.tok) {
-            case var ᴛ2 when ᴛ2 == token.IDENT: {
+            case var ᴛ10 when ᴛ10 == token.IDENT: {
                 x = Ꮡp.parseSelector(x);
                 break;
             }
-            case var ᴛ2 when ᴛ2 == token.LPAREN: {
+            case var ᴛ10 when ᴛ10 == token.LPAREN: {
                 x = Ꮡp.parseTypeAssertion(x);
                 break;
             }

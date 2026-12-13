@@ -166,21 +166,41 @@ func main() {
 // ModuleConverter.convertAll and StdLibConverter.convertPackage can turn it into one failed
 // package. A panic left on a worker goroutine is unrecoverable by anyone and ends the process.
 //
-// The fault is injected with a nil *types.Info — the analysis' first object lookup dereferences it
-// — so this test keeps proving the mechanism no matter which nil-type sites get guarded later.
+// The fault is injected as a Go panic: the fixture's `x` escapes (`return &x`), and its file entry
+// carries a nil escape set, so the worker's first escape mark is an assignment to a nil map. The
+// injection rides on that one site: if the escape-mark write ever becomes nil-safe (a lazy
+// allocation), recovered is nil and this test fails with its "swallowed" message, so the fixture
+// needs a new injection point; it can never pass vacuously. It is deliberately
+// NOT a nil dereference: a hardware fault is delivered on the worker's own small stack, which on
+// some Windows hosts ends the test process before the recover runs (see the last check below).
 func TestEscapeAnalysisPanicReachesCaller(t *testing.T) {
 	fset := token.NewFileSet()
 
-	file, err := parser.ParseFile(fset, "fault.go", "package fault\n\nfunc f() {\n\tx := 1\n\t_ = x\n}\n", 0)
+	file, err := parser.ParseFile(fset, "fault.go", "package fault\n\nfunc f() *int {\n\tx := 1\n\treturn &x\n}\n", 0)
 
 	if err != nil {
 		t.Fatalf("parse fixture: %v", err)
 	}
 
+	info := &types.Info{
+		Types:      map[ast.Expr]types.TypeAndValue{},
+		Defs:       map[*ast.Ident]types.Object{},
+		Uses:       map[*ast.Ident]types.Object{},
+		Implicits:  map[ast.Node]types.Object{},
+		Selections: map[*ast.SelectorExpr]*types.Selection{},
+		Scopes:     map[ast.Node]*types.Scope{},
+	}
+
+	pkg, err := (&types.Config{}).Check("example.com/fault", fset, []*ast.File{file}, info)
+
+	if err != nil {
+		t.Fatalf("type-check fixture: %v", err)
+	}
+
 	files := []FileEntry{{
 		file:             file,
 		filePath:         "fault.go",
-		identEscapesHeap: map[types.Object]bool{},
+		identEscapesHeap: nil,
 		sstringEligible:  map[types.Object]bool{},
 		ssliceEligible:   map[types.Object]bool{},
 		sstringConvExprs: map[*ast.CallExpr]bool{},
@@ -189,7 +209,7 @@ func TestEscapeAnalysisPanicReachesCaller(t *testing.T) {
 	recovered := func() (r any) {
 		defer func() { r = recover() }()
 
-		performEscapeAnalysis(files, fset, types.NewPackage("example.com/fault", "fault"), nil)
+		performEscapeAnalysis(files, fset, pkg, info)
 
 		return nil
 	}()
@@ -203,6 +223,15 @@ func TestEscapeAnalysisPanicReachesCaller(t *testing.T) {
 	// makes a user-reported crash diagnosable.
 	if message := toString(recovered); !strings.Contains(message, "escapeAnalysisOperations.go") {
 		t.Errorf("re-raised panic lost the faulting stack: %v", recovered)
+	}
+
+	// The injected fault must be a Go panic, never a hardware fault. Windows delivers a hardware
+	// exception on the faulting goroutine's own stack, and a fresh worker goroutine's stack is 8 KB:
+	// on some hosted runners the exception frame lands below the stack bottom and the runtime ends
+	// the whole test binary ("exception dispatched below goroutine stack bottom") instead of
+	// letting the recover run. A nil-map write panics in Go code, so no exception is raised.
+	if message := toString(recovered); strings.Contains(message, "invalid memory address") {
+		t.Errorf("the injected fault is a hardware fault, which can end the test process on Windows: %.200v", recovered)
 	}
 }
 

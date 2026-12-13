@@ -421,11 +421,9 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 					deferredDecls.WriteString(lambdaContext.deferredDecls.String())
 				}
 
-				tempNames := make([]string, tuple.Len())
-
-				for i := range tuple.Len() {
-					tempNames[i] = fmt.Sprintf("%s%d", TempVarMarker, i+1)
-				}
+				// Numbered as every statement temp is (tempNumbering.go): fixed names from 1 met a spread's, or a
+				// type switch's label temps, in an enclosing scope.
+				tempNames := v.reserveStatementTemps(tuple.Len())
 
 				deferredDecls.WriteString(v.newline)
 				deferredDecls.WriteString(v.indent(v.indentLevel))
@@ -713,8 +711,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 				// between the call and the `return` — a `return f(noescape(unsafe.Pointer(&x)))`
 				// becomes `var ᴛN = f(…); System.GC.KeepAlive(Ꮡx); return ᴛN;`.
 				if (i <= hoistThrough || len(v.pendingSyscallKeepAlive) > 0) && v.exprEvaluatesCall(expr) {
-					v.tupleTempIndex++
-					temp := fmt.Sprintf("%s%d", TempVarMarker, v.tupleTempIndex)
+					temp := v.reserveStatementTemps(1)[0]
 
 					// The slot's leading newline is written once: a second spill in the same
 					// return would otherwise leave a blank line between the two declarations.

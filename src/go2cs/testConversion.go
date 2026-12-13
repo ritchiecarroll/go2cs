@@ -815,6 +815,8 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		return fmt.Errorf("load test package variants: %w", err)
 	}
 
+	resetStructTwinFields()
+
 	// The variants share each production file's syntax tree with the production package, so `&(*r).c` and the loops
 	// are rewritten once per tree, for every package that holds it (addressDerefFieldOperand.go, rangeFuncLowering.go).
 	rangeFuncLoad := lowerRangeFuncLoopsInLoad(normalizeDerefFieldAddressOperandsInLoad(loaded))
@@ -1712,7 +1714,9 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 				// first — and only — class, so that is its anchor.
 				metadataAnchorClassPrefix = testAnchor
 				metadataAnchorLocalTypes = true
-				writePackageInfoFile(testInfoPath, true)
+				if err := writePackageInfoFile(testInfoPath, true); err != nil {
+					return result, err
+				}
 			} else {
 				unitName, err := writeExternalVariantMetadata(testInfoPath, outputPath, production.Name, productionAnchor, testAnchor, options.testHandOwnHost)
 				if err != nil {
@@ -1742,7 +1746,9 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 
 				packageEmittedTypeAccess.UnionWithSet(bridgeAccess)
 			}
-			writePackageInfoFile(testInfoPath, true)
+			if err := writePackageInfoFile(testInfoPath, true); err != nil {
+				return result, err
+			}
 		}
 
 		result.outputFiles = append(result.outputFiles, variantOutputs...)
@@ -1794,8 +1800,11 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 
 	// The `_test.cs` sections of the package's warning entries (warningEntries.go), from both
 	// variants' facts; the production sections stay the production conversion's.
+	// They decide which warnings the tests build reports, so a file that cannot be read or written fails the package, as
+	// the production conversion's does.
 	if err := updateWarningEntries(outputPath, goosOfTarget(options.targetPlatform), true, testWarningFacts); err != nil {
-		showWarning("%s", err)
+		restoreUnchangedMarkedSources(testAdapterResolveNames)
+		return result, err
 	}
 
 	// Both marker passes have run on the test sources: give an unchanged one its previous time back
@@ -3183,6 +3192,11 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		return nil, nil, refusal
 	}
 
+	if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {
+		refusal.report()
+		return nil, nil, refusal
+	}
+
 	resetPackageState(pkg)
 	installShapeWitnessSelection(pkg)
 
@@ -4156,21 +4170,26 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		// carries none (CS0579 otherwise, on a cgo-on package).
 		savedStampElsewhere := cgoPseudoPackageStampElsewhere
 		cgoPseudoPackageStampElsewhere = true
-		writePackageInfoFile(unitPath, true)
+		err = writePackageInfoFile(unitPath, true)
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
+
+		if err != nil {
+			return "", err
+		}
+
 		unitName = internalTestPackageInfoFileName
 	}
 
 	testAnchored.install()
 	metadataAnchorClassPrefix = testAnchor
 	packageMethodHolders = testHolders
-	writePackageInfoFile(testInfoPath, true)
+	err := writePackageInfoFile(testInfoPath, true)
 	packageMethodHolders = variantHolders
 
-	return unitName, nil
+	return unitName, err
 }
 
 func externalTestPackageInfoSeed(projectNamespace, productionClassName, testClassName string) string {
@@ -4248,7 +4267,11 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 
 		testAnchored.install()
 		metadataAnchorClassPrefix = testAnchor
-		writePackageInfoFile(unitPath, true)
+
+		if err := writePackageInfoFile(unitPath, true); err != nil {
+			importedTypeAliases, exportedTypeAliases = savedImported, savedExported
+			return "", err
+		}
 
 		// The unit now declares the variant's method holders. Both info files compile into the one
 		// tests assembly, so declaring them again in package_test_info.cs is CS0579, a duplicate
@@ -4274,7 +4297,10 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 	// one merging into it here — the anchor is a property of the file (its first class), not of the
 	// variant writing it.
 	metadataAnchorClassPrefix = productionAnchor
-	writePackageInfoFile(testInfoPath, true)
+
+	if err := writePackageInfoFile(testInfoPath, true); err != nil {
+		return "", err
+	}
 
 	return unitName, nil
 }
@@ -7883,11 +7909,23 @@ func jsonFileBytes(value any) ([]byte, error) {
 // hash comes first (F7): hashing the on-disk source directory would report a fresh revision for
 // a STALE go2cs.exe — precisely the stale-binary false-green failure mode this project has been
 // burned by. VCS build info (when unmodified) and the source-directory digest are fallbacks.
-func converterRevision() string {
+//
+// It is computed once per process. The running executable cannot change under the process, and a binary replaced on
+// disk mid-run is not the code that runs, so a later read would name the wrong converter. The executable is hashed as
+// a stream: the converter's own go test asked about 820 times, each reading the 41 MB test binary whole (33.7 GB
+// allocated over the suite, 0.31 GB live at once while convertAll digests packages concurrently).
+var converterRevision = sync.OnceValue(computeConverterRevision)
+
+func computeConverterRevision() string {
 	if executable, err := os.Executable(); err == nil {
-		if data, readErr := os.ReadFile(executable); readErr == nil {
-			digest := sha256.Sum256(data)
-			return "exe-" + hex.EncodeToString(digest[:8])
+		if file, openErr := os.Open(executable); openErr == nil {
+			hash := sha256.New()
+			_, copyErr := io.Copy(hash, file)
+			file.Close()
+
+			if copyErr == nil {
+				return "exe-" + hex.EncodeToString(hash.Sum(nil)[:8])
+			}
 		}
 	}
 

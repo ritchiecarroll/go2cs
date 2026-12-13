@@ -205,7 +205,7 @@ func TestResolveAdapterNameMarkersRefusesAnUndecodablePayload(t *testing.T) {
 }
 
 // deferredMarkerPrefixes are the opening sentinels of every deferred-marker pass (rewriteDeferredMarkers' callers).
-var deferredMarkerPrefixes = []string{adapterNameMarkerPrefix, dynamicTypeMarkerPrefix, dynamicBaseMarkerPrefix, dynamicNewMarkerPrefix}
+var deferredMarkerPrefixes = []string{adapterNameMarkerPrefix, valueAdapterNameMarkerPrefix, dynamicTypeMarkerPrefix, dynamicBaseMarkerPrefix, dynamicNewMarkerPrefix}
 
 // deferredMarkerLines names each line of content that holds a deferred-marker opening sentinel.
 func deferredMarkerLines(content string) []int {

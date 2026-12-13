@@ -11,6 +11,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using go.golib;
 
 namespace go;
 
@@ -357,6 +358,11 @@ namespace go;
     internal static ulong IdentityOf(object value) =>
         s_identities.GetValue(value, static _ => new IdentityCell(NextIdentity())).Id;
 
+    // The base of every ж token over the allocation with this id (the packing ж<T>.AllocationBase documents): ONE
+    // definition, so the element-stride step (ElementStorages) recomputes exactly the base the tokens carry.
+    internal static nuint AllocationBaseOf(ulong id) =>
+        unchecked((nuint)(TagBit | ((id >> 15 & 0x3FFF) << 48) | ((id & 0x7FFF) << 32)));
+
     // The id of the allocation a ж token's base names: a box's own (IAllocationIdentity), else the
     // object's table id.
     internal static ulong AllocationIdOf(object source) =>
@@ -539,6 +545,11 @@ namespace go;
         // table, so the `== 0` fast paths cannot skip a key this thread has just stored.
         int count = Interlocked.Increment(ref s_count);
         bool added = Store(token, new WeakReference<object>(box));
+
+        // An element token over a managed backing array remembers that backing, so a number stepped from it by the
+        // element's Go size resolves to the sibling element (C45-INTERIOR-REACH (a), ж.ElementStorage.cs).
+        if (box is IElementStorageAnchor anchor)
+            anchor.RememberStorage(token);
 
         // Remember a delegate's METHOD strongly beside the weak box, so the token still answers its
         // name after every delegate sharing it has been collected. Written before the weak store is

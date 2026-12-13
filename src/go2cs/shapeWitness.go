@@ -31,14 +31,25 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/tools/go/packages"
 )
 
 // ShapeWitnessSuffix names a witness interface and its implementations: IΔshape<T>, IΔshapeOf<T>, EжIΔshape.
 const ShapeWitnessSuffix = "Δshape"
+
+// ShapeWitnessGenericSuffix names the generic witness IΔshapeOf<T> that serves a nominal T. ShapeWitnessDynSuffix names
+// the dynamic witness IΔshapeDyn<T> that stage 2 places where no assembly can name a pair (DESIGN-shape-witness-scout,
+// section 11); the converter does not emit it yet. GO2CS2015 reserves both beside IΔshape (markerGlyphReason).
+const (
+	ShapeWitnessGenericSuffix = ShapeWitnessSuffix + "Of"
+	ShapeWitnessDynSuffix     = ShapeWitnessSuffix + "Dyn"
+)
 
 // shapeWitnessDecl is one selected declaration of the package being converted.
 type shapeWitnessDecl struct {
@@ -53,7 +64,17 @@ var (
 	shapeWitnessDecls   = map[types.Object]*shapeWitnessDecl{}
 	shapeWitnessPairs   = map[string]string{}
 	shapeWitnessForeign = map[string]map[types.Object]*shapeWitnessDecl{}
+
+	// shapeWitnessPairOwners is the element each pointer pair name serves, by the name's two Go-level parts, so two
+	// packages' same-named types (two `v1.ObjectMeta`) are refused rather than sharing one witness.
+	shapeWitnessPairOwners = map[shapeWitnessPairKey]types.Object{}
 )
+
+// shapeWitnessPairKey is a pointer pair witness's name before rendering: its element's leading name and its constraint.
+type shapeWitnessPairKey struct {
+	elem  string
+	iface types.Object
+}
 
 // ShapeWitnessSection is package_info.cs's section of per-pair witnesses, inside the package class.
 const ShapeWitnessSection = "ShapeWitnesses"
@@ -69,6 +90,7 @@ type shapeWitnessPair struct {
 func resetShapeWitnessState() {
 	shapeWitnessDecls = map[types.Object]*shapeWitnessDecl{}
 	shapeWitnessPairs = map[string]string{}
+	shapeWitnessPairOwners = map[shapeWitnessPairKey]types.Object{}
 	shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
 	shapeWitnessPredictedLifts = map[*types.Interface]string{}
 }
@@ -617,6 +639,24 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 				}
 			}
 		}
+
+		// CARRIER PROPAGATION: a declaration that forwards its own type parameter into a KEPT carrier names that
+		// carrier's witness, so it needs one of its own in scope, and is kept with it. Without this, a generic type that
+		// holds a carrier over its own T but is never instantiated with a pointer in its package (client-go's
+		// TypedFilteringResourceEventHandler around TypedResourceEventHandler) had no witness to pass, and its whole
+		// package was refused (GO2CS2013, "the type parameter T has no witness in scope").
+		for object, decl := range selected {
+			if !kept[object] || !decl.carrier {
+				continue
+			}
+
+			for _, forwarder := range forwarders[object] {
+				if !kept[forwarder] && selected[forwarder] != nil {
+					kept[forwarder] = true
+					changed = true
+				}
+			}
+		}
 	}
 
 	for object := range selected {
@@ -969,8 +1009,12 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 	case *types.Pointer:
 		elem, ok := types.Unalias(x.Elem()).(*types.Named)
 
-		if !ok || elem.TypeArgs() != nil || elem.Obj().Pkg() == nil || elem.Obj().Pkg().Path() != v.pkg.Path() {
-			return "", fmt.Sprintf("the pointer %s is not to a non-generic named type of this package (stage 2)", x)
+		// The pair's canonical home is I's assembly when it can NAME E (DESIGN-shape-witness-scout, MUST-FIX 3 and its
+		// third revision, item 1): E of this package, or an EXPORTED type of a package this one imports (client-go's
+		// tools/cache instantiating its own handlers with *metav1.ObjectMeta). E's assembly cannot see I then (no import
+		// cycle), so no second assembly mints the pair.
+		if !ok || elem.TypeArgs() != nil || elem.Obj().Pkg() == nil || !shapeWitnessNameable(elem.Obj(), v.pkg) {
+			return "", fmt.Sprintf("the pointer %s is not to a non-generic named type this package can name (stage 2)", x)
 		}
 
 		// A generic constraint's pointer witness is canonical when the constraint's own pointer term IS the argument
@@ -982,11 +1026,19 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			}
 		}
 
+		key := shapeWitnessPairKey{elem: shapeWitnessElemName(elem.Obj(), v.pkg), iface: iface.Origin().Obj()}
+
+		if owner, claimed := shapeWitnessPairOwners[key]; claimed && owner != elem.Obj() {
+			return "", fmt.Sprintf("the pointer %s would share its pair witness with *%s.%s (stage 2)", x, owner.Pkg().Path(), owner.Name())
+		}
+
+		shapeWitnessPairOwners[key] = elem.Obj()
+
 		if !render {
 			return PointerPrefix, ""
 		}
 
-		name := fmt.Sprintf("%s%s%s%s", getSanitizedIdentifier(elem.Obj().Name()), PointerPrefix, strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ"), ShapeWitnessSuffix)
+		name := fmt.Sprintf("%s%s%s%s", key.elem, PointerPrefix, strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ"), ShapeWitnessSuffix)
 		v.recordShapeWitnessInterface(iface)
 
 		if _, recorded := shapeWitnessPairs[name]; !recorded {
@@ -1031,7 +1083,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			}
 		}
 
-		return fmt.Sprintf("%s%sOf%s%s%s", v.shapeWitnessBaseName(iface), ShapeWitnessSuffix, open, strings.Join(args, ", "), close), ""
+		return fmt.Sprintf("%s%s%s%s%s", v.shapeWitnessBaseName(iface), ShapeWitnessGenericSuffix, open, strings.Join(args, ", "), close), ""
 	}
 
 	return "", fmt.Sprintf("the type argument %s has no witness form", arg)
@@ -1181,8 +1233,103 @@ func (v *Visitor) shapeWitnessSignature(method *types.Func) (string, string, str
 // shapeWitnessDeclType is a type as package_info.cs spells it (finding 4): the witness declarations live there, where
 // only `using go;` and the package's own `using static` are in scope, so a foreign type is named by its package class
 // (`io_package.Reader`), never by a converted file's import alias. The same renderer the file's records already use.
+//
+// The declarations sit INSIDE the package's namespace, so a foreign package class is qualified by the rule the
+// converted files' own import aliases take (rootQualifyIfAmbiguous): a relative `<segment>.<pkg>_package` whose first
+// segment a nearer namespace also declares is rooted, as `using meta = go.WitnessForeignPointerHome.meta_package;` is
+// in the same package. Unrooted, the namespace go.WitnessForeignPointerHome.nest.WitnessForeignPointerHome bound
+// `WitnessForeignPointerHome.meta_package` inside itself (CS0234, P3's read of the foreign-pointer pair).
 func (v *Visitor) shapeWitnessDeclType(t types.Type) string {
-	return convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
+	rendered := convertToCSTypeName(v.getFullyQualifiedTypeName(t, false))
+
+	for _, path := range shapeWitnessForeignPaths(t, v.pkg) {
+		namespace := convertImportPathToNamespace(path, PackageSuffix)
+
+		if qualified := rootQualifyIfAmbiguous(namespace); qualified != namespace {
+			rendered = replaceQualifierAtTokenStart(rendered, namespace+".", qualified+".")
+		}
+	}
+
+	return rendered
+}
+
+// shapeWitnessForeignPaths are the import paths, in first-met order, of the packages other than pkg that declare a
+// named type t spells.
+func shapeWitnessForeignPaths(t types.Type, pkg *types.Package) []string {
+	var paths []string
+	seen := map[types.Type]bool{}
+
+	var walk func(t types.Type)
+
+	walk = func(t types.Type) {
+		if t == nil || seen[t] {
+			return
+		}
+
+		seen[t] = true
+
+		switch x := types.Unalias(t).(type) {
+		case *types.Named:
+			if obj := x.Obj(); obj.Pkg() != nil && obj.Pkg().Path() != pkg.Path() && !slices.Contains(paths, obj.Pkg().Path()) {
+				paths = append(paths, obj.Pkg().Path())
+			}
+
+			if args := x.TypeArgs(); args != nil {
+				for i := range args.Len() {
+					walk(args.At(i))
+				}
+			}
+		case *types.Pointer:
+			walk(x.Elem())
+		case *types.Slice:
+			walk(x.Elem())
+		case *types.Array:
+			walk(x.Elem())
+		case *types.Chan:
+			walk(x.Elem())
+		case *types.Map:
+			walk(x.Key())
+			walk(x.Elem())
+		case *types.Signature:
+			for i := range x.Params().Len() {
+				walk(x.Params().At(i).Type())
+			}
+
+			for i := range x.Results().Len() {
+				walk(x.Results().At(i).Type())
+			}
+		}
+	}
+
+	walk(t)
+
+	return paths
+}
+
+// replaceQualifierAtTokenStart replaces each occurrence of qualifier in text that begins a name: at the start, or after
+// a character no C# name or qualifier continues with.
+func replaceQualifierAtTokenStart(text, qualifier, replacement string) string {
+	var out strings.Builder
+
+	for {
+		index := strings.Index(text, qualifier)
+
+		if index == -1 {
+			out.WriteString(text)
+			return out.String()
+		}
+
+		before, _ := utf8.DecodeLastRuneInString(text[:index])
+
+		if index > 0 && (before == '.' || before == ':' || before == '_' || before == '@' || unicode.IsLetter(before) || unicode.IsDigit(before)) {
+			out.WriteString(text[:index+len(qualifier)])
+		} else {
+			out.WriteString(text[:index])
+			out.WriteString(replacement)
+		}
+
+		text = text[index+len(qualifier):]
+	}
 }
 
 // shapeWitnessResultType is a method's C# result type in package_info.cs's spelling: void, one type, or a tuple.
@@ -1296,7 +1443,7 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 	}
 
 	witnessInterface := fmt.Sprintf("%s interface %s%s<%s>%s { %s }", access, base, ShapeWitnessSuffix, paramList, inherits, strings.Join(abstracts, " "))
-	genericWitness := fmt.Sprintf("%s readonly partial struct %s%sOf<%s> : %s%s<%s> where %s : %s%s { %s }", access, base, ShapeWitnessSuffix, paramList,
+	genericWitness := fmt.Sprintf("%s readonly partial struct %s%s<%s> : %s%s<%s> where %s : %s%s { %s }", access, base, ShapeWitnessGenericSuffix, paramList,
 		base, ShapeWitnessSuffix, paramList, selfName, constraintRef, interfaceClauses, strings.Join(forwarders, " "))
 
 	return witnessInterface, genericWitness
@@ -1308,7 +1455,8 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 // gets GoImplement<E, I>, cast or no cast, so IΔshapeOf<E> binds (DESIGN 8.1).
 func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
 	origin := named.Origin()
-	key := v.shapeWitnessBaseName(origin) + ShapeWitnessSuffix
+	base := v.shapeWitnessBaseName(origin)
+	key := base + ShapeWitnessSuffix
 
 	if _, recorded := shapeWitnessPairs[key]; recorded {
 		return
@@ -1316,7 +1464,7 @@ func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
 
 	witnessInterface, genericWitness := v.shapeWitnessInterfaceDecl(origin)
 	shapeWitnessPairs[key] = witnessInterface
-	shapeWitnessPairs[key+"Of"] = genericWitness
+	shapeWitnessPairs[base+ShapeWitnessGenericSuffix] = genericWitness
 
 	v.recordShapeWitnessImplementations(origin)
 }
@@ -1358,7 +1506,18 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 			getSanitizedFunctionName(method.Name()), args))
 	}
 
-	return fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
+	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
+
+	// Another package's E is named from the global root wherever the pair spells it (COORD's ruling on P3's read):
+	// shapeWitnessDeclType already roots an ambiguous qualifier, and the pair's own element takes global:: always.
+	if obj := pair.elem.(*types.Named).Obj(); obj.Pkg() != nil && obj.Pkg().Path() != v.pkg.Path() {
+		namespace := convertImportPathToNamespace(obj.Pkg().Path(), PackageSuffix)
+		rooted := globalQualifyForcingTarget(namespace) + "."
+		decl = replaceQualifierAtTokenStart(decl, RootNamespace+"."+namespace+".", rooted)
+		decl = replaceQualifierAtTokenStart(decl, namespace+".", rooted)
+	}
+
+	return decl
 }
 
 // applyShapeWitnessSection writes the package's per-pair witnesses into package_info.cs, inside the package class after
@@ -2197,6 +2356,33 @@ func (v *Visitor) shapeWitnessKeptClause(origin types.Object, i int, selection m
 	}
 
 	return constraint, true
+}
+
+// shapeWitnessNameable reports whether package pkg's assembly can NAME the type obj declares, so a pair witness for it can
+// be emitted there: obj is pkg's own, or an exported type of another package (public in its assembly, which pkg's
+// closure references, since the type reached pkg's syntax). An unexported foreign type is neither (the scout's
+// UNNAMEABLE column): its pair stays refused.
+func shapeWitnessNameable(obj types.Object, pkg *types.Package) bool {
+	if obj.Pkg() == nil || pkg == nil {
+		return false
+	}
+
+	return obj.Pkg().Path() == pkg.Path() || obj.Exported()
+}
+
+// shapeWitnessElemName is a pair witness's leading name for its element: the type's own name in its own package, and
+// `<package>ꓸ<type>` (TypeAliasDot, the converter's imported-type alias spelling, `ecdhꓸCurve`) for another package's.
+// Go accepts a type of this package spelled that way; go2cs refuses it (GO2CS2015, ꓸ being a marker letter), and
+// shapeWitnessPairOwners refuses first any pair two elements would share: such a local type beside the foreign one, or
+// two imported packages of one name declaring one type name.
+func shapeWitnessElemName(obj types.Object, pkg *types.Package) string {
+	name := getSanitizedIdentifier(obj.Name())
+
+	if obj.Pkg() == nil || pkg == nil || obj.Pkg().Path() == pkg.Path() {
+		return name
+	}
+
+	return getSanitizedIdentifier(obj.Pkg().Name()) + TypeAliasDot + name
 }
 
 // shapeWitnessAccess is the C# accessibility a witness declaration over a type takes: the type's own as EMITTED, so an

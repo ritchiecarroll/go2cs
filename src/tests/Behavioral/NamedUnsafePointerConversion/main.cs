@@ -72,6 +72,7 @@ internal static void main() {
     fmt.Println((uintptr)c == (uintptr)c, new stringptr(@unsafe.Pointer.FromPinnedBox(c)) == q);
 
     importedArm();
+    foreignArm();
 }
 
 } // end main_package

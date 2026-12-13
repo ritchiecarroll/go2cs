@@ -188,6 +188,12 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				v.writeRebindBinding(caseClause, guardIdent, targetIdent, typeVar, guardExpr)
 			}
 
+			// Reset, as the case arms below do: an EMPTY default (no statements, or only a comment)
+			// runs no visitStmt, so lastStatementWasReturn would stay STALE from an earlier case's
+			// `return` and drop the `break;` below; the default then falls out of the switch
+			// (CS8070, two of spf13/viper's type switches on a map value).
+			v.lastStatementWasReturn = false
+
 			v.visitTypeSwitchClauseBody(caseClause)
 
 			v.outputBuilder.WriteString(v.newline)
@@ -603,32 +609,6 @@ func (v *Visitor) visitTypeSwitchClauseBody(caseClause *ast.CaseClause) {
 	defer func() { v.typeSwitchTempBase = savedBase }()
 
 	v.visitStatementList(caseClause.Body, caseClause.Colon)
-}
-
-// typeSwitchLabelCeiling counts the case labels of every type switch in the function being emitted, closures
-// included. A label's pattern temp is `ᴛ<base+i>` with base+i below that count (visitTypeSwitchClauseBody), so a
-// temp numbered past it can share no scope with one, whether the temp sits inside the section or before it. Outside
-// a function body the count is 0.
-func (v *Visitor) typeSwitchLabelCeiling() int {
-	if !v.inFunction || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
-		return 0
-	}
-
-	labels := 0
-
-	ast.Inspect(v.currentFuncDecl.Body, func(node ast.Node) bool {
-		if typeSwitch, isTypeSwitch := node.(*ast.TypeSwitchStmt); isTypeSwitch {
-			for _, stmt := range typeSwitch.Body.List {
-				if caseClause, isCase := stmt.(*ast.CaseClause); isCase {
-					labels += len(caseClause.List)
-				}
-			}
-		}
-
-		return true
-	})
-
-	return labels
 }
 
 // collidingFuncCaseTypes returns the C# delegate types that two or more func-typed case labels of one

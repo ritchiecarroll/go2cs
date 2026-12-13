@@ -26,3 +26,19 @@ func (e Eqs) Sum() int {
 	}
 	return n
 }
+
+// Gts holds an instantiation of a generic type whose Go name is not its member name in C#.
+type Gts map[int]inner.GetType[int]
+
+func (g Gts) Put(k, v int) Gts {
+	g[k] = inner.GetType[int]{V: v}
+	return g
+}
+
+func (g Gts) Sum() int {
+	n := 0
+	for k, v := range g {
+		n += k + v.V
+	}
+	return n
+}

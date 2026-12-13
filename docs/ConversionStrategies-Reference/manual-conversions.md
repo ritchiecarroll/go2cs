@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2268
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2277
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -3154,7 +3154,8 @@ A nil slice has no backing and a nil map has no store, so neither has anywhere t
 arrays its element, key or value reaches, and the plain C# value that crosses into an interface carries none.
 Where the converter writes such a value into an empty-interface slot, the same boundary that names a nil
 pointer's lengths names the container's: `OrTypedNil(dims)` for a slice or a map value, `OrTypedNilKeyDims(keyDims,
-dims)` for a map key. A live value crosses as itself; a nil one crosses as an interned box, one per type and
+dims)` for a map key. A live value crosses as itself, at the bare conversion's cost: the lengths arrive as spans
+the call builds on the stack, so only a nil one copies them out. A nil one crosses as an interned box, one per type and
 lengths, that reflection reads the lengths from. The slots are the ones the pointer arm already covers: a
 declared `any` parameter, a `...any` element, an `append` into `[]any`, an assignment, a declaration, a `return`,
 a channel send, and an `any` field or element of a composite literal.
@@ -3170,7 +3171,7 @@ a channel send, and an `any` field or element of a composite literal.
 	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:69, 90, 96 -->
+<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:76, 97, 103 -->
 ```csharp
     row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
 …
@@ -3710,7 +3711,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1912 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1940 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5379,7 +5380,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3870-3892 -->
+<!-- source: src/core/reflect/value_impl.cs:3911-3933 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5520,7 +5521,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4324 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4365 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

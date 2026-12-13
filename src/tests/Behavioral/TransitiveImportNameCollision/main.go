@@ -23,6 +23,9 @@ func main() {
 	q := reflect.Eqs{1: 2}
 	fmt.Println("reserved member:", q.Sum())
 
+	g := reflect.Gts{}
+	fmt.Println("reserved generic member:", g.Put(1, 3).Put(2, 4).Sum())
+
 	importedControl()
 	dotControl()
 }

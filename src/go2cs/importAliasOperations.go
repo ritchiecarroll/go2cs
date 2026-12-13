@@ -167,20 +167,20 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 		ns := RootNamespace
 
 		for _, part := range parts[:len(parts)-1] {
-			ns += "." + getSanitizedImport(part)
-			packageChildNamespaces[ns] = true
+			ns = recordChildNamespaceSegment(ns, part)
 		}
 
 		// A package that keeps its directory segment (packageKeepsDirectorySegment) declares one level
 		// deeper: teststructs/foo1, `package foo`, is namespace <parent>.teststructs.foo1, so an alias
 		// `foo1` inside <parent>.teststructs collides with it (CS0576) like any other child namespace.
 		if tail := parts[len(parts)-1]; packageKeepsDirectorySegment(tail, closurePackageName(importPath, closurePackages)) {
-			packageChildNamespaces[ns+"."+getSanitizedImport(tail)] = true
+			recordChildNamespaceSegment(ns, tail)
 		}
 
 		// A module whose first HOST label is `go` (go.yaml.in/yaml/v3, go.uber.org/zap,
-		// go.opentelemetry.io/…) converts to a namespace UNDER go.go -- its first path element is one
-		// dotted segment, so the chain above keys `go.go.yaml.in`, never `go.go` itself. The shadow is
+		// go.opentelemetry.io/…) converts to a namespace UNDER go.go. The chain above now keys `go.go`
+		// too, since recordChildNamespaceSegment records each label prefix of `go.yaml.in`; this arm
+		// keys the same entry and stays as a belt for the go-host case it was written for. The shadow is
 		// the same one a go/* import causes (rootNamespaceShadowed): the referenced assembly makes `go.go`
 		// a member of namespace `go`, and every bare `go.` using target in this package binds to it
 		// (testify's assert: `using debug = go.runtime.debug_package;`, CS0234). So it is keyed the same
@@ -272,6 +272,22 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 			packageImportAliasRenames[name] = ShadowVarMarker + name
 		}
 	}
+}
+
+// recordChildNamespaceSegment records the namespaces one import-path segment declares beneath ns and returns the
+// deepest. A DOTTED segment declares one namespace per label, because the emitted namespace joins the labels with
+// the same '.' that separates namespaces: gonum.org/v1/gonum/blas emits namespace go.gonum.org.v1.gonum, which makes
+// go.gonum a namespace as well as go.gonum.org. Recording only the whole segment left go.gonum out, so an import
+// named gonum (gonum.org/v1/gonum/blas/gonum) stayed a bare `using gonum = ...` inside namespace go: CS0576 at every
+// use (ModuleLabelImportAlias). The arm below for a module host whose first label is `go` is the same class.
+func recordChildNamespaceSegment(ns, segment string) string {
+	labels := strings.Split(getSanitizedImport(segment), ".")
+
+	for i := range labels {
+		packageChildNamespaces[ns+"."+strings.Join(labels[:i+1], ".")] = true
+	}
+
+	return ns + "." + strings.Join(labels, ".")
 }
 
 // closurePackageName is a closure package's Go name: from the loader when it holds the package, else

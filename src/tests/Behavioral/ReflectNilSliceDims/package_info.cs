@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkggoKCpoKSlIKCgqaSlIKCgpSCgoKCgoKUgoKCgoKCgoKUgoKCgoKCgoKCqIKCgoKSgpS0tJCAkoKSkoKCgg==", "17-21:1;27-31:1;67-69:1;75-75:2;83-83:3;86-86:4", "", "", "", "11:39,12:9,22:40,23:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwwgqaCgoKmgpKUgoKCppKUgoKClIKCgoKCgpSCgoKCgoKCgpSCgoKCgoKCgoKogoKCgpKClLS0kICSgpKSgoKClIKCgrCQkoKwkJKCgrCQkoKwkJKCgoKwkJKwkA==", "29-33:1;39-43:1;79-81:1;87-87:2;95-95:3;98-98:4;107-107:5;107-107:6;109-109:7;109-109:8;112-112:9;112-112:10;114-114:11;114-114:12;118-118:13;118-118:14;119-119:15;119-119:16", "", "", "", "18:39,19:9,29:40,30:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,5 +77,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸtesting() => builtin.initPackage(typeof(testing_package));
     // </ImportInitializers>
 }

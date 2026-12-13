@@ -503,10 +503,22 @@
   failed a package, and `-platform-census` writes its manifest and then exits 1
   ([Command line](../CommandLine.md#option-stdlib)). A converted file that cannot be written, on a full disk or over
   a read-only file, now fails its package in every kind of conversion; the error was only printed, and the package
-  counted as converted.
+  counted as converted. So does a project file, `package_init.cs`, `package_info.cs`, `.editorconfig` or earlier
+  output file that the conversion cannot read back or write: `.editorconfig` was only a warning, and the others ended
+  the whole run, before the list of failed packages.
   <!-- 2026-12-10 (R): the last sentence is STDLIB-WRITE-ERROR-FAILS-PACKAGE, claude/r-stdlib-write-error, COORD
        ruling 20261210T143754Z: conversionDriver.go only logged a failed writeOutputFile. Red at 62b6f66048 with
        TestUnwritableSourceFailsThePackage (a read-only output file holding other text). -->
+  <!-- 2026-12-10 (R): the sentence after it is STDLIB-WRITE-ERROR-2, claude/r-stdlib-write-error-2, COORD ruling
+       20261210T171139Z: writePackageInfoFile's read and write failures were log.Fatal (packageInfoWriter.go) and
+       updateWarningEntries' failure a showWarning, on both the production and the -tests path. Red at 604a3c3066
+       with TestUnwritablePackageMetadataFailsThePackage. -->
+  <!-- 2026-12-11 (R): STDLIB-WRITE-ERROR-3, claude/r-stdlib-write-error-3, COORD ruling 20261211T093828Z on P3's
+       SHOULD-FIX 1: "a converted file that cannot be written" also covers the project file (both conversion paths),
+       package_init.cs and an output file the hand-own marker check cannot read, each log.Fatal until then. Red at
+       e03ca79b7c with four rows of TestUnwritablePackageMetadataFailsThePackage. The package's first write (its
+       directory and go2cs.ico, prepareProjectFiles) followed on P3's SHOULD-FIX 1 on 3ece0feaac; red there with a fifth
+       row, "go2cs.ico a directory". -->
   <!-- 2026-12-10 (R): claude/r-stdlib-failed-exit, COORD ruling 20261210T115152Z. Found by P4: a two-seeded A/B read
        differ=0 on a full disk while 294 of 366 packages had emitted. Measured with a plain-error failure forced in a
        scratch seed (sync's hand-own no longer declaring a registered primary): the converter before the fix exited 0
@@ -514,6 +526,18 @@
        it, all three exit 1, the census still writes its manifest, and the emission refuses before the merge. The
        merge placing a package that failed on SOME targets as not built there is read from convertedPackages
        (platformEmit.go), not measured: a package that failed on EVERY target merged as unchanged. -->
+- **`go2cs -tests -recurse` names every package it could not convert.** A package without tests, or from another
+  module, that failed to convert or lost a file to a converter defect was never named: a tested package importing it
+  failed to build with an error that pointed elsewhere, and with no tested importer the run exited 0. A lost file was
+  also reported against the first tested package, whether or not it was that package's. Now each such package is
+  named with its reason, so is each tested package whose tests import one, which gets no test project, and the run
+  exits 1 ([Command line](../CommandLine.md#option-recurse)). A lost `.cs.auto` review sibling also fails the run, but
+  its package's tests still run, since every file that compiles was written.
+  <!-- 2026-12-11 (R): R-RECURSE-TESTCLOSURE-FAILED-EXIT, claude/r-recurse-testclosure, COORD ruling
+       20261210T215738Z on P6's measurement 20261210T213056Z (arms A1-A6 at master 85f14bbaf4). Red at e03ca79b7c
+       with TestTestsRecurseNamesAPackageThatFailedInPhaseA and TestTestsRecurseAttributesAFileDroppedInPhaseA. -->
+  <!-- 2026-12-11 (R): the review-sibling sentence is P3's NIT 3 on 5b8833ba40, ruled OUT of the skip by COORD
+       20261211T111418Z; red at 5b8833ba40 with TestTestsRecurseAttributesAFileDroppedInPhaseA/hand-owned_file's_review_sibling. -->
 
 ## Known issues
 

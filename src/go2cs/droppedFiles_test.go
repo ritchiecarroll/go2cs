@@ -9,6 +9,7 @@
 package main
 
 import (
+	"errors"
 	"go/build"
 	"os"
 	"path/filepath"
@@ -256,5 +257,229 @@ func TestUnwritableSourceFailsThePackage(t *testing.T) {
 
 	if contents, readErr := os.ReadFile(blocked); readErr != nil || string(contents) != stale {
 		t.Errorf("blocked.cs = %q (%v), want the earlier file left as it was", contents, readErr)
+	}
+}
+
+// TestUnwritablePackageMetadataFailsThePackage covers the package's own metadata files, as the test above covers its
+// converted sources. package_info.cs carries the package's GoImplement, GoFieldAccess and GoTypeOps records, and
+// .editorconfig its warning entries; when either cannot be read back or written, the package did not convert, and it
+// fails the way any failed package does, so -stdlib lists it and the run goes on to the next. Red before
+// (STDLIB-WRITE-ERROR-2, COORD 2026-12-10): package_info.cs's failure was log.Fatal, which ended the whole run before
+// -stdlib's failed_packages.txt and its last steps, and .editorconfig's was a warning, with the package counted converted.
+// The same holds for the project file, on both the normal and the hand-owned path, for package_init.cs, and for an
+// output file the hand-own marker check cannot read, and for the project icon, the package's first write: each was
+// log.Fatal (STDLIB-WRITE-ERROR-3, P3's SHOULD-FIX 1 on e03ca79b7c and on 3ece0feaac, ruled by COORD 2026-12-11).
+func TestUnwritablePackageMetadataFailsThePackage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	// Another package's package_info.cs, so the writer replaces it from the template (packageInfoBelongsHere) and the
+	// write is what fails.
+	readOnly := func(t *testing.T, path string) {
+		writeModuleFile(t, path, "[GoPackage(\"elsewhere\")] // a file this run cannot replace\n")
+
+		if err := os.Chmod(path, 0o444); err != nil {
+			t.Fatalf("chmod: %v", err)
+		}
+
+		// Registered after TempDir, so it runs first: Windows will not delete a read-only file.
+		t.Cleanup(func() { os.Chmod(path, 0o644) })
+
+		if probe, err := os.OpenFile(path, os.O_WRONLY, 0); err == nil {
+			probe.Close()
+			t.Skip("this user can write a read-only file (root on unix), so the planted write failure cannot happen here")
+		}
+	}
+
+	directory := func(t *testing.T, path string) {
+		if err := os.MkdirAll(path, 0o755); err != nil {
+			t.Fatalf("mkdir: %v", err)
+		}
+	}
+
+	const projectFile = "example.com.metadata.lib.csproj"
+
+	for _, test := range []struct {
+		name   string
+		file   string
+		plant  func(t *testing.T, path string)
+		source string // appended to lib.go
+		hand   bool   // lib.cs is hand-owned, so the package converts on the hand-owned path
+	}{
+		{"package_info.cs read-only", PackageInfoFileName, readOnly, "", false},
+		{"package_info.cs a directory", PackageInfoFileName, directory, "", false},
+		{".editorconfig a directory", warningEntriesFileName, directory, "", false},
+		{".csproj a directory", projectFile, directory, "", false},
+		{"hand-owned package's .csproj a directory", projectFile, directory, "", true},
+		{"package_init.cs a directory", PackageInitFileName, directory, "\nvar counter = 1\n\nfunc init() { counter++ }\n", false},
+		{"lib.cs a directory, so the hand-own marker check cannot read it", "lib.cs", directory, "", false},
+		{"go2cs.ico a directory, the package's first write", "go2cs.ico", directory, "", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			isolateConverterPathGlobals(t)
+
+			root := t.TempDir()
+			appDir := filepath.Join(root, "app")
+			writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/metadata\n\ngo 1.23\n")
+			writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n"+test.source)
+
+			out := filepath.Join(root, "out")
+			libOut := filepath.Join(out, "src", "example.com", "metadata", "lib")
+
+			if test.hand {
+				writeModuleFile(t, filepath.Join(libOut, "lib.cs"), "[module: GoManualConversion]\nnamespace go;\n")
+			}
+
+			test.plant(t, filepath.Join(libOut, test.file))
+
+			options := Options{
+				goRoot:              build.Default.GOROOT,
+				goPath:              build.Default.GOPATH,
+				go2csPath:           out,
+				recurse:             true,
+				targetPlatform:      "linux/amd64",
+				indentSpaces:        4,
+				preferVarDecl:       true,
+				useChannelOperators: true,
+			}
+
+			if options.goRoot == "" {
+				options.goRoot = runtime.GOROOT()
+			}
+
+			build.Default.GOROOT = options.goRoot
+
+			err := NewModuleConverter(options).ConvertModule(appDir)
+
+			if err == nil || !strings.Contains(err.Error(), "example.com/metadata/lib") {
+				t.Fatalf("ConvertModule = %v, want the package whose %s could not be written named as failed", err, test.file)
+			}
+
+			// The hand-owned path writes the review sibling before its project file, so the sibling is what shows the
+			// planted failure was met on that path rather than the normal one.
+			if test.hand {
+				if _, statErr := os.Stat(filepath.Join(libOut, "lib.cs.auto")); statErr != nil {
+					t.Errorf("the hand-owned path writes lib.cs.auto before the project file: %v", statErr)
+				}
+			}
+		})
+	}
+}
+
+// TestUnwritableTestMetadataFailsTheTestConversion pins the -tests writers STDLIB-WRITE-ERROR-2 cured (P3's NIT 2 on
+// e03ca79b7c): a package with an internal test bridge (export_test.go, used by an external test) writes
+// package_info_internal_test.cs through convertTestVariants and the whitebox writer. When that file cannot be read
+// back, the package's tests did not convert, and -tests -recurse names the package and finishes. Red at 604a3c3066,
+// where writePackageInfoFile's read failure was log.Fatal and ended the process. Driven with -test-action convert,
+// which needs no .NET build.
+func TestUnwritableTestMetadataFailsTheTestConversion(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/metadata\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "export_test.go"), "package lib\n\nvar Hidden = hidden\n\nfunc hidden() int { return 2 }\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "ext_test.go"), "package lib_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/metadata/lib\"\n)\n\nfunc TestHidden(t *testing.T) {\n\tif lib.Hidden() != 2 {\n\t\tt.Fatal(lib.Hidden())\n\t}\n}\n")
+
+	out := filepath.Join(root, "out")
+	blocked := filepath.Join(out, "src", "example.com", "metadata", "lib", internalTestPackageInfoFileName)
+
+	if err := os.MkdirAll(filepath.Join(blocked, "keep"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           out,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		testAction:          "convert",
+	}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	err := runModuleTests(appDir, out, options, "")
+
+	if err == nil {
+		t.Fatal("runModuleTests = nil, want the package whose test metadata could not be read back named as failed")
+	}
+
+	for _, want := range []string{"example.com/metadata/lib: conversion failed", internalTestPackageInfoFileName} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the error names %q:\n%v", want, err)
+		}
+	}
+}
+
+// TestUnwritableSourceFailsTheTestClosureRun is the same planted write failure under -tests -recurse. Its phase A
+// converts the module's closure with includeTestClosure, which lets a package that did not load or panicked go by
+// (ruled out of scope there: phase B decides). A package that could not write its output is different: its stale .cs
+// would be built and tested in phase B as though it converted, and the run could exit 0 (P3's NIT on 604a3c3066,
+// ruled by COORD 2026-12-10). So phase A's error must name it and must not be the refusal-only error that phase B
+// goes on past (moduleTestsDriver.go). Driven as moduleTestsDriver configures phase A; phase B needs a .NET build.
+func TestUnwritableSourceFailsTheTestClosureRun(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/closure\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), "package lib\n\nfunc Lib() int { return 1 }\n")
+
+	out := filepath.Join(root, "out")
+	blocked := filepath.Join(out, "src", "example.com", "closure", "lib", "lib.cs")
+	writeModuleFile(t, blocked, "// an earlier conversion's file, which this run cannot replace\n")
+
+	if err := os.Chmod(blocked, 0o444); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+
+	// Registered after TempDir, so it runs first: Windows will not delete a read-only file.
+	t.Cleanup(func() { os.Chmod(blocked, 0o644) })
+
+	if probe, err := os.OpenFile(blocked, os.O_WRONLY, 0); err == nil {
+		probe.Close()
+		t.Skip("this user can write a read-only file (root on unix), so the planted write failure cannot happen here")
+	}
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           out,
+		recurse:             true,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	if options.goRoot == "" {
+		options.goRoot = runtime.GOROOT()
+	}
+
+	build.Default.GOROOT = options.goRoot
+
+	converter := NewModuleConverter(options)
+	converter.includeTestClosure = true
+	err := converter.ConvertModule(appDir)
+
+	var refusal *refusalError
+
+	if err == nil || errors.As(err, &refusal) || !strings.Contains(err.Error(), "example.com/closure/lib") {
+		t.Fatalf("phase A = %v, want an error that names example.com/closure/lib and is not refusal-only", err)
 	}
 }

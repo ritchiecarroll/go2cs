@@ -164,7 +164,7 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 	reasons := map[string]string{
 		"REFUSED method-value":     "needs a witness delegate",
 		"REFUSED to-interface":     "converts to the interface",
-		"REFUSED generic-pointer":  "is not to a non-generic named type of this package",
+		"REFUSED generic-pointer":  "is not to a non-generic named type this package can name",
 		"REFUSED narrower-forward": "forwards a witness for",
 	}
 

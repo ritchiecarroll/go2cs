@@ -1118,7 +1118,9 @@ read it as theirs:
     local shadow a static member silently, so it would capture a package-level `Δslice`;
   - `ΔMain` beside a func `Main`;
   - a fixed generated member, such as `ΔCopy` or `ΔAssign`;
-  - the shape witness of one of its types, `TΔshape`;
+  - the shape witness of one of its types, `TΔshape`; its generic witness, `TΔshapeOf` (a generic Go type of that name
+    would merge with the generated one into one partial struct); and its dynamic witness, `TΔshapeDyn`, which stage 2 of
+    the shape witness will emit;
   - a generated local or parameter shape: `xΔ1` (a shadowed or repeated `x`, read against the base's sanitized spelling
     too, so a renamed local `array` gives `ΔarrayΔ1`), the temporary `Δt` a type switch binds `t` through, `ΔpN`, `xΔp`
     and `ΔeN`;
@@ -1600,8 +1602,9 @@ and never reaches the rule.
 
 The rooted qualifier names the declaring package's class, so the member is spelled as that package declares
 it: a name C# reserves or keeps as a keyword takes its sanitized spelling (`Equals` is `ΔEquals`, since
-object.Equals is reserved). A rename the declaring package makes for a collision of its own is not known
-here, because a file that does not import the package loads none of its metadata.
+object.Equals is reserved), on a generic type as well (`GetType[int]` is `ΔGetType<nint>`). A rename the
+declaring package makes for a collision of its own is not known here, because a file that does not import the
+package loads none of its metadata.
 
 <!-- source: src/tests/Behavioral/TransitiveImportNameCollision/main.cs:22 -->
 ```csharp
@@ -1616,8 +1619,8 @@ var e = new Equalities(new map<global::go.reflect_package.Type, global::go.refle
 The rule lives in `transitiveImportCollisionQualifier` (`typeNameResolution.go`), consulted by both arms of
 `getAliasQualifiedTypeName` after the dot-import one. Guarded by the behavioral project
 `TransitiveImportNameCollision`: a plain named type and a generic one through same-named forks, the alias
-control, a file that also imports the standard package under another name, a member C# reserves, and a file
-that dot-imports the fork.
+control, a file that also imports the standard package under another name, a member C# reserves on a plain
+and on a generic type, and a file that dot-imports the fork.
 
 ## A method calls a package function of its own name bare
 

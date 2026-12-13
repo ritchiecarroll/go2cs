@@ -28,7 +28,9 @@ import (
 //   - len and cap: the constant (convCallExpr.go), as golib's len cannot see the family;
 //   - an index-only range: range(N) (visitRangeStmt.go); a value range keeps range(x.ΔRangeSnapshot());
 //   - an element: the indexer, unchanged;
-//   - an array literal that initializes the field: new array<N><T>(e0, e1, ...) (convCompositeLit.go);
+//   - an array literal that initializes the field: new array<N><T>(e0, e1, ...) (convCompositeLit.go), and the same
+//     constructor for one STORED into it, `x.f = [N]T{…}` (inlineArrayLiteralStore), which the face rule still counts
+//     as unspelled in the declaring package; another package's store meets it with the seed already admitted;
 //   - the whole array boxed into an interface parameter: its deep array<T> copy (inlineArrayBoxCopy).
 
 // isInlineArrayExpr reports whether expr denotes an array held inline: an array field of an admitted struct (this
@@ -89,6 +91,40 @@ func (v *Visitor) markInlineArrayLiterals(lit *ast.CompositeLit) {
 			v.inlineArrayLiterals[valueLit] = array
 		}
 	}
+}
+
+// inlineArrayLiteralStore reports whether lhs, one left operand of an `=`, is an inline array (isInlineArrayExpr) whose
+// value is an array literal, and marks that literal for the member's constructor (inlineArrayLiteral): `x.f = [4]byte{…}`
+// is `x.f = new array4<byte>(…)`, the spelling a struct literal's field init already has. Without it the store took
+// golib's array<T> in-place copy, `x.f.Assign(array<byte>(…))`, which a go.arrays member does not declare (CS1929,
+// x/net ipv4's IPMreqn.Multiaddr). A non-literal value stays unspelled (7.7.4).
+func (v *Visitor) inlineArrayLiteralStore(assignStmt *ast.AssignStmt, lhs ast.Expr) bool {
+	if assignStmt.Tok != token.ASSIGN || len(assignStmt.Lhs) != len(assignStmt.Rhs) || !v.isInlineArrayExpr(lhs) {
+		return false
+	}
+
+	for i, operand := range assignStmt.Lhs {
+		if operand != lhs {
+			continue
+		}
+
+		lit, isLit := ast.Unparen(assignStmt.Rhs[i]).(*ast.CompositeLit)
+		array, isArray := types.Unalias(v.info.TypeOf(lhs)).Underlying().(*types.Array)
+
+		if !isLit || !isArray || array.Len() == 0 {
+			return false
+		}
+
+		if v.inlineArrayLiterals == nil {
+			v.inlineArrayLiterals = map[*ast.CompositeLit]*types.Array{}
+		}
+
+		v.inlineArrayLiterals[lit] = array
+
+		return true
+	}
+
+	return false
 }
 
 // structLitField maps the i-th element of a struct literal of type st to the field it initializes (keyed by field name

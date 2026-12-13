@@ -918,29 +918,57 @@ public static partial class GoReflect
 
     /// <summary>
     /// <see cref="NilContainerBoxOfDims(object, nint[], nint[])"/> for the lengths the converter writes, which it spells
-    /// as <c>long</c>: the same intern table, and the lengths become the box's record only when it is first interned.
+    /// as <c>long</c> and passes as spans the call builds on the stack: the same intern table, and the lengths are
+    /// copied into the box's record only when a (type, lengths) pair is first interned, so a later crossing of the
+    /// same nil allocates no lengths array (P2-E2-ALLOC).
     /// </summary>
     /// <param name="nilBox">A boxed nil <c>slice&lt;T&gt;</c> or <c>map&lt;K, V&gt;</c>.</param>
-    /// <param name="elemDims">The element's (a map's value's) array lengths, outermost first, or <c>null</c>.</param>
-    /// <param name="keyDims">A map key's array lengths, outermost first, or <c>null</c>.</param>
-    public static object NilContainerBoxOfDims(object nilBox, long[]? elemDims, long[]? keyDims)
+    /// <param name="elemDims">The element's (a map's value's) array lengths, outermost first; empty for none.</param>
+    /// <param name="keyDims">A map key's array lengths, outermost first; empty for none.</param>
+    public static object NilContainerBoxOfDims(object nilBox, ReadOnlySpan<long> elemDims, ReadOnlySpan<long> keyDims)
     {
-        if (elemDims is not { Length: > 0 } && keyDims is not { Length: > 0 })
+        if (elemDims.IsEmpty && keyDims.IsEmpty)
             return nilBox;
 
-        string key = (elemDims is null ? "" : string.Join(",", elemDims)) + "|" + (keyDims is null ? "" : string.Join(",", keyDims));
+        (Type, string) id = (nilBox.GetType(), nilContainerKey(elemDims) + "|" + nilContainerKey(keyDims));
 
-        return s_nilContainerBoxes.GetOrAdd((nilBox.GetType(), key), static (_, arg) =>
+        if (s_nilContainerBoxes.TryGetValue(id, out object? interned))
+            return interned;
+
+        // A span cannot ride into the intern factory, so the record is made here, on the first crossing only.
+        NilContainerDims record = new(nilContainerLengths(elemDims), nilContainerLengths(keyDims));
+
+        return s_nilContainerBoxes.GetOrAdd(id, static (_, arg) =>
         {
-            s_nilContainerDims.AddOrUpdate(arg.box, new NilContainerDims(nilContainerLengths(arg.elem), nilContainerLengths(arg.key)));
+            s_nilContainerDims.AddOrUpdate(arg.box, arg.record);
             return arg.box;
-        }, (box: nilBox, elem: elemDims, key: keyDims));
+        }, (box: nilBox, record));
+    }
+
+    // The intern key of a lengths span: the text string.Join(",", lengths) gives the nint[] form, so both forms
+    // share one box per (type, lengths).
+    private static string nilContainerKey(ReadOnlySpan<long> dims)
+    {
+        if (dims.IsEmpty)
+            return "";
+
+        System.Text.StringBuilder text = new();
+
+        for (int i = 0; i < dims.Length; i++)
+        {
+            if (i > 0)
+                text.Append(',');
+
+            text.Append(dims[i]);
+        }
+
+        return text.ToString();
     }
 
     // A nil container box's lengths record, made once per interned (type, lengths) pair.
-    private static nint[]? nilContainerLengths(long[]? dims)
+    private static nint[]? nilContainerLengths(ReadOnlySpan<long> dims)
     {
-        if (dims is not { Length: > 0 })
+        if (dims.IsEmpty)
             return null;
 
         nint[] lengths = new nint[dims.Length];
