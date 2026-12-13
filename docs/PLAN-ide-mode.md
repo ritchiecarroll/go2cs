@@ -323,8 +323,8 @@ A hybrid, (b) or (c) fed by a richer table that marks statement starts, changes 
 - nugetgo mapping, on by default, with the `-nuget-map*` flags and `go2cs.nuget.lock` (SHA-512 pins). Not yet exercised end to end: a mapped package that itself depends on another third-party package.
 - `Directory.Build.props/targets` with artifacts redirection.
 - The byte-identical skip for non-source outputs (`projectFileWriter.go:750-758`). The `.cs` gap is Phase 2's fix.
-- The `-tests` input-digest pattern (`testConversion.go:6467-6471`) and converter identity (`converterRevision`: exe hash or `vcs.revision`).
-- The hand-own probe on every output path (`conversionDriver.go:313-339`).
+- The `-tests` input-digest pattern (`testConversion.go:6493-6497`) and converter identity (`converterRevision`: exe hash or `vcs.revision`).
+- The hand-own probe on every output path (`conversionDriver.go:315-341`).
 
 **New:** everything on the MSBuild side, plus `go2cs -version`.
 
@@ -631,17 +631,17 @@ Elapsed time depends more on owner review bandwidth than on lane-weeks. With one
 - `docs/README.md:132-141` (install: clone, `cd go2cs/src/go2cs`, `go install .`), `:146-174` (modes and options), `:180-182` (`-recurse=nuget` Go-release lock; also `docs/ConvertingAModule.md:241-242`). `docs/ConvertingAModule.md:133-136, 333-344` (nugetgo mapping on by default, `go2cs.nuget.lock`, transitive case not yet tested end to end), `:95-107` (pinning to the Go release the converter is built with, `GOTOOLCHAIN=local`, silent toolchain download), `:128-133, 171-177` (output layout, `.slnx`, F5), `:158-163` (per-platform flavours and version skew).
 - `src/go2cs/go.mod:1`: `module go2cs`. Repository tags `nuget-1.24.13.1` to `.3`.
 - `src/go2cs/main.go:255-280`: flag definitions, including `-nuget-map*`; no version flag.
-- `src/go2cs/projectFileWriter.go:16-18, 750-781`: `needToWriteFile`, and `writeOutputFile`, which always calls `os.Create`. Callers of `needToWriteFile`: `projectFileWriter.go:74/601/683`, `moduleConverter.go:806/971`, `solutionGenerator.go:93`, `platformEmit.go:826/894/918`, `embedDirective.go:838`, `readme.go:223`, `testConversion.go` (test-host files). None writes converted `.cs`.
-- `src/go2cs/conversionDriver.go:563`: the normal converted-source write path; `:313-339`: hand-own probe on every output path.
-- `src/go2cs/moduleConverter.go:217-229, 837-915`: per-project `.slnx`, `Directory.Build.props/targets`, `.artifacts` redirection with a 12-character SHA-256 token (`:854-862`), `GoStdLibVersion` floating on `.*` (`:896-905`), platform pin.
+- `src/go2cs/projectFileWriter.go:16-18, 750-781`: `needToWriteFile`, and `writeOutputFile`, which always calls `os.Create`. Callers of `needToWriteFile`: `projectFileWriter.go:74/601/683`, `moduleConverter.go:830/971`, `solutionGenerator.go:93`, `platformEmit.go:826/894/918`, `embedDirective.go:838`, `readme.go:223`, `testConversion.go` (test-host files). None writes converted `.cs`.
+- `src/go2cs/conversionDriver.go:576`: the normal converted-source write path; `:315-341`: hand-own probe on every output path.
+- `src/go2cs/moduleConverter.go:219-231, 861-939`: per-project `.slnx`, `Directory.Build.props/targets`, `.artifacts` redirection with a 12-character SHA-256 token (`:854-862`), `GoStdLibVersion` floating on `.*` (`:896-905`), platform pin.
 - `src/go2cs/nugetMap.go`, `nugetLock.go`, `nugetSubstitution.go`: the nugetgo converter integration.
-- `src/go2cs/testConversion.go:6467-6471`: `-tests` input-digest manifest; `:6573-6600`: `converterRevision` (exe hash, else `vcs.revision`).
+- `src/go2cs/testConversion.go:6493-6497`: `-tests` input-digest manifest; `:6599-6626`: `converterRevision` (exe hash, else `vcs.revision`).
 - `src/go2cs/visitFuncDecl.go:1348-1357`: bodyless Go func → C# `partial` + companion.
 - `src/go2cs/csproj-template.xml:141-143`: every `.cs` in a package folder compiles.
 - `src/core/strings/package_info.cs:78` and `strings.cs:402`: an exported Go function is a public static method on `public static partial class strings_package`.
 - `src/tour/README.md:28-30, 110-112, 171-177`; `src/tour/pipeline.go:261-303`: the existing convert → build → run loop.
 - `src/push-nuget.ps1:125`: packages are built in `Release` by default.
-- `.claude/rules/harness-gates.md:339-340`: per-file conversion is sub-second and `go/packages` load dominates; a single core package builds in ~6 s warm, ~60 s cold.
+- `.claude/rules/harness-gates.md:345-346`: per-file conversion is sub-second and `go/packages` load dominates; a single core package builds in ~6 s warm, ~60 s cold.
 
 **golib and go2cs-gen**
 - `src/core/golib/slice.cs:956`, `map.cs:1008`, `array.cs:702`, `string.cs:351`, `ж.cs:485`: today's `ToString` overrides; `channel.cs` has none.

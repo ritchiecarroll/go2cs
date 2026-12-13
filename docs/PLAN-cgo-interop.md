@@ -85,7 +85,7 @@ step alone.
 ## 2. Measured: what happens today
 
 **Instrument.** A minimal cgo fixture plus a `packages.Load` probe using `packages.LoadAllSyntax` —
-the exact mode `conversionDriver.go:89`, `stdLibConverter.go` and `moduleConverter.go:163` all use.
+the exact mode `conversionDriver.go:89`, `stdLibConverter.go` and `moduleConverter.go:165` all use.
 Run on the coordinator machine, 2026-08-28, against `be58eb4aa`.
 
 **Finding 1 — the converting machine cannot run cgo at all.** `go env CGO_ENABLED` → `0`; no `gcc`,
@@ -137,7 +137,7 @@ Under cgo they diverge — `CompiledGoFiles` holds cgo's generated output in a b
 pairing either overruns or, worse, **silently misaligns**, binding an AST to another file's path. That
 path decides the emitted `.cs` name, the hand-own marker probe (`conversionDriver.go:244-246`), and the
 `CheckBuildConstraints` target. The nils caveat makes the zip fragile even without cgo. The `-tests`
-path already does it correctly ([`testConversion.go:1183-1187`](../src/go2cs/testConversion.go)):
+path already does it correctly ([`testConversion.go:1185-1189`](../src/go2cs/testConversion.go)):
 zipped against `CompiledGoFiles`, bounds-guarded. *This is Phase 1's first change, and a latent
 correctness bug independent of cgo.*
 
@@ -145,8 +145,8 @@ correctness bug independent of cgo.*
 corpus is wholly `CGO_ENABLED=0` output, so cgo support cannot move an existing golden or CNR verdict.
 
 **Finding 6 — three existing "C" accommodations, all avoidance, none a binding.** The fatal gate
-(`visitImportSpec.go:212-214`), the `classSkip` bucket (`moduleConverter.go:233`), and a type-alias
-preload skip (`importOperations.go:1027`). Nothing parses a preamble; nothing generates anything.
+(`visitImportSpec.go:212-214`), the `classSkip` bucket (`moduleConverter.go:235`), and a type-alias
+preload skip (`importOperations.go:1054`). Nothing parses a preamble; nothing generates anything.
 
 ## 3. Where this sits in the existing roadmap
 
@@ -184,7 +184,7 @@ enumerate in advance.
   RATIFIED 2026-08-22, landed) covers the **C→Go** direction: wrapping a C-returned buffer as a slice
   that reads and writes through to the real memory.
 - **Native-box source retention** — `NativeBox<T>`'s `m_retainedSource` slot (`ж.NativeBox.cs:31/47/79`)
-  and the corpus-wide `unsafe.Pointer.FromBox` mint (`core/unsafe/unsafe.cs:368-380`, merge `a7c964d80`): a number
+  and the corpus-wide `unsafe.Pointer.FromBox` mint (`core/unsafe/unsafe.cs:377-389`, merge `a7c964d80`): a number
   that carries the box it was minted from. This is the **callee-retains** mechanism — the machinery
   Phase 3's `C.CString`-class helpers and any C-keeps-the-pointer scenario need, and it landed after
   this document's fork.
@@ -665,22 +665,22 @@ Finding 1, unchanged. **Predictions were written before any arm ran**, and are s
 | P3′ the same, `-cgo=true` | exit 1 too: the driver's refusal does not read the flag | **exit 0**. It emits `add.cs` + csproj + `package_info.cs`, and `add.cs` reads `using C = C_package;` / `C.add_ints(C.@int(a), C.@int(b))`: a package that does not exist, with the preamble dropped | **FALSIFIED.** "The flag is inert" (Finding 3, OQ-5) was false: `-cgo` was a **bypass** turning the gate's exit 1 into an exit-0 untyped emission |
 
 **Finding 4: FIXED at master.** `948b9e8998` (2026-08-29, red-first in `conversionDriver_test.go`) replaced the
-`pkg.GoFiles[i]` walk with `syntaxSourceFiles` (`conversionDriver.go:796-844`), which derives each tree's path
+`pkg.GoFiles[i]` walk with `syntaxSourceFiles` (`conversionDriver.go:813-861`), which derives each tree's path
 from its own UNADJUSTED token position and filters by `GoFiles` membership. It removes index pairing rather than
-bounds-patching it. The one residual index pairing is `testFileEntries` (`testConversion.go:2055-2066`), against
+bounds-patching it. The one residual index pairing is `testFileEntries` (`testConversion.go:2064-2075`), against
 `CompiledGoFiles` and bounds-guarded. That pairing is correct by the API's own contract, and is exposed only to the
 nil-drop caveat (`packages.go:524-525`), for which no red is constructible. It is recorded and not proposed.
 
 **Phase 1 step 2 ("fail loudly"): half landed.** S3 (`80ea656006`, 2026-09-30; owner ruling 578 item 7) refuses a
-SELECTED cgo source by name before any output (`refuseSelectedCgoSources`, `conversionDriver.go:884-919`,
+SELECTED cgo source by name before any output (`refuseSelectedCgoSources`, `conversionDriver.go:1199-1251`,
 GO2CS2001). `d3071b1fe7` (2026-11-05) pins every go/packages load to `CGO_ENABLED=0` unless the environment SETS
 it (`loaderEnvironment.go`). **That falsifies Phase 1's "No go2cs `packages.Config` call site overrides
 `CGO_ENABLED`".** A cgo-capable probe through go2cs must set `CGO_ENABLED=1` explicitly, or it silently measures
 cgo off. Relayed to P1's OQ-1 run.
 
 **Finding 5 HOLDS:** no tracked `.go` file imports `"C"` (count 0 at `30ad20e17e`). **Finding 6 is now eight
-accommodations, not three:** the gate (`visitImportSpec.go:270-274`), `classSkip` (`moduleConverter.go:326-327`),
-the preload skip (`importOperations.go:1317-1318`), `noInitPseudoPackages` (`visitImportSpec.go:396`), S3, the
+accommodations, not three:** the gate (`visitImportSpec.go:270-274`), `classSkip` (`moduleConverter.go:328-329`),
+the preload skip (`importOperations.go:1344-1345`), `noInitPseudoPackages` (`visitImportSpec.go:396`), S3, the
 loader pin, `cgoDynamicImports.go` (`//go:cgo_import_dynamic` binding for darwin trampolines, golib
 `GoCgoDynamicImports`), and `cgoUnsafeArgsLift.go` (Q56's `//go:cgo_unsafe_args` block lift). The last two are
 **bindings**, not avoidance: the first time anything in the tree consumes a cgo directive rather than skipping it.
@@ -691,15 +691,15 @@ Content was verified at each new site. "GONE" means the cited code no longer exi
 
 | Cite in the text above | At `30ad20e17e` |
 |---|---|
-| `conversionDriver.go:89` LoadAllSyntax · `moduleConverter.go:163` · `stdLibConverter.go` | `:113` · `:247-251` · `stdLibLoadConfig` `:282` |
+| `conversionDriver.go:89` LoadAllSyntax · `moduleConverter.go:165` · `stdLibConverter.go` | `:113` · `:247-251` · `stdLibLoadConfig` `:282` |
 | `visitImportSpec.go:212-214` | `:270-274` (now also emits GO2CS2001 before `Fatalf`) |
-| `conversionDriver.go:227-228` (the zip) · `:244-246` (marker probe) | **GONE** (`948b9e8998`, §11.1) · `:349-366` |
+| `conversionDriver.go:227-228` (the zip) · `:244-246` (marker probe) | **GONE** (`948b9e8998`, §11.1) · `:351-368` |
 | x/tools v0.36.0 `packages.go` `:512` / `:518-519` / `:447-451` | v0.52.0 `:518` / `:524-525` / `:453-456`, text unchanged |
-| `testConversion.go:1183-1187` | `testFileEntries`, `:2055-2066` |
-| `moduleConverter.go:233` · `importOperations.go:1027` | `:318-319` · `:1317-1318` |
+| `testConversion.go:1185-1189` | `testFileEntries`, `:2064-2075` |
+| `moduleConverter.go:235` · `importOperations.go:1054` | `:320-321` · `:1344-1345` |
 | `Roadmap.md:770-784` | the 5A/5B text is `Roadmap.md:402/421`; the completed half moved to `RoadmapHistory.md:307` |
 | `ToDo.md` item 48 · `ToDo.md:49-51` | `ToDo.md:63` (an `xx)` line pointing here) · `:64` |
-| `ж.NativeBox.cs:31/47/79` · `core/unsafe/unsafe.cs:368-380` | `:31/47/63` (+ `RetainedSource` `:202`) · `:361-367`, `FromBox<T>` `:500` |
+| `ж.NativeBox.cs:31/47/79` · `core/unsafe/unsafe.cs:377-389` | `:31/47/63` (+ `RetainedSource` `:202`) · `:370-376`, `FromBox<T>` `:509` |
 | `slice.cs:430-431` | `:660-661`, the same throw text |
 | `internal/runtime/syscall/linux/syscall_linux_impl.cs:105-119` | **moved under layout L3** to `internal/runtime/syscall/linux/linux/syscall_linux_impl.cs:116-124`; it now cites the converter's own funnel hold (`convSyscallFunnelCall`, `syscallKeepAliveAnalysis.go`) |
 | `PinnedBuffer.Clone` (`1d01200a9`) | `golib/runtime/PinnedBuffer.cs:174` |

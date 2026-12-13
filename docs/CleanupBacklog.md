@@ -190,7 +190,7 @@
     the anchor-redirect page, and the paragraph lives in the split page above.)
 15. ~~**`reflect.Value.Len()` reports 0 for EVERY channel.**~~ — **DONE 2026-08-20 (`22940de2f`, the
     channel-direction-cargo + `Value.Recv`/`Send` arc); struck 2026-09-02 on re-verified evidence.**
-    The arm is at `src/core/reflect/value_impl.cs:382` — `IChannel c => c.Length,` — exactly the
+    The arm is at `src/core/reflect/value_impl.cs:385` — `IChannel c => c.Length,` — exactly the
     one-line fix this item prescribed, and the comment above it records the gap in this item's own
     terms ("this arm was simply missing, so every channel Value reported 0 while Cap answered
     correctly one method away"). `Cap`'s arm is one method down at :632. The item's two secondary
@@ -349,7 +349,7 @@
     annotations have since landed in five golib files (`builtin.cs`,
     `builtin.TypeParamConversions.cs`, `error.cs`, `ж.Contracts.cs`, `ж.PointerExtensions.cs`) and
     one justified `UnconditionalSuppressMessage("Trimming", "IL2070")` sits at
-    `ж.PointerExtensions.cs:941` as the house style, so whoever takes (c) re-measures the inventory
+    `ж.PointerExtensions.cs:943` as the house style, so whoever takes (c) re-measures the inventory
     first — counted with the strict `warning (CS|IL|IDE|CA)[0-9]+` pattern, since a loose match on
     the word scores hits inside Go type names — rather than carrying this item's figure. Neither
     number was re-measured here: a warning count needs a build, and this strike ran read-only under a
