@@ -1,0 +1,26 @@
+T34 union cites pass: controls (lane R, 2026-12-13)
+
+1. Planted control through the blame path (final script, CITEPARSE_UNICODE=1)
+planted reference commit = d9b1b9f4d5 + docs/zz-plant.md + src/go2cs/zz_plant_gone.go; planted union = a3ee63d387 + docs/zz-plant.md, parents a3ee63d387 and the reference (objects only, no ref)
+expected: A MOVED +4, B EDITED, C PRE-BROKEN, D OK, E FILE GONE, F MOVED +4 and +14
+PLANT line 3 src/go2cs/packageInfoWriter.go:300-300 origin=added verdict=MOVED +4 -> 304
+PLANT line 4 src/go2cs/packageInfoWriter.go:227-227 origin=added verdict=EDITED TEXT GONE
+PLANT line 5 src/go2cs/packageInfoWriter.go:1600-1600 origin=added verdict=PRE-BROKEN src/go2cs/packageInfoWriter.go has 1591 lines at the reference
+PLANT line 6 src/go2cs/main.go:10-10 origin=added verdict=OK 
+PLANT line 7 src/go2cs/zz_plant_gone.go:1-1 origin=added verdict=FILE GONE 
+PLANT line 8 src/go2cs/packageInfoWriter.go:300-300 origin=added verdict=MOVED +4 -> 304
+PLANT line 8 src/go2cs/packageInfoWriter.go:600-600 origin=added verdict=MOVED +14 -> 614
+every other row identical to the real run: True 8656 8656
+
+2. Content audit: every OK and MOVED verdict re-read at the union. The text at the predicted lines must equal the cited text at the reference tree, whitespace collapsed.
+   a3ee63d387: content audit: 8378 OK/MOVED rows, 0 disagree
+   26a446ed9f: content audit: 8379 OK/MOVED rows, 0 disagree
+
+3. Fingerprint rule control: fp_check.py must reproduce repoguard's values. At a3ee63d387, docs/ConversionStrategies-Reference/pointers.md:410 reads aaeaa1, the guard's 'now' value for ConversionStrategies.md:10890, and :435 reads ca6b44, the note's own value.
+
+4. Against repoguard TestDocsProvenanceNotesResolve at a3ee63d387 (a detached checkout): the guard named 20 notes.
+   First run: 14 of the 20 were flagged. The 6 missed all cite ж.cs or ж.PointerExtensions.cs.
+   Instrument defect: git ls-tree octal-quotes non-ASCII paths (core.quotePath), and the parser's path class was ASCII, so no ж* cite could resolve. The pre-assembly map (../t34map.py) has the same defect, so it under-reported by that class.
+   Fixed both: git -c core.quotePath=false, and CITEPARSE_UNICODE=1 (\w path segments). Effect at a3ee63d387: +303 cites, +9 live stale, of which 6 are the guard's ж notes.
+   After the fix: 20 of 20 guard notes flagged.
+   The quotePath fix alone changed nothing, and so did the pattern arm alone: both were needed.

@@ -1,0 +1,949 @@
+# T34 union: cites that no longer resolve (union 26a446ed9f, base d9b1b9f4d5)
+
+Cites judged: 8656. By page class, origin and verdict:
+
+| class | origin | verdict | cites |
+|---|---|---|---|
+| record | added | MOVED | 12 |
+| record | added | OK | 3 |
+| record | master | EDITED | 11 |
+| record | master | MOVED | 491 |
+| record | master | OK | 4456 |
+| record | master | PRE-BROKEN | 246 |
+| live | added | EDITED | 1 |
+| live | added | OK | 227 |
+| live | master | EDITED | 6 |
+| live | master | MOVED | 131 |
+| live | master | OK | 3059 |
+| live | master | PRE-BROKEN | 13 |
+
+master = the union carries the doc line unchanged from the base, judged from the base. added = a line T34 added or
+changed, judged from the commit blame names for it. Records (docs/phase4, docs/doctrine, docs/validation/<ver>) are
+point-in-time and not re-cited; they are listed for completeness.
+
+## 1. Live pages, lines T34 added: stale at the union (1)
+
+- docs/ConversionStrategies-Reference/interfaces.md:402 -> src/tests/Behavioral/GenericDelegateGenericIface/main.cs.target:15-17: EDITED TEXT GONE (written at 2e0bda2bb4)
+
+## 2. Live pages, lines master had: T34 moved what they cite (137)
+
+- .claude/rules/converter.md:157 -> importOperations.go:48: MOVED +2 -> 50
+- .claude/rules/converter.md:174 -> importOperations.go:48: MOVED +2 -> 50
+- .claude/rules/converter.md:563 -> src/gen/go2cs-gen/ImplementGenerator.cs:1410: MOVED +146 -> 1556
+- .claude/skills/corpus-reconvert/SKILL.md:91 -> packageInfoWriter.go:228: MOVED +4 -> 232
+- .claude/skills/gate-forensics/SKILL.md:1731 -> src/tests/Behavioral/BehavioralRunner/Program.cs:1049: MOVED +25 -> 1074
+- .claude/skills/gate-forensics/SKILL.md:1743 -> src/tests/Behavioral/BehavioralRunner/Program.cs:1049: MOVED +25 -> 1074
+- .claude/skills/validation-bank/SKILL.md:776 -> testConversion.go:6531: MOVED +26 -> 6557
+- docs/CleanupBacklog.md:193 -> src/core/reflect/value_impl.cs:382: MOVED +3 -> 385
+- docs/CleanupBacklog.md:352 -> src/core/golib/ж.PointerExtensions.cs:941: MOVED +2 -> 943
+- docs/GoCorpusMigration.md:2069 -> .github/workflows/os-matrix.yml:340-343: MOVED +1 -> 341-344
+- docs/GoCorpusMigration.md:2070 -> .github/workflows/os-matrix.yml:389-417: MOVED +1 -> 390-418
+- docs/GoCorpusMigration.md:2070 -> .github/workflows/os-matrix.yml:436-438: MOVED +1 -> 437-439
+- docs/GoCorpusMigration.md:2678 -> .claude/rules/harness-gates.md:451: MOVED +6 -> 457
+- docs/GoCorpusMigration.md:2679 -> src/tests/Behavioral/BehavioralRunner/Program.cs:183-231: MOVED +11 -> 194-242
+- docs/GoCorpusMigration.md:5159 -> docs/ConversionStrategies-Reference/manual-conversions.md:3740-3748: MOVED +1 -> 3741-3749
+- docs/PLAN-cgo-interop.md:88 -> moduleConverter.go:163: MOVED +2 -> 165
+- docs/PLAN-cgo-interop.md:140 -> testConversion.go:1183-1187: MOVED +2 -> 1185-1189
+- docs/PLAN-cgo-interop.md:148 -> moduleConverter.go:233: MOVED +2 -> 235
+- docs/PLAN-cgo-interop.md:149 -> importOperations.go:1027: MOVED +27 -> 1054
+- docs/PLAN-cgo-interop.md:187 -> src/core/unsafe/unsafe.cs:368-380: MOVED +9 -> 377-389
+- docs/PLAN-cgo-interop.md:668 -> conversionDriver.go:796-844: MOVED +17 -> 813-861
+- docs/PLAN-cgo-interop.md:670 -> testConversion.go:2055-2066: MOVED +9 -> 2064-2075
+- docs/PLAN-cgo-interop.md:675 -> conversionDriver.go:884-919: EDITED TEXT GONE
+- docs/PLAN-cgo-interop.md:682 -> moduleConverter.go:326-327: MOVED +2 -> 328-329
+- docs/PLAN-cgo-interop.md:683 -> importOperations.go:1317-1318: MOVED +27 -> 1344-1345
+- docs/PLAN-cgo-interop.md:694 -> moduleConverter.go:163: MOVED +2 -> 165
+- docs/PLAN-cgo-interop.md:696 -> conversionDriver.go:349-366: MOVED +2 -> 351-368
+- docs/PLAN-cgo-interop.md:698 -> testConversion.go:1183-1187: MOVED +2 -> 1185-1189
+- docs/PLAN-cgo-interop.md:698 -> testConversion.go:2055-2066: MOVED +9 -> 2064-2075
+- docs/PLAN-cgo-interop.md:699 -> moduleConverter.go:233: MOVED +2 -> 235
+- docs/PLAN-cgo-interop.md:699 -> importOperations.go:318-319: MOVED +2 -> 320-321
+- docs/PLAN-cgo-interop.md:699 -> importOperations.go:1027: MOVED +27 -> 1054
+- docs/PLAN-cgo-interop.md:699 -> importOperations.go:1317-1318: MOVED +27 -> 1344-1345
+- docs/PLAN-cgo-interop.md:702 -> src/core/unsafe/unsafe.cs:361-367: MOVED +9 -> 370-376
+- docs/PLAN-cgo-interop.md:702 -> src/core/unsafe/unsafe.cs:368-380: MOVED +9 -> 377-389
+- docs/PLAN-cgo-interop.md:702 -> src/core/unsafe/unsafe.cs:500: MOVED +9 -> 509
+- docs/PLAN-collection-expressions.md:127 -> src/core/unsafe/unsafe.cs:1014-1019: MOVED +9 -> 1023-1028
+- docs/PLAN-comment-and-spacing-parity.md:37 -> visitTypeSpec.go:299-407: EDITED TEXT GONE
+- docs/PLAN-comment-and-spacing-parity.md:39 -> visitSwitchStmt.go:933-940: MOVED -3 -> 930-937
+- docs/PLAN-comment-and-spacing-parity.md:535 -> visitSwitchStmt.go:723: MOVED -3 -> 720
+- docs/PLAN-comment-and-spacing-parity.md:566 -> visitTypeSpec.go:299-407: EDITED TEXT GONE
+- docs/PLAN-comment-and-spacing-parity.md:567 -> visitIdent.go:66-104: EDITED TEXT GONE
+- docs/PLAN-comment-and-spacing-parity.md:600 -> visitSwitchStmt.go:933-934: MOVED -3 -> 930-931
+- docs/PLAN-comment-and-spacing-parity.md:683 -> deferredMarkerOperations.go:50: MOVED +1 -> 51
+- docs/PLAN-dotnet-tool-installer.md:41 -> stackAppendHints.go:681-712: EDITED TEXT GONE
+- docs/PLAN-dotnet-tool-installer.md:42 -> testConversion.go:10647 #: MOVED +38 -> 10685
+- docs/PLAN-dotnet-tool-installer.md:44 -> moduleTestsDriver.go:115: MOVED +1 -> 116
+- docs/PLAN-dotnet-tool-installer.md:44 -> moduleConverter.go:266: MOVED +2 -> 268
+- docs/PLAN-dotnet-tool-installer.md:45 -> testConversion.go:1775: MOVED +6 -> 1781
+- docs/PLAN-dotnet-tool-installer.md:202 -> stackAppendHints.go:714-720: EDITED TEXT GONE
+- docs/PLAN-generated-code-format.md:317 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceImplTemplate.cs:316: MOVED +6 -> 322
+- docs/PLAN-generated-code-format.md:317 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceImplTemplate.cs:318: MOVED +6 -> 324
+- docs/PLAN-generated-code-format.md:317 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceImplTemplate.cs:321: MOVED +6 -> 327
+- docs/PLAN-golib-full-trim.md:68 -> src/core/golib/ж.PointerExtensions.cs:941: MOVED +2 -> 943
+- docs/PLAN-golib-full-trim.md:100 -> src/core/golib/GoReflect.TypeLayout.cs:1610: MOVED +28 -> 1638
+- docs/PLAN-golib-full-trim.md:109 -> src/core/golib/GoReflect.TypeLayout.cs:1287: MOVED +28 -> 1315
+- docs/PLAN-golib-full-trim.md:109 -> src/core/golib/GoReflect.TypeLayout.cs:1564: MOVED +28 -> 1592
+- docs/PLAN-golib-full-trim.md:136 -> src/core/golib/GoReflect.TypeLayout.cs:1224: MOVED +28 -> 1252
+- docs/PLAN-golib-full-trim.md:136 -> src/core/golib/GoReflect.TypeLayout.cs:1265: MOVED +28 -> 1293
+- docs/PLAN-golib-full-trim.md:140 -> src/core/golib/ж.PointerExtensions.cs:941: MOVED +2 -> 943
+- docs/PLAN-golib-full-trim.md:153 -> src/core/golib/GoReflect.TypeLayout.cs:1395: MOVED +28 -> 1423
+- docs/PLAN-golib-full-trim.md:153 -> src/core/golib/GoReflect.TypeLayout.cs:1597: MOVED +28 -> 1625
+- docs/PLAN-golib-full-trim.md:154 -> src/core/golib/GoReflect.TypeLayout.cs:1599: MOVED +28 -> 1627
+- docs/PLAN-golib-full-trim.md:362 -> src/core/golib/GoReflect.TypeLayout.cs:1322: MOVED +28 -> 1350
+- docs/PLAN-golib-full-trim.md:362 -> src/core/golib/GoReflect.TypeLayout.cs:1374: MOVED +28 -> 1402
+- docs/PLAN-golib-full-trim.md:362 -> src/core/golib/GoReflect.TypeLayout.cs:1391: MOVED +28 -> 1419
+- docs/PLAN-golib-full-trim.md:362 -> src/core/golib/GoReflect.TypeLayout.cs:1396: MOVED +28 -> 1424
+- docs/PLAN-golib-full-trim.md:362 -> src/core/golib/GoReflect.TypeLayout.cs:1400: MOVED +28 -> 1428
+- docs/PLAN-golib-full-trim.md:362 -> src/core/golib/GoReflect.TypeLayout.cs:1602: MOVED +28 -> 1630
+- docs/PLAN-golib-full-trim.md:362 -> src/core/golib/GoReflect.TypeLayout.cs:1604: MOVED +28 -> 1632
+- docs/PLAN-hop-campaign.md:199 -> src/tests/Behavioral/BehavioralRunner/Program.cs:332: MOVED +25 -> 357
+- docs/PLAN-hop-campaign.md:356 -> testConversion.go:2890: MOVED +9 -> 2899
+- docs/PLAN-hop-campaign.md:805 -> testConversion.go:2864-2914: MOVED +9 -> 2873-2923
+- docs/PLAN-hop-campaign.md:808 -> src/tests/Behavioral/BehavioralRunner/Program.cs:332: MOVED +25 -> 357
+- docs/PLAN-hop-go126.md:291 -> convCallExpr.go:2835: MOVED +17 -> 2852
+- docs/PLAN-hop-go126.md:404 -> convCallExpr.go:2835: MOVED +17 -> 2852
+- docs/PLAN-ide-mode.md:326 -> testConversion.go:6467-6471: MOVED +26 -> 6493-6497
+- docs/PLAN-ide-mode.md:327 -> conversionDriver.go:313-339: MOVED +2 -> 315-341
+- docs/PLAN-ide-mode.md:634 -> moduleConverter.go:806: MOVED +24 -> 830
+- docs/PLAN-ide-mode.md:635 -> conversionDriver.go:313-339: MOVED +2 -> 315-341
+- docs/PLAN-ide-mode.md:635 -> conversionDriver.go:563: MOVED +13 -> 576
+- docs/PLAN-ide-mode.md:636 -> moduleConverter.go:217-229: MOVED +2 -> 219-231
+- docs/PLAN-ide-mode.md:636 -> moduleConverter.go:837-915: MOVED +24 -> 861-939
+- docs/PLAN-ide-mode.md:638 -> testConversion.go:6467-6471: MOVED +26 -> 6493-6497
+- docs/PLAN-ide-mode.md:638 -> testConversion.go:6573-6600: MOVED +26 -> 6599-6626
+- docs/PLAN-ide-mode.md:644 -> .claude/rules/harness-gates.md:339-340: MOVED +6 -> 345-346
+- docs/PLAN-linux-operation.md:77 -> importOperations.go:263: MOVED +2 -> 265
+- docs/PLAN-linux-operation.md:77 -> importOperations.go:324: MOVED +2 -> 326
+- docs/PLAN-linux-operation.md:78 -> importOperations.go:458: MOVED +27 -> 485
+- docs/PLAN-linux-operation.md:664 -> importOperations.go:263: MOVED +2 -> 265
+- docs/PLAN-linux-operation.md:667 -> importOperations.go:324: MOVED +2 -> 326
+- docs/PLAN-linux-operation.md:732 -> importOperations.go:458: MOVED +27 -> 485
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:44: MOVED +2 -> 46
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:256: MOVED +2 -> 258
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:258: MOVED +2 -> 260
+- docs/PLAN-linux-operation.md:742 -> importOperations.go:321: MOVED +2 -> 323
+- docs/PLAN-linux-operation.md:751 -> importOperations.go:449: MOVED +27 -> 476
+- docs/PLAN-linux-operation.md:775 -> testConversion.go:1583: MOVED +2 -> 1585
+- docs/PLAN-linux-operation.md:791 -> initOrderOperations.go:460-545: MOVED +1 -> 461-546
+- docs/PLAN-linux-operation.md:791 -> moduleConverter.go:595: MOVED +2 -> 597
+- docs/PLAN-linux-operation.md:791 -> testConversion.go:935-978: MOVED +2 -> 937-980
+- docs/PLAN-linux-operation.md:791 -> testConversion.go:1816-1841: MOVED +9 -> 1825-1850
+- docs/PLAN-linux-operation.md:794 -> importOperations.go:748: MOVED +27 -> 775
+- docs/PLAN-linux-operation.md:794 -> testConversion.go:2691: MOVED +9 -> 2700
+- docs/PLAN-linux-operation.md:795 -> testConversion.go:1583: MOVED +2 -> 1585
+- docs/PLAN-linux-operation.md:827 -> packageInfoWriter.go:608: MOVED +14 -> 622
+- docs/PLAN-linux-operation.md:828 -> testConversion.go:1583: MOVED +2 -> 1585
+- docs/PLAN-linux-operation.md:841 -> moduleConverter.go:164: MOVED +2 -> 166
+- docs/PLAN-linux-operation.md:843 -> testConversion.go:1010-1011: MOVED +2 -> 1012-1013
+- docs/PLAN-linux-operation.md:843 -> testConversion.go:4389: MOVED +26 -> 4415
+- docs/PLAN-linux-operation.md:852 -> testConversion.go:3771: MOVED +14 -> 3785
+- docs/PLAN-linux-operation.md:854 -> testConversion.go:4395: MOVED +26 -> 4421
+- docs/PLAN-linux-operation.md:921 -> testConversion.go:4395-4406: MOVED +26 -> 4421-4432
+- docs/PLAN-linux-operation.md:923 -> testConversion.go:4203: MOVED +19 -> 4222
+- docs/PLAN-linux-operation.md:1250 -> testConversion.go:4395: MOVED +26 -> 4421
+- docs/PLAN-linux-operation.md:1252 -> testConversion.go:3530: MOVED +14 -> 3544
+- docs/PLAN-linux-operation.md:1252 -> testConversion.go:3646: MOVED +14 -> 3660
+- docs/PLAN-linux-operation.md:1261 -> testConversion.go:2319-2325: MOVED +9 -> 2328-2334
+- docs/PLAN-linux-operation.md:1454 -> testConversion.go:1583: MOVED +2 -> 1585
+- docs/PLAN-linux-operation.md:1553 -> testConversion.go:1568: MOVED +2 -> 1570
+- docs/PLAN-linux-operation.md:1554 -> packageInfoWriter.go:381: MOVED +4 -> 385
+- docs/PLAN-linux-operation.md:1554 -> packageInfoWriter.go:528: MOVED +4 -> 532
+- docs/PLAN-linux-operation.md:1554 -> packageInfoWriter.go:586: MOVED +14 -> 600
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:44: MOVED +2 -> 46
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:256: MOVED +2 -> 258
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:258: MOVED +2 -> 260
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:321: MOVED +2 -> 323
+- docs/PLAN-linux-operation.md:1555 -> importOperations.go:458: MOVED +27 -> 485
+- docs/PLAN-linux-operation.md:1557 -> moduleConverter.go:164: MOVED +2 -> 166
+- docs/PLAN-linux-operation.md:1557 -> testConversion.go:1010: MOVED +2 -> 1012
+- docs/PLAN-linux-operation.md:1557 -> testConversion.go:1011: MOVED +2 -> 1013
+- docs/PLAN-linux-operation.md:1557 -> testConversion.go:4389: MOVED +26 -> 4415
+- docs/phase3/DESIGN-pointer-core-typeparam.md:117 -> convCallExpr.go:2593: MOVED +15 -> 2608
+- docs/phase3/DESIGN-recursive-enduser-conversion.md:54 -> importOperations.go:26: MOVED +2 -> 28
+- docs/phase3/DESIGN-recursive-enduser-conversion.md:58 -> importOperations.go:219-223: MOVED +2 -> 221-225
+- docs/phase3/DESIGN-recursive-enduser-conversion.md:92 -> importOperations.go:251: MOVED +2 -> 253
+- src/go2cs/ToDo.md:21 -> visitTypeSpec.go:267: MOVED +13 -> 280
+
+## 3. Records, lines T34 added: stale at the union (12)
+
+- docs/phase4/DESIGN-shape-witness-scout.md:353 -> constraintOperations.go:2309: MOVED +352 -> 2661 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:353 -> constraintOperations.go:2356: MOVED +352 -> 2708 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:353 -> constraintOperations.go:2371: MOVED +352 -> 2723 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:353 -> constraintOperations.go:2458: MOVED +352 -> 2810 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:353 -> constraintOperations.go:2598: MOVED +356 -> 2954 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:353 -> constraintOperations.go:2760: MOVED +356 -> 3116 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:354 -> convCallExpr.go:5026: MOVED +491 -> 5517 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:354 -> convCallExpr.go:7051: MOVED +654 -> 7705 (written at 72c908b20c)
+- docs/phase4/DESIGN-shape-witness-scout.md:354 -> convCallExpr.go:7095: MOVED +654 -> 7749 (written at 72c908b20c)
+- docs/phase4/PROPOSAL-runner-nonwindows-target.md:34 -> .github/workflows/os-matrix.yml:1143: MOVED +22 -> 1165 (written at 5a3546a8cd)
+- docs/phase4/PROPOSAL-runner-nonwindows-target.md:34 -> .github/workflows/os-matrix.yml:1148: MOVED +22 -> 1170 (written at 5a3546a8cd)
+- docs/phase4/PROPOSAL-runner-nonwindows-target.md:34 -> .github/workflows/os-matrix.yml:1486-1490: MOVED +22 -> 1508-1512 (written at 5a3546a8cd)
+
+## 4. Records, lines master had: T34 moved what they cite (502)
+
+- docs/doctrine/JOURNAL-2026-09-12.md:253 -> importOperations.go:48: MOVED +2 -> 50
+- docs/phase4/AUDIT-h6-G-rows-go1.26.9.md:16 -> src/core/reflect/value_impl.cs:1234: MOVED +3 -> 1237
+- docs/phase4/AUDIT-h6-G-rows-go1.26.9.md:16 -> src/core/reflect/value_impl.cs:3775: MOVED +41 -> 3816
+- docs/phase4/AUDIT-h6-handown-go1.26.9.md:273 -> src/core/unsafe/unsafe.cs:458: MOVED +9 -> 467
+- docs/phase4/AUDIT-h6-handown-go1.26.9.md:278 -> src/core/golib/ж.cs:1131-1136: MOVED -1 -> 1130-1135
+- docs/phase4/AUDIT-h6-handown-go124.md:399 -> conversionDriver.go:442: MOVED +2 -> 444
+- docs/phase4/AUDIT-h6-handown-go124.md:1121 -> testConversion.go:1588: MOVED +2 -> 1590
+- docs/phase4/AUDIT-h6-handown-go124.md:1331 -> testConversion.go:3770-3781: MOVED +14 -> 3784-3795
+- docs/phase4/AUDIT-release-notes-1-26-11-1.md:307 -> visitFuncDecl.go:2961-2969: MOVED +63 -> 3024-3032
+- docs/phase4/AUDIT-user-facing-docs.md:258 -> docs/KnownIssues.md:207-210: MOVED +5 -> 212-215
+- docs/phase4/AUDIT-user-facing-docs.md:272 -> docs/KnownIssues.md:59: MOVED +5 -> 64
+- docs/phase4/AUDIT-user-facing-docs.md:274 -> moduleConverter.go:720: MOVED +24 -> 744
+- docs/phase4/AUDIT-user-facing-docs.md:276 -> docs/KnownIssues.md:62: MOVED +5 -> 67
+- docs/phase4/AUDIT-user-facing-docs.md:280 -> docs/KnownIssues.md:73: MOVED +5 -> 78
+- docs/phase4/AUDIT-user-facing-docs.md:284 -> docs/KnownIssues.md:104: MOVED +5 -> 109
+- docs/phase4/AUDIT-user-facing-docs.md:288 -> docs/KnownIssues.md:121: MOVED +5 -> 126
+- docs/phase4/AUDIT-user-facing-docs.md:292 -> docs/KnownIssues.md:199: MOVED +5 -> 204
+- docs/phase4/AUDIT-user-facing-docs.md:294 -> .github/workflows/os-matrix.yml:1969: MOVED +14 -> 1983
+- docs/phase4/AUDIT-user-facing-docs.md:296 -> docs/KnownIssues.md:204: MOVED +5 -> 209
+- docs/phase4/AUDIT-user-facing-docs.md:300 -> docs/KnownIssues.md:209: MOVED +5 -> 214
+- docs/phase4/AUDIT-user-facing-docs.md:304 -> docs/KnownIssues.md:210: MOVED +5 -> 215
+- docs/phase4/AUDIT-user-facing-docs.md:308 -> docs/KnownIssues.md:214: MOVED +5 -> 219
+- docs/phase4/AUDIT-user-facing-docs.md:312 -> docs/KnownIssues.md:265: MOVED +5 -> 270
+- docs/phase4/AUDIT-user-facing-docs.md:316 -> docs/KnownIssues.md:298: MOVED +5 -> 303
+- docs/phase4/AUDIT-user-facing-docs.md:402 -> docs/KnownIssues.md:209: MOVED +5 -> 214
+- docs/phase4/AUDIT-user-facing-docs.md:450 -> moduleConverter.go:720: MOVED +24 -> 744
+- docs/phase4/AUDIT-user-facing-docs.md:666 -> docs/KnownIssues.md:207-210: MOVED +5 -> 212-215
+- docs/phase4/AUDIT-user-facing-docs.md:670 -> moduleConverter.go:720: MOVED +24 -> 744
+- docs/phase4/BOARD-next-validation-candidates.md:1863 -> src/core/golib/ж.PointerExtensions.cs:359: MOVED +2 -> 361
+- docs/phase4/BOARD-next-validation-candidates.md:6107 -> src/core/golib/ж.cs:957: MOVED -1 -> 956
+- docs/phase4/BOARD-next-validation-candidates.md:8850 -> src/core/golib/ж.cs:957: MOVED -1 -> 956
+- docs/phase4/BOARD-next-validation-candidates.md:8920 -> src/core/golib/ж.cs:957: MOVED -1 -> 956
+- docs/phase4/BOARD-next-validation-candidates.md:9492 -> refLoweringEmissionOperations.go:530: MOVED -1 -> 529
+- docs/phase4/BOARD-next-validation-candidates.md:9592 -> refLoweringEmissionOperations.go:530: MOVED -1 -> 529
+- docs/phase4/BOARD-next-validation-candidates.md:10169 -> src/core/reflect/value_impl.cs:616: MOVED +3 -> 619
+- docs/phase4/BOARD-next-validation-candidates.md:10771 -> importOperations.go:894: MOVED +27 -> 921
+- docs/phase4/BOARD-next-validation-candidates.md:14297 -> src/core/golib/ж.cs:967: MOVED -1 -> 966
+- docs/phase4/BOARD-next-validation-candidates.md:16990 -> testConversion.go:5663: MOVED +26 -> 5689
+- docs/phase4/BOARD-next-validation-candidates.md:17017 -> testConversion.go:5663: MOVED +26 -> 5689
+- docs/phase4/BOARD-next-validation-candidates.md:18152 -> testConversion.go:5663: MOVED +26 -> 5689
+- docs/phase4/BOARD-next-validation-candidates.md:25481 -> src/gen/go2cs-gen/ImplementGenerator.cs:1410: MOVED +146 -> 1556
+- docs/phase4/BOARD-next-validation-candidates.md:25576 -> importOperations.go:867-911: MOVED +27 -> 894-938
+- docs/phase4/BOARD-next-validation-candidates.md:25996 -> testConversion.go:7586: MOVED +26 -> 7612
+- docs/phase4/BOARD-next-validation-candidates.md:28036 -> testConversion.go:1812: MOVED +9 -> 1821
+- docs/phase4/BOARD-next-validation-candidates.md:29156 -> src/core/golib/GoReflect.TypeLayout.cs:1516: MOVED +28 -> 1544
+- docs/phase4/BOARD-next-validation-candidates.md:29156 -> src/core/golib/GoReflect.TypeLayout.cs:1568: MOVED +28 -> 1596
+- docs/phase4/BOARD-next-validation-candidates.md:29156 -> src/core/golib/GoReflect.TypeLayout.cs:1586-1591: MOVED +28 -> 1614-1619
+- docs/phase4/BOARD-next-validation-candidates.md:29156 -> src/core/golib/GoReflect.TypeLayout.cs:1595: MOVED +28 -> 1623
+- docs/phase4/BOARD-next-validation-candidates.md:29563 -> src/core/golib/ж.ElemRefBox.cs:388: MOVED +17 -> 405
+- docs/phase4/BOARD-next-validation-candidates.md:29671 -> convCallExpr.go:5604: MOVED +28 -> 5632
+- docs/phase4/BOARD-next-validation-candidates.md:33397 -> conversionDriver.go:259: MOVED +2 -> 261
+- docs/phase4/BOARD-next-validation-candidates.md:33695 -> docs/ConversionStrategies-Reference/interfaces.md:1557-1560: MOVED +47 -> 1604-1607
+- docs/phase4/BOARD-next-validation-candidates.md:33715 -> docs/ConversionStrategies-Reference/interfaces.md:1725-1729: MOVED +47 -> 1772-1776
+- docs/phase4/BOARD-next-validation-candidates.md:34896 -> visitTypeSpec.go:468: MOVED +18 -> 486
+- docs/phase4/BOARD-next-validation-candidates.md:37349 -> convExprList.go:276-337: EDITED TEXT GONE
+- docs/phase4/BOARD-next-validation-candidates.md:41697 -> src/core/unsafe/unsafe.cs:595-601: MOVED +9 -> 604-610
+- docs/phase4/BOARD-next-validation-candidates.md:44405 -> internal/clihelp/options.go:302: MOVED +4 -> 306
+- docs/phase4/BOARD-next-validation-candidates.md:44414 -> docs/KnownIssues.md:188-195: MOVED +5 -> 193-200
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:55 -> importOperations.go:26: MOVED +2 -> 28
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:55 -> importOperations.go:194: MOVED +2 -> 196
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:71 -> moduleConverter.go:122: MOVED +2 -> 124
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:79 -> testConversion.go:1223: MOVED +2 -> 1225
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:262 -> moduleConverter.go:122: MOVED +2 -> 124
+- docs/phase4/CENSUS-csharp14-span-exposure.md:135 -> src/core/golib/ж.cs:1228: MOVED -1 -> 1227
+- docs/phase4/CENSUS-doc-csharp-samples.md:44 -> docs/ConversionStrategies-Reference/interfaces.md:517: MOVED +47 -> 564
+- docs/phase4/CENSUS-doc-csharp-samples.md:46 -> docs/ConversionStrategies-Reference/maps-and-channels.md:415: MOVED +9 -> 424
+- docs/phase4/CENSUS-doc-csharp-samples.md:147 -> docs/ConversionStrategies-Reference/expression-switch.md:135: MOVED +142 -> 277
+- docs/phase4/CENSUS-doc-csharp-samples.md:148 -> docs/ConversionStrategies-Reference/expression-switch.md:219: MOVED +142 -> 361
+- docs/phase4/CENSUS-doc-csharp-samples.md:149 -> docs/ConversionStrategies-Reference/expression-switch.md:272: MOVED +142 -> 414
+- docs/phase4/CENSUS-doc-csharp-samples.md:153 -> docs/ConversionStrategies-Reference/generic-constraints.md:446: MOVED +52 -> 498
+- docs/phase4/CENSUS-doc-csharp-samples.md:154 -> docs/ConversionStrategies-Reference/generic-constraints.md:618: MOVED +52 -> 670
+- docs/phase4/CENSUS-doc-csharp-samples.md:155 -> docs/ConversionStrategies-Reference/generic-constraints.md:705: MOVED +52 -> 757
+- docs/phase4/CENSUS-doc-csharp-samples.md:156 -> docs/ConversionStrategies-Reference/generic-constraints.md:843: MOVED +52 -> 895
+- docs/phase4/CENSUS-doc-csharp-samples.md:157 -> docs/ConversionStrategies-Reference/generic-constraints.md:965: MOVED +52 -> 1017
+- docs/phase4/CENSUS-doc-csharp-samples.md:158 -> docs/ConversionStrategies-Reference/generic-constraints.md:1018: MOVED +52 -> 1070
+- docs/phase4/CENSUS-doc-csharp-samples.md:159 -> docs/ConversionStrategies-Reference/generic-constraints.md:1042: MOVED +52 -> 1094
+- docs/phase4/CENSUS-doc-csharp-samples.md:160 -> docs/ConversionStrategies-Reference/golib-namespace.md:55: MOVED +57 -> 112
+- docs/phase4/CENSUS-doc-csharp-samples.md:161 -> docs/ConversionStrategies-Reference/golib-namespace.md:227: MOVED +57 -> 284
+- docs/phase4/CENSUS-doc-csharp-samples.md:162 -> docs/ConversionStrategies-Reference/interfaces.md:56: MOVED +12 -> 68
+- docs/phase4/CENSUS-doc-csharp-samples.md:163 -> docs/ConversionStrategies-Reference/interfaces.md:69: MOVED +12 -> 81
+- docs/phase4/CENSUS-doc-csharp-samples.md:164 -> docs/ConversionStrategies-Reference/interfaces.md:107: MOVED +12 -> 119
+- docs/phase4/CENSUS-doc-csharp-samples.md:165 -> docs/ConversionStrategies-Reference/interfaces.md:116: MOVED +12 -> 128
+- docs/phase4/CENSUS-doc-csharp-samples.md:166 -> docs/ConversionStrategies-Reference/interfaces.md:149: MOVED +12 -> 161
+- docs/phase4/CENSUS-doc-csharp-samples.md:167 -> docs/ConversionStrategies-Reference/interfaces.md:222: MOVED +33 -> 255
+- docs/phase4/CENSUS-doc-csharp-samples.md:168 -> docs/ConversionStrategies-Reference/interfaces.md:276: MOVED +33 -> 309
+- docs/phase4/CENSUS-doc-csharp-samples.md:169 -> docs/ConversionStrategies-Reference/interfaces.md:408: MOVED +47 -> 455
+- docs/phase4/CENSUS-doc-csharp-samples.md:170 -> docs/ConversionStrategies-Reference/interfaces.md:461: MOVED +47 -> 508
+- docs/phase4/CENSUS-doc-csharp-samples.md:171 -> docs/ConversionStrategies-Reference/interfaces.md:497: MOVED +47 -> 544
+- docs/phase4/CENSUS-doc-csharp-samples.md:172 -> docs/ConversionStrategies-Reference/interfaces.md:538: MOVED +47 -> 585
+- docs/phase4/CENSUS-doc-csharp-samples.md:173 -> docs/ConversionStrategies-Reference/interfaces.md:561: MOVED +47 -> 608
+- docs/phase4/CENSUS-doc-csharp-samples.md:174 -> docs/ConversionStrategies-Reference/interfaces.md:576: MOVED +47 -> 623
+- docs/phase4/CENSUS-doc-csharp-samples.md:175 -> docs/ConversionStrategies-Reference/interfaces.md:598: MOVED +47 -> 645
+- docs/phase4/CENSUS-doc-csharp-samples.md:176 -> docs/ConversionStrategies-Reference/interfaces.md:626: MOVED +47 -> 673
+- docs/phase4/CENSUS-doc-csharp-samples.md:177 -> docs/ConversionStrategies-Reference/interfaces.md:646: MOVED +47 -> 693
+- docs/phase4/CENSUS-doc-csharp-samples.md:178 -> docs/ConversionStrategies-Reference/interfaces.md:691: MOVED +47 -> 738
+- docs/phase4/CENSUS-doc-csharp-samples.md:179 -> docs/ConversionStrategies-Reference/interfaces.md:793: MOVED +47 -> 840
+- docs/phase4/CENSUS-doc-csharp-samples.md:180 -> docs/ConversionStrategies-Reference/interfaces.md:858: MOVED +47 -> 905
+- docs/phase4/CENSUS-doc-csharp-samples.md:181 -> docs/ConversionStrategies-Reference/interfaces.md:901: MOVED +47 -> 948
+- docs/phase4/CENSUS-doc-csharp-samples.md:182 -> docs/ConversionStrategies-Reference/interfaces.md:926: MOVED +47 -> 973
+- docs/phase4/CENSUS-doc-csharp-samples.md:183 -> docs/ConversionStrategies-Reference/interfaces.md:1010: MOVED +47 -> 1057
+- docs/phase4/CENSUS-doc-csharp-samples.md:184 -> docs/ConversionStrategies-Reference/interfaces.md:1077: MOVED +47 -> 1124
+- docs/phase4/CENSUS-doc-csharp-samples.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:1317: MOVED +47 -> 1364
+- docs/phase4/CENSUS-doc-csharp-samples.md:186 -> docs/ConversionStrategies-Reference/interfaces.md:1566: MOVED +47 -> 1613
+- docs/phase4/CENSUS-doc-csharp-samples.md:187 -> docs/ConversionStrategies-Reference/interfaces.md:1706: MOVED +47 -> 1753
+- docs/phase4/CENSUS-doc-csharp-samples.md:188 -> docs/ConversionStrategies-Reference/interfaces.md:1781: MOVED +47 -> 1828
+- docs/phase4/CENSUS-doc-csharp-samples.md:189 -> docs/ConversionStrategies-Reference/interfaces.md:1805: MOVED +47 -> 1852
+- docs/phase4/CENSUS-doc-csharp-samples.md:190 -> docs/ConversionStrategies-Reference/interfaces.md:1830: MOVED +47 -> 1877
+- docs/phase4/CENSUS-doc-csharp-samples.md:211 -> docs/ConversionStrategies-Reference/manual-conversions.md:3636: MOVED +1 -> 3637
+- docs/phase4/CENSUS-doc-csharp-samples.md:212 -> docs/ConversionStrategies-Reference/manual-conversions.md:4244: MOVED +1 -> 4245
+- docs/phase4/CENSUS-doc-csharp-samples.md:219 -> docs/ConversionStrategies-Reference/maps-and-channels.md:676: MOVED +19 -> 695
+- docs/phase4/CENSUS-doc-csharp-samples.md:223 -> docs/ConversionStrategies-Reference/multi-assignment.md:166: MOVED +9 -> 175
+- docs/phase4/CENSUS-doc-csharp-samples.md:224 -> docs/ConversionStrategies-Reference/multi-assignment.md:191: MOVED +78 -> 269
+- docs/phase4/CENSUS-doc-csharp-samples.md:225 -> docs/ConversionStrategies-Reference/multi-assignment.md:278: MOVED +107 -> 385
+- docs/phase4/CENSUS-doc-csharp-samples.md:226 -> docs/ConversionStrategies-Reference/multi-assignment.md:521: MOVED +107 -> 628
+- docs/phase4/CENSUS-doc-csharp-samples.md:227 -> docs/ConversionStrategies-Reference/multi-assignment.md:601: MOVED +107 -> 708
+- docs/phase4/CENSUS-doc-csharp-samples.md:228 -> docs/ConversionStrategies-Reference/multi-assignment.md:710: MOVED +107 -> 817
+- docs/phase4/CENSUS-doc-csharp-samples.md:229 -> docs/ConversionStrategies-Reference/multi-assignment.md:742: MOVED +107 -> 849
+- docs/phase4/CENSUS-doc-csharp-samples.md:230 -> docs/ConversionStrategies-Reference/multi-assignment.md:782: MOVED +107 -> 889
+- docs/phase4/CENSUS-doc-csharp-samples.md:231 -> docs/ConversionStrategies-Reference/multi-assignment.md:813: MOVED +107 -> 920
+- docs/phase4/CENSUS-doc-csharp-samples.md:257 -> docs/ConversionStrategies-Reference/package-conversion.md:354: MOVED +12 -> 366
+- docs/phase4/CENSUS-doc-csharp-samples.md:258 -> docs/ConversionStrategies-Reference/package-conversion.md:407: MOVED +12 -> 419
+- docs/phase4/CENSUS-doc-csharp-samples.md:259 -> docs/ConversionStrategies-Reference/package-conversion.md:909: MOVED +12 -> 921
+- docs/phase4/CENSUS-doc-csharp-samples.md:260 -> docs/ConversionStrategies-Reference/package-conversion.md:917: MOVED +12 -> 929
+- docs/phase4/CENSUS-doc-csharp-samples.md:261 -> docs/ConversionStrategies-Reference/package-conversion.md:1022: MOVED +12 -> 1034
+- docs/phase4/CENSUS-doc-csharp-samples.md:262 -> docs/ConversionStrategies-Reference/package-conversion.md:1312: MOVED +12 -> 1324
+- docs/phase4/CENSUS-doc-csharp-samples.md:263 -> docs/ConversionStrategies-Reference/package-conversion.md:1434: MOVED +12 -> 1446
+- docs/phase4/CENSUS-doc-csharp-samples.md:267 -> docs/ConversionStrategies-Reference/pointers.md:241: MOVED +25 -> 266
+- docs/phase4/CENSUS-doc-csharp-samples.md:268 -> docs/ConversionStrategies-Reference/pointers.md:289: MOVED +25 -> 314
+- docs/phase4/CENSUS-doc-csharp-samples.md:269 -> docs/ConversionStrategies-Reference/pointers.md:303: MOVED +25 -> 328
+- docs/phase4/CENSUS-doc-csharp-samples.md:270 -> docs/ConversionStrategies-Reference/pointers.md:343: MOVED +25 -> 368
+- docs/phase4/CENSUS-doc-csharp-samples.md:271 -> docs/ConversionStrategies-Reference/pointers.md:361: MOVED +38 -> 399
+- docs/phase4/CENSUS-doc-csharp-samples.md:272 -> docs/ConversionStrategies-Reference/pointers.md:378: MOVED +38 -> 416
+- docs/phase4/CENSUS-doc-csharp-samples.md:273 -> docs/ConversionStrategies-Reference/pointers.md:401: MOVED +38 -> 439
+- docs/phase4/CENSUS-doc-csharp-samples.md:274 -> docs/ConversionStrategies-Reference/pointers.md:449: MOVED +38 -> 487
+- docs/phase4/CENSUS-doc-csharp-samples.md:275 -> docs/ConversionStrategies-Reference/pointers.md:463: MOVED +38 -> 501
+- docs/phase4/CENSUS-doc-csharp-samples.md:276 -> docs/ConversionStrategies-Reference/pointers.md:507: MOVED +38 -> 545
+- docs/phase4/CENSUS-doc-csharp-samples.md:277 -> docs/ConversionStrategies-Reference/pointers.md:525: MOVED +38 -> 563
+- docs/phase4/CENSUS-doc-csharp-samples.md:278 -> docs/ConversionStrategies-Reference/pointers.md:563: MOVED +38 -> 601
+- docs/phase4/CENSUS-doc-csharp-samples.md:279 -> docs/ConversionStrategies-Reference/pointers.md:611: MOVED +38 -> 649
+- docs/phase4/CENSUS-doc-csharp-samples.md:280 -> docs/ConversionStrategies-Reference/pointers.md:626: MOVED +38 -> 664
+- docs/phase4/CENSUS-doc-csharp-samples.md:281 -> docs/ConversionStrategies-Reference/pointers.md:643: MOVED +38 -> 681
+- docs/phase4/CENSUS-doc-csharp-samples.md:282 -> docs/ConversionStrategies-Reference/pointers.md:656: MOVED +38 -> 694
+- docs/phase4/CENSUS-doc-csharp-samples.md:283 -> docs/ConversionStrategies-Reference/pointers.md:692: MOVED +38 -> 730
+- docs/phase4/CENSUS-doc-csharp-samples.md:284 -> docs/ConversionStrategies-Reference/pointers.md:751: MOVED +38 -> 789
+- docs/phase4/CENSUS-doc-csharp-samples.md:285 -> docs/ConversionStrategies-Reference/pointers.md:821: MOVED +38 -> 859
+- docs/phase4/CENSUS-doc-csharp-samples.md:286 -> docs/ConversionStrategies-Reference/pointers.md:928: MOVED +38 -> 966
+- docs/phase4/CENSUS-doc-csharp-samples.md:287 -> docs/ConversionStrategies-Reference/pointers.md:942: MOVED +38 -> 980
+- docs/phase4/CENSUS-doc-csharp-samples.md:288 -> docs/ConversionStrategies-Reference/pointers.md:949: MOVED +38 -> 987
+- docs/phase4/CENSUS-doc-csharp-samples.md:289 -> docs/ConversionStrategies-Reference/pointers.md:1000: MOVED +38 -> 1038
+- docs/phase4/CENSUS-doc-csharp-samples.md:290 -> docs/ConversionStrategies-Reference/pointers.md:1156: MOVED +38 -> 1194
+- docs/phase4/CENSUS-doc-csharp-samples.md:291 -> docs/ConversionStrategies-Reference/pointers.md:1227: MOVED +38 -> 1265
+- docs/phase4/CENSUS-doc-csharp-samples.md:292 -> docs/ConversionStrategies-Reference/pointers.md:1310: MOVED +38 -> 1348
+- docs/phase4/CENSUS-doc-csharp-samples.md:293 -> docs/ConversionStrategies-Reference/pointers.md:1573: MOVED +235 -> 1808
+- docs/phase4/CENSUS-doc-csharp-samples.md:294 -> docs/ConversionStrategies-Reference/pointers.md:1615: MOVED +235 -> 1850
+- docs/phase4/CENSUS-doc-csharp-samples.md:295 -> docs/ConversionStrategies-Reference/pointers.md:1633: MOVED +235 -> 1868
+- docs/phase4/CENSUS-doc-csharp-samples.md:296 -> docs/ConversionStrategies-Reference/pointers.md:1641: MOVED +235 -> 1876
+- docs/phase4/CENSUS-doc-csharp-samples.md:297 -> docs/ConversionStrategies-Reference/pointers.md:1663: MOVED +235 -> 1898
+- docs/phase4/CENSUS-doc-csharp-samples.md:298 -> docs/ConversionStrategies-Reference/pointers.md:1705: MOVED +235 -> 1940
+- docs/phase4/CENSUS-doc-csharp-samples.md:299 -> docs/ConversionStrategies-Reference/pointers.md:1744: MOVED +235 -> 1979
+- docs/phase4/CENSUS-doc-csharp-samples.md:300 -> docs/ConversionStrategies-Reference/pointers.md:1778: MOVED +235 -> 2013
+- docs/phase4/CENSUS-doc-csharp-samples.md:301 -> docs/ConversionStrategies-Reference/pointers.md:1802: MOVED +235 -> 2037
+- docs/phase4/CENSUS-doc-csharp-samples.md:302 -> docs/ConversionStrategies-Reference/pointers.md:1931: MOVED +235 -> 2166
+- docs/phase4/CENSUS-doc-csharp-samples.md:303 -> docs/ConversionStrategies-Reference/pointers.md:2013: MOVED +235 -> 2248
+- docs/phase4/CENSUS-doc-csharp-samples.md:304 -> docs/ConversionStrategies-Reference/pointers.md:2098: MOVED +235 -> 2333
+- docs/phase4/CENSUS-doc-csharp-samples.md:305 -> docs/ConversionStrategies-Reference/pointers.md:2117: MOVED +235 -> 2352
+- docs/phase4/CENSUS-doc-csharp-samples.md:306 -> docs/ConversionStrategies-Reference/pointers.md:2167: MOVED +235 -> 2402
+- docs/phase4/CENSUS-doc-csharp-samples.md:307 -> docs/ConversionStrategies-Reference/pointers.md:2297: MOVED +235 -> 2532
+- docs/phase4/CENSUS-doc-csharp-samples.md:308 -> docs/ConversionStrategies-Reference/pointers.md:2472: MOVED +235 -> 2707
+- docs/phase4/CENSUS-doc-csharp-samples.md:309 -> docs/ConversionStrategies-Reference/pointers.md:2715: MOVED +253 -> 2968
+- docs/phase4/CENSUS-doc-csharp-samples.md:326 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1013: MOVED +57 -> 1070
+- docs/phase4/CENSUS-doc-csharp-samples.md:327 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1126: MOVED +57 -> 1183
+- docs/phase4/CENSUS-doc-csharp-samples.md:328 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1162: MOVED +57 -> 1219
+- docs/phase4/CENSUS-doc-csharp-samples.md:329 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1207: MOVED +57 -> 1264
+- docs/phase4/CENSUS-doc-csharp-samples.md:330 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1250: MOVED +57 -> 1307
+- docs/phase4/CENSUS-doc-csharp-samples.md:331 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1274: MOVED +57 -> 1331
+- docs/phase4/CENSUS-doc-csharp-samples.md:332 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1309: MOVED +57 -> 1366
+- docs/phase4/CENSUS-doc-csharp-samples.md:333 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1356: MOVED +57 -> 1413
+- docs/phase4/CENSUS-doc-csharp-samples.md:334 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1406: MOVED +57 -> 1463
+- docs/phase4/CENSUS-doc-csharp-samples.md:335 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1436: MOVED +57 -> 1493
+- docs/phase4/CENSUS-doc-csharp-samples.md:336 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1452: MOVED +57 -> 1509
+- docs/phase4/CENSUS-doc-csharp-samples.md:337 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1580: MOVED +57 -> 1637
+- docs/phase4/CENSUS-doc-csharp-samples.md:338 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1658: MOVED +57 -> 1715
+- docs/phase4/CENSUS-doc-csharp-samples.md:339 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1721: MOVED +57 -> 1778
+- docs/phase4/CENSUS-doc-csharp-samples.md:356 -> docs/ConversionStrategies-Reference/struct-embedding.md:500: EDITED TEXT GONE
+- docs/phase4/CENSUS-doc-csharp-samples.md:375 -> docs/ConversionStrategies-Reference/type-aliasing.md:19: MOVED +14 -> 33
+- docs/phase4/CENSUS-doc-csharp-samples.md:376 -> docs/ConversionStrategies-Reference/type-aliasing.md:42: MOVED +14 -> 56
+- docs/phase4/CENSUS-doc-csharp-samples.md:377 -> docs/ConversionStrategies-Reference/type-aliasing.md:82: MOVED +26 -> 108
+- docs/phase4/CENSUS-doc-csharp-samples.md:455 -> docs/ConversionStrategies-Reference/expression-switch.md:273: MOVED +142 -> 415
+- docs/phase4/CENSUS-doc-csharp-samples.md:461 -> src/core/reflect/value_impl.cs:3526-3530: MOVED +41 -> 3567-3571
+- docs/phase4/CENSUS-doc-csharp-samples.md:461 -> src/core/reflect/value_impl.cs:3534-3537: MOVED +41 -> 3575-3578
+- docs/phase4/CENSUS-doc-csharp-samples.md:461 -> src/core/reflect/value_impl.cs:3546-3547: MOVED +41 -> 3587-3588
+- docs/phase4/CENSUS-doc-csharp-samples.md:461 -> docs/ConversionStrategies-Reference/manual-conversions.md:4246: MOVED +1 -> 4247
+- docs/phase4/CENSUS-doc-csharp-samples.md:463 -> docs/ConversionStrategies-Reference/maps-and-channels.md:682: MOVED +19 -> 701
+- docs/phase4/CENSUS-doc-csharp-samples.md:465 -> docs/ConversionStrategies-Reference/multi-assignment.md:524: MOVED +107 -> 631
+- docs/phase4/CENSUS-doc-csharp-samples.md:466 -> docs/ConversionStrategies-Reference/multi-assignment.md:716: MOVED +107 -> 823
+- docs/phase4/CENSUS-doc-csharp-samples.md:467 -> docs/ConversionStrategies-Reference/package-conversion.md:910: MOVED +12 -> 922
+- docs/phase4/CENSUS-doc-csharp-samples.md:468 -> docs/ConversionStrategies-Reference/package-conversion.md:921: MOVED +12 -> 933
+- docs/phase4/CENSUS-doc-csharp-samples.md:469 -> docs/ConversionStrategies-Reference/package-conversion.md:1440: MOVED +12 -> 1452
+- docs/phase4/CENSUS-doc-csharp-samples.md:470 -> docs/ConversionStrategies-Reference/pointers.md:290: MOVED +25 -> 315
+- docs/phase4/CENSUS-doc-csharp-samples.md:471 -> docs/ConversionStrategies-Reference/pointers.md:305: MOVED +25 -> 330
+- docs/phase4/CENSUS-doc-csharp-samples.md:472 -> docs/ConversionStrategies-Reference/pointers.md:348: MOVED +25 -> 373
+- docs/phase4/CENSUS-doc-csharp-samples.md:473 -> docs/ConversionStrategies-Reference/pointers.md:456: MOVED +38 -> 494
+- docs/phase4/CENSUS-doc-csharp-samples.md:474 -> docs/ConversionStrategies-Reference/pointers.md:472: MOVED +38 -> 510
+- docs/phase4/CENSUS-doc-csharp-samples.md:475 -> docs/ConversionStrategies-Reference/pointers.md:519: MOVED +38 -> 557
+- docs/phase4/CENSUS-doc-csharp-samples.md:476 -> docs/ConversionStrategies-Reference/pointers.md:765: MOVED +38 -> 803
+- docs/phase4/CENSUS-doc-csharp-samples.md:477 -> src/core/unsafe/unsafe.cs:706-715: MOVED +9 -> 715-724
+- docs/phase4/CENSUS-doc-csharp-samples.md:477 -> docs/ConversionStrategies-Reference/pointers.md:836: MOVED +38 -> 874
+- docs/phase4/CENSUS-doc-csharp-samples.md:478 -> docs/ConversionStrategies-Reference/pointers.md:1765: MOVED +235 -> 2000
+- docs/phase4/CENSUS-doc-csharp-samples.md:479 -> docs/ConversionStrategies-Reference/pointers.md:2737: MOVED +253 -> 2990
+- docs/phase4/CENSUS-doc-csharp-samples.md:482 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1357: MOVED +57 -> 1414
+- docs/phase4/CENSUS-doc-csharp-samples.md:483 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1443: MOVED +57 -> 1500
+- docs/phase4/CENSUS-doc-csharp-samples.md:484 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1731: MOVED +57 -> 1788
+- docs/phase4/CENSUS-doc-csharp-samples.md:490 -> docs/ConversionStrategies-Reference/type-aliasing.md:83: MOVED +26 -> 109
+- docs/phase4/CENSUS-doc-csharp-samples.md:583 -> docs/ConversionStrategies-Reference/golib-namespace.md:56: MOVED +57 -> 113
+- docs/phase4/CENSUS-doc-csharp-samples.md:588 -> docs/ConversionStrategies-Reference/manual-conversions.md:3644: MOVED +1 -> 3645
+- docs/phase4/CENSUS-doc-csharp-samples.md:592 -> docs/ConversionStrategies-Reference/multi-assignment.md:284: MOVED +107 -> 391
+- docs/phase4/CENSUS-doc-csharp-samples.md:593 -> docs/ConversionStrategies-Reference/multi-assignment.md:797: MOVED +107 -> 904
+- docs/phase4/CENSUS-doc-csharp-samples.md:607 -> docs/ConversionStrategies-Reference/pointers.md:245: MOVED +25 -> 270
+- docs/phase4/CENSUS-doc-csharp-samples.md:608 -> docs/ConversionStrategies-Reference/pointers.md:649: MOVED +38 -> 687
+- docs/phase4/CENSUS-doc-csharp-samples.md:609 -> docs/ConversionStrategies-Reference/pointers.md:962: MOVED +38 -> 1000
+- docs/phase4/CENSUS-doc-csharp-samples.md:610 -> docs/ConversionStrategies-Reference/pointers.md:985: MOVED +38 -> 1023
+- docs/phase4/CENSUS-doc-csharp-samples.md:611 -> docs/ConversionStrategies-Reference/pointers.md:1349: MOVED +38 -> 1387
+- docs/phase4/CENSUS-doc-csharp-samples.md:612 -> docs/ConversionStrategies-Reference/pointers.md:1613: MOVED +235 -> 1848
+- docs/phase4/CENSUS-doc-csharp-samples.md:613 -> docs/ConversionStrategies-Reference/pointers.md:1979: MOVED +235 -> 2214
+- docs/phase4/CENSUS-doc-csharp-samples.md:616 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1017: MOVED +57 -> 1074
+- docs/phase4/CENSUS-doc-csharp-samples.md:617 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1283: MOVED +57 -> 1340
+- docs/phase4/CENSUS-doc-csharp-samples.md:618 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1319: MOVED +57 -> 1376
+- docs/phase4/CENSUS-doc-csharp-samples.md:619 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1473: MOVED +57 -> 1530
+- docs/phase4/CENSUS-doc-csharp-samples.md:625 -> docs/ConversionStrategies-Reference/type-aliasing.md:20: MOVED +14 -> 34
+- docs/phase4/CENSUS-doc-csharp-samples.md:626 -> docs/ConversionStrategies-Reference/type-aliasing.md:44: MOVED +14 -> 58
+- docs/phase4/CENSUS-giants-2026-08-26.md:92 -> visitArrayType.go:119: MOVED +32 -> 151
+- docs/phase4/CENSUS-giants-2026-08-26.md:114 -> testConversion.go:1981: MOVED +9 -> 1990
+- docs/phase4/CENSUS-golib-int32-narrowings-2026-09-29.md:50 -> src/core/unsafe/unsafe.cs:925: MOVED +9 -> 934
+- docs/phase4/CENSUS-golib-int32-narrowings-2026-09-29.md:51 -> src/core/unsafe/unsafe.cs:1036: MOVED +9 -> 1045
+- docs/phase4/CENSUS-golib-int32-narrowings-2026-09-29.md:52 -> src/core/unsafe/unsafe.cs:875: MOVED +9 -> 884
+- docs/phase4/CENSUS-golib-int32-narrowings-2026-09-29.md:52 -> src/core/unsafe/unsafe.cs:881: MOVED +9 -> 890
+- docs/phase4/CENSUS-golib-int32-narrowings-2026-09-29.md:82 -> src/core/golib/ж.ElemRefBox.cs:379: MOVED +17 -> 396
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:593 -> .claude/skills/gate-forensics/SKILL.md:462: MOVED +1 -> 463
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:700 -> visitTypeSpec.go:218: MOVED +13 -> 231
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:775 -> .claude/skills/gate-forensics/SKILL.md:462: MOVED +1 -> 463
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:1029 -> .claude/skills/gate-forensics/SKILL.md:608: MOVED +1 -> 609
+- docs/phase4/CENSUS-reflect-hash-tokens-go1.24.13.md:56 -> src/core/golib/ж.PointerTokens.cs:520-559: EDITED TEXT GONE
+- docs/phase4/CENSUS-reflect-hash-tokens-go1.24.13.md:66 -> src/core/golib/ж.cs:751-934: MOVED -1 -> 750-933
+- docs/phase4/CENSUS-runtime-pprof-doors.md:57 -> testConversion.go:6385: MOVED +26 -> 6411
+- docs/phase4/CENSUS-stdlib-warnings-2026-10-02.md:254 -> src/core/golib/GoReflect.TypeLayout.cs:1388: MOVED +28 -> 1416
+- docs/phase4/CENSUS-stdlib-warnings-2026-10-02.md:256 -> src/core/golib/GoReflect.TypeLayout.cs:1610: MOVED +28 -> 1638
+- docs/phase4/CENSUS-tfm-inventory.md:52 -> .github/workflows/os-matrix.yml:318: MOVED +1 -> 319
+- docs/phase4/CENSUS-tfm-inventory.md:104 -> testConversion.go:3231: MOVED +14 -> 3245
+- docs/phase4/CENSUS-tfm-inventory.md:147 -> testConversion.go:3231: MOVED +14 -> 3245
+- docs/phase4/CENSUS-tfm-inventory.md:156 -> moduleConverter.go:633: MOVED +7 -> 640
+- docs/phase4/CENSUS-tfm-inventory.md:156 -> moduleConverter.go:634: MOVED +7 -> 641
+- docs/phase4/CENSUS-tfm-inventory.md:220 -> src/tests/Behavioral/BehavioralRunner/Program.cs:715: MOVED +25 -> 740
+- docs/phase4/CENSUS-tfm-inventory.md:220 -> src/tests/Behavioral/BehavioralRunner/Program.cs:863: MOVED +25 -> 888
+- docs/phase4/CENSUS-tfm-inventory.md:227 -> .github/workflows/os-matrix.yml:318: MOVED +1 -> 319
+- docs/phase4/CENSUS-tfm-inventory.md:228 -> .github/workflows/os-matrix.yml:190: MOVED +1 -> 191
+- docs/phase4/CENSUS-tfm-inventory.md:286 -> testConversion.go:4859: MOVED +26 -> 4885
+- docs/phase4/CENSUS-tfm-inventory.md:286 -> testConversion.go:4862: MOVED +26 -> 4888
+- docs/phase4/CENSUS-tfm-inventory.md:286 -> testConversion.go:5382: MOVED +26 -> 5408
+- docs/phase4/CENSUS-tfm-inventory.md:303 -> .github/workflows/os-matrix.yml:318: MOVED +1 -> 319
+- docs/phase4/CENSUS-tfm-inventory.md:366 -> .github/workflows/os-matrix.yml:318: MOVED +1 -> 319
+- docs/phase4/CENSUS-token-door-live-wrappers.md:57 -> src/core/golib/ж.cs:817-822: MOVED -1 -> 816-821
+- docs/phase4/CENSUS-type-name-erasure.md:151 -> visitTypeSpec.go:107-108: MOVED +13 -> 120-121
+- docs/phase4/CENSUS-type-name-erasure.md:279 -> visitTypeSpec.go:135-152: MOVED +13 -> 148-165
+- docs/phase4/CENSUS-type-name-erasure.md:309 -> visitTypeSpec.go:107-108: MOVED +13 -> 120-121
+- docs/phase4/CENSUS-type-name-erasure.md:309 -> visitTypeSpec.go:154: MOVED +13 -> 167
+- docs/phase4/CENSUS-type-name-erasure.md:317 -> src/core/reflect/value_impl.cs:2075-2082: MOVED +41 -> 2116-2123
+- docs/phase4/CENSUS-type-name-erasure.md:318 -> src/core/reflect/value_impl.cs:2063-2065: MOVED +41 -> 2104-2106
+- docs/phase4/CENSUS-type-name-erasure.md:320 -> src/core/reflect/value_impl.cs:2089-2091: MOVED +41 -> 2130-2132
+- docs/phase4/DATA-h10-shardmap-projection-go124.md:430 -> testConversion.go:6065: MOVED +26 -> 6091
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:99 -> src/core/golib/ж.PointerExtensions.cs:613: MOVED +2 -> 615
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:100 -> docs/Limitations.md:88-98: EDITED TEXT GONE
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:157 -> docs/ConversionStrategies-Reference/multi-assignment.md:417-436: MOVED +107 -> 524-543
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:158 -> docs/ConversionStrategies-Reference/type-aliasing.md:27: MOVED +14 -> 41
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:158 -> docs/ConversionStrategies-Reference/type-aliasing.md:41: MOVED +14 -> 55
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:159 -> docs/ConversionStrategies-Reference/pointers.md:100: MOVED +25 -> 125
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:159 -> docs/ConversionStrategies-Reference/pointers.md:120: MOVED +25 -> 145
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:351: MOVED +25 -> 376
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:691: MOVED +38 -> 729
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:703-705: MOVED +38 -> 741-743
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:715: MOVED +38 -> 753
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> docs/ConversionStrategies-Reference/pointers.md:854: MOVED +38 -> 892
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:163 -> docs/ConversionStrategies-Reference/pointers.md:1166: MOVED +38 -> 1204
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:165 -> docs/ConversionStrategies-Reference/multi-assignment.md:483: MOVED +107 -> 590
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:166 -> docs/ConversionStrategies-Reference/type-aliasing.md:22: MOVED +14 -> 36
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:166 -> docs/ConversionStrategies-Reference/pointers.md:818: MOVED +38 -> 856
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:166 -> docs/ConversionStrategies-Reference/pointers.md:2093-2103: MOVED +235 -> 2328-2338
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:168 #: MOVED +25 -> 193
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:180 #: MOVED +25 -> 205
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:189: MOVED +25 -> 214
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:195 #: MOVED +25 -> 220
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:199 #: MOVED +25 -> 224
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:201: MOVED +25 -> 226
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:216: MOVED +25 -> 241
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:220: MOVED +25 -> 245
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:320 #: MOVED +25 -> 345
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:341: MOVED +25 -> 366
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:2246-2255 #: MOVED +235 -> 2481-2490
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:2268-2277: MOVED +235 -> 2503-2512
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:173 -> docs/ConversionStrategies-Reference/interfaces.md:1614: MOVED +47 -> 1661
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:175 -> docs/ConversionStrategies-Reference/interfaces.md:184: MOVED +33 -> 217
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:177 -> docs/ConversionStrategies-Reference/interfaces.md:205: MOVED +33 -> 238
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:177 -> docs/ConversionStrategies-Reference/interfaces.md:235: MOVED +33 -> 268
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:174: MOVED +33 -> 207
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:239: MOVED +33 -> 272
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:974-1007: MOVED +47 -> 1021-1054
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:185 -> docs/ConversionStrategies-Reference/interfaces.md:1726-1733: MOVED +47 -> 1773-1780
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:191 -> docs/ConversionStrategies-Reference/package-conversion.md:450-454: MOVED +12 -> 462-466
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:193 -> moduleConverter.go:903-913: MOVED +24 -> 927-937
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:194 -> moduleConverter.go:996-1016: MOVED +24 -> 1020-1040
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:205 -> conversionDriver.go:539-550: MOVED +11 -> 550-561
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:205 -> conversionDriver.go:550-561: EDITED TEXT GONE
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:209 -> docs/ConversionStrategies-Reference/package-conversion.md:431: MOVED +12 -> 443
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:209 -> docs/ConversionStrategies-Reference/package-conversion.md:536: MOVED +12 -> 548
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:213 -> docs/Limitations.md:88-98: EDITED TEXT GONE
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:222 -> src/gen/go2cs-gen/ImplementGenerator.cs:482: MOVED +104 -> 586
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:236 -> src/gen/go2cs-gen/ImplementGenerator.cs:482: MOVED +104 -> 586
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:242 -> src/gen/go2cs-gen/ImplementGenerator.cs:283-303: MOVED +41 -> 324-344
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:242 -> conversionDriver.go:305-308: MOVED +2 -> 307-310
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:242 -> src/gen/go2cs-gen/ImplementGenerator.cs:2389-2420: MOVED +301 -> 2690-2721
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:249 -> docs/ConversionStrategies-Reference/pointers.md:848: MOVED +38 -> 886
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:249 -> docs/ConversionStrategies-Reference/interfaces.md:955: MOVED +47 -> 1002
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:249 -> docs/ConversionStrategies-Reference/slices-and-arrays.md:1696: MOVED +57 -> 1753
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:268 -> docs/ConversionStrategies-Reference/multi-assignment.md:483: MOVED +107 -> 590
+- docs/phase4/DATA-la64-s2-prediction.md:80 -> stackAppendHints.go:67: MOVED +2 -> 69
+- docs/phase4/DATA-la64-s2-prediction.md:322 -> linknameForwardRegistry_test.go:347: MOVED +53 -> 400
+- docs/phase4/DATA-la64-s2-prediction.md:322 -> linknameForwardRegistry_test.go:543: MOVED +53 -> 596
+- docs/phase4/DATA-pfmt-identity-2026-11-22.md:65 -> src/core/unsafe/unsafe.cs:331: MOVED +9 -> 340
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:56 -> internal/clihelp/options.go:302: MOVED +4 -> 306
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:62 -> docs/KnownIssues.md:188-195: MOVED +5 -> 193-200
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:85 -> docs/DiagnosticCodes.md:97: MOVED +1 -> 98
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:114 -> docs/KnownIssues.md:621-629: MOVED +5 -> 626-634
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:115 -> docs/KnownIssues.md:38-65: MOVED +5 -> 43-70
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:117 -> docs/KnownIssues.md:352-394: MOVED +5 -> 357-399
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:118 -> docs/KnownIssues.md:439-473: MOVED +5 -> 444-478
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:120 -> docs/KnownIssues.md:234-236: MOVED +5 -> 239-241
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:121 -> docs/KnownIssues.md:188-195: MOVED +5 -> 193-200
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:122 -> docs/KnownIssues.md:726: MOVED +5 -> 731
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:123 -> docs/KnownIssues.md:306: MOVED +5 -> 311
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:124 -> docs/KnownIssues.md:520-527: MOVED +5 -> 525-532
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:125 -> docs/KnownIssues.md:517-518: MOVED +5 -> 522-523
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:201 -> internal/clihelp/options.go:302: MOVED +4 -> 306
+- docs/phase4/DESIGN-allocation-counting.md:313 -> testConversion.go:7586: MOVED +26 -> 7612
+- docs/phase4/DESIGN-array-pointer-doors.md:489 -> src/core/golib/ж.cs:966: MOVED -1 -> 965
+- docs/phase4/DESIGN-array-pointer-doors.md:651 -> src/core/unsafe/unsafe.cs:1452: MOVED +9 -> 1461
+- docs/phase4/DESIGN-byte-offset-reinterpretation.md:107 -> convCallExpr.go:4672: MOVED +28 -> 4700
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2048 -> src/core/unsafe/unsafe.cs:550: MOVED +9 -> 559
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2051 -> src/core/unsafe/unsafe.cs:1114: MOVED +9 -> 1123
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2055 -> src/core/golib/ж.cs:1379: MOVED +24 -> 1403
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2056 -> src/core/golib/ж.cs:1455: MOVED +49 -> 1504
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2058 -> src/core/golib/ж.cs:1446: MOVED +24 -> 1470
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2074 -> src/core/golib/ж.PointerTokens.cs:255-256: MOVED +1 -> 256-257
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2074 -> src/core/golib/ж.PointerTokens.cs:424: MOVED +6 -> 430
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:3192 -> stackAppendHints.go:702: MOVED +2 -> 704
+- docs/phase4/DESIGN-cgo-pin-extents.md:57 -> src/core/golib/ж.cs:1233: MOVED -1 -> 1232
+- docs/phase4/DESIGN-cgo-pin-extents.md:58 -> src/core/golib/ж.ElemRefBox.cs:450: MOVED +17 -> 467
+- docs/phase4/DESIGN-cgo-pin-extents.md:62 -> src/core/golib/ж.PointerTokens.cs:683: MOVED +11 -> 694
+- docs/phase4/DESIGN-cgo-pin-extents.md:159 -> src/core/golib/ж.cs:716: EDITED TEXT GONE
+- docs/phase4/DESIGN-cgo-pin-extents.md:160 -> src/core/golib/ж.cs:785: MOVED -1 -> 784
+- docs/phase4/DESIGN-conversion-stall-detection.md:112 -> moduleConverter.go:401: MOVED +2 -> 403
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:9 -> src/core/reflect/value_impl.cs:2763: MOVED +41 -> 2804
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:9 -> src/core/reflect/value_impl.cs:2778: MOVED +41 -> 2819
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:9 -> src/core/reflect/value_impl.cs:3184: MOVED +41 -> 3225
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:143 -> src/core/reflect/value_impl.cs:833: MOVED +3 -> 836
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:1111: MOVED +3 -> 1114
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:2763: MOVED +41 -> 2804
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:2778: MOVED +41 -> 2819
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:3184: MOVED +41 -> 3225
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:154 -> src/core/reflect/value_impl.cs:3199: MOVED +41 -> 3240
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:294 -> src/gen/go2cs-gen/ImplementGenerator.cs:1423: MOVED +146 -> 1569
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:233 -> stackAppendHints.go:67: MOVED +2 -> 69
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:380 -> .github/workflows/os-matrix.yml:2150: MOVED +14 -> 2164
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:380 -> .github/workflows/os-matrix.yml:2882: MOVED +50 -> 2932
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:387 -> .github/workflows/os-matrix.yml:551-552: MOVED +1 -> 552-553
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:426 -> stackAppendHints.go:67: MOVED +2 -> 69
+- docs/phase4/DESIGN-darwin-arm64-flavour.md:430 -> .github/workflows/os-matrix.yml:691-693: MOVED +10 -> 701-703
+- docs/phase4/DESIGN-darwin-run-layer-2.md:349 -> src/core/golib/ж.PointerTokens.cs:304: MOVED +1 -> 305
+- docs/phase4/DESIGN-interior-pointer-root.md:118 -> src/core/golib/ж.cs:976: MOVED -1 -> 975
+- docs/phase4/DESIGN-interior-pointer-root.md:118 -> src/core/golib/ж.cs:1199: MOVED -1 -> 1198
+- docs/phase4/DESIGN-interior-pointer-root.md:120 -> convCallExpr.go:3653: MOVED +17 -> 3670
+- docs/phase4/DESIGN-interior-pointer-root.md:141 -> src/core/golib/ж.cs:1199: MOVED -1 -> 1198
+- docs/phase4/DESIGN-interior-pointer-root.md:146 -> src/core/golib/ж.PointerExtensions.cs:201: MOVED +2 -> 203
+- docs/phase4/DESIGN-interior-pointer-root.md:147 -> src/core/golib/ж.ElemRefBox.cs:457: MOVED +17 -> 474
+- docs/phase4/DESIGN-interior-pointer-root.md:153 -> src/core/golib/ж.PointerTokens.cs:576: MOVED +11 -> 587
+- docs/phase4/DESIGN-interior-pointer-root.md:153 -> src/core/golib/ж.PointerTokens.cs:582: MOVED +11 -> 593
+- docs/phase4/DESIGN-interior-pointer-root.md:153 -> src/core/golib/ж.PointerTokens.cs:586: MOVED +11 -> 597
+- docs/phase4/DESIGN-interior-pointer-root.md:441 -> src/core/golib/ж.cs:1214: MOVED -1 -> 1213
+- docs/phase4/DESIGN-interior-pointer-root.md:449 -> src/core/golib/ж.cs:1204: MOVED -1 -> 1203
+- docs/phase4/DESIGN-interior-pointer-root.md:471 -> src/core/golib/ж.cs:1269-1280: EDITED TEXT GONE
+- docs/phase4/DESIGN-interior-pointer-root.md:476 -> convCallExpr.go:3653: MOVED +17 -> 3670
+- docs/phase4/DESIGN-interior-pointer-root.md:519 -> convCallExpr.go:3653: MOVED +17 -> 3670
+- docs/phase4/DESIGN-linkname-push-cycles.md:164 -> moduleConverter.go:115: MOVED +2 -> 117
+- docs/phase4/DESIGN-linkname-push-cycles.md:185 -> testConversion.go:1163: MOVED +2 -> 1165
+- docs/phase4/DESIGN-linkname-push-cycles.md:304 -> testConversion.go:1175-1183: MOVED +2 -> 1177-1185
+- docs/phase4/DESIGN-linux-arm64-flavour.md:337 -> moduleConverter.go:1048: MOVED +24 -> 1072
+- docs/phase4/DESIGN-linux-arm64-flavour.md:366 -> .github/workflows/os-matrix.yml:327-333: MOVED +1 -> 328-334
+- docs/phase4/DESIGN-linux-arm64-flavour.md:404 -> docs/ConversionStrategies-Reference/package-conversion.md:536: MOVED +12 -> 548
+- docs/phase4/DESIGN-linux-arm64-flavour.md:414 -> stackAppendHints.go:66: MOVED +2 -> 68
+- docs/phase4/DESIGN-managed-pointer-token.md:55 -> src/core/golib/ж.PointerTokens.cs:233: MOVED +1 -> 234
+- docs/phase4/DESIGN-managed-pointer-token.md:58 -> src/core/reflect/value_impl.cs:1184: MOVED +3 -> 1187
+- docs/phase4/DESIGN-managed-pointer-token.md:66 -> src/core/golib/ж.PointerTokens.cs:327: MOVED +1 -> 328
+- docs/phase4/DESIGN-managed-pointer-token.md:147 -> src/core/golib/ж.PointerTokens.cs:126: MOVED +1 -> 127
+- docs/phase4/DESIGN-mn-func-values.md:338 -> convExprList.go:488: MOVED -6 -> 482
+- docs/phase4/DESIGN-mn-twin-set.md:350 -> docs/ConversionStrategies-Reference/manual-conversions.md:3830: MOVED +1 -> 3831
+- docs/phase4/DESIGN-mn-twin-set.md:351 -> src/gen/go2cs-gen/ImplementGenerator.cs:1608: MOVED +146 -> 1754
+- docs/phase4/DESIGN-multi-package-modules.md:24 -> importOperations.go:49-219: EDITED TEXT GONE
+- docs/phase4/DESIGN-multi-package-modules.md:25 -> testConversion.go:8800-8836: MOVED +38 -> 8838-8874
+- docs/phase4/DESIGN-multi-package-modules.md:33 -> testConversion.go:4423-4425: MOVED +26 -> 4449-4451
+- docs/phase4/DESIGN-multi-package-modules.md:36 -> importOperations.go:518-596: MOVED +27 -> 545-623
+- docs/phase4/DESIGN-multi-package-modules.md:37 -> testConversion.go:4528: MOVED +26 -> 4554
+- docs/phase4/DESIGN-multi-package-modules.md:43 -> moduleConverter.go:106-111: MOVED +2 -> 108-113
+- docs/phase4/DESIGN-multi-package-modules.md:45 -> moduleConverter.go:366-374: MOVED +2 -> 368-376
+- docs/phase4/DESIGN-multi-package-modules.md:47 -> moduleConverter.go:236-238: MOVED +2 -> 238-240
+- docs/phase4/DESIGN-multi-package-modules.md:49 -> moduleConverter.go:360-365: MOVED +2 -> 362-367
+- docs/phase4/DESIGN-multi-package-modules.md:51 -> moduleConverter.go:228: MOVED +2 -> 230
+- docs/phase4/DESIGN-multi-package-modules.md:63 -> testConversion.go:5852: MOVED +26 -> 5878
+- docs/phase4/DESIGN-multi-package-modules.md:64 -> testConversion.go:6139-6150: MOVED +26 -> 6165-6176
+- docs/phase4/DESIGN-multi-package-modules.md:66 -> testConversion.go:6471: MOVED +26 -> 6497
+- docs/phase4/DESIGN-multi-package-modules.md:66 -> testConversion.go:6482: MOVED +26 -> 6508
+- docs/phase4/DESIGN-multi-package-modules.md:66 -> testConversion.go:8959: MOVED +38 -> 8997
+- docs/phase4/DESIGN-multi-package-modules.md:68 -> testConversion.go:7098-7116: MOVED +26 -> 7124-7142
+- docs/phase4/DESIGN-multi-package-modules.md:68 -> testConversion.go:7218-7226: MOVED +26 -> 7244-7252
+- docs/phase4/DESIGN-multi-package-modules.md:85 -> importOperations.go:296-298: MOVED +2 -> 298-300
+- docs/phase4/DESIGN-multi-package-modules.md:140 -> importOperations.go:567: MOVED +27 -> 594
+- docs/phase4/DESIGN-multi-package-modules.md:182 -> testConversion.go:7218-7226: MOVED +26 -> 7244-7252
+- docs/phase4/DESIGN-peros-roster.md:432 -> testConversion.go:5049: MOVED +26 -> 5075
+- docs/phase4/DESIGN-peros-roster.md:722 -> testConversion.go:5049: MOVED +26 -> 5075
+- docs/phase4/DESIGN-pointer-provenance.md:63 -> src/core/unsafe/unsafe.cs:652: MOVED +9 -> 661
+- docs/phase4/DESIGN-reflect-structof.md:74 -> testConversion.go:1342: MOVED +2 -> 1344
+- docs/phase4/DESIGN-reflect-structof.md:161 -> src/core/reflect/value_impl.cs:1492: MOVED +3 -> 1495
+- docs/phase4/DESIGN-runtime-pinner.md:260 -> convCallExpr.go:5965: MOVED +28 -> 5993
+- docs/phase4/DESIGN-runtime-pinner.md:419 -> convCallExpr.go:5965: MOVED +28 -> 5993
+- docs/phase4/DESIGN-sqlite-cs-funcptr.md:304 -> convCallExpr.go:5493-5529: MOVED +28 -> 5521-5557
+- docs/phase4/DESIGN-sqlite-cs-funcptr.md:305 -> src/core/golib/ж.PointerExtensions.cs:203-214: MOVED +2 -> 205-216
+- docs/phase4/DESIGN-sqlite-cs-funcptr.md:326 -> src/core/golib/ж.PointerTokens.cs:377: MOVED +6 -> 383
+- docs/phase4/DESIGN-sqlite-cs-funcptr.md:598 -> convCallExpr.go:5501-5545: MOVED +28 -> 5529-5573
+- docs/phase4/DESIGN-string-literal-allocation.md:150 -> convCallExpr.go:1691: MOVED +8 -> 1699
+- docs/phase4/DESIGN-token-value-tag-refusal.md:17 -> src/core/golib/ж.PointerTokens.cs:192: MOVED +1 -> 193
+- docs/phase4/DESIGN-token-value-tag-refusal.md:106 -> src/core/golib/ж.PointerTokens.cs:192: MOVED +1 -> 193
+- docs/phase4/DESIGN-token-value-tag-refusal.md:166 -> src/core/golib/ж.PointerTokens.cs:197: MOVED +1 -> 198
+- docs/phase4/DESIGN-token-value-tag-refusal.md:171 -> src/core/unsafe/unsafe.cs:290: MOVED +9 -> 299
+- docs/phase4/DESIGN-token-value-tag-refusal.md:171 -> src/core/unsafe/unsafe.cs:345: MOVED +9 -> 354
+- docs/phase4/DESIGN-token-value-tag-refusal.md:171 -> src/core/unsafe/unsafe.cs:350: MOVED +9 -> 359
+- docs/phase4/DESIGN-token-value-tag-refusal.md:171 -> src/core/unsafe/unsafe.cs:362: MOVED +9 -> 371
+- docs/phase4/DESIGN-token-value-tag-refusal.md:171 -> src/core/unsafe/unsafe.cs:575: MOVED +9 -> 584
+- docs/phase4/DESIGN-token-value-tag-refusal.md:172 -> src/core/reflect/value_impl.cs:1260-1261: MOVED +3 -> 1263-1264
+- docs/phase4/DESIGN-type-registry-reach.md:42 -> src/gen/go2cs-gen/ImplementGenerator.cs:1706: MOVED +148 -> 1854
+- docs/phase4/DESIGN-type-registry-reach.md:45 -> src/gen/go2cs-gen/MemberRecordGenerator.cs:520: MOVED +2 -> 522
+- docs/phase4/DESIGN-type-switch-dispatch.md:27 -> src/gen/go2cs-gen/Templates/InterfaceImpl/InterfaceAdapterImplTemplate.cs:39: MOVED +7 -> 46
+- docs/phase4/DESIGN-zh-box-b1.md:171 -> src/core/golib/ж.cs:876: MOVED -1 -> 875
+- docs/phase4/DESIGN-zh-box-b1.md:190 -> src/core/reflect/value_impl.cs:308: MOVED +3 -> 311
+- docs/phase4/DESIGN-zh-box-b1.md:194 -> src/core/reflect/value_impl.cs:53: MOVED +3 -> 56
+- docs/phase4/DESIGN-zh-box-three-capabilities.md:174 -> importOperations.go:1018-1060: MOVED +27 -> 1045-1087
+- docs/phase4/DESIGN-zh-box-three-capabilities.md:178 -> importOperations.go:883-897: MOVED +27 -> 910-924
+- docs/phase4/DESIGN-zh-box-three-capabilities.md:211 -> importOperations.go:883-897: MOVED +27 -> 910-924
+- docs/phase4/EXPERIMENT-ts-readiness-2026-11-07.md:360 -> internal/clihelp/options.go:266: MOVED +4 -> 270
+- docs/phase4/FINDING-array-view-over-managed-box.md:99 -> src/tests/Behavioral/BehavioralRunner/Program.cs:1049: MOVED +25 -> 1074
+- docs/phase4/FINDING-managed-box-uintptr-lifetime.md:64 -> src/core/golib/ж.cs:743: MOVED -1 -> 742
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:44 -> moduleConverter.go:161: MOVED +2 -> 163
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:72 -> moduleConverter.go:235: MOVED +2 -> 237
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:73 -> importOperations.go:375: MOVED +2 -> 377
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:74 -> importOperations.go:455: MOVED +27 -> 482
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:122 -> moduleConverter.go:731: MOVED +24 -> 755
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:133 -> importOperations.go:455-473: MOVED +27 -> 482-500
+- docs/phase4/FINDING-toolchain-goroot-divergence.md:143 -> importOperations.go:964: MOVED +27 -> 991
+- docs/phase4/KICKOFF-fleet.md:252 -> .claude/rules/harness-gates.md:513: MOVED +6 -> 519
+- docs/phase4/KICKOFF-fleet.md:252 -> .claude/rules/harness-gates.md:518-519: MOVED +6 -> 524-525
+- docs/phase4/NOTES-next-hop.md:293 -> testConversion.go:8273: MOVED +38 -> 8311
+- docs/phase4/NOTES-next-hop.md:293 -> testConversion.go:9217: MOVED +38 -> 9255
+- docs/phase4/NOTES-next-hop.md:293 -> testConversion.go:9235: MOVED +38 -> 9273
+- docs/phase4/RECON-go1.24-hop.md:685 -> testConversion.go:6330: MOVED +26 -> 6356
+- docs/phase4/RECON-go1.24-hop.md:827 -> visitIdent.go:45: MOVED +1 -> 46
+- docs/phase4/RECON-go1.24-hop.md:827 -> visitTypeSpec.go:414: MOVED +18 -> 432
+- docs/phase4/REHEARSAL-go12312.md:526 -> src/tests/Behavioral/BehavioralRunner/Program.cs:340: MOVED +25 -> 365
+- docs/phase4/REVIEW-b1-box-design.md:49 -> src/core/reflect/value_impl.cs:53: MOVED +3 -> 56
+- docs/phase4/REVIEW-b1-box-design.md:58 -> src/core/reflect/value_impl.cs:308: MOVED +3 -> 311
+- docs/phase4/REVIEW-b1-box-design.md:60 -> src/core/golib/ж.cs:876: MOVED -1 -> 875
+- docs/phase4/REVIEW-b1-box-design.md:123 -> src/core/golib/ж.cs:876: MOVED -1 -> 875
+- docs/phase4/REVIEW-b1-box-design.md:167 -> src/core/golib/ж.cs:1399-1405: MOVED +24 -> 1423-1429
+- docs/phase4/REVIEW-cgo-interop.md:36 -> testConversion.go:1171: MOVED +2 -> 1173
+- docs/phase4/REVIEW-cgo-interop.md:42 -> moduleConverter.go:226: MOVED +2 -> 228
+- docs/phase4/REVIEW-cgo-interop.md:42 -> importOperations.go:1027: MOVED +27 -> 1054
+- docs/phase4/REVIEW-cgo-interop.md:231 -> testConversion.go:1170-1175: MOVED +2 -> 1172-1177
+- docs/phase4/SCOUT-tour-visual-parity.md:23 -> convExprList.go:276-337: EDITED TEXT GONE
+- docs/phase4/SCOUT-tour-visual-parity.md:87 -> src/core/golib/GoReflect.TypeLayout.cs:1503: MOVED +28 -> 1531
+- docs/phase4/SCOUT-tour-visual-parity.md:88 -> src/core/reflect/value_impl.cs:2167: MOVED +41 -> 2208
+- docs/phase4/SCOUT-tour-visual-parity.md:205 -> visitSwitchStmt.go:355: MOVED +1 -> 356
+- docs/phase4/SCOUT-ts-perf.md:178 -> src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:676: MOVED +12 -> 688
+- docs/phase4/SIZING-golib-trim-warnings-2026-10-02.md:124 -> src/core/golib/ж.PointerExtensions.cs:370: MOVED +2 -> 372
+- docs/phase4/SIZING-golib-trim-warnings-2026-10-02.md:124 -> src/core/golib/ж.PointerExtensions.cs:388: MOVED +2 -> 390
+- docs/phase4/SIZING-j0-uuid.md:116 -> testConversion.go:6493: MOVED +26 -> 6519
+- docs/phase4/SIZING-j0-uuid.md:116 -> testConversion.go:6503: MOVED +26 -> 6529
+- docs/phase4/SIZING-j0-uuid.md:116 -> testConversion.go:8980: MOVED +38 -> 9018
+- docs/phase4/SIZING-j0-uuid.md:146 -> testConversion.go:850: MOVED +2 -> 852
+- docs/phase4/data/uintptr-call-census/README.md:62 -> src/core/unsafe/unsafe.cs:1452: MOVED +9 -> 1461
+- docs/phase4/probes/c1-finalizer-iteration-index/README.md:71 -> testConversion.go:6103-6115: MOVED +26 -> 6129-6141
+- docs/phase4/probes/p2-layout-view-census/README.md:22 -> src/core/golib/ж.ElemRefBox.cs:378: MOVED +17 -> 395
+- docs/phase4/probes/p2-layout-view-census/README.md:63 -> src/core/golib/ж.PointerExtensions.cs:250: MOVED +2 -> 252
+- docs/phase4/probes/p2-layout-view-census/README.md:63 -> src/core/golib/ж.ElemRefBox.cs:378: MOVED +17 -> 395
+- docs/phase4/r-evidence/a16-a17-pair/NATIVEADDRESS-CENSUS.md:13 -> src/core/golib/ж.cs:966: MOVED -1 -> 965
+- docs/phase4/r-evidence/a16-a17-pair/NATIVEADDRESS-CENSUS.md:14 -> src/core/golib/ж.cs:1046: MOVED -1 -> 1045
+- docs/phase4/r-evidence/a16-a17-pair/NATIVEADDRESS-CENSUS.md:17 -> src/core/golib/ж.PointerExtensions.cs:144: EDITED TEXT GONE
+- docs/phase4/r-evidence/a16-a17-pair/NATIVEADDRESS-CENSUS.md:18 -> src/core/golib/ж.PointerTokens.cs:451: MOVED +6 -> 457
+
+## 5. PRE-BROKEN: already past the target's end in the tree they were written on (not T34's) (259)
+
+- .claude/skills/measurement-discipline/SKILL.md:894 -> src/core/go/types/predicates.cs:670: PRE-BROKEN src/core/go/types/predicates.cs has 631 lines at the reference
+- docs/ConversionStrategies-Reference/manual-conversions.md:1083 -> src/core/reflect/deepequal.cs:74: PRE-BROKEN src/core/reflect/deepequal.cs has 27 lines at the reference
+- docs/GoCorpusMigration.md:1818 -> src/core/crypto/internal/fips140/sha3/keccakf.cs:61: PRE-BROKEN src/core/crypto/internal/fips140/sha3/keccakf.cs has 45 lines at the reference
+- docs/GoCorpusMigration.md:5300 -> docs/phase4/RESUME-SESSIONS.md:789: PRE-BROKEN docs/phase4/RESUME-SESSIONS.md has 412 lines at the reference
+- docs/GoCorpusMigration.md:5305 -> docs/phase4/RESUME-SESSIONS.md:796-814: PRE-BROKEN docs/phase4/RESUME-SESSIONS.md has 412 lines at the reference
+- docs/GoCorpusMigration.md:5313 -> docs/phase4/RESUME-SESSIONS.md:771-776: PRE-BROKEN docs/phase4/RESUME-SESSIONS.md has 412 lines at the reference
+- docs/GoCorpusMigration.md:5313 -> docs/phase4/RESUME-SESSIONS.md:822-824: PRE-BROKEN docs/phase4/RESUME-SESSIONS.md has 412 lines at the reference
+- docs/PLAN-comment-and-spacing-parity.md:708 -> src/core/runtime/trace/trace.cs:162-164: PRE-BROKEN src/core/runtime/trace/trace.cs has 128 lines at the reference
+- docs/phase3/DESIGN-pointer-core-typeparam.md:46 -> src/core/go/types/predicates.cs:694: PRE-BROKEN src/core/go/types/predicates.cs has 631 lines at the reference
+- docs/phase3/Phase3-Floor.md:17 -> main.go:3107: PRE-BROKEN src/go2cs/main.go has 1064 lines at the reference
+- docs/phase3/Phase3-Handoff.md:740 -> main.go:2557-2604: PRE-BROKEN src/go2cs/main.go has 1064 lines at the reference
+- docs/phase3/Phase3-Handoff.md:742 -> main.go:2569: PRE-BROKEN src/go2cs/main.go has 1064 lines at the reference
+- docs/phase4/AUDIT-h6-G-rows-go1.26.9.md:19 -> src/tests/Behavioral/StdLibInternalAbi/map.go:897-898: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/map.go has 19 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go1.26.9.md:297 -> src/core/vendor/golang.org/x/sys/cpu/darwin-amd64/syscall_darwin_x86_gc.cs:99: PRE-BROKEN src/core/vendor/golang.org/x/sys/cpu/darwin-amd64/syscall_darwin_x86_gc.cs has 96 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go124.md:241 -> src/tests/Behavioral/StdLibInternalAbi/symtab.go:1576: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/symtab.go has 111 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go124.md:257 -> src/core/internal/runtime/sys/intrinsics.cs:232: PRE-BROKEN src/core/internal/runtime/sys/intrinsics.cs has 228 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go124.md:257 -> src/core/internal/runtime/sys/intrinsics.cs:386: PRE-BROKEN src/core/internal/runtime/sys/intrinsics.cs has 228 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go124.md:313 -> src/core/unique/handle.cs:121: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go124.md:314 -> src/tests/Behavioral/NestedNamespaceReach/b/x/check/check.go:54: PRE-BROKEN src/tests/Behavioral/NestedNamespaceReach/b/x/check/check.go has 25 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go124.md:314 -> src/tests/Behavioral/NestedNamespaceReach/b/x/check/check.go:55: PRE-BROKEN src/tests/Behavioral/NestedNamespaceReach/b/x/check/check.go has 25 lines at the reference
+- docs/phase4/AUDIT-h6-handown-go124.md:1003 -> src/core/unique/handle.cs:93-96: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:126 -> docs/phase4/README.md:100-102: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:150 -> docs/phase4/README.md:30: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:238 -> docs/phase4/README.md:100-102: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:266 -> docs/phase4/README.md:102-103: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:518 -> docs/phase4/README.md:100-102: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:822 -> docs/Architecture.md:152: PRE-BROKEN docs/Architecture.md has 151 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:865 -> docs/phase4/README.md:118: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:866 -> docs/phase4/README.md:152: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:868 -> docs/phase4/README.md:147: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:869 -> docs/phase4/README.md:148: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:870 -> docs/phase4/README.md:149: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:870 -> docs/phase4/README.md:149: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:871 -> docs/phase4/README.md:150: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:872 -> docs/phase4/README.md:151: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:887 -> docs/phase4/README.md:30: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/AUDIT-user-facing-docs.md:896 -> docs/phase4/README.md:131-135: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:6244 -> src/core/internal/chacha8rand/chacha8_generic.cs:141: PRE-BROKEN src/core/internal/chacha8rand/chacha8_generic.cs has 85 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:6546 -> src/core/runtime/map_faststr.cs:487: PRE-BROKEN src/core/runtime/map_faststr.cs has 45 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:17532 -> src/tests/PackageTests/ConvertedTestHarness/value_test.go:249: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value_test.go has 116 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:17544 -> src/tests/PackageTests/ConvertedTestHarness/value_test.go:249: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value_test.go has 116 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:21986 -> src/core/syscall/linux-amd64/zerrors_linux_amd64.cs:1611: PRE-BROKEN src/core/syscall/linux-amd64/zerrors_linux_amd64.cs has 1519 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:23851 -> src/core/syscall/darwin/syscall_unix.cs:569: PRE-BROKEN src/core/syscall/darwin/syscall_unix.cs has 550 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:23852 -> src/core/syscall/darwin/syscall_unix.cs:561: PRE-BROKEN src/core/syscall/darwin/syscall_unix.cs has 550 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:23854 -> src/core/syscall/darwin/syscall_unix.cs:565: PRE-BROKEN src/core/syscall/darwin/syscall_unix.cs has 550 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:23857 -> src/core/syscall/darwin/syscall_unix.cs:587: PRE-BROKEN src/core/syscall/darwin/syscall_unix.cs has 550 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:24955 -> src/core/unique/handle.cs:93-96: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:25512 -> src/core/crypto/ecdh/nist.cs:1204: PRE-BROKEN src/core/crypto/ecdh/nist.cs has 234 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:25723 -> src/core/go/types/predicates.cs:670: PRE-BROKEN src/core/go/types/predicates.cs has 631 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:25873 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:25905 -> docs/ConversionStrategies-Reference.md:21461-21470: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:25960 -> docs/ConversionStrategies-Reference.md:21513-21527: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:25997 -> docs/ConversionStrategies-Reference.md:21482-21487: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:26174 -> src/tests/Behavioral/AliasNamespaceShadow/sort/sort.go:128: PRE-BROKEN src/tests/Behavioral/AliasNamespaceShadow/sort/sort.go has 12 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:26694 -> src/tests/PackageTests/ConvertedTestHarness/value.go:2059: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:26694 -> src/tests/PackageTests/ConvertedTestHarness/value.go:2997: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:30007 -> src/tests/Behavioral/TypeAssert/TypeAssert.cs.target:70: PRE-BROKEN src/tests/Behavioral/TypeAssert/TypeAssert.cs.target has 68 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:37311 -> src/core/golib/PointerNilIdentity.cs:63: PRE-BROKEN src/core/golib/PointerNilIdentity.cs has 58 lines at the reference
+- docs/phase4/BOARD-next-validation-candidates.md:44635 -> docs/phase4/README.md:37: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:55 -> main.go:1044-1071: PRE-BROKEN src/go2cs/main.go has 1064 lines at the reference
+- docs/phase4/BranchReview-codex-testing-infrastructure.md:272 -> main.go:1044-1071: PRE-BROKEN src/go2cs/main.go has 1064 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:77 -> src/core/runtime/map.cs:1448: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:78 -> src/core/runtime/map.cs:1496: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:79 -> src/core/runtime/map.cs:1506: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:80 -> src/core/runtime/map.cs:1524: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:81 -> src/core/runtime/map.cs:1532: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:82 -> src/core/runtime/map.cs:1634: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:83 -> src/core/runtime/map.cs:1540: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:84 -> src/core/runtime/map.cs:1545: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:85 -> src/core/runtime/map.cs:1606: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:86 -> src/core/runtime/map.cs:1561: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:87 -> src/core/runtime/map.cs:1592: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:88 -> src/core/runtime/map.cs:1578: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:89 -> src/core/runtime/map.cs:1620: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:102 -> src/core/runtime/darwin/sys_darwin.cs:896: PRE-BROKEN src/core/runtime/darwin/sys_darwin.cs has 789 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:103 -> src/core/runtime/darwin/sys_darwin.cs:932: PRE-BROKEN src/core/runtime/darwin/sys_darwin.cs has 789 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:295 -> src/core/syscall/darwin/exec_unix.cs:178: PRE-BROKEN src/core/syscall/darwin/exec_unix.cs has 172 lines at the reference
+- docs/phase4/CENSUS-bucket3-darwin.md:295 -> src/core/syscall/darwin/exec_unix.cs:180: PRE-BROKEN src/core/syscall/darwin/exec_unix.cs has 172 lines at the reference
+- docs/phase4/CENSUS-bucket3-unreachable-bodies.md:115 -> src/core/runtime/map.cs:1497: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-bucket3-unreachable-bodies.md:116 -> src/core/runtime/map.cs:1541: PRE-BROKEN src/core/runtime/map.cs has 352 lines at the reference
+- docs/phase4/CENSUS-doc-csharp-samples.md:51 -> src/core/path/path_test.cs:4-277: PRE-BROKEN src/core/path/path_test.cs has 265 lines at the reference
+- docs/phase4/CENSUS-doc-csharp-samples.md:471 -> src/tests/Behavioral/ForVariants/ForVariants.cs:99-101: PRE-BROKEN src/tests/Behavioral/ForVariants/ForVariants.cs has 98 lines at the reference
+- docs/phase4/CENSUS-doc-csharp-samples.md:478 -> src/core/context/example_test.cs:333-337: PRE-BROKEN src/core/context/example_test.cs has 325 lines at the reference
+- docs/phase4/CENSUS-giants-2026-08-26.md:241 -> docs/phase4/MAILBOX.md:14778-14780: PRE-BROKEN docs/phase4/MAILBOX.md has 36 lines at the reference
+- docs/phase4/CENSUS-goarch-linux-windows.md:157 -> src/core/vendor/golang.org/x/net/nettest/conntest.cs:609: PRE-BROKEN src/core/vendor/golang.org/x/net/nettest/conntest.cs has 592 lines at the reference
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:933 -> src/core/runtime/runtime2.cs:159105: PRE-BROKEN src/core/runtime/runtime2.cs has 1442 lines at the reference
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:955 -> valueCloneStampMembers_test.go:161861: PRE-BROKEN src/go2cs/valueCloneStampMembers_test.go has 1377 lines at the reference
+- docs/phase4/CENSUS-h6-handown-package-aliases.md:955 -> valueCloneStampMembers_test.go:163010: PRE-BROKEN src/go2cs/valueCloneStampMembers_test.go has 1377 lines at the reference
+- docs/phase4/CENSUS-nested-field-pointer.md:134 -> docs/ConversionStrategies-Reference.md:10703: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:409 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3652: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:410 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3552: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:411 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3555: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:412 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3558: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:413 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3568: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:414 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3571: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:415 -> src/tests/Behavioral/StdLibInternalAbi/type.go:1145: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/type.go has 803 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:416 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3695: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:417 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3654: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:418 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3578: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:420 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3579: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:421 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3582: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:422 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3585: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:423 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3588: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:424 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3607: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:425 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3624: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:426 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3616: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:427 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3619: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:428 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3622: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:429 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3659: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:431 -> src/tests/PackageTests/ConvertedTestHarness/value.go:2747: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:432 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3687: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:433 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3669: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:434 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3675: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:435 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3664: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:436 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3681: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:437 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3690: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:438 -> src/tests/PackageTests/ConvertedTestHarness/value.go:2897: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:439 -> src/tests/PackageTests/ConvertedTestHarness/value.go:2900: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:440 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3698: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:441 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3692: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:453 -> src/tests/Behavioral/StdLibInternalAbi/symtab.go:877: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/symtab.go has 111 lines at the reference
+- docs/phase4/CENSUS-phase5-stub-inventory.md:455 -> src/tests/Behavioral/StdLibInternalAbi/symtab.go:954: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/symtab.go has 111 lines at the reference
+- docs/phase4/CENSUS-preservation-2026-09-12.md:169 -> src/core/unique/handle.cs:91-92: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/CENSUS-preservation-2026-09-12.md:230 -> docs/phase4/MAILBOX.md:79168: PRE-BROKEN docs/phase4/MAILBOX.md has 36 lines at the reference
+- docs/phase4/CENSUS-reflect-hash-tokens-go1.24.13.md:103 -> src/tests/PackageTests/ConvertedTestHarness/value.go:3192: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/CENSUS-stdlib-warnings-2026-10-02.md:271 -> src/core/golib/NilType.cs:274: PRE-BROKEN src/core/golib/NilType.cs has 254 lines at the reference
+- docs/phase4/CENSUS-tfm-inventory.md:207 -> docs/ConversionStrategies-Reference.md:15594: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/CENSUS-tfm-inventory.md:298 -> docs/README.md:343: PRE-BROKEN docs/README.md has 301 lines at the reference
+- docs/phase4/CENSUS-tfm-inventory.md:300 -> CLAUDE.md:654: PRE-BROKEN CLAUDE.md has 209 lines at the reference
+- docs/phase4/CENSUS-tfm-inventory.md:301 -> docs/Glossary.md:331: PRE-BROKEN docs/Glossary.md has 186 lines at the reference
+- docs/phase4/CENSUS-tfm-inventory.md:304 -> docs/ConversionStrategies-Reference.md:698: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/CENSUS-token-door-live-wrappers.md:29 -> src/core/syscall/windows/syscall_windows.cs:1554: PRE-BROKEN src/core/syscall/windows/syscall_windows.cs has 1516 lines at the reference
+- docs/phase4/CENSUS-type-name-erasure.md:184 -> src/tests/Behavioral/PackageVarDriverInit/driver/driver.go:62: PRE-BROKEN src/tests/Behavioral/PackageVarDriverInit/driver/driver.go has 6 lines at the reference
+- docs/phase4/CENSUS-type-name-erasure.md:189 -> src/tests/Behavioral/PackageVarBlankImportInit/plugin/plugin.go:120: PRE-BROKEN src/tests/Behavioral/PackageVarBlankImportInit/plugin/plugin.go has 20 lines at the reference
+- docs/phase4/CENSUS-type-name-erasure.md:311 -> src/core/reflect/type.cs:2082: PRE-BROKEN src/core/reflect/type.cs has 1965 lines at the reference
+- docs/phase4/CENSUS-type-name-erasure.md:335 -> src/core/reflect/type.cs:2082: PRE-BROKEN src/core/reflect/type.cs has 1965 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:92 -> src/tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.cs.target:761: PRE-BROKEN src/tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.cs.target has 84 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:92 -> src/tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.cs.target:763-765: PRE-BROKEN src/tests/Behavioral/ReverseSortNaNOrder/ReverseSortNaNOrder.cs.target has 84 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:152 -> docs/phase4/README.md:460: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> src/tests/Behavioral/StdLibInternalAbi/map.go:458: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/map.go has 19 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:161 -> src/tests/Behavioral/StdLibInternalAbi/map.go:896: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/map.go has 19 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:10559: PRE-BROKEN docs/ConversionStrategies-Reference/pointers.md has 4957 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 -> docs/ConversionStrategies-Reference/pointers.md:11269: PRE-BROKEN docs/ConversionStrategies-Reference/pointers.md has 4957 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:186 -> docs/phase4/README.md:43: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:186 -> docs/phase4/README.md:443: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:237 -> docs/phase4/README.md:303: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:237 -> docs/phase4/README.md:317: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-h12-docs-review-2026-10-25.md:250 -> docs/phase4/README.md:125: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-p2-nugetgo-trial-2026-10-24.md:58 -> src/tour/command.go:880: PRE-BROKEN src/tour/command.go has 14 lines at the reference
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:104 -> docs/phase4/README.md:197-199: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:105 -> docs/phase4/README.md:186: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DATA-visitor-docs-audit-2026-11-29.md:106 -> docs/phase4/README.md:178-191: PRE-BROKEN docs/phase4/README.md has 8 lines at the reference
+- docs/phase4/DESIGN-cgo-phase2-pinvoke.md:895 -> src/tests/Behavioral/PointerUnionNilCompare/ptrunionlib/ast.go:276: PRE-BROKEN src/tests/Behavioral/PointerUnionNilCompare/ptrunionlib/ast.go has 6 lines at the reference
+- docs/phase4/DESIGN-cgo-phase3-marshaling.md:2579 -> src/core/golib/ж.CgoFields.cs:104-116: PRE-BROKEN src/core/golib/ж.CgoFields.cs has 95 lines at the reference
+- docs/phase4/DESIGN-channels.md:289 -> src/core/io/pipe.cs:245-253: PRE-BROKEN src/core/io/pipe.cs has 233 lines at the reference
+- docs/phase4/DESIGN-channels.md:297 -> src/core/io/pipe.cs:253: PRE-BROKEN src/core/io/pipe.cs has 233 lines at the reference
+- docs/phase4/DESIGN-channels.md:303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/DESIGN-cooperative-scheduler.md:556 -> docs/ConversionStrategies-Reference.md:6063-6066: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:144 -> src/tests/PackageTests/ConvertedTestHarness/value.go:89-94: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/DESIGN-crosspkg-promoted-methods.md:144 -> src/tests/PackageTests/ConvertedTestHarness/value.go:1232: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/DESIGN-descriptor-cargo.md:729 -> src/tests/Behavioral/StdLibInternalAbi/abi.go:422: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/abi.go has 101 lines at the reference
+- docs/phase4/DESIGN-descriptor-cargo.md:752 -> src/tests/Behavioral/StdLibInternalAbi/type.go:1862: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/type.go has 803 lines at the reference
+- docs/phase4/DESIGN-descriptor-cargo.md:753 -> src/tests/Behavioral/StdLibInternalAbi/type.go:2643: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/type.go has 803 lines at the reference
+- docs/phase4/DESIGN-element-address-compare.md:38 -> src/tests/Behavioral/CrossPkgSameNameAlias/alias.go:26: PRE-BROKEN src/tests/Behavioral/CrossPkgSameNameAlias/alias.go has 19 lines at the reference
+- docs/phase4/DESIGN-element-address-compare.md:39 -> src/tests/Behavioral/CrossPkgSameNameAlias/alias.go:27: PRE-BROKEN src/tests/Behavioral/CrossPkgSameNameAlias/alias.go has 19 lines at the reference
+- docs/phase4/DESIGN-iface-shell-caching.md:593 -> docs/ConversionStrategies-Reference.md:1779: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/DESIGN-iface-shell-caching.md:908 -> src/core/golib/GoReflect.cs:1458: PRE-BROKEN src/core/golib/GoReflect.cs has 622 lines at the reference
+- docs/phase4/DESIGN-iface-shell-caching.md:910 -> src/core/golib/GoReflect.cs:870: PRE-BROKEN src/core/golib/GoReflect.cs has 622 lines at the reference
+- docs/phase4/DESIGN-iface-shell-caching.md:910 -> src/core/golib/GoReflect.cs:890: PRE-BROKEN src/core/golib/GoReflect.cs has 622 lines at the reference
+- docs/phase4/DESIGN-interior-pointer-root.md:202 -> src/tests/Behavioral/StdLibInternalAbi/abi.go:102: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/abi.go has 101 lines at the reference
+- docs/phase4/DESIGN-interior-pointer-root.md:207 -> src/tests/Behavioral/StdLibInternalAbi/type.go:1207: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/type.go has 803 lines at the reference
+- docs/phase4/DESIGN-interior-pointer-root.md:208 -> src/tests/Behavioral/StdLibInternalAbi/type.go:1760: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/type.go has 803 lines at the reference
+- docs/phase4/DESIGN-managed-getg.md:35 -> src/tests/Behavioral/SiblingTestAddressedGlobal/export_test.go:573: PRE-BROKEN src/tests/Behavioral/SiblingTestAddressedGlobal/export_test.go has 24 lines at the reference
+- docs/phase4/DESIGN-managed-getg.md:245 -> src/tests/Behavioral/SiblingTestAddressedGlobal/export_test.go:573: PRE-BROKEN src/tests/Behavioral/SiblingTestAddressedGlobal/export_test.go has 24 lines at the reference
+- docs/phase4/DESIGN-mn-twin-set.md:351 -> src/core/golib/runtime/Goroutine.cs:11879: PRE-BROKEN src/core/golib/runtime/Goroutine.cs has 1949 lines at the reference
+- docs/phase4/DESIGN-named-interface-wrappers.md:74 -> src/core/golib/runtime/TypeExtensions.cs:570: PRE-BROKEN src/core/golib/runtime/TypeExtensions.cs has 181 lines at the reference
+- docs/phase4/DESIGN-native-array-view.md:359 -> src/core/runtime/alg.cs:541: PRE-BROKEN src/core/runtime/alg.cs has 469 lines at the reference
+- docs/phase4/DESIGN-netpoll-managed-poller.md:164 -> src/core/internal/poll/fd_poll_runtime.cs:194: PRE-BROKEN src/core/internal/poll/fd_poll_runtime.cs has 191 lines at the reference
+- docs/phase4/DESIGN-reflect-structof.md:45 -> src/core/reflect/type.cs:2056: PRE-BROKEN src/core/reflect/type.cs has 1965 lines at the reference
+- docs/phase4/DESIGN-reflect-structof.md:45 -> src/tests/Behavioral/StdLibInternalAbi/type.go:2354: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/type.go has 803 lines at the reference
+- docs/phase4/DESIGN-reflect-structof.md:63 -> src/core/reflect/type.cs:2058: PRE-BROKEN src/core/reflect/type.cs has 1965 lines at the reference
+- docs/phase4/DESIGN-reflect-structof.md:63 -> src/core/reflect/type.cs:2435: PRE-BROKEN src/core/reflect/type.cs has 1965 lines at the reference
+- docs/phase4/DESIGN-reflect-structof.md:73 -> src/core/reflect/type.cs:2260: PRE-BROKEN src/core/reflect/type.cs has 1965 lines at the reference
+- docs/phase4/DESIGN-reflection-bridge.md:414 -> src/core/reflect/type.cs:3040: PRE-BROKEN src/core/reflect/type.cs has 1965 lines at the reference
+- docs/phase4/DESIGN-roster-per-os-bubbles.md:142 -> CLAUDE.md:1047: PRE-BROKEN CLAUDE.md has 209 lines at the reference
+- docs/phase4/DESIGN-runtime-pinner.md:50 -> src/tests/Behavioral/SiblingTestAddressedGlobal/export_test.go:53: PRE-BROKEN src/tests/Behavioral/SiblingTestAddressedGlobal/export_test.go has 24 lines at the reference
+- docs/phase4/DESIGN-zh-box-reduction.md:860 -> src/core/reflect/deepequal.cs:91: PRE-BROKEN src/core/reflect/deepequal.cs has 27 lines at the reference
+- docs/phase4/EXPERIMENT-ts-readiness-2026-11-07.md:392 -> src/tests/PackageTests/ConvertedTestHarness/value.go:69: PRE-BROKEN src/tests/PackageTests/ConvertedTestHarness/value.go has 15 lines at the reference
+- docs/phase4/FINDING-cross-package-collision-rename.md:87 -> main.go:2568: PRE-BROKEN src/go2cs/main.go has 1064 lines at the reference
+- docs/phase4/KICKOFF-fleet.md:12 -> docs/Glossary.md:307: PRE-BROKEN docs/Glossary.md has 186 lines at the reference
+- docs/phase4/KICKOFF-fleet.md:276 -> src/core/unique/handle.cs:91-92: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/REHEARSAL-h5-go124.md:912 -> src/core/unique/handle.cs:91: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/REHEARSAL-h5-go124.md:912 -> src/core/unique/handle.cs:92: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/REHEARSAL-h5-go124.md:988 -> src/core/unique/handle.cs:91: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/REHEARSAL-h5-go124.md:988 -> src/core/unique/handle.cs:92: PRE-BROKEN src/core/unique/handle.cs has 79 lines at the reference
+- docs/phase4/REVIEW-cgo-interop.md:50 -> docs/Glossary.md:321-324: PRE-BROKEN docs/Glossary.md has 186 lines at the reference
+- docs/phase4/SCOUT-gojq.md:86 -> src/core/runtime/compiler.cs:380: PRE-BROKEN src/core/runtime/compiler.cs has 16 lines at the reference
+- docs/phase4/SIZING-golib-trim-warnings-2026-10-02.md:127 -> src/core/golib/NilType.cs:274: PRE-BROKEN src/core/golib/NilType.cs has 254 lines at the reference
+- docs/phase4/STYLE-disclosure-reasons.md:179 -> docs/ConversionStrategies-Reference.md:21461: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/phase4/StringsBytes-BlockerMap.md:39 -> main.go:1782: PRE-BROKEN src/go2cs/main.go has 1064 lines at the reference
+- docs/phase4/StringsBytes-BlockerMap.md:57 -> src/core/reflect/deepequal.cs:74: PRE-BROKEN src/core/reflect/deepequal.cs has 27 lines at the reference
+- docs/phase4/StringsBytes-BlockerMap.md:350 -> src/core/reflect/deepequal.cs:74: PRE-BROKEN src/core/reflect/deepequal.cs has 27 lines at the reference
+- docs/phase4/StringsBytes-BlockerMap.md:520 -> src/core/reflect/deepequal.cs:74: PRE-BROKEN src/core/reflect/deepequal.cs has 27 lines at the reference
+- docs/phase4/TRACKER-100-percent.md:17 -> src/tests/Behavioral/StdLibInternalAbi/symtab.go:663: PRE-BROKEN src/tests/Behavioral/StdLibInternalAbi/symtab.go has 111 lines at the reference
+- docs/phase4/probes/p2-addr-deref-census/README.md:41 -> docs/phase4/probes/p2-addr-deref-census/main.go:144: PRE-BROKEN docs/phase4/probes/p2-addr-deref-census/main.go has 101 lines at the reference
+- docs/phase4/probes/p2-addr-deref-census/README.md:41 -> docs/phase4/probes/p2-addr-deref-census/main.go:148: PRE-BROKEN docs/phase4/probes/p2-addr-deref-census/main.go has 101 lines at the reference
+- docs/phase4/probes/p2-addr-deref-census/README.md:41 -> docs/phase4/probes/p2-addr-deref-census/main.go:149: PRE-BROKEN docs/phase4/probes/p2-addr-deref-census/main.go has 101 lines at the reference
+- docs/validation/1.24.13.1/crypto.internal.fips140test.md:2301 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.1/crypto.internal.fips140test.md:2303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.1/crypto.internal.fips140test.md:2304 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.1/crypto.internal.fips140test.md:2305 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.1/crypto.internal.fips140test.md:2306 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.1/crypto.internal.fips140test.md:2307 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.2/crypto.internal.fips140test.md:2301 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.2/crypto.internal.fips140test.md:2303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.2/crypto.internal.fips140test.md:2304 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.2/crypto.internal.fips140test.md:2305 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.2/crypto.internal.fips140test.md:2306 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.2/crypto.internal.fips140test.md:2307 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.3/crypto.internal.fips140test.md:2301 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.3/crypto.internal.fips140test.md:2303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.3/crypto.internal.fips140test.md:2304 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.3/crypto.internal.fips140test.md:2305 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.3/crypto.internal.fips140test.md:2306 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.3/crypto.internal.fips140test.md:2307 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.4/crypto.internal.fips140test.md:2301 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.4/crypto.internal.fips140test.md:2303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.4/crypto.internal.fips140test.md:2304 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.4/crypto.internal.fips140test.md:2305 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.4/crypto.internal.fips140test.md:2306 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.4/crypto.internal.fips140test.md:2307 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.5/crypto.internal.fips140test.md:2301 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.5/crypto.internal.fips140test.md:2303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.5/crypto.internal.fips140test.md:2304 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.5/crypto.internal.fips140test.md:2305 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.5/crypto.internal.fips140test.md:2306 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.5/crypto.internal.fips140test.md:2307 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.6/crypto.internal.fips140test.md:2301 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.6/crypto.internal.fips140test.md:2303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.6/crypto.internal.fips140test.md:2304 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.6/crypto.internal.fips140test.md:2305 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.6/crypto.internal.fips140test.md:2306 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.6/crypto.internal.fips140test.md:2307 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.7/crypto.internal.fips140test.md:2301 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.7/crypto.internal.fips140test.md:2303 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.7/crypto.internal.fips140test.md:2304 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.7/crypto.internal.fips140test.md:2305 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.7/crypto.internal.fips140test.md:2306 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.24.13.7/crypto.internal.fips140test.md:2307 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.26.10.1/crypto.internal.fips140test.md:2314 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.26.10.1/crypto.internal.fips140test.md:2317 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.26.10.1/crypto.internal.fips140test.md:2318 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.26.10.1/crypto.internal.fips140test.md:2319 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.26.10.1/crypto.internal.fips140test.md:2320 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.26.10.1/crypto.internal.fips140test.md:2321 -> docs/ConversionStrategies-Reference.md:21461-21464: PRE-BROKEN docs/ConversionStrategies-Reference.md has 498 lines at the reference
+- docs/validation/1.26.10.2/io.md:95 -> src/core/io/pipe.cs:253: PRE-BROKEN src/core/io/pipe.cs has 233 lines at the reference
+- docs/validation/1.26.10.3/io.md:95 -> src/core/io/pipe.cs:253: PRE-BROKEN src/core/io/pipe.cs has 233 lines at the reference
+- docs/validation/1.26.11.1/io.md:95 -> src/core/io/pipe.cs:253: PRE-BROKEN src/core/io/pipe.cs has 233 lines at the reference
+- docs/validation/current/io.md:95 -> src/core/io/pipe.cs:253: PRE-BROKEN src/core/io/pipe.cs has 233 lines at the reference
+

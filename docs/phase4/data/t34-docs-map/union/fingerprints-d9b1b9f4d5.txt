@@ -1,0 +1,22 @@
+STALE live docs/ConversionStrategies.md:2422 main.go:29#bb0128 now #e3b0c4 (0 matches) OUTSIDE-COMMENT
+STALE live docs/ConversionStrategies.md:10053 main.go:35#7fdfa7 now #585e3c (0 matches) OUTSIDE-COMMENT
+STALE live docs/ConversionStrategies.md:10890 main.go:193-197#2efa30 now #18ff4b (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11038 main.go:18-22#b085a9 now #f7f639 (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11120 main.go:16#1242af now #384093 (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11120 main.go:85#b7d682 now #c6d22a (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11243 main.go:20-69#af40fc now #b082de (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11243 main.go:56-59#d4029b now #cfab74 (0 matches) in-comment
+STALE live docs/PLAN-dotnet-tool-installer.md:42 testConversion.go:10647#a7d5e7 now #126d9c relocates to 11289 OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:389 _roster.ps1:475#4b5d9d now #01e5dc relocates to 682 OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:389 _roster.ps1:587#4b5d9d now #e3b0c4 relocates to 682 OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:389 run-h10-recon.ps1:841-843#31620f now #b029e3 (0 matches) OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:390 shardmap.py:94#a2b801 now #1e507a (0 matches) OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:390 check-roster-format.ps1:906#dd8dfc now #98635f relocates to 1126 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-dot3-tests-regen.md:144 codec_test.cs:1206#1265b9 now #e3b0c4 relocates to 1207 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:320#ca6b44 now #9597f7 relocates to 397 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:168#a48ecd now #147034 (0 matches) OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:180#8a1144 now #f36649 (0 matches) OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:195#25611d now #70ec79 relocates to 265 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:199#3edc27 now #1da455 (0 matches) OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:2246-2255#cc40fb now #c963ec relocates to 3247-3256 OUTSIDE-COMMENT
+fingerprinted cites 401 stale 21

@@ -1,0 +1,37 @@
+STALE live docs/ConversionStrategies.md:337 visitFuncDecl.go:3134-3142#701c82 now #3c4f4a relocates to 3205-3213 OUTSIDE-COMMENT
+STALE live docs/ConversionStrategies.md:338 conversionDriver.go:732#df2c73 now #46f7f0 relocates to 747 OUTSIDE-COMMENT
+STALE live docs/ConversionStrategies.md:2422 main.go:29#bb0128 now #e3b0c4 (0 matches) OUTSIDE-COMMENT
+STALE live docs/ConversionStrategies.md:10053 main.go:35#7fdfa7 now #585e3c (0 matches) OUTSIDE-COMMENT
+STALE live docs/ConversionStrategies.md:10890 main.go:193-197#2efa30 now #18ff4b (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:10890 pointers.md:410#ca6b44 now #aaeaa1 relocates to 435 in-comment
+STALE live docs/ConversionStrategies.md:11038 main.go:18-22#b085a9 now #f7f639 (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11120 main.go:16#1242af now #384093 (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11120 main.go:85#b7d682 now #c6d22a (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11243 main.go:20-69#af40fc now #b082de (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11243 main.go:56-59#d4029b now #cfab74 (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11243 ж.cs:1579#828d85 now #82f8de (2 matches) in-comment
+STALE live docs/ConversionStrategies.md:11604 convCallExpr.go:4452-4473#015084 now #5fc12e relocates to 4456-4477 in-comment
+STALE live docs/ConversionStrategies.md:11643 ж.cs:1510-1529#95b7af now #7624e7 relocates to 1509-1528 in-comment
+STALE live docs/ConversionStrategies.md:11643 ж.cs:1579#828d85 now #82f8de (2 matches) in-comment
+STALE live docs/ConversionStrategies.md:11698 ж.cs:1414#7dae18 now #101ead relocates to 1415 in-comment
+STALE live docs/ConversionStrategies.md:11709 ж.cs:1160-1468#b4ba15 now #dd24de (0 matches) in-comment
+STALE live docs/ConversionStrategies.md:11751 unsafe.cs:536-617#a513a1 now #58e0af relocates to 545-626 in-comment
+STALE live docs/ConversionStrategies.md:11872 ж.PointerExtensions.cs:314-320#fe0797 now #9adbf8 relocates to 316-322 in-comment
+STALE live docs/ConversionStrategies.md:11872 pointers.md:3278-3287#cc40fb now #adf68e relocates to 3500-3509 in-comment
+STALE live docs/ConversionStrategies.md:11907 unsafe.cs:2347#fa1cf5 now #639420 relocates to 2356 in-comment
+STALE live docs/NEWS.md:1476 KnownIssues.md:2703-2707#432991 now #fa5eb4 relocates to 2889-2893 OUTSIDE-COMMENT
+STALE live docs/PLAN-dotnet-tool-installer.md:42 testConversion.go:10647#a7d5e7 now #412ca3 relocates to 11327 OUTSIDE-COMMENT
+STALE live docs/PLAN-dotnet-tool-installer.md:48 testConversion.go:11303#a7d5e7 now #1125d1 relocates to 11327 OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:389 _roster.ps1:475#4b5d9d now #01e5dc relocates to 682 OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:389 _roster.ps1:587#4b5d9d now #e3b0c4 relocates to 682 OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:389 run-h10-recon.ps1:841-843#31620f now #b029e3 (0 matches) OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:390 shardmap.py:94#a2b801 now #1e507a (0 matches) OUTSIDE-COMMENT
+STALE live docs/PLAN-hop-go126.md:390 check-roster-format.ps1:906#dd8dfc now #98635f relocates to 1126 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-dot3-tests-regen.md:144 codec_test.cs:1206#1265b9 now #e3b0c4 relocates to 1207 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:320#ca6b44 now #edfd17 relocates to 435 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:168#a48ecd now #d9c38b (0 matches) OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:180#8a1144 now #c2c9c3 (0 matches) OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:195#25611d now #b292c0 relocates to 290 OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:199#3edc27 now #8b6721 (0 matches) OUTSIDE-COMMENT
+STALE record docs/phase4/DATA-h12-docs-review-2026-10-25.md:167 pointers.md:2246-2255#cc40fb now #c945e1 relocates to 3500-3509 OUTSIDE-COMMENT
+fingerprinted cites 401 stale 36

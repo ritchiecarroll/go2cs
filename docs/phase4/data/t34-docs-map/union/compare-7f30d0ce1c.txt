@@ -1,0 +1,31 @@
+DIFFER docs/ConversionStrategies-Reference/deterministic-output.md:17 conversionDriver.go:766-777 -> 783-794 | R: MOVED +15 -> 781-792
+AGREE  docs/ConversionStrategies-Reference/manual-conversions.md:217 unsafe.cs:2268-2268 -> 2277-2277 | R: MOVED +9 -> 2277
+AGREE  docs/ConversionStrategies-Reference/pointers.md:899 unsafe.cs:1946-1954 -> 1955-1963 | R: MOVED +9 -> 1955-1963
+AGREE  docs/ConversionStrategies-Reference/pointers.md:1899 unsafe.cs:689-689 -> 698-698 | R: MOVED +9 -> 698
+AGREE  docs/ConversionStrategies-Reference/source-generators.md:519 ImplementGenerator.cs:1811-1811 -> 1958-1958 | R: MOVED +147 -> 1958
+AGREE  docs/ConversionStrategies.md:337 visitFuncDecl.go:3134-3142 -> 3205-3213 | R: MOVED +71 -> 3205-3213
+AGREE  docs/ConversionStrategies.md:338 conversionDriver.go:732-732 -> 747-747 | R: MOVED +15 -> 747
+AGREE  docs/ConversionStrategies.md:10890 pointers.md:410-410 -> 435-435 | R: MOVED +25 -> 435
+AGREE  docs/ConversionStrategies.md:11243 ж.cs:1579-1579 -> 1578-1578 | R: MOVED -1 -> 1578
+AGREE  docs/ConversionStrategies.md:11604 convCallExpr.go:4452-4473 -> 4456-4477 | R: MOVED +4 -> 4456-4477
+AGREE  docs/ConversionStrategies.md:11643 ж.cs:1510-1529 -> 1509-1528 | R: MOVED -1 -> 1509-1528
+AGREE  docs/ConversionStrategies.md:11643 ж.cs:1579-1579 -> 1578-1578 | R: MOVED -1 -> 1578
+AGREE  docs/ConversionStrategies.md:11698 ж.cs:1414-1414 -> 1415-1415 | R: MOVED +1 -> 1415
+DIFFER docs/ConversionStrategies.md:11709 ж.cs:1160-1468 -> 1160-1469 | R: EDITED TEXT GONE
+AGREE  docs/ConversionStrategies.md:11751 unsafe.cs:536-617 -> 545-626 | R: MOVED +9 -> 545-626
+AGREE  docs/ConversionStrategies.md:11872 ж.PointerExtensions.cs:314-320 -> 316-322 | R: MOVED +2 -> 316-322
+AGREE  docs/ConversionStrategies.md:11872 pointers.md:3278-3287 -> 3500-3509 | R: MOVED +222 -> 3500-3509
+AGREE  docs/ConversionStrategies.md:11907 unsafe.cs:2347-2347 -> 2356-2356 | R: MOVED +9 -> 2356
+AGREE  docs/Limitations.md:915 testConversion.go:4362-4362 -> 4386-4386 | R: MOVED +24 -> 4386
+AGREE  docs/NEWS.md:1476 KnownIssues.md:2703-2707 -> 2889-2893 | R: MOVED +186 -> 2889-2893
+AGREE  docs/PLAN-dotnet-tool-installer.md:48 testConversion.go:11303-11303 -> 11327-11327 | R: MOVED +24 -> 11327
+pairs 21 agree 19
+
+Reading the two DIFFER rows:
+- ConversionStrategies.md:11709 ж.cs:1160-1468: the same finding. This pass reads EDITED (AOT-SIZE changed lines
+  inside the range); 7f30d0ce1c re-read it and widened it to 1160-1469 with a new fingerprint.
+- deterministic-output.md:17 conversionDriver.go:766-777: 7f30d0ce1c gives 783-794, and this pass gives 781-792.
+  At the cite's writing commit b9b88ca978, 766 is the comment's first line ("Convert files SEQUENTIALLY") and 777 its
+  last (the quoted "3m42s ..." line). At 26a446ed9f the same comment is 781-792; 793 is blank and 794 starts the next
+  comment. 783-794 drops the first two lines and takes in the blank and the next comment's first line. It passes
+  the guard only because the quoted line, 792, falls inside it. The re-cite this pass proposes is 781-792.
