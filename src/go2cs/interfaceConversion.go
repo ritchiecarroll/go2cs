@@ -897,7 +897,21 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		// (valueAdapterTypeRef): the open pair's class carries the source's type parameters and the site instantiates
 		// it (`ifc_GetterᴠNower<nint>.ᐧFrom(b)`); any other pair is one class named without them
 		// (`ifc_GetterᴠIntGetter`). Kept, the list landed inside the name and a named argument was cut at its last dot.
-		bareSource := closedCarrierBareName(targetTypeName)
+		//
+		// A DEFINED type over an interface (`type List metav1.ListInterface`, k8s.io/apimachinery's api/meta) is a C#
+		// `global using` alias of the interface it names (interfaceAliasTarget), so the record's source binds that
+		// interface and go2cs-gen names the adapter from it (`v1_ListInterfaceᴠCommon`). The site is named from it too;
+		// named from the defined type it called `ListᴠCommon`, which nothing declares (CS0103). A chain that ends at a
+		// type with no package (`error`) or at an instantiation keeps the name it had.
+		namingType, namingTypeName := targetType, targetTypeName
+
+		if resolved := interfaceAliasTarget(targetType); !genericSourceOpen && !types.Identical(resolved, targetType) {
+			if named, ok := types.Unalias(resolved).(*types.Named); ok && named.Obj().Pkg() != nil && named.TypeArgs().Len() == 0 {
+				namingType, namingTypeName = resolved, convertToCSTypeName(v.getFullyQualifiedTypeName(resolved, false))
+			}
+		}
+
+		bareSource := closedCarrierBareName(namingTypeName)
 		adapterSource := bareSource
 
 		// A SAME-ASSEMBLY source interface (the -tests production-under-test package, B4/B5)
@@ -911,7 +925,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		// its C# lives in the REFERENCED production assembly — foreign to the generator's
 		// containing-assembly check, which therefore prefixes (`net_ConnᴠReader`). Both sides must
 		// compose the same name (net: 26 CS0426 across seven internal test files).
-		if named, ok := types.Unalias(targetType).(*types.Named); ok {
+		if named, ok := types.Unalias(namingType).(*types.Named); ok {
 			if pkg := named.Obj().Pkg(); pkg != nil && ((pkg != v.pkg && !v.isSameAssemblyPkg(pkg)) || whiteboxProductionTarget) {
 				simpleTarget := bareSource
 

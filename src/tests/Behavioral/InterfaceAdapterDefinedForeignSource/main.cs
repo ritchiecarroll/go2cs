@@ -23,16 +23,16 @@ internal static List GetListMeta(this holder h) {
     return new lib.ListMetaжListInterface(h.m);
 }
 
-internal static lib.Common commonOf(List l) { return ListᴠCommon.ᐧFrom(l); }
+internal static lib.Common commonOf(List l) { return lib_ListInterfaceᴠCommon.ᐧFrom(l); }
 
 internal static (lib.Common, @string) accessor(any obj) {
     switch (obj.type()) {
     case {} Δt when Δt._<List>(out var t): {
-        return (ListᴠCommon.ᐧFrom(t), "List");
+        return (lib_ListInterfaceᴠCommon.ᐧFrom(t), "List");
     }
     case {} Δt when Δt._<ListAccessor>(out var t): {
         var m = t.GetListMeta(); if (m != nil) {
-            return (ListᴠCommon.ᐧFrom(m), "ListAccessor");
+            return (lib_ListInterfaceᴠCommon.ᐧFrom(m), "ListAccessor");
         }
         return (default, "ListAccessor nil");
     }
