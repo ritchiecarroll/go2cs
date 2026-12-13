@@ -130,10 +130,10 @@ func (e *refusalError) Error() string { return e.text }
 
 // runError is ConvertModule's error when a package was refused or failed (did not load, or panicked), raised after
 // the rest of the run's output is written; nil when every package converted. -tests -recurse (includeTestClosure)
-// goes on past a failed package, as it always did: its phase A converts the closure for phase B, and a failed
-// third-party package there is not a reason to stop (ruled out of scope with that driver's refusals). A package that
-// could not write its output is the exception (outputWriteError, m.writeFailed): phase B would build and test its
-// stale files as though it converted, so it fails phase A there too (COORD, 2026-12-10).
+// goes on past a failed package to phase B, as a refused one: phase B names it, and each tested package whose test
+// closure imports it, and the run still exits 1 (phaseAFailures, moduleTestsDriver.go). A package that could not
+// write its output is the exception (outputWriteError, m.writeFailed): phase B would build and test its stale files
+// as though it converted, so it fails phase A there too (COORD, 2026-12-10).
 func (m *ModuleConverter) runError() error {
 	var parts []string
 
