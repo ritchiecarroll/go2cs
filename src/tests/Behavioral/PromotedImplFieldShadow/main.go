@@ -1,9 +1,10 @@
 // PromotedImplFieldShadow: a struct embeds a foreign interface whose only method, `span()`, is unexported, and ALSO
 // declares its own FIELD named `span` -- go.opentelemetry.io/otel/trace's autoSpan, whose `span *telemetry.Span` sits
-// beside the embedded embedded.Span. In Go the depth-0 field shadows the promoted method; the converted struct must
-// still implement the embedded interface without declaring a second member named `span` (CS0102). Both receiver
-// forms are reached through the interface, and a CONTROL type with no such member keeps the ordinary promoted
-// implementation.
+// beside the embedded embedded.Span. In Go these are different names, since an unexported name is qualified by its
+// package; in C# they share one member namespace. The converted struct must still implement the embedded interface
+// without declaring a second member named `span` (CS0102). Both receiver forms are reached through the interface, and
+// a CONTROL type with no such member keeps the ordinary promoted implementation. The same holds for a `span` field
+// PROMOTED from a struct embed (depth 1 and depth 2), whose accessor TypeGenerator declares on the struct.
 package main
 
 import (
@@ -58,10 +59,38 @@ type controlSpan struct {
 func (s controlSpan) End()         {}
 func (s controlSpan) Name() string { return s.name }
 
+// promotedSpan: no own field named span, but the embedded struct inner carries one, so the struct promotes it.
+type inner struct{ span int }
+
+type promotedSpan struct {
+	emb.Span
+	inner
+
+	name string
+}
+
+func (s promotedSpan) End()         {}
+func (s promotedSpan) Name() string { return fmt.Sprint(s.name, ":", s.span) }
+
+// deepSpan: the same field promoted from depth 2, through outer.
+type outer struct{ inner }
+
+type deepSpan struct {
+	emb.Span
+	outer
+
+	name string
+}
+
+func (s *deepSpan) End()         { s.span++ }
+func (s *deepSpan) Name() string { return fmt.Sprint(s.name, ":", s.span) }
+
 var _ Span = &autoSpan{}
 var _ Span = valueSpan{}
 var _ Span = controlSpan{}
 var _ Finisher = valueSpan{}
+var _ Span = promotedSpan{}
+var _ Span = &deepSpan{}
 
 func main() {
 	count := 0
@@ -89,4 +118,13 @@ func main() {
 	var e emb.Span = sv
 	_, isValue := e.(valueSpan)
 	fmt.Println(isValue, s.(emb.Span) != nil)
+
+	var sp Span = promotedSpan{inner: inner{span: 4}, name: "promoted"}
+	sp.End()
+	fmt.Println(sp.Name())
+
+	d := &deepSpan{outer: outer{inner{span: 6}}, name: "deep"}
+	var sd Span = d
+	sd.End()
+	fmt.Println(sd.Name(), d.span)
 }

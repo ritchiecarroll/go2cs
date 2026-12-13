@@ -568,13 +568,20 @@ public class ImplementGenerator : ISourceGenerator
 
             // The struct's own NON-method members — its fields above all. A promoted interface member cannot be
             // declared IMPLICITLY beside a member of the same name (CS0102): go.opentelemetry.io/otel/trace's
-            // autoSpan embeds embedded.Span, whose one method is `span()`, and declares its own field `span`. In Go
-            // the depth-0 field shadows the promoted method, so nothing can call it as a method of the struct; the
-            // member is implemented EXPLICITLY instead, which is what interface dispatch needs. Empty for nearly
-            // every struct, and then the implicit form below is unchanged.
+            // autoSpan embeds embedded.Span, whose one method is `span()`, and declares its own field `span`. These
+            // are different names in Go, where an unexported name is qualified by its package, but one member
+            // namespace in C#; the member is implemented EXPLICITLY instead, which is what interface dispatch needs.
+            // Empty for nearly every struct, and then the implicit form below is unchanged.
+            //
+            // The set also takes every field name the struct PROMOTES from its struct embeds: TypeGenerator declares
+            // an accessor for each on this struct, and a separate generator's output is invisible here, so reading
+            // the declared members alone missed `type promotedSpan struct{ emb.Span; inner }` with `inner` carrying
+            // a field `span` (CS0102 beside the accessor). PromotedStructFieldNames applies TypeGenerator's rule.
             HashSet<string> shadowingMemberNames = new(structType.GetMembers()
                 .Where(member => member is IFieldSymbol or IPropertySymbol or INamedTypeSymbol && !member.IsImplicitlyDeclared)
                 .Select(member => member.Name), StringComparer.Ordinal);
+
+            shadowingMemberNames.UnionWith(PromotedStructFieldNames(structType, shadowingMemberNames));
 
             // ...and, for each such name, the embedded interface FIELD that carries the method. An explicit member
             // emitted by a partial for ANOTHER interface (one that embeds the promoting interface) forwards there, not
@@ -3119,6 +3126,47 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// The field names <paramref name="structType"/> promotes from its value struct embeds, at any depth: the names
+    /// TypeGenerator declares a promoted accessor for on the struct itself.
+    /// </summary>
+    /// <remarks>
+    /// TypeGenerator's rule (StructTypeTemplate.PromotesField): a name promotes when it occurs exactly once at the
+    /// shallowest depth holding it, and an ambiguity at one depth inhibits every deeper match. A name the struct
+    /// declares itself (<paramref name="ownNames"/>) is decided at depth 0 and never promotes. The walk reads FIELDS
+    /// only, as PromotesFieldThroughStructEmbeds does: a promoted accessor on a struct read from metadata stands for a
+    /// deeper field, which the walk reaches at its own depth. Each level keeps every occurrence, so a type reached by
+    /// two sibling embeds counts twice, as in Go.
+    /// </remarks>
+    private static IEnumerable<string> PromotedStructFieldNames(ITypeSymbol structType, IReadOnlyCollection<string> ownNames)
+    {
+        HashSet<string> decided = new(ownNames, StringComparer.Ordinal);
+        List<string> promoted = [];
+        List<INamedTypeSymbol> level = EmbeddedValueStructs(structType).ToList();
+
+        // A Go value embed cannot recurse, so the depth cap only guards against a malformed symbol graph.
+        for (int depth = 1; level.Count > 0 && depth <= 32; depth++)
+        {
+            Dictionary<string, int> counts = new(StringComparer.Ordinal);
+
+            foreach (IFieldSymbol field in level.SelectMany(type => type.GetMembers()).OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsImplicitlyDeclared && field.Name != "_"))
+                counts[field.Name] = counts.TryGetValue(field.Name, out int count) ? count + 1 : 1;
+
+            foreach (KeyValuePair<string, int> entry in counts)
+            {
+                if (!decided.Add(entry.Key))
+                    continue;
+
+                if (entry.Value == 1)
+                    promoted.Add(entry.Key);
+            }
+
+            level = level.SelectMany(EmbeddedValueStructs).ToList();
+        }
+
+        return promoted;
     }
 
     private static IEnumerable<INamedTypeSymbol> EmbeddedValueStructs(ITypeSymbol structType) =>

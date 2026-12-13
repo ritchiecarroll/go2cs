@@ -40,6 +40,11 @@ using static go.main_package;
 [assembly: GoImplement<autoSpan, go.main_package.Span>(Pointer = true)]
 [assembly: GoImplement<controlSpan, go.PromotedImplFieldShadow.emb_package.Span>(Promoted = true)]
 [assembly: GoImplement<controlSpan, go.main_package.Span>]
+[assembly: GoImplement<deepSpan, go.PromotedImplFieldShadow.emb_package.Span>(Promoted = true)]
+[assembly: GoImplement<deepSpan, go.main_package.Span>(Pointer = true)]
+[assembly: GoImplement<promotedSpan, Finisher>]
+[assembly: GoImplement<promotedSpan, go.PromotedImplFieldShadow.emb_package.Span>(Promoted = true)]
+[assembly: GoImplement<promotedSpan, go.main_package.Span>]
 [assembly: GoImplement<valueSpan, Finisher>]
 [assembly: GoImplement<valueSpan, go.PromotedImplFieldShadow.emb_package.Span>(Promoted = true)]
 [assembly: GoImplement<valueSpan, go.main_package.Span>]
@@ -51,6 +56,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(autoSpan))]
+[assembly: GoFieldAccess(typeof(deepSpan))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +66,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABxKgICiAAcUggAGEoKUgoKClIKClIKCgpSCgoKClIKClIKClIKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABxMgICiAAcUggAGEoIACxiCAAsYgpSCgoKCgpSCgpSCgoKUgoKCgpSCgpSCgpSCgpSCgpSCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +84,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct autoSpan {}
     internal partial struct controlSpan {}
+    internal partial struct deepSpan {}
+    internal partial struct inner {}
+    internal partial struct outer {}
+    internal partial struct promotedSpan {}
     internal partial struct valueSpan {}
     public partial interface Finisher {}
     public partial interface Span {}

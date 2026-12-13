@@ -50,10 +50,38 @@ partial struct controlSpan {
 internal static void End(this controlSpan s) { }
 internal static @string Name(this controlSpan s) { return s.name; }
 
+partial struct inner {
+    internal nint span;
+}
+
+partial struct promotedSpan {
+    /*embed*/ public PromotedImplFieldShadow.emb_package.Span Span;
+    /*embed*/ internal inner inner;
+    internal @string name;
+}
+
+internal static void End(this promotedSpan s) { }
+internal static @string Name(this promotedSpan s) { return fmt.Sprint(s.name, ":", s.span); }
+
+partial struct outer {
+    /*embed*/ internal inner inner;
+}
+
+partial struct deepSpan {
+    /*embed*/ public PromotedImplFieldShadow.emb_package.Span Span;
+    /*embed*/ internal outer outer;
+    internal @string name;
+}
+
+internal static void End(this ref deepSpan s) { s.span++; }
+internal static @string Name(this ref deepSpan s) { return fmt.Sprint(s.name, ":", s.span); }
+
 internal static Span _ᴛ1ʗ = new autoSpanжSpan(Ꮡ(new autoSpan()));
 internal static Span _ᴛ2ʗ = new valueSpan();
 internal static Span _ᴛ3ʗ = new controlSpan();
 internal static Finisher _ᴛ4ʗ = new valueSpan();
+internal static Span _ᴛ5ʗ = new promotedSpan();
+internal static Span _ᴛ6ʗ = new deepSpanжSpan(Ꮡ(new deepSpan()));
 
 internal static void main() {
     ref var count = ref heap<nint>(0, out var Ꮡcount);
@@ -81,6 +109,15 @@ internal static void main() {
     emb.Span e = sv;
     var (_, isValue) = e._<valueSpan>(ᐧ);
     fmt.Println(isValue, s._<emb.Span>() != nil);
+
+    Span sp = new promotedSpan(inner: new inner(span: 4), name: "promoted");
+    sp.End();
+    fmt.Println(sp.Name());
+
+    var d = Ꮡ(new deepSpan(outer: new outer(new inner(span: 6)), name: "deep"));
+    Span sd = new deepSpanжSpan(d);
+    sd.End();
+    fmt.Println(sd.Name(), d.span);
 }
 
 } // end main_package
