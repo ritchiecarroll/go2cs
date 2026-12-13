@@ -406,13 +406,13 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             assert(!isTypeParam(typ));
             var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
                 switch (t.kind) {
-                case var ᴛ2 when ᴛ2 == Float32: {
+                case var ᴛ24 when ᴛ24 == Float32: {
                     return new BasicжType(Typ[Complex64]);
                 }
-                case var ᴛ2 when ᴛ2 == Float64: {
+                case var ᴛ24 when ᴛ24 == Float64: {
                     return new BasicжType(Typ[Complex128]);
                 }
-                case var ᴛ2 when ᴛ2 == ΔUntypedFloat: {
+                case var ᴛ24 when ᴛ24 == ΔUntypedFloat: {
                     return new BasicжType(Typ[ΔUntypedComplex]);
                 }}
             }
@@ -578,13 +578,13 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             assert(!isTypeParam(typ));
             var (t, _) = typ.Underlying()._<ж<Basic>>(ᐧ); if (t != nil) {
                 switch (t.kind) {
-                case var ᴛ2 when ᴛ2 == Complex64: {
+                case var ᴛ24 when ᴛ24 == Complex64: {
                     return new BasicжType(Typ[Float32]);
                 }
-                case var ᴛ2 when ᴛ2 == Complex128: {
+                case var ᴛ24 when ᴛ24 == Complex128: {
                     return new BasicжType(Typ[Float64]);
                 }
-                case var ᴛ2 when ᴛ2 == ΔUntypedComplex: {
+                case var ᴛ24 when ᴛ24 == ΔUntypedComplex: {
                     return new BasicжType(Typ[ΔUntypedFloat]);
                 }}
             }
@@ -767,10 +767,10 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         Ꮡcheck.exprOrType(Ꮡx, arg, false);
         Ꮡcheck.exclude(Ꮡx, (nuint)((nuint)(1 << (int)(novalue)) | (nuint)(1 << (int)(Δbuiltin))));
         switch (x.mode) {
-        case var ᴛ2 when ᴛ2 == invalid: {
+        case var ᴛ24 when ᴛ24 == invalid: {
             return default;
         }
-        case var ᴛ2 when ᴛ2 == typexpr: {
+        case var ᴛ24 when ᴛ24 == typexpr: {
             // new(T)
             Ꮡcheck.validVarType(arg, x.typ);
             break;

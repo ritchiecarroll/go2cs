@@ -412,8 +412,8 @@ internal static (any, error) parsePublicKey(ref publicKeyInfo keyData) {
         if (len(@params.FullBytes) != 0) {
             return (default, errors.New(x509X25519KeyEncodedWithˢ));
         }
-        var (ᴛ1, ᴛ2) = ecdh.X25519().NewPublicKey(data);
-        return (ᴛ1.OrTypedNil(), ᴛ2);
+        var (ᴛ3, ᴛ4) = ecdh.X25519().NewPublicKey(data);
+        return (ᴛ3.OrTypedNil(), ᴛ4);
     }
     case {} when oid.Equal(oidPublicKeyDSA): {
         var der = (cryptobyte.String)data;
@@ -1300,11 +1300,11 @@ internal static (ж<Certificate>, error) parseCertificate(slice<byte> der) {
         return (default, errors.New(x509Malformedˢ2));
     }
     if (cert.PublicKeyAlgorithm != UnknownPublicKeyAlgorithm) {
-        var ᴛ1 = new publicKeyInfo(
+        var ᴛ5 = new publicKeyInfo(
             Algorithm: pkAI,
             PublicKey: spk
         );
-        (cert.PublicKey, err) = parsePublicKey(ref ᴛ1);
+        (cert.PublicKey, err) = parsePublicKey(ref ᴛ5);
         if (err != nil) {
             return (default, err);
         }

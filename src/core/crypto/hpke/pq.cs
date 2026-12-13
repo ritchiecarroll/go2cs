@@ -38,8 +38,8 @@ internal static ж<hybridKEM> mlkem768X25519 = Ꮡ(new hybridKEM(
         return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ1), ᴛ2);
     },
     pqNewPrivateKey: [GoFunc("init.func2")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey768(data);
-        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ3, ᴛ4) = mlkem.NewDecapsulationKey768(data);
+        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ3), ᴛ4);
     }
 ));
 
@@ -60,12 +60,12 @@ internal static ж<hybridKEM> mlkem768P256 = Ꮡ(new hybridKEM(
     pqCiphertextSize: mlkem.CiphertextSize768,
 
     pqNewPublicKey: [GoFunc("init.func3")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey768(data);
-        return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ1), ᴛ2);
+        var (ᴛ5, ᴛ6) = mlkem.NewEncapsulationKey768(data);
+        return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ5), ᴛ6);
     },
     pqNewPrivateKey: [GoFunc("init.func4")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey768(data);
-        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ7, ᴛ8) = mlkem.NewDecapsulationKey768(data);
+        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ7), ᴛ8);
     }
 ));
 
@@ -85,12 +85,12 @@ internal static ж<hybridKEM> mlkem1024P384 = Ꮡ(new hybridKEM(
     pqCiphertextSize: mlkem.CiphertextSize1024,
 
     pqNewPublicKey: [GoFunc("init.func5")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey1024(data);
-        return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ1), ᴛ2);
+        var (ᴛ9, ᴛ10) = mlkem.NewEncapsulationKey1024(data);
+        return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ9), ᴛ10);
     },
     pqNewPrivateKey: [GoFunc("init.func6")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey1024(data);
-        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ11, ᴛ12) = mlkem.NewDecapsulationKey1024(data);
+        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ11), ᴛ12);
     }
 ));
 
@@ -313,8 +313,8 @@ internal static (PrivateKey, error) NewPrivateKey⁔(/*this*/ ж<hybridKEM> Ꮡk
         ref var k = ref heap<ecdh.KeyExchanger>(out var Ꮡk);
         var seedTʗ1 = seedT;
         fips140.WithoutEnforcement([GoFunc("(*hybridKEM).NewPrivateKey.func1")] () => { // Hybrid of ML-KEM, which is Approved.
-            var (ᴛ1, ᴛ2) = Ꮡkem.Value.curve.NewPrivateKey(seedTʗ1);
-            (Ꮡk.ValueSlot, Ꮡerr.ValueSlot) = (new ecdh.PrivateKeyжKeyExchanger(ᴛ1), ᴛ2);
+            var (ᴛ13, ᴛ14) = Ꮡkem.Value.curve.NewPrivateKey(seedTʗ1);
+            (Ꮡk.ValueSlot, Ꮡerr.ValueSlot) = (new ecdh.PrivateKeyжKeyExchanger(ᴛ13), ᴛ14);
         });
         if (err != nil) {
             continue;
@@ -432,16 +432,16 @@ internal static (slice<byte>, error) decap⁔(/*this*/ ж<hybridPrivateKey> Ꮡk
     id: 0x0041,
     ciphertextSize: mlkem.CiphertextSize768,
     newPublicKey: [GoFunc("init.func7")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey768(data);
-        return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ1), ᴛ2);
+        var (ᴛ15, ᴛ16) = mlkem.NewEncapsulationKey768(data);
+        return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ15), ᴛ16);
     },
     newPrivateKey: [GoFunc("init.func8")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey768(data);
-        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ17, ᴛ18) = mlkem.NewDecapsulationKey768(data);
+        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ17), ᴛ18);
     },
     generateKey: [GoFunc("init.func9")] () => {
-        var (ᴛ1, ᴛ2) = mlkem.GenerateKey768();
-        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ19, ᴛ20) = mlkem.GenerateKey768();
+        return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ19), ᴛ20);
     }
 )); }
 
@@ -454,16 +454,16 @@ public static KEM MLKEM768() {
     id: 0x0042,
     ciphertextSize: mlkem.CiphertextSize1024,
     newPublicKey: [GoFunc("init.func10")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey1024(data);
-        return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ1), ᴛ2);
+        var (ᴛ21, ᴛ22) = mlkem.NewEncapsulationKey1024(data);
+        return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ21), ᴛ22);
     },
     newPrivateKey: [GoFunc("init.func11")] (slice<byte> data) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey1024(data);
-        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ23, ᴛ24) = mlkem.NewDecapsulationKey1024(data);
+        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ23), ᴛ24);
     },
     generateKey: [GoFunc("init.func12")] () => {
-        var (ᴛ1, ᴛ2) = mlkem.GenerateKey1024();
-        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ25, ᴛ26) = mlkem.GenerateKey1024();
+        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ25), ᴛ26);
     }
 )); }
 

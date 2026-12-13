@@ -147,7 +147,7 @@ public static void BenchmarkFindChild(ж<testing.B> b) {
             bΔ1.Run(fmt.Sprintf("rep=hybrid%d"u8, maxSlice), [GoFunc("BenchmarkFindChild.func1.3")] (ж<testing.B> bΔ4) => {
                 ref var h = ref heap(new global::go.net.http_package.mapping<@string, any>(), out var Ꮡh);
                 foreach (var (_, c) in range(listʗ4)) {
-                    h.add(c, default);
+                    h.add(c, (any)(default));
                 }
                 any x = default;
                 bΔ4.ResetTimer();

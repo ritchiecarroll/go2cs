@@ -1098,27 +1098,27 @@ internal static (nint offset, error err) parseField(reflect.Value v, slice<byte>
     case var ᴛ when ᴛ == reflect.String: {
         @string vΔ3 = default;
         switch (universalTag) {
-        case var ᴛ2 when ᴛ2 == TagPrintableString: {
+        case var ᴛ9 when ᴛ9 == TagPrintableString: {
             (vΔ3, err) = parsePrintableString(innerBytes);
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagNumericString: {
+        case var ᴛ9 when ᴛ9 == TagNumericString: {
             (vΔ3, err) = parseNumericString(innerBytes);
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagIA5String: {
+        case var ᴛ9 when ᴛ9 == TagIA5String: {
             (vΔ3, err) = parseIA5String(innerBytes);
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagT61String: {
+        case var ᴛ9 when ᴛ9 == TagT61String: {
             (vΔ3, err) = parseT61String(innerBytes);
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagUTF8String: {
+        case var ᴛ9 when ᴛ9 == TagUTF8String: {
             (vΔ3, err) = parseUTF8String(innerBytes);
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagGeneralString: {
+        case var ᴛ9 when ᴛ9 == TagGeneralString: {
             // GeneralString is specified in ISO-2022/ECMA-35,
             // A brief review suggests that it includes structures
             // that allow the encoding to change midstring and
@@ -1126,7 +1126,7 @@ internal static (nint offset, error err) parseField(reflect.Value v, slice<byte>
             (vΔ3, err) = parseT61String(innerBytes);
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagBMPString: {
+        case var ᴛ9 when ᴛ9 == TagBMPString: {
             (vΔ3, err) = parseBMPString(innerBytes);
             break;
         }
