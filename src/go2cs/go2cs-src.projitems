@@ -294,6 +294,7 @@
     <None Include="$(MSBuildThisFileDirectory)declaredNotImplementedFlavour_test.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanion.go" />
     <None Include="$(MSBuildThisFileDirectory)descriptorCompanionCall_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)deterministicPrune_test.go" />
     <None Include="$(MSBuildThisFileDirectory)developmentStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferFinallyDeadReceiverAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferFinallyLowering.go" />
