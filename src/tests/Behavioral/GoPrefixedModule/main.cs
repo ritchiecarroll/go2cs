@@ -31,7 +31,7 @@ partial struct narrow /*num:int64*/;
 
 internal static void main() {
     var os = Ꮡ(new objects<lib.Tag>(new lib.Tag[]{}.slice()));
-    os.push((@string)"a");
+    os.push((lib.Tag)((@string)"a"));
     os.push((lib.Tag)(@string)"b");
     fmt.Println(os.marks(), len(os.ValueSlot));
 

@@ -111,18 +111,19 @@ namespace go;
     /// reads <c>*[2]int8</c>, as Go does, not <c>*[]int8</c>. The plain <see cref="ж{T}.NilBox"/> is replaced
     /// too, as the same dims-less nil. A real box is returned as it is: its pointee measures itself, and a
     /// box that already carries dims keeps them. One and two lengths, every site in the standard library, take
-    /// the fixed-arity overloads, so a live pointer, the common case (<c>pool.Put(&amp;buf)</c> in
-    /// <c>net/http</c>), crosses without allocating; only a nil builds the lengths array.
+    /// the fixed-arity overloads; more lengths ride a span the call builds on the stack. Either way a live
+    /// pointer, the common case (<c>pool.Put(&amp;buf)</c> in <c>net/http</c>), crosses without allocating;
+    /// only a nil copies the lengths out to find its typed nil (P2-E2-ALLOC).
     /// </remarks>
-    public static ж<T> OrTypedNil<T>(this ж<T>? box, params long[] dims)
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, params ReadOnlySpan<long> dims)
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
-            return ж<T>.NilBoxOfDims(dims);
+            return ж<T>.NilBoxOfDims(dims.ToArray());
 
         return box;
     }
 
-    /// <summary><see cref="OrTypedNil{T}(ж{T}?, long[])"/> for one array length, without allocating for a live pointer.</summary>
+    /// <summary><see cref="OrTypedNil{T}(ж{T}?, ReadOnlySpan{long})"/> for one array length, without allocating for a live pointer.</summary>
     public static ж<T> OrTypedNil<T>(this ж<T>? box, long dim0)
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
@@ -131,7 +132,7 @@ namespace go;
         return box;
     }
 
-    /// <summary><see cref="OrTypedNil{T}(ж{T}?, long[])"/> for two array lengths, without allocating for a live pointer.</summary>
+    /// <summary><see cref="OrTypedNil{T}(ж{T}?, ReadOnlySpan{long})"/> for two array lengths, without allocating for a live pointer.</summary>
     public static ж<T> OrTypedNil<T>(this ж<T>? box, long dim0, long dim1)
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
@@ -141,20 +142,21 @@ namespace go;
     }
 
     /// <summary>
-    /// <see cref="OrTypedNil{T}(ж{T}?, long[])"/> for a pointer that reaches a MAP whose key holds an array: a nil
+    /// <see cref="OrTypedNil{T}(ж{T}?, ReadOnlySpan{long})"/> for a pointer that reaches a MAP whose key holds an array: a nil
     /// one crosses as the typed nil that carries the key's lengths as well (<see cref="ж{T}.NilBoxOfKeyDims"/>).
     /// </summary>
     /// <param name="box">The pointer, which may be <c>null</c>.</param>
     /// <param name="keyDims">The reached map key's Go array dimensions, outermost first.</param>
     /// <param name="dims">The pointer's element chain's Go array dimensions, outermost first.</param>
     /// <remarks>
-    /// No standard library site has this shape (a pointer to a map with an array key), so the key lengths ride
-    /// one array the call site builds, live pointer or not.
+    /// No standard library site has this shape (a pointer to a map with an array key). Both length lists ride
+    /// spans the call builds on the stack, so a live pointer crosses without allocating and only a nil copies
+    /// them out (P2-E2-ALLOC).
     /// </remarks>
-    public static ж<T> OrTypedNilKeyDims<T>(this ж<T>? box, long[] keyDims, params long[] dims)
+    public static ж<T> OrTypedNilKeyDims<T>(this ж<T>? box, ReadOnlySpan<long> keyDims, params ReadOnlySpan<long> dims)
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
-            return ж<T>.NilBoxOfKeyDims(keyDims, dims);
+            return ж<T>.NilBoxOfKeyDims(keyDims.ToArray(), dims.ToArray());
 
         return box;
     }
@@ -1051,14 +1053,30 @@ internal static class ReinterpretAliasing
     private static readonly ConcurrentDictionary<(Type Root, Type Dst), bool> s_rootAliases = new();
 
     internal static bool Holds(Type src, int srcSize, bool srcRefs, Type dst, int dstSize, bool dstRefs) =>
-        src.IsValueType && dst.IsValueType &&
-        dstSize <= srcSize &&
-        ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst));
+        dst.IsValueType &&
+        (src.IsValueType ? dstSize <= srcSize && ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst)) : WrapsReference(dst, src));
+
+    // A REFERENCE-typed pointee read as a single-field struct over that same reference type: `(*Pointer)(&up)` with
+    // `type Pointer unsafe.Pointer`, unsafe.Pointer being a class here (NamedUnsafePointerReverseAndNil). The struct's whole
+    // layout is the one object reference the source slot holds, so the view aliases the slot exactly as Go's does, and the
+    // collector sees the same reference through both. Any other pair with a reference-typed side is not a layout this
+    // model can alias, and keeps the routes after the alias arm, where the address route refuses it by name.
+    private static bool WrapsReference(Type dst, Type src) =>
+        UnwrapSingleField(dst) == src;
 
     internal static bool HoldsForRoot(IReinterpretSource root, Type dst, int dstSize, bool dstRefs) =>
         s_rootAliases.GetOrAdd((root.PointeeType, dst),
             static (key, state) => Holds(key.Root, state.root.PointeeSize, state.root.PointeeContainsReferences, key.Dst, state.dstSize, state.dstRefs),
             (root, dstSize, dstRefs));
+
+    // The size-equal pun's root (ж<T>.resolveInterior; C45-INTERIOR-REACH (b)): the scalar node the interior walk refused at
+    // offset 0, read as a reference-free dst of the same CLR size where the direct form's rule holds over the same root; or
+    // null. Not generic, so the per-pointee code of the number conversion carries only the box it mints (AOT size).
+    internal static IReinterpretSource? SizeEqualPunRoot(object scalarTerminal, Type dst, int dstSize) =>
+        UltimateRoot(scalarTerminal) is IReinterpretSource { PointeeContainsReferences: false } root &&
+        root.PointeeSize == dstSize && HoldsForRoot(root, dst, dstSize, dstRefs: false)
+            ? root
+            : null;
 
     // The first box of a reinterpret chain that is not itself a reinterpret view. Finite: each view's root was built before it.
     internal static object UltimateRoot(object box)

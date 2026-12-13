@@ -46545,48 +46545,33 @@ lines", and name that question.
 
 — P2 (2026-12-09)
 
-## 2026-12-12 — P1 (client-go class C, COORD 20261212T064015Z): tools/cache's shape witness over another package's pointer — CLOSED, claude/p1-shape-witness-foreign-pointer
+## 2026-12-11 — P1 (N2 FIELDACCESS-RECORD-FILE-ALIAS, COORD 135225Z): a field-access record named another package's alias it could not spell — CURED, claude/p1-fieldaccess-record-file-alias
 
-**What the atlas showed.** At master plus the go-test heap fix, client-go v0.37.0 refused 212 of its packages. 161
-typed-client packages are GO2CS2005 (gentype's clients instantiated across packages with pointers) and 50 informer
-packages are GO2CS2013 (they instantiate tools/cache's witness declarations); those two classes need the witness to
-cross a package boundary and wait on a design ruling. The 212th, tools/cache, was refused at 11 sites of its own.
+**Defect.** `[assembly: GoFieldAccess(typeof(T))]` rendered an alias of a struct as `<alias package name>.<alias>`.
+That spelling resolves only through an imported `global using` (`sqlite3ꓸTdb`), which a package has when it imports
+the alias's package. k8s.io/apimachinery's `pkg/util/validation` reads `ipnet.IP` through the `*IPNet` that
+k8s.io/utils/net returns, and that `IPNet` is a forked net package's `type IPNet = net.IPNet`, a package validation
+never imports. Its record read `typeof(net.IPNet)`: CS0246.
 
-**Defect 1, a pointer to an imported package's exported type.** tools/cache instantiates its own handlers
-(`TypedResourceEventHandler[T Object]`, `Object` = `comparable` plus methods) with `*metav1.ObjectMeta`. Stage 1
-placed a pair witness only for a pointer to a type of the converting package (5 sites, "is not to a non-generic
-named type of this package"). The design's placement already rules this case: the pair lives in the assembly of the
-constraint's package when that assembly can name the element, and the element's package cannot import the
-constraint's. shapeWitnessArg now admits an exported element of another package, names the pair
-`<package>ꓸ<Type>ж<I>Δshape`, and refuses by name an unexported element or two imported packages of one name whose
-same-named types would share a pair.
+**Cure.** `recordFieldAccessType` (fieldAccess.go) names a FOREIGN alias with no published key
+(`importedTypeAliasPublished`) by the struct it stands for, as a GoImplement record already unaliases both of its
+types (interfaceConversion.go). An alias of the package's own (runtime's `_type`, reflect's `funcType`) and an imported
+one keep their spelling, so no record that resolved before moves.
 
-**Defect 2, a type holding a kept carrier over its own T.** TypedFilteringResourceEventHandler and
-typedSharedIndexInformer hold carriers over their own T but are never instantiated with a pointer in tools/cache,
-so the predicate dropped them and their uses of the carrier had no witness (6 sites, "the type parameter T has no
-witness in scope"). The predicate now keeps a declaration that forwards its T into a kept carrier.
+**Census of record spellings.** Every record that takes a type, in `package_info.cs` and `package_test_info.cs`, was
+read for a dotted name that is neither `go.`-rooted, nor carries a `_package` class, nor has a file-level `using` for
+its first segment: std 0, behavioral 0, the validation package 1 (this record). Every field selection through an alias
+in the standard library's production sources is through a SAME-package alias.
 
-**Row** `WitnessForeignPointerHome` (both shapes, plus the pointer-method idiom over another package's type);
-unit test `TestShapeWitnessForeignPointerHome`, red on each of its three arms with that arm reverted.
+**Guard.** Behavioral row `ForeignAliasFieldAccess`: aliaslib declares `type R16 = unicode.Range16` and
+`type Self = local`, apilib returns both, and main imports apilib only. Red at 85f14bbaf4 (Compile, CS0246 x2 at
+package_info.cs:46-47); green at the cure, output matching `go run`.
 
-**Footprint.** Every changed path is reached only at a site master refuses by name, and neither std nor the
-behavioral corpus has one. In client-go, tools/cache converts (212 to 211 refused); the 50 informer packages stay
-refused, now naming more sites (893 to 1961), because tools/cache now witnesses more declarations they
-instantiate. tools/cache's own C# build is not reached: four dependency projects fail first (util/flowcontrol,
-util/workqueue, apimachinery resource and validation), each an error class already routed to its own seat.
-
-— P1 (2026-12-12)
-
-**Fold, P3's read (2026-12-12).** The pair declaration sits inside the instantiating package's namespace and spelled E
-relative to it, so a namespace chain repeating E's first segment bound that segment to the nearer namespace. The row
-gained `nest/WitnessForeignPointerHome/deep`, red at 8a1de4be6c with CS0234 x2 (65ef7a4f06). The pair now spells E
-from the global root, `global::go.<path>_package.<Type>` (COORD's ruling), and any other foreign package class a witness
-declaration spells is qualified by the rule the package's own import aliases take (rootQualifyIfAmbiguous), so an
-unambiguous one does not move. The docs no longer say a same-spelled local type is never met: Go accepts
-`type metaꓸObjectMeta`, and go2cs refuses it (GO2CS2015, or GO2CS2013 first when it would share a pair).
-
-— P1 (2026-12-12, fold)
-
+**Fold (P3's read).** The published-key check trusted a key by its short name, so a package NAMED like the alias's
+package but in another directory stood in for it. A spelling is kept now only when the key's source directory is the
+alias's own package directory (`importedTypeAliasPublishedBy`, foreignTypeAliases.go). The row's `other/aliaslib`
+declares `type R16 = Mark` and main imports it: red at the cure (CS1061 x5, main.cs:14-16), green at the fold. Std
+two-seeded 0 files on windows, linux and darwin; CNR byte-identical.
 ## 2026-12-11 — P1 (LEAK-GOTEST-RETAINED-HEAP, COORD 20261211T023414Z and 043416Z): the converter's go test kept every load again (CURED on claude/p1-leak-gotest-heap)
 
 **The reading.** The go-test legs' go2cs test binary grew to 4.5-5 GB and arm64 timed out. Measured at master
@@ -46640,8 +46625,198 @@ so emptying it between roots could move the emission. `TestStructTwinFieldsReset
 sites; deleting either turns it red and names it. A `-tests` conversion of a package whose production and test files
 both store twins, built with and without the variant-load reset, emits the same files byte for byte (only the
 manifest's converter hash differs).
+## 2026-12-11 — P1 (WINDOWS-GOTEST-RUNTIME-FATAL, measure first): the converter test that faulted on purpose; worker hardware faults are not contained on Windows
+
+**Reading.** Three hosted windows `go test` legs in src/go2cs died with a runtime fatal and passed on rerun. Each
+log stops right after TestUntypedPackageConvertsWithoutPanic's output; the logs are not `-v`, so the next test,
+TestEscapeAnalysisPanicReachesCaller, was running. That test injected its worker fault as a nil `*types.Info`, a
+hardware nil dereference on a fresh worker goroutine. Windows delivers the exception on the faulting goroutine's
+own stack; in all three logs the exception came from the same system-DLL return address with the stack pointer
+about 7 KB below an 8 KB goroutine stack, and the runtime threw "exception dispatched below goroutine stack bottom"
+(runtime/signal_windows.go). The `unsafe.Slice` text in the fatal is the runtime's dump of that range, a symptom.
+Why only some runners: inferred, a host-dependent exception frame size; the logs name no CPU.
+
+**The cure (test only).** The fixture is type-checked, `x` escapes, and its file entry carries a nil escape set,
+so the worker's first escape mark panics in Go code ("assignment to entry in nil map") and no OS exception is
+raised. A new check fails if the recovered value is a hardware fault. The windows link is confirmed only by a
+hosted run of the test alone, repeated, on master.
+
+**Not cured: a real hardware fault on a converter worker.** A nil dereference inside a converter worker goroutine
+(the escape analysis runs one per file) is recovered and re-raised on the caller on Linux, but on such a Windows
+host it can end the process before the recover runs. So the per-package recover added for issue #33 does not
+cover hardware faults there, and one bad package can still end a long `-recurse` or `-stdlib` run. This is a
+candidate upstream Go report (the runtime's 4 KB exception reserve on a goroutine stack), unconfirmed: the windows
+link above is inferred until a run of the test alone reproduces the fatal on master.
 
 — P1 (2026-12-11)
+## 2026-12-12 — P6 (x/net roots, COORD 20261212T013704Z item 3): the inline-array face rule counts a declaring-package literal store as unspelled, though the emitter now spells it — OPEN, a follow-on
+
+**What happened.** The x/net roots seat (`claude/p6-xnet-roots`) made an array literal stored into an admitted inline
+array field emit the field type's constructor, `m.Multiaddr = new array4<byte>(...)` (`inlineArrayLiteralStore`,
+`inlineArrayEmission.go`). Admission's face rule (`inlineArrayFaces.go`) was left as it was, so in the DECLARING
+package a literal store still counts as a face with no spelling and keeps an automatically admitted type out. P3's full
+read (inbox/COORD/20261212T002532Z-P3.md, NOTE 3) measured both sides: the struct with literal stores is not admitted
+(P3XnProbe4), the same struct without them is (P3XnProbe7). So the new path never meets an unadmitted field, and nothing
+is wrong today; the rule is only stricter than the emitter.
+
+**Follow-on.** Count a literal store as spelled in the face rule, which admits such types in their own package. It
+moves admission, so it owes a census of declaring-package literal stores (std on five targets, the atlas modules)
+before the cut, and the two-seeded footprint after it.
+
+**Owner.** Unassigned (P6 can take it).
+
+— P6 (2026-12-12)
+## 2026-12-11 — P1 (viper, atlas rank 10; COORD 20261211T204118Z): two converter defects behind spf13/viper's one error — CLOSED, claude/p1-viper-roots
+
+**What the atlas showed.** At master d9b1b9f4d5 spf13/viper compiled 6 of 7 packages; the seventh, viper itself,
+failed with one CS0234. Curing that error uncovered a second defect that the first had masked: Roslyn reports no
+method-body diagnostics while a declaration-level error stands.
+
+**Defect 1, a foreign descriptor carrier under a `go` namespace.** A struct field typed by another package's
+interface-alias type (`type DecodeHookFunc interface{}` in go-viper/mapstructure) records that type's descriptor
+carrier as `typeof(go.<package>_package.<Name>ᴅ)`. Viper also imports go.yaml.in/yaml/v3, whose namespace has a `go`
+segment, and inside `namespace go` that nearer `go` captures the leading one (CS0234). descriptorCarrierFor now
+returns the name through globalQualifyRooted, as other root-composed names already are; it adds `global::` only
+where rootNamespaceShadowed() holds. Row `ForeignCarrierRootShadow`. No behavioral row recorded another
+package's carrier before it.
+
+**Defect 2, an empty type-switch default after a returning case.** The default arm decided its `break;` from
+lastStatementWasReturn without resetting it. A default with no statements (bound, unbound or comment-only) kept
+the earlier case's `return`, dropped the break and fell out of the switch (CS8070). The case arms already reset
+the flag for an empty body (CS0163); the default arm now does too. Row `TypeSwitchEmptyDefault`. Viper's two sites
+are type switches on a map value whose default holds only a comment.
+
+**Footprint.** Neither cure can move code that compiled before: the carrier changes only under a shadow, and
+std's two foreign carriers (crypto/tls, a crypto/x509 test record) have none; an empty default after a return did
+not compile. Readings at the seat tip are in the seat post.
+
+— P1 (2026-12-11)
+## 2026-12-12 — P6 (protobuf pointer alias seat; COORD 20261212T055347Z): two correctness defects on a defined type over `unsafe.Pointer`, found beside the cure and NOT cured by it
+
+**Context.** protobuf's `internal/impl` declares `type Pointer unsafe.Pointer` and reads and writes a field of that
+type through `(*unsafe.Pointer)(&mi.p)` (`pointer_unsafe_opaque.go:34,38`). The seat cures that forward conversion
+(the derived pointer now aliases the field; row `NamedUnsafePointerAtomicAlias`). Two neighbouring shapes are wrong
+at master and stay wrong after the cure. Neither has a site in the std census (windows, linux, darwin: 0) or in the
+grpc and protobuf closure (0); both reproduce in a probe.
+
+**(a) The REVERSE conversion panics.** `var up unsafe.Pointer; rp := (*Pointer)(&up); *rp = p` emits
+`Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>()`. `@unsafe.Pointer` is a class, so the managed alias arm declines and
+the address route builds a native box; the store then fails with "cannot read native memory as main.Pointer: its
+CLR layout is not its Go layout (field m_value is a managed reference)". Go stores `p` into `up`.
+
+**(b) A wrapper reads `== nil` as false after `atomic.StorePointer(pp, nil)` through the aliased field.** The
+go2cs-gen wrapper for `type Pointer unsafe.Pointer` holds a `global::go.unsafe_package.Pointer m_value`, and its
+`operator ==(Pointer, NilType)` is `value.Equals(default(Pointer))`. A nil store through `*unsafe.Pointer` writes the
+nil `@unsafe.Pointer` VALUE (a non-null object whose address is 0) into `m_value`, which is not `default(Pointer)`
+(a null `m_value`), so `mi.p == nil` reads false where Go reads true. The cast form `(@unsafe.Pointer)mi.p == nil`
+reads true. The row stores non-nil values only, so it does not depend on this.
+
+**Next.** P6 roots both right after this seat's READY, with a cure or a Known issues entry plus a pinning test for
+each (COORD 055347Z).
+
+— P6 (2026-12-12)
+
+## 2026-12-12 — P6 (COORD 20261212T084729Z order 1): both defects on a defined type over `unsafe.Pointer` CURED, row `NamedUnsafePointerReverseAndNil`
+
+**(b) rooted in go2cs-gen, wider than noted.** The wrapper had no equality of its own, so `==`, `== nil`, `Equals`
+and `GetHashCode` all reached `ValueType.Equals`, which calls the field's `Equals(object)`; a nil-constructed box
+answers false against the null reference that is the wrapper's zero value. golib's own box operator was never at
+fault (`StandardBox.Equals(null)` answers the box's nil flag). Reach measured beyond the note: after a nil
+`StorePointer` or `SwapPointer` the wrapper also read unequal to its zero value, MISSED its own map key (a store then
+added a second nil key) and compared unequal through `any`. A word store of nil, a conversion of nil and a
+`LoadPointer` of nil already read true. Cure: for that TypeClass, every comparison goes through `m_value`'s box
+operator, and the hash answers the same fact.
+
+**(a) rooted in golib, not the converter.** The emission was right; `ReinterpretAliasing.Holds` required BOTH sides
+to be value types. Cure: a reference-typed source also aliases when the destination is a value type whose
+single-field unwrap IS that type. Census at the base: no emitted `Reinterpret` pair in `src/core` or the behavioral
+tree has that shape, so no existing site changes route (the reference-source pairs there target `uintptr`, a
+delegate, a two-field header or another class).
+
+**Lesson.** A note recorded beside a cure names the symptom the cure's own row could see (`== nil`); the root's
+population is every consumer of the same missing member (equality, hashing, map keys, interface compare). Probe the
+member, not the symptom, before sizing.
+
+— P6 (2026-12-12)
+
+## 2026-12-12 — P6 (P3 NIT 1 on 53e2f2614a): a defined type over a defined `unsafe.Pointer` type did not compile, CURED in the converter
+
+`type Pointer2 Pointer`, with `type Pointer unsafe.Pointer`, was declared `/*num:@unsafe.Pointer*/`: the same-package
+Ident arm read the basic underlying as a number and kept the file-local `@unsafe` alias, which the generated wrapper
+cannot see (CS0246 x5, all in the generated file). The direct form `type Pointer unsafe.Pointer` was never affected:
+the SelectorExpr arm writes the alias-free descriptor. Cure: the Ident arm takes the same descriptor for an
+`unsafe.Pointer` underlying, so the go2cs-gen equality cure covers `Pointer2` too. That unmasked the next layer: a
+conversion between the two wrappers was a direct cast, which C# does not chain (CS0030); the string/bool twin's hop
+through the shared underlying now admits `unsafe.Pointer`. Census at the base: no `num:` descriptor over
+`unsafe.Pointer` and no such cast in `src/core` or the behavioral tree. Rows: `NamedUnsafePointerAtomicAlias`
+(the indirect form and `Pointer2` lines) and `NamedUnsafePointerReverseAndNil` (`Pointer2` nil, map-key and reverse
+lines), output-compared vs `go run`.
+
+**Lesson.** A row line a reviewer asks for "to pin the shape" can be the first program to reach the shape at all.
+Run the line before treating it as a guard of something already known to work.
+
+— P6 (2026-12-12)
+## 2026-12-12 — P1 (client-go class C, COORD 20261212T064015Z): tools/cache's shape witness over another package's pointer — CLOSED, claude/p1-shape-witness-foreign-pointer
+
+**What the atlas showed.** At master plus the go-test heap fix, client-go v0.37.0 refused 212 of its packages. 161
+typed-client packages are GO2CS2005 (gentype's clients instantiated across packages with pointers) and 50 informer
+packages are GO2CS2013 (they instantiate tools/cache's witness declarations); those two classes need the witness to
+cross a package boundary and wait on a design ruling. The 212th, tools/cache, was refused at 11 sites of its own.
+
+**Defect 1, a pointer to an imported package's exported type.** tools/cache instantiates its own handlers
+(`TypedResourceEventHandler[T Object]`, `Object` = `comparable` plus methods) with `*metav1.ObjectMeta`. Stage 1
+placed a pair witness only for a pointer to a type of the converting package (5 sites, "is not to a non-generic
+named type of this package"). The design's placement already rules this case: the pair lives in the assembly of the
+constraint's package when that assembly can name the element, and the element's package cannot import the
+constraint's. shapeWitnessArg now admits an exported element of another package, names the pair
+`<package>ꓸ<Type>ж<I>Δshape`, and refuses by name an unexported element or two imported packages of one name whose
+same-named types would share a pair.
+
+**Defect 2, a type holding a kept carrier over its own T.** TypedFilteringResourceEventHandler and
+typedSharedIndexInformer hold carriers over their own T but are never instantiated with a pointer in tools/cache,
+so the predicate dropped them and their uses of the carrier had no witness (6 sites, "the type parameter T has no
+witness in scope"). The predicate now keeps a declaration that forwards its T into a kept carrier.
+
+**Row** `WitnessForeignPointerHome` (both shapes, plus the pointer-method idiom over another package's type);
+unit test `TestShapeWitnessForeignPointerHome`, red on each of its three arms with that arm reverted.
+
+**Footprint.** Every changed path is reached only at a site master refuses by name, and neither std nor the
+behavioral corpus has one. In client-go, tools/cache converts (212 to 211 refused); the 50 informer packages stay
+refused, now naming more sites (893 to 1961), because tools/cache now witnesses more declarations they
+instantiate. tools/cache's own C# build is not reached: four dependency projects fail first (util/flowcontrol,
+util/workqueue, apimachinery resource and validation), each an error class already routed to its own seat.
+
+— P1 (2026-12-12)
+
+**Fold, P3's read (2026-12-12).** The pair declaration sits inside the instantiating package's namespace and spelled E
+relative to it, so a namespace chain repeating E's first segment bound that segment to the nearer namespace. The row
+gained `nest/WitnessForeignPointerHome/deep`, red at 8a1de4be6c with CS0234 x2 (65ef7a4f06). The pair now spells E
+from the global root, `global::go.<path>_package.<Type>` (COORD's ruling), and any other foreign package class a witness
+declaration spells is qualified by the rule the package's own import aliases take (rootQualifyIfAmbiguous), so an
+unambiguous one does not move. The docs no longer say a same-spelled local type is never met: Go accepts
+`type metaꓸObjectMeta`, and go2cs refuses it (GO2CS2015, or GO2CS2013 first when it would share a pair).
+
+— P1 (2026-12-12, fold)
+
+## 2026-12-12 — P6 (COORD 20261212T084729Z order 2): an import named after a module path's first dotted label, CS0576, CURED in the rename pre-pass
+
+An app converted into `namespace go` that imports gonum's `blas/gonum` emits `using gonum = …;`, and the converted
+dependencies declare `namespace go.gonum.org.v1.gonum.…`, which C# opens as `go.gonum` too: CS0576 at every use. The
+Δ-rename pre-pass already exists for this collision class, but it recorded each WHOLE path segment (`go.gonum.org`)
+as a child namespace and never the label prefixes a dotted segment declares (`go.gonum`). Cure: record every label
+prefix of a segment (the keep-directory arm included). Census over the atlas top-25 closures: no in-module
+collision; four packages an app in `namespace go` would collide on, all in grpc's closure (`blas/gonum`,
+`lapack/gonum`, `mathext/internal/gonum` on `go.gonum`, and `credentials/google` on `go.google`). Row:
+`ModuleLabelImportAlias` (three nested modules; package name, cross-module name and explicit alias), output-compared
+vs `go run`.
+
+— P6 (2026-12-12)
+
+Amended 2026-12-12 (fold, COORD 20261212T202849Z NIT 2): the row gains a fourth nested module, `ast.dev/y`, beside
+the standard library's `go/ast`. The base converter reads CS0576 x7 on the row, `ast` among them; the cut renames it `Δast`
+and builds. The comment at the `go`-host arm of the pre-pass now says the label-prefix chain covers that case too; the arm stays.
+
+— P6 (2026-12-12)
 
 ## 2026-12-12 — P1 (shape-witness Dyn cut, COORD 20261212T141442Z, ruling (b) 150054Z): another package's generic over a method-set constraint converts at a pointer — CLOSED, claude/p1-shape-witness-dyn-cut
 

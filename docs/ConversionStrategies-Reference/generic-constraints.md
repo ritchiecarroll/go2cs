@@ -1891,7 +1891,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:737 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:749 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -2118,6 +2118,61 @@ wantInt64((int64)1234567890123L);    // the cast follows the RESOLVED width, not
 The cast type comes from the resolved type, so it is `nint`, `long`, `byte`, `nuint` and so on as the instantiation requires; a resolved `int32`/`rune` is skipped because a bare C# literal already IS System.Int32. A generic NAMED result is skipped too -- invariant likewise, but the explicit type-argument rule above already pins that instantiation, and retyping the argument as well would be redundant. Non-constant arguments never qualify: their emitted C# already carries the mapped Go type. Folded constant EXPRESSIONS do qualify (`3 + 4`, `1 << 10`), since they emit as bare C# arithmetic in exactly the same way.
 
 Guarded by `GenericUntypedIntArg` (the `~[]E` lock) and `GenericUntypedConstInfer` (the invariant-result gate, its control shapes, and the nint/long/byte widths), both output-compared vs `go run`.
+
+## A method of a generic receiver retypes its arguments as a generic function does
+A method of a generic type is a generic extension method over the receiver's type parameter (`set<T>(this ref bitset<T> b, T v, T mask)`), so C# infers `T` from every argument, the receiver included. The receiver fixes `T` exactly, and every other argument must then convert to it implicitly. A bare `0` is a C# `int`, which does not convert to a named `uint32` type, so `st.set(0, 3)` binds no candidate. go/types hands the converter the INSTANTIATED method, whose parameters are already substituted (`streamState`), so the argument rules keyed on a type-parameter parameter would never see it. They read the parameter at the method's origin instead, and all three apply: an untyped numeric constant takes the instantiated type, a string literal of a named string type takes it, and an untyped nil takes it.
+
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.go:105-128 -->
+```go
+type streamState uint32
+
+type bitset[T ~uint32] struct{ v uint32 }
+
+func (b *bitset[T]) set(v, mask T) T {
+	b.v = (b.v &^ uint32(mask)) | uint32(v)
+	return T(b.v)
+}
+
+type pathName string
+
+type namer[S ~string] struct{ last S }
+
+func (n *namer[S]) put(s S) S {
+	n.last = s
+	return s
+}
+
+type keeper[P any] struct{ kept P }
+
+func (k *keeper[P]) keep(p P) P {
+	k.kept = p
+	return p
+}
+```
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.go:194-199 -->
+```go
+	var st bitset[streamState]
+	fmt.Println("recv-numeric", st.set(3, 0), st.set(0, 1), st.set(0, 3))
+	var nm namer[pathName]
+	fmt.Println("recv-string", nm.put("c"), nm.last == "c")
+	var kp keeper[*int]
+	fmt.Println("recv-nil", kp.keep(nil) == nil, kp.kept == nil)
+```
+<!-- source: src/tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.cs.target:183-188 -->
+```csharp
+    bitset<streamState> st = default;
+    fmt.Println("recv-numeric", st.set((streamState)3, (streamState)0), st.set((streamState)0, (streamState)1), st.set((streamState)0, (streamState)3));
+    namer<pathName> nm = default;
+    fmt.Println("recv-string", nm.put((pathName)((@string)"c")), nm.last == "c"u8);
+    keeper<ж<nint>> kp = default;
+    fmt.Println("recv-nil", kp.keep((ж<nint>)(nil)) == nil, kp.kept == nil);
+```
+
+Only the numeric line fails to compile without its casts; the string and nil lines bind either way, and take the cast because one rule serves all three. Each rule keeps its own narrowing: a numeric constant whose default type IS the instantiation stays bare, and a string literal is cast only for a NAMED string type.
+
+A method of a generic INTERFACE is not one of these. It is an instance member of the C# interface (`T add(T v)` on `accum<T>`), and the receiver's type already fixed `T`, so nothing is inferred from the argument and it keeps an ordinary call's spelling: `ac.add(2)` for an `accum[streamState]`.
+
+Guarded by `GenericUntypedConstInfer` (one line per face, and the `recv-iface` line for the interface), output-compared vs `go run`. <!-- P6 x/net roots, 2026-12-11 (atlas rank 9, x/net v0.58.0): quic's `s.state.set(0, mask)` on atomicBits[streamState] read CS0411 x3; COORD 204118Z ruled one helper (paramIsTypeParameter) behind all three faces, one row line per face. The inferred generic FUNCTION form was already cast (probe, 2026-12-11). The interface arm is COORD 013704Z item 2, from P3 002532Z NIT 2; at 6d4b386429 the recv-iface line emitted ac.add((streamState)2). -->
 
 ## A type parameter fixed only by untyped constants gets explicit type arguments
 The cast above repairs the invariant positions; it leaves the callee itself instantiated wrong. `show[E any](e E)` called `show(3)` is `show[int]` in Go, and `fmt.Sprintf("%T", e)` inside it prints `int`. Emitted bare, C# infers `E` from the literal and instantiates `show<int>`, so the same line prints `int32`. A named untyped constant is worse: it emits as its golib `UntypedInt` wrapper, so `show(named)` instantiates `show<UntypedInt>` and prints the wrapper's fields.

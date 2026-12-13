@@ -26,6 +26,7 @@ var unemptiedCacheAllowlist = map[string]string{
 	"markedSources":               "keyed by an output file name; its states are small structs with no load object",
 	"unspecifiedLicenseWarned":    "keyed by a module path; a set of warnings already printed",
 	"runtimeHostMarkerLostWarned": "keyed by a package path; a set of warnings already printed",
+	"stackAppendHarvestWarned":    "keyed by a warning message; a set of warnings already printed, kept across a multi-target run so a package's is named once",
 }
 
 // TestEveryLoadObjectCacheIsEmptied is the structural half of TestLoadScopedCachesEmptyAtEachRoot. That test holds the

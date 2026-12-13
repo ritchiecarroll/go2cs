@@ -311,9 +311,9 @@ func TestStackAppendHarvestRunsOncePerKey(t *testing.T) {
 	stackAppendHarvests = map[string]*stackAppendHarvestResult{}
 	runs := map[string]int{}
 
-	stackAppendHarvest = func(dir string, tests bool, target string, options Options) string {
+	stackAppendHarvest = func(dir string, tests bool, target string, options Options, force bool) (string, error) {
 		runs[target]++
-		return ""
+		return "# sa\n", nil
 	}
 
 	fset, file, pkg, info := stackAppendFixtureCheck(t)

@@ -48,6 +48,18 @@ The prune matches a FOREIGN base by its **canonical name**: the inheritance trac
 
 **An embedded INTERFACE FIELD forwards the members it declares in the pointer adapter.** zip's `type nopCloser struct { io.Writer }` satisfies `io.WriteCloser` with `Write` living on the embedded interface VALUE (Go promotes the field's method set) and `Close` on the struct. The `IжAdapter` forwards still-unbound members that the field's interface declares through the field itself — `m_box.Value.Writer.Write(…)` (CS1929 with no forward). Detection is semantic (a non-static field whose name equals its interface type's simple name — the converter emits embeds as real fields), gated to a SINGLE embedded interface field, and filtered to members the field's interface (including its inherited interfaces) actually declares. (Guarded by `InterfaceCasting`'s `wrapSink{Animal}` cast by pointer to the wider `speakShutter` — both the promoted and the own member called through the interface, runtime-verified vs Go.)
 
+**An interface embedded through a type ALIAS is found by its embed marker, and forwarded through the alias-named field.** protobuf's `internal/impl` embeds `protoreflect.ExtensionDescriptor` in `extensionTypeDescriptor`, and protoreflect declares `type ExtensionDescriptor = FieldDescriptor`: the field is named after the alias while its C# type is `FieldDescriptor`. go2cs-gen found an interface embed by "field name equals type name" and named the promoted path after the type, so the pointer adapter missed the forward (`m_box.Number()`, CS1929) and the value form called a `FieldDescriptor` member the struct does not have (CS0103, CS1061). An interface field the converter marks as embedded (`/*embed*/`, read by `MemberMarkers.IsGoEmbedded`) now counts as an embed whatever its name, and the forward takes the field's own name when the struct embeds that interface once: `m_box.Value.ExtensionDescriptor.Number()`. The same holds below struct embeds (`type outerDesc struct{ innerDesc }` over `type innerDesc struct{ lib.ExtensionDescriptor }`): TypeGenerator declares the promoted accessor on the outer struct under the field's own name, so the search walks embedded structs to the shallowest depth holding such an embed, as Go's selector does, and the forward reads `recvᴛ.ExtensionDescriptor.Number()` rather than a `FieldDescriptor` member (CS1061).
+
+<!-- source: src/tests/Behavioral/AliasEmbedMapPtrAtomicStore/main.cs:14-17 -->
+```csharp
+partial struct extensionTypeDescriptor {
+    /*embed*/ public libꓸExtensionDescriptor ExtensionDescriptor;
+    internal @string kind;
+}
+```
+
+(Guarded by the `AliasEmbedMapPtrAtomicStore` behavioral test: a struct embedding a library's alias of an interface that embeds another, adapted by pointer to a wider interface and read back through the narrower one, and the same embed two struct levels down; output-compared vs Go.)
+
 **Promoted forwarders through a Δ-renamed embedded interface use the markerless FIELD name.** The converter names an embedded field after the **Go embed name**, so a struct value-embedding an interface whose C# TYPE was collision-renamed (see [Type-vs-Method Name Collisions](shadowing.md#type-vs-method-name-collisions)) declares the field under the markerless name — the marker lives on the type only. Since 2026-11-11 a type is renamed only by a remaining package-level rename (a type named `any`, `rune`, `nint`, `nuint`, `closed` or `union`); the slog example below dates from the type-vs-method rename, when the field read `public log.slog_package.ΔHandler Handler;`. testing/slogtest's `type wrapper struct { slog.Handler; mod func(*slog.Record) }` (slog has both a `Handler` type and a `Logger.Handler()` method, so the type was `ΔHandler`; it is `Handler` now) would have broken in BOTH generated wrapper forms if the `ImplementGenerator` derived the promoted-forwarder field name from the interface TYPE's simple name: the value partial struct would emit bare `ΔHandler.Enabled(…)` (CS0103 cross-package, CS0120 same-package where the bare name binds the nested interface type), and the pointer adapter `m_box.Value.ΔHandler.Enabled(…)` (CS1061). The field name is the `Δ`-stripped simple name (`GetSimpleName(…, dropCollisionPrefix: true)`, the same derivation `StructTypeTemplate` already used for embedded-field accessors) in all three places: the value template's promoted arm, the pointer arm's promoted fallback, and the pointer arm's semantic embedded-interface-field detection (which compares field name to type name and otherwise never matches `Handler` vs `ΔHandler`):
 
 <!-- illustration: not converter output -->
@@ -150,6 +162,27 @@ fmt.Println(labelOf(CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign)));
 * **The dynamic value is unchanged by a conversion, so converting back must find it.** `io.Reader(l)` was emitted as the plain cast `((io.Reader)l)`, which threw `InvalidCastException` whenever `l`'s C# object was not itself an `io.Reader` — an adapter handed back, or a `*strings.Reader` whose `ж` adapter implements `io.Reader` but not `Reader1`. The explicit spelling now routes exactly as the assignment spelling does, and a pair C# inheritance covers (the source EMBEDS the target, asked of the Go type) keeps its plain cast.
 
 `ᐧFrom` is generated on every interface-sourced adapter and calls golib's `builtin.AdaptInterface`: nil returns nil; otherwise the value's `IInterfaceAdapter` chain is walked LEVEL BY LEVEL, outermost first, and the first level that already is the target is returned as it is — so `io.Reader(Reader1(r))` hands back `r`'s own object instead of nesting a second adapter — and anything else is wrapped once. First-match rather than innermost matters where a level IS the target while the value under it is not: a func value's `FᴠHandler` value adapter is the `http.Handler`, its delegate is not. Only interface adapters are walked; a value adapter is a Go dynamic value in its own right, and a shell over a nil func (a null `Value`) ends the walk at the shell. The lambda is `static`, so the delegate is cached once per adapter type: a round trip allocates nothing and a wrap allocates the adapter object alone, the 24 bytes the constructor did. Only this INTERFACE-sourced arm moved — a nil func or map converted to an interface is a typed non-nil in Go, so the value adapters (`new HandlerFuncᴠHandler(f)`) keep their constructor. Guarded by `InterfaceAdapterNilRoundTrip` (nil at all six implicit sites and the explicit one, typed nil at all of them, the func control, both ways back, `==`, the type switch, assertions and `%T`, run-verified vs Go) and `InterfaceAdapterNetChain` (`http.HandlerFunc` → `http.Handler` → a local interface → `http.Handler`, the uncomparable-func panic Go raises on `==`, and `io.Copy` over a `net.Pipe` conn held as a local interface).
+
+**An interface value of a generic interface converts through one generic adapter when every instantiation of the source satisfies the target.** The converter calls the conversion OPEN when the target is not generic or takes the source's type arguments in order, and the source instantiated at its own type parameters implements the target instantiated at them. It then writes one definition record over the source's type parameters, `[assembly: GoImplement(typeof(ifc_package.Getter<>), typeof(Nower<>))]` (or `typeof(Namer)` for a non-generic target), and `ImplementGenerator` emits one generic adapter class over them, whose clause carries the source's constraints and the target's, moved onto the source's type parameters (`Getter[T any]` to `Stringed[T Str]` gives `ifc_GetterᴠStringed<T> … where T : Str`); the cast site supplies the arguments, inside a generic function too (`ifc_GetterᴠNower<T>.ᐧFrom(b)`):
+
+<!-- source: src/tests/Behavioral/ValueAdapterIfaceSourceGeneric/main.go:42-44 -->
+```go
+var i Nower[int] = b
+var j Nower[string] = s
+var k Nower[clock.ID] = d
+```
+
+<!-- source: src/tests/Behavioral/ValueAdapterIfaceSourceGeneric/main.cs.target:34-36 -->
+```csharp
+Nower<nint> i = ifc_GetterᴠNower<nint>.ᐧFrom(b);
+Nower<@string> j = ifc_GetterᴠNower<@string>.ᐧFrom(s);
+Nower<clock.ID> k = ifc_GetterᴠNower<clock.ID>.ᐧFrom(d);
+```
+
+A CLOSED conversion, one only the instantiation satisfies (`ifc.Getter[int]` to `interface{ Get() int }`), keeps one non-generic class per conversion, named without the source's argument list (`ifc_GetterᴠIntGetter`), as the value adapter of a closed generic interface is named; two closed conversions between instantiations of the same two interfaces therefore compose one name and fail with `CS0102` (see [Known issues](../KnownIssues.md#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build)). (Guarded by `ValueAdapterIfaceSourceGeneric`, red at its base with `CS1002`: a foreign and a local generic source, a generic and a non-generic target, the closed arm, a generic function, the assertion back to the source and a target that constrains its parameter where the source does not (red with `CS0314` before the target's constraints reached the clause), run-verified vs Go; by `TestGenericSourceAdapterOpenness`; and by GenTests' `GenericSourceInterfaceAdapterTests`, whose open arms compile and run the generic adapter, the constrained one with the target's constraint on it, and whose closed arm pins the `CS0102`.) <!-- P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC, 2026-12-11 (COORD 20261211T023400Z, GO 032235Z), on P1's
+VALUE-ADAPTER-CLOSED-GENERIC. Before it the cast spelled the source with its list inside the name
+(`ifc_Getter<nint>ᴠNower`, CS1002), or wrote no record inside a generic function (CS0266). Population at the base:
+std 0 of 514 interface-sourced sites, behavioral 0 of 65; std aliases to generic interface instantiations 0. -->
 
 Two rules govern how concrete implementation records are emitted:
 
@@ -361,6 +394,18 @@ instantiated spelling once landed inside the identifier itself (`anyFieldC<bool>
 - A LOCAL delegate folds every closed record of the pair into the one class, as a generic struct's value partial
   does. A conversion inside a generic function records the definition, `GoImplement(typeof(anyFieldC<>), …)`, and
   instantiates the class at the function's own type parameter.
+- A generic interface keeps its argument list out of the class name, since the class carries the delegate's type
+  parameters. When the interface takes the delegate's own type parameters, in order (`valueFunc[T](fn)` returned as
+  `Value[T]` inside a generic function), both sides are recorded by definition,
+  `GoImplement(typeof(valueFunc<>), typeof(Value<>))`, and go2cs-gen builds `valueFuncᴠValue<T> : Value<T>` by
+  constructing the interface over the delegate's parameters position by position:
+  <!-- source: src/tests/Behavioral/GenericDelegateGenericIface/main.cs.target:15-17 -->
+  ```csharp
+  public static Value<T> Func<T>(Func<T> fn) {
+      return new valueFuncᴠValue<T>((fn is {} fnᴛ1 ? new valueFunc<T>(fnᴛ1) : null));
+  }
+  ```
+  Any other mapping (`listFunc[T]` returned as `Value[[]T]`, or swapped parameters) gets no definition record.
 - A FOREIGN delegate takes the generic class only from the converter's definition record,
   `GoImplement(typeof(go.GenericDelegateAdapter.fnlib_package.Handler<>), typeof(handler))`, written when every
   method the interface requires is declared without the type parameters (the rule the pointer arm's open foreign
@@ -373,6 +418,8 @@ Guarded by `GenericDelegateAdapter`, output-compared against Go: the zap shape w
 composite type argument, a named interface, two constrained delegates, a conversion inside a generic function, a
 type assertion back to the delegate, a foreign delegate at two type arguments, and both closed shapes. GenTests'
 `GenericDelegateAdapterTests` reads the generated classes.
+`GenericDelegateGenericIface` guards the generic-interface form, output-compared: the kube-openapi shape, a renamed
+parameter, two parameters in order, a closed conversion of the same pair and a type assertion back to the delegate.
 
 ## A cross-package interface's unexported sealing marker is stubbed
 Go seals an interface to its defining package with an **unexported marker method** — `ast.Expr`'s
@@ -1047,7 +1094,7 @@ of everything left after the r27 syntax cascade closed, before the interface arm
 <!-- illustration: not converter output -->
 ```csharp
 new net_test_package.ConnᴠReader(c)        // referenced (an arm without the carve-out, unprefixed)
-public sealed class net_ConnᴠReader : …     // generated (prefixed, in the SAME anchor class)
+internal sealed class net_ConnᴠReader : …   // generated (prefixed, in the SAME anchor class)
 ```
 
 The anchor was never in doubt — the record lands in `package_test_info.cs` and the class is generated
@@ -1845,6 +1892,8 @@ that is itself an array (the nistec shape), is the parenthesized route.
 
 ## Adapter accessibility: symbol-OR-name on both sides
 The adapter class scope cannot be derived from Go name casing alone (`error` is lowercase yet the golib interface is public METADATA - the name rule made io/fs's PathErrorжerror internal, CS0122 x40) nor from symbols alone (sibling generators' `public partial` modifiers are invisible to a single-pass generator - the symbol rule broke same-assembly interfaces like `CrossPkgLib.Reporter`). The ImplementGenerator takes symbol-OR-name on the struct AND the interface.
+
+That rule now scopes only the POINTER-form adapters (`SжI`), which another assembly does name. The ᴠ tier, the interface-sourced adapter (`SourceᴠTarget`) and the value adapter (`pkg_StructᴠIface`), is `internal` whatever its sides: the converter names one only by its bare composed name inside the package that declares it, and golib reaches one only through `IInterfaceAdapter` / `IValueAdapter`. Guarded by GenTests `AdapterTierInternalTests`.<!-- 2026-12-11 (H, COORD ruling ADAPTER-TIER-INTERNAL): a metadata census of the nine published nugetgo modules and 208 standard-library assemblies read no adapter TypeRef into another assembly, against a control on golib's box type that read 381. Public, the tier was surface nobody could use that the binary-compatibility guard had to police: the named-interface embed coverage removed twelve and reddened the 1.26.12.1 pack (claude/h-t33-compat-suppress). -->
 
 ## GoImplement records de-duplicate at attribute emission
 os converts dirEntry to fs.DirEntry both through its own alias (`type DirEntry = fs.DirEntry`) and through the io/fs name - two records for ONE interface would make the generator emit the explicit implementation twice (CS8646/CS0111). The de-duplication happens at ATTRIBUTE EMISSION with the ALIASED record winning (its simple name resolves via the package usings); normalizing the RECORD KEY instead is twice wrong - qualified attr names break generator name resolution and flip the alias-locality gate. Declaration-phase errors like these also SUPPRESS a package's method-body diagnostics (Roslyn phase gating), so a package's error count is not complete until its declaration errors are zero.

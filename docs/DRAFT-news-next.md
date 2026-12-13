@@ -21,6 +21,13 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
+  records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
+  `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
+  The record set is now a function of the source alone.
+  <!-- src/go2cs/packageInfoWriter.go, the interface-inheritance prune now intersects against the implementation sets as
+       they stood before it. Rooted from P3's read of ADAPTER-NAME-ROOTS (3/30 and 5/30 fresh conversions); pinned by
+       TestInterfaceInheritancePruneIsDeterministic, red at d9b1b9f4d5 in 3 of 3 readings (7, 3, 8 of 40). -->
 - SEAT claude/g-o2-restack — **Fixed: `reflect` reported a map's array key or element without its length.**
   `Value.Type()` on a value read out of a map (`MapIndex`, `MapKeys`, `MapRange`) whose key or element is an array
   reported the array's length as missing: a `map[string][2]int` entry read `[]int` where Go reads `[2]int`.
@@ -70,6 +77,28 @@
   The Known issue for this case is retired.
   <!-- go2cs-gen InheritedTypeTemplate.ForwardName + TypeGenerator.DeclaredGoMethodNames, behavioral row
        DefinedTypeOwnNamePromotedField; COORD's GEN-DOE-OWNNAME-FORWARD, 2026-12-10, T34 by default. -->
+- T34 claude/p2-defined-alias-slice-array — **A defined type over an alias of a literal type is the type the literal
+  declares.** For `type SA = []fs.FileMode; type DS SA`, `DS` now converts as `type DS []fs.FileMode` does, for a
+  slice, array, map, chan, func, pointer, struct or interface, and for another package's slice, array, map, chan,
+  pointer or interface alias. Before, most kinds failed to build (CS0234, CS0246, CS0426). Another package's func or
+  struct alias is refused by name with the new error `GO2CS2023` (see Known issues).
+  <!-- definedAliasTypeExpr.go + definedOverAliasTargetRefusal.go, behavioral row DefinedTypeOverLiteralAlias;
+       COORD's DEFINED-ALIAS ruling 133807Z option 3; P3 NIT 3 of 205455Z. -->
+- SEAT claude/p2-ugorji-walls — **Two shapes in gin's `github.com/ugorji/go/codec` compile.** A struct that embeds a
+  struct and an interface, converted by value to an interface that needs methods from both, now calls each method on
+  the embed that supplies it; it used to call them all on the struct embed (CS1929). And `for k, p := 0, path`, where
+  `path` is a pointer parameter, now copies the pointer, as Go does; it used to fail with CS0029.
+  <!-- go2cs-gen ImplementGenerator.InterfaceFieldRoutes + InterfaceImplTemplate, visitAssignStmt.go forInitTupleDecl;
+       behavioral rows ValueAndInterfaceEmbedUnion and ForInitTupleCopiesPointerParam;
+       COORD's GO of 034055Z (12-12). -->
+- T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
+  defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
+  arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that
+  holds a reference both used to panic by name, and both now run as in Go. reflect2's `UnsafeStructField.Set`
+  reaches `reflect`'s own `typedmemmove` rather than a stub that ended the program.
+  <!-- golib ж.ElementStorage, the interior pun and the interface words view; the linkname forward to
+       reflect.GoLinknameTypedmemmove. Rows UnsafeInteriorReach, ReflectTypedmemmovePull and AtlasNamedRefusals.
+       COORD's C45 seats of 2026-12-10 (owner yes on go-toml), T34. -->
 - T33 claude/h-gen-atlas-klog-cbor — **A struct named like the struct it embeds satisfies an interface from another
   package.** For `type Buffer struct{ bytes.Buffer }` in one package, `var w io.Writer = &b` in another (k8s.io/klog's
   internal `buffer.Buffer`) now compiles and runs as in Go. Before, the adapter failed with CS1929. A promoted method with
@@ -94,6 +123,12 @@
        go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose
        descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
        KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
+- T34 — **A damaged escape-probe cache no longer removes stack-append buffers silently.** When a damaged entry in the
+  probe cache makes `go build` replay no compiler output, go2cs builds the package again with `-a`, which repairs the
+  entry, and prints a WARNING naming the cache; before, the conversion emitted no buffer for that package and said
+  nothing.
+  <!-- P4 seat PROBE-CACHE-SILENT-DROP (COORD 20261211T160413Z), branch claude/p4-probe-cache-silent-drop on master
+       85f14bbaf4; red pin TestStackAppendHarvestRecoversADroppedReplay. Found by H's TESTS-CNR twin. -->
 - SEAT claude/p1-reserved-shape-names — **`GO2CS2015` also refuses a type's generic and dynamic shape witness names.**
   Beside `TΔshape`, a Go name `TΔshapeOf` or `TΔshapeDyn` next to a type `T` of the same package is now refused by
   name, because go2cs generates the first and reserves the second. A program that declares either converted before
@@ -117,13 +152,13 @@
 
 **Known issues.**
 
-- T33 claude/i9-atlas-named-refusals-ki — **`github.com/pelletier/go-toml/v2`, `github.com/json-iterator/go` and
-  `github.com/modern-go/reflect2` stop with a named refusal.** go-toml's `Unmarshal` panics by name (`Marshal`
-  works). json-iterator works only for a flat struct of `int64`, `string` and interface fields: `int` and
-  defined-integer fields, pointer fields and slices panic by name, and a map ends the program, as reflect2's
-  `UnsafeStructField.Set` does. Each uses `unsafe` in a way .NET cannot serve, on the JIT and under Native AOT. Use
-  `github.com/BurntSushi/toml`, `encoding/json` and `reflect` instead; a program that reaches go-toml through viper
-  or gin has no workaround yet ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+- T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` stops with a named refusal on pointer
+  fields and slices, and a map ends the program.** Each uses `unsafe` in a way .NET cannot serve, on the JIT and
+  under Native AOT. Use `encoding/json` instead
+  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- 2026-12-12, P5: narrowed by the T34 C45 line above. go-toml's Unmarshal, json-iterator's int and
+       defined-integer fields and reflect2's UnsafeStructField.Set are cured, so the bullet names only what still
+       stops (AtlasNamedRefusals at C45's tip: the pointer-field and sliceHeader lines still refuse). -->
   <!-- The mark: COORD's ruling ATLAS-NAMED-REFUSALS-KI of 2026-12-10, T33 if READY before assembly. Source: AOT reach
        batch 6 (master 85f14bbaf4), the three JIT-RED+AOT-RED cases, pinned by row AtlasNamedRefusals. The section
        heading is new in this draft; the release entry's own Known issues list is where it merges at release. -->
@@ -133,3 +168,31 @@
   each package's type information until it exited. The converter's own test suite peaked at 5.3 GB and now peaks
   at 1.3 GB.
   <!-- claude/p1-leak-gotest-heap; docs/phase4/BOARD-next-validation-candidates.md, 2026-12-11 (P1). -->
+- T34 — **A struct converted to a closed generic interface compiles.** `var a Nower[int] = clock.Real{}`, with
+  `clock.Real` a struct of another package and `Nower` a generic interface, failed the C# build (CS1526, CS8124,
+  CS1519); the value adapter is now one class implementing `Nower<nint>`, named as the pointer adapter is.
+  <!-- P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T215809Z, cut GO 20261210T224606Z), branch
+       claude/p1-value-adapter-closed-generic on P4's union; row ValueAdapterClosedGeneric. Found by P4's probes
+       r7/r7b. -->
+- T34 — **An interface value of a generic interface converts to another interface.** `var i Nower[int] = b`, with
+  `b` an `ifc.Getter[int]`, failed the C# build (CS1002, or CS0708 and CS0246 in the adapter, and CS0266 inside a
+  generic function); the adapter is now one generic class over the source's type parameters,
+  `ifc_GetterᴠNower<nint>`, when every instantiation of the source satisfies the target, and it carries the
+  target's constraints on those parameters.
+  <!-- P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z, GO 032235Z), branch
+       claude/p4-iface-source-generic-adapter on P1's VACG tip; row ValueAdapterIfaceSourceGeneric. -->
+- T34 claude/h-gen-foreign-value-embed-box-receiver — **A struct from another package satisfies an interface through a
+  method of its embedded struct that keeps its receiver.** For `type Pod struct{ metav1.TypeMeta }`,
+  `var o runtime.Object = &pod` outside Pod's package now compiles and runs as in Go (`GetObjectKind` returns its
+  receiver; every k8s API type embeds TypeMeta). `type Buf struct{ bytes.Buffer }` as `fmt.Stringer` is the same shape.
+  Before, the adapter failed with CS1929.
+  <!-- go2cs-gen ImplementGenerator, the foreign-struct pointer adapter binds {pkg}ᴛ{S}ᴛxpkg.M(m_box), whose ж<S>
+       overloads StructTypeTemplate mints for every promoted method of a marked embed; behavioral row
+       ForeignValueEmbedBoxReceiver (its Pair line is the named-*X-beside-*E shape, compared with go run); GenTests ForeignValueEmbedBoxReceiverAdapterTests (the named-*X-beside-*E arm)
+       and ForeignValueEmbedBoxReceiverMintTests (the minted forwarder); COORD's GEN-FOREIGN-VALUE-EMBED-BOX-RECEIVER
+       (F1b), 2026-12-10, and P3's three NITs, ruled 2026-12-11. A two-level promotion through value embeds from other
+       packages binds by the same rule, by reading; it is not pinned. A named *X field beside a real *E embed, both
+       declaring M, now routes through the box forwarder too, but that shape was NOT broken before: at master the
+       adapter's m_box.Value.M() fallback binds the value overload StructTypeTemplate mints, and the row's Pair line
+       compiles there; the CS1061 seen in GenTests came from a fixture whose hand-written class has no value overload.
+       The earlier draft's CS1061 claim (fb4683416c) is withdrawn. -->

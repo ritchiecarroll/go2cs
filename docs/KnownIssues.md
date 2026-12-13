@@ -6,6 +6,11 @@ the rough spots real code hits today, see [Limitations](Limitations.md).
 Each entry describes go2cs 1.26.12.1, the current release. Where an earlier release differs, the entry says so.
 Issues fixed in 1.26.12.1 that remain only in earlier releases are at the end of the page, under
 [Issues in older versions](#issues-in-older-versions).
+<!-- 2026-12-11 (P4, VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC): the sentence read "Issues fixed in 1.26.11.2 that
+     remain only in earlier releases". The generic-source adapter entry is fixed on master after 1.26.11.2 and moves to
+     the end by COORD 20261211T032235Z, so the sentence now says what every entry there shares.
+     Re-derived at the T34 merge of master d9b1b9f4d5, whose sentence names 1.26.12.1: the entry is fixed in that
+     release, so master's sentence is kept and the entry sits under it. -->
 <!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 3): the page flips from "the master branch and 1.26.11.1" to 1.26.11.2, in the present
      tense. Moved under Issues in older versions, each with an explicit id so inbound links resolve: the Apple-silicon
@@ -771,6 +776,25 @@ rm -rf ~/.cache/go2cs/probe-cache
 
 On Windows, the directory is `%LocalAppData%\go2cs\probe-cache`; on macOS, `~/Library/Caches/go2cs/probe-cache`.
 
+If an entry in the cache is damaged, `go build` can replay no compiler output for a package and still succeed. go2cs
+checks each answer for the output it must hold; when it is missing, or the build fails for any reason but the target
+compiling none of the package's files, go2cs builds that package again with `go build -a`, which rewrites the entry,
+and prints a WARNING that names the cache. If that build fails where the first one answered, the cache cannot be
+trusted, and the conversion stops with an error asking you to clear the cache or pass `-probe-cache <dir>`. A package
+that does not build for some target, which a `-recurse` module can have and the standard library does not, pays the
+`go build -a` on every conversion, because the go command caches no failed build: several seconds for a large
+package. In go2cs 1.26.11.1 and earlier, where these builds use your own `GOCACHE`, a damaged entry removed that
+package's stack-append buffers with no warning.
+<!-- 2026-12-11, seat PROBE-CACHE-SILENT-DROP (T34), claude/p4-probe-cache-silent-drop: stackAppendHarvestAnswer in
+     src/go2cs/stackAppendHints.go; .claude/rules/converter.md route #9 has the measurements.
+     The release named: 1.26.11.2 at the seat, 1.26.12.1 after the T34 merge of master d9b1b9f4d5, and 1.26.11.1 after
+     P3's full read (20261211T210037Z): 1.26.11.2 never ships and 1.26.12.1 carries the fix, as the ISG entry rules.
+     Read at nuget-1.26.11.1: its stackAppendHarvest returns "" on any cmd.Run error and sets no GOCACHE, so the
+     same drop applies there through the user's cache. The cost sentence is P3's measurement of -a on net/http
+     (8.5 s go build, 14.4 s go test -c, 4 cores). P4 kept one rule for every non-exclusion failure rather than skip
+     -a on an error positioned inside the package: an import error is positioned there too, and whether a damaged
+     dependency entry can surface that way is not measured, so the cost is disclosed instead. -->
+
 With no user cache directory (neither `HOME` nor `XDG_CACHE_HOME` set), the cache is `go2cs-probe-cache-<uid>` under
 the temporary directory, created with mode 0700. Because that directory is shared, go2cs uses it only while it is a
 directory owned by you that no other user can open; otherwise the run stops before its first probe and asks for
@@ -1302,6 +1326,44 @@ The generic type of the package's own differs from every shape above: .NET refus
      initialization. The cure (O2, a non-generic layout twin per closing field, exposed as ref slice<T>) is the .5
      seat stacked on this one. -->
 
+## A defined type over another package's func or struct alias is refused {#a-defined-type-over-another-packages-func-or-struct-alias-is-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2023`, naming each declaration of a defined type over an
+alias of a func or struct literal type that the package does not declare itself:
+
+```go
+// package lib
+type FA = func(int) bool
+type STA = struct{ M int }
+
+// package main
+type DF lib.FA
+type DST lib.STA
+```
+
+A same-package alias of such an alias (`type A = lib.FA; type DF A`), an alias reached through a dot import, and an
+instantiated generic alias (`type DF lib.G[int]` with `type G[T any] = func(T) bool`) are refused the same way.
+
+**Cause.** go2cs declares a defined type over an alias exactly as it declares the type over the literal the alias
+names (`type DF func(int) bool` is a delegate, `type DST struct{ M int }` a struct with its field). For a func or
+struct, it builds that declaration from the literal's own syntax, which only the package that declares the alias
+holds. Declared from the alias's spelling instead, the type was a wrapper that could not be called or have its fields
+read, and the package did not compile, so go2cs refuses it. A pointer is not refused: a defined type over any named
+pointer type, an alias included, declares its pointer class from the go/types target.
+
+A same-package alias of any kind converts, and so does another package's alias of a slice, array, map, chan,
+pointer or interface type.
+
+**Workaround.** Declare the type over the literal (`type DF func(int) bool`), or declare the alias in the package that
+defines the type.
+
+<!-- 2026-12-11 (P2, DEFINED-ALIAS seat, COORD ruling 133807Z option 3): the refusal is
+     src/go2cs/definedOverAliasTargetRefusal.go, pinned per kind by TestDefinedOverAliasTargetRefused. Census of
+     `type T A` over an alias of a literal, std / behavioral / the client-go closure: 0 for every kind (P2 032536Z),
+     so no package converted today is refused. P3's full read (205455Z) found the pointer was never this class: base
+     already declared `type LP lib.PA` as `partial class LP /*ж<nint>*/` through visitIdent's definedOverNamedPointer,
+     written through; it left the refusal, and the row's LP line pins it. -->
+
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
 **Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:
@@ -1677,6 +1739,32 @@ The rule and its guards are in
      (measured with the cut converter: the named target refuses by name, the array element's field panics on index),
      and the one-element view's served forms are named. -->
 
+## A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
+literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
+result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
+
+**Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
+array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs writes a store into such a
+field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
+neither. A literal store converts and runs: it is written as the field type's constructor,
+`m.Multiaddr = new array4<byte>(...)`.
+
+**Workaround.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
+element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`. All three build and
+print what Go prints.
+
+The rule is in
+[the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-array-literal-stored-into-an-inline-array-is-the-members-constructor).
+<!-- 2026-12-12, P6 x/net roots (claude/p6-xnet-roots), COORD 013704Z item 1 from P3's full read 002532Z (SHOULD-FIX:
+     a disclosed shape owes a Known issue and a pin). The literal store was cured for x/net ipv4 (sys_asmreqn.go); COORD
+     204118Z ruled the non-literal stores stay unspelled. Not a regression: the same .Assign at d9b1b9f4d5. Census: the
+     x/net v0.58.0 closure has 26 .Assign stores, one into an admitted inline field, and it is the literal. Pin:
+     TestInlineArrayForeignNonLiteralStorePinned (P3's probe shapes: a variable, a call result, another inline field,
+     the swap; the literal store is its control). The three workarounds (a literal, an element loop, copy into a
+     sub-slice) were built and run against the cut converter, output equal to go run. -->
+
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function
@@ -1889,6 +1977,51 @@ interface needs: `type bKind util.Kind`, `func (k bKind) Show() string { return 
      same probe. The import-alias sentence is read from AdapterName, not measured. Pinned by TestKnownIssueSameNamedValueAdapterCollisionPinned
      (knownIssuePins_test.go), which asserts both files construct util_KindᴠShower; a cure turns it red and retires
      this entry. -->
+
+## One type converted to two instantiations of one generic interface does not build {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
+
+**Symptom.** A package converts a value of another package's type to two instantiations of one generic interface
+whose methods do not mention the type parameter (`type Tagged[T any] interface{ Name() string }`, then
+`var a Tagged[int] = clock.Real{}` and `var b Tagged[string] = clock.Real{}`), and the converted project fails to
+build with CS0102: the type already contains a definition for `clock_RealᴠTagged`.
+
+**Cause.** The C# adapter that lets a value type meet an interface is named from the type and the interface's name
+without its type arguments, so both instantiations get one adapter name. The pointer adapter is named the same way.
+
+**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
+interface needs, as for the entry above.
+<!-- 2026-12-10, P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T224606Z ruled this shape loud CS0102, matching
+     the pointer adapter, census 0). The value adapter's name drops a closed generic interface's argument list on both
+     halves (go2cs-gen ValueAdapterName, the converter's valueAdapterTypeRef), and the collision key counts an
+     interface by its definition, so the two records are one group of one interface and neither is qualified.
+     Measured at the seat tip with a built probe (linux): CS0102 on clock_RealᴠTagged, with CS0111, CS8646 and CS0579
+     beside it. Guarded the other way by ValueAdapterClosedGeneric, whose main.go names this as the shape it
+     refuses. -->
+
+## Two instantiations of one generic interface, converted to one interface through a closed adapter, do not build {#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build}
+
+**Symptom.** A package converts interface values of two instantiations of one generic interface to two instantiations
+of another generic interface whose type arguments are not the source's own (`var a ifc.Getter[[]int]` and
+`var b ifc.Getter[[]string]`, then `var la Lister[int] = a` and `var lb Lister[string] = b`, with
+`type Lister[T any] interface{ Get() []T }`), and the converted project fails to build with CS0102: the type already
+contains a definition for `ifc_GetterᴠLister`.
+
+**Cause.** When the target's type arguments are not the source's, the C# adapter that carries an interface value over
+to another interface is one class per conversion, named from the two interfaces without their type arguments, so
+both conversions get one adapter name. A target that takes the source's type arguments in order, or a non-generic
+target every instantiation satisfies, is one generic adapter and does not collide.
+
+**Workaround.** Assert the value back to its concrete type and convert that (`var la Lister[int] = a.(clock.Ints)`),
+or convert through a type of the converting package that forwards the methods the target needs.
+<!-- 2026-12-11, P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z ruled the closed case loud
+     CS0102, as the value and pointer adapters of a closed generic interface are). The closed arm of
+     interfaceConversion.go names the adapter by closedCarrierBareName on the source and the stripped target, and
+     go2cs-gen's ValueAdapterStructPart takes the bare name of a generic interface. Measured at the seat cure 9c9b6b568cd
+     with a built probe (linux): CS0102 x2 on ifc_GetterᴠLister, with CS0111 and CS0579 beside it; go run prints
+     `[1 2] [a]`. The assert-back workaround built and printed `[1 2] [a]` in a second probe with the same converter.
+     Pinned by KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned (src/tests/GenTests,
+     GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
+     turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
 
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
@@ -2317,12 +2450,16 @@ occurs on the JIT and under Native AOT.
   states the rule for a struct with no address, and
   [pointer arithmetic](ConversionStrategies-Reference/pointers.md#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries)
   describes the forms go2cs serves.
-- reflect2 reads a slice through a struct laid out as Go lays out a slice header. A converted slice keeps its
-  elements in a .NET array, which a header cannot point into, so the read is refused by name.
+- reflect2 converts a pointer to a slice into a pointer to its own slice-header struct. go2cs serves that view for
+  the direct conversion of a slice variable's address, but not for a pointer that reaches the slice at an offset
+  into a struct, or through an interface's data word, so the read is refused by name.
 - reflect2 reaches `reflect.typedmemmove`, `reflect.makemap` and `reflect.mapiterinit` through `//go:linkname`. In
   Go the runtime supplies those bodies; go2cs converts each declaration to a stub that throws, as for
   [other links into the runtime](Limitations.md#what-wont-make-the-trip). The conversion names each one
-  (`warning GO2CS2012`).
+  (`warning GO2CS2012`). reflect2 reaches nine more `reflect` functions the same way, each also converted to a
+  stub that throws: `unsafe_New`, `unsafe_NewArray`, `typedslicecopy`, `mapassign`, `mapaccess`, `mapiternext`,
+  `ifaceE2I`, `resolveTypeOff`, and `typelinks` (declared as `typelinks2`). Any json-iterator operation that
+  reaches one of them ends the program, as above.
 
 **Workaround.** Use a library that reaches the same result through `reflect`:
 
@@ -2334,8 +2471,39 @@ occurs on the JIT and under Native AOT.
   `UnsafeStructField.Set`.
 
 A program that reaches go-toml through another library, such as viper's configuration files or gin's TOML binding,
-has no workaround today: BurntSushi/toml helps only a program that chooses its own TOML library. Cures for go-toml's
-`Unmarshal` and for json-iterator's `int` and defined-integer fields are scheduled for the next train.
+has no workaround in 1.26.12.1: BurntSushi/toml helps only a program that chooses its own TOML library.
+
+Fixed on the master branch for the next release: go-toml's `Unmarshal` runs as in Go, on the JIT and under Native
+AOT. json-iterator reads an `int` field, and a field of a defined integer type, in a struct that holds a reference,
+as Go does, on the JIT and under Native AOT. reflect2's `UnsafeStructField.Set` reaches `reflect`'s own
+`typedmemmove` rather than a stub. In the next release json-iterator still stops by name at any slice, including a
+slice field of a struct, where reflect2's `UnsafeIsNil` reads the slice through `unsafe.Pointer` as its own slice
+header; it also stops by name on a pointer field, and a map still ends the program through `makemap` and
+`mapiterinit`. So a struct with an `int` field and a slice field still stops, at the slice.
+<!-- 2026-12-12, P5 (claude/p5-c45-interior-reach, the fold of its train-33 master merge; COORD 20261211T224629Z and
+     20261212T110941Z). The fixed paragraph replaces "Cures ... are scheduled for the next train". Its sources: the
+     AtlasNamedRefusals row at this branch's tip, run under C# with each refuse-or-equal line told apart (served or
+     refused, Go serves all eight): go-toml's Stride, json-iterator's int field read through *int64 and its MyInt field
+     read through *int64 are SERVED, so the row now pins those three as served lines; the pointer field through
+     *unsafe.Pointer and the slice through sliceHeader still REFUSE by name. go-toml Unmarshal end to end: P5's
+     -recurse probe (case t1) equal to go run on the JIT and under Native AOT at C45's tip b813d5731cc. json-iterator's
+     int field (case j12) equal on the JIT; its Native AOT reading needed P6's AOT-TYPEOPS, which landed in train 33
+     and has not been re-measured on the union. typedmemmove: the linkname forward (seat TYPEDMEMMOVE-FORWARD), whose
+     golden the row now pins, guarded by the ReflectTypedmemmovePull row. The heading and Symptom still describe
+     1.26.12.1; the cured parts move to Issues in older versions when the next release ships. -->
+<!-- 2026-12-12, P5 (claude/p5-jsi-ki-docs, stacked on 05e6a9f6c4; COORD 20261212T164831Z rulings 1 and 3 on P5's
+     inbox/COORD/20261212T163750Z-P5.md and its 164120Z addendum). Four edits, each from a measurement at 05e6a9f6c4:
+     a json-iterator v1.1.12 + reflect2 v1.0.2 -recurse probe of 17 cases, Release JIT and Native AOT (linux-x64),
+     read case by case and identical on both. (a) The int and defined-int fields are served under Native AOT too:
+     this probe's AOT run and i9's atlas reduced-14 AOT reading (COORD 20261212T163156Z). (b) The slice stop is
+     named as measured: reflect2's UnsafeIsNil (unsafe_slice.go:57, (*sliceHeader)(ptr).Data == nil) through
+     unsafe.To, at a slice field at offset 0 or 8 and on a top-level slice; IntRef{ID int; Tags []string} stops
+     there in both directions while IntStr{ID int; S string} runs. (c) The slice Cause is corrected: golib serves a
+     slice header over a slice for the direct cast (SliceHeaderBox, which accepts reflect2's header struct), and
+     unsafe.To's three entrances (token arithmetic, the offset-0 order token, a carried source) never reach it;
+     the cure is P5's header seat after T34. The nine further linkname pulls are read from the probe's generated
+     stub files (go2cs-gen PartialStubGenerator, one per name), as ruling 3 asks; their forwards are a later seat.
+     (d) is the matching DRAFT-news-next T34 line. The 1.26.12.1 pointer-field message is unchanged: unmeasured. -->
 <!-- 2026-12-10, i9 (claude/i9-atlas-named-refusals-ki, COORD ruling ATLAS-NAMED-REFUSALS-KI). Measured in AOT reach
      batch 6 (a local consumer probe over the atlas top 25's TLS-free reflection cores, master 85f14bbaf4, go1.26.12,
      win-x64, 4 of 24 CPUs), each case identical on the JIT and under Native AOT: go-toml/v2 v2.2.4 stops at
@@ -2391,6 +2559,43 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## With go2cs 1.26.11.1 or earlier, an interface value of a generic interface, converted to another interface, does not build {#an-interface-value-of-a-generic-interface-converted-to-another-interface-does-not-build}
+
+**Symptom.** A value whose static type is an instantiation of a generic interface is converted to another
+interface (`var b ifc.Getter[int] = ...`, then `var i Nower[int] = b`), and the converted project fails to build:
+CS1002 at the conversion, or CS0708, CS0246 and CS0548 in the generated adapter. Inside a generic function
+(`func conv[T any](b ifc.Getter[T]) Nower[T] { return b }`) the conversion fails with CS0266.
+
+**Cause.** The C# adapter that carries an interface value over to another interface was named from the source
+interface with its type arguments, which no C# type name can carry, and a conversion between two open
+instantiations wrote no adapter at all.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. When every instantiation of the source satisfies the
+target, the adapter is one generic class over the source's type parameters (`ifc_GetterᴠNower<nint>.ᐧFrom(b)`);
+otherwise it is one class per conversion, named without the source's arguments (`ifc_GetterᴠIntGetter`).
+
+**Workaround.** Convert the underlying value to the target interface directly (`var i Nower[int] = clock.Real{}`),
+or assert it back to its concrete type first.
+<!-- 2026-12-10, P1 (FINDING 20261210T224745Z during VALUE-ADAPTER-CLOSED-GENERIC; P4 and COORD keep it a separate
+     item, measure first). The cast site emits `ifc_Getter<nint>ᴠNower.ᐧFrom(b)` at the seat tip
+     (`ifc_Getter<nint>ᴠNower<nint>` before it): interfaceConversion.go's interface-sourced arm cuts the source at its
+     last dot with the list attached, and go2cs-gen's ValueAdapterStructPart takes a bare symbol name for a generic
+     struct or delegate but not an interface. Stripping the source alone would make Getter[int] and Getter[string]
+     to one target compose one class. Measured at the seat tip with a built probe (linux): CS0708, CS0246 (Getter<>),
+     CS0548 and CS0540. Population: std 0, behavioral 0. -->
+<!-- 2026-12-11, P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z, GO 032235Z): moved here
+     from the current list and restated as fixed. Measured at the seat base 8dd08203fd with built probes (linux):
+     CS1002 for a local target, CS0708/CS0246/CS0540/CS0548 where the source and target names met in the generator,
+     CS0266 inside a generic function. Cured in interfaceConversion.go (genericSourceAdapterIsOpen) and go2cs-gen
+     (the generic InterfaceAdapter arm). Held by src/tests/Behavioral/ValueAdapterIfaceSourceGeneric (red at its base:
+     CS1002 x4) and TestGenericSourceAdapterOpenness. The heading reads 1.26.11.2 as the release this fix
+     follows (untagged at the seat base); 1.26.11.1, whose interface-sourced arm had no ᐧFrom, was not measured. -->
+<!-- 2026-12-11, P4, re-derived at T34 assembly on landed master d9b1b9f4d5 (COORD FLEET 20261211T164957Z): 1.26.11.2
+     never ships (the W12 ruling above), so the heading names 1.26.11.1 or earlier and the fix 1.26.12.1, the release
+     the next-release draft (docs/DRAFT-news-next.md, its T34 bullets) is for. The 1.26.11.1 half is read at the tag,
+     not run: nuget-1.26.11.1's valueAdapterTypeRef (interfaceConversion.go, lines 1086 to 1112 at that tag) composes
+     the adapter's class name from the source type name with its type arguments, the spelling measured red (CS1002)
+     at the seat base. -->
 ## With go2cs 1.26.11.1 or earlier, views of an array through a defined pointer type do not follow Go {#with-go2cs-126111-or-earlier-array-views-through-a-defined-pointer-type}
 
 **Symptom.** A view of memory as an array, `(*[N]T)(p)`, where `p` has a defined type, fails in four shapes:

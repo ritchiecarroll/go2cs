@@ -1,7 +1,7 @@
 # Expression Switch Statements
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#expression-switch-statements)
-Go expression-based `switch` statements are flexible: cases do not fall through automatically (no `break` needed), and the `fallthrough` keyword runs the next case body bypassing its expression. Based on the [Manual Tour of Go Conversions](https://github.com/ritchiecarroll/go2cs/tree/master/src/archived/Examples/Manual%20Tour%20of%20Go%20Conversions), converting to `if / else if / else` is the best choice for most cases. When every case label is a C# **compile-time constant** and there is no `fallthrough`, a traditional C# `switch` works. "Constant" here means a C# `const` — a literal, a computed literal expression (`a + b`), or a *typed* basic-type const — not merely a Go constant. A case label that references a plain variable, a struct field (`case frame.fp`), an *untyped* / named-type / cross-package const emitted as `static readonly` (`case goarch.PtrSize`), or an address-of expression (`case &g`) is **not** a C# constant, so a C# `switch` case label there is invalid (CS9135 / CS0150). Such a switch, when it has no `fallthrough`, is still a C# `switch`, a **pattern switch** that binds the tag in each clause and tests it in a `when` guard: `switch (tag) { case var ᴛ when ᴛ == frame.fp: { … break; } … }`. C# tries the guards in label order, stops at the first that holds, and tries `default` last wherever it is written, which is Go's order label for label. A clause's labels join with `||`, and the same constant-vs-runtime-value test chooses each clause's operator: a clause whose labels are all C# constants keeps a constant pattern (`case 3 or 4:`), any other compares with `==` (or `AreEqual` for an interface tag). A pattern switch nested in another's clause names its variable `ᴛ2`, `ᴛ3`, since the outer `ᴛ` is in scope there. A Go `break` in a clause exits the switch and a `continue` the enclosing loop, exactly as written. (Guarded by `SwitchLabelSideEffectOrder`, whose labels log every evaluation, output-compared vs Go.) A **string** tag governs on `ᐧ` instead and compares in each guard, `switch (ᐧ) { case {} when cmd == "get"u8: … }` ([below](#a-string-tag-compares-under-the-expressionless-governor)). A switch **with** `fallthrough` still lowers to an `if / else if` chain over a temp (`var exprᴛ1 = tag; if (exprᴛ1 == frame.fp) …`), or over the tag itself when it is read in place ([below](#a-tag-that-is-one-plain-name-is-read-in-place-or-named-after-it)): its cases are expanded to standalone `if` statements with a local fall-through flag — the most complex (and least pretty) scenario. In that chain a Go `break` inside a case has no enclosing C# switch to target (CS0139), so a case body that contains such a break is wrapped in a `do { … } while (false)` — the break exits that one-shot loop, i.e. the case. The wrap is emitted only for a case whose body actually has a switch-targeting `break` (one not caught by a nested loop/switch/select), so every other case is unchanged. (A `break` inside a *nested* loop within the case still targets that loop, as in Go.) In that if-chain form a **trailing `default:` reached via fallthrough** is emitted as a *guarded* `if (fallthrough || !match) { … }` — the guard is needed so the default does not run after a matched-but-non-fallthrough case, but C# cannot prove it always executes. So when such a guarded-default switch is the last statement of a **value-returning** function and every case is terminal, C# reports CS0161 ("not all code paths return a value") even though the Go `default` makes the switch exhaustive (runtime `startpanic_m`). Because a guarded-terminal-default switch cannot be legally followed by reachable Go code (it always returns/exits), the converter emits an unreachable `return default;` after the if-chain to satisfy C#'s definite-return analysis — gated on the enclosing function/literal actually returning a value (via its own return signature), so a `void` function or a switch that isn't terminal is unaffected. (Guarded by the `SwitchFallthroughDefaultReturn` behavioral test.) A comparison case may use a C# relational/constant pattern (`case {} when x is < 0`) only when the compared-to operand is a C# compile-time constant; for a variable (`case x == y`) or a `static readonly` const (untyped/cross-package), it falls back to a `when` guard (`case {} when x == y`) — a relational pattern there is invalid (CS9135).
+Go expression-based `switch` statements are flexible: cases do not fall through automatically (no `break` needed), and the `fallthrough` keyword runs the next case body bypassing its expression. Based on the [Manual Tour of Go Conversions](https://github.com/ritchiecarroll/go2cs/tree/master/src/archived/Examples/Manual%20Tour%20of%20Go%20Conversions), converting to `if / else if / else` is the best choice for most cases. When every case label is a C# **compile-time constant** and there is no `fallthrough`, a traditional C# `switch` works. "Constant" here means a C# `const` — a literal, a computed literal expression (`a + b`), or a *typed* basic-type const — not merely a Go constant. A case label that references a plain variable, a struct field (`case frame.fp`), an *untyped* / named-type / cross-package const emitted as `static readonly` (`case goarch.PtrSize`), or an address-of expression (`case &g`) is **not** a C# constant, so a C# `switch` case label there is invalid (CS9135 / CS0150). Such a switch, when it has no `fallthrough`, is still a C# `switch`, a **pattern switch** that binds the tag in each clause and tests it in a `when` guard: `switch (tag) { case var ᴛ when ᴛ == frame.fp: { … break; } … }`. C# tries the guards in label order, stops at the first that holds, and tries `default` last wherever it is written, which is Go's order label for label. A clause's labels join with `||`, and the same constant-vs-runtime-value test chooses each clause's operator: a clause whose labels are all C# constants keeps a constant pattern (`case 3 or 4:`), any other compares with `==` (or `AreEqual` for an interface tag). A pattern switch nested in another's clause names its variable `ᴛ2`, `ᴛ3`, since the outer `ᴛ` is in scope there, counted past the function's type-switch case labels ([below](#a-nested-pattern-switch-tag-is-numbered-past-the-functions-type-switch-labels)). A Go `break` in a clause exits the switch and a `continue` the enclosing loop, exactly as written. (Guarded by `SwitchLabelSideEffectOrder`, whose labels log every evaluation, output-compared vs Go.) A **string** tag governs on `ᐧ` instead and compares in each guard, `switch (ᐧ) { case {} when cmd == "get"u8: … }` ([below](#a-string-tag-compares-under-the-expressionless-governor)). A switch **with** `fallthrough` still lowers to an `if / else if` chain over a temp (`var exprᴛ1 = tag; if (exprᴛ1 == frame.fp) …`), or over the tag itself when it is read in place ([below](#a-tag-that-is-one-plain-name-is-read-in-place-or-named-after-it)): its cases are expanded to standalone `if` statements with a local fall-through flag — the most complex (and least pretty) scenario. In that chain a Go `break` inside a case has no enclosing C# switch to target (CS0139), so a case body that contains such a break is wrapped in a `do { … } while (false)` — the break exits that one-shot loop, i.e. the case. The wrap is emitted only for a case whose body actually has a switch-targeting `break` (one not caught by a nested loop/switch/select), so every other case is unchanged. (A `break` inside a *nested* loop within the case still targets that loop, as in Go.) In that if-chain form a **trailing `default:` reached via fallthrough** is emitted as a *guarded* `if (fallthrough || !match) { … }` — the guard is needed so the default does not run after a matched-but-non-fallthrough case, but C# cannot prove it always executes. So when such a guarded-default switch is the last statement of a **value-returning** function and every case is terminal, C# reports CS0161 ("not all code paths return a value") even though the Go `default` makes the switch exhaustive (runtime `startpanic_m`). Because a guarded-terminal-default switch cannot be legally followed by reachable Go code (it always returns/exits), the converter emits an unreachable `return default;` after the if-chain to satisfy C#'s definite-return analysis — gated on the enclosing function/literal actually returning a value (via its own return signature), so a `void` function or a switch that isn't terminal is unaffected. (Guarded by the `SwitchFallthroughDefaultReturn` behavioral test.) A comparison case may use a C# relational/constant pattern (`case {} when x is < 0`) only when the compared-to operand is a C# compile-time constant; for a variable (`case x == y`) or a `static readonly` const (untyped/cross-package), it falls back to a `when` guard (`case {} when x == y`) — a relational pattern there is invalid (CS9135).
 
 ## A string tag compares under the expressionless governor
 C# chooses a switch's GOVERNING type through a user-defined implicit conversion whenever exactly one reaches a
@@ -90,6 +90,64 @@ name (`quitᴛ1` for `<-quit`; a send `c <- 1` gives `cᴛ1`), and the same chan
 `chᴛ2`. Any other channel keeps `selᴛN`. Guarded by `TempNamedAfterIdentifier` (output-compared with Go) and the
 converter test `TestSwitchAndSelectTempsAreNamedAfterTheIdentifier`.
 
+## A nested pattern switch tag is numbered past the function's type-switch labels
+
+A pattern switch at the top of a clause binds its tag as `ᴛ`. One nested in another's clause cannot reuse `ᴛ`,
+which is still in scope, so at depth `d` it takes `ᴛ<L+d>`, where `L` is the number of type-switch case labels in the
+enclosing function. A binding-less type-switch label declares `ᴛ0`, `ᴛ1`, … for the whole of its section
+([Type Switch](type-switch.md)), so a tag numbered from `ᴛ2` collided with the third label of an enclosing type
+switch:
+
+<!-- source: src/tests/Behavioral/TempNameFamilies/second.go:13-24 -->
+```go
+func f8(x, a, b any) {
+	switch x.(type) {
+	case error, fmt.Stringer, fmt.Formatter:
+		switch a {
+		case 1, str("p"):
+			switch b {
+			case 2, str("q"):
+				fmt.Println("F8")
+			}
+		}
+	}
+}
+```
+
+<!-- source: src/tests/Behavioral/TempNameFamilies/second.cs.target:14-33 -->
+```csharp
+internal static void f8(any x, any a, any b) {
+    switch (x.type()) {
+    case {} ᴛ0 when ᴛ0._<error>(out var _):
+    case {} ᴛ1 when ᴛ1._<fmt.Stringer>(out var _):
+    case {} ᴛ2 when ᴛ2._<fmt.Formatter>(out var _): {
+        switch (a) {
+        case var ᴛ when AreEqual(ᴛ, (nint)1) || AreEqual(ᴛ, ((str)(@string)"p")): {
+            switch (b) {
+            case var ᴛ5 when AreEqual(ᴛ5, (nint)2) || AreEqual(ᴛ5, ((str)(@string)"q")): {
+                fmt.Println("F8");
+                break;
+            }}
+
+            break;
+        }}
+
+        break;
+    }}
+
+}
+```
+
+Here `str` is a defined `string` type. The function has three type-switch labels, so the depth-2 tag is `ᴛ5`; in a
+function with no type switch it stays `ᴛ2`. A function whose pattern switches nest two or more deep also starts its
+statement temps past `L + D`, `D` being the deepest nesting, so a hoist never lands on a tag
+([Multi-assignment](multi-assignment.md#every-statement-temp-is-numbered-past-the-pattern-temps-its-function-declares)).
+
+Guarded by: `TempNameFamilies` (output-compared with Go).
+<!-- 2026-12-10, P6-TEMP-FAMILY-UNIFY (T34, COORD 20261210T123944Z; census 20261210T124145Z): the nested tag counted
+     from ᴛ2 regardless of the enclosing type switch's labels, CS0136 at second.cs(22,22) on base 532778f87f. The rule
+     lives in tempNumbering.go (switchTagTempName). -->
+
 ## A switch on a `static readonly` constant tag compares in `when` guards
 A switch TAG that is itself a constant emitted as `static readonly` -- an untyped const's `UntypedInt` wrapper (`switch goarch.PtrSize`, reflect abi.go) or a `uintptr`-struct const -- cannot govern a C# switch on constant labels: the int case labels are not constants OF the wrapper struct type, and a constant pattern fails the same way (CS9135). The recorded tag type is no help (go/types records the untyped constant's DEFAULT type in tag position), so the gate is on the object resolution: a constant-valued tag that is not a true C# `const` takes the pattern switch with every clause in a `when` guard (the wrapper's `==` operators) and no constant pattern:
 <!-- source: src/tests/Behavioral/CrossPkgUser/main.cs:200-201 -->
@@ -109,6 +167,90 @@ The marker is deliberately SEPARATE from the const `ᐧ` switch governor: that c
 
 ## No constant pattern against a named-numeric wrapper
 A constant expression whose CONTEXTUAL type is a wrapper struct -- golib `uintptr` or any `/*num:...*/` named numeric (time's `Duration`) -- can never be a C# constant, so no constant/relational pattern can compare against it: `d is >= 0` types the literal 0 as Duration (CS9135). The lowering keeps the plain operator form (`d >= 0`, the wrapper's operators). Guarded by `ExprSwitch` (the `pace` switch).
+
+## A complex or `uintptr` label compares with `==`, never as a constant pattern
+
+C# has no constant of a struct type, and three Go basic types are structs in C#: `uintptr` (golib) and the
+complex types (`complex128` is `System.Numerics.Complex`, `complex64` is golib's). A switch label whose type is one
+of them, by its underlying type, never becomes a constant pattern (`beta is 0D`) or a constant case label
+(`case 0D:`); the clause keeps Go's operator in a `when` guard. A tagless switch tests the type of the
+comparison's operand, a tagged one the type of each label:
+
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.go:5-16 -->
+```go
+func scale(beta complex128, c []complex128) {
+	switch {
+	case beta == 0:
+		for j := range c {
+			c[j] = 0
+		}
+	case beta != 1:
+		for j := range c {
+			c[j] *= beta
+		}
+	}
+}
+```
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.cs.target:7-20 -->
+```csharp
+internal static void scale(complex128 beta, slice<complex128> c) {
+    switch (ᐧ) {
+    case {} when beta == 0D: {
+        foreach (var j in range(len(c))) {
+            c[j] = 0D;
+        }
+        break;
+    }
+    case {} when beta != 1D: {
+        foreach (var j in range(len(c))) {
+            c[j] *= beta;
+        }
+        break;
+    }}
+```
+
+A tagged switch over a complex tag compares each label with the tag, and a clause with several labels joins
+them with `||`:
+
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.go:42-52 -->
+```go
+func tagged(c complex128) string {
+	switch c {
+	case 0:
+		return "zero"
+	case 1, 1i:
+		return "unit"
+	case complex(2, 3):
+		return "two-three"
+	}
+	return "other"
+}
+```
+<!-- source: src/tests/Behavioral/ComplexSwitchLabels/main.cs.target:52-65 -->
+```csharp
+internal static @string tagged(complex128 c) {
+    switch (c) {
+    case var ᴛ when ᴛ == 0D: {
+        return "zero";
+    }
+    case var ᴛ when ᴛ == 1D || ᴛ == 1D.i(): {
+        return "unit";
+    }
+    case var ᴛ when ᴛ == complex(2D, 3D): {
+        return "two-three";
+    }}
+
+    return "other";
+}
+```
+<!-- gonum's blas/gonum level3cmplx128.go and level3cmplx64.go (the grpc closure) were the measured members: 28 labels,
+CS9135, at master d9b1b9f4d5. The uintptr arm of the same predicate is older; the complex arm and the tagless screen joined
+it in one predicate, switchLabelHasNoCSharpConstant (visitSwitchStmt.go). Census at that master: std (windows, linux,
+darwin) 0 complex labels; behavioral only DefinedComplexConst, a named complex tag already on the == form. -->
+
+Guarded by: `ComplexSwitchLabels` (tagless `==` and `!=` over complex128 and complex64, a tagged complex128 switch
+with single, multi-value and computed labels, and a tagless `||` of two comparisons), output-compared vs `go run`;
+`DefinedComplexConst` (a defined complex tag).
 
 ## An index-expression case label falls back to equality
 A case label that INDEXES a package-level array/slice variable (`case Typ[UntypedNil]:` — go/types

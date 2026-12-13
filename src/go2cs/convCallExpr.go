@@ -1646,13 +1646,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// Buffers [][]byte`): ж<Buffers> and ж<slice<slice<byte>>> are unrelated
 		// instantiations (CS0030). Project a ж-view over the wrapper's backing field —
 		// `Ꮡbuf.of(Buffers.Ꮡm_value)` — TRUE aliasing: header writes through the view
-		// (Writev's consume reslicing) land on the original wrapper.
+		// (Writev's consume reslicing) land on the original wrapper. A named MAP reaches this arm only when
+		// the unnamed map is spelled through an alias (`type plain = map[K]V; (*plain)(m)`); its wrapper has
+		// no Ꮡm_value accessor, so it takes the storage reinterpret the unaliased spelling already gets.
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if _, targetElemIsNamed := types.Unalias(targetPtr.Elem()).(*types.Named); !targetElemIsNamed {
-				if targetSlice, ok := targetPtr.Elem().Underlying().(*types.Slice); ok {
+				if targetHeader := targetPtr.Elem().Underlying(); isSliceOrMapType(targetHeader) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if argNamed, ok := types.Unalias(argPtr.Elem()).(*types.Named); ok {
-							if argUnderSlice, ok := argNamed.Underlying().(*types.Slice); ok && types.Identical(argUnderSlice, targetSlice) {
+							if types.Identical(argNamed.Underlying(), targetHeader) {
+								if _, isMap := targetHeader.(*types.Map); isMap {
+									if emission, ok := v.reinterpretManagedEmission(callExpr, arg); ok {
+										return emission
+									}
+								}
+
 								ptrExpr := expr
 
 								if identArg, ok := arg.(*ast.Ident); ok {
@@ -1689,12 +1697,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// `WithAttrs` silently dropped every attribute, and the handler still advanced groupPrefix /
 		// nOpenGroups, so the JSON it emitted afterward was unbalanced. It is the root behind four
 		// testing/slogtest rows (WithAttrs, multi-With, empty-group-record, resolve-WithAttrs).
+		//
+		// A named MAP over an unnamed map takes the same reinterpret: protobuf internal/impl's
+		// `(*extensionMap)(p)` with `p *map[int32]ExtensionField` was a bare `(ж<extensionMap>)p` cast
+		// (CS0030). In a dereference (`*(*extensionMap)(p) = …`) the raw-address route above already took
+		// Reinterpret; only the bare pointer value reached here.
 		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if _, targetIsSlice := targetNamed.Underlying().(*types.Slice); targetIsSlice {
+				if isSliceOrMapType(targetNamed.Underlying()) {
 					if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok {
 						if _, argElemIsNamed := types.Unalias(argPtr.Elem()).(*types.Named); !argElemIsNamed {
-							if argSlice, ok := argPtr.Elem().Underlying().(*types.Slice); ok && types.Identical(argSlice, targetNamed.Underlying()) {
+							if types.Identical(argPtr.Elem().Underlying(), targetNamed.Underlying()) {
 								// The same emission the raw-address route uses for a managed-pointer
 								// source (see pointerReinterpretManagedSource); it renders the arg in
 								// its BOX form, which is what an `&x` / pointer-parameter source needs.
@@ -1797,8 +1810,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// Same EXCEPTION as the numeric rule: when one was WRITTEN over the other ACROSS packages its
 		// wrapper keeps the named base and declares the one-step operator, so the plain cast binds
 		// (a same-package chain resolves to the basic underlying and has no named-base operator).
+		// unsafe.Pointer takes the same hop: `Pointer2(p)`, with `type Pointer unsafe.Pointer` and `type
+		// Pointer2 Pointer`, is `((Pointer2)(@unsafe.Pointer)p)` (NamedUnsafePointerAtomicAlias).
 		if named, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok {
-			if basic, ok := named.Underlying().(*types.Basic); ok && basic.Info()&(types.IsString|types.IsBoolean) != 0 {
+			if basic, ok := named.Underlying().(*types.Basic); ok && (basic.Info()&(types.IsString|types.IsBoolean) != 0 || basic.Kind() == types.UnsafePointer) {
 				if argNamed, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Named); ok && argNamed != named && types.Identical(argNamed.Underlying(), basic) {
 					crossPackageWrittenBase := named.Obj().Pkg() != argNamed.Obj().Pkg() &&
 						(writtenRHSIsNamedType(argNamed, named) || writtenRHSIsNamedType(named, argNamed))
@@ -2748,9 +2763,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// the castArgToType plumbing the variadic nil above already uses (and replaces its declared-type
 			// cast, which would name the type parameter itself). An EXPLICIT instantiation (`Grow[S](nil, n)`)
 			// never reaches here: its signature is the instantiated one, whose parameter is no longer a type
-			// parameter, and its emitted type arguments already bind the nil.
+			// parameter, and its emitted type arguments already bind the nil. A METHOD of a generic receiver does:
+			// its extension is still generic, so this rule and its numeric and string twins below read the
+			// parameter at the method's ORIGIN (paramIsTypeParameter, x/net quic).
 			if paramHasArg {
-				if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+				if v.paramIsTypeParameter(callExpr, paramType, i) {
 					lastArg := i
 
 					if funcSignature.Variadic() && i == params.Len()-1 {
@@ -2796,7 +2813,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// cast an earlier block already chose in place — the variadic-nil and instantiated-nil rules both
 			// write this same map, and neither should be overwritten by this one.
 			if paramHasArg {
-				if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+				if v.paramIsTypeParameter(callExpr, paramType, i) {
 					// A variadic type parameter receives every trailing argument, so consider all of
 					// them — the loop only iterates the DECLARED parameters.
 					lastArg := i
@@ -2842,7 +2859,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// ruling requires: a string literal, a type-parameter parameter, and a NAMED string instantiation only;
 			// a plain `string` instantiation keeps today's emission, and every other slot is untouched.
 			if paramHasArg {
-				if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+				if v.paramIsTypeParameter(callExpr, paramType, i) {
 					lastArg := i
 
 					if funcSignature.Variadic() && i == params.Len()-1 {
@@ -4524,6 +4541,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			return fmt.Sprintf("%s(%s)", funcName, box)
 		}
 
+		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, and so is
+		// a direct-box pointer RECEIVER's, so render either in pointer context, its box (`mi`, protobuf's
+		// StoreMessageInfo): the alias binds neither overload (CS1503 x2), which is why the LoadPointer twin,
+		// with no value argument, compiled. Parentheses (`unsafe.Pointer((mi))`) do not change the operand.
+		if unparened := ast.Unparen(storeVal); v.exprHasReceiverBoxInScope(unparened) {
+			identContext := DefaultIdentContext()
+			identContext.isPointer = true
+
+			return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(unparened, []ExprContext{identContext}))
+		}
+
 		return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, nil))
 	}
 
@@ -6181,7 +6209,14 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	// arm's contract (non-nil, stable). A STORE through this form still lands in the fresh Ꮡ(…) box --
 	// a box cannot observe a write through a ref it has handed out, so a store owes a statement-level
 	// emission of its own, named as a follow-up rather than approximated here.
-	if levels, ok := unsafePointerTargetLevels(v.info.TypeOf(callExpr)); ok {
+	//
+	// A DEFINED type over unsafe.Pointer is the one source this arm must not take at ONE level. Its storage already
+	// holds an unsafe.Pointer, wrapped in the go2cs-gen struct, so the target names that storage itself:
+	// `(*unsafe.Pointer)(&mi.p)` under `type Pointer unsafe.Pointer` (protobuf's internal/impl, beside sync/atomic) is
+	// an alias of the field, through which a load, a compare-and-swap and a store reach it. The carrying form emitted
+	// `Ꮡ(mi.p)`, a box of the wrong type (ж<Pointer>, CS1503 at every atomic call) holding a copy. The fallthrough's
+	// Reinterpret<Pointer, @unsafe.Pointer> aliases the field instead, through golib's offset-0 interior-alias step.
+	if levels, ok := unsafePointerTargetLevels(v.info.TypeOf(callExpr)); ok && !(levels == 1 && pointeeIsDefinedUnsafePointer(v.info.TypeOf(src))) {
 		boxExpr := v.convExpr(src, []ExprContext{identContext})
 		carried := fmt.Sprintf("new @unsafe.Pointer((uintptr)%s)", boxExpr)
 
@@ -6269,6 +6304,26 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	targetElem = v.reinterpretElemAfterRender(targetElem, callExpr)
 
 	return fmt.Sprintf("%s.Reinterpret<%s, %s>()", rendered, srcElem, targetElem), true
+}
+
+// pointeeIsDefinedUnsafePointer reports whether t is a pointer to a DEFINED type whose underlying type is
+// unsafe.Pointer (`*Pointer` under `type Pointer unsafe.Pointer`). unsafe.Pointer itself is not one.
+func pointeeIsDefinedUnsafePointer(t types.Type) bool {
+	ptr, ok := types.Unalias(t).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	named, ok := types.Unalias(ptr.Elem()).(*types.Named)
+
+	if !ok {
+		return false
+	}
+
+	basic, ok := named.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.UnsafePointer
 }
 
 // reinterpretElemAfterRender answers a Reinterpret element name again from expr's pointer type when the name taken
@@ -7958,6 +8013,58 @@ func (v *Visitor) instantiatedParamIsPointer(callExpr *ast.CallExpr, declaredPar
 	return false
 }
 
+// paramIsTypeParameter reports whether parameter i of the call's callee is a type parameter: either the declared
+// parameter itself (a generic function, whose signature here is the generic one) or, for a METHOD of an instantiated
+// generic receiver, the parameter at the method's ORIGIN. getFunctionSignature returns a selection's instantiated
+// method, whose parameters are already substituted (`set(v, mask streamState)`), while the C# extension method is still
+// generic over the receiver's type parameter (`set<T>(this ж<atomicBits<T>>, T, T)`), so C# infers T from every
+// argument exactly as for a generic function.
+func (v *Visitor) paramIsTypeParameter(callExpr *ast.CallExpr, paramType types.Type, i int) bool {
+	if _, isTypeParam := paramType.(*types.TypeParam); isTypeParam {
+		return true
+	}
+
+	sel, ok := callExpr.Fun.(*ast.SelectorExpr)
+
+	if !ok {
+		return false
+	}
+
+	selection, ok := v.info.Selections[sel]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	method, ok := selection.Obj().(*types.Func)
+
+	if !ok || method.Origin() == method {
+		return false
+	}
+
+	originSignature, ok := method.Origin().Type().(*types.Signature)
+
+	if !ok {
+		return false
+	}
+
+	// A method of a generic INTERFACE is an instance member of the C# interface, whose type argument the
+	// receiver already fixed, so nothing is inferred from the argument and it keeps its own spelling.
+	if recv := originSignature.Recv(); recv != nil && types.IsInterface(recv.Type()) {
+		return false
+	}
+
+	originParam, ok := getParameterType(originSignature, i)
+
+	if !ok {
+		return false
+	}
+
+	_, isTypeParam := originParam.(*types.TypeParam)
+
+	return isTypeParam
+}
+
 // instantiatedParamType returns the INSTANTIATED type of parameter i at this call site, or nil
 // when unavailable. getFunctionSignature returns the DECLARED generic signature (its params are
 // still bare type parameters); the instantiation lives in info.Instances keyed by the Fun's
@@ -8972,6 +9079,17 @@ func (v *Visitor) definedArrayTargetName(target types.Type) (string, bool) {
 // itself, which needs no projection.
 func isAdapterWrap(wrapped, elemVar string) bool {
 	return strings.HasPrefix(wrapped, "new ") || strings.HasSuffix(wrapped, ".ᐧFrom("+elemVar+")")
+}
+
+// isSliceOrMapType reports whether t is a slice or map type: a named wrapper over either holds it in one
+// m_value field, so a pointer to the wrapper and a pointer to the unnamed type re-view one slot.
+func isSliceOrMapType(t types.Type) bool {
+	switch t.(type) {
+	case *types.Slice, *types.Map:
+		return true
+	}
+
+	return false
 }
 
 // namedPointerToNamedPointer renders a conversion between two distinct named pointer types whose underlying

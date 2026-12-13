@@ -15,6 +15,8 @@ import (
 	"errors"
 	"fmt"
 	"go/build"
+	"go/parser"
+	"go/token"
 	"go/types"
 	"os"
 	"path"
@@ -84,7 +86,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 		// under GOROOT/src, and the untrimmed value still names the package sensibly for the caller.
 		importPath, _ = pathReplace(filepath.Clean(importPath), filepath.Join(options.goRoot, "src"), "")
 	} else {
-		// Check if current folder has go.mod or main.go
+		// Check if current folder has go.mod or a command's main.go (hasMainPackageFile)
 		if goMod, ok := goModFile(importPath); ok {
 			// If we have a go.mod, try to read the module name from it
 			if moduleName := readModuleFromGoMod(goMod); moduleName != "" {
@@ -101,7 +103,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 			} else {
 				importPath = filepath.Base(importPath)
 			}
-		} else if _, err := os.Stat(filepath.Join(importPath, "main.go")); err == nil {
+		} else if hasMainPackageFile(importPath, options) {
 			importPath = filepath.Base(importPath)
 		} else {
 			// Check if current folder has no go files
@@ -110,8 +112,8 @@ func getProjectName(importPath string, options Options) (string, string) {
 				// for project name and let parser fail since it is not a valid package
 				importPath = filepath.Base(importPath)
 			} else {
-				// At this point, current folder has go files, but no go.mod or main.go
-				// Keep traversing up the directory tree until we find go.mod or main.go
+				// At this point, current folder has go files, but no go.mod or command main.go
+				// Keep traversing up the directory tree until we find go.mod or a command main.go
 				// or we reach the root directory
 				currentPath := importPath
 				lastGoFilePath := currentPath // Keep track of the last path with Go files
@@ -172,8 +174,8 @@ func getProjectName(importPath string, options Options) (string, string) {
 						}
 
 						break
-					} else if _, err := os.Stat(filepath.Join(currentPath, "main.go")); err == nil {
-						// Found main.go, get relative path from main.go directory to import path
+					} else if hasMainPackageFile(currentPath, options) {
+						// Found a command main.go, get relative path from its directory to import path
 						relPath := getRelativePath(importPath, currentPath)
 
 						if relPath != "" {
@@ -388,6 +390,31 @@ func getRelativePath(targetPath, basePath string) string {
 	}
 
 	return rel
+}
+
+// hasMainPackageFile reports whether dirPath holds a main.go that the conversion's build selects and whose
+// package clause is `package main`. Only a command's main.go marks a project root. A library package may
+// also name a file main.go (gnostic-models' compiler package does), and treating that one as a root named
+// the project after the leaf directory alone, so its namespace lost the module path and no importer could
+// resolve it. A `package main` file the build does not select is no command either: a generator script
+// tagged `//go:build ignore` beside a library's own files. The constraints are read with the context the
+// conversion selects files with (asmBuildContext: target platform, -tags, the loader's release tags).
+func hasMainPackageFile(dirPath string, options Options) bool {
+	platform := options.targetPlatform
+
+	if platform == "" {
+		platform = build.Default.GOOS + "/" + build.Default.GOARCH
+	}
+
+	context := asmBuildContext(dirPath, platform, options.buildTags)
+
+	if included, err := context.MatchFile(dirPath, "main.go"); err != nil || !included {
+		return false
+	}
+
+	file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dirPath, "main.go"), nil, parser.PackageClauseOnly)
+
+	return err == nil && file.Name.Name == "main"
 }
 
 // hasGoFiles checks if the specified directory contains any .go files
