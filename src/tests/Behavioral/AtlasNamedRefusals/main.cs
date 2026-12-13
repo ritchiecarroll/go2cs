@@ -89,7 +89,6 @@ internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, e
 
 internal static void main() {
     @string pointerWord = "unsafe.Pointer word: the slot is a native box over Go storage";
-    @string notGoLayout = "cannot read native memory as main.sliceHeader";
 
     var ns = slice<node>([new(kind: 1, child: 2), new(kind: 2, data: slice<byte>("x"u8)), new(kind: 3)]);
     var nsʗ1 = ns;
@@ -125,7 +124,7 @@ internal static void main() {
     ref var vs = ref heap<any>(out var Ꮡvs);
 
     vs = slice<nint>([1, 2, 3]);
-    pin("json-iterator slice element through sliceHeader", notGoLayout, [GoFunc("main.func8")] () => {
+    served("json-iterator slice element through sliceHeader", [GoFunc("main.func8")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(dataOf(Ꮡvs));
         return (~@unsafe.Pointer.To<nint>(add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len")), (nint)2);
     });

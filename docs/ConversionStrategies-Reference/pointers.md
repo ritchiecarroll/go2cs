@@ -3507,6 +3507,19 @@ collision-named field.
   to such a field does not compile. The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by GenTests' two header arms and GolibTests'
   `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
+  offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
+  The view reads the field or the boxed slice as it is now, and a whole-header store commits into it. A field that
+  is not a slice, and a three-word struct that is not a header, are refused as before. The header type must be one
+  the package reads a field of through a pointer (a `GoFieldAccess` record, as reflect2's `sliceHeader` is): go2cs-gen
+  registers each such struct shaped as a slice header, and golib builds the view only for a registered type. Guarded
+  by GolibTests' `SliceHeaderViewTests`, GenTests' `FieldAccessGeneratorTests` and the behavioral row
+  `AtlasNamedRefusals`.
+  <!-- 2026-12-13, P5, the slice-header view seat (T35): unsafe.To's three entrances (token arithmetic, the
+       offset-0 order token, a carried source) reach SliceHeaderBox through SliceHeaderViews; before it only the
+       direct cast of a variable's address did. The registration is the AOT size fix: a first cut named the header
+       box from the generic number conversion, and Native AOT compiled it for every pointee type (+9,983,200 B on
+       the json-iterator probe, 217,296,800 to 227,280,000). -->
 
 **Limits.** A field whose own CLR form is a managed reference (an array, a string) still cannot be read WHOLE
 over native memory: `field` refuses it by name, `runtime error: cannot read native memory as main.record: its

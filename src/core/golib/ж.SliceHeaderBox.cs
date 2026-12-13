@@ -22,9 +22,11 @@
 //******************************************************************************************************
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using go.golib;
 
 namespace go;
@@ -81,7 +83,8 @@ namespace go;
 /// The header→slice direction is the mirror box, <see cref="HeaderSliceBox{T, TDst}"/>.
 /// </para>
 /// <para>
-/// SCOPE. <typeparamref name="T"/> is exactly <c>slice&lt;X&gt;</c>; <typeparamref name="TDst"/> is a
+/// SCOPE. The source is exactly a box of a <c>slice&lt;X&gt;</c>, read through its untyped slot, so one box per header
+/// type serves every slice type (2026-12-13, the slice-header view seat); <typeparamref name="TDst"/> is a
 /// value type whose three instance fields are, in declaration order, a class implementing
 /// <see cref="IUnsafePointer"/> (the <c>unsafe.Pointer</c> class; golib cannot name that assembly, so
 /// the factory is resolved by reflection once per pair and pinned by a guard), then two <c>nint</c>s;
@@ -245,18 +248,92 @@ internal static class HeaderData
     }
 }
 
-internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
+/// <summary>
+/// The door the number conversion asks before it builds a slice-header view (<see cref="ж{T}.FromNumber"/>'s interior
+/// step and <c>unsafe.Pointer.To</c>'s carried source): a pointer to a slice read as a pointer to a header struct, where
+/// the slice is reached through a field of a struct, an interface's data word, or a pointer carried across, and not by
+/// the direct conversion of a slice variable's address.
+/// </summary>
+/// <remarks>
+/// <para>
+/// reflect2 (json-iterator's reflection layer) reads every slice this way: <c>(*sliceHeader)(ptr).Data == nil</c> in
+/// <c>UnsafeIsNil</c>, where <c>ptr</c> is a field's address or an interface's data word. The direct conversion,
+/// <c>Reinterpret&lt;slice&lt;X&gt;, H&gt;</c>, already answered the header; these three entrances refused by name, or read the
+/// managed slice struct as native memory.
+/// </para>
+/// <para>
+/// AOT SIZE (2026-12-13). The number conversion is compiled for every pointee type a program converts to, so it must
+/// not name the header box. A first cut asked a generic door gated on the pointee's size: the JIT folds that gate, but
+/// Native AOT's scanner still compiled <see cref="SliceHeaderBox{TDst}"/> for every pointee, +9,983,200 B on the
+/// json-iterator probe (217,296,800 to 227,280,000). So this door is not generic, as <see cref="InterfaceWordsViews"/>
+/// is not. It looks the pointee type up among the header types registered through
+/// <see cref="SliceHeaderViewRegistrations"/>: go2cs-gen registers each struct a package reads fields of through a
+/// pointer (its <c>GoFieldAccess</c> records) whose shape is a slice header's, deferred to the first miss
+/// (<see cref="GoDeferredRegistrations"/>). A header type no compilation registered keeps the answer it had: the
+/// refusal, or the native read.
+/// </para>
+/// </remarks>
+internal static class SliceHeaderViews
 {
-    // ---- the shape, resolved once per (T, TDst) ----
+    // H -> the header box's mint over a slice box and its slice<X> type, answering a ж<H>.
+    private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, object>> s_mints = new();
+
+    /// <summary>
+    /// Registers the header view for <typeparamref name="H"/>. Idempotent; a type that is not a slice header's shape is
+    /// not registered.
+    /// </summary>
+    internal static void Register<H>()
+    {
+        if (SliceHeaderBox<H>.Applies)
+            s_mints.TryAdd(typeof(H), static (box, sliceType) => SliceHeaderBox<H>.MintOver(box, sliceType));
+    }
+
+    /// <summary>
+    /// The header view of the slice <paramref name="source"/> holds, as a pointer to <paramref name="target"/>; or null
+    /// where the source is not a live box of a <c>slice&lt;X&gt;</c>, or no compilation registered the target as a header.
+    /// </summary>
+    internal static object? TryMint(Type target, object? source)
+    {
+        if (!target.IsValueType || target.IsPrimitive || target.IsEnum)
+            return null;
+
+        // The source before the registry: a slice source is the rare case, and a registry miss runs the deferred
+        // registrations that can name the target.
+        if (source is not IGoReflectBox { IsNilPointer: false } box || source is not INilPointer || source is not IAllocationIdentity ||
+            box.ReadBoxSlot() is not { } value || !IsSliceType(value.GetType()))
+        {
+            return null;
+        }
+
+        if (!s_mints.TryGetValue(target, out Func<IGoReflectBox, Type, object>? mint) &&
+            !(GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_mints.TryGetValue(target, out mint)))
+        {
+            return null;
+        }
+
+        return mint(box, value.GetType());
+    }
+
+    /// <summary>
+    /// A golib <c>slice&lt;X&gt;</c>, the one source the header box reads; a named slice type is not one and keeps the routes
+    /// it had. Asked BEFORE the box's shape, here rather than on the box, so a pair whose source is not a slice never runs the
+    /// box's constructor (which reads the header type's field metadata).
+    /// </summary>
+    internal static bool IsSliceType(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(slice<>);
+}
+
+internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
+{
+    // ---- the shape, resolved once per header type ----
 
     private static readonly FieldInfo[]? s_fields;      // [0] pointer, [1] len, [2] cap — declaration order
     private static readonly MethodInfo? s_fromBox;      // <pointer type>.FromBoxObject(object box) → pointer object
-    private static readonly Func<IArray, (object? backing, nint low, nint len, nint cap)>? s_describe;
-    private static readonly Func<IArray, object>? s_elementZero;
-    private static readonly Func<Array, nint, nint, nint, object?>? s_rebase;        // backing[low:high:max], or null for another element
-    private static readonly Func<nuint, nint, nint, object?, object>? s_overNative;
 
-    /// <summary>Whether the pair (<typeparamref name="T"/>, <typeparamref name="TDst"/>) is a slice → header reinterpretation this box serves.</summary>
+    /// <summary>
+    /// Whether <typeparamref name="TDst"/> is a header shape this box serves. The SOURCE is not part of the test: it is a
+    /// <c>slice&lt;X&gt;</c> box, checked before the box is asked (<see cref="SliceHeaderViews.IsSliceType"/>), so one box serves
+    /// every slice type and nothing here is compiled per slice type.
+    /// </summary>
     internal static readonly bool Applies;
 
     // Whether the header's Data is a uintptr (reflect.SliceHeader) rather than the unsafe.Pointer class.
@@ -271,10 +348,9 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
         Justification = "pointerType is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
     static SliceHeaderBox()
     {
-        Type source = typeof(T);
         Type header = typeof(TDst);
 
-        if (!source.IsGenericType || source.GetGenericTypeDefinition() != typeof(slice<>) || !header.IsValueType || header.IsPrimitive || header.IsEnum)
+        if (!header.IsValueType || header.IsPrimitive || header.IsEnum)
             return;
 
         // Declaration order is GoFieldMetadata's order (no metadata token under Native AOT; see there).
@@ -315,38 +391,32 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
         s_fields = fields;
         s_fromBox = fromBox;
         s_dataIsNumber = number;
-
-        // The slice's identity words, without allocating: backing array (null for a nil slice), low, len, cap.
-        s_describe = static array => ((IGoReflectSlice)array).ReflectDescribe();
-
-        // The element-0 box at the slice's low index — Go's `s.array`. Constructed only when the words moved.
-        //
-        // A ZERO-CAPACITY slice names no element, and Go never gives it a pointer past the end: the
-        // compiler keeps an in-bounds base when a reslice leaves cap 0, and mallocgc(0) answers the
-        // runtime's zerobase. Element 0 at such a slice's low index is one past the end of its backing
-        // (mem[len:len], or any make([]T, 0)), and minting the pointer read it: IndexOutOfRangeException,
-        // which took runtime's TestMemclr down at MemclrBytes(mem[size:size]). So a cap-0 slice's array
-        // word is a per-element-type zerobase element: non-nil, as Go's is, and never dereferenced by a
-        // correct program, since there is no element to reach through it.
-        //
-        // Both through the slice's own face (ISlice<T>'s default members, trim stage 3c-2a): T IS the slice type here, so
-        // the face is compiled for it; the box no longer closes a generic method over its element.
-        s_elementZero = static array => ((IGoReflectSlice)array).ReflectElementZero();
-
-        // The commit's two rebuilds, through a zero value of the slice type (OnHeaderStore).
-        s_rebase = static (backing, low, high, max) => ((IGoReflectSlice)(object)default(T)!).ReflectRebase(backing, low, high, max);
-        s_overNative = static (address, len, cap, root) => ((IGoReflectSlice)(object)default(T)!).ReflectOverNativeMemory(address, len, cap, root);
         Applies = true;
     }
 
-    internal static ж<TDst> Mint(ж<T> source)
+    /// <summary>
+    /// The direct conversion's mint, <c>Reinterpret&lt;slice&lt;X&gt;, H&gt;</c>, after <see cref="SliceHeaderViews.IsSliceType"/>
+    /// and <see cref="Applies"/>.
+    /// </summary>
+    internal static ж<TDst> Mint<T>(ж<T> source)
     {
-        return new SliceHeaderBox<T, TDst>(source);
+        return new SliceHeaderBox<TDst>(source, typeof(T));
+    }
+
+    /// <summary>
+    /// The number conversion's mint (<see cref="SliceHeaderViews"/>): the header over the box of a <paramref name="sliceType"/>
+    /// known only as an object (a field's alias box, an interface's data box, a slice variable's own box).
+    /// </summary>
+    internal static ж<TDst> MintOver(IGoReflectBox source, Type sliceType)
+    {
+        return new SliceHeaderBox<TDst>(source, sliceType);
     }
 
     // ---- the instance ----
 
-    private readonly ж<T> m_source;
+    private readonly IGoReflectBox m_source;   // the slice variable's box: read and written through its untyped slot
+    private readonly Type m_sliceType;         // its slice<X>, for the commit's nil slice and the refusals' names
+    private readonly object m_nilSlice;        // that slice type's nil value
     private TDst m_value = default!;   // the header handed out through Value (a ref into this field)
     private TDst m_handedOut = default!; // what that header held when it was handed out
     private bool m_materialized;
@@ -358,11 +428,19 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
     private bool m_held;                 // L2: the header holds inconsistent words the slice does not show
     private (object? backing, nint low, nint len, nint cap) m_heldOver; // the slice's words when the header was held
 
-    private SliceHeaderBox(ж<T> source)
+    private SliceHeaderBox(IGoReflectBox source, Type sliceType)
     {
         m_source = source;
+        m_sliceType = sliceType;
+        m_nilSlice = GoReflect.DefaultValueOf(sliceType)!;
         AllocationCounter.Count();
     }
+
+    // The slice variable's value, through its own face (ISlice<T>'s default members, trim stage 3c-2a): no generic method
+    // is closed over the element.
+    private IGoReflectSlice current() => (IGoReflectSlice)m_source.ReadBoxSlot()!;
+
+    private IGoReflectSlice nilSlice => (IGoReflectSlice)m_nilSlice;
 
     public override ref TDst Value
     {
@@ -387,18 +465,20 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
     public override PointerStorage StorageKind => PointerStorage.None;
 
     /// <summary>The header is the slice variable seen through another type, so it orders and compares as that variable's box.</summary>
-    public override nuint PointerOrderToken => m_source.PointerOrderToken;
+    public override nuint PointerOrderToken => ((INilPointer)m_source).PointerOrderToken;
 
-    internal override ulong AllocationId => m_source.AllocationId;
+    internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
+    // One slice variable, one header pointer: by its box, or by the variable's order token, since the number conversion
+    // mints a new alias box for a field each time it reaches it.
     public override bool Equals(ж<TDst>? other)
     {
-        return other is SliceHeaderBox<T, TDst> header && ReferenceEquals(header.m_source, m_source);
+        return other is SliceHeaderBox<TDst> header && (ReferenceEquals(header.m_source, m_source) || header.PointerOrderToken == PointerOrderToken);
     }
 
     public override int GetHashCode()
     {
-        return m_source.GetHashCode();
+        return PointerOrderToken.GetHashCode();
     }
 
     /// <inheritdoc/>
@@ -479,24 +559,24 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
         {
             case HeaderData.Kind.Nil:
                 if (len == 0 && cap == 0)
-                    rebuilt = default(T)!;
+                    rebuilt = m_nilSlice;
                 break;
 
             case HeaderData.Kind.Run:
                 if (shape && cap <= backing!.Length - index)
-                    rebuilt = s_rebase!(backing, index, index + len, index + cap) ?? throw Refusal(data!, $"its Data names an element of a {backing.GetType().Name}");
-                else if (s_rebase!(backing!, 0, 0, 0) is null)
+                    rebuilt = nilSlice.ReflectRebase(backing!, index, index + len, index + cap) ?? throw Refusal(data!, $"its Data names an element of a {backing.GetType().Name}");
+                else if (nilSlice.ReflectRebase(backing!, 0, 0, 0) is null)
                     throw Refusal(data!, $"its Data names an element of a {backing!.GetType().Name}");
                 break;
 
             case HeaderData.Kind.ZeroBase:
                 if (len == 0 && cap == 0)
-                    rebuilt = s_rebase!(((IElementRun)s_elementZero!((IArray)(object)default(T)!)).RunBacking!, 0, 0, 0);
+                    rebuilt = nilSlice.ReflectRebase(((IElementRun)nilSlice.ReflectElementZero()).RunBacking!, 0, 0, 0);
                 break;
 
             case HeaderData.Kind.Native:
                 if (shape)
-                    rebuilt = s_overNative!(address, len, cap, NativeDerivation.Kept(s_dataIsNumber ? owner : data is IUnsafePointer pointer ? pointer.RetainedSource : data));
+                    rebuilt = nilSlice.ReflectOverNativeMemory(address, len, cap, NativeDerivation.Kept(s_dataIsNumber ? owner : data is IUnsafePointer pointer ? pointer.RetainedSource : data));
                 break;
 
             default:
@@ -507,17 +587,17 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
         {
             // L2: hold the words; the variable keeps its last consistent slice.
             m_held = true;
-            m_heldOver = s_describe!((IArray)(object)m_source.Value!);
+            m_heldOver = current().ReflectDescribe();
             m_handedOut = m_value;
             return;
         }
 
-        m_source.Value = (T)rebuilt;
+        m_source.WriteBoxSlot(rebuilt);
         m_held = false;
 
         // The header already holds these words, and its Data object is the pointer the variable now names, so the next
         // access reuses it rather than minting another.
-        (object? newBacking, nint newLow, _, nint newCap) = s_describe!((IArray)rebuilt);
+        (object? newBacking, nint newLow, _, nint newCap) = ((IGoReflectSlice)rebuilt).ReflectDescribe();
 
         // The number shape stores no pointer object: the next access mints the element box for the new words.
         m_pointer = s_dataIsNumber ? null : data;
@@ -533,15 +613,16 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
         m_materialized = false;
         m_held = false;
 
-        return new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {typeof(T).Name} names no slice the managed runtime can build, because {reason} ({data.GetType().Name})");
+        return new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {m_sliceType.Name} names no slice the managed runtime can build, because {reason} ({data.GetType().Name})");
     }
 
     private void Materialize()
     {
         if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
-            throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {typeof(T).Name} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
+            throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {m_sliceType.Name} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
 
-        (object? backing, nint low, nint len, nint cap) = s_describe!((IArray)(object)m_source.Value!);
+        IGoReflectSlice slice = current();
+        (object? backing, nint low, nint len, nint cap) = slice.ReflectDescribe();
 
         // A held header shows its own words until the variable moves under it: then the variable's words win, as a
         // direct assignment to a Go slice overwrites its header.
@@ -555,7 +636,7 @@ internal sealed class SliceHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarrier
 
         if (m_pointer is null || !ReferenceEquals(backing, m_pointerBacking) || low != m_pointerLow || (cap == 0) != m_pointerZeroCapacity)
         {
-            object? elementZero = backing is null ? null : s_elementZero!((IArray)(object)m_source.Value!);
+            object? elementZero = backing is null ? null : slice.ReflectElementZero();
 
             if (s_dataIsNumber)
             {

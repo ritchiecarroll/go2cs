@@ -8,8 +8,8 @@
 //     interface holding the value. Over a struct that holds a reference, an int field read through its int64
 //     codec's *int64 and a field of a defined integer type (MyInt) read through *int64 are served, as are the same
 //     int field read through a *int, an int64 field read through a *int64 and a MyInt field read through a *MyInt.
-//     Two reads still stop by name: a pointer field read through *unsafe.Pointer, and a slice read through
-//     reflect2's sliceHeader view of the interface's data word;
+//     A slice read through reflect2's sliceHeader view of the interface's data word is served. One read still
+//     stops by name: a pointer field read through *unsafe.Pointer;
 //   - reflect2's UnsafeStructField.Set calls reflect.typedmemmove, and its map support calls reflect.makemap and
 //     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. typedmemmove is forwarded to
 //     reflect's own copy, and the golden pins the forward. makemap and mapiterinit still convert to stubs (warning
@@ -120,7 +120,6 @@ func dataOf(p *any) unsafe.Pointer { return (*eface)(unsafe.Pointer(p)).data }
 
 func main() {
 	const pointerWord = "unsafe.Pointer word: the slot is a native box over Go storage"
-	const notGoLayout = "cannot read native memory as main.sliceHeader"
 
 	ns := []node{{kind: 1, child: 2}, {kind: 2, data: []byte("x")}, {kind: 3}}
 	served("go-toml stride to a later slice element", func() (any, any) {
@@ -159,7 +158,7 @@ func main() {
 	})
 
 	var vs any = []int{1, 2, 3}
-	pin("json-iterator slice element through sliceHeader", notGoLayout, func() (any, any) {
+	served("json-iterator slice element through sliceHeader", func() (any, any) {
 		h := (*sliceHeader)(dataOf(&vs))
 		return *(*int)(add(h.Data, 1*unsafe.Sizeof(int(0)), "i < len")), 2
 	})
