@@ -3790,6 +3790,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafeInteriorReach() => CheckTarget("UnsafeInteriorReach");
 
     [TestMethod]
+    public void CheckReflectMapLinknamePull() => CheckTarget("ReflectMapLinknamePull");
+
+    [TestMethod]
     public void CheckReflectTypedmemmovePull() => CheckTarget("ReflectTypedmemmovePull");
 
     [TestMethod]

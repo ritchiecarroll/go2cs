@@ -3787,6 +3787,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafeInteriorReach() => CheckTarget("UnsafeInteriorReach");
 
     [TestMethod]
+    public void CheckReflectMapLinknamePull() => CheckTarget("ReflectMapLinknamePull");
+
+    [TestMethod]
     public void CheckReflectTypedmemmovePull() => CheckTarget("ReflectTypedmemmovePull");
 
     [TestMethod]
