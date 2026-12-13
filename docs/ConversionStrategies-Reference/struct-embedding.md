@@ -1096,6 +1096,29 @@ method and a generic wrapper. `DefinedTypeOwnNamePromotedField` guards the own-n
 package, a renamed type, a keyword type, another package's struct, a direct field, and a method named
 like the type.
 
+## A defined type over a struct takes the methods the struct PROMOTES
+
+Go gives `type D S` none of `S`'s own methods but every method `S` promotes, since the embedded fields
+belong to the struct type both share. The converter writes each one as a Go method set entry on `D`,
+calling the method through the embed path Go's promotion walks:
+
+<!-- source: src/tests/Behavioral/DefinedTypeEntryAliasedImport/types.cs.target:17-18 -->
+```csharp
+// Go method set entry for 'List.GetKind()', which List promotes from an embedded field; List is defined over it.
+public static @string GetKind(this List recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<List, metav1.List>(ref recvᴛ).TypeMeta.GetKind();
+```
+
+- **The entry brings the method's package namespace into scope.** `GetKind` is an extension method
+  of the package that declares it, and a file can reach that package only through an aliased import
+  (`using metav1 = …;`) that calls none of its methods. k8s.io/api core/v1's `type List metav1.List`
+  is that file. Each entry therefore adds the `using` a cross-package method call adds
+  (`using DefinedTypeEntryAliasedImport;` above), and the file's pre-pass knows the set before the
+  body is visited. Before this, all of core/v1's 14 entries were CS1929.
+
+Guarded by `DefinedTypeEntryAliasedImport`: value and pointer methods through value embeds in the
+aliased package, a pointer embed from a third package, interface satisfaction, and the run-time
+method set read through reflect.
+
 ---
 
 [← Struct Types](struct-types.md) · [Index](README.md) · [Interfaces →](interfaces.md)

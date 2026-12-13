@@ -1,6 +1,7 @@
 namespace go;
 
 using metav1 = DefinedTypeEntryAliasedImport.meta_package;
+using DefinedTypeEntryAliasedImport;
 using meta = DefinedTypeEntryAliasedImport.meta_package;
 
 partial class main_package {

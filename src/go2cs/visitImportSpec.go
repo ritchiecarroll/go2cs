@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/build"
+	"go/token"
 	"go/types"
 	"log"
 	"os"
@@ -1006,6 +1007,21 @@ func (v *Visitor) collectMethodNamespaceUsings(file *ast.File) {
 
 		return true
 	})
+
+	// A defined type's Go method set entries call methods no selector in the file names (`type List metav1.List`)
+	for _, decl := range file.Decls {
+		if genDecl, ok := decl.(*ast.GenDecl); ok && genDecl.Tok == token.TYPE {
+			for _, spec := range genDecl.Specs {
+				typeSpec := spec.(*ast.TypeSpec)
+
+				for _, method := range v.definedTypeEntryMethods(typeSpec, v.getIdentType(typeSpec.Name)) {
+					if namespace, ok := v.methodPackageNamespace(method.Pkg()); ok {
+						v.methodNamespaceUsings.Add(namespace)
+					}
+				}
+			}
+		}
+	}
 }
 
 // collectTransitiveUsingAliases records, before a file's body is visited, the canonical alias of every
