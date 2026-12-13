@@ -818,6 +818,13 @@ jobs:
               # The mac legs get 1.5x: macos-15 (arm64) is a 3-core runner, and every phase here
               # is parallel-MSBuild bound. Rounded to whole minutes; still under the 360 ceiling.
               if ($t.runner -like 'macos-*') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
+              # behavioral-full's osx-x64 shards take 2x instead (G, 2026-12-13, COORD's ruling): the first sharded darwin
+              # run's slowest x64 shard took 101 min, 75% of 1.5x's 135, and COORD asked for the worst seen at or under
+              # about 60%: 101 / 0.6 = 169 min needs at least 1.87x, so 2x makes it 180 (56%). osx-arm64's slowest took 40
+              # min (30% of 135) and keeps 1.5x. The mac queue's wait does not count: a job's timeout runs from its start.
+              if ($env:INPUT_STAGE -eq 'behavioral-full' -and $t.runner -eq 'macos-15-intel') {
+                  $minutes = [int][math]::Ceiling($baseTimeout['behavioral-full'] * 2)
+              }
               # The arm leg takes the same 1.5x until its own calibration replaces it: ubuntu-24.04-arm has never run
               # these stages, and a timeout is a safety net, not an estimate.
               if ($t.runner -eq 'ubuntu-24.04-arm') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
