@@ -156,8 +156,8 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
                 }
 
                 // `type Pair struct { X *meta.X; *meta.E }`: a NAMED pointer field and a real pointer embed, both declaring
-                // M. Go promotes only the embed's M (a named field promotes nothing); by spelling the pointer arm sees two
-                // candidates and declines.
+                // M. Go promotes only the embed's M (a named field promotes nothing); before GPE, by spelling the pointer arm saw two
+                // candidates and declined (with GPE it binds the embed; see the test).
                 [go.GoMemberRecord("E", go.GoMemberFact.Embedded)]
                 public partial struct Pair
                 {
@@ -305,7 +305,7 @@ public class ForeignValueEmbedBoxReceiverAdapterTests
         Assert.AreEqual(0, BindFailures(updated, taggedHint).Count, tagged);
     }
 
-    // A named pointer field and a real pointer embed both declare M (P3's NIT 3 on F1b), so the pointer arm, which reads
+    // Before GPE (T34 block below): a named pointer field and a real pointer embed both declare M (P3's NIT 3 on F1b), so the pointer arm, which reads
     // the struct's members by spelling, sees two candidates and declines. The arm then binds the struct's forwarder for the
     // real embed, Go's answer. This fixture's xpkg class carries ONLY the ж<Pair> overload, so here the fallback would be
     // CS1061; StructTypeTemplate also mints the value overload, so in a real conversion the fallback (m_box.Value.M())
