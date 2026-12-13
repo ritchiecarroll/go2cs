@@ -46736,4 +46736,49 @@ a generic constraint) could in principle be served by the dynamic witness as wel
 
 — P1 (2026-12-12)
 
+**Fold (P3 212201Z SF1 and NIT 2; COORD 20261212T220303Z).** A carrier whose open T is forwarded into a carrier of
+another witness family (another home package, or another constraint) named that family's dynamic witness for its
+own T, while code that names the inner carrier directly used the home's pair or `Of<I>`. The two spellings are
+different C# types, so a value passed between them failed with CS0029; at base that shape was refused, so the cut
+had turned a refusal into a compile error. The fold gives such a carrier one more witness type parameter per foreign
+family it forwards into, `TΔ<home>ꓸ<I>`, constrained to that family's witness interface and passed on at every
+forward. At each instantiation the converter fills it with what direct naming of the family's home carrier gives
+(the pair, `Of<I>` or `Dyn`), so both spellings name the same type. Families are computed transitively to a
+fixpoint, including from another package's own source, and the rule is the same for functions. A package that
+names a home it does not import gets a `using` alias for it in package_info.cs. Row `WitnessCrossFamily` (api,
+check, lib, wrap, main) is red at base with two CS0029 and prints Go's five lines. `WitnessKeptBody`'s golden gains
+the family parameter on `names`. NIT 2: `GoShapeWitness.InterfaceMethod` suppresses IL2070 and IL2075 with the
+registered-type justification, since every Go interface is registered with its interface members. A Native AOT
+publish of `WitnessKeptBody` (linux-x64) at the fold reports no IL2070 or IL2075 from `GoShapeWitness`, against
+three at the pushed tip; the other 51 such lines, all outside it, are unchanged. The executable is the same size,
+152,495,224 bytes, and prints Go's output.
+
+Gates at the fold: CNR byte-identical across 1598 packages; two-seeded std x3, pushed tip against the fold, 0 files
+on each target; converter go test ok. client-go reconverted: 646/646, nothing refused, GO2CS2005 and GO2CS2013 0.
+Against the pushed tip 288 files change: 287 lose an unused `using runtime = ...` alias (the old foreign witness
+spelling computed the interface package's qualifier before replacing it with the minting home's, and computing it
+recorded the alias), each with its position map re-encoded, and tools/cache's reflector gains the one family
+parameter the census predicted.
+
+**Does the client-go closure compile?** No. One solution of all 645 converted projects, built for linux: 177
+compile, 8 fail, and the rest are not reached. 146 distinct errors, none in a witness-carrying package and none
+naming a witness:
+
+| project | errors | kind |
+|---|---|---|
+| protobuf internal/impl | 101 | ImplementGenerator output for extension type descriptors (CS1061 34, CS1929 32, CS0103 32) |
+| google/btree | 13 | generic named func type `LessFunc<T>` passed where `Func<T, T, bool>` is expected (CS1503), CS0149 |
+| client-go util/flowcontrol | 12 | CS0552, CS0111 and others |
+| client-go util/workqueue | 8 | |
+| gnostic-models jsonschema | 8 | |
+| apimachinery api/resource | 2 | |
+| kube-openapi cached | 1 | |
+| apimachinery util/validation | 1 | |
+
+By code: CS1061 34, CS1929 32, CS0103 32, CS1503 9, CS0552 8, CS0149 8, CS0111 6, CS8130 4, CS8646 3, CS8183 2,
+CS0579 2, CS0136 2, CS1526 1, CS0246 1, CS0102 1, CS0030 1. gentype and tools/cache sit behind these projects and
+are not compiled.
+
+— P1 (2026-12-13)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
