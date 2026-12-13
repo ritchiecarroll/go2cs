@@ -83,6 +83,12 @@ internal class InterfaceImplTemplate : TemplateBase
     // member with no direct struct method promotes through it (`this.AddrPort.String()`).
     public string? ValueEmbedHop;
 
+    // Beside that single value embed, members an embedded INTERFACE field declares at depth 1, keyed by member to
+    // the field: Go promotes such a member from the interface field, not from the value embed, so the forward names
+    // the field (`this.Writer.Write()`). ugorji's codec wraps a value failer beside an interface field
+    // (`bytesExtWrapper struct { interfaceExtFailer; BytesExt }`); every member through the value embed was CS1929.
+    public Dictionary<string, string>? ValueEmbedInterfaceFields;
+
     // Non-null when the value embed's type is FOREIGN (dotted) - the extension lives in another
     // namespace segment the file only aliases, so the forwarding calls the package-class static
     // directly: `global::go.net.netip_package.String(this.AddrPort)`.
@@ -383,6 +389,11 @@ internal class InterfaceImplTemplate : TemplateBase
                     else if (!methodOverriden && MultiEmbedHopPaths is not null && MultiEmbedHopPaths.TryGetValue(simpleMethodName, out string? multiHopPath))
                     {
                         receiver = $"this.{multiHopPath}";
+                    }
+                    else if (!methodOverriden && ValueEmbedHop is not null && ValueEmbedInterfaceFields is not null &&
+                             ValueEmbedInterfaceFields.TryGetValue(simpleMethodName, out string? interfaceField))
+                    {
+                        receiver = $"this.{interfaceField}";
                     }
                     else if (!methodOverriden && ValueEmbedHop is not null)
                     {

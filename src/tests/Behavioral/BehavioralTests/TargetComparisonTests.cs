@@ -961,6 +961,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForInitShadowedUse() => CheckTarget("ForInitShadowedUse");
 
     [TestMethod]
+    public void CheckForInitTupleCopiesPointerParam() => CheckTarget("ForInitTupleCopiesPointerParam");
+
+    [TestMethod]
     public void CheckForLoopPerIterationVars() => CheckTarget("ForLoopPerIterationVars");
 
     [TestMethod]
@@ -3917,6 +3920,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
+
+    [TestMethod]
+    public void CheckValueAndInterfaceEmbedUnion() => CheckTarget("ValueAndInterfaceEmbedUnion");
 
     [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");

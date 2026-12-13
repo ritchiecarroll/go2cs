@@ -398,6 +398,7 @@
     <Project Path="tests/Behavioral/ForeignPairStructConversion/ForeignPairStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />
+    <Project Path="tests/Behavioral/ForInitTupleCopiesPointerParam/ForInitTupleCopiesPointerParam.csproj" />
     <Project Path="tests/Behavioral/ForwarderConstraintAlias/ForwarderConstraintAlias.csproj" />
     <Project Path="tests/Behavioral/ForwarderDirectionalChannel/ForwarderDirectionalChannel.csproj" />
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />
@@ -1831,6 +1832,7 @@
     <Project Path="tests/Behavioral/ValueAdapterIfaceSourceGeneric/ifc/ValueAdapterIfaceSourceGeneric.ifc.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterNameCollision/ValueAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterNameCollision/clock/ValueAdapterNameCollision.clock.csproj" />
+    <Project Path="tests/Behavioral/ValueAndInterfaceEmbedUnion/ValueAndInterfaceEmbedUnion.csproj" />
     <Project Path="tests/Behavioral/ValuePunBits/ValuePunBits.csproj" />
     <Project Path="tests/Behavioral/ValueReceiverArgumentOrder/ValueReceiverArgumentOrder.csproj" />
     <Project Path="tests/Behavioral/ValueReceiverPointerMethodCall/ValueReceiverPointerMethodCall.csproj" />

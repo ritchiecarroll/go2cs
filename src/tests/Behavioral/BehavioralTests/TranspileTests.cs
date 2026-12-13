@@ -958,6 +958,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForInitShadowedUse() => CheckTarget("ForInitShadowedUse");
 
     [TestMethod]
+    public void CheckForInitTupleCopiesPointerParam() => CheckTarget("ForInitTupleCopiesPointerParam");
+
+    [TestMethod]
     public void CheckForLoopPerIterationVars() => CheckTarget("ForLoopPerIterationVars");
 
     [TestMethod]
@@ -3914,6 +3917,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
+
+    [TestMethod]
+    public void CheckValueAndInterfaceEmbedUnion() => CheckTarget("ValueAndInterfaceEmbedUnion");
 
     [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");

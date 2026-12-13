@@ -77,6 +77,13 @@
   struct alias is refused by name with the new error `GO2CS2023` (see Known issues).
   <!-- definedAliasTypeExpr.go + definedOverAliasTargetRefusal.go, behavioral row DefinedTypeOverLiteralAlias;
        COORD's DEFINED-ALIAS ruling 133807Z option 3; P3 NIT 3 of 205455Z. -->
+- SEAT claude/p2-ugorji-walls — **Two shapes in gin's `github.com/ugorji/go/codec` compile.** A struct that embeds a
+  struct and an interface, converted by value to an interface that needs methods from both, now calls each method on
+  the embed that supplies it; it used to call them all on the struct embed (CS1929). And `for k, p := 0, path`, where
+  `path` is a pointer parameter, now copies the pointer, as Go does; it used to fail with CS0029.
+  <!-- go2cs-gen ImplementGenerator.InterfaceFieldRoutes + InterfaceImplTemplate, visitAssignStmt.go forInitTupleDecl;
+       behavioral rows ValueAndInterfaceEmbedUnion and ForInitTupleCopiesPointerParam;
+       COORD's GO of 034055Z (12-12). -->
 - T33 claude/h-gen-atlas-klog-cbor — **A struct named like the struct it embeds satisfies an interface from another
   package.** For `type Buffer struct{ bytes.Buffer }` in one package, `var w io.Writer = &b` in another (k8s.io/klog's
   internal `buffer.Buffer`) now compiles and runs as in Go. Before, the adapter failed with CS1929. A promoted method with
