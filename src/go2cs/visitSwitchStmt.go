@@ -467,11 +467,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 			v.patternSwitchDepth++
 			defer func() { v.patternSwitchDepth-- }()
 
-			exprVarName = TempVarMarker
-
-			if v.patternSwitchDepth > 1 {
-				exprVarName = fmt.Sprintf("%s%d", TempVarMarker, v.patternSwitchDepth)
-			}
+			exprVarName = v.switchTagTempName(v.patternSwitchDepth)
 		}
 
 		// A tag that is ONE plain identifier is read the way Go wrote it (switchTagInPlace, switchTagTempPrefix):

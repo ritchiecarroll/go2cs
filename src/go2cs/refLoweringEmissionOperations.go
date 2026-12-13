@@ -481,8 +481,7 @@ func (v *Visitor) refLoweredHoistTemp(value string, deferredDecls *strings.Build
 		return ""
 	}
 
-	v.tupleTempIndex++
-	temp := fmt.Sprintf("%s%d", TempVarMarker, v.tupleTempIndex)
+	temp := v.reserveStatementTemps(1)[0]
 
 	sink.WriteString(v.newline)
 	sink.WriteString(v.indent(v.indentLevel))
