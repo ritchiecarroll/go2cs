@@ -1785,6 +1785,7 @@
     <Project Path="tests/Behavioral/UnnamedArrayTypeArgDescriptor/wrap/UnnamedArrayTypeArgDescriptor.wrap.csproj" />
     <Project Path="tests/Behavioral/UnnamedMapNilConversion/UnnamedMapNilConversion.csproj" />
     <Project Path="tests/Behavioral/UnnamedParams/UnnamedParams.csproj" />
+    <Project Path="tests/Behavioral/UnrelatedInstantiationsLoad/UnrelatedInstantiationsLoad.csproj" />
     <Project Path="tests/Behavioral/UnsafeOperations/UnsafeOperations.csproj" />
     <Project Path="tests/Behavioral/UnsafeBuiltinIntegerLen/UnsafeBuiltinIntegerLen.csproj" />
     <Project Path="tests/Behavioral/UnsafeHeaderViewFamily/UnsafeHeaderViewFamily.csproj" />
