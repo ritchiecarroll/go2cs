@@ -1612,7 +1612,20 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private static Pointer LoadVariable(IUntypedSlotAccess variable)
     {
-        if (!variable.TryLoadThrough(out object? held) || go.GoReflect.IsNilGoValue(held))
+        return variable.TryLoadThrough(out object? held) ? OfWordValue(held) : Nil;
+    }
+
+    /// <summary>
+    /// The word a pointer-shaped Go VALUE answers -- a pointer, a map, a channel or a func, whose Go value is one machine
+    /// word: what <c>*(*unsafe.Pointer)(unsafe.Pointer(&amp;x))</c> reads from a variable holding it (G1, LoadVariable). A nil
+    /// value is Go's zero word. A held pointer is FromPinnedBox of that pointer; a held map, channel or func carries the
+    /// value, which a store through a variable's word writes back (StoreVariable). reflect's linkname bridges mint a new
+    /// map's word here (GoLinknameMakemap), so the word a store then writes is the one a load reads.
+    /// </summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static Pointer OfWordValue(object? held)
+    {
+        if (go.GoReflect.IsNilGoValue(held))
             return Nil;
 
         // The fold's projection of `*(*unsafe.Pointer)(unsafe.Pointer(&pp))`: FromPinnedBox(pp).

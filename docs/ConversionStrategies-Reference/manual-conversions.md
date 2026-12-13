@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2277
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2290
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -5521,7 +5521,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4365 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4515 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

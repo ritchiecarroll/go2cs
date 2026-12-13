@@ -238,9 +238,10 @@ var pointerMints = map[string]interiorMintRow{
 		"stored pointer: a pinned address (YES, pinned by the slot's bag entry for as long as the word is stored) or an order token " +
 		"(token; the referent is the entry's), never FromBox's transient number; a number with no referent is read from a slot of C " +
 		"memory, and from a word of Go memory with NO entry (a raw uintptr store, or entries cleared by a copy from untabled storage)"},
-	mintUnsafe + "unsafe.cs|LoadVariable": {2, "the LOADED word of a pointer-shaped variable (G1), the fold's projection of the held value: a held pointer's " +
-		"StableAddress, YES (FromPinnedBox's answer: its own number conversion, the pin moment), with the held pointer carried; a held map, channel or " +
-		"func, token (its identity token, the held value carried as the referent)"},
+	mintUnsafe + "unsafe.cs|OfWordValue": {2, "the word a pointer-shaped variable holding a value answers, the fold's projection of the held value: the " +
+		"LOADED word of such a variable (LoadVariable, G1), and the word of a map reflect made (reflect.GoLinknameMakemap, the word a load from a " +
+		"map variable answers): a held pointer's StableAddress, YES (FromPinnedBox's answer: its own number conversion, the pin moment), with the " +
+		"held pointer carried; a held map, channel or func, token (its identity token, the held value carried as the referent)"},
 }
 
 // ---- arm 3: hand-owned casts
