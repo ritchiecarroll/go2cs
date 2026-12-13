@@ -4,8 +4,11 @@ import hashlib, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import citeparse
 sys.stdout.reconfigure(encoding="utf-8")
-citeparse.CITE = re.compile(citeparse.CITE.pattern.replace("[A-Za-z0-9_.\\-/]", "[\\w.\\-/]"))
-citeparse.PATHTOK = re.compile(citeparse.PATHTOK.pattern.replace("[A-Za-z0-9_.\\-/]", "[\\w.\\-/]"))
+ASCII_SEG, WORD_SEG = r"[A-Za-z0-9_.\-/]", r"[\w.\-/]"
+citeparse.CITE = re.compile(citeparse.CITE.pattern.replace(ASCII_SEG, WORD_SEG))
+citeparse.PATHTOK = re.compile(citeparse.PATHTOK.pattern.replace(ASCII_SEG, WORD_SEG))
+if not (citeparse.PATHTOK.pattern.startswith(WORD_SEG) and WORD_SEG in citeparse.CITE.pattern):
+    raise SystemExit("the unicode arm did not apply: citeparse's path class changed")
 REPO, REV = sys.argv[1:3]
 REC = re.compile(r"^docs/(phase4|doctrine)/|^docs/validation/\d+(\.\d+)+/")
 def git(*a):

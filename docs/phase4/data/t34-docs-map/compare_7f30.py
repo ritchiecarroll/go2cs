@@ -3,8 +3,11 @@ import json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import citeparse
 sys.stdout.reconfigure(encoding="utf-8")
-citeparse.CITE = re.compile(citeparse.CITE.pattern.replace("[A-Za-z0-9_.\\-/]", "[\\w.\\-/]"))
-citeparse.PATHTOK = re.compile(citeparse.PATHTOK.pattern.replace("[A-Za-z0-9_.\\-/]", "[\\w.\\-/]"))
+ASCII_SEG, WORD_SEG = r"[A-Za-z0-9_.\-/]", r"[\w.\-/]"
+citeparse.CITE = re.compile(citeparse.CITE.pattern.replace(ASCII_SEG, WORD_SEG))
+citeparse.PATHTOK = re.compile(citeparse.PATHTOK.pattern.replace(ASCII_SEG, WORD_SEG))
+if not (citeparse.PATHTOK.pattern.startswith(WORD_SEG) and WORD_SEG in citeparse.CITE.pattern):
+    raise SystemExit("the unicode arm did not apply: citeparse's path class changed")
 REPO, J = sys.argv[1:3]
 A, B = "a3ee63d3876e80b1d553343ea862f63477769a80", "7f30d0ce1cfbc5b9257f3dfa76a22448854ec37a"
 def git(*a):

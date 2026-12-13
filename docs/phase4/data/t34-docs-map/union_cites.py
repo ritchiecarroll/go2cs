@@ -29,8 +29,11 @@ import citeparse  # noqa: E402
 
 if os.environ.get("CITEPARSE_UNICODE") == "1":
     # Arm: let a path segment hold any word character (the golib heap box files are named ж.cs, ж.PointerExtensions.cs).
-    citeparse.CITE = re.compile(citeparse.CITE.pattern.replace("[A-Za-z0-9_.\\-/]", "[\\w.\\-/]"))
-    citeparse.PATHTOK = re.compile(citeparse.PATHTOK.pattern.replace("[A-Za-z0-9_.\\-/]", "[\\w.\\-/]"))
+    ASCII_SEG, WORD_SEG = r"[A-Za-z0-9_.\-/]", r"[\w.\-/]"
+    citeparse.CITE = re.compile(citeparse.CITE.pattern.replace(ASCII_SEG, WORD_SEG))
+    citeparse.PATHTOK = re.compile(citeparse.PATHTOK.pattern.replace(ASCII_SEG, WORD_SEG))
+    if not (citeparse.PATHTOK.pattern.startswith(WORD_SEG) and WORD_SEG in citeparse.CITE.pattern):
+        raise SystemExit("the unicode arm did not apply: citeparse's path class changed")
     print("arm: unicode path segments", citeparse.PATHTOK.pattern[:20])
 
 REPO, U, BASE, OUT = sys.argv[1:5]
