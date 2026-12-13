@@ -1,0 +1,1 @@
+error CS8340: Instance fields of readonly structs must be readonly. 
