@@ -22,12 +22,6 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	// the alias it fell to the underlying's raw Go text (`struct{A int; B int}`), which is no C# type.
 	resolvedIdentType := types.Unalias(v.getIdentType(ident))
 
-	// An alias of a MAP literal type is the map: the declaration takes the map emitter's marker.
-	if mapType, isMap := resolvedIdentType.(*types.Map); isMap {
-		v.emitDefinedMapType(mapType.Key(), mapType.Elem(), identType, name)
-		return
-	}
-
 	underlyingIdentType := resolvedIdentType.Underlying()
 
 	// A defined type over a NAMED type whose underlying is a struct/array/etc. (`type winlibcall
