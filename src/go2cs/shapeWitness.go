@@ -1583,6 +1583,16 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 	// constraint (holder's Cache[T decl.Object] naming decl.Store[T]).
 	if x, isTypeParam := types.Unalias(arg).(*types.TypeParam); isTypeParam {
 		if name, ok := scope[x]; ok {
+			// A T whose constraint is not a named interface (nor a registered inline lift) has no witness interface,
+			// so there is no witness parameter to forward on any route below, the minting one included: Narrow[T
+			// interface{ api.Object; comparable }] holding a check.Store[T] is refused whether or not its package
+			// declares witnesses for api.Object for another carrier.
+			enclosing := shapeWitnessNamedConstraint(x)
+
+			if enclosing == nil {
+				return "", fmt.Sprintf("the type parameter %s forwards a witness for %s where %s is required", x.Obj().Name(), x.Constraint(), iface.Obj().Name())
+			}
+
 			// Another family's carrier takes the enclosing carrier's EXTRA witness parameter for that family
 			// (shapeWitnessComputeFamilies): lib's Client[T] passes its TΔcheckꓸObject to check.Store[T].
 			if render && carrier != nil && carrier.Pkg() != nil {
@@ -1602,7 +1612,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 				return v.shapeWitnessForeignArg(arg, iface, ifaceType, render, form, carrier)
 			}
 
-			if enclosing := shapeWitnessNamedConstraint(x); enclosing != nil && (types.Identical(enclosing, iface) || shapeWitnessEmbeds(enclosing, iface)) {
+			if types.Identical(enclosing, iface) || shapeWitnessEmbeds(enclosing, iface) {
 				return name, ""
 			}
 

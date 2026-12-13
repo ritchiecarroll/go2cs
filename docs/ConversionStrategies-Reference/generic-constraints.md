@@ -509,13 +509,14 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
 ```
 
 A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
-calls the method converts.
+calls the method converts. So is a type parameter whose constraint is not a named interface
+(`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
 
 A pointer-method idiom generic keeps the predicate of its own package: it is witnessed where its package instantiates
 it with a pointer, since its pointer instantiations convert without a witness otherwise. Guarded by the
 `WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `WitnessKeptBody` and `WitnessCrossFamily` behavioral tests (output-compared vs Go) and
-`TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection` and `TestShapeWitnessRefusalsFireBySite` in
-`shapeWitness_test.go`.
+`TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection`, `TestShapeWitnessRefusalsFireBySite` and
+`TestShapeWitnessUnnamedConstraintForward` in `shapeWitness_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
