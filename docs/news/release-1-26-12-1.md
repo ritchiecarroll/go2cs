@@ -503,10 +503,22 @@
   failed a package, and `-platform-census` writes its manifest and then exits 1
   ([Command line](../CommandLine.md#option-stdlib)). A converted file that cannot be written, on a full disk or over
   a read-only file, now fails its package in every kind of conversion; the error was only printed, and the package
-  counted as converted.
+  counted as converted. So does a project file, `package_init.cs`, `package_info.cs`, `.editorconfig` or earlier
+  output file that the conversion cannot read back or write: `.editorconfig` was only a warning, and the others ended
+  the whole run, before the list of failed packages.
   <!-- 2026-12-10 (R): the last sentence is STDLIB-WRITE-ERROR-FAILS-PACKAGE, claude/r-stdlib-write-error, COORD
        ruling 20261210T143754Z: conversionDriver.go only logged a failed writeOutputFile. Red at 62b6f66048 with
        TestUnwritableSourceFailsThePackage (a read-only output file holding other text). -->
+  <!-- 2026-12-10 (R): the sentence after it is STDLIB-WRITE-ERROR-2, claude/r-stdlib-write-error-2, COORD ruling
+       20261210T171139Z: writePackageInfoFile's read and write failures were log.Fatal (packageInfoWriter.go) and
+       updateWarningEntries' failure a showWarning, on both the production and the -tests path. Red at 604a3c3066
+       with TestUnwritablePackageMetadataFailsThePackage. -->
+  <!-- 2026-12-11 (R): STDLIB-WRITE-ERROR-3, claude/r-stdlib-write-error-3, COORD ruling 20261211T093828Z on P3's
+       SHOULD-FIX 1: "a converted file that cannot be written" also covers the project file (both conversion paths),
+       package_init.cs and an output file the hand-own marker check cannot read, each log.Fatal until then. Red at
+       e03ca79b7c with four rows of TestUnwritablePackageMetadataFailsThePackage. The package's first write (its
+       directory and go2cs.ico, prepareProjectFiles) followed on P3's SHOULD-FIX 1 on 3ece0feaac; red there with a fifth
+       row, "go2cs.ico a directory". -->
   <!-- 2026-12-10 (R): claude/r-stdlib-failed-exit, COORD ruling 20261210T115152Z. Found by P4: a two-seeded A/B read
        differ=0 on a full disk while 294 of 366 packages had emitted. Measured with a plain-error failure forced in a
        scratch seed (sync's hand-own no longer declaring a registered primary): the converter before the fix exited 0
@@ -514,6 +526,18 @@
        it, all three exit 1, the census still writes its manifest, and the emission refuses before the merge. The
        merge placing a package that failed on SOME targets as not built there is read from convertedPackages
        (platformEmit.go), not measured: a package that failed on EVERY target merged as unchanged. -->
+- **`go2cs -tests -recurse` names every package it could not convert.** A package without tests, or from another
+  module, that failed to convert or lost a file to a converter defect was never named: a tested package importing it
+  failed to build with an error that pointed elsewhere, and with no tested importer the run exited 0. A lost file was
+  also reported against the first tested package, whether or not it was that package's. Now each such package is
+  named with its reason, so is each tested package whose tests import one, which gets no test project, and the run
+  exits 1 ([Command line](../CommandLine.md#option-recurse)). A lost `.cs.auto` review sibling also fails the run, but
+  its package's tests still run, since every file that compiles was written.
+  <!-- 2026-12-11 (R): R-RECURSE-TESTCLOSURE-FAILED-EXIT, claude/r-recurse-testclosure, COORD ruling
+       20261210T215738Z on P6's measurement 20261210T213056Z (arms A1-A6 at master 85f14bbaf4). Red at e03ca79b7c
+       with TestTestsRecurseNamesAPackageThatFailedInPhaseA and TestTestsRecurseAttributesAFileDroppedInPhaseA. -->
+  <!-- 2026-12-11 (R): the review-sibling sentence is P3's NIT 3 on 5b8833ba40, ruled OUT of the skip by COORD
+       20261211T111418Z; red at 5b8833ba40 with TestTestsRecurseAttributesAFileDroppedInPhaseA/hand-owned_file's_review_sibling. -->
 
 ## Known issues
 
@@ -796,19 +820,36 @@
        fb7cac1744); push-nuget's binary-compatibility guard read the eight CP0002 against 1.26.11.1 at 199442ba5b,
        suppressed in src/core/internal/syscall/windows/registry/CompatibilitySuppressions.xml (COORD 2026-12-03). -->
 
-- **A converted interface inherits the interfaces it embeds, so twelve interface adapters are gone.** A Go interface
-  that embeds another (`io.ReadWriteCloser` embeds `io.Reader`, `io.Writer` and `io.Closer`) now converts to a C#
-  interface that inherits the embedded ones, so a value of the larger interface already is the smaller one and go2cs no
-  longer generates an adapter between them. 1.26.11.1 published twelve such adapters as public types:
-  `flate_ReaderᴠReader` in compress/zlib, `net_Errorᴠerror` in crypto/tls, `io_ReadSeekerᴠReader` in debug/elf,
-  `io_WriteCloserᴠWriter` in net/http/httputil, `io_ReadCloserᴠReader` in net/http/pprof, and the
+- **Interface adapters are no longer public, and twelve of them are gone.** Where a value meets an interface its C#
+  type does not implement directly, go2cs generates an adapter type, `SourceᴠTarget`, from one interface to another or
+  from a struct, function or other named type to an interface. Only the converted package itself names an adapter, so
+  adapters are now internal. 1.26.11.1 published 57 of them as public types, in 27 packages.
+  Twelve are gone altogether, because a converted interface now inherits the interfaces it embeds: a Go interface that
+  embeds another (`io.ReadWriteCloser` embeds `io.Reader`, `io.Writer` and `io.Closer`) converts to a C# interface
+  that inherits the embedded ones, so a value of the larger interface already is the smaller one and needs no adapter.
+  They are `flate_ReaderᴠReader` in compress/zlib, `net_Errorᴠerror` in crypto/tls, `io_ReadSeekerᴠReader` in
+  debug/elf, `io_WriteCloserᴠWriter` in net/http/httputil, `io_ReadCloserᴠReader` in net/http/pprof, and the
   `io_ReadWriteCloserᴠ…` adapters in net/rpc (`Reader`, `Writer`), net/rpc/jsonrpc (`Closer`, `Reader`, `Writer`) and
-  net/textproto (`Reader`, `Writer`). Code compiled against 1.26.11.1 that names one of these types fails with
-  `TypeLoadException`. Rebuild it with this release; the nugetgo packages are rebuilt with it.
+  net/textproto (`Reader`, `Writer`).
+  The other 45 are still generated, as internal types. Among them are `net_ConnᴠReader` and its `Writer`,
+  `ReadWriter` and `ReadWriteCloser` siblings across net, net/http, net/rpc, net/smtp and x/net/nettest;
+  `http_ResponseWriterᴠWriter` and `http_HandlerFuncᴠHandler` across the net/http packages; `syscall_SignalᴠSignal` in
+  os and os/signal; and `fs_FileᴠReader` in os, archive/tar, archive/zip and testing/fstest.
+  Code compiled against 1.26.11.1 that names one of these 57 types fails when it reaches that type at run time
+  (`TypeLoadException` for one that is gone). Rebuild it with this release; the nugetgo packages are rebuilt with it.
   <!-- 2026-12-11 (H): the change is IFACE-INHERIT-ORDER (claude/h-iface-inherit-order 4ae2ee6e5c, train 33 merge
        548446bdfa; std regen 72167b4d55). push-nuget's binary-compatibility guard read the twelve CP0001 against
        1.26.11.1 at the T33 union d1bc96ab80 (release-smoke 48738230905, aot-smoke 48738197904), suppressed in the
        CompatibilitySuppressions.xml of those eight packages (COORD 2026-12-11). -->
+  <!-- 2026-12-11 (H): widened by ADAPTER-TIER-INTERNAL (claude/h-adapter-tier-internal; COORD ruling (c): one entry,
+       the same rebuild sentence, wider scope). go2cs-gen's AdapterTierScope makes the interface-sourced and value
+       adapters internal; the Sж pointer-form adapters and the constraint proxies keep their scope. The 57 / 27 / 45
+       counts are the guard's CP0001 list from the pack at the cut bf38970531 (ci.hati1, baseline 1.26.11.1): 103
+       entries, 57 distinct types, T33's twelve all inside; New-GoApiCompatAdapterSuppressions.ps1 wrote the same
+       set. Re-read at the merged tip d09690e454 (pack ci.hati2): the guard listed 91 CP0001 failures, the
+       generator wrote exactly those 91 (45 types, 25 files) and found T33's 12 already held, and the tree then
+       carries 57 adapter types in 27 packages. The run-time exception for an INTERNAL adapter was not measured,
+       so only the gone case is named. -->
 
 ## Every change since 1.26.11.1, merge by merge
 

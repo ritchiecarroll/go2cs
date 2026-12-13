@@ -110,16 +110,16 @@ internal static (keyExchange, error) keyExchangeForCurveID(CurveID id) {
         return (new mlkem.DecapsulationKey768жDecapsulator(ᴛ1), ᴛ2);
     };
     var newMLKEMPrivateKey1024 = [GoFunc("keyExchangeForCurveID.func2")] (crypto.Decapsulator, error) (slice<byte> b) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewDecapsulationKey1024(b);
-        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ1), ᴛ2);
+        var (ᴛ3, ᴛ4) = mlkem.NewDecapsulationKey1024(b);
+        return (new mlkem.DecapsulationKey1024жDecapsulator(ᴛ3), ᴛ4);
     };
     var newMLKEMPublicKey768 = [GoFunc("keyExchangeForCurveID.func3")] (crypto.Encapsulator, error) (slice<byte> b) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey768(b);
-        return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ1), ᴛ2);
+        var (ᴛ5, ᴛ6) = mlkem.NewEncapsulationKey768(b);
+        return (new mlkem.EncapsulationKey768жEncapsulator(ᴛ5), ᴛ6);
     };
     var newMLKEMPublicKey1024 = [GoFunc("keyExchangeForCurveID.func4")] (crypto.Encapsulator, error) (slice<byte> b) => {
-        var (ᴛ1, ᴛ2) = mlkem.NewEncapsulationKey1024(b);
-        return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ1), ᴛ2);
+        var (ᴛ7, ᴛ8) = mlkem.NewEncapsulationKey1024(b);
+        return (new mlkem.EncapsulationKey1024жEncapsulator(ᴛ7), ᴛ8);
     };
     switch (id) {
     case var ᴛ when ᴛ == X25519: {

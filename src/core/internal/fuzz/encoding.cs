@@ -303,8 +303,8 @@ internal static (any, error) parseCorpusValue(slice<byte> line) {
         if (kind != token.STRING) {
             return (default, fmt.Errorf("string literal value required for type string"u8));
         }
-        var (ᴛ1, ᴛ2) = strconv.Unquote(val);
-        return (ᴛ1, ᴛ2);
+        var (ᴛ7, ᴛ8) = strconv.Unquote(val);
+        return (ᴛ7, ᴛ8);
     }
     case {} when typ == "byte"u8 || typ == "rune"u8: {
         if (kind == token.INT) {
@@ -358,8 +358,8 @@ internal static (any, error) parseCorpusValue(slice<byte> line) {
         if (kind != token.FLOAT && kind != token.INT) {
             return (default, fmt.Errorf("float or integer literal required for float64 type"u8));
         }
-        var (ᴛ1, ᴛ2) = strconv.ParseFloat(val, 64);
-        return (ᴛ1, ᴛ2);
+        var (ᴛ9, ᴛ10) = strconv.ParseFloat(val, 64);
+        return (ᴛ9, ᴛ10);
     }
     case {} when typ == "float32-bits"u8: {
         if (kind != token.INT) {
@@ -411,8 +411,8 @@ internal static (any, error) parseInt(@string val, @string typ) {
         return ((int32)i, err);
     }
     case {} when typ == "int64"u8: {
-        var (ᴛ1, ᴛ2) = strconv.ParseInt(val, 0, 64);
-        return (ᴛ1, ᴛ2);
+        var (ᴛ11, ᴛ12) = strconv.ParseInt(val, 0, 64);
+        return (ᴛ11, ᴛ12);
     }
     default: {
         throw panic("unreachable");
@@ -440,8 +440,8 @@ internal static (any, error) parseUint(@string val, @string typ) {
         return ((uint32)i, err);
     }
     case {} when typ == "uint64"u8: {
-        var (ᴛ1, ᴛ2) = strconv.ParseUint(val, 0, 64);
-        return (ᴛ1, ᴛ2);
+        var (ᴛ13, ᴛ14) = strconv.ParseUint(val, 0, 64);
+        return (ᴛ13, ᴛ14);
     }
     default: {
         throw panic("unreachable");

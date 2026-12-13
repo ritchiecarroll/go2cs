@@ -119,9 +119,9 @@ internal static void main() {
     fmt.Println(Min((age)7, (age)3));
 
     MinSet<age> ms = default;
-    ms.Put(5);
-    ms.Put(2);
-    ms.Put(8);
+    ms.Put((age)5);
+    ms.Put((age)2);
+    ms.Put((age)8);
     fmt.Println(ms.Least());
 
     var g = Ꮡ(new Graph<gnodeжGraphNode>(size: 4));

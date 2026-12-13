@@ -349,7 +349,7 @@ before it can read zero.
 go/types classification, controlled by a one-site-per-class probe); R's karatsuba finding (COORD inbox
 2026-10-21T07:59:24Z, windows); G's TestMulUnbalanced rooting (docs/phase4/DATA-hop126-deferred-allocs.md:147
 (`5,723,096 B for a 400,320 B input, a ratio of 14`)); lane H's readings (docs/phase4/DATA-hop126-deferred-allocs.md).
-The harvest the oracle reuses: src/go2cs/stackAppendHints.go:695 (`"-gcflags=-m -d=variablemakehash=vy"`). Go
+The harvest the oracle reuses: src/go2cs/stackAppendHints.go:697 (`"-gcflags=-m -d=variablemakehash=vy"`). Go
 sources read at the pinned toolchain: GOROOT/src/math/big/natmul.go:164 and GOROOT/src/math/big/natmul.go:257 (karatsuba, karatsubaSqr),
 GOROOT/src/math/big/escape_test.go:43-50 (TestSqrAlloc's three sizes), GOROOT/src/crypto/sha256/sha256_test.go:474-487,
 GOROOT/src/crypto/internal/fips140/sha256/sha256.go:149-153 (New), GOROOT/src/crypto/internal/fips140/mldsa/mldsa.go:451-540

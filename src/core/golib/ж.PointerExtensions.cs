@@ -1053,14 +1053,30 @@ internal static class ReinterpretAliasing
     private static readonly ConcurrentDictionary<(Type Root, Type Dst), bool> s_rootAliases = new();
 
     internal static bool Holds(Type src, int srcSize, bool srcRefs, Type dst, int dstSize, bool dstRefs) =>
-        src.IsValueType && dst.IsValueType &&
-        dstSize <= srcSize &&
-        ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst));
+        dst.IsValueType &&
+        (src.IsValueType ? dstSize <= srcSize && ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst)) : WrapsReference(dst, src));
+
+    // A REFERENCE-typed pointee read as a single-field struct over that same reference type: `(*Pointer)(&up)` with
+    // `type Pointer unsafe.Pointer`, unsafe.Pointer being a class here (NamedUnsafePointerReverseAndNil). The struct's whole
+    // layout is the one object reference the source slot holds, so the view aliases the slot exactly as Go's does, and the
+    // collector sees the same reference through both. Any other pair with a reference-typed side is not a layout this
+    // model can alias, and keeps the routes after the alias arm, where the address route refuses it by name.
+    private static bool WrapsReference(Type dst, Type src) =>
+        UnwrapSingleField(dst) == src;
 
     internal static bool HoldsForRoot(IReinterpretSource root, Type dst, int dstSize, bool dstRefs) =>
         s_rootAliases.GetOrAdd((root.PointeeType, dst),
             static (key, state) => Holds(key.Root, state.root.PointeeSize, state.root.PointeeContainsReferences, key.Dst, state.dstSize, state.dstRefs),
             (root, dstSize, dstRefs));
+
+    // The size-equal pun's root (ж<T>.resolveInterior; C45-INTERIOR-REACH (b)): the scalar node the interior walk refused at
+    // offset 0, read as a reference-free dst of the same CLR size where the direct form's rule holds over the same root; or
+    // null. Not generic, so the per-pointee code of the number conversion carries only the box it mints (AOT size).
+    internal static IReinterpretSource? SizeEqualPunRoot(object scalarTerminal, Type dst, int dstSize) =>
+        UltimateRoot(scalarTerminal) is IReinterpretSource { PointeeContainsReferences: false } root &&
+        root.PointeeSize == dstSize && HoldsForRoot(root, dst, dstSize, dstRefs: false)
+            ? root
+            : null;
 
     // The first box of a reinterpret chain that is not itself a reinterpret view. Finite: each view's root was built before it.
     internal static object UltimateRoot(object box)

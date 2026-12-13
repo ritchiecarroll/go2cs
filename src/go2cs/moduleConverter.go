@@ -58,6 +58,8 @@ type ModuleConverter struct {
 	testClosures         map[string]map[string]bool // -tests -recurse: tested package -> every import path its test variants reach (moduleTestsDriver.go)
 	refused              []refusedPackage           // packages refused at a pre-emission gate and skipped (recurseRefusal.go)
 	failed               []string                   // packages that failed to load or panicked, and were skipped (recurseRefusal.go)
+	writeFailed          []string                   // of those, the packages that could not write their output (outputWriteError)
+	failureReasons       map[string]string          // each failed package's error, for -tests -recurse's phase B (moduleTestsDriver.go)
 
 	// -nuget-map (nugetMap.go): every third-party module of the closure, converted or only referenced; the
 	// resolver's answer per module; and the source and lock warnings printed with its report.
@@ -621,6 +623,11 @@ func (m *ModuleConverter) outputDirFor(pkgPath string) string {
 	return filepath.Join(m.recurseRoot(), root, filepath.FromSlash(pkgPath))
 }
 
+// convertPackageFaultHook, when set, is called before each package's conversion in convertAll; an error from it fails
+// that package as a load failure does. Tests set it to fail a chosen package without depending on a converter defect,
+// as visitFileFaultHook drops a chosen file (droppedFiles.go): no known source shape fails a whole package there.
+var convertPackageFaultHook func(pkgPath string) error
+
 // convertAll converts every convert-set package in the sorted (least-dependencies-first) order,
 // surviving a panic OR a load failure in any single package so the rest still convert (partial
 // compile acceptable) — one unloadable dependency must not discard the packages queued behind it.
@@ -667,6 +674,12 @@ func (m *ModuleConverter) convertAll() {
 			// phase B then names each tested package the refusal reaches (moduleTestsDriver.go).
 			packageOptions.skipRefusedPackages = true
 
+			if convertPackageFaultHook != nil {
+				if err := convertPackageFaultHook(pkgPath); err != nil {
+					return err
+				}
+			}
+
 			return processConversion(pkg.Dir, true, outputDir, packageOptions)
 		})
 
@@ -686,6 +699,17 @@ func (m *ModuleConverter) convertAll() {
 		if err != nil {
 			log.Printf("WARNING: %v", err)
 			failed = append(failed, pkgPath)
+
+			if m.failureReasons == nil {
+				m.failureReasons = make(map[string]string)
+			}
+
+			m.failureReasons[pkgPath] = err.Error()
+
+			if writeErr := (*outputWriteError)(nil); errors.As(err, &writeErr) {
+				m.writeFailed = append(m.writeFailed, pkgPath)
+			}
+
 			continue
 		}
 

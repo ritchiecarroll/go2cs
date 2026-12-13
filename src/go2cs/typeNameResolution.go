@@ -477,13 +477,15 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 					aliasQualifier = qualifier
 				}
 
-				member := obj.Name()
+				// The qualifier names the declaring package's class, so the member is spelled as that package
+				// declares it: a name C# reserves or keeps as a keyword takes its sanitized spelling. That holds
+				// for every foreign qualifier, not only a rooted one: a direct import of `inner.GetType[int]`
+				// otherwise names `inner.GetType<nint>`, which the declaring package emits as `ΔGetType<nint>`
+				// (CS0426 in the generated marker of a type built over it).
+				member := getCoreSanitizedIdentifier(obj.Name())
 
-				// The rooted qualifier names the declaring package's class, so the member is spelled as that package
-				// declares it: a name C# reserves or keeps as a keyword takes its sanitized spelling.
 				if qualifier, ok := v.transitiveImportCollisionQualifier(pkg); ok {
 					aliasQualifier = qualifier
-					member = getCoreSanitizedIdentifier(member)
 				}
 
 				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, member, strings.Join(args, ", "))
@@ -552,6 +554,14 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 				// the member and keep the alias. A member the table does not rename (cryptobyte's
 				// `encoding_asn1.BitString`) keeps its spelling.
 				if fileAlias, ok := v.importPathAliases[pkg.Path()]; ok && fileAlias != "" && fileAlias != pkg.Name() {
+					// A key whose published target is NO member of the package's class (`type Token interface{}`
+					// publishes the C# built-in `object`) names no member to swap: the file reaches it through the
+					// `global using xmlꓸToken = object;` the import minted, exactly as an unaliased import does
+					// (`ixml.Token` rendered `ixml.@object`, CS0426 x5, x/net webdav).
+					if explicitAliasTargetIsNoMember(key, pkg) {
+						return getAliasedTypeName(key)
+					}
+
 					if member, renamed := explicitAliasRenamedTypeMember(key, obj.Name(), pkg); renamed {
 						return aliasQualifier + "." + member
 					}
@@ -732,6 +742,25 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 
 		if unaliased := types.Unalias(t); unaliased != t {
 			return v.getFullyQualifiedTypeName(unaliased, isUnderlying)
+		}
+
+		// A map is rendered structurally here, its key and value each through this function, as the
+		// array, slice and channel arms below render their element. The t.String() tail spells a
+		// nested alias by its own name (x/tools' `type References = map[PackageName]map[Symbol]bool`
+		// over `type PackageName = string` emitted `go.imports_package.PackageName`, a member the
+		// package class does not have: CS0426 in the RHS and in every generator file that copies it),
+		// and a foreign type by its bare package name (`go.fmt.Stringer`), dropping the map itself
+		// when that package's path has a slash (`map[string]http.Header` emitted `go.http.Header`).
+		if m, ok := t.(*types.Map); ok {
+			return "map[" + v.getFullyQualifiedTypeName(m.Key(), isUnderlying) + "]" + v.getFullyQualifiedTypeName(m.Elem(), isUnderlying)
+		}
+
+		// A func type nested in a composite (`map[PackageName]func(PackageName) int`) takes the same
+		// structural render, each parameter and result through this function: its t.String() tail spelled
+		// the nested alias by its own name, CS0426 like the map's. A top-level func alias is built from its
+		// signature by usingAliasDelegateType, which reads its elements through this function too.
+		if sig, ok := t.(*types.Signature); ok {
+			return signatureText(sig, func(element types.Type) string { return v.getFullyQualifiedTypeName(element, isUnderlying) })
 		}
 	}
 
@@ -1235,6 +1264,22 @@ func explicitAliasRenamedTypeMember(key, goName string, pkg *types.Package) (str
 	}
 
 	return member, true
+}
+
+// explicitAliasTargetIsNoMember reports whether the published TYPE alias entry behind key, from pkg, targets a type
+// that is not a member of the declaring package's class: a C# built-in (`object` from `type Token any`) or a rooted
+// BCL type, which the import loader keeps unqualified (loadImportedTypeAliases).
+func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
+	packageLock.Lock()
+	target, published := importedTypeAliases[key]
+	isConst := constImportedTypeAliases.Contains(key)
+	packageLock.Unlock()
+
+	if !published || isConst || !aliasSourceMatchesPackage(key, pkg) {
+		return false
+	}
+
+	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.")
 }
 
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.

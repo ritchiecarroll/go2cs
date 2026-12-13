@@ -17,13 +17,20 @@ import (
 
 // Handles channel types in context of a TypeSpec
 func (v *Visitor) visitChanType(chanType *ast.ChanType, identType types.Type, name string) {
+	v.emitDefinedChanType(v.info.TypeOf(chanType.Value), identType, name)
+}
+
+// emitDefinedChanType declares a defined channel type from its element's go/types type, so a defined type over ANOTHER
+// package's channel alias (`type C lib.CH` with `CH = chan T`, which has no *ast.ChanType here) takes the same
+// declaration (emitDefinedOverAliasTarget).
+func (v *Visitor) emitDefinedChanType(elemGoType types.Type, identType types.Type, name string) {
 	// A defined channel type — `type closeWaiter chan struct{}` (net/http's h2 bundle) — emits
 	// the `[GoType("chan T")] partial struct` forward declaration whose Channel template
 	// go2cs-gen implements (the wrapper holds a `channel<T>` and forwards its send/receive/
 	// select surface). The old stub emitted only a comment, leaving the type undeclared
 	// (CS0246). The descriptor is direction-agnostic: golib's `channel<T>` does not model
 	// `<-chan`/`chan<-` restrictions, so a directional named type wraps the same surface.
-	elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(v.info.TypeOf(chanType.Value), false))
+	elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(elemGoType, false))
 	access := v.consumePendingTypeAccess()
 
 	// A channel type declared inside a function body cannot be a method-body statement in C#; hoist
@@ -38,7 +45,7 @@ func (v *Visitor) visitChanType(chanType *ast.ChanType, identType types.Type, na
 	// actually renamed the declaration; a package-level declaration never renames, so its
 	// emission is unchanged.
 	if name != preLiftName {
-		if elemGoType := v.info.TypeOf(chanType.Value); elemGoType != nil {
+		if elemGoType != nil {
 			if lifted, ok := v.liftedTypeMap[elemGoType]; ok {
 				elemType = lifted
 			}

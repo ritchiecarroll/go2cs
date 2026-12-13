@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -201,13 +202,13 @@ func addReachedImportPaths(pkg *packages.Package, reached map[string]bool, seen 
 	}
 }
 
-// refusedTestClosureImport is the first refused package, in import-path order, that pkgPath's test closure reaches,
-// or "" when it reaches none.
-func (m *ModuleConverter) refusedTestClosureImport(pkgPath string, refusedCode map[string]string) string {
+// firstTestClosureImport is the first package in among (the refused ones, or the failed ones), in import-path order,
+// that pkgPath's test closure reaches, or "" when it reaches none.
+func (m *ModuleConverter) firstTestClosureImport(pkgPath string, among map[string]string) string {
 	var reached []string
 
 	for path := range m.testClosures[pkgPath] {
-		if _, isRefused := refusedCode[path]; isRefused && path != pkgPath {
+		if _, listed := among[path]; listed && path != pkgPath {
 			reached = append(reached, path)
 		}
 	}
@@ -219,6 +220,81 @@ func (m *ModuleConverter) refusedTestClosureImport(pkgPath string, refusedCode m
 	sort.Strings(reached)
 
 	return reached[0]
+}
+
+// phaseAFailures is every package phase A did not convert whole, with its reason on one line: one that failed (did
+// not load, or panicked: moduleConverter.convertAll) and one that dropped a file (GO2CS2008, droppedFiles.go). The
+// dropped-file record is taken here, at the end of phase A, so a file is charged to the package that dropped it: left
+// for phase B, it failed whichever package phase B converted first (conversionDriver.go reads it at the end of each
+// -tests conversion), a clean one included. A dropped `.cs.auto` review sibling is returned apart, in siblings: its
+// package's compiled sources were all written, so the package converted and its tests run, while the run still fails
+// on GO2CS2008.
+func (m *ModuleConverter) phaseAFailures() (failures map[string]string, siblings []droppedFile) {
+	failures = make(map[string]string, len(m.failed))
+
+	for _, path := range m.failed {
+		failures[path] = m.failureReasons[path]
+	}
+
+	// The owner is looked for in import-path order, so a directory two import paths share (two replace targets on one
+	// directory) is charged the same way on every run.
+	paths := make([]string, 0, len(m.graph.packages))
+
+	for path := range m.graph.packages {
+		paths = append(paths, path)
+	}
+
+	sort.Strings(paths)
+
+	dropped := make(map[string][]droppedFile)
+
+	for _, file := range takeDroppedFiles() {
+		if file.sibling {
+			siblings = append(siblings, file)
+			continue
+		}
+
+		owner := filepath.ToSlash(filepath.Dir(file.path)) // named by its directory should no package hold it
+
+		for _, path := range paths {
+			if sameDirectory(m.graph.packages[path].Dir, filepath.Dir(file.path)) {
+				owner = path
+				break
+			}
+		}
+
+		dropped[owner] = append(dropped[owner], file)
+	}
+
+	for path, files := range dropped {
+		reason := droppedFilesReason(files)
+
+		if earlier := failures[path]; earlier != "" {
+			reason = earlier + "; " + reason
+		}
+
+		failures[path] = reason
+	}
+
+	// Each reason is one line: of the run's indented list, of phase B's line for a tested package, and of MODULE.md.
+	for path, reason := range failures {
+		failures[path] = oneLineReason(reason)
+	}
+
+	return failures, siblings
+}
+
+// oneLineReason joins a reason's lines with "; ", so a multi-line error stays inside the line that names its package.
+func oneLineReason(reason string) string {
+	var lines []string
+
+	for _, line := range strings.Split(strings.ReplaceAll(reason, "\r", ""), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			lines = append(lines, line)
+		}
+	}
+
+	return strings.Join(lines, "; ")
 }
 
 // mainModulePackagesWithTests lists the convert-set's main-module packages that have Go test files,
@@ -305,6 +381,12 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		refusedCode[r.path] = r.code
 	}
 
+	// A package phase A did not convert whole is named the way a refused one is, and so is each tested package whose
+	// test closure imports one: `go test ./...` fails the build of a package it cannot compile and of every package
+	// that imports it. Untested and third-party packages included; phase B used to name only a failed package with
+	// tests, after converting it again (P6, R-RECURSE-TESTCLOSURE-FAILED-EXIT).
+	failedReason, droppedSiblings := converter.phaseAFailures()
+
 	// Phase B: the -tests pipeline per MAIN-MODULE package with tests, into its phase-A directory,
 	// with the recurse resolver in force so siblings and dependencies resolve to the same tree.
 	targets := converter.mainModulePackagesWithTests()
@@ -319,14 +401,20 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 	unvalidated := map[string]string{}
 
 	for _, pkg := range targets {
-		// As `go test ./...` fails the build of a package it cannot compile, a tested package that is refused, or whose
-		// test closure imports a refused package, is named with that reason and gets no test project.
+		// As `go test ./...` fails the build of a package it cannot compile, a tested package that is refused or that
+		// phase A did not convert, or whose test closure imports such a package, is named with that reason and gets no
+		// test project.
 		reason := ""
 
+		// The package's own refusal or failure is named first, then what its test closure imports.
 		if code, isRefused := refusedCode[pkg.Path]; isRefused {
 			reason = fmt.Sprintf("the package was refused (%s)", code)
-		} else if refused := converter.refusedTestClosureImport(pkg.Path, refusedCode); refused != "" {
+		} else if why, failedHere := failedReason[pkg.Path]; failedHere {
+			reason = "phase A did not convert it: " + why
+		} else if refused := converter.firstTestClosureImport(pkg.Path, refusedCode); refused != "" {
 			reason = "its test closure imports the refused package " + refused
+		} else if failedImport := converter.firstTestClosureImport(pkg.Path, failedReason); failedImport != "" {
+			reason = fmt.Sprintf("its test closure imports %s, which phase A did not convert", failedImport)
 		}
 
 		if reason != "" {
@@ -380,15 +468,39 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		phaseB = fmt.Errorf("phase B: %d of %d package(s) failed:\n%s", len(failed), len(targets), strings.Join(failed, "\n"))
 	}
 
-	// A refusal still ends the run nonzero, as `go test ./...` exits 1 when a package fails to build.
-	switch {
-	case refusal != nil && phaseB != nil:
-		return fmt.Errorf("phase A (module conversion): %w\n%w", refusal, phaseB)
-	case refusal != nil:
-		return fmt.Errorf("phase A (module conversion): %w", refusal)
+	// A package phase A did not convert that phase B does not test (an untested or third-party one) is named here, and
+	// fails the run even when nothing tested imports it, as `go test ./...` fails on a package it cannot build.
+	var untested []string
+
+	for path, why := range failedReason {
+		if !slices.ContainsFunc(targets, func(pkg *Package) bool { return pkg.Path == path }) {
+			untested = append(untested, fmt.Sprintf("  %s: %s", path, why))
+		}
 	}
 
-	return phaseB
+	var phaseAFailed error
+
+	if len(untested) > 0 {
+		sort.Strings(untested)
+		phaseAFailed = fmt.Errorf("phase A (module conversion): %d %s with no tests in this run did not convert:\n%s",
+			len(untested), plural(len(untested), "package", "packages"), strings.Join(untested, "\n"))
+	}
+
+	// A review sibling phase A could not write fails the run, as every dropped file does, without failing its package.
+	var siblingsDropped error
+
+	if len(droppedSiblings) > 0 {
+		siblingsDropped = fmt.Errorf("phase A (module conversion): %s", droppedSiblingsText(droppedSiblings))
+	}
+
+	// A refusal still ends the run nonzero, as `go test ./...` exits 1 when a package fails to build.
+	var refused error
+
+	if refusal != nil {
+		refused = fmt.Errorf("phase A (module conversion): %w", refusal)
+	}
+
+	return errors.Join(refused, phaseAFailed, siblingsDropped, phaseB)
 }
 
 // csBuildErrorPattern reads one MSBuild compiler error line: the code and the project the error belongs to (with or

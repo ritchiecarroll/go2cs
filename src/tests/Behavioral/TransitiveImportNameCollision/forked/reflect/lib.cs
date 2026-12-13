@@ -25,4 +25,19 @@ internal static nint Sum⁔(/*this*/ Eqs e) {
     return n;
 }
 
+partial struct Gts /*map[nint, inner.ΔGetType<nint>]*/;
+
+internal static Gts Put⁔(/*this*/ Gts g, nint k, nint v) {
+    g[k] = new inner.ΔGetType<nint>(V: v);
+    return g;
+}
+
+internal static nint Sum⁔(/*this*/ Gts g) {
+    nint n = 0;
+    foreach (var (k, v) in g) {
+        n += k + v.V;
+    }
+    return n;
+}
+
 } // end reflect_package

@@ -583,7 +583,7 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
             // TODO(rsc): Can also be TagEnumerationType
             // but haven't seen that in the wild yet.
             switch (kid.Tag) {
-            case var ᴛ2 when ᴛ2 == TagSubrangeType: {
+            case var ᴛ8 when ᴛ8 == TagSubrangeType: {
                 var (count, ok) = kid.Val(AttrCount)._<int64>(ᐧ);
                 if (!ok) {
                     // Old binaries may have an upper bound instead.
@@ -597,7 +597,7 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
                 dims = append(dimsᴷ, dims, count);
                 break;
             }
-            case var ᴛ2 when ᴛ2 == TagEnumerationType: {
+            case var ᴛ8 when ᴛ8 == TagEnumerationType: {
                 err = new DecodeError(name, kid.Offset, "cannot handle enumeration type as array bound");
                 goto Error;
                 break;
@@ -638,15 +638,15 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
             goto Error;
             break;
         }
-        case var ᴛ2 when ᴛ2 == encAddress: {
+        case var ᴛ8 when ᴛ8 == encAddress: {
             typ = new AddrTypeжType(@new<AddrType>());
             break;
         }
-        case var ᴛ2 when ᴛ2 == encBoolean: {
+        case var ᴛ8 when ᴛ8 == encBoolean: {
             typ = new BoolTypeжType(@new<BoolType>());
             break;
         }
-        case var ᴛ2 when ᴛ2 == encComplexFloat: {
+        case var ᴛ8 when ᴛ8 == encComplexFloat: {
             typ = new ComplexTypeжType(@new<ComplexType>());
             if (nameΔ2 == "complex"u8) {
                 // clang writes out 'complex' instead of 'complex float' or 'complex double'.
@@ -665,23 +665,23 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
             }
             break;
         }
-        case var ᴛ2 when ᴛ2 == encFloat: {
+        case var ᴛ8 when ᴛ8 == encFloat: {
             typ = new FloatTypeжType(@new<FloatType>());
             break;
         }
-        case var ᴛ2 when ᴛ2 == encSigned: {
+        case var ᴛ8 when ᴛ8 == encSigned: {
             typ = new IntTypeжType(@new<IntType>());
             break;
         }
-        case var ᴛ2 when ᴛ2 == encUnsigned: {
+        case var ᴛ8 when ᴛ8 == encUnsigned: {
             typ = new UintTypeжType(@new<UintType>());
             break;
         }
-        case var ᴛ2 when ᴛ2 == encSignedChar: {
+        case var ᴛ8 when ᴛ8 == encSignedChar: {
             typ = new CharTypeжType(@new<CharType>());
             break;
         }
-        case var ᴛ2 when ᴛ2 == encUnsignedChar: {
+        case var ᴛ8 when ᴛ8 == encUnsignedChar: {
             typ = new UcharTypeжType(@new<UcharType>());
             break;
         }}
@@ -719,15 +719,15 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
         typ = new StructTypeжType(t);
         typeCache[off] = new StructTypeжType(t);
         switch (e.Tag) {
-        case var ᴛ2 when ᴛ2 == TagClassType: {
+        case var ᴛ8 when ᴛ8 == TagClassType: {
             t.Kind = classˢ;
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagStructType: {
+        case var ᴛ8 when ᴛ8 == TagStructType: {
             t.Kind = structˢ;
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagUnionType: {
+        case var ᴛ8 when ᴛ8 == TagUnionType: {
             t.Kind = unionˢ;
             break;
         }}
@@ -808,15 +808,15 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
             goto Error;
         }
         switch (e.Tag) {
-        case var ᴛ2 when ᴛ2 == TagConstType: {
+        case var ᴛ8 when ᴛ8 == TagConstType: {
             t.Qual = constˢ;
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagRestrictType: {
+        case var ᴛ8 when ᴛ8 == TagRestrictType: {
             t.Qual = restrictˢ;
             break;
         }
-        case var ᴛ2 when ᴛ2 == TagVolatileType: {
+        case var ᴛ8 when ᴛ8 == TagVolatileType: {
             t.Qual = volatileˢ;
             break;
         }}
@@ -892,13 +892,13 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
                 continue;
                 break;
             }
-            case var ᴛ2 when ᴛ2 == TagFormalParameter: {
+            case var ᴛ8 when ᴛ8 == TagFormalParameter: {
                 tkidΔ1 = typeOf(kid); if (err != nil) {
                     goto Error;
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == TagUnspecifiedParameters: {
+            case var ᴛ8 when ᴛ8 == TagUnspecifiedParameters: {
                 tkidΔ1 = new DotDotDotTypeжType(Ꮡ(new DotDotDotType()));
                 break;
             }}

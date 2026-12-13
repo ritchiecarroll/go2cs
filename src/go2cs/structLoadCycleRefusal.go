@@ -565,6 +565,14 @@ func twinEligible(pkg *types.Package, field loadField, memberKeys map[any]bool) 
 // structTwinFieldsCache holds each package's twin fields, computed once (structTwinFieldsOf).
 var structTwinFieldsCache sync.Map
 
+// resetStructTwinFields empties structTwinFieldsCache when a load begins. The cache is keyed by a load's own
+// *types.Package, so no other load can hit an entry, and emptying it frees each package's twin set with the load
+// it came from. It is not emptied per root (resetLoadScopedCaches): the roots of one load share its packages, and
+// emptying it between them would change which answer, with or without a root's type-check info, a later root reads.
+func resetStructTwinFields() {
+	structTwinFieldsCache.Clear()
+}
+
 // structTwinFieldsOf returns the fields of a package that are stored as layout twins: every eligible field closing a
 // refused cycle, chosen to a fixpoint (twinning a field can expose no new cycle, but a cycle can close through more
 // than one field). The package being converted passes its type-check info, so its function-local types count; a

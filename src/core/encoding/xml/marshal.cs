@@ -964,7 +964,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
             array<byte> scratch = new(64);
             vf = indirect(vf);
             switch (vf.Kind()) {
-            case var ᴛ2 when ᴛ2 == reflect.Int || ᴛ2 == reflect.Int8 || ᴛ2 == reflect.Int16 || ᴛ2 == reflect.Int32 || ᴛ2 == reflect.Int64: {
+            case var ᴛ4 when ᴛ4 == reflect.Int || ᴛ4 == reflect.Int8 || ᴛ4 == reflect.Int16 || ᴛ4 == reflect.Int32 || ᴛ4 == reflect.Int64: {
                 {
                     var err = emit(new printerжWriter(Ꮡp), strconv.AppendInt(scratch[..0], vf.Int(), 10)); if (err != nil) {
                         return err;
@@ -972,7 +972,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == reflect.Uint || ᴛ2 == reflect.Uint8 || ᴛ2 == reflect.Uint16 || ᴛ2 == reflect.Uint32 || ᴛ2 == reflect.Uint64 || ᴛ2 == reflect.Uintptr: {
+            case var ᴛ4 when ᴛ4 == reflect.Uint || ᴛ4 == reflect.Uint8 || ᴛ4 == reflect.Uint16 || ᴛ4 == reflect.Uint32 || ᴛ4 == reflect.Uint64 || ᴛ4 == reflect.Uintptr: {
                 {
                     var err = emit(new printerжWriter(Ꮡp), strconv.AppendUint(scratch[..0], vf.Uint(), 10)); if (err != nil) {
                         return err;
@@ -980,7 +980,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == reflect.Float32 || ᴛ2 == reflect.Float64: {
+            case var ᴛ4 when ᴛ4 == reflect.Float32 || ᴛ4 == reflect.Float64: {
                 {
                     var err = emit(new printerжWriter(Ꮡp), strconv.AppendFloat(scratch[..0], vf.Float(), (byte)'g', -1, vf.Type().Bits())); if (err != nil) {
                         return err;
@@ -988,7 +988,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == reflect.Bool: {
+            case var ᴛ4 when ᴛ4 == reflect.Bool: {
                 {
                     var err = emit(new printerжWriter(Ꮡp), strconv.AppendBool(scratch[..0], vf.Bool())); if (err != nil) {
                         return err;
@@ -996,7 +996,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == reflect.String: {
+            case var ᴛ4 when ᴛ4 == reflect.String: {
                 {
                     var err = emit(new printerжWriter(Ꮡp), slice<byte>(vf.String())); if (err != nil) {
                         return err;
@@ -1004,7 +1004,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == reflect.Slice: {
+            case var ᴛ4 when ᴛ4 == reflect.Slice: {
                 var (elem, ok) = reflect.TypeAssert<slice<byte>>(vf); if (ok) {
                     var err = emit(new printerжWriter(Ꮡp), elem); if (err != nil) {
                         return err;
@@ -1034,7 +1034,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
             var dashDash = false;
             var dashLast = false;
             switch (k) {
-            case var ᴛ2 when ᴛ2 == reflect.String: {
+            case var ᴛ4 when ᴛ4 == reflect.String: {
                 @string sΔ4 = vf.String();
                 dashDash = strings.Contains(sΔ4, "--");
                 dashLast = sΔ4[len(sΔ4) - 1] == '-';
@@ -1043,7 +1043,7 @@ internal static error marshalStruct⁔(/*this*/ ж<printer> Ꮡp, ж<typeInfo> �
                 }
                 break;
             }
-            case var ᴛ2 when ᴛ2 == reflect.Slice: {
+            case var ᴛ4 when ᴛ4 == reflect.Slice: {
                 var b = vf.Bytes();
                 dashDash = bytes.Contains(b, ddBytes);
                 dashLast = b[len(b) - 1] == '-';

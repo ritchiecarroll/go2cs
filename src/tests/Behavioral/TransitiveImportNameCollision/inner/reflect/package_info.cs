@@ -64,6 +64,7 @@ public static partial class reflect_package
 
     // <TypeAccessibility>
     public partial struct ΔEquals {}
+    [GoValueClone("V")] public partial struct ΔGetType<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
