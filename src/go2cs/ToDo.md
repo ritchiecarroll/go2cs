@@ -18,7 +18,7 @@
     member level via `liftLocalTypeDecl`, and re-resolves through `liftedTypeMap` so a
     self-referential local (`type recursiveMap map[string]recursiveMap`) does not render a name that
     no longer exists. Its own comment records the closure: *"The old stub emitted only a comment,
-    leaving the type undeclared (CS0246)."* Called from `visitTypeSpec.go:267`.
+    leaving the type undeclared (CS0246)."* Called from `visitTypeSpec.go:280`.
 09) ~~Complete type switch implementation (`visitTypeSwitchStmt`) -- see `visitSwitchStmt`~~
 10) ~~Complete select statement implementation (`visitSelectStmt`) Handle edge cases~~
   a) ~~Handle `case i3, ok := (<-c3):  // same as: i3, ok := <-c`~~
