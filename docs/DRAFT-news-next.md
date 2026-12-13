@@ -34,6 +34,13 @@
   <!-- src/core/reflect/value_impl.cs, mapEntryDims: MapIndex and the MapIter binding now type an entry with the map
        descriptor's keyDims and arrayDims. Found by the O2 fold's StructLoadCycleFieldTwins row (hosted Output red at
        79f7e875bf, one line); pinned there by a non-twin control, mapdims(). COORD's wording, 2026-12-10. -->
+- SEAT claude/g-cycle-generic-inst — **Fixed: a package using one generic struct at several types was refused with
+  `GO2CS2021`.** A struct holding `Expected[Options]`, where `Options` holds `Expected[[]string]` and
+  `Expected[bool]`, was taken for a struct that reaches itself, though no type does. Such a package converts again;
+  a true cycle through a generic type of the package's own is still refused.
+  <!-- src/go2cs/structLoadCycleRefusal.go, namedKey: the load simulation keys an instantiation by its type arguments,
+       as .NET's loader does. Found by i9 on typescript-go's internal/packagejson (TypeScript conversion at master
+       88a8e5dd5c); pinned by the UnrelatedInstantiationsLoad row and TestStructLoadCycleRefused. -->
 - T33 claude/i9-t33-restack — **`reflect.Value.Convert` between pointer types follows Go's rule.** Converting a
   pointer to a pointer type Go refuses, such as `*int` to `*float64`, now panics with Go's `cannot be converted`, a nil
   pointer included, where it answered a pointer aliasing the same storage. `CanConvert` and `ConvertibleTo` already

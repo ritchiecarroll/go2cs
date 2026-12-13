@@ -2224,6 +2224,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
 
     [TestMethod]
+    public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
+
+    [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
 
     [TestMethod]

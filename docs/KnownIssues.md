@@ -1281,6 +1281,22 @@ either: go2cs already holds a named array's value, and a named map whose value h
 The generic type of the package's own differs from every shape above: .NET refuses the field's declared type,
 `Wrap<A>`, itself, so no storage of the value cures it.
 
+Only a true cycle is refused. Each instantiation of a generic struct is its own type to .NET's loader, so a package
+that holds one generic struct at several unrelated instantiations, with no type reaching itself, converts:
+
+```go
+type Expected[T any] struct{ Valid bool; Value T }
+
+type Options struct{ Exec Expected[[]string]; Dynamic Expected[bool] }
+type Fields struct{ Content Expected[Options] }
+```
+
+<!-- 2026-12-13 (G, claude/g-cycle-generic-inst): the refusal keyed every instantiation by its generic definition, so
+     the shape above was refused (typescript-go's internal/packagejson, found by i9 on the TypeScript conversion at
+     master 88a8e5dd5c). A plain C# probe on .NET 10 loads it, and a cycle through those instantiations still throws.
+     Pinned by the UnrelatedInstantiationsLoad behavioral row (Output compared with Go) and TestStructLoadCycleRefused's
+     three admitted and two refused generic-instantiation cases. -->
+
 **Workaround.** Make one link of the cycle a pointer (`kids *Wrap[A]`), or hold the slice in the struct directly
 (`kids []A` in place of `Wrap[A]`). A later release lifts the refusal for this shape too. Give a blank field a name.
 
