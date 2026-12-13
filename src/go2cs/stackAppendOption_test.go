@@ -73,9 +73,9 @@ func TestStackAppendOffRunsNoProbe(t *testing.T) {
 	})
 
 	runs := 0
-	stackAppendHarvest = func(dir string, tests bool, target string, options Options) string {
+	stackAppendHarvest = func(dir string, tests bool, target string, options Options, force bool) (string, error) {
 		runs++
-		return savedHarvest(dir, tests, target, options)
+		return savedHarvest(dir, tests, target, options, force)
 	}
 
 	for _, arm := range []struct {
@@ -149,9 +149,9 @@ func TestStackAppendTestsPathHonorsTheMode(t *testing.T) {
 	})
 
 	runs := 0
-	stackAppendHarvest = func(dir string, tests bool, target string, options Options) string {
+	stackAppendHarvest = func(dir string, tests bool, target string, options Options, force bool) (string, error) {
 		runs++
-		return ""
+		return "# sa\n", nil
 	}
 
 	fset, file, pkg, info := stackAppendFixtureCheck(t)

@@ -94,6 +94,12 @@
        go run once cured) and the cure in golib's goFuncTypeString with rtype.String's cargo. A position whose
        descriptor carries no length still prints []T; that spelling is queued item C beside the dims-less refusal in
        KnownIssues. Found by the i9 MAKEFUNC re-check's FuncOf probe. -->
+- T34 — **A damaged escape-probe cache no longer removes stack-append buffers silently.** When a damaged entry in the
+  probe cache makes `go build` replay no compiler output, go2cs builds the package again with `-a`, which repairs the
+  entry, and prints a WARNING naming the cache; before, the conversion emitted no buffer for that package and said
+  nothing.
+  <!-- P4 seat PROBE-CACHE-SILENT-DROP (COORD 20261211T160413Z), branch claude/p4-probe-cache-silent-drop on master
+       85f14bbaf4; red pin TestStackAppendHarvestRecoversADroppedReplay. Found by H's TESTS-CNR twin. -->
 
 **Known issues.**
 

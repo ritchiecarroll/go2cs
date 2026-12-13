@@ -43,7 +43,8 @@ description: Read a gate, build or test result that looks wrong. False-green rou
 ## False-green routes #6-#8
 Routes #1-#5 (stale binary, stale output, an unenumerated package, an old front end) live in
 `.claude/rules/converter.md`: each RUNS a gate and measures the WRONG thing, so its verdict is merely
-untrue. #6-#8 are other shapes, and re-running catches none of them.
+untrue. So does #9 (the escape probe's cache replaying nothing, a false CHANGE). #6-#8 are other shapes, and
+re-running catches none of them.
 ### #6 -- an instrument that cannot find its own runner measures NOTHING and prints a pass over the hole
 - **Tell: implausible speed** — `run-performance.ps1` died in 20 seconds having run nothing, where a real perf
   run is HOURS. **No standing gate can see it**: a wrapper's only preflight is the `dotnet build` exit code and
