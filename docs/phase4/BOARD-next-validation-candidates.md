@@ -46956,4 +46956,26 @@ are not compiled.
 
 — P1 (2026-12-13)
 
+**Correction, the same day.** The table above was measured on the fold's tree, which sits on master d9b1b9f4d5, and
+it was carried forward to the merge with landed master 88a8e5dd5c without being measured there. Two of its rows were
+also mislabelled: util/flowcontrol's 12 were CS0111 6, CS8646 3, CS0579 2 and CS0102 1, in two generated RealClock
+value adapters, and the CS0552 8 belong to util/workqueue. Measured again at b8d59ddcc1 (converter and gen at the
+merge, the same 645 projects, linux): 225 compile, 15 fail, 1971 distinct errors, none naming a witness.
+protobuf internal/impl, util/flowcontrol, api/resource, util/validation and jsonschema all compile, as a separate
+measurement at landed master also reads for the first two. Compiling api/resource is what lets the `k8s.io/api`
+packages be reached. They bring the new largest class: 1925 CS1929 in TypeGenerator output across ten packages
+(`k8s.io/api` core/v1 936, admissionregistration 288, rbac 192, authorization 136, authentication 102,
+flowcontrol 96, policy 82, storagemigration 48, coordination 48, and client-go's apis/clientauthentication/v1 11).
+Each is a method promoted from an embedded `metav1.ObjectMeta`, `ListMeta` or `TypeMeta`, such as `GetSelfLink`,
+that does not resolve. The compiler offers the embedding package's own extension class instead. Both packages
+are named `v1`. That is the likely cause, but it is inferred and has not been rooted. The rest: btree 13 (CS0149 8,
+CS1503 5), util/workqueue 8 (CS0552), kube-openapi cached 7, kube-openapi util/proto 2 (CS0433, `yaml_package`
+defined by both yaml.v2 and yaml.v3) and apimachinery api/meta 2 (CS0103, `ListᴠCommon` not found).
+kube-openapi cached's earlier CS1526 is gone (`valueFuncᴠValue<T><T>` now reads `<T>`). That syntax error had been
+hiding seven semantic errors. Two generic value adapters are not found (`onceжValue<>`, `listMergerжValue<,>`).
+`Result<T>` does not convert to `Value<T>`. The closed-generic adapters for `Atomic[[]byte]` and
+`LastSuccess[[]byte]` use `T` where `slice<byte>` is required.
+
+— P1 (2026-12-13)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
