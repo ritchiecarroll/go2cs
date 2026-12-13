@@ -1204,9 +1204,9 @@ internal class StructTypeTemplate : TemplateBase
                 promotedMethodNames[method.Name] = depth;
             }
 
-            // A plain value embed's type name never carries '<' — both the pointer-box embed form (`ж<…>`)
-            // and a generic embed do — which is a more robust discriminator than a membership test on embed
-            // names (whose `@`-keyword-escaped names, e.g. os.File's `ж<@file>`, mismatch).
+            // A value embed is told by its type (no pointer box, see IsPlainValueHop), which is a more robust
+            // discriminator than a membership test on embed names (whose `@`-keyword-escaped names, e.g.
+            // os.File's `ж<@file>`, mismatch).
             bool directEmbedIsValue = IsPlainValueHop(promotedStructType);
 
             // The NARROWER unexported-embed form, kept for the return-type accessibility relaxation
@@ -1409,15 +1409,16 @@ internal class StructTypeTemplate : TemplateBase
                 //
                 // A GENERIC embed's flags describe the DECLARATION's signature, whose type parameters read
                 // public, while the forwarder is written over the embed's type ARGUMENTS, held here as text.
-                // The rescue is taken only when each argument's name reads exported, so a forwarder over
-                // `Base<hidden>` is not made public over `hidden` (CS0050).
-                bool exportedMethod = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" &&
-                    typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public");
+                // Each rescue is taken only when each argument's name reads exported, so a forwarder over
+                // `Base<hidden>` is not made public over `hidden` (CS0050). That holds for the value-embed rescue
+                // too, which a generic value embed reaches (IsPlainValueHop).
+                bool typeArgumentsPublic = typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public");
+                bool exportedMethod = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" && typeArgumentsPublic;
 
                 if (method.ReturnType != "void")
                 {
                     bool returnTypeIsPublic = GetScope(GetSimpleName(method.ReturnType)) == "public" ||
-                        ((directEmbedIsUnexportedValue || method.IsValueEmbedBoxRecv) && method.ReturnTypeIsPublic) ||
+                        ((directEmbedIsUnexportedValue || method.IsValueEmbedBoxRecv) && method.ReturnTypeIsPublic && typeArgumentsPublic) ||
                         (exportedMethod && method.ReturnTypeIsGoPublic);
 
                     if (!returnTypeIsPublic)
@@ -1477,8 +1478,12 @@ internal class StructTypeTemplate : TemplateBase
                 // `Ꮡ<embed>` accessor is `internal` (matching the unexported embed) but reachable from this
                 // shim's own assembly, so a FOREIGN caller reaches the exported promoted method by the
                 // plain `t.M(…)` call the converter now emits cross-package. No `this ref T` overload — a
-                // box receiver cannot bind on a value. Restricted to a NON-generic enclosing struct (the
-                // `T.Ꮡ<embed>` FieldReferences accessor is not itself generic); a generic one falls through.
+                // box receiver cannot bind on a value. A GENERIC enclosing struct takes the shim too, generic
+                // over the struct's own parameters as its other forwarders are: `Store<T>(this ж<LastSuccess<T>>
+                // ᏑlastSuccess, Value<T> val) => ᏑlastSuccess.of(LastSuccess<T>.ᏑAtomic).Store(val)` names the
+                // accessor of the struct's instantiation at T (k8s.io/kube-openapi's LastSuccess[T], which takes
+                // Store from its embedded Atomic[T]). It once fell through, and *LastSuccess[T] lacked a method Go
+                // gives it: no adapter could forward it, and no type assertion found it.
                 // The shim scope is the shared `methodScope` (the STRUCT's exportedness, downgraded for a
                 // non-public return type) — an unexported enclosing struct (context's `afterFuncCtx`,
                 // reflect's `structTypeUncommon`) has an internal receiver `ж<T>`, so a `public` shim there
@@ -1507,36 +1512,33 @@ internal class StructTypeTemplate : TemplateBase
                 // Guarded by the UnexportedIfaceDynamicAssert behavioral test.
                 if (method.IsValueEmbedBoxRecv)
                 {
-                    if (structTypeParamStart < 0)
+                    // ONE view of the receiver. A method declared deeper than the direct embed was once
+                    // reached through the direct embed's own shim, which descends a level and recurses:
+                    // `Ꮡt.of(T.ᏑB).M()` → `Ꮡb.of(B.ᏑC).M()` → `Ꮡc.of(C.ᏑD).M()`, one view minted and kept per
+                    // level (TS perf item 1b: six per node in LeftHandSideExpressionBase.AsNode). This struct
+                    // already carries the promoted accessor reference for the field that holds the declaring
+                    // type (`T.ᏑD`, a ref to `instance.B.D`), and golib resolves that view's Go offset by the
+                    // field's NAME, so `Ꮡt.of(T.ᏑD).M()` is the same Go pointer in one step. Named only where
+                    // the accessor reference loop above emits it: unshadowed, unambiguous at its depth, and
+                    // not a zero-size shared slot.
+                    string embedBox = method.PromotedDepth > 1 && method.ViaField is { } deepField && EmitsPromotedFieldReference(promotedStructType, promotedMemberName, deepField, method.PromotedDepth - 1)
+                        ? GetUnsanitizedIdentifier(deepField)
+                        : GetUnsanitizedIdentifier(promotedMemberName);
+                    string shimScope = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" ? methodScope : "internal";
+                    string shimReceiver = ReceiverName(method.Parameters);
+
+                    m_promotedForwarders++;
+                    result.Append($"\r\n    {GoNameStamp(method)}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
+
+                    if (method.Parameters.Length > 1)
                     {
-                        // ONE view of the receiver. A method declared deeper than the direct embed was once
-                        // reached through the direct embed's own shim, which descends a level and recurses:
-                        // `Ꮡt.of(T.ᏑB).M()` → `Ꮡb.of(B.ᏑC).M()` → `Ꮡc.of(C.ᏑD).M()`, one view minted and kept per
-                        // level (TS perf item 1b: six per node in LeftHandSideExpressionBase.AsNode). This struct
-                        // already carries the promoted accessor reference for the field that holds the declaring
-                        // type (`T.ᏑD`, a ref to `instance.B.D`), and golib resolves that view's Go offset by the
-                        // field's NAME, so `Ꮡt.of(T.ᏑD).M()` is the same Go pointer in one step. Named only where
-                        // the accessor reference loop above emits it: unshadowed, unambiguous at its depth, and
-                        // not a zero-size shared slot.
-                        string embedBox = method.PromotedDepth > 1 && method.ViaField is { } deepField && EmitsPromotedFieldReference(promotedStructType, promotedMemberName, deepField, method.PromotedDepth - 1)
-                            ? GetUnsanitizedIdentifier(deepField)
-                            : GetUnsanitizedIdentifier(promotedMemberName);
-                        string shimScope = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" ? methodScope : "internal";
-                        string shimReceiver = ReceiverName(method.Parameters);
-
-                        m_promotedForwarders++;
-                        result.Append($"\r\n    {GoNameStamp(method)}{shimScope} static {returnType} {method.Name}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
-
-                        if (method.Parameters.Length > 1)
-                        {
-                            result.Append(", ");
-                            result.Append(typedParams);
-                        }
-
-                        result.Append($") => {AddressPrefix}{shimReceiver}.of({QualifiedStructName}.{AddressPrefix}{embedBox}).{method.Name}(");
-                        result.Append(string.Join(", ", method.Parameters.Skip(1).Select(ArgumentName)));
-                        result.Append(");");
+                        result.Append(", ");
+                        result.Append(typedParams);
                     }
+
+                    result.Append($"){structConstraints} => {AddressPrefix}{shimReceiver}.of({QualifiedStructName}.{AddressPrefix}{embedBox}).{method.Name}(");
+                    result.Append(string.Join(", ", method.Parameters.Skip(1).Select(ArgumentName)));
+                    result.Append(");");
 
                     continue;
                 }
@@ -1643,10 +1645,12 @@ internal class StructTypeTemplate : TemplateBase
     private static bool IsPointerHop(string embedTypeName) =>
         !ReferenceEquals(UnboxedEmbedType(embedTypeName), embedTypeName);
 
-    // A plain VALUE embed: neither a pointer embed (`ж<…>`) nor a generic one, both of which carry '<'.
-    // Only such a hop has the non-generic box-field accessor the descent shim goes through.
+    // A plain VALUE embed: not a pointer embed (`ж<…>`). A GENERIC value embed is one too (`Atomic<T>` in
+    // k8s.io/kube-openapi's `LastSuccess[T]`): the descent shim goes through the ENCLOSING struct's box-field
+    // accessor (`LastSuccess<T>.ᏑAtomic`), which every embed has, generic or not. Read as a '<' test, a generic
+    // value embed's pointer-receiver methods were promoted by no walk, and the outer pointer lacked them.
     private static bool IsPlainValueHop(string embedTypeName) =>
-        !embedTypeName.Contains("<");
+        !IsPointerHop(embedTypeName);
 
     // The embed's type with its pointer box removed -- `global::go.ж<global::go.p.canonMap<T>>` (or the
     // short `ж<canonMap<T>>`) to `global::go.p.canonMap<T>` -- and the SAME string instance for a value

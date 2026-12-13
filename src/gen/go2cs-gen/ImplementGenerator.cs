@@ -3380,53 +3380,134 @@ public class ImplementGenerator : ISourceGenerator
     }
 
     /// <summary>
-    /// Reports whether the open target declares a Go VALUE method satisfying <paramref name="member"/>: an
-    /// extension method of its package class named alike, over the target by value, generic over the
-    /// target's own parameters in order, whose remaining signature equals the member's once those
-    /// parameters are the target's. With <paramref name="pointerReceivers"/> the POINTER method set is asked:
-    /// a pointer-receiver method (over the target by <c>ref</c>, or over its pointer box) qualifies too.
+    /// Reports whether the open target has a Go method satisfying <paramref name="member"/>: an extension method of
+    /// its package class named alike, over the target by value, generic over the target's own parameters in order,
+    /// whose remaining signature equals the member's once those parameters are the target's. With
+    /// <paramref name="pointerReceivers"/> the POINTER method set is asked: a pointer-receiver method (over the target
+    /// by <c>ref</c>, or over its pointer box) qualifies too. A method the target does not declare is looked for
+    /// through its embedded fields, as Go's method set is (see <see cref="PromotesGoMethod"/>).
     /// </summary>
-    private static bool DeclaresGoMethod(INamedTypeSymbol packageClass, INamedTypeSymbol openTarget, IMethodSymbol member, bool pointerReceivers = false)
+    /// <remarks>
+    /// Signatures compare without tuple element names: a Go interface method with NAMED results
+    /// (<c>Get() (value T, etag string, err error)</c>, k8s.io/kube-openapi's <c>Value[T]</c>) is declared with
+    /// them while the method implementing it may not be, and C# converts between the two by identity.
+    /// </remarks>
+    private static bool DeclaresGoMethod(INamedTypeSymbol packageClass, INamedTypeSymbol openTarget, IMethodSymbol member, bool pointerReceivers = false) =>
+        HasGoMethod(packageClass, openTarget, member, pointerReceivers, 0);
+
+    // The embedded-field depth past which a member is not looked for. Go's promotion has no limit; a chain this deep
+    // only arises from a cycle through pointer embeds (`type node struct { *node }`).
+    private const int MaxPromotionDepth = 8;
+
+    // Whether the method set of receiverType (the open target, or an embedded field's type constructed over its
+    // parameters) holds a method satisfying member.
+    private static bool HasGoMethod(INamedTypeSymbol packageClass, INamedTypeSymbol receiverType, IMethodSymbol member, bool pointerReceivers, int depth)
     {
-        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, openTarget, member.Name))
+        INamedTypeSymbol definition = receiverType.OriginalDefinition;
+
+        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, definition, member.Name))
         {
             if (!method.IsExtensionMethod || method.Parameters.Length != member.Parameters.Length + 1 ||
-                method.TypeParameters.Length != openTarget.TypeParameters.Length ||
+                method.TypeParameters.Length != definition.TypeParameters.Length ||
                 method.Parameters[0].Type is not INamedTypeSymbol receiver)
             {
                 continue;
             }
 
-            bool overTarget = SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, openTarget);
+            bool overTarget = SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, definition);
             bool byValue = method.Parameters[0].RefKind == RefKind.None && overTarget;
             bool byRef = pointerReceivers && method.Parameters[0].RefKind == RefKind.Ref && overTarget;
-            bool byBox = pointerReceivers && method.Parameters[0].RefKind == RefKind.None && IsPointerBoxOf(receiver, openTarget);
+            bool byBox = pointerReceivers && method.Parameters[0].RefKind == RefKind.None && IsPointerBoxOf(receiver, definition);
 
             if (!byValue && !byRef && !byBox)
                 continue;
 
-            IMethodSymbol bound = method.Construct(openTarget.TypeParameters.Cast<ITypeSymbol>().ToArray());
+            IMethodSymbol bound = method.TypeParameters.Length == 0 ? method : method.Construct(receiverType.TypeArguments.ToArray());
             ITypeSymbol boundReceiver = byBox && bound.Parameters[0].Type is INamedTypeSymbol { TypeArguments.Length: 1 } box ? box.TypeArguments[0] : bound.Parameters[0].Type;
 
-            if (!SymbolEqualityComparer.Default.Equals(boundReceiver, openTarget) ||
-                !SymbolEqualityComparer.Default.Equals(bound.ReturnType, member.ReturnType))
-            {
-                continue;
-            }
-
-            bool matches = true;
-
-            for (int i = 0; i < member.Parameters.Length && matches; i++)
-            {
-                matches = SymbolEqualityComparer.Default.Equals(bound.Parameters[i + 1].Type, member.Parameters[i].Type) &&
-                          bound.Parameters[i + 1].RefKind == member.Parameters[i].RefKind;
-            }
-
-            if (matches)
+            if (SymbolEqualityComparer.Default.Equals(boundReceiver, receiverType) && SameSignature(bound, member, 1))
                 return true;
         }
 
+        return depth < MaxPromotionDepth && PromotesGoMethod(receiverType, member, pointerReceivers, depth);
+    }
+
+    /// <summary>
+    /// Reports whether one of <paramref name="receiverType"/>'s embedded fields (<c>/*embed*/ public Atomic&lt;T&gt;
+    /// Atomic;</c>) promotes a method satisfying <paramref name="member"/>. The struct generator writes the promoted
+    /// methods in this same compilation, where this generator cannot see them, so the embedded type's own method set is
+    /// asked instead: an embedded struct's (its pointer method set when the field is a pointer, or when
+    /// <paramref name="pointerReceivers"/> asks for the outer pointer's), and an embedded interface's members.
+    /// k8s.io/kube-openapi's <c>LastSuccess[T]</c> takes <c>Store</c> from its embedded <c>Atomic[T]</c>.
+    /// </summary>
+    private static bool PromotesGoMethod(INamedTypeSymbol receiverType, IMethodSymbol member, bool pointerReceivers, int depth)
+    {
+        foreach (IFieldSymbol field in receiverType.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (field.IsStatic || field.Type is not INamedTypeSymbol fieldType || !MemberMarkers.IsGoEmbedded(field))
+                continue;
+
+            bool embeddedPointers = pointerReceivers;
+
+            if (fieldType is { Name: "ж", TypeArguments.Length: 1 } && fieldType.TypeArguments[0] is INamedTypeSymbol pointee)
+            {
+                fieldType = pointee;
+                embeddedPointers = true;
+            }
+
+            if (fieldType.TypeKind == TypeKind.Interface)
+            {
+                IEnumerable<IMethodSymbol> methods = fieldType.GetMembers(member.Name)
+                    .Concat(fieldType.AllInterfaces.SelectMany(baseInterface => baseInterface.GetMembers(member.Name)))
+                    .OfType<IMethodSymbol>();
+
+                if (methods.Any(method => !method.IsStatic && method.Parameters.Length == member.Parameters.Length && SameSignature(method, member, 0)))
+                    return true;
+
+                continue;
+            }
+
+            if (fieldType.TypeKind == TypeKind.Struct && fieldType.OriginalDefinition.ContainingType is { } embeddedPackageClass &&
+                HasGoMethod(embeddedPackageClass, fieldType, member, embeddedPointers, depth + 1))
+            {
+                return true;
+            }
+        }
+
         return false;
+    }
+
+    // Whether method's result and its parameters from index skip on equal member's, without tuple element names.
+    private static bool SameSignature(IMethodSymbol method, IMethodSymbol member, int skip)
+    {
+        if (!SymbolEqualityComparer.Default.Equals(WithoutTupleNames(method.ReturnType), WithoutTupleNames(member.ReturnType)))
+            return false;
+
+        for (int i = 0; i < member.Parameters.Length; i++)
+        {
+            if (!SymbolEqualityComparer.Default.Equals(WithoutTupleNames(method.Parameters[i + skip].Type), WithoutTupleNames(member.Parameters[i].Type)) ||
+                method.Parameters[i + skip].RefKind != member.Parameters[i].RefKind)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // The type with every tuple's element names removed, at any depth of its type arguments: `(T value, string etag)`
+    // is `(T, string)`, which C# converts to by identity. A type nested in a generic type is answered as it is.
+    private static ITypeSymbol WithoutTupleNames(ITypeSymbol type)
+    {
+        if (type is not INamedTypeSymbol { IsGenericType: true } named || named.ContainingType is { IsGenericType: true })
+            return type;
+
+        ITypeSymbol[] arguments = named.TypeArguments.Select(WithoutTupleNames).ToArray();
+
+        if (!named.IsTupleType && arguments.SequenceEqual(named.TypeArguments, SymbolEqualityComparer.Default))
+            return type;
+
+        return named.OriginalDefinition.Construct(arguments);
     }
 
     // The golib pointer box over the open target, ж<target<T…>>, matched by the box's own (glyph) name.
