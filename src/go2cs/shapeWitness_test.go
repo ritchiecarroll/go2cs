@@ -685,6 +685,53 @@ func TestShapeWitnessCrossFamilyForward(t *testing.T) {
 	}
 }
 
+// TestShapeWitnessUnnamedConstraintForward: a type whose T has an UNNAMED constraint and forwards T into another
+// package's carrier has no witness interface to forward, so the site is refused by name; a carrier of the same package
+// whose constraint is named (Own, which makes lib declare witnesses for api.Object) does not change that. Before the
+// refusal covered it, Own's presence let the site through and the conversion panicked emitting Narrow's witness slot.
+func TestShapeWitnessUnnamedConstraintForward(t *testing.T) {
+	for _, tc := range []struct{ name, own string }{
+		{"alone", ""},
+		{"beside a carrier", "\ntype Own[T api.Object] struct{ x T }\n\nfunc (o Own[T]) N() string { return o.x.GetName() }\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+
+			writeModuleFiles(t, dir, map[string]string{
+				"go.mod": "module example/xf\n\ngo 1.23\n",
+				"lib.go": `package lib
+
+import (
+	"example/xf/api"
+	"example/xf/check"
+)
+
+type Narrow[T interface {
+	api.Object
+	comparable
+}] struct{ S check.Store[T] }
+` + tc.own,
+				"api/api.go":     shapeWitnessCrossFamilyAPI,
+				"check/check.go": shapeWitnessCrossFamilyCheck,
+			})
+
+			t.Cleanup(resetShapeWitnessState)
+			t.Cleanup(func() { shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{} })
+
+			pkg := loadProductionForDir(t, dir)
+			refusal := prepareShapeWitness(pkg)
+
+			if refusal == nil || len(refusal.sites) != 1 {
+				t.Fatalf("want exactly one refused site at Narrow's check.Store[T], got %+v", refusal)
+			}
+
+			if site := refusal.sites[0]; site.position.Line != 11 || !strings.Contains(site.text, "the type parameter T forwards a witness for") {
+				t.Errorf("refused %s: %s; want line 11, the type parameter T forwards a witness for its unnamed constraint", site.position, site.text)
+			}
+		})
+	}
+}
+
 // TestShapeWitnessTestVariantDivergence: a production declaration only a _test.go file instantiates with a pointer is
 // witnessed in the -tests variant and not in production; the variant refuses it by name (finding 6), and a production
 // conversion of the same package refuses nothing.
