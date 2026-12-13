@@ -1118,7 +1118,9 @@ read it as theirs:
     local shadow a static member silently, so it would capture a package-level `Δslice`;
   - `ΔMain` beside a func `Main`;
   - a fixed generated member, such as `ΔCopy` or `ΔAssign`;
-  - the shape witness of one of its types, `TΔshape`;
+  - the shape witness of one of its types, `TΔshape`; its generic witness, `TΔshapeOf` (a generic Go type of that name
+    would merge with the generated one into one partial struct); and its dynamic witness, `TΔshapeDyn`, which stage 2 of
+    the shape witness will emit;
   - a generated local or parameter shape: `xΔ1` (a shadowed or repeated `x`, read against the base's sanitized spelling
     too, so a renamed local `array` gives `ΔarrayΔ1`), the temporary `Δt` a type switch binds `t` through, `ΔpN`, `xΔp`
     and `ΔeN`;

@@ -114,6 +114,13 @@
   nothing.
   <!-- P4 seat PROBE-CACHE-SILENT-DROP (COORD 20261211T160413Z), branch claude/p4-probe-cache-silent-drop on master
        85f14bbaf4; red pin TestStackAppendHarvestRecoversADroppedReplay. Found by H's TESTS-CNR twin. -->
+- SEAT claude/p1-reserved-shape-names — **`GO2CS2015` also refuses a type's generic and dynamic shape witness names.**
+  Beside `TΔshape`, a Go name `TΔshapeOf` or `TΔshapeDyn` next to a type `T` of the same package is now refused by
+  name, because go2cs generates the first and reserves the second. A program that declares either converted before
+  and now stops with the error; the code and its severity are unchanged, only the set of names it covers widens.
+  <!-- P1 seat RESERVED-NAME (COORD 20261212T115541Z, stage 1 of the shape-witness Dyn plan): markerGlyphRefusal.go,
+       shapeWitnessReservedSuffixes; unit TestMarkerGlyphIdentifiersAreRefused. Tier: a widened refusal under an
+       existing code (PublicSurface.md, Diagnostic codes). P3's NIT on the full read, 2026-12-12. -->
 
 **Known issues.**
 
