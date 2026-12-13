@@ -10,9 +10,11 @@
 // comes from one builder here and is checked against that command's allowlist before it runs. The build files, the
 // environment the runner inherits, an in-tree project file and the runtimeconfig.json a headline binary carries are
 // checked against what the template writes. Each refusal names what it found. Pure functions over text, so
-// PerformanceRunnerTests links this file and plants each opt-in without a build. The one import a build file may carry
-// beyond the props chain is golib's M:N twin switch, inert without a twin property, which the environment check then
-// refuses by name: a headline table never measures a twinned build.
+// PerformanceRunnerTests links this file and plants each opt-in without a build. Two imports a build file may carry
+// beyond the props chain, both golib's: the M:N twin switch, inert without a twin property, which the environment check
+// then refuses by name, so a headline table never measures a twinned build; and the Native AOT defaults every converted
+// program's publish gets (method body folding off, no native debug symbols), which the runner reads back from each
+// publish's .ilc.rsp.
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -214,7 +216,7 @@ namespace PerformanceRunner
 
         internal const string RepositoryGo2csPath = "$([MSBuild]::EnsureTrailingSlash($([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../..'))))";
 
-        /// <summary>The build file that may import <see cref="TwinsTargetsImport"/>.</summary>
+        /// <summary>The build file that may import <see cref="TwinsTargetsImport"/> and <see cref="AotTargetsImport"/>.</summary>
         internal const string TwinsTargetsImporter = "tests/Performance/Directory.Build.targets";
 
         /// <summary>
@@ -224,6 +226,15 @@ namespace PerformanceRunner
         /// twin property is a refused environment variable, so a headline build cannot carry one.
         /// </summary>
         internal const string TwinsTargetsImport = "$(MSBuildThisFileDirectory)../../core/golib/buildTransitive/go.lib.twins.targets";
+
+        /// <summary>
+        /// golib's Native AOT defaults, the other import the performance tree's targets may carry, at exactly this Project
+        /// expression: method body folding off and no native debug symbols unless a project chose. A NuGet consumer of the
+        /// go.* packages gets them from go.lib.targets and a -recurse conversion from the targets it generates, so a
+        /// headline Native AOT column published without them is not what a user's publish produces.
+        /// <see cref="AotDefaultsRefusals"/> reads each publish back.
+        /// </summary>
+        internal const string AotTargetsImport = "$(MSBuildThisFileDirectory)../../core/golib/buildTransitive/go.lib.aot.targets";
 
         /// <summary>
         /// The properties each build file above the in-tree projects may set, keyed by its path under src/, with the
@@ -255,7 +266,8 @@ namespace PerformanceRunner
         /// <summary>
         /// Why the build file <paramref name="relative"/> sets more than <paramref name="allowed"/>, one line per finding:
         /// a property outside the list, a pinned property at another value, or any item, target or import other than
-        /// the chain to the repository's Directory.Build.props and, in the one file that may carry it, golib's twin switch.
+        /// the chain to the repository's Directory.Build.props and, in the one file that may carry them, golib's twin
+        /// switch and Native AOT defaults.
         /// <paramref name="relative"/> is the file's <see cref="BuildFiles"/> key, so the runner and the tests name it alike.
         /// </summary>
         internal static IReadOnlyList<HeadlineRefusal> BuildFileRefusals(string relative, string xml, IReadOnlyDictionary<string, string?> allowed)
@@ -286,7 +298,7 @@ namespace PerformanceRunner
                     case "Import" when (element.Attribute("Project")?.Value ?? "").Contains("GetPathOfFileAbove('Directory.Build.props'", StringComparison.Ordinal):
                         break;
 
-                    case "Import" when relative == TwinsTargetsImporter && element.Attribute("Project")?.Value == TwinsTargetsImport:
+                    case "Import" when relative == TwinsTargetsImporter && element.Attribute("Project")?.Value is TwinsTargetsImport or AotTargetsImport:
                         break;
 
                     default:
@@ -341,6 +353,45 @@ namespace PerformanceRunner
 
             return found;
         }
+
+        // ---- what a Native AOT publish compiled with ----
+
+        /// <summary>The compiler switch a publish carries when golib's default turned method body folding off.</summary>
+        internal const string NoFoldingSwitch = "--methodbodyfolding:none";
+
+        /// <summary>The compiler switch a publish carries when it writes native debug symbols.</summary>
+        internal const string NativeSymbolsSwitch = "-g";
+
+        /// <summary>
+        /// Why a Native AOT publish was not compiled with golib's defaults (<see cref="AotTargetsImport"/>), read back
+        /// from the .ilc.rsp it wrote, one finding each: folding left on, or native debug symbols written. A default
+        /// the project's file chose itself is its own (and <see cref="ProjectFileRefusals"/>' to judge), so that half
+        /// is not read. A null <paramref name="ilcRsp"/> is a publish whose response file was not found.
+        /// </summary>
+        internal static IReadOnlyList<HeadlineRefusal> AotDefaultsRefusals(string label, string? ilcRsp, string csproj)
+        {
+            const string Column = "C# (Native AOT)";
+            const string Why = "golib's Native AOT default (go.lib.aot.targets), which every converted program's publish gets";
+
+            if (ilcRsp is null)
+                return [new(Column, label, "not found", "the .ilc.rsp the publish writes beside its native intermediates")];
+
+            List<string> lines = ilcRsp.Split('\n').Select(l => l.Trim()).ToList();
+            List<HeadlineRefusal> refusals = new();
+
+            if (!Sets(csproj, "IlcFoldIdenticalMethodBodies") && !lines.Contains(NoFoldingSwitch))
+                refusals.Add(new(Column, $"{label} method body folding",
+                    lines.FirstOrDefault(l => l.StartsWith("--methodbodyfolding", StringComparison.Ordinal)) ?? "no --methodbodyfolding switch",
+                    $"{NoFoldingSwitch}, {Why}"));
+
+            if (!Sets(csproj, "NativeDebugSymbols") && lines.Contains(NativeSymbolsSwitch))
+                refusals.Add(new(Column, $"{label} native debug symbols", NativeSymbolsSwitch, $"no {NativeSymbolsSwitch}, {Why}"));
+
+            return refusals;
+        }
+
+        private static bool Sets(string projectFile, string property) =>
+            Regex.IsMatch(projectFile, $"<{property}(\\s[^>]*)?>", RegexOptions.CultureInvariant);
 
         // ---- the environment every build and timed run inherits ----
 

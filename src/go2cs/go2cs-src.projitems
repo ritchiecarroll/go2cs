@@ -618,6 +618,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\nugetgoTestdataEol_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\osMemoryRegistrationCensus_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\packageInitTestHook_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\perfAotDefaults_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\psQuestionMarkVariable_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\publishedCounterReset_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\retiredHandOwns_test.go" />
