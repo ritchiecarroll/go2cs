@@ -19,8 +19,9 @@
     is red, when a shard left no result (killed or timed out), when the shard's job concluded other than success, or
     when the partition is not proven: every shard's unsliced list must be identical, the slices disjoint, and their
     union, in shard order, that list row for row. It never MASKS a red. A red shard whose every failing project is
-    the known Go-side host fatal (exit 4, "exception dispatched below goroutine stack bottom" on Go's stderr) is
-    NAMED as that, so a reader can tell a rerun from a regression, and it stays red.
+    the known Go-side host fatal (golang/go#81238: exit 4, "exception dispatched below goroutine stack bottom" on
+    Go's stderr, or by name its stdout variant) is NAMED as that, so a reader can tell a rerun from a regression, and
+    it stays red.
 
     What a shard runs, compares and asserts is BehavioralRunner's and unchanged; this only splits and reassembles.
 
@@ -57,8 +58,18 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# The known Go-side host fatal (CIMatrix.md, behavioral-full): one Output message of the failing-project roster.
+# The known Go-side host fatal (CIMatrix.md, behavioral-full): golang/go#81238, windows/amd64 exception recovery
+# writing below a goroutine stack, which go1.26.12 turned from silent heap corruption into this throw (rooted by P6,
+# 2026-12-13; the 1.26 backport is golang/go#82977, so the Go 1.26.13 pin retires this naming). A host that has it
+# fails the same programs every time -- each takes a hardware fault on a goroutine -- and the runner's roster shows
+# it in one of two shapes. The usual one, matched by its text: the Go side exits 4 with this stderr line.
 $script:HostFatalPattern = '^exit code mismatch: C# (-?\d+) vs Go 4 -- C# stderr: .*; Go stderr: "fatal error: exception dispatched below goroutine stack bottom"$'
+$script:HostFatalIssue = 'golang/go#81238'
+# The other, matched by NAME: a program whose child process's stderr reaches its own stdout, so the fatal shows only
+# as a stdout mismatch, and the roster does not quote stdout. Bare, that message is any regression's message, so a
+# program here counts only in a shard where at least one program shows the text-matched signature: the host is then
+# proven to have the fault.
+$script:HostFatalStdoutVariant = @{ 'PanicWhilePrintingPanic' = 'stdout mismatch C# vs Go' }
 
 # The names a `BehavioralRunner --list` printed: the lines after its MODE line up to "(N projects)", checked against N.
 function Get-ListedNames([string[]] $Lines) {
@@ -100,15 +111,26 @@ function Get-FailingProjects([string[]] $Lines) {
 }
 
 # True when a shard's red is the known Go-side host fatal and nothing else: every failing project failed Output only,
-# every one of its messages is that signature, and the run reported no unmeasured project and no Go build problem.
+# with the text-matched signature or, by name, the stdout variant; at least one shows the text; and the run reported
+# no unmeasured project and no Go build problem.
 function Test-KnownHostFatal($Result) {
     if ($Result.exit -eq 0 -or @($Result.failing).Count -eq 0) { return $false }
     if ($Result.notMeasured -or $Result.goBuildProblems) { return $false }
+    $byText = 0
     foreach ($p in @($Result.failing)) {
         if ($p.phases -ne 'Output' -or @($p.messages).Count -eq 0) { return $false }
-        foreach ($m in @($p.messages)) { if ($m -notmatch $script:HostFatalPattern) { return $false } }
+        if (@($p.messages | Where-Object { $_ -notmatch $script:HostFatalPattern }).Count -eq 0) { $byText++; continue }
+        $variant = $script:HostFatalStdoutVariant[$p.name]
+        if ($variant -and @($p.messages).Count -eq 1 -and $p.messages[0] -ceq $variant) { continue }
+        return $false
     }
-    return $true
+    return $byText -gt 0
+}
+
+# The failing programs a known host fatal matched by NAME (the stdout variant), for the verdict to say so.
+function Get-HostFatalByName($Result) {
+    return @(@($Result.failing) | Where-Object {
+        @($_.messages | Where-Object { $_ -notmatch $script:HostFatalPattern }).Count -gt 0 } | ForEach-Object { $_.name })
 }
 
 function Read-Lines([string] $Path) {
@@ -151,7 +173,9 @@ function Write-ShardResult {
         size            = $size
         measurable      = $measurable
         verdict         = if ($verdict) { "$verdict".Trim() } else { $null }
-        failing         = @(Get-FailingProjects $Run)
+        # NOT @(...): the function returns its array whole (the comma operator), and @() would nest it one level
+        # deeper, so result.json's failing would be [[...]] and every per-program read would see an array.
+        failing         = Get-FailingProjects $Run
         notMeasured     = [bool]($Run | Where-Object { $_ -match '^---- \d+ project\(s\) NOT MEASURED ----$' })
         goBuildProblems = [bool]($Run | Where-Object { $_ -match '^---- \d+ Go build problem\(s\)' })
         problems        = @($problems)
@@ -176,7 +200,9 @@ function Get-ShardLine($Key, $Index, $Count, $Result, $JobConclusion) {
         if (Test-KnownHostFatal $Result) {
             $csharp = @($Result.failing | Where-Object { @($_.messages | Where-Object { $_ -match $script:HostFatalPattern -and $Matches[1] -ne '0' }).Count -gt 0 }).Count
             $also = if ($csharp -gt 0) { " ($csharp also exited non-zero on the C# side)" } else { '' }
-            return @{ red = $true; known = $true; line = "- $label **RED** -- Go-side host fatal (known signature, $($names.Count) programs): rerun this shard$also. $($names -join ', ')" }
+            $byName = @(Get-HostFatalByName $Result)
+            $named = if ($byName.Count -gt 0) { " $($byName -join ', ') matched by name: its child's stderr reaches its stdout, which the roster does not quote." } else { '' }
+            return @{ red = $true; known = $true; line = "- $label **RED** -- Go-side host fatal (known signature, $($script:HostFatalIssue), $($names.Count) programs): rerun this shard$also.$named $($names -join ', ')" }
         }
         $shown = if ($names.Count -gt 12) { ($names[0..11] -join ', ') + ", ... $($names.Count - 12) more" } else { $names -join ', ' }
         $what = if ($Result.verdict) { $Result.verdict } else { "exit $($Result.exit)" }
@@ -318,6 +344,10 @@ function Invoke-SelfTest {
                           'FAIL  (2 projects, 12.0s)')
         $f = Get-FailingProjects $runHostFatal
         Check 'failing parse' ($f.Count -eq 2 -and $f[0].name -eq 'Aa' -and $f[1].messages[0] -eq $sb2)
+        $shapeDir = Join-Path $tmp 'shape'
+        Write-ShardResult -OutDir $shapeDir -ListAll @() -ListSlice @() -Run $runHostFatal -RunExit 1 -Goos windows -Rid win-x64 -Index 1 -Count 4 | Out-Null
+        $shape = Get-Content -LiteralPath (Join-Path $shapeDir 'result.json') -Raw | ConvertFrom-Json
+        Check 'result.json: failing is a flat list of programs' (@($shape.failing).Count -eq 2 -and $shape.failing[0].name -is [string] -and $shape.failing[0].name -eq 'Aa')
 
         # --- a synthetic two-target run: names Aa..Hh, four slices of two ---
         $names = @('Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff', 'Gg', 'Hh')
@@ -369,7 +399,22 @@ function Invoke-SelfTest {
 
         Build-Root $root { param($s) if ($s.goos -eq 'windows' -and $s.i -eq 1) { $s.exit = 1; $s.tail = $runHostFatal[1..9] } }
         $v = Get-Verdict $matrix $root $null
-        Check 'host fatal: stays red, named as the known signature' ($v.red -and ($v.lines -match 'Go-side host fatal \(known signature, 2 programs\): rerun this shard \(1 also exited non-zero on the C# side\)') -and ($v.lines[0] -match 'RED'))
+        Check 'host fatal: stays red, named as the known signature' ($v.red -and ($v.lines -match 'Go-side host fatal \(known signature, golang/go#81238, 2 programs\): rerun this shard \(1 also exited non-zero on the C# side\)') -and ($v.lines[0] -match 'RED'))
+
+        $withVariant = @('---- 2 failing project(s) ----', '  Aa [Output]', "      $sb", '  PanicWhilePrintingPanic [Output]', '      stdout mismatch C# vs Go', '', 'FAIL  (2 projects, 1.0s)')
+        Build-Root $root { param($s) if ($s.goos -eq 'windows' -and $s.i -eq 1) { $s.exit = 1; $s.tail = $withVariant } }
+        $v = Get-Verdict $matrix $root $null
+        Check 'stdout variant beside the signature: known, and said to be by name' ($v.red -and ($v.lines -match 'known signature, golang/go#81238, 2 programs.*PanicWhilePrintingPanic matched by name'))
+
+        $variantAlone = @('---- 1 failing project(s) ----', '  PanicWhilePrintingPanic [Output]', '      stdout mismatch C# vs Go', '', 'FAIL  (1 projects, 1.0s)')
+        Build-Root $root { param($s) if ($s.goos -eq 'windows' -and $s.i -eq 1) { $s.exit = 1; $s.tail = $variantAlone } }
+        $v = Get-Verdict $matrix $root $null
+        Check 'stdout variant ALONE: red, NOT called known' ($v.red -and -not ($v.lines -match 'known signature') -and ($v.lines -match 'failing: PanicWhilePrintingPanic'))
+
+        $otherStdout = @('---- 2 failing project(s) ----', '  Aa [Output]', "      $sb", '  Bb [Output]', '      stdout mismatch C# vs Go', '', 'FAIL  (2 projects, 1.0s)')
+        Build-Root $root { param($s) if ($s.goos -eq 'windows' -and $s.i -eq 1) { $s.exit = 1; $s.tail = $otherStdout } }
+        $v = Get-Verdict $matrix $root $null
+        Check 'another program''s stdout mismatch beside the signature: NOT called known' ($v.red -and -not ($v.lines -match 'known signature') -and ($v.lines -match 'failing: Aa, Bb'))
 
         $mixed = @('---- 2 failing project(s) ----', '  Aa [Output]', "      $sb", '  Bb [Target]', '      golden differs', '', 'FAIL  (2 projects, 1.0s)')
         Build-Root $root { param($s) if ($s.goos -eq 'windows' -and $s.i -eq 1) { $s.exit = 1; $s.tail = $mixed } }
