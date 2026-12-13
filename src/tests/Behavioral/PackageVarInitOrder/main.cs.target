@@ -30,3 +30,4 @@ internal static void main() {
 }
 
 } // end main_package
+// bf-shard proof (b): this golden is deliberately corrupted on the proof branch only.

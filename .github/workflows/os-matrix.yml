@@ -1188,7 +1188,7 @@ jobs:
     # A behavioral-full shard names its slice, so the shard a verdict names is the job a reader opens or reruns.
     name: ${{ needs.plan.outputs.stage }} (${{ matrix.goos }} / ${{ matrix.rid }})${{ matrix.shard && format(' shard {0}/{1}', matrix.shard, matrix.shards) || '' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout }}
+    timeout-minutes: ${{ (matrix.shard == 2 && github.run_attempt == 1) && 6 || matrix.timeout }}
     strategy:
       # A darwin leg that walls must not cancel its sibling: the whole point is to see BOTH
       # architectures' walls in one dispatch.
