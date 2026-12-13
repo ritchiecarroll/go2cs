@@ -506,7 +506,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		packageHoistsLiterals = literalsHoistedFor(packageInputPath, options)
 
 		if projectFileName, projectFileContents, err = prepareProjectFiles(projectName, packageNamespace, packageOutputPath); err != nil {
-			log.Fatalf("Failed to write project files for directory \"%s\": %s\n", packageOutputPath, err)
+			// The package's first write (its directory and icon) fails the package as a later write does; none of its
+			// sources is written yet, so nothing is restored. Until 2026-12-11 this was fatal.
+			return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to write project files for directory \"%s\": %w", packageOutputPath, err)}
 		} else {
 			// A selected cgo source never reaches here (refused above, before any file is written), so
 			// what remains is a toolchain-GENERATED file that is not a cgo intermediate. Its content
@@ -562,8 +564,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 				manualConv, err := containsManualConversionMarker(outputFileName)
 
+				// An output file the check cannot read fails this package before it writes any source, as a write failure
+				// does (outputWriteError); until 2026-12-11 it was fatal, ending a -stdlib or -recurse run here.
 				if err != nil {
-					log.Fatalf("Failed to check for manual conversion in file \"%s\": %s\n", outputFileName, err)
+					return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to check for manual conversion in file \"%s\": %w", outputFileName, err)}
 				}
 
 				if !manualConv {
@@ -641,7 +645,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				options.inputDigest = moduleInputDigest(projectFileName, fset, files, packageOutputPath, route.digestHeader(), options)
 
 				if err = writeProjectFile(projectFileName, projectFileContents, packageOutputPath, packageTypes, options); err != nil {
-					log.Fatalf("Error while writing project file \"%s\": %s\n", projectFileName, err)
+					restoreUnchangedMarkedSources(autoFileNames)
+					return &outputWriteError{pkg.PkgPath, fmt.Errorf("project file \"%s\": %w", projectFileName, err)}
 				}
 
 				if err := collectPublishedRefVerdicts(pkg, packageOutputPath); err != nil {
@@ -948,8 +953,10 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		options.inputDigest = moduleInputDigest(projectFileName, fset, files, packageOutputPath, route.digestHeader(), options)
 		err = writeProjectFile(projectFileName, projectFileContents, packageOutputPath, packageTypes, options)
 
+		// A project file that cannot be written fails the package as a source file does; until 2026-12-11 it was fatal.
 		if err != nil {
-			log.Fatalf("Error while writing project file \"%s\": %s\n", projectFileName, err)
+			restoreUnchangedMarkedSources(outputFileNames)
+			return &outputWriteError{pkg.PkgPath, fmt.Errorf("project file \"%s\": %w", projectFileName, err)}
 		}
 
 		// A MAIN package converted under -recurse is a program of its module, so its assembly carries the
@@ -1040,8 +1047,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			// the directory this writer joins its fixed file name onto.
 			packageInitDir := platformLayoutDir(packageOutputPath, options.targetPlatform, PackageInitFileName)
 
+			// The marked sources were restored just above, so nothing is left to put back; until 2026-12-11 this was fatal.
 			if err := writePackageInitFile(packageInitDir, packageNamespace, packageName); err != nil {
-				log.Fatalf("Failed to write package init file for \"%s\": %s\n", packageOutputPath, err)
+				return &outputWriteError{pkg.PkgPath, fmt.Errorf("failed to write package init file for \"%s\": %w", packageOutputPath, err)}
 			}
 
 			// A cgo-on conversion into a root seeded from the corpus: the C# of each cgo-off file this load deselects
