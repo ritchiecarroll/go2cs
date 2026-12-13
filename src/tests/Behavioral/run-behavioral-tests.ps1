@@ -135,11 +135,16 @@ $env:GO2CS_SHUTDOWN_BUILD_SERVERS = if ($ShutdownBuildServers) { '1' } else { '0
 # builds without forcing, so it finds the executable current and skips.
 # The warm pass builds the COMMITTED .cs. After a converter change a warm build can fail; that is harmless, since the
 # run's own transpile replaces those files before its Compile tests build them.
-# The rows are those with a Compile test that the filter can select: each value after = or ~ is matched, ignoring case,
-# against the names of the two classes that build a row, B2_CompileTests and D4_OutputComparisonTests (A1 and C3
-# compile nothing). That over-approximates, so it can only warm more. Without a filter, every row is warmed. A filter
-# that negates (!= or !~) warms every row too: its values name rows to LEAVE OUT, and matching them would warm
-# exactly the rows the run skips.
+# The candidates are the rows with a Compile test that the filter can select: each value after = or ~ is matched,
+# ignoring case, against the names of the two classes that build a row, B2_CompileTests and D4_OutputComparisonTests
+# (A1 and C3 compile nothing). That over-approximates, so it can only warm more. Without a filter, every row is a
+# candidate. A filter that negates (!= or !~) makes every row a candidate too: its values name rows to LEAVE OUT, and
+# matching them would warm exactly the rows the run skips.
+# Only the candidates that COVER the closure are built, not every candidate: the closure is what is cold, and after it
+# is warm a row's first build costs what B2's forced build costs anyway (2026-12-13, 4-CPU lane: 278s for the first
+# row after a master merge, then 34-37s for any row, its first build or a forced one). The first executable candidate
+# is built, then each candidate whose core-package closure (its csproj's core ProjectReferences, followed through the
+# core csprojs' own) holds a project no earlier warm build reached. An unfiltered run builds 19 rows, not 1335.
 # A row whose [GoPlatformExclusive] list leaves out this host is left to the test, which reports it Inconclusive.
 # A failed warm build is reported and the run goes on: the Compile test then makes and reports the same build.
 if (-not $NoWarm) {
@@ -163,14 +168,40 @@ if (-not $NoWarm) {
         $false
     })
 
-    if ($negated) { Write-Host "==> the filter negates (!= or !~), so every row is warmed, not only the rows it keeps" -ForegroundColor Cyan }
-    Write-Host "==> warming the Release build of $($rows.Count) row(s) (the Compile tests' own build, outside the hang window)" -ForegroundColor Cyan
+    # Cover the closure: the first executable candidate, then each candidate that reaches a core project no earlier
+    # warm build did. Every core reference is spelled $(go2csPath)core/<path>.csproj, in a row's csproj and a core one's.
+    $coreRef = '<ProjectReference Include="\$\(go2csPath\)core/([^"]+\.csproj)"'
+    $coreDir = Join-Path ([string]$SrcRoot) 'core'
+    $closureOf = @{}
+    function Get-CoreClosure([string] $rel) {
+        if ($closureOf.ContainsKey($rel)) { return ,$closureOf[$rel] }
+        $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        [void]$set.Add($rel)
+        $closureOf[$rel] = $set
+        $path = Join-Path $coreDir $rel
+        if (Test-Path $path) {
+            foreach ($m in [regex]::Matches((Get-Content -Raw $path), $coreRef)) { $set.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
+        }
+        return ,$set
+    }
+    $reached = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $isExe = { param($r) (Get-Content -Raw (Join-Path $r.FullName "$($r.Name).csproj")) -match '<OutputType>Exe</OutputType>' }
+    $firstExe = $rows | Where-Object { & $isExe $_ } | Select-Object -First 1
+    $ordered = @(@($firstExe | Where-Object { $_ }) + @($rows | Where-Object { $_ -ne $firstExe }))
+    $warm = @(foreach ($r in $ordered) {
+        $closure = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $r.FullName "$($r.Name).csproj")), $coreRef)) { $closure.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
+        if ($reached.Count -eq 0 -or -not $closure.IsSubsetOf($reached)) { $reached.UnionWith($closure); $r }
+    })
+
+    if ($negated) { Write-Host "==> the filter negates (!= or !~), so every row is a candidate, not only the rows it keeps" -ForegroundColor Cyan }
+    Write-Host "==> warming the Release closure: $($warm.Count) of $($rows.Count) candidate row(s) cover its $($reached.Count) core project(s) (the Compile tests' own build, outside the hang window)" -ForegroundColor Cyan
     $priorGo2csPath = $env:go2csPath
     $env:go2csPath = ([string]$SrcRoot).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
     $warmStart = Get-Date
     $warmFailed = 0
     try {
-        foreach ($r in $rows) {
+        foreach ($r in $warm) {
             & dotnet build --configuration Release (Join-Path $r.FullName "$($r.Name).csproj") -nologo -v:q "-p:UseSharedCompilation=false" | Out-Null
             if ($LASTEXITCODE -ne 0) {
                 $warmFailed++
@@ -181,7 +212,7 @@ if (-not $NoWarm) {
     finally {
         $env:go2csPath = $priorGo2csPath
     }
-    Write-Host "    warmed $($rows.Count - $warmFailed) of $($rows.Count) in $([math]::Round(((Get-Date) - $warmStart).TotalSeconds))s" -ForegroundColor Cyan
+    Write-Host "    warmed $($warm.Count - $warmFailed) of $($warm.Count) in $([math]::Round(((Get-Date) - $warmStart).TotalSeconds))s" -ForegroundColor Cyan
 }
 
 # Assemble the dotnet test invocation. UseSharedCompilation=false keeps our compiles off the shared
