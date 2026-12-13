@@ -1572,6 +1572,9 @@
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/shapes/SameNameInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/SameNameOs.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/hooks/os/SameNameOs.hooks.os.csproj" />
+    <Project Path="tests/Behavioral/SameNamePackagePromotion/SameNamePackagePromotion.csproj" />
+    <Project Path="tests/Behavioral/SameNamePackagePromotion/meta/v1/SameNamePackagePromotion.meta.v1.csproj" />
+    <Project Path="tests/Behavioral/SameNamePackagePromotion/rbac/v1/SameNamePackagePromotion.rbac.v1.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/SameNamedPackageAliases.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/a/util/SameNamedPackageAliases.a.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/b/util/SameNamedPackageAliases.b.util.csproj" />

@@ -3208,6 +3208,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSameNameOs() => CheckTarget("SameNameOs");
 
     [TestMethod]
+    public void CheckSameNamePackagePromotion() => CheckTarget("SameNamePackagePromotion");
+
+    [TestMethod]
     public void CheckSameNamedPackageAliases() => CheckTarget("SameNamedPackageAliases");
 
     [TestMethod]
