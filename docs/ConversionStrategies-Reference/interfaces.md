@@ -2063,6 +2063,19 @@ _, ok := any(outer{...}).(localTagger)   // false in both, main's tag() is not i
 Guarded by the depth-two arms of `EmbeddedIfaceSecondAssert`: `outer`, `*outer` and `outerp` three ways each,
 `partial` and `mixedPair` for the forwarder path, and the direct calls.
 
+### A promoted interface method the struct shadows with a field is implemented explicitly
+
+A struct that embeds an interface and declares a FIELD of the same name as one of its methods — otel's
+`autoSpan{ trace.Span; span *int }` over the unexported `span()` — has both in C#, so the implicit conformance
+member `public void span() => Span.span();` was CS0102. go2cs-gen now implements that one method EXPLICITLY
+(`void global::go.emb_package.Span.span() => Span.span();`) when the struct declares a field, property or nested
+type of that name, and forwards an explicit member that another interface's partial emits for it through the
+embedded interface field rather than `this.span`, which binds the field. Go has the same split: `s.span` is the
+field, and `Span(s).span()` the promoted method. Every other member keeps its implicit form.
+(Guarded by `PromotedImplFieldShadow` — pointer and value receivers through the interface, an interface embedding
+the promoting one whose record sorts first, and a control with no member of that name, which generates
+byte-identical — output-compared vs Go.)
+
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 
 An inline anonymous interface used as a `GoImplement` target — internal/trace's `readBatch(r
