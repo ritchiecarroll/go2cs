@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using reflect = go.reflect_package;
@@ -16,6 +18,25 @@ namespace GolibTests;
 [TestClass]
 public class NilContainerBoxTests
 {
+    // A JIT-optimizer-disabled (Debug) build of the CALLER pays 72 B for every constant span literal it passes, the
+    // converter's `OrTypedNil(2L, 3L, 4L)` and `[2L]` included, whatever the callee does: measured with a callee
+    // that returns a static object, and [MethodImpl(AggressiveOptimization)] does not change it (P2-NIL-DIMS-ALLOC).
+    // Release reads 0 at the same call. The allocation guards below report INCONCLUSIVE there, never green and never
+    // red, when GolibTests or golib is such a build. The NamedSliceLenCapAllocationTests precedent; run
+    // dotnet test -c Release for the live guard.
+    private static void RequireOptimizedMeasurement()
+    {
+        foreach (Assembly assembly in new[] { typeof(NilContainerBoxTests).Assembly, typeof(slice<nint>).Assembly })
+        {
+            if (assembly.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled == true)
+            {
+                Assert.Inconclusive($"{assembly.GetName().Name} is a JIT-optimizer-disabled (Debug) build: a constant " +
+                    "span literal costs 72 B per call there, so this allocation guard measures nothing; " +
+                    "run dotnet test -c Release for the live guard");
+            }
+        }
+    }
+
     /// <summary><c>var sn [][2]byte; any(sn)</c>: Go reads <c>[][2]uint8</c>, the type of <c>[][2]byte{}</c>.</summary>
     [TestMethod]
     public void ANilSliceOfArraysCrossesCarryingItsElementLength()
@@ -87,6 +108,8 @@ public class NilContainerBoxTests
     [TestMethod]
     public void ALiveContainerCrossesWithNoAllocationBeyondTheConversion()
     {
+        RequireOptimizedMeasurement();
+
         map<array<byte>, array<nint>> m = GoReflect.WithMapKeyDims(new map<array<byte>, array<nint>>(), 2);
         slice<array<byte>> s = new array<byte>[] { new array<byte>(2) }.slice();
         object sink = null!;
@@ -130,6 +153,8 @@ public class NilContainerBoxTests
     [TestMethod]
     public void ANilContainerWithMoreLengthsOrAKeyCrossesWithoutAllocating()
     {
+        RequireOptimizedMeasurement();
+
         slice<array<array<array<byte>>>> n3 = default;
         map<@string, array<array<nint>>> nm2 = default;
         map<array<byte>, nint> nk = default;
