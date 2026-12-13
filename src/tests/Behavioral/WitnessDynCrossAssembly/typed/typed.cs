@@ -20,7 +20,7 @@ public static @string Run() {
     decl.Applier<ж<elem.Cfg>, decl.namedΔshapeDyn<ж<elem.Cfg>>> ap = default;
     var c = Ꮡ(new elem.Cfg(Name: Ꮡa));
     var other = Ꮡ(new elem.Cfg(Name: Ꮡa));
-    return fmt.Sprint(ap.Apply(nil), " ", ap.Apply(c), " ", ap.Same(c), " ", ap.Same(other), " ", s.Names(), " ", same, " ",
+    return fmt.Sprint(ap.Apply((ж<elem.Cfg>)(nil)), " ", ap.Apply(c), " ", ap.Same(c), " ", ap.Same(other), " ", s.Names(), " ", same, " ",
         decl.Local());
 }
 
