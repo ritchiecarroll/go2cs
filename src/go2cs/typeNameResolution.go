@@ -477,13 +477,15 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 					aliasQualifier = qualifier
 				}
 
-				member := obj.Name()
+				// The qualifier names the declaring package's class, so the member is spelled as that package
+				// declares it: a name C# reserves or keeps as a keyword takes its sanitized spelling. That holds
+				// for every foreign qualifier, not only a rooted one: a direct import of `inner.GetType[int]`
+				// otherwise names `inner.GetType<nint>`, which the declaring package emits as `ΔGetType<nint>`
+				// (CS0426 in the generated marker of a type built over it).
+				member := getCoreSanitizedIdentifier(obj.Name())
 
-				// The rooted qualifier names the declaring package's class, so the member is spelled as that package
-				// declares it: a name C# reserves or keeps as a keyword takes its sanitized spelling.
 				if qualifier, ok := v.transitiveImportCollisionQualifier(pkg); ok {
 					aliasQualifier = qualifier
-					member = getCoreSanitizedIdentifier(member)
 				}
 
 				return fmt.Sprintf("%s.%s[%s]", aliasQualifier, member, strings.Join(args, ", "))

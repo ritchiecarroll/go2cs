@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAoYgoKmuoKCgpQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoYgoKmuoKCgpTMgoKmgoKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.TransitiveImportNameCollision.forked;
@@ -71,6 +71,7 @@ public static partial class reflect_package
     // <TypeAccessibility>
     public partial struct Eqs {}
     public partial struct Equalities {}
+    public partial struct Gts {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -93,6 +94,7 @@ public static partial class reflect_package
 // <MethodHolders>
 [GoMethodHost(typeof(reflect_package.Eqs)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectᴛEqs;
 [GoMethodHost(typeof(reflect_package.Equalities)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectᴛEqualities;
+[GoMethodHost(typeof(reflect_package.Gts)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectᴛGts;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -106,5 +108,9 @@ partial class reflectᴛEqs {
 partial class reflectᴛEqualities {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Equalities Add(this Equalities e, any v) => reflect_package.Add⁔(e, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this Equalities e) => reflect_package.Len⁔(e);
+}
+partial class reflectᴛGts {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Gts Put(this Gts g, nint k, nint v) => reflect_package.Put⁔(g, k, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Sum(this Gts g) => reflect_package.Sum⁔(g);
 }
 // </MethodForwarders>
