@@ -46716,4 +46716,45 @@ each (COORD 055347Z).
 
 — P6 (2026-12-12)
 
+## 2026-12-12 — P6 (COORD 20261212T084729Z order 1): both defects on a defined type over `unsafe.Pointer` CURED, row `NamedUnsafePointerReverseAndNil`
+
+**(b) rooted in go2cs-gen, wider than noted.** The wrapper had no equality of its own, so `==`, `== nil`, `Equals`
+and `GetHashCode` all reached `ValueType.Equals`, which calls the field's `Equals(object)`; a nil-constructed box
+answers false against the null reference that is the wrapper's zero value. golib's own box operator was never at
+fault (`StandardBox.Equals(null)` answers the box's nil flag). Reach measured beyond the note: after a nil
+`StorePointer` or `SwapPointer` the wrapper also read unequal to its zero value, MISSED its own map key (a store then
+added a second nil key) and compared unequal through `any`. A word store of nil, a conversion of nil and a
+`LoadPointer` of nil already read true. Cure: for that TypeClass, every comparison goes through `m_value`'s box
+operator, and the hash answers the same fact.
+
+**(a) rooted in golib, not the converter.** The emission was right; `ReinterpretAliasing.Holds` required BOTH sides
+to be value types. Cure: a reference-typed source also aliases when the destination is a value type whose
+single-field unwrap IS that type. Census at the base: no emitted `Reinterpret` pair in `src/core` or the behavioral
+tree has that shape, so no existing site changes route (the reference-source pairs there target `uintptr`, a
+delegate, a two-field header or another class).
+
+**Lesson.** A note recorded beside a cure names the symptom the cure's own row could see (`== nil`); the root's
+population is every consumer of the same missing member (equality, hashing, map keys, interface compare). Probe the
+member, not the symptom, before sizing.
+
+— P6 (2026-12-12)
+
+## 2026-12-12 — P6 (P3 NIT 1 on 53e2f2614a): a defined type over a defined `unsafe.Pointer` type did not compile, CURED in the converter
+
+`type Pointer2 Pointer`, with `type Pointer unsafe.Pointer`, was declared `/*num:@unsafe.Pointer*/`: the same-package
+Ident arm read the basic underlying as a number and kept the file-local `@unsafe` alias, which the generated wrapper
+cannot see (CS0246 x5, all in the generated file). The direct form `type Pointer unsafe.Pointer` was never affected:
+the SelectorExpr arm writes the alias-free descriptor. Cure: the Ident arm takes the same descriptor for an
+`unsafe.Pointer` underlying, so the go2cs-gen equality cure covers `Pointer2` too. That unmasked the next layer: a
+conversion between the two wrappers was a direct cast, which C# does not chain (CS0030); the string/bool twin's hop
+through the shared underlying now admits `unsafe.Pointer`. Census at the base: no `num:` descriptor over
+`unsafe.Pointer` and no such cast in `src/core` or the behavioral tree. Rows: `NamedUnsafePointerAtomicAlias`
+(the indirect form and `Pointer2` lines) and `NamedUnsafePointerReverseAndNil` (`Pointer2` nil, map-key and reverse
+lines), output-compared vs `go run`.
+
+**Lesson.** A row line a reviewer asks for "to pin the shape" can be the first program to reach the shape at all.
+Run the line before treating it as a guard of something already known to work.
+
+— P6 (2026-12-12)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

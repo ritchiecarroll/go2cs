@@ -1448,7 +1448,7 @@ the section above does not apply: the field's storage already holds an `unsafe.P
 wrapper struct the defined type becomes, so the target names that storage itself. The conversion is emitted as
 the storage reinterpret, and golib's `Reinterpret` aliases the field through its offset-0 interior step:
 
-<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.go:14-24 -->
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.go:24-34 -->
 ```go
 type atomicInfo struct{ p Pointer }
 
@@ -1462,9 +1462,15 @@ func (mi *atomicInfo) SetIfNil(p Pointer) Pointer {
 	}
 	return mi.Get()
 ```
-<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:10-24 -->
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:12-32 -->
 ```csharp
 partial struct Pointer /*global::go.unsafe_package.Pointer*/;
+
+partial struct Pointer2 /*global::go.unsafe_package.Pointer*/;
+
+partial struct Pointer3 /*global::go.unsafe_package.Pointer*/;
+
+partial struct ViaAlias /*global::go.unsafe_package.Pointer*/;
 
 partial struct atomicInfo {
     internal Pointer p;
@@ -1484,7 +1490,7 @@ internal static Pointer SetIfNil(this ж<atomicInfo> Ꮡmi, Pointer p) {
 A pointer held from the conversion keeps aliasing the field in both directions, so a write to `mi.p` is read
 through it and a store through it is read from `mi.p`:
 
-<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:38-44 -->
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:58-64 -->
 ```csharp
     var pp = Ꮡmi.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>();
     mi.p = q;
@@ -1504,16 +1510,132 @@ was the measured member: CS1503 x2 at master d9b1b9f4d5. Census at the same mast
 the grpc and protobuf closure exactly those 2. Of two candidate shapes, Reinterpret was chosen over a generated accessor
 for the wrapper's m_value because golib's FromNumber already aliases each box kind at offset 0 (measured for four). -->
 
-**Limits.** Two neighbouring shapes are not served. The REVERSE conversion, `(*Pointer)(&up)` with `up` an
-`unsafe.Pointer`, takes the address route (the target wrapper holds a managed reference, so no alias is
-representable) and a store through it panics where Go stores. And after a nil is stored through the aliased
-`*unsafe.Pointer`, the wrapper's `mi.p == nil` reads false where Go reads true: the store writes the nil
-`unsafe.Pointer` value into the wrapper, and the wrapper's nil comparison tests for the wrapper's zero value.
-`(unsafe.Pointer)(mi.p) == nil` reads true. Neither shape has a site in the standard library.
+The REVERSE conversion, `(*Pointer)(&up)` with `up` an `unsafe.Pointer`, is the same storage reinterpret the
+other way round, `Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>()`. `unsafe.Pointer` is a CLASS in golib, and the
+wrapper struct's whole layout is the one reference its field holds, so golib aliases the source slot for a
+destination that is a single-field struct over the source's own reference type (`ReinterpretAliasing.Holds`). Any
+other pair with a reference-typed side stays refused by name. A store through the derived pointer lands in `up`,
+and converting it back yields the original pointer:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.go:48-53 -->
+```go
+	var up unsafe.Pointer
+	rp := (*Pointer)(&up)
+	*rp = p
+	fmt.Println("reverse-store", up == unsafe.Pointer(p))
+	up = nil
+	fmt.Println("reverse-read", *rp == nil)
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.cs.target:53-58 -->
+```csharp
+    ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
+    var rp = Ꮡup.Reinterpret<@unsafe.Pointer, Pointer>();
+    rp.Value = p;
+    fmt.Println("reverse-store", up == (@unsafe.Pointer)p);
+    up = default;
+    fmt.Println("reverse-read", rp.Value == default);
+```
+
+A nil `unsafe.Pointer` has two representations in golib, a null reference (the wrapper's zero value) and a
+nil-constructed box (what `nil` converts to), and a nil stored through the aliased `*unsafe.Pointer` puts the
+second into the wrapper. go2cs-gen therefore gives a defined type over `unsafe.Pointer` its own equality: `==`,
+`== nil`, `Equals` and `GetHashCode` all go through golib's box operator, which treats both representations as nil.
+After a nil store the wrapper equals nil and its zero value, finds its own map key, and compares equal through an
+interface:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerReverseAndNil/main.go:37-45 -->
+```go
+	atomic.StorePointer(pp, nil)
+	m := map[Pointer]int{q: 1}
+	v, ok := m[mi.p]
+	fmt.Println("map-key", v, ok, len(m))
+	m[mi.p] = 2
+	fmt.Println("map-store", len(m), m[q])
+	var e any = mi.p
+	var z any = q
+	fmt.Println("iface", e == z)
+```
+
+A defined type over the defined type, `type Pointer2 Pointer`, is the same kind of type: it takes its base's
+declaration form, `/*global::go.unsafe_package.Pointer*/`, and so the same wrapper and the same equality. A
+conversion between the two, in either direction, passes through the `unsafe.Pointer` they share, since C# does
+not chain the two wrappers' own conversions. The indirect form `(*unsafe.Pointer)(unsafe.Pointer(&mk.p))` is the
+same storage reinterpret as the direct one:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.go:71-77 -->
+```go
+	// The indirect form, through unsafe.Pointer(&x), and a defined type over the defined type.
+	var mk atomicInfo
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&mk.p)), unsafe.Pointer(p))
+	fmt.Println("indirect", mk.p == p)
+	var mp struct{ p Pointer2 }
+	atomic.StorePointer((*unsafe.Pointer)(&mp.p), unsafe.Pointer(q))
+	fmt.Println("defined2", mp.p == Pointer2(q), Pointer(mp.p) == q, *(*int)(unsafe.Pointer(mp.p)))
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerAtomicAlias/main.cs.target:81-86 -->
+```csharp
+    ref var mk = ref heap(new atomicInfo(), out var Ꮡmk);
+    atomic.StorePointer(Ꮡmk.Ꮡp.Reinterpret<Pointer, @unsafe.Pointer>(), (@unsafe.Pointer)p);
+    fmt.Println("indirect", mk.p == p);
+    ref var mp = ref heap(new main_mp(), out var Ꮡmp);
+    atomic.StorePointer(Ꮡmp.of(main_mp.Ꮡp).Reinterpret<Pointer2, @unsafe.Pointer>(), (@unsafe.Pointer)q);
+    fmt.Println("defined2", mp.p == ((Pointer2)(@unsafe.Pointer)q), ((Pointer)(@unsafe.Pointer)mp.p) == q, ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)mp.p));
+```
+The same declaration form holds at any depth and through any route to `unsafe.Pointer`: a third level
+(`type Pointer3 Pointer2`), a defined type over an alias of it (`type ViaAlias UP` with `type UP = unsafe.Pointer`),
+and a defined type over another package's defined type. In the last, `spl` is the imported package that declares
+`type Ptr unsafe.Pointer`, and a nil of the wrapper compares as `default`:
+
+<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/foreign.go:10-20 -->
+```go
+// Foreign2 is a defined type over another package's defined type over unsafe.Pointer.
+type Foreign2 spl.Ptr
+
+func foreignArm() {
+	n := 5
+	var z Foreign2
+	f := Foreign2(unsafe.Pointer(&n))
+	s := spl.Ptr(f)
+	g := Foreign2(s)
+	fmt.Println("foreign2", z == nil, f != nil, g == f, spl.ReadInt(s, 1), *(*int)(unsafe.Pointer(g)))
+}
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/foreign.cs.target:9-18 -->
+```csharp
+partial struct Foreign2 /*global::go.unsafe_package.Pointer*/;
+
+internal static void foreignArm() {
+    ref var n = ref heap<nint>(5, out var Ꮡn);
+    Foreign2 z = default;
+    Foreign2 f = (Foreign2)@unsafe.Pointer.FromPinnedBox(Ꮡn);
+    spl.Ptr s = (spl.Ptr)(@unsafe.Pointer)f;
+    Foreign2 g = (Foreign2)(@unsafe.Pointer)s;
+    fmt.Println("foreign2", z == default, f != default, g == f, spl.ReadInt(s, 1), ~@unsafe.Pointer.To<nint>((@unsafe.Pointer)g));
+}
+```
+<!-- 2026-12-12, P6, P3 NIT on e8d118f7e9: Pointer3, ViaAlias and Foreign2 were cured by the same visitIdent arm and
+had no row line; at the 53e2f2614a converter each declared `/*num:@unsafe.Pointer*/` and its generated wrapper failed
+CS0246 x5, measured by transpiling these sources with that converter and building with GoTargetOS=linux. -->
+
+<!-- 2026-12-12, P6, P3 NIT 1 on 53e2f2614a. Before the cure Pointer2 was declared `/*num:@unsafe.Pointer*/`: the
+generated wrapper could not see the file-local `@unsafe` alias (CS0246 x5 in the generated file) and the `num:` form
+gave a pointer the arithmetic set; once declared, the direct cast between the two wrappers was CS0030. Census at the
+same base: no declaration of that form and no such cast in src/core or the behavioral tree, so no existing site
+changes. -->
 
 Guarded by: `NamedUnsafePointerAtomicAlias` (load, compare-and-swap, a held pointer read and written both ways, a
-store, a `*Pointer` parameter, a heap local, a slice element and `new(Pointer)`; non-nil values), output-compared
-vs `go run`.
+store, a `*Pointer` parameter, a heap local, a slice element and `new(Pointer)`; the indirect form; a defined type
+over the defined type, a third level and a defined type over an alias of `unsafe.Pointer`; non-nil values),
+`NamedUnsafePointerConversion` (`foreign.go`: a defined type over another package's defined type, nil compare and
+the casts both ways) and `NamedUnsafePointerReverseAndNil` (nil through a store, a swap and a
+compare-and-swap; nil as a map key and through `any`; the reverse conversion over a heap local, a struct field, a
+slice element and `new`, and back; the same nil, map-key and reverse lines over the defined type over the defined
+type), all output-compared vs `go run`.
+<!-- 2026-12-12, P6 (COORD 20261212T084729Z order 1): the two notes on the BOARD's 2026-12-12 P6 entry. Before the
+cures the reverse conversion panicked by name ("cannot read native memory as main.Pointer") and the nil arms read
+false; the row's RED commit is the measurement. Census at the same base: no emitted Reinterpret pair in src/core or
+the behavioral tree has a reference-typed source and a single-field struct destination over it, so no existing site
+changes route. -->
 
 ## The pointer WORD through a `*unsafe.Pointer` — the word doors, and the managed slots they skip
 

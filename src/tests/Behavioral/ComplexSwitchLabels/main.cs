@@ -76,8 +76,21 @@ internal static @string multi(complex64 c) {
     return "2i";
 }
 
+internal static @string iface(any v) {
+    switch (v) {
+    case var ᴛ when AreEqual(ᴛ, 1D + 2D.i()): {
+        return "c128";
+    }
+    case var ᴛ when AreEqual(ᴛ, (complex64)3F.i()): {
+        return "c64";
+    }}
+
+    return "other";
+}
+
 internal static void init() {
     fmt.Println(tagged(0D), tagged(1D.i()), tagged(2D + 3D.i()), tagged(5D));
+    fmt.Println(iface(1D + 2D.i()), iface((complex64)3F.i()), iface((complex64)(1F + 2F.i())), iface((nint)5));
     fmt.Println(multi(1F), multi(3F), multi(2F.i()));
 }
 
