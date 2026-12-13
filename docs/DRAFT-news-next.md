@@ -91,6 +91,13 @@
   <!-- go2cs-gen ImplementGenerator.InterfaceFieldRoutes + InterfaceImplTemplate, visitAssignStmt.go forInitTupleDecl;
        behavioral rows ValueAndInterfaceEmbedUnion and ForInitTupleCopiesPointerParam;
        COORD's GO of 034055Z (12-12). -->
+- T35 claude/p5-slice-header-cure — **json-iterator's `Marshal` of a slice runs.** reflect2 reads a slice through
+  `unsafe.Pointer` as its own slice header, at a struct field's offset or through an interface's data word; that read
+  used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go. `Unmarshal`
+  into a slice still ends the program at reflect2's `unsafe_NewArray` stub
+  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
+       SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that

@@ -312,7 +312,7 @@ namespace go;
 /// </para>
 /// <para>
 /// Its one member is the box a pointer was minted from, which golib's header boxes read to resolve a stored
-/// <c>Data</c> word back to the storage it names (<see cref="SliceHeaderBox{T, TDst}"/>, <see cref="StringHeaderBox{TDst}"/>).
+/// <c>Data</c> word back to the storage it names (<see cref="SliceHeaderBox{TDst}"/>, <see cref="StringHeaderBox{TDst}"/>).
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)] public interface IUnsafePointer
