@@ -117,6 +117,7 @@ func TestPackageClassPathAgreesWithTheImportAlias(t *testing.T) {
 		{"myapp", "myapp", "myapp"},                               // slashless, named for the module
 		{"fmt", "fmt", "fmt"},                                     // the stdlib's own slashless shape
 		{"myapp", "Myapp", "Myapp"},                               // case only: the tail is replaced, as for a slashed path
+		{"clock.v2", "clock", "clock"},                            // slashless name.vN: the tail is replaced, as for gopkg.in/yaml.v3
 		{"example.com/myapp", "clock", "example.com/myapp/clock"}, // slashed control
 		{"gopkg.in/yaml.v3", "yaml", "gopkg.in/yaml"},             // name.vN control
 		{"math/rand/v2", "rand", "math/rand/rand"},                // /vN control
