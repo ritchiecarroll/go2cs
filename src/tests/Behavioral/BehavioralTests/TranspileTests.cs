@@ -1150,6 +1150,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
 
     [TestMethod]
+    public void CheckGenericDelegateGenericIface() => CheckTarget("GenericDelegateGenericIface");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
@@ -3883,7 +3886,16 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]
+    public void CheckValueAdapterClosedGeneric() => CheckTarget("ValueAdapterClosedGeneric");
+
+    [TestMethod]
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
+
+    [TestMethod]
+    public void CheckValueAdapterIfaceSourceGeneric() => CheckTarget("ValueAdapterIfaceSourceGeneric");
+
+    [TestMethod]
+    public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
 
     [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");

@@ -163,6 +163,27 @@ fmt.Println(labelOf(CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign)));
 
 `ᐧFrom` is generated on every interface-sourced adapter and calls golib's `builtin.AdaptInterface`: nil returns nil; otherwise the value's `IInterfaceAdapter` chain is walked LEVEL BY LEVEL, outermost first, and the first level that already is the target is returned as it is — so `io.Reader(Reader1(r))` hands back `r`'s own object instead of nesting a second adapter — and anything else is wrapped once. First-match rather than innermost matters where a level IS the target while the value under it is not: a func value's `FᴠHandler` value adapter is the `http.Handler`, its delegate is not. Only interface adapters are walked; a value adapter is a Go dynamic value in its own right, and a shell over a nil func (a null `Value`) ends the walk at the shell. The lambda is `static`, so the delegate is cached once per adapter type: a round trip allocates nothing and a wrap allocates the adapter object alone, the 24 bytes the constructor did. Only this INTERFACE-sourced arm moved — a nil func or map converted to an interface is a typed non-nil in Go, so the value adapters (`new HandlerFuncᴠHandler(f)`) keep their constructor. Guarded by `InterfaceAdapterNilRoundTrip` (nil at all six implicit sites and the explicit one, typed nil at all of them, the func control, both ways back, `==`, the type switch, assertions and `%T`, run-verified vs Go) and `InterfaceAdapterNetChain` (`http.HandlerFunc` → `http.Handler` → a local interface → `http.Handler`, the uncomparable-func panic Go raises on `==`, and `io.Copy` over a `net.Pipe` conn held as a local interface).
 
+**An interface value of a generic interface converts through one generic adapter when every instantiation of the source satisfies the target.** The converter calls the conversion OPEN when the target is not generic or takes the source's type arguments in order, and the source instantiated at its own type parameters implements the target instantiated at them. It then writes one definition record over the source's type parameters, `[assembly: GoImplement(typeof(ifc_package.Getter<>), typeof(Nower<>))]` (or `typeof(Namer)` for a non-generic target), and `ImplementGenerator` emits one generic adapter class over them, whose clause carries the source's constraints and the target's, moved onto the source's type parameters (`Getter[T any]` to `Stringed[T Str]` gives `ifc_GetterᴠStringed<T> … where T : Str`); the cast site supplies the arguments, inside a generic function too (`ifc_GetterᴠNower<T>.ᐧFrom(b)`):
+
+<!-- source: src/tests/Behavioral/ValueAdapterIfaceSourceGeneric/main.go:42-44 -->
+```go
+var i Nower[int] = b
+var j Nower[string] = s
+var k Nower[clock.ID] = d
+```
+
+<!-- source: src/tests/Behavioral/ValueAdapterIfaceSourceGeneric/main.cs.target:34-36 -->
+```csharp
+Nower<nint> i = ifc_GetterᴠNower<nint>.ᐧFrom(b);
+Nower<@string> j = ifc_GetterᴠNower<@string>.ᐧFrom(s);
+Nower<clock.ID> k = ifc_GetterᴠNower<clock.ID>.ᐧFrom(d);
+```
+
+A CLOSED conversion, one only the instantiation satisfies (`ifc.Getter[int]` to `interface{ Get() int }`), keeps one non-generic class per conversion, named without the source's argument list (`ifc_GetterᴠIntGetter`), as the value adapter of a closed generic interface is named; two closed conversions between instantiations of the same two interfaces therefore compose one name and fail with `CS0102` (see [Known issues](../KnownIssues.md#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build)). (Guarded by `ValueAdapterIfaceSourceGeneric`, red at its base with `CS1002`: a foreign and a local generic source, a generic and a non-generic target, the closed arm, a generic function, the assertion back to the source and a target that constrains its parameter where the source does not (red with `CS0314` before the target's constraints reached the clause), run-verified vs Go; by `TestGenericSourceAdapterOpenness`; and by GenTests' `GenericSourceInterfaceAdapterTests`, whose open arms compile and run the generic adapter, the constrained one with the target's constraint on it, and whose closed arm pins the `CS0102`.) <!-- P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC, 2026-12-11 (COORD 20261211T023400Z, GO 032235Z), on P1's
+VALUE-ADAPTER-CLOSED-GENERIC. Before it the cast spelled the source with its list inside the name
+(`ifc_Getter<nint>ᴠNower`, CS1002), or wrote no record inside a generic function (CS0266). Population at the base:
+std 0 of 514 interface-sourced sites, behavioral 0 of 65; std aliases to generic interface instantiations 0. -->
+
 Two rules govern how concrete implementation records are emitted:
 
 * **Only impl types declared in the *current* package are recorded.** `ImplementGenerator` realizes the attribute by emitting a `partial struct <Impl> : <Interface>` into the **current package's** namespace and class — so it can only add an interface to a type defined in the *same assembly*. A pairing whose impl type is *imported* from another package (e.g. `image/color/palette` building `[]color.Color{ color.RGBA{…} }`) is therefore **not** re-emitted in the consumer: that relationship is already established in the impl type's own package (`image/color` records `[assembly: GoImplement<ΔRGBA, Color>]`). Re-emitting it in a consumer would generate a broken cross-assembly partial (a fresh empty `palette_package.ΔRGBA` rather than the real `color_package.ΔRGBA`), so the converter skips any pairing whose impl type is not local.
@@ -373,6 +394,18 @@ instantiated spelling once landed inside the identifier itself (`anyFieldC<bool>
 - A LOCAL delegate folds every closed record of the pair into the one class, as a generic struct's value partial
   does. A conversion inside a generic function records the definition, `GoImplement(typeof(anyFieldC<>), …)`, and
   instantiates the class at the function's own type parameter.
+- A generic interface keeps its argument list out of the class name, since the class carries the delegate's type
+  parameters. When the interface takes the delegate's own type parameters, in order (`valueFunc[T](fn)` returned as
+  `Value[T]` inside a generic function), both sides are recorded by definition,
+  `GoImplement(typeof(valueFunc<>), typeof(Value<>))`, and go2cs-gen builds `valueFuncᴠValue<T> : Value<T>` by
+  constructing the interface over the delegate's parameters position by position:
+  <!-- source: src/tests/Behavioral/GenericDelegateGenericIface/main.cs.target:15-17 -->
+  ```csharp
+  public static Value<T> Func<T>(Func<T> fn) {
+      return new valueFuncᴠValue<T>((fn is {} fnᴛ1 ? new valueFunc<T>(fnᴛ1) : null));
+  }
+  ```
+  Any other mapping (`listFunc[T]` returned as `Value[[]T]`, or swapped parameters) gets no definition record.
 - A FOREIGN delegate takes the generic class only from the converter's definition record,
   `GoImplement(typeof(go.GenericDelegateAdapter.fnlib_package.Handler<>), typeof(handler))`, written when every
   method the interface requires is declared without the type parameters (the rule the pointer arm's open foreign
@@ -385,6 +418,8 @@ Guarded by `GenericDelegateAdapter`, output-compared against Go: the zap shape w
 composite type argument, a named interface, two constrained delegates, a conversion inside a generic function, a
 type assertion back to the delegate, a foreign delegate at two type arguments, and both closed shapes. GenTests'
 `GenericDelegateAdapterTests` reads the generated classes.
+`GenericDelegateGenericIface` guards the generic-interface form, output-compared: the kube-openapi shape, a renamed
+parameter, two parameters in order, a closed conversion of the same pair and a type assertion back to the delegate.
 
 ## A cross-package interface's unexported sealing marker is stubbed
 Go seals an interface to its defining package with an **unexported marker method** — `ast.Expr`'s

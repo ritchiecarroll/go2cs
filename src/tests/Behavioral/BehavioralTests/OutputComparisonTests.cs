@@ -1115,6 +1115,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
 
     [TestMethod]
+    public void CheckGenericDelegateGenericIface() => CheckTarget("GenericDelegateGenericIface");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
@@ -3812,7 +3815,16 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]
+    public void CheckValueAdapterClosedGeneric() => CheckTarget("ValueAdapterClosedGeneric");
+
+    [TestMethod]
     public void CheckValueAdapterDynamicType() => CheckTarget("ValueAdapterDynamicType");
+
+    [TestMethod]
+    public void CheckValueAdapterIfaceSourceGeneric() => CheckTarget("ValueAdapterIfaceSourceGeneric");
+
+    [TestMethod]
+    public void CheckValueAdapterNameCollision() => CheckTarget("ValueAdapterNameCollision");
 
     [TestMethod]
     public void CheckValuePunBits() => CheckTarget("ValuePunBits");

@@ -36,19 +36,26 @@ internal class InterfaceAdapterImplTemplate : TemplateBase
     public bool ImplementsFormattable;
     public required List<MethodInfo> Methods;
 
+    // An interface source recorded by its DEFINITION (the converter's open generic-source pair) takes ONE adapter over
+    // the source's type parameters: TypeParameters is the `<T>` list appended to the class NAME (the ctor keeps the bare
+    // AdapterName) and ConstraintClause repeats the source's own constraints, as ValueAdapterImplTemplate does for a
+    // generic delegate. Both are empty for every other source.
+    public string TypeParameters = "";
+    public string ConstraintClause = "";
+
     public override string TemplateBody =>
         $$"""
              /// <summary>
              /// Interface-sourced '{{GetSimpleName(InterfaceName)}}' implementation adapter for '{{SourceInterfaceName}}'.
              /// </summary>
              [{{NonUserCodeAttribute}}, {{HiddenAttribute}}]
-             {{AdapterScope}} sealed class {{AdapterName}} : {{InterfaceName}}, IInterfaceAdapter
+             {{AdapterScope}} sealed class {{AdapterName}}{{TypeParameters}} : {{InterfaceName}}, IInterfaceAdapter{{ConstraintClause}}
              {
                  private readonly {{SourceInterfaceName}} m_value;
 
                  public {{AdapterName}}({{SourceInterfaceName}} value) => m_value = value;
 
-                 public static {{InterfaceName}}? ᐧFrom({{SourceInterfaceName}}? value) => global::go.builtin.AdaptInterface<{{SourceInterfaceName}}, {{InterfaceName}}>(value, static source => new {{AdapterName}}(source));
+                 public static {{InterfaceName}}? ᐧFrom({{SourceInterfaceName}}? value) => global::go.builtin.AdaptInterface<{{SourceInterfaceName}}, {{InterfaceName}}>(value, static source => new {{AdapterName}}{{TypeParameters}}(source));
 
                  public object? Value => m_value;
 
