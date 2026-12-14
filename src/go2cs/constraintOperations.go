@@ -1171,7 +1171,7 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 	// THE SHAPE WITNESS'S SUPPLY: a selected function's canonical witness for each selected position, directly after
 	// the declared arguments, where its declaration put the witness parameters (shapeWitness.go).
 	if funcObj, isFunc := v.info.ObjectOf(funIdent).(*types.Func); isFunc {
-		names = append(names, v.shapeWitnessInstanceArgs(funcObj.Origin(), typeArgs, false)...)
+		names = append(names, v.shapeWitnessInstanceArgs(funcObj.Origin(), typeArgs, shapeWitnessCSharp)...)
 	}
 
 	// THE COMPANION'S SUPPLY. A callee that threads gains one argument per name-reading parameter,
@@ -1794,6 +1794,28 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 
 			constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : struct, %s", v.newline, v.indent(v.indentLevel), witnessName,
 				v.shapeWitnessInterfaceRef(constraintNamed, self)))
+		}
+
+		// The EXTRA families' witness parameters follow every position's own (shapeWitnessComputeFamilies), each under
+		// its home's witness interface: `where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>`.
+		for i := range typeParams.Len() {
+			if witness.tps[i] == nil || len(witness.extras[i]) == 0 {
+				continue
+			}
+
+			self := typeParamNames[i]
+
+			if pointer, ok := pointerMethodCore(typeParams.At(i)); ok {
+				self = v.pointerMethodCoreBox(pointer)
+			}
+
+			names := v.shapeWitnessExtraNames(typeParams.At(i), witness.extras[i])
+
+			for k, extra := range witness.extras[i] {
+				emittedNames = append(emittedNames, names[k])
+				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    where %s : struct, %s", v.newline, v.indent(v.indentLevel), names[k],
+					v.shapeWitnessFamilyRef(extra, self)))
+			}
 		}
 	}
 

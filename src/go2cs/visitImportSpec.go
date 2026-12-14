@@ -1195,9 +1195,15 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 //
 // A package that keeps its directory segment (packageKeepsDirectorySegment) appends the name instead of
 // replacing the tail with it, so the returned path names the same class the namespace builder does.
+//
+// A path with no "/" is its own tail, as it is to the declaring side (namespaceWithDirectorySegment) and to the
+// import alias: `module myapp` with a root `package clock` declares myapp.clock_package. Skipping the rewrite there
+// spelled every type reference that comes through here, a GoImplement record among them, as myapp_package (CS0246).
 func packageClassPath(pkgPath string, pkgName string) string {
-	if idx := strings.LastIndex(pkgPath, "/"); idx != -1 && pkgPath[idx+1:] != pkgName {
-		if packageKeepsDirectorySegment(pkgPath[idx+1:], pkgName) {
+	idx := strings.LastIndex(pkgPath, "/")
+
+	if tail := pkgPath[idx+1:]; tail != pkgName {
+		if packageKeepsDirectorySegment(tail, pkgName) {
 			return pkgPath + "/" + pkgName
 		}
 

@@ -6,6 +6,8 @@
 // the conversion to an interface (P2-DIMS-FOLLOWON E2). Lines e1-e3 pin that a LIVE one pays nothing for the lengths a
 // nil one carries: built before the nil test, they cost two arrays at every crossing (P2-E2-ALLOC); e4 is the control.
 // Lines e5 and e6 pin the same for a live pointer whose pointee names three lengths, or a key and a length.
+// Lines e7-e9 pin that a NIL one with more lengths, or a key, crosses as cheaply as a nil with one: Go's convTslice
+// answers a nil slice with no malloc, and a map is one pointer (P2-NIL-DIMS-ALLOC).
 package main
 
 import (
@@ -117,4 +119,14 @@ func main() {
 	pi := new(int)
 	fmt.Println("e5 live pointer, three lengths", costs(func() { sink = p3 }, func() { sink = pi }))
 	fmt.Println("e6 live pointer, a key and a length", costs(func() { sink = pk }, func() { sink = pi }))
+
+	fmt.Println("-- a nil slice or map into an interface costs what a nil with one length does")
+	var n1 [][2]byte
+	var n3 [][2][3][4]byte
+	fmt.Println("e7 nil slice, three element lengths", costs(func() { sink = n3 }, func() { sink = n1 }))
+	var nm1 map[string][2]int
+	var nm2 map[string][2][3]int
+	fmt.Println("e8 nil map, two value lengths", costs(func() { sink = nm2 }, func() { sink = nm1 }))
+	var nk map[[2]byte]int
+	fmt.Println("e9 nil map, key lengths", costs(func() { sink = nk }, func() { sink = nm1 }))
 }

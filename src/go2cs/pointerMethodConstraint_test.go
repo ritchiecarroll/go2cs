@@ -58,7 +58,7 @@ func MethodValue[T any, PT Setter[T]](s string) T {
 
 func ToInterface[T any, PT Setter[T]](s string) T {
 	var v T
-	var i interface{ Set(string) } = PT(&v) // REFUSED to-interface
+	var i interface{ Set(string) } = PT(&v) // CONVERTS to-interface
 	i.Set(s)
 	return v
 }
@@ -138,9 +138,9 @@ func methodsOnly[T any, PT M]()                     {}
 }
 
 // TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops: both spellings are selected for a witness, and the
-// four shapes the witness does not carry yet are refused (GO2CS2013) on their own lines and nowhere else: a method
-// value through PT, PT converted to a non-empty interface, a pointer to a generic type, and PT forwarded to a callee
-// whose constraint its own neither is nor embeds.
+// three shapes the witness does not carry are refused (GO2CS2013) on their own lines and nowhere else: a method value
+// through PT, a pointer to a generic type, and PT forwarded to a callee whose constraint its own neither is nor embeds.
+// PT converted to a non-empty interface converts, through its dynamic type.
 func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "pm", pointerMethodFixture)
 	refusal := prepareShapeWitness(pkg)
@@ -158,12 +158,11 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds three stage-1 limits")
+		t.Fatal("no site was refused; the fixture holds three refused shapes")
 	}
 
 	reasons := map[string]string{
 		"REFUSED method-value":     "needs a witness delegate",
-		"REFUSED to-interface":     "converts to the interface",
 		"REFUSED generic-pointer":  "is not to a non-generic named type this package can name",
 		"REFUSED narrower-forward": "forwards a witness for",
 	}
@@ -379,7 +378,7 @@ func Witnessed[N interface {
 	*S
 	Node
 }, S any]() string {
-	return kind((N)(nil)) // REFUSED witnessed
+	return kind((N)(nil)) // CONVERTS witnessed
 }
 
 func Methodless[P *S, S any](p P) any {
@@ -394,8 +393,8 @@ func Use() { _ = Witnessed[*Lit]() }
 // census, through x/tools' inspector.All). It is not refused: it converts through the dynamic type at run time, and
 // the second half reads that emission. A method called or taken as a value through one IS refused by name (GO2CS2013):
 // it is read off the dereferenced T, which has no methods in C# (CS1929, found by the UnwitnessedPointerMethodNearMiss
-// row). The witnessed sibling keeps the stage-1 reason, and a conversion to an empty interface and a methodless pointer
-// core are not refused.
+// row). The witnessed sibling converts the same way (its clause is dropped as well), and a conversion to an empty
+// interface and a methodless pointer core are not refused.
 func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "upm", unwitnessedPointerMethodFixture)
 	refusal := prepareShapeWitness(pkg)
@@ -418,7 +417,6 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
 	reasons := map[string]string{
-		"REFUSED witnessed":    "of the witnessed type parameter N converts to the interface",
 		"REFUSED method-call":  "the method n.Pos through the type parameter N of PosOf reaches nothing",
 		"REFUSED method-value": "the method n.Pos through the type parameter N of PosValue reaches nothing",
 	}
@@ -439,7 +437,7 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 		delete(got, line)
 	}
 
-	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return"} {
+	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS witnessed"} {
 		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
 			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
 			delete(got, line)

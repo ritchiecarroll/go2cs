@@ -112,7 +112,7 @@ public class FieldMetadataGuardTests
     public void TheSliceToHeaderBoxRefusesAHeaderWhoseFieldsAreGone()
     {
         // Unguarded, `fields.Length != 3` answers Applies = false and the pair is silently declined.
-        InvalidOperationException refusal = Refusal(typeof(SliceHeaderProbe), () => _ = SliceHeaderBox<slice<byte>, SliceHeaderProbe>.Applies);
+        InvalidOperationException refusal = Refusal(typeof(SliceHeaderProbe), () => _ = SliceHeaderBox<SliceHeaderProbe>.Applies);
 
         AssertNamesTheType(refusal, typeof(SliceHeaderProbe));
     }

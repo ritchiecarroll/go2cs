@@ -16,7 +16,8 @@
 //
 // The loader's rule, measured one shape per process on .NET 10.0.11 and .NET 11.0 RC3 alike (dotnet/runtime#130068,
 // open, milestone Future, collects the reports): while a value type X loads, each instance field's DECLARED type is
-// checked against the type definitions being loaded. A field whose type names one of them other than X itself --
+// checked against the types being loaded, a generic one by its instantiation (Expected[C] loading does not make
+// Expected[bool] one of them; namedKey). A field whose type names one of them other than X itself --
 // directly, or as a type argument of a generic value type, descending through generic value-type arguments but not
 // into a class's or an array's -- throws. Instantiation is the trigger, not layout: a generic struct that stores no T
 // at all throws the same. The field's value-type components are then loaded in turn. So a struct reaching ONLY ITSELF
@@ -38,6 +39,7 @@ import (
 	"fmt"
 	"go/token"
 	"go/types"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -118,9 +120,10 @@ func (sim *loadSimulation) fields(t types.Type) []loadField {
 	return kept
 }
 
-// valueKey names the C# value-type definition a Go type emits as: a named type's origin, or an anonymous struct's
-// lift. ok is false for a reference (pointer, interface, func, unsafe.Pointer) and for golib's own generic structs,
-// which declare no field that names a type argument by value and so never close a cycle themselves.
+// valueKey names the C# value type a Go type emits as, as the loader keys a pending load: a named type by its
+// instantiation (namedKey), or an anonymous struct by its lift. ok is false for a reference (pointer, interface, func,
+// unsafe.Pointer) and for golib's own generic structs, which declare no field that names a type argument by value and
+// so never close a cycle themselves.
 func valueKey(t types.Type) (any, bool) {
 	switch u := types.Unalias(t).(type) {
 	case *types.Named:
@@ -128,12 +131,70 @@ func valueKey(t types.Type) (any, bool) {
 			return nil, false
 		}
 
-		return u.Origin().Obj(), true
+		return namedKey(u), true
 	case *types.Struct:
 		return "struct " + types.TypeString(u, nil), true
 	}
 
 	return nil, false
+}
+
+// instanceKey names one instantiation of a generic type, by its origin and its type arguments.
+type instanceKey struct {
+	origin *types.TypeName
+	args   string
+}
+
+// namedKey names a named type as the loader keys its pending load. A type declared without type parameters, and a
+// generic type instantiated with its own (a root's declared form, or GA[T] inside GB[T] when GA's T is the T on the
+// stack), is its declaration. Any other instantiation is its own type: Expected[C] loading does not make
+// Expected[bool] one of the types being loaded (measured: each loads, while a true cycle through either still throws).
+// Type parameters are named by their names, which can only conflate two instantiations, never part one.
+func namedKey(n *types.Named) any {
+	origin := n.Origin()
+	args := n.TypeArgs()
+
+	if args.Len() == 0 || isIdentityInstance(n) {
+		return origin.Obj()
+	}
+
+	parts := make([]string, args.Len())
+
+	for i := range args.Len() {
+		parts[i] = types.TypeString(args.At(i), nil)
+	}
+
+	return instanceKey{origin: origin.Obj(), args: strings.Join(parts, ", ")}
+}
+
+// isIdentityInstance reports whether n is its generic origin instantiated with the origin's own type parameters.
+func isIdentityInstance(n *types.Named) bool {
+	params, args := n.Origin().TypeParams(), n.TypeArgs()
+
+	if params.Len() != args.Len() {
+		return false
+	}
+
+	for i := range args.Len() {
+		if p, ok := args.At(i).(*types.TypeParam); !ok || p != params.At(i) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// keyTypeName is the declaration a load key names: a named type's, or a generic instantiation's origin; nil for an
+// anonymous struct.
+func keyTypeName(key any) *types.TypeName {
+	switch k := key.(type) {
+	case *types.TypeName:
+		return k
+	case instanceKey:
+		return k.origin
+	}
+
+	return nil
 }
 
 // namedIsValue reports whether a named type emits as a C# value type: a struct, or a struct wrapper.
@@ -243,33 +304,54 @@ func loadFields(t types.Type) []loadField {
 	return nil
 }
 
-// mentionedValueTypes appends the value-type definitions a declared field type names, as the loader reads its
-// signature: the type itself, and the type arguments of a generic value type, descending through value types only.
-func mentionedValueTypes(t types.Type, out *[]any) {
-	switch u := types.Unalias(t).(type) {
+// mentionedValueTypes appends the value types a declared field type names, as the loader reads its signature: the
+// type itself, and the type arguments of a generic value type, descending through value types only. Which parts are
+// read is the DECLARED (open) type's shape -- a type parameter names nothing -- and each part is keyed as its
+// counterpart in the instantiation being loaded (subst), so Expected[T] read while Expected[C] loads names Expected[C].
+func mentionedValueTypes(open, subst types.Type, out *[]any) {
+	switch u := types.Unalias(open).(type) {
 	case *types.Named:
 		if !namedIsValue(u) {
 			return
 		}
 
-		*out = append(*out, u.Origin().Obj())
+		s, ok := types.Unalias(subst).(*types.Named)
 
-		for arg := range u.TypeArgs().Types() {
-			mentionedValueTypes(arg, out)
+		if !ok || s.TypeArgs().Len() != u.TypeArgs().Len() {
+			s = u
+		}
+
+		*out = append(*out, namedKey(s))
+
+		for i := range u.TypeArgs().Len() {
+			mentionedValueTypes(u.TypeArgs().At(i), s.TypeArgs().At(i), out)
 		}
 	case *types.Struct:
-		key, _ := valueKey(u)
+		key, _ := valueKey(sameKind(u, subst))
 		*out = append(*out, key)
 	case *types.Slice:
-		mentionedValueTypes(u.Elem(), out)
+		mentionedValueTypes(u.Elem(), sameKind(u, subst).(*types.Slice).Elem(), out)
 	case *types.Array:
-		mentionedValueTypes(u.Elem(), out)
+		mentionedValueTypes(u.Elem(), sameKind(u, subst).(*types.Array).Elem(), out)
 	case *types.Chan:
-		mentionedValueTypes(u.Elem(), out)
+		mentionedValueTypes(u.Elem(), sameKind(u, subst).(*types.Chan).Elem(), out)
 	case *types.Map:
-		mentionedValueTypes(u.Key(), out)
-		mentionedValueTypes(u.Elem(), out)
+		s := sameKind(u, subst).(*types.Map)
+		mentionedValueTypes(u.Key(), s.Key(), out)
+		mentionedValueTypes(u.Elem(), s.Elem(), out)
 	}
+}
+
+// sameKind is subst when it is the same kind of type as open, its declared counterpart, else open itself: substitution
+// replaces type parameters only, so the two agree wherever open is not one.
+func sameKind(open, subst types.Type) types.Type {
+	s := types.Unalias(subst)
+
+	if s != nil && reflect.TypeOf(s) == reflect.TypeOf(open) {
+		return s
+	}
+
+	return open
 }
 
 // valueComponents appends the value types loading a field of type t loads in turn: t itself when it is a value
@@ -314,7 +396,7 @@ func (sim *loadSimulation) load(t types.Type) {
 
 	for _, field := range fields {
 		var mentioned []any
-		mentionedValueTypes(field.open, &mentioned)
+		mentionedValueTypes(field.open, field.subst, &mentioned)
 
 		for _, m := range mentioned {
 			if index, onStack := sim.on[m]; onStack && m != key {
@@ -352,26 +434,33 @@ func (sim *loadSimulation) load(t types.Type) {
 	sim.loaded[key] = true
 }
 
-// argumentValueTypes appends the value-type definitions a declared field type names THROUGH A TYPE ARGUMENT of a
+// argumentValueTypes appends the value types a declared field type names THROUGH A TYPE ARGUMENT of a
 // generic value type (golib's slice, array, map or channel, or an instantiated generic struct): the link the loader
 // refuses, as opposed to the generic type's own definition.
-func argumentValueTypes(t types.Type, out *[]any) {
-	switch u := types.Unalias(t).(type) {
+func argumentValueTypes(open, subst types.Type, out *[]any) {
+	switch u := types.Unalias(open).(type) {
 	case *types.Named:
+		s, ok := types.Unalias(subst).(*types.Named)
+
+		if !ok || s.TypeArgs().Len() != u.TypeArgs().Len() {
+			s = u
+		}
+
 		if namedIsValue(u) {
-			for arg := range u.TypeArgs().Types() {
-				mentionedValueTypes(arg, out)
+			for i := range u.TypeArgs().Len() {
+				mentionedValueTypes(u.TypeArgs().At(i), s.TypeArgs().At(i), out)
 			}
 		}
 	case *types.Slice:
-		mentionedValueTypes(u.Elem(), out)
+		mentionedValueTypes(u.Elem(), sameKind(u, subst).(*types.Slice).Elem(), out)
 	case *types.Array:
-		mentionedValueTypes(u.Elem(), out)
+		mentionedValueTypes(u.Elem(), sameKind(u, subst).(*types.Array).Elem(), out)
 	case *types.Chan:
-		mentionedValueTypes(u.Elem(), out)
+		mentionedValueTypes(u.Elem(), sameKind(u, subst).(*types.Chan).Elem(), out)
 	case *types.Map:
-		mentionedValueTypes(u.Key(), out)
-		mentionedValueTypes(u.Elem(), out)
+		s := sameKind(u, subst).(*types.Map)
+		mentionedValueTypes(u.Key(), s.Key(), out)
+		mentionedValueTypes(u.Elem(), s.Elem(), out)
 	}
 }
 
@@ -475,7 +564,7 @@ func findStructLoadCycles(pkg *types.Package, roots []*types.TypeName, twins map
 			memberKeys[member.key] = true
 			name := types.TypeString(member.t, qualifier)
 
-			if typeName, ok := member.key.(*types.TypeName); ok {
+			if typeName := keyTypeName(member.key); typeName != nil {
 				name = typeName.Name()
 				declaredHere = declaredHere || typeName.Pkg() == pkg
 			}
@@ -551,7 +640,7 @@ func twinEligible(pkg *types.Package, field loadField, memberKeys map[any]bool) 
 	}
 
 	var mentioned []any
-	argumentValueTypes(field.open, &mentioned)
+	argumentValueTypes(field.open, field.subst, &mentioned)
 
 	for _, m := range mentioned {
 		if memberKeys[m] {
@@ -656,7 +745,7 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 		for _, member := range cycle.members {
 			for _, field := range sim.fields(member.t) {
 				var mentioned []any
-				argumentValueTypes(field.open, &mentioned)
+				argumentValueTypes(field.open, field.subst, &mentioned)
 
 				for _, m := range mentioned {
 					if memberKeys[m] && (edge == nil || pkg.Fset.Position(field.pos).String() < pkg.Fset.Position(edge.pos).String()) {
@@ -687,7 +776,10 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 		}
 
 		if hop := genericStructHop(pkg.Types, edge); hop != "" {
-			sites = append(sites, structLoadCycleSite{
+			// The hop is named as the hop, not as a member: a cycle of generic types only (A[T] and B[T] through
+			// E[A[T]]) is found from A's root as A and B and from B's root as A, B and E, and names it once.
+			names = withoutName(names, types.Unalias(edge.open).(*types.Named).Obj().Name())
+			sites = appendLoadCycleSite(sites, structLoadCycleSite{
 				position: position,
 				text: fmt.Sprintf("the types %s reach one another by value, and %s closes the cycle through %s, a generic type the "+
 					"package declares. .NET's type loader refuses the instantiation itself, whatever the generic type stores "+
@@ -699,7 +791,7 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 			continue
 		}
 
-		sites = append(sites, structLoadCycleSite{
+		sites = appendLoadCycleSite(sites, structLoadCycleSite{
 			position: position,
 			text: fmt.Sprintf("the types %s reach one another by value, and %s closes the cycle through a generic struct. "+
 				".NET's type loader refuses a value type that reaches itself through another value type and a generic struct "+
@@ -714,6 +806,35 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 	}
 
 	return &structLoadCycleRefusal{pkgPath: pkg.PkgPath, sites: sites}
+}
+
+// appendLoadCycleSite appends a refused cycle's diagnostic unless the same one, at the same field, is already listed: two roots
+// can find one cycle through different members.
+func appendLoadCycleSite(sites []structLoadCycleSite, site structLoadCycleSite) []structLoadCycleSite {
+	for _, s := range sites {
+		if s.position == site.position && s.text == site.text {
+			return sites
+		}
+	}
+
+	return append(sites, site)
+}
+
+// withoutName is names less name, unless that would leave none.
+func withoutName(names []string, name string) []string {
+	kept := make([]string, 0, len(names))
+
+	for _, n := range names {
+		if n != name {
+			kept = append(kept, n)
+		}
+	}
+
+	if len(kept) == 0 {
+		return names
+	}
+
+	return kept
 }
 
 // genericStructHop names the generic type of the package's own through which a cycle's closing field passes

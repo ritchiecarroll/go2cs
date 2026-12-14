@@ -1728,7 +1728,7 @@ re-running catches none of them.
 - **NEVER LOCATE A COMPARISON BINARY BY A RECURSIVE GLOB'S FIRST HIT** —
   `Get-ChildItem -Recurse -Filter <name>.exe | Select -First 1` returns `bin\Release\Go\…` ahead of
   `bin\Release\net10.0\…`, so "C# matches Go exactly" can be ONE binary printed twice. **Name the TFM path**
-  (`bin/Release/Go/<p>.exe` IS THE GO BINARY, named at `BehavioralRunner/Program.cs:1049`; the C# program is
+  (`bin/Release/Go/<p>.exe` IS THE GO BINARY, named at `BehavioralRunner/Program.cs:1074`; the C# program is
   `bin/Release/net10.0/<p>.exe`, and a stack naming `main.cs` is the tell), and positive-control an output
   comparison by making the C# side differ once. <!-- ARRIVED 2026-09-12 from .claude/rules/converter.md,
      "Census and launch traps". Verbatim, trap (4) of the 2026-09-01/02 five:
@@ -1740,7 +1740,7 @@ re-running catches none of them.
      side differ once.
      BATCH19 (2026-09-08), the same trap met from the other side:
      ⚠ **`bin/Release/Go/<p>.exe` IS THE GO BINARY, not the C# one** (named at
-     `BehavioralRunner/Program.cs:1049`): running it as the C# side produced `8 1` exit 0 twenty times
+     `BehavioralRunner/Program.cs:1074`): running it as the C# side produced `8 1` exit 0 twenty times
      — one step from a false "passes in one build flavour, fails in another" finding. The C# program is
      `bin/Release/net10.0/<p>.exe`, and a stack naming `main.cs` is the tell. Disclosed by its author
      before it was posted; the same family as trap (4) above. -->
