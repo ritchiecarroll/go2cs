@@ -16,9 +16,11 @@ package main
 // iff P's production emission calls of() on a box of T. A type only another package views stays on the lazy flip,
 // since no conversion of P can see that use.
 //
-// A field view is spelled two ways. A generated field property, `p.Ꮡf`, is `p.of(T.Ꮡf)` inside go2cs-gen's
-// extension block, and its site records T with the type in hand (recordBoxViewType, beside the package's
-// [GoFieldAccess] record). A box-form site, `p.of(T.Ꮡf)`, is read from the emitted text after each file's visit: it
+// A field view is spelled two ways. A generated ADDRESS property, `p.Ꮡf`, is `p.of(T.Ꮡf‿)` inside go2cs-gen's
+// extension block, and its site records T with the type in hand (recordBoxViewType); so does a promoted read, whose
+// property may walk the embeds' accessors, `ʗp.of(T.ᏑE)…`. A [GoFieldAccess] record alone is not a view: the field
+// property a plain read or write binds is `ref ʗp.Value.f` on a managed box (P3's seat read, COORD 2026-12-14). A
+// box-form site, `p.of(T.Ꮡf)`, is read from the emitted text after each file's visit: it
 // is spelled by more than a dozen emitters, and several rewrite a site after building it (a promoted hop's owner, a
 // chain's last hop), so the final text is the one place every such spelling meets. A site's type is OWN when it is unqualified or qualified by this
 // package's own class (internal/trace spells `trace_package.gState`); a name that no stub declares - a `global using`
@@ -83,11 +85,11 @@ func recordBoxViewSites(text string, namespace string, localClass string) {
 }
 
 // recordBoxViewType adds T to packageBoxViewTypes when it is a struct type this package declares, for a field view
-// the text scan cannot see: a generated field property (`p.Ꮡf`, recordFieldAccessType) is `p.of(T.Ꮡf)` inside
-// go2cs-gen's extension block. An alias is read through to the type it names, so runtime's `_type` (abi.Type) is
-// foreign. It follows the package's [GoFieldAccess] records exactly, so the corpus guard can read this half off
-// package_info.cs: a record a `.cs.auto` review sibling's visit adds is stamped too (a slot nothing fills, at worst).
-// A test file's visit records nothing; its records belong to the test assembly's metadata.
+// the text scan cannot see: a generated address property (`p.Ꮡf`, fieldAddressProperty) is `p.of(T.Ꮡf‿)` inside
+// go2cs-gen's extension block, and a promoted read's property may walk the embeds' accessors
+// (recordPromotedFieldView). An alias is read through to the type it names, so runtime's `_type` (abi.Type) is
+// foreign. A site a `.cs.auto` review sibling's visit records is stamped too (a slot nothing fills, at worst). A test
+// file's visit records nothing; its views belong to the test assembly.
 func (v *Visitor) recordBoxViewType(t types.Type) {
 	if v.file == nil || strings.HasSuffix(v.file.Name(), "_test.go") {
 		return

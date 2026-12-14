@@ -65,6 +65,18 @@ func Cached() { cache.Do(func() {}) }
 
 // A comment that quotes a view site, .of(Unviewed.ᏑA), is not one.
 func Read(u *Unviewed) int { return u.A }
+
+type Plain struct{ A, B int }
+
+type Outer struct{ mid }
+
+// A read and a write through a pointer bind the generated field property, ref p.Value.f, which views nothing.
+func Touch() int { p := &Plain{}; p.B = 2; return p.A }
+
+func Local() int { type L struct{ y int }; p := &L{}; return p.y }
+
+// A promoted read binds the promoted property, whose walk may view the embeds (a layout twin's chain).
+func Deep() int { o := &Outer{}; return o.N }
 `)
 	// Declared in a file visited after lib.go, so lib.go's view site names the lifted anonymous struct through a
 	// deferred dynamic-type marker, resolved only after every file is visited (os/user's cache, runtime's
@@ -135,6 +147,19 @@ func main() {
 		t.Fatalf("lib: Holder has a [GoFieldAccess] record, so its arm no longer isolates the text scan")
 	}
 
+	// The record-only arms: each type is listed in a [GoFieldAccess] record, and its site reads the field property.
+	for _, record := range []string{"GoFieldAccess(typeof(Plain))", "GoFieldAccess(typeof(Local_L))", "GoFieldAccess(typeof(Outer))"} {
+		if !strings.Contains(libInfo, record) {
+			t.Fatalf("lib: package_info.cs has no %s, so its arm reads nothing:\n%s", record, libInfo)
+		}
+	}
+
+	for _, site := range []string{"return p.A;", "p.B = 2;", "return p.y;", "return o.N;"} {
+		if !strings.Contains(libCode, site) {
+			t.Fatalf("lib.cs has no field-property site %q, so its arm reads nothing:\n%s", site, libCode)
+		}
+	}
+
 	if !strings.Contains(appCode, "o.ᏑB") || !strings.Contains(appInfo, "lib_package.Other))]") {
 		t.Fatalf("main.cs has no foreign view site of lib.Other with its record, so the foreign arm reads nothing:\n%s\n%s", appCode, appInfo)
 	}
@@ -160,14 +185,17 @@ func main() {
 		"public partial struct Inner {}":    false,
 		"public partial struct Unviewed {}": false,
 		"public partial struct Other {}":    false,
+		"public partial struct Plain {}":    false,
+		"partial struct Local_L {}":         false,
+		"public partial struct Outer {}":    true,
 	} {
 		if line := stub(declaration); strings.HasPrefix(line, GoBoxViewsStamp) != stamped {
 			t.Errorf("lib: stub %q, want stamped=%v", line, stamped)
 		}
 	}
 
-	if n := strings.Count(libInfo, GoBoxViewsStamp); n != 5 {
-		t.Errorf("lib: package_info.cs carries %d [GoBoxViews] stamps, want 5 (Point, Box<T>, Grid, Holder, cacheᴛ1):\n%s", n, libInfo)
+	if n := strings.Count(libInfo, GoBoxViewsStamp); n != 6 {
+		t.Errorf("lib: package_info.cs carries %d [GoBoxViews] stamps, want 6 (Point, Box<T>, Grid, Holder, cacheᴛ1, Outer):\n%s", n, libInfo)
 	}
 
 	if strings.Contains(appInfo, "GoBoxViews") || strings.Contains(appInfo, "struct Other") {
