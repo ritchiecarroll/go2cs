@@ -114,7 +114,7 @@ on:
           - linux
           - darwin
       stage:
-        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration in slices), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there), tests-cnr (the -tests twin of check-no-regression: re-convert every validated row''s Go tests with this tree''s converter into a scratch root seeded by git archive, and fail on any difference from the COMMITTED -tests emission; goos windows only, since every row''s committed flavour is windows/amd64; filter is a comma-separated row list, a diagnostic that is not the gate)'
+        description: 'What to run: census (compile the corpus flavor), behavioral-smoke (harness proof), behavioral-full (the whole enumeration, one slice per shard job, one verdict job), sweep-shard (filtered validated sweep), behavioral-stderr (run named projects directly and keep their WHOLE stderr — the runner quotes one line per death), release-smoke (pack every go.* package on windows, then consume that ONE feed on all five shipped RIDs; goos is ignored), aot-smoke (the same pack, then ONE Native AOT publish and run of a hand-written package consumer on all five RIDs; long -- each publish compiles the whole go.* closure), nugetgo-behavior (one sample row per shipped RID for a nugetgo package, each run on its own OS: the sample program run with go, and converted against the package and run with dotnet. A module with no Go tests ships the rows as its proof; a module with Go tests, beside its test proof. goos is ignored), golib-tests (build and run src/tests/GolibTests for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite, and may end ;jit=PATTERN), gen-tests (build and run src/tests/GenTests, the go2cs-gen analyzer suite, for this GOOS on each of its runners; filter is an MSTest --filter expression, blank runs the whole suite. Until this stage no hosted leg ran GenTests off windows, so batch 290 landed a linux-only GenTests red that no gate saw), solution-build (dotnet build src/go2cs.slnx, every member of the converter-dev workspace, for this GOOS on each of its runners; filter is the configuration, Release (blank) or Debug. Nothing else builds the solution whole, so a member broken against it went unseen: a Release build failed in the thousands until the test trees pinned go2csPath), stack-probe (OPT-IN diagnostic: filter is ROW;test=REGEX[;at=S,S] -- one row swept with -TestFilter REGEX while dotnet-stack dumps its converted test host at the at= offsets; proves the instrument on a deliberately hung program first; never banks), converter-cgo (OPT-IN: go test of the converter in src/go2cs on each runner of this GOOS, where a C compiler lets go list run cmd/cgo; filter is a go test -run regex, blank runs ^Test.*Cgo|^TestRealLoad, and may end ;cc=zig|llvm-mingw[;sha=HEX], a pinned C toolchain the leg downloads, refuses unless its sha256 matches, and hands go as CC; the summary names the C compiler go would use. No other hosted stage gives the converter tests one: until this stage, TestRealLoadRefusesOnlyASelectedCgoFile had never run on a hosted runner, and cgo Phase 1 has its exit gate here), cgo-nuget-e2e (OPT-IN: cgo against go.* INC 4''s hosted proof, never scheduled -- J1 is release-smoke''s own windows pack of every go.* package; J2 packs github.com/mattn/go-pointer v0.0.1 with nugetgo-pack -Cgo -LocalClosure against that pack on linux and reads R-c, master without -cgo converting it as go builds it under CGO_ENABLED=0; J3 consumes it on all five shipped RIDs, each against go run on its own OS, with R-b (on osx-arm64 a doctored copy without runtimes/osx-arm64 refused NUGETGOCGO001) and R-a (win-x64 refusing a doctored runtime at load, A6). Nothing leaves the run''s artifacts, each named with the run''s rehearsal suffix. goos and filter are ignored), reconvert-footprint (a converter change''s corpus footprint on this GOOS: two -stdlib reconverts, by the converter at base= and at changed=, both seeded from base, diffed against each other; filter is ;base=SHA;changed=SHA, both 40 hex digits; one leg per GOOS, and on linux arch arm64 measures linux/arm64, both the two), mn-platform (the M:N platform read: src/tools/mnspike2/run-q1-kit.sh, the Q1 kit''s twin, plain and ifhall builds with each twin run compared to its plain run, then run-mn-closure.sh, MnHttpClosure built with twins and compared with go run; one leg per GOOS, darwin on osx-arm64; filter is extra MSBuild properties for the closure build, -p:Name=value separated by spaces; the standard library under it is twinned by default, and a dispatch that wants it plain sets GoStdlibTwins false there), tests-cnr (the -tests twin of check-no-regression: re-convert every validated row''s Go tests with this tree''s converter into a scratch root seeded by git archive, and fail on any difference from the COMMITTED -tests emission; goos windows only, since every row''s committed flavour is windows/amd64; filter is a comma-separated row list, a diagnostic that is not the gate)'
         type: choice
         required: true
         default: census
@@ -693,7 +693,16 @@ jobs:
                                          # NAMED projects (the first pulls the core closure from
                                          # cold) + one direct run per project under the runner's
                                          # own 120 s budget. PROVISIONAL until the first run.
-              'behavioral-full'  = 210   # the WHOLE enumeration in slices with a purge between.
+              'behavioral-full'  = 90    # ONE slice per job since the enumeration is sharded (G,
+                                         # 2026-12-13): each of the four shard jobs runs one slice
+                                         # on its own runner, from cold. Across the 42 green
+                                         # windows legs of 12-11..12-13 the slowest slice took
+                                         # 3,421 s after 1.5-4 min of setup, the cold slice paying
+                                         # ~4.5 min (median) over a warm one; 90 keeps ~50% over
+                                         # that for a slow host, and the mac and arm 1.5x makes
+                                         # it 135. The serial leg's history, when this was 210
+                                         # for all four slices in one job, follows as recorded.
+                                         # 210: the WHOLE enumeration in slices with a purge between.
                                          # MEASURED 2026-12-05 (i9, COORD ruling): 150 cancelled
                                          # every windows leg at 2h30m with slices 1-3 passed and
                                          # slice 4 unfinished -- runs 47570557756, 47581361311
@@ -793,6 +802,9 @@ jobs:
                                          # the first run.
           }
 
+          # behavioral-full's shard count (below, and the verdict job reads it back from this matrix).
+          $bfShards = 4
+
           $entries = foreach ($t in $targets) {
               $minutes = $baseTimeout[$env:INPUT_STAGE]
 
@@ -806,6 +818,13 @@ jobs:
               # The mac legs get 1.5x: macos-15 (arm64) is a 3-core runner, and every phase here
               # is parallel-MSBuild bound. Rounded to whole minutes; still under the 360 ceiling.
               if ($t.runner -like 'macos-*') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
+              # behavioral-full's osx-x64 shards take 2x instead (G, 2026-12-13, COORD's ruling): the first sharded darwin
+              # run's slowest x64 shard took 101 min, 75% of 1.5x's 135, and COORD asked for the worst seen at or under
+              # about 60%: 101 / 0.6 = 169 min needs at least 1.87x, so 2x makes it 180 (56%). osx-arm64's slowest took 40
+              # min (30% of 135) and keeps 1.5x. The mac queue's wait does not count: a job's timeout runs from its start.
+              if ($env:INPUT_STAGE -eq 'behavioral-full' -and $t.runner -eq 'macos-15-intel') {
+                  $minutes = [int][math]::Ceiling($baseTimeout['behavioral-full'] * 2)
+              }
               # The arm leg takes the same 1.5x until its own calibration replaces it: ubuntu-24.04-arm has never run
               # these stages, and a timeout is a safety net, not an estimate.
               if ($t.runner -eq 'ubuntu-24.04-arm') { $minutes = [int][math]::Ceiling($minutes * 1.5) }
@@ -821,7 +840,23 @@ jobs:
               # Likewise arch: only the linux-arm64 leg, once its flavour exists, and the osx-arm64 leg on a bound stage
               # (D5, above) carry one.
               if ($t.arch) { $entry.arch = $t.arch }
-              [pscustomobject]$entry
+
+              # behavioral-full is SHARDED: each target becomes $bfShards entries, one slice each on its own runner, and the
+              # verdict job reads them back as one. Only these entries carry shard/shards, so every other stage derives the
+              # matrix it derived before. The count is the serial leg's slice count: a slice is about 10 GB of build output
+              # on a runner with about 14 free, which is why the leg was sliced at all, so fewer shards would not fit.
+              if ($env:INPUT_STAGE -eq 'behavioral-full') {
+                  for ($s = 1; $s -le $bfShards; $s++) {
+                      $shard = [ordered]@{}
+                      foreach ($k in $entry.Keys) { $shard[$k] = $entry[$k] }
+                      $shard.shard = $s
+                      $shard.shards = $bfShards
+                      [pscustomobject]$shard
+                  }
+              }
+              else {
+                  [pscustomobject]$entry
+              }
           }
 
           # -AsArray so a single-target dispatch still emits a JSON ARRAY: PowerShell unwraps a
@@ -1157,7 +1192,8 @@ jobs:
     # pack leaves the smoke legs nothing to consume, so they do not start. cgo-nuget-pack runs for cgo-nuget-e2e only,
     # and the same holds for it.
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.pack.result == 'success' || needs.pack.result == 'skipped') && (needs.cgo-nuget-pack.result == 'success' || needs.cgo-nuget-pack.result == 'skipped') }}
-    name: ${{ needs.plan.outputs.stage }} (${{ matrix.goos }} / ${{ matrix.rid }})
+    # A behavioral-full shard names its slice, so the shard a verdict names is the job a reader opens or reruns.
+    name: ${{ needs.plan.outputs.stage }} (${{ matrix.goos }} / ${{ matrix.rid }})${{ matrix.shard && format(' shard {0}/{1}', matrix.shard, matrix.shards) || '' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
@@ -1184,6 +1220,10 @@ jobs:
       STAGE: ${{ needs.plan.outputs.stage }}
       # true on a linux-arm64 leg before the linux/arm64 flavour exists: it builds the linux/amd64 flavour (plan, arch).
       CALIBRATION: ${{ matrix.calibration }}
+      # behavioral-full only (plan, $bfShards): which slice of the enumeration this job runs, and of how many. EMPTY on
+      # every other stage.
+      BF_SHARD: ${{ matrix.shard }}
+      BF_SHARDS: ${{ matrix.shards }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -1245,6 +1285,9 @@ jobs:
               "runner os       : $([System.Runtime.InteropServices.RuntimeInformation]::OSDescription.Trim())"
               "runner arch     : $([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)"
               "logical cores   : $([Environment]::ProcessorCount)"
+              # The host's CPU, so a host-dependent reading ties to the host by evidence: windows behavioral-full's Go-side
+              # host fatal (golang/go#81238, see bf-verdict.ps1) is suspected on hosts with large XSAVE contexts (P6, 2026-12-13).
+              "cpu model       : $(if ($IsWindows) { (Get-CimInstance Win32_Processor | Select-Object -First 1).Name } elseif ($IsLinux) { ((Select-String -Path /proc/cpuinfo -Pattern '^model name\s*:\s*(.*)$' | Select-Object -First 1).Matches[0].Groups[1].Value) } else { & sysctl -n machdep.cpu.brand_string })"
               "pwsh            : $($PSVersionTable.PSVersion)"
               "go              : $(& go version)"
               "go env GOVERSION: $(& go env GOVERSION)"
@@ -1467,12 +1510,18 @@ jobs:
       # against ~14 GB free on a hosted runner -- the enumeration does not fit as one batch, and
       # narrowing it is not an option because the guarantee is about EVERY package.
       #
-      # The purge is what makes the slices cheap rather than merely possible: it takes
-      # src/tests/Behavioral only, -mindepth 2, so src/core stays warm and the ~236 s fixed cost
-      # is paid ONCE for the whole leg. It must never take the runner's own bin -- doing that
-      # once cost a run that died `exit 127, No such file or directory`.
+      # WHY SHARDS (G, 2026-12-13, COORD's bf-shard seat). The four slices ran one after another
+      # in one job, a purge between them, and that job was the critical path: about 3 h on
+      # windows, every review fold restarting all of it. Each slice is now its own job on its own
+      # runner (plan, $bfShards), so a slice still fits its disk with no purge, src/core is built
+      # cold in each shard (about 4.5 min more per shard than a warm slice), and a red shard is
+      # rerun alone. The `behavioral-full verdict` job reads every shard back as ONE verdict, and
+      # proves from each shard's --list output that the slices are the enumeration row for row.
+      # When the slices shared a job, the purge between them took src/tests/Behavioral only,
+      # -mindepth 2, never the runner's own bin -- doing that once cost a run that died
+      # `exit 127, No such file or directory`.
       # -------------------------------------------------------------------------------------
-      - name: Behavioral full — every package, in slices, on its native host
+      - name: Behavioral full — every package, one slice per shard, on its native host
         if: needs.plan.outputs.stage == 'behavioral-full'
         shell: pwsh
         env:
@@ -1482,7 +1531,6 @@ jobs:
           GO2CS_BUILD_ONE_TIMEOUT: '1800'
           GO2CS_TRANSPILE_TIMEOUT: '300'
           GO2CS_RUN_TIMEOUT: ${{ needs.plan.outputs.run-timeout }}
-          SLICES: '4'
         run: |
           $ErrorActionPreference = 'Continue'
 
@@ -1532,74 +1580,49 @@ jobs:
               exit 1
           }
 
-          $n = [int]$env:SLICES
-          $sizes = @()
-          $totals = @()
-          $failed = @()
-
-          for ($i = 1; $i -le $n; $i++) {
-              Write-Host "==> slice $i/$n"
-              $log = Join-Path $art "behavioral-full-$goos-$rid-slice$i.log"
-
-              & $runner --slice "$i/$n" *>&1 | Tee-Object -FilePath $log
-              $rc = $LASTEXITCODE
-              if ($rc -ne 0) { $failed += "slice $i/$n (exit $rc)" }
-
-              # The header the runner prints for exactly this: both numbers, machine-readable.
-              $hdr = Select-String -Path $log -Pattern '^SLICE (\d+)/(\d+): (\d+) of (\d+) measurable' |
-                  Select-Object -First 1
-              if (-not $hdr) {
-                  Write-Host "::error::slice $i/$n printed no SLICE header -- the run did not reach the enumeration"
-                  $failed += "slice $i/$n (no header)"
-              }
-              else {
-                  $sizes += [int]$hdr.Matches[0].Groups[3].Value
-                  $totals += [int]$hdr.Matches[0].Groups[4].Value
-              }
-
-              # PURGE between slices -- src/tests/Behavioral only, -mindepth 2, never the runner's
-              # own bin and never src/core. Depth-UNLIMITED: a maxdepth purge misses most of the
-              # output (measured elsewhere at 274 of 388 directories missed).
-              Get-ChildItem -Path './src/tests/Behavioral' -Directory -Recurse -Force `
-                      -Include 'bin','obj','Generated' -ErrorAction SilentlyContinue |
-                  Where-Object { $_.FullName -notmatch '[\\/](BehavioralRunner|BehavioralTests)[\\/]' } |
-                  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          # ONE SLICE PER JOB (plan, $bfShards). The slices are the serial leg's, run each on its own runner, so the
+          # purge that kept four slices on one disk has nothing left to do, and src/core is built once per shard, cold.
+          $n = [int]$env:BF_SHARDS
+          $i = [int]$env:BF_SHARD
+          if ($n -lt 1 -or $i -lt 1 -or $i -gt $n) {
+              Write-Host "::error::behavioral-full ran without a shard (BF_SHARD='$($env:BF_SHARD)', BF_SHARDS='$($env:BF_SHARDS)'): the plan's matrix must give every entry one"
+              exit 1
           }
+          $shardDir = Join-Path $art 'bf-shard'
+          New-Item -ItemType Directory -Force -Path $shardDir | Out-Null
 
-          # THE COUNT ASSERTION. A partition bug that drops packages is FALSE-GREEN route #3's
-          # shape through a new door -- every slice passes and the corpus is not covered -- so the
-          # sizes must SUM to the measurable total and every slice must agree on what that total
-          # is. Asserted, never trusted.
-          $sum = ($sizes | Measure-Object -Sum).Sum
-          $distinctTotals = $totals | Sort-Object -Unique
+          # THE PARTITION'S EVIDENCE, before the run: this host's whole measurable enumeration and this shard's slice of
+          # it, by name. --list exits before any build. The verdict job proves from these that the shards' union is the
+          # enumeration row for row; the serial leg could only check that the sizes summed.
+          $listAll = Join-Path $art "behavioral-full-$goos-$rid-list-all.log"
+          $listSlice = Join-Path $art "behavioral-full-$goos-$rid-list-slice$i.log"
+          & $runner --list *>&1 | Out-File -FilePath $listAll -Encoding utf8
+          & $runner --list --slice "$i/$n" *>&1 | Out-File -FilePath $listSlice -Encoding utf8
 
-          if ($sizes.Count -ne $n) {
-              Write-Host "::error::expected $n slice headers, saw $($sizes.Count)"
-              $failed += 'missing slice headers'
-          }
-          elseif ($distinctTotals.Count -ne 1) {
-              Write-Host "::error::slices disagree on the measurable total: $($distinctTotals -join ', ')"
-              $failed += 'total disagreement'
-          }
-          elseif ($sum -ne $distinctTotals[0]) {
-              Write-Host "::error::slice sizes sum to $sum but the measurable total is $($distinctTotals[0]) -- the partition dropped packages"
-              $failed += 'partition short'
-          }
-          else {
-              Write-Host "==> partition OK: $($sizes -join ' + ') = $sum of $($distinctTotals[0]) measurable"
-          }
+          Write-Host "==> slice $i/$n"
+          $log = Join-Path $art "behavioral-full-$goos-$rid-slice$i.log"
+          & $runner --slice "$i/$n" *>&1 | Tee-Object -FilePath $log
+          $rc = $LASTEXITCODE
+
+          # The shard's result, written LAST by the script that also reads it back (.github/bf-verdict.ps1 -Shard): a
+          # shard killed before this line leaves its lists and no result, and the verdict names it killed, never green.
+          # It checks the SLICE header against this shard and against the two lists, as the serial leg checked the sum.
+          & ./.github/bf-verdict.ps1 -Shard -OutDir $shardDir -ListAllLog $listAll -ListSliceLog $listSlice -RunLog $log `
+              -RunExit $rc -Goos $goos -Rid $rid -Index $i -Count $n
+          $shardExit = $LASTEXITCODE
+          $result = Get-Content -LiteralPath (Join-Path $shardDir 'result.json') -Raw | ConvertFrom-Json
 
           $summary = @(
-              "## Behavioral full -- GOOS=$goos ($rid)"
+              "## Behavioral full -- GOOS=$goos ($rid), shard $i/$n"
               ''
-              "Slices ``$n`` -- sizes ``$($sizes -join ', ')`` -- sum ``$sum`` of ``$($distinctTotals -join ',')`` measurable"
+              "Slice ``$i/$n`` -- ``$($result.size)`` of ``$($result.measurable)`` measurable -- runner exit ``$rc``"
               ''
-              $(if ($failed.Count -gt 0) { "FAILED: $($failed -join '; ')" } else { 'All slices green and the partition covers the enumeration.' })
+              $(if ($rc -ne 0 -or $shardExit -ne 0) { "FAILED: $(@($result.verdict) + @($result.problems) -join '; ')" } else { "Green: $($result.verdict). The run's verdict job proves the partition across the shards." })
           )
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          & ./.github/annotate-summary.ps1 -Title "behavioral-full $goos/$rid" -Lines $summary
+          & ./.github/annotate-summary.ps1 -Title "behavioral-full $goos/$rid shard $i/$n" -Lines $summary
 
-          if ($failed.Count -gt 0) { exit 1 }
+          if ($rc -ne 0 -or $shardExit -ne 0) { exit 1 }
           exit 0
 
       # -------------------------------------------------------------------------------------
@@ -3691,7 +3714,70 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: os-matrix-${{ needs.plan.outputs.stage }}-${{ matrix.goos }}-${{ matrix.rid }}${{ needs.plan.outputs.stage == 'cgo-nuget-e2e' && format('-ci.{0}', github.run_id) || '' }}
+          name: os-matrix-${{ needs.plan.outputs.stage }}-${{ matrix.goos }}-${{ matrix.rid }}${{ needs.plan.outputs.stage == 'cgo-nuget-e2e' && format('-ci.{0}', github.run_id) || '' }}${{ matrix.shard && format('-shard{0}of{1}', matrix.shard, matrix.shards) || '' }}
           path: artifacts/
           retention-days: 7
           if-no-files-found: warn
+
+      # behavioral-full's shard evidence (bf-verdict.ps1 -Shard): this shard's lists and, once its slice finished, its
+      # result. Its own small artifact, so the verdict job downloads kilobytes, not logs. The attempt is in the name: a
+      # rerun shard uploads beside its first attempt and the verdict reads the latest. A shard killed before the step
+      # wrote anything uploads nothing, and the verdict names it.
+      - name: Upload behavioral-full shard evidence
+        if: always() && matrix.shard
+        uses: actions/upload-artifact@v6
+        with:
+          name: bf-shard-${{ matrix.goos }}-${{ matrix.rid }}-${{ matrix.shard }}of${{ matrix.shards }}-a${{ github.run_attempt }}
+          path: artifacts/bf-shard/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------------------------
+  # behavioral-full verdict -- the ONE reading of a sharded behavioral-full run (G, 2026-12-13).
+  #
+  # The run job's behavioral-full entries are shards, one slice each (plan, $bfShards). A dispatcher reads THIS job:
+  # it is red, naming the shard, when a shard is red, killed or timed out (no result), concluded other than success,
+  # or when the partition is not proven -- every shard's unsliced --list identical, the slices disjoint, and their
+  # union the enumeration row for row. It names the known Go-side host fatal (CIMatrix.md, behavioral-full) as a
+  # rerun, and keeps that shard red. The logic and its self-test are .github/bf-verdict.ps1.
+  #
+  # Artifacts and job conclusions come from the REST API through gh, not download-artifact, so a rerun of failed
+  # jobs reads the shards it did not rerun from their first attempt. A called run (ci-master.yml) needs its caller to
+  # grant actions: read for that.
+  # ---------------------------------------------------------------------------------------------
+  bf-verdict:
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.stage == 'behavioral-full' }}
+    name: behavioral-full verdict
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Verdict -- every shard, and the partition they make
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          # The judge proves itself before it judges: every red path, on synthetic shards (repoguard runs the same).
+          & ./.github/bf-verdict.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0) { Write-Host '::error::bf-verdict.ps1 failed its own self-test: no verdict is read from it'; exit 1 }
+          New-Item -ItemType Directory -Force -Path bf | Out-Null
+          # No shard artifact at all is not an error here: the verdict names every expected shard that has none.
+          & gh run download $env:RUN_ID --repo $env:REPO --pattern 'bf-shard-*' --dir bf
+          Write-Host "gh run download exit $LASTEXITCODE; shard artifacts: $(@(Get-ChildItem bf -Directory).Count)"
+          # Paged (P3's NIT): --slurp writes every page as one JSON array of page objects, which bf-verdict.ps1 reads.
+          & gh api --paginate --slurp "repos/$($env:REPO)/actions/runs/$($env:RUN_ID)/jobs?filter=latest&per_page=100" > jobs.json
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::the jobs API refused (exit $LASTEXITCODE): no shard conclusion can be read"; exit 1 }
+
+          & ./.github/bf-verdict.ps1 -MatrixJson $env:MATRIX -ShardRoot bf -JobsJson jobs.json -SummaryPath verdict.md
+          $rc = $LASTEXITCODE
+          $lines = @(Get-Content verdict.md -ErrorAction SilentlyContinue)
+          $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          & ./.github/annotate-summary.ps1 -Title 'behavioral-full verdict' -Lines $lines
+          exit $rc
