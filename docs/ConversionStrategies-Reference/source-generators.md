@@ -116,14 +116,14 @@ public static partial class io_package
     …
     public partial interface Reader {}
     …
-    public partial struct LimitedReader {}
+    [GoBoxViews] public partial struct LimitedReader {}
     …
     // </TypeAccessibility>
 …
 }
 ```
 
-C# lets a partial type carry its access modifier on any **one** of its parts, so the inline `partial interface Closer` stays bare and Go-shaped while this part fixes the accessibility — and it is fixed in **source**, so a generator's semantic query across package classes sees `public`/`internal` instead of the provisional `private`. The section carries its own explanatory prose in the style of the file's other sections; a package info file written before the section existed has the prose and markers inserted on the next conversion (`ensureTypeAccessibilitySection`), so no migration step is needed.
+C# lets a partial type carry its access modifier on any **one** of its parts, so the inline `partial interface Closer` stays bare and Go-shaped while this part fixes the accessibility — and it is fixed in **source**, so a generator's semantic query across package classes sees `public`/`internal` instead of the provisional `private`. The section carries its own explanatory prose in the style of the file's other sections; a package info file written before the section existed has the prose and markers inserted on the next conversion (`ensureTypeAccessibilitySection`), so no migration step is needed. A stub may also carry `[GoBoxViews]` in front of its declaration, as `LimitedReader` does here: the converter stamps an own type that the package's compiled code takes field views of. That type's boxes are then slotted for views from their first mint, and the stamp rides the existing line, so no position moves.
 
 Details that make it a pure relocation of the modifier rather than a change of it:
 
