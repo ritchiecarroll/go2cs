@@ -1480,7 +1480,7 @@ internal class StructTypeTemplate : TemplateBase
                 // plain `t.M(…)` call the converter now emits cross-package. No `this ref T` overload — a
                 // box receiver cannot bind on a value. A GENERIC enclosing struct takes the shim too, generic
                 // over the struct's own parameters as its other forwarders are: `Store<T>(this ж<LastSuccess<T>>
-                // ᏑlastSuccess, Value<T> val) => ᏑlastSuccess.of(LastSuccess<T>.ᏑAtomic).Store(val)` names the
+                // Ꮡtarget, Value<T> valʗp) => Ꮡtarget.of(LastSuccess<T>.ᏑAtomic).Store(valʗp)` names the
                 // accessor of the struct's instantiation at T (k8s.io/kube-openapi's LastSuccess[T], which takes
                 // Store from its embedded Atomic[T]). It once fell through, and *LastSuccess[T] lacked a method Go
                 // gives it: no adapter could forward it, and no type assertion found it.
