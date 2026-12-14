@@ -1363,10 +1363,12 @@ everywhere.
     +0.7 ms on 13.6 ms).
   - Iface's JIT moved +7.2% in the same pair of sessions, more than its AOT did, so that row is session noise and not
     folding.
-  - The mean AOT change is +0.9% against a JIT-control mean of 0.0%, with 11 of 18 AOT changes positive. One 11-run
+  - The mean AOT change is +0.9% against a JIT-control mean of 0.0%, with 12 of 18 AOT changes positive. One 11-run
     session per arm cannot resolve a fold-off cost of about 1%.
-- The gap ranking is unchanged. PerfString's AOT gap is still the largest (+503.8 ms). The largest gaps that are not
-  interface dispatch are still PerfFieldView (+193.6) and then StringMatch (+145.9) and FuncConv (+134.9).
+- The top of the gap ranking holds: PerfString (+503.8 ms), IfaceShellChurn (+212.6) and PerfFieldView (+193.6) are
+  still first to third. Below them it moves: IfaceShell falls from 4th to 6th (+143.0 to +132.2 ms), so StringMatch
+  (+145.9) and FuncConv (+134.9) move up to 4th and 5th; Fib and IfaceCall swap 9th and 10th; Sieve and StringView swap
+  15th and 16th. Every move is between neighbours within 15 ms of each other.
 - Since the reading is no runtime change, the AOT figures in the README table and in this record's earlier sections
   still describe the programs' speed. What they no longer describe is the publish users run: here it
   published in 194-202 s against 750-770 s, about 3.8x faster, and is 11% larger.

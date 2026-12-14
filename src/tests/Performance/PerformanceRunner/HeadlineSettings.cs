@@ -390,6 +390,9 @@ namespace PerformanceRunner
             return refusals;
         }
 
+        // A project's own choice is read as "the csproj names the property". The match is textual: a tag inside an XML
+        // comment, or in a group whose condition is false, also counts, and that half of the readback is then skipped.
+        // No suite project names either property today; a project that does is trusted to mean it.
         private static bool Sets(string projectFile, string property) =>
             Regex.IsMatch(projectFile, $"<{property}(\\s[^>]*)?>", RegexOptions.CultureInvariant);
 

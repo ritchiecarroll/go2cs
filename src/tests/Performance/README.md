@@ -120,7 +120,7 @@ separately by the Startup row.
   measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
   executable about 15% larger and a larger symbol table. The table's images were published before go2cs turned folding
   off by default for a converted program's own publish, so they are folded, and smaller than that publish now produces
-  (the suite's own publish has taken the same defaults since 2026-12-13);
+  (the suite's own publish takes the same defaults);
   [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
   to choose.
 
@@ -349,7 +349,7 @@ binary costs to **build**, and the cost is large enough that omitting it would m
   measured publish (PerfStartup, `win-x64`, on a different machine from the one that ran the timed table), for an
   executable about 15% larger and a larger symbol table. The table's images were published before go2cs turned folding
   off by default for a converted program's own publish, so they are folded, and smaller than that publish now produces
-  (the suite's own publish has taken the same defaults since 2026-12-13);
+  (the suite's own publish takes the same defaults);
   [Tuning converted code](https://github.com/ritchiecarroll/go2cs/blob/master/docs/Tuning.md#native-aot-method-body-folding) says how
   to choose.
   <!-- Measured figures and the run series: [DATA-hopN-perf.md](https://github.com/ritchiecarroll/go2cs/blob/master/docs/phase4/DATA-hopN-perf.md)
