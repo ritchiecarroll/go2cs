@@ -647,23 +647,26 @@ try {
     # The major-version namespace (docs/ConversionStrategies-Reference/struct-types.md, "Major-version import
     # directories"; COORD's ruling A, 2026-12-14T12:23:14Z): a /vN package keeps its version segment in its namespace,
     # so go.math.rand.v2's public types leave namespace go.math.rand for go.math.rand.v2. Seven CP0001 entries, one per
-    # public type, enumerated by the ApiCompat tool against 1.26.11.1, all on the lib/ asset. The package is published
-    # and reachable, so the break rides the .5 break floor (1.26.12.1). The file says its entries go once a release
+    # public type, enumerated by the ApiCompat tool against 1.26.11.1, all on the lib/ asset. One more outside it:
+    # go.crypto.ecdsa's generated adapter rand_ChaCha8жReader takes its ChaCha8 pointer from the new namespace, so its
+    # constructor is one CP0002 (found by the release-smoke pack's guard, 2026-12-14). Both packages are published and
+    # reachable, so the break rides the .5 break floor (1.26.12.1). Each file says its entries go once a release
     # carrying the move is published.
     Write-Host 'the tree carries at most the major-version namespace move''s generated entries'
-    $majorCaps = [ordered]@{ 'go.math.rand.v2' = 7 }
+    $majorCaps = [ordered]@{ 'go.math.rand.v2' = @(7, 'CP0001'); 'go.crypto.ecdsa' = @(1, 'CP0002') }
     $known += @($majorCaps.Keys | Where-Object { $known -cnotcontains $_ })
     $majorOver = New-Object System.Collections.Generic.List[string]
     foreach ($id in @($majorCaps.Keys)) {
         if (-not $real.Contains($id)) { $majorOver.Add("$id carries no suppression file"); continue }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
-        if ($read.Count -ne $majorCaps[$id]) { $majorOver.Add("$id has $($read.Count) entries, not its $($majorCaps[$id])") }
-        $foreignKinds = @($read | Where-Object { $_.DiagnosticId -cne 'CP0001' -or $_.Asset -cne "lib/net10.0/$id.dll" })
-        if ($foreignKinds.Count) { $majorOver.Add("$id has $($foreignKinds.Count) entries that are not CP0001 on its lib/ asset") }
+        $count, $kind = $majorCaps[$id]
+        if ($read.Count -ne $count) { $majorOver.Add("$id has $($read.Count) entries, not its $count") }
+        $foreignKinds = @($read | Where-Object { $_.DiagnosticId -cne $kind -or $_.Asset -cne "lib/net10.0/$id.dll" })
+        if ($foreignKinds.Count) { $majorOver.Add("$id has $($foreignKinds.Count) entries that are not $kind on its lib/ asset") }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if (-not ($text.Contains('major-version package keeps its version') -and $text.Contains('ruling A'))) { $majorOver.Add("$id does not cite the move and its ruling") }
     }
-    Check 'each major-version file holds exactly its generated count, CP0001 on lib/ only, and cites the move' ($majorOver.Count -eq 0) ($majorOver -join '; ')
+    Check 'each major-version file holds exactly its generated count, of its one kind on lib/, and cites the move' ($majorOver.Count -eq 0) ($majorOver -join '; ')
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')

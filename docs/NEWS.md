@@ -284,6 +284,10 @@ this section. Each change below is described in full on the
   `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`.
 - **A major-version package keeps its version in its namespace:** `math/rand/v2` is `rand_package` in
   `namespace go.math.rand.v2`, where it was `go.math.rand`, so two majors of one module can be referenced together.
+  It affects C# written by hand that names `go.math.rand.rand_package` or one of its types, such as `ChaCha8`: write
+  `go.math.rand.v2.rand_package` instead. The NuGet package is still `go.math.rand.v2`. One other public signature
+  moves with it: `crypto/ecdsa`'s adapter `rand_ChaCha8жReader` takes a `ChaCha8` pointer from the new namespace.
+  Rebuild what you compiled against either package.
 - **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
 - **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
   method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes

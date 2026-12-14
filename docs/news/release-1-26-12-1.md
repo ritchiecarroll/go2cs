@@ -624,8 +624,10 @@
   one module declare the same package name, and a program may reference both (Kubernetes' client-go reaches two
   majors of a YAML library); without the version they were one fully qualified type in two assemblies, and the
   build failed with CS0433. C# source written by hand against `go.math.rand.v2` writes
-  `go.math.rand.v2.rand_package`. The break floor, 1.26.12.1, already stops an assembly built against an earlier
-  release.
+  `go.math.rand.v2.rand_package`; the NuGet package keeps its id, `go.math.rand.v2`. One public signature outside the
+  package moves with it: `crypto/ecdsa`'s generated adapter `rand_ChaCha8жReader`, whose constructor takes a pointer
+  to `ChaCha8`, now takes it from `go.math.rand.v2`. The break floor, 1.26.12.1, already stops an assembly built
+  against an earlier release.
   <!-- 2026-12-14 (P6): COORD ruling A (inbox/P6 20261214T122314Z), branch claude/p6-major-version-siblings, converter
        commit beec1e9f99; the guard row VersionedImportSiblings. The rule: docs/ConversionStrategies-Reference
        (struct-types.md, "Major-version import directories"; package-conversion.md, the sibling-namespace table).
