@@ -221,3 +221,12 @@
        adapter's m_box.Value.M() fallback binds the value overload StructTypeTemplate mints, and the row's Pair line
        compiles there; the CS1061 seen in GenTests came from a fixture whose hand-written class has no value overload.
        The earlier draft's CS1061 claim (fb4683416c) is withdrawn. -->
+- T36 claude/p2-same-name-package-identity — **A struct that embeds a struct from another package with the same name
+  compiles.** k8s.io/api/rbac/v1 and k8s.io/apimachinery/pkg/apis/meta/v1 are both `package v1`, and every rbac type
+  embeds `metav1.ObjectMeta`. The promoted methods (`GetName`, `GetSelfLink` and the rest) were generated as if both
+  packages were one, and failed with CS1929 unless the file also called a meta method. They now compile and run as
+  in Go.
+  <!-- go2cs-gen StructTypeTemplate.GetGoPackageIdentity: the [GoPackage] name plus the ImportPath stamp or the package
+       class namespace, at all five same-package tests. Behavioral row SameNamePackagePromotion (18 CS1929 at
+       88a8e5dd5c);
+       GenTests SameNamePackageIdentityTests. 1925 CS1929 of the client-go closure's 1971 (P1, b8d59ddcc1). -->

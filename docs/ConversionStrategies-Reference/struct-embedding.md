@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2661 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1346 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2673 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1346 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -110,6 +110,21 @@ asserted, the collision suppression asserted, plus the cross-package control pin
 public-fields-only and no method forwarders; verified end-to-end by net's linux-target
 `net.tests.csproj` building clean, with the promotion errors and the shadowing class both
 closed.)<!-- the 8 promotion errors and the 46-site shadowing class -->
+
+**Two Go packages that share a NAME are still two packages.** The `[GoPackage]` identity the generator compares is
+the package name AND its import path: the converter's verbatim `ImportPath` stamp where it wrote one, else the
+package class's namespace, which spells the path wherever no stamp was needed (`GetGoPackageIdentity`). The name
+alone is not an identity, because Go packages share names freely: `k8s.io/api/rbac/v1` and
+`k8s.io/apimachinery/pkg/apis/meta/v1` are both `package v1`, and rbac's `Role` embeds meta's `ObjectMeta`. Read by
+name alone, that embed looked same-package, so its promoted methods went to the same-package class `v1ᴛRoleᴛpkg`
+without the `using` of meta's namespace. Each forwarder calls the promoted method in extension form, which C# finds
+only through that using, so every one was CS1929 unless the embedding file happened to call a meta method itself.
+With the identity, the embed is cross-package, and its forwarders go to the sibling class `v1ᴛRoleᴛxpkg`, which adds
+the using. The `-tests` white-box class keeps its production package's name, namespace and stamp, so it stays the
+same package. (Guarded by the `SameNamePackagePromotion` behavioral test, two sub-libraries both named `v1`, output
+compared with Go, and by `GenTests/SameNamePackageIdentityTests`.)<!-- 2026-12-13, P2 T36 seat: 1925 CS1929 in the
+client-go closure (P1's re-measure at b8d59ddcc1), 192 of them in k8s.io/api/rbac/v1; the row read 18 CS1929 at
+88a8e5dd5c (Role 8, RoleList 4, Binding 6). -->
 
 ## An embedded struct is an INLINE field, so a value copy copies it
 
