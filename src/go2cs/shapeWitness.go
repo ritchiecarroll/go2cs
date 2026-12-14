@@ -305,10 +305,13 @@ func shapeWitnessConstraint(tp *types.TypeParam) bool {
 	return !shapeWitnessSelfReferential(tp)
 }
 
-// shapeWitnessForeignConstraint is shapeWitnessConstraint for a NAMED constraint of another package: the same shapes,
-// which a declaration selects only when it is selected from its own source (DECLARATION-INTRINSIC). Stage 1 left such a
-// constraint to the proxy and GoImplement routes, which carry a pointer only when its element's package can implement the
-// interface nominally; an importer's element, written anywhere, need not.
+// shapeWitnessForeignConstraint is shapeWitnessConstraint for a NAMED constraint of another package: the same shapes.
+// Stage 1 left such a constraint to the proxy and GoImplement routes, which carry a pointer only when its element's
+// package can implement the interface nominally; an importer's element, written anywhere, need not. An exported generic
+// of a library selects it from its own source (DECLARATION-INTRINSIC); any other generic selects it as it selects a
+// local constraint: when its body needs the constraint's methods and a parameter or result reaches T by aliasing.
+// Without that, an unexported generic that appends to a []T it is handed and returns it was refused (GO2CS2006): the
+// widening copy the proxy route takes would lose the write the caller sees through its own backing array.
 func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
 	named, ok := types.Unalias(tp.Constraint()).(*types.Named)
 
@@ -502,7 +505,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						v.registerShapeWitnessInlineConstraint(tp, getSanitizedFunctionName(decl.Name.Name)+"_"+fieldNames[i])
 					}
 
-					if !shapeWitnessConstraint(tp) && !(library && fn.Exported() && shapeWitnessForeignConstraint(tp)) {
+					if !shapeWitnessConstraint(tp) && !shapeWitnessForeignConstraint(tp) {
 						continue
 					}
 
@@ -1782,7 +1785,28 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 				return "", fmt.Sprintf("the interface %s satisfies %s only structurally, and a generic witness needs a nominal implementation", x.Obj().Name(), iface.Obj().Name())
 			}
 		} else if x.Obj().Pkg() == nil || x.Obj().Pkg().Path() != v.pkg.Path() {
-			return "", fmt.Sprintf("the value type %s is declared in another package, and only a pointer takes a witness across packages", x.Obj().Name())
+			// Another package's VALUE type takes a value pair witness this package mints, as another package's pointer
+			// does: the pair calls E's value methods as extensions, so no nominal C# implementation is needed.
+			if x.TypeArgs() != nil || x.Obj().Pkg() == nil || !shapeWitnessNameable(x.Obj(), v.pkg) || iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
+				return "", fmt.Sprintf("the value type %s is declared in another package, and only a pointer takes a witness across packages", x.Obj().Name())
+			}
+
+			if !types.Implements(x, ifaceType) {
+				return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", x.Obj().Name(), iface.Obj().Name())
+			}
+
+			if !render {
+				return ValueAdapterInfix, ""
+			}
+
+			name := fmt.Sprintf("%s%s%s%s", shapeWitnessElemName(x.Obj(), v.pkg), ValueAdapterInfix, strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ"), ShapeWitnessSuffix)
+			v.recordShapeWitnessInterface(iface)
+
+			if _, recorded := shapeWitnessPairs[name]; !recorded {
+				shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: x, pointer: false, iface: iface})
+			}
+
+			return name, ""
 		}
 
 		if !types.IsInterface(x) && !types.Implements(x, ifaceType) {
