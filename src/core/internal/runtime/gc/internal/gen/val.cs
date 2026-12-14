@@ -44,43 +44,43 @@ internal static ж<kind> voidKind = Ꮡ(new kind(typ: "void", reg: regClassNone)
 
 internal static ж<kind> kind⁔(/*this*/ @void _) { return voidKind; }
 
-partial struct Ptr<T>
-    where T : Value
+partial struct Ptr<T, TΔValue>
+    where TΔValue : struct, ValueΔshape<T>
 {
     /*embed*/ internal valGP valGP;
 }
 
 // Ptr is a Word
-internal static Word _ᴛ1ʗ = new Ptr<@void>();
+internal static Word _ᴛ1ʗ = new Ptr<@void, ValueΔshapeOf<@void>>();
 
 internal static readonly ж<sync.Map> ᏑptrKinds = new StaticBox<sync.Map>(new sync.Map());
 internal static ref sync.Map ptrKinds => ref ((StaticBox<sync.Map>)ᏑptrKinds).ValueSlot; // *kind -> *kind
 
-internal static ж<kind> kind⁔<T>(/*this*/ Ptr<T> _Δp0)
-    where T : Value
+internal static ж<kind> kind⁔<T, TΔValue>(/*this*/ Ptr<T, TΔValue> _Δp0)
+    where TΔValue : struct, ValueΔshape<T>
 {
     T x = builtin.GoZero<T>();
-    var xk = x.kind();
+    var xk = TΔValue.kind(x);
     var (pk, ok) = ᏑptrKinds.Load(xk.OrTypedNil());
     if (!ok) {
-        var k = Ꮡ(new kind(typ: "Ptr["u8 + x.kind().typ + "]"u8, reg: regClassGP));
+        var k = Ꮡ(new kind(typ: "Ptr["u8 + TΔValue.kind(x).typ + "]"u8, reg: regClassGP));
         (pk, _) = ᏑptrKinds.LoadOrStore(xk.OrTypedNil(), k.OrTypedNil());
     }
     return pk._<ж<kind>>();
 }
 
-internal static Ptr<T> wrap⁔<T>(/*this*/ Ptr<T> _, ж<op> x)
-    where T : Value
+internal static Ptr<T, TΔValue> wrap⁔<T, TΔValue>(/*this*/ Ptr<T, TΔValue> _, ж<op> x)
+    where TΔValue : struct, ValueΔshape<T>
 {
-    Ptr<T> y = new(nil);
+    Ptr<T, TΔValue> y = new(nil);
     y.valGP.valAny.initOp(x);
     return y;
 }
 
-internal static Ptr<T> /*y*/ AddConst⁔<T>(/*this*/ Ptr<T> x, nint off)
-    where T : Value
+internal static Ptr<T, TΔValue> /*y*/ AddConst⁔<T, TΔValue>(/*this*/ Ptr<T, TΔValue> x, nint off)
+    where TΔValue : struct, ValueΔshape<T>
 {
-    Ptr<T> y = new(nil);
+    Ptr<T, TΔValue> y = new(nil);
 
     var @base = x.op;
     while (@base.Δop == "addConst"u8) {
@@ -91,9 +91,9 @@ internal static Ptr<T> /*y*/ AddConst⁔<T>(/*this*/ Ptr<T> x, nint off)
     return y;
 }
 
-public static T Deref<W, T>(Ptr<W> ptr)
-    where W : wrap<T>
+public static T Deref<W, T, WΔwrap>(Ptr<W, WΔwrap> ptr)
     where T : Value
+    where WΔwrap : struct, wrapΔshape<W, T>
 {
     ref var off = ref heap(new nint(), out var Ꮡoff);
     var @base = ptr.op;
@@ -103,19 +103,19 @@ public static T Deref<W, T>(Ptr<W> ptr)
     }
 
     W y = builtin.GoZero<W>();
-    return y.wrap(Ꮡ(new op(Δop: "deref", kind: y.kind(), args: [@base], c: off)));
+    return WΔwrap.wrap(y, Ꮡ(new op(Δop: "deref", kind: WΔwrap.kind(y), args: [@base], c: off)));
 }
 
-partial struct Array<T>
-    where T : Value
+partial struct Array<T, TΔValue>
+    where TΔValue : struct, ValueΔshape<T>
 {
     /*embed*/ internal valAny valAny;
 }
 
-public static Array<T> /*y*/ ConstArray<T>(slice<T> vals, @string name)
-    where T : Value
+public static Array<T, TΔValue> /*y*/ ConstArray<T, TΔValue>(slice<T> vals, @string name)
+    where TΔValue : struct, ValueΔshape<T>
 {
-    Array<T> y = new(nil);
+    Array<T, TΔValue> y = new(nil);
 
     // TODO: This probably doesn't actually work because emitConst won't
     // understand vals.
@@ -123,12 +123,12 @@ public static Array<T> /*y*/ ConstArray<T>(slice<T> vals, @string name)
     return y;
 }
 
-internal static ж<kind> kind⁔<T>(/*this*/ Array<T> _)
-    where T : Value
+internal static ж<kind> kind⁔<T, TΔValue>(/*this*/ Array<T, TΔValue> _)
+    where TΔValue : struct, ValueΔshape<T>
 {
     // TODO: Cache this like Ptr.kind.
     T x = builtin.GoZero<T>();
-    return Ꮡ(new kind(typ: "Array["u8 + x.kind().typ + "]"u8, reg: regClassNone));
+    return Ꮡ(new kind(typ: "Array["u8 + TΔValue.kind(x).typ + "]"u8, reg: regClassNone));
 }
 
 partial struct valGP {

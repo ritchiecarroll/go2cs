@@ -40,12 +40,15 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Ptr<,>), typeof(Value))]
+[assembly: GoImplement(typeof(go.@internal.runtime.gc.@internal.gen_package.Array<,>), typeof(Value))]
 [assembly: GoImplement<@void, Value>]
 [assembly: GoImplement<Mask64, Value>(Pointer = true)]
 [assembly: GoImplement<Mask64, Value>]
 [assembly: GoImplement<Mask8, Value>(Pointer = true)]
 [assembly: GoImplement<Mask8, Value>]
-[assembly: GoImplement<Ptr<@void>, Word>]
+[assembly: GoImplement<Ptr<@void, ValueΔshapeOf<@void>>, Word>]
+[assembly: GoImplement<Uint64, Value>]
 [assembly: GoImplement<Uint64x8, Value>(Pointer = true)]
 [assembly: GoImplement<Uint64x8, Value>]
 [assembly: GoImplement<Uint8x64, Value>(Pointer = true)]
@@ -119,12 +122,12 @@ public static partial class gen_package
     public partial interface Value {}
     public partial interface Word {}
     public partial interface wrap<T> {}
-    public partial struct Array<T> {}
+    public partial struct Array<T, TΔValue> {}
     public partial struct File {}
     public partial struct Func {}
     public partial struct Mask64 {}
     public partial struct Mask8 {}
-    public partial struct Ptr<T> {}
+    public partial struct Ptr<T, TΔValue> {}
     public partial struct Uint64 {}
     public partial struct Uint64x8 {}
     public partial struct Uint8x64 {}
@@ -151,6 +154,20 @@ public static partial class gen_package
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(go.sync_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface ValueΔshape<T> { static abstract ж<op> getOp(T self); static abstract ж<kind> kind(T self); }
+    public interface wrapΔshape<TΔself, T> : ValueΔshape<TΔself> { static abstract T wrap(TΔself self, ж<op> x); }
+    public readonly partial struct ValueΔshapeDyn<T> : ValueΔshape<T> { static global::System.Func<T, ж<op>> ᴛgetOp; public static ж<op> getOp(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛgetOp, typeof(T), "getOp")(self); static global::System.Func<T, ж<kind>> ᴛkind; public static ж<kind> kind(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛkind, typeof(T), "kind")(self); }
+    public readonly partial struct ValueΔshapeOf<T> : ValueΔshape<T> where T : Value { public static ж<op> getOp(T self) => self.getOp(); public static ж<kind> kind(T self) => self.kind(); }
+    public readonly partial struct wrapΔshapeDyn<TΔself, T> : wrapΔshape<TΔself, T> { static global::System.Func<TΔself, ж<op>> ᴛgetOp; public static ж<op> getOp(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛgetOp, typeof(TΔself), "getOp")(self); static global::System.Func<TΔself, ж<kind>> ᴛkind; public static ж<kind> kind(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛkind, typeof(TΔself), "kind")(self); static global::System.Func<TΔself, ж<op>, T> ᴛwrap; public static T wrap(TΔself self, ж<op> x) => global::go.golib.GoShapeWitness.Bind(ref ᴛwrap, typeof(TΔself), "wrap")(self, x); }
+    public readonly partial struct wrapΔshapeOf<TΔself, T> : wrapΔshape<TΔself, T> where TΔself : wrap<T> where T : Value { public static ж<op> getOp(TΔself self) => self.getOp(); public static ж<kind> kind(TΔself self) => self.kind(); public static T wrap(TΔself self, ж<op> x) => self.wrap(x); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are
@@ -160,12 +177,12 @@ public static partial class gen_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(gen_package.Array<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛArray;
+[GoMethodHost(typeof(gen_package.Array<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛArray;
 [GoMethodHost(typeof(gen_package.File)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛFile;
 [GoMethodHost(typeof(gen_package.Func)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛFunc;
 [GoMethodHost(typeof(gen_package.Mask64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛMask64;
 [GoMethodHost(typeof(gen_package.Mask8)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛMask8;
-[GoMethodHost(typeof(gen_package.Ptr<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛPtr;
+[GoMethodHost(typeof(gen_package.Ptr<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛPtr;
 [GoMethodHost(typeof(gen_package.Uint64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛUint64;
 [GoMethodHost(typeof(gen_package.Uint64x8)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛUint64x8;
 [GoMethodHost(typeof(gen_package.Uint8x64)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class genᴛUint8x64;
@@ -185,7 +202,7 @@ public static partial class gen_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class genᴛArray {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<kind> kind<T>(this Array<T> _) where T : Value => gen_package.kind⁔<T>(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<kind> kind<T, TΔValue>(this Array<T, TΔValue> _) where TΔValue : struct, ValueΔshape<T> => gen_package.kind⁔<T, TΔValue>(_);
 }
 partial class genᴛFile {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AddFunc(this ref File f, ж<Func> Ꮡfn) => gen_package.AddFunc⁔(ref f, Ꮡfn);
@@ -220,9 +237,9 @@ partial class genᴛMask8 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Mask8 /*z*/ ShiftLeft(this Mask8 x, uint8 c) => gen_package.ShiftLeft⁔(x, c);
 }
 partial class genᴛPtr {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<kind> kind<T>(this Ptr<T> _Δp0) where T : Value => gen_package.kind⁔<T>(_Δp0);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Ptr<T> wrap<T>(this Ptr<T> _, ж<op> Ꮡx) where T : Value => gen_package.wrap⁔<T>(_, Ꮡx);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Ptr<T> /*y*/ AddConst<T>(this Ptr<T> x, nint off) where T : Value => gen_package.AddConst⁔<T>(x, off);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<kind> kind<T, TΔValue>(this Ptr<T, TΔValue> _Δp0) where TΔValue : struct, ValueΔshape<T> => gen_package.kind⁔<T, TΔValue>(_Δp0);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Ptr<T, TΔValue> wrap<T, TΔValue>(this Ptr<T, TΔValue> _, ж<op> Ꮡx) where TΔValue : struct, ValueΔshape<T> => gen_package.wrap⁔<T, TΔValue>(_, Ꮡx);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Ptr<T, TΔValue> /*y*/ AddConst<T, TΔValue>(this Ptr<T, TΔValue> x, nint off) where TΔValue : struct, ValueΔshape<T> => gen_package.AddConst⁔<T, TΔValue>(x, off);
 }
 partial class genᴛUint64 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<kind> kind(this Uint64 _) => gen_package.kind⁔(_);

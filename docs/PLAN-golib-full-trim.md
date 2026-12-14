@@ -65,7 +65,7 @@ gate measures that list.
 |---|---|
 | golib build at master, trim analyzer on (golib's own `PublishTrimmed=True` turns it on) | **69** distinct warnings: IL2070 25, IL2075 11, IL2026 10, IL2067 8, IL2111 5, IL2060 4, IL2055 3, IL2059 1, IL2090 1, IL2091 1 |
 | the same build with `EnableAotAnalyzer=true` | **126**: the 69 plus **57 IL3050** (dynamic code) |
-| golib's existing answers | 1 `UnconditionalSuppressMessage` (`ж.PointerExtensions.cs:941`, IL2070); 19 `DynamicallyAccessedMembers` on generic parameters; no `RequiresUnreferencedCode`, no `RequiresDynamicCode`, no `DynamicDependency`, no `IsDynamicCodeSupported` check anywhere |
+| golib's existing answers | 1 `UnconditionalSuppressMessage` (`ж.PointerExtensions.cs:943`, IL2070); 19 `DynamicallyAccessedMembers` on generic parameters; no `RequiresUnreferencedCode`, no `RequiresDynamicCode`, no `DynamicDependency`, no `IsDynamicCodeSupported` check anywhere |
 | a whole-program trim of the consumer (ILLink, not AOT, `TrimMode=full`, `TrimmerSingleWarn=false`) | **153** warnings: golib 125 (108 + 17 in `golib/runtime`), the converted `runtime` package 28 (all in its hand-owned `managed_impl.cs` and `memmove_impl.cs`), every other go.* assembly 0 |
 | the same consumer compiled by Native AOT with `TrimMode=full` (ILC analyzes only what is reachable) | **98**: golib 67 (56 + 11 in `golib/runtime`), `runtime` 30 (its hand-owned files again, now with IL3000 1 and IL3050 1), `internal/abi` 1 (IL3050), every other go.* assembly 0 |
 
@@ -97,7 +97,7 @@ The type is golib's own, or a fixed BCL shape, so golib can state what it needs 
 | `ж.SliceHeaderBox.cs:133` | 2075 | `GetMethod` on golib's own box type: annotate the field that holds the type. |
 | `GoReflect.TypeLayout.cs:796`, `:797` | 2075 | `Key` / `Value` of a map entry read by name from `KeyValuePair<,>`: enumerate through golib's map interface instead of by property name. |
 | `GoMemProfile.cs:84` | 2026 | `Assembly.GetType("go.runtime.pprof_package")`: a `DynamicDependency` naming that type and assembly keeps it when the assembly is present. |
-| `GoReflect.TypeLayout.cs:1610` | 2026 | `Delegate.CreateDelegate(type, target, "Invoke")` by NAME: pass the `MethodInfo` instead. |
+| `GoReflect.TypeLayout.cs:1638` | 2026 | `Delegate.CreateDelegate(type, target, "Invoke")` by NAME: pass the `MethodInfo` instead. |
 | `builtin.cs:3040` | 2075 | `GetField("_out")` on an error wrapper golib defines itself: name the wrapper's type statically. |
 | `builtin.cs:1591` | 2090 | `ZeroFacts<T>` asks `GetConstructor` whether a Go struct needs constructing. go2cs-gen already registers a factory for exactly those structs (`GoZeroFactory<T>`), so ask the registry instead and drop the reflection. |
 | `array.cs:477` | 2091 | `GoZero(T template)` carries `DynamicallyAccessedMembers` on `T` for its `Activator` fallback. With the registry answering above, the fallback and the annotation can go, and the cascade with them. |
@@ -106,7 +106,7 @@ The type is golib's own, or a fixed BCL shape, so golib can state what it needs 
 
 | Site | IL | Proof |
 |---|---|---|
-| `GoReflect.TypeLayout.cs:1287`, `:1564`; `GoReflect.ValueMarshalling.cs:454`, `:468` (two) | 2070, 2075 | `GetMethod("Invoke")` on a delegate type. Every delegate type declares `Invoke`, and the runtime cannot construct a delegate type whose `Invoke` was removed. **The suppression lands only after a Native AOT probe confirms the metadata is there under a full trim** (stage 1 measures it). |
+| `GoReflect.TypeLayout.cs:1315`, `:1592`; `GoReflect.ValueMarshalling.cs:454`, `:468` (two) | 2070, 2075 | `GetMethod("Invoke")` on a delegate type. Every delegate type declares `Invoke`, and the runtime cannot construct a delegate type whose `Invoke` was removed. **The suppression lands only after a Native AOT probe confirms the metadata is there under a full trim** (stage 1 measures it). |
 | `Q44RegistryCensus.cs:96` | 2070 | A diagnostic census, off by default and enabled only by an environment variable (its own header). Mark the census entry point `RequiresUnreferencedCode`; it is not product behaviour. |
 
 ### R — rooted by a type registry, then suppressed with that justification (29)
@@ -133,11 +133,11 @@ reports no instance fields", stays as the check that the registry did its job.
 | instance fields | `GoFieldMetadata.cs:55`, `GoLayoutFacts.cs:48`, `GoLibcCall.cs:348`, `GoReflect.FieldAccess.cs:385`, `GoReflect.TypeLayout.cs:746`, `GoReflect.ValueMarshalling.cs:547`, `:552`, `GoReflect.cs:370`, `builtin.cs:2015` |
 | the `m_value` field of a defined-type wrapper | `GoReflect.cs:191`, `GoReflect.FinalizerBinding.cs:252`, `GoReflect.ValueMarshalling.cs:963` |
 | constructors | `GoReflect.FieldAccess.cs:499`, `GoReflect.ValueMarshalling.cs:941`, `GoReflect.cs:398`, `:421` |
-| the parameterless constructor (`Activator.CreateInstance`: a Go struct's zero value) | `GoReflect.TypeLayout.cs:901`, `:1224`, `:1265`, `GoReflect.ValueMarshalling.cs:540`, `:598`, `:614` |
+| the parameterless constructor (`Activator.CreateInstance`: a Go struct's zero value) | `GoReflect.TypeLayout.cs:901`, `:1252`, `:1293`, `GoReflect.ValueMarshalling.cs:540`, `:598`, `:614` |
 | named members (`NilInstance`, `op_Equality`, a declared property) | `GoReflect.ValueMarshalling.cs:95`, `:193`, `GoReflect.FieldAccess.cs:559` |
 | an interface's methods and embedded interfaces (a Go interface's type string) | `GoReflect.TypeNaming.cs:484`, `:490`, `:492`, `GoReflect.cs:541` |
 
-The one existing suppression, `ж.PointerExtensions.cs:941`, is this class too. Its justification today is "referenced
+The one existing suppression, `ж.PointerExtensions.cs:943`, is this class too. Its justification today is "referenced
 by the converted code that reinterprets them". That holds for ILLink, which keeps every field of a type it keeps, but
 it does not hold under Native AOT, which keeps a field's reflection metadata only when something says reflection
 needs it. It should cite the registry instead.
@@ -150,8 +150,8 @@ may remove those sites rather than suppress them.
 
 | Sites | IL |
 |---|---|
-| `GoReflect.MethodSets.cs:695`, `GoReflect.TypeLayout.cs:1395`, `:1597` (`MakeGenericType`) | 2055 |
-| `ж.SliceHeaderBox.cs:138`, `GoReflect.MakeVariadicDelegate.cs:58`, `GoReflect.TypeLayout.cs:1599`, `builtin.cs:3478` (`MakeGenericMethod`) | 2060 |
+| `GoReflect.MethodSets.cs:695`, `GoReflect.TypeLayout.cs:1423`, `:1625` (`MakeGenericType`) | 2055 |
+| `ж.SliceHeaderBox.cs:138`, `GoReflect.MakeVariadicDelegate.cs:58`, `GoReflect.TypeLayout.cs:1627`, `builtin.cs:3478` (`MakeGenericMethod`) | 2060 |
 | `AdapterBinder.cs:269` (`RunClassConstructor` on a type just made with `MakeGenericType`) | 2059 |
 | `GoReflect.ValueMarshalling.cs:670`, `:677` (`Activator.CreateInstance` on an `array<T>` made at run time) | 2067 |
 
@@ -359,7 +359,7 @@ By what they are FOR, which is what decides the answer:
 | Family | Sites | Where |
 |---|---|---|
 | **V. A value operation over a run-time type** (`reflect.Value`'s slots, fields, elements, slices, maps; nil pointers; new boxes; pointer reinterprets; header boxes; a type assertion to a run-time type) | 33 | `GoReflect.FieldAccess.cs` `ReadPointerSlot` :98, `WritePointerSlot` :110, `FieldAliasBox` :607, `isReadonlyZeroSizeField` :651, `ElementAliasBoxOfBox` :701, `ElementAliasBoxOfValue` :719, `SliceWindow` :739 :771, `GrowSlice` :806, `SetMapEntry` :850, `DeleteMapEntry` :874, `TryGetMapEntry` :900; `GoReflect.ValueMarshalling.cs` `CanonicalNilPointer` :91 :114, the default and container factories :648 :697 :714, `MakeSizedArray` :672, `TryByteSliceView` :786, `TryByteSliceAs` :828; `GoReflect.PointerConversions.cs` `AliasSliceAsArrayPointer` :66, `TryConvertPointer` :131 :137, `TryReinterpretValue` :198 :202, `WithChanCargo` :232; `GoReflect.TypeLayout.cs` `firstArrayElement` :861; `ж.SliceHeaderBox.cs` :137 :142 :143; `ж.HeaderSliceBox.cs` :112 :113; `builtin.cs` `TryTypeAssert` :3456 |
-| **F. A function type built at run time** (Go's multiple results as a `ValueTuple`, a variadic tail, the variadic delegate families and their trampolines) | 12 | `GoReflect.TypeLayout.cs` `TryFuncShape` :1322, `MakeGoFuncType` :1374, `makeGoResultType` :1391 to :1396 and :1400, `buildVariadicInvoker` :1602 :1604; `GoReflect.MakeVariadicDelegate.cs` :58 |
+| **F. A function type built at run time** (Go's multiple results as a `ValueTuple`, a variadic tail, the variadic delegate families and their trampolines) | 12 | `GoReflect.TypeLayout.cs` `TryFuncShape` :1350, `MakeGoFuncType` :1402, `makeGoResultType` :1419 to :1424 and :1428, `buildVariadicInvoker` :1630 :1632; `GoReflect.MakeVariadicDelegate.cs` :58 |
 | **M. Method sets and interface shells** (a generic Go method's closed extension, a box target, a delegate type for an extension, a generic adapter shell, a generic conversion operator) | 7 | `runtime/TypeExtensions.ExtensionMethodRegistry.cs` `CreateStaticDelegate` :415 :416 :440 :444, `GetExtensionMethods` :323; `runtime/TypeExtensions.cs` :143; `AdapterBinder.cs` :260 |
 | **E. Code emitted at run time** (`reflect.StructOf`'s dynamic assembly; the `DynamicMethod` field accessors) | 5 | `GoStructSynthesis.cs` :192; `GoReflect.FieldAccess.cs` `buildFieldAccessor` :646 :671 :685; `ж.Contracts.cs` :143 |
 
