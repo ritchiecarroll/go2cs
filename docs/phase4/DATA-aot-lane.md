@@ -466,6 +466,9 @@ beside the owed paragraph above, which stays as written.
 | JIT `check`, rounds 2 and 3 | 34.819 s | 34.551 s | -0.77% | M's spread 1.07%; per round -1.27% and -0.27% |
 | AOT executable | 512,497,152 B | 512,638,464 B | +0.028% | ILC warnings identical |
 
+*Amended 2026-12-14 (P3 read of the seat): the AOT `startup` row's -4.1% lies within M's own 4.2% spread. It is
+within noise, not a gain; the row is kept as measured.*
+
 The JIT repeat (rounds 2 and 3, M A A M each) was COORD's arm to resolve round 1, whose cost sat inside M's own spread.
 Pooled over all 12 JIT benches, A reads +0.13% against M with M's spread 5.55%. That spread is drift between rounds
 (round 1's M averaged 33.68 s, rounds 2 and 3's 34.82 s), and the ABBA order cancels it inside each round, so the
