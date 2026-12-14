@@ -117,7 +117,7 @@ that is a lifted anonymous interface keeps the inline composition, because its d
 reach that earlier barrier intact. A closed generic interface's argument list never reaches the name, on either side, as for the pointer adapter: the adapter is one non-generic class implementing the closed interface (`clock_RealᴠNower : Nower<nint>`), so the key carries no arity, and a closed generic interface and a plain one of the same simple name compose one name and group (`clock_RealᴠSource` and `clock_Realᴠifc_Source`). Two instantiations of one generic interface from one struct compose one name and fail with `CS0102`, as the pointer adapter does. The generator groups value records by the same key and names its
 class by the same rule. Limit: value records have no separate production facet, so a test variant's
 extra value casts are grouped with production's. (Guarded by `ValueAdapterNameCollision`: red at the
-base with `CS0102`, `CS0111` and `CS8646`; the stripped name by `ValueAdapterClosedGeneric`, red at its base with `CS1526`, and the key by `TestValueAdapterCollisionKeysTheStrippedName`.) <!-- k8s.io/client-go flowcontrol, clock.RealClock to its own
+base with `CS0102`, `CS0111` and `CS8646`; the stripped name by `ValueAdapterClosedGeneric`, red at its base with `CS1526`, and the key by `TestValueAdapterCollisionKeysTheStrippedName`.) The prefix is the package CLASS's name less its suffix, so an interface of a package named for a C# keyword takes `event_`, never the escaped `@event`, and an import alias never reaches it (guarded by `ValueAdapterIfaceNameCollision`, whose library is its own module, imported under an alias, beside an `event` package; output-compared vs Go, and by `ValueAdapterInterfaceNameCollisionTests` on the generator side). <!-- k8s.io/client-go flowcontrol, clock.RealClock to its own
 Clock and to clock.Clock; P4 seat (b) of the client-go residual roots, 2026-12-10. -->
 
 The `Value`-not-`m_val` rule of `ж<T>.at` (see [the top of this page](#pointers)) applies to the **dereference operator** `~` too. A value read through a pointer — `(~c).field`, the form the converter emits for `c.field` where `c` is a `*T` — must resolve through `Value`. For a *field-reference* pointer (`c := &b.w` → `Ꮡb.of(box.Ꮡw)`) or an array-element pointer, the real storage lives behind `Value` and `m_val` is an empty default, so `operator ~` returning `m_val` would read a **zero-valued copy** (`(~c).a` → `0`) — it compiles but is silently wrong. `ж<T>.operator ~` therefore reads the box's real slot — `ValueSlot`, after a structural nil check (see *A pointer's nilness and identity are STRUCTURAL* below) — which resolves struct-field / array-element references and, for a standard pointer, is the box's own value; the `IPointer<T>.operator ~` reads the same way. This surfaced when a defined-type-over-struct's forwarded fields were read back through a `*wrapper`, but it is general to any `*x.field` value read. (Guarded by the `NamedTypeOverStruct` behavioral test's read-back path.)
@@ -896,7 +896,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:1955-1963 -->
+<!-- source: src/core/unsafe/unsafe.cs:1962-1970 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1896,7 +1896,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:698 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1162 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:705 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1162 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -3507,6 +3507,25 @@ collision-named field.
   to such a field does not compile. The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by GenTests' two header arms and GolibTests'
   `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
+  offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
+  The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into
+  the field. A store through an interface's data word is refused by name: that word names a copy of the slice the
+  interface holds, so the store could never reach the interface. A pointer to an interface variable is not a slice
+  header (Go reads the interface's two words there), so no view is built over it. A field that is not a slice, and
+  a three-word struct that is not a header, are refused as before. The header type must be one
+  the package reads a field of through a pointer (a `GoFieldAccess` record, as reflect2's `sliceHeader` is): go2cs-gen
+  registers each such struct shaped as a slice header, and golib builds the view only for a registered type. Guarded
+  by GolibTests' `SliceHeaderViewTests`, GenTests' `FieldAccessGeneratorTests` and the behavioral row
+  `AtlasNamedRefusals`.
+  <!-- 2026-12-13, P5, the slice-header view seat (T35): unsafe.To's three entrances (token arithmetic, the
+       offset-0 order token, a carried source) reach SliceHeaderBox through SliceHeaderViews; before it only the
+       direct cast of a variable's address did. The registration is the AOT size fix: a first cut named the header
+       box from the generic number conversion, and Native AOT compiled it for every pointee type (+9,983,200 B on
+       the json-iterator probe, 217,296,800 to 227,280,000). P3's review of the seat (SF1, SF2): a view keyed on the
+       value a box holds was built over an interface variable holding a slice, and a store through the data word
+       committed into the copy the word names; the source is now tested by its pointee type and that store is
+       refused, both pinned by SliceHeaderViewTests rows that fail with the change neutered. -->
 
 **Limits.** A field whose own CLR form is a managed reference (an array, a string) still cannot be read WHOLE
 over native memory: `field` refuses it by name, `runtime error: cannot read native memory as main.record: its

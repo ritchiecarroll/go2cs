@@ -38,11 +38,11 @@
 | `directiveOperations.go:289` | `go list -find -f {{context.ToolTags}} unsafe` | build tool tags (falls back to `build.Default` on failure) |
 | `modulesLock.go:176` | `go mod download` (`-mod=readonly`) | dependency preflight; needs network or a warm module cache |
 | `projectFileWriter.go:45` | `go env <name>` | GOROOT/GOPATH/GOVERSION resolution (`main.go:216-225`, `toolchainResolution.go`) |
-| `stackAppendHints.go:681-712` | `go build` / `go test -c` with `-gcflags=-m -d=variablemakehash=vy` | the stack-append harvest, for **three targets** (`windows/linux/darwin amd64`) |
-| `testConversion.go:10647#a7d5e7` | `go test -json`, the oracle (`-tests` mode; `oracleTestArgs`) | contributor validation only |
+| `stackAppendHints.go:683-727` | `go build` / `go test -c` with `-gcflags=-m -d=variablemakehash=vy` | the stack-append harvest, for **three targets** (`windows/linux/darwin amd64`) |
+| `testConversion.go:11327#a7d5e7` | `go test -json`, the oracle (`-tests` mode; `oracleTestArgs`) | contributor validation only |
 
-Plus every `packages.Load` (`conversionDriver.go:206-220`, `moduleConverter.go:266`, `moduleTestsDriver.go:115`,
-`linknameOperations.go:160`, `testConversion.go:761,1775`, `stdLibConverter.go:311,391`), which shells out to
+Plus every `packages.Load` (`conversionDriver.go:206-220`, `moduleConverter.go:268`, `moduleTestsDriver.go:116`,
+`linknameOperations.go:160`, `testConversion.go:761,1781`, `stdLibConverter.go:311,391`), which shells out to
 `go list` on `PATH`.
 <!-- 2026-11-14 (R): the oracle row re-pointed from :10564, which by batch 305's master cited an unrelated comment, to
      oracleTestArgs, the `go test -json` argument list the -tests comparison runs: src/go2cs/testConversion.go:11327#a7d5e7.
@@ -198,9 +198,10 @@ existing load/harvest paths need no change beyond exporting the provisioned envi
 1. **The compiler dependency is real.** Any "lighter" bundle without `compile`/`asm`/`link` fails at load (§1c);
    a future Go may require another tool. Gate: the six-runner smoke converts a module that exercises the harvest and
    diffs against a full-install conversion.
-2. **Silent emission drift.** If the harvest's `go build` fails, `stackAppendHarvest` returns "" and the conversion
-   proceeds without stack-append hints (`stackAppendHints.go:714-720`): a broken bundle would emit different C# and
-   exit 0. The smoke must compare emission, not only exit codes.
+2. **Silent emission drift.** If the harvest's `go build` fails with and without the probe cache,
+   `stackAppendHarvestAnswer` warns on stderr, returns "" and the conversion proceeds without stack-append hints
+   (`stackAppendHints.go:932-934`): a broken bundle would emit different C# and exit 0. The smoke must compare
+   emission, not only exit codes.
 3. **Ambient Go conflicts** (§1e): `GOROOT`, `PATH`, `GOTOOLCHAIN`, and settings written by `go env -w` (which
    `GOENV` would otherwise apply). Export `GOROOT`/`PATH`/`GOTOOLCHAIN=local` per child; keep the user's
    `GOPROXY`/`GOPRIVATE`/`GOFLAGS`, which module resolution legitimately needs.

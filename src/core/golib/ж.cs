@@ -1500,6 +1500,18 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
             shape += " (size-equal pun)";
         }
 
+        // THE SLICE-HEADER VIEW (2026-12-13, json-iterator's reflect2). The walk refused a slice node as a type mismatch: a
+        // slice field of a struct, or the slice the base box itself holds, read as a pointer to a header struct, as
+        // `(*sliceHeader)(ptr).Data == nil` in reflect2's UnsafeIsNil. The node's box answers through the same header box
+        // the direct conversion builds; a node that is not a slice, and a pointee no compilation registered as a slice header
+        // (SliceHeaderViewRegistrations, which go2cs-gen calls), keep the refusal. Not generic, so the header box is compiled
+        // only for the registered header types under Native AOT.
+        if (alias is null && scalarTerminal is not null && SliceHeaderViews.TryMint(typeof(T), scalarTerminal) is ж<T> header)
+        {
+            alias = header;
+            shape += " (slice header view)";
+        }
+
         if (Q44RegistryCensus.Enabled)
             Q44RegistryCensus.Interior(baseBox, typeof(T), fromArm3, shape, alias is not null);
 

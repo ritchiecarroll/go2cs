@@ -314,7 +314,7 @@ whitespace-only line, or a second blank line. Fragment properties that end in `"
 | `StructTypeTemplate.cs:151`, `:153` and the lines around them in `TemplateBody` (`:131`–`:171`) | 8-space lines between members |
 | `StructTypeTemplate.cs:144`, a line of four interpolations (`ValueCloneImplementation`, `GoZeroConstructionHook`, `TypeOpsSourceMembers`, `FieldBoxTableMembers`) | a whitespace-only line, or a blank run, when all four are empty |
 | `NumericTypeTemplate.cs:28`, `:32`, `:34` and the operator ladder below them | 8-space lines between operators (InheritedType) |
-| `InterfaceImplTemplate.cs:321`, `:316`, `:318` | 8-space lines between the interface `==`/`!=` operators (Implement, 4 files) |
+| `InterfaceImplTemplate.cs:327`, `:322`, `:324` | 8-space lines between the interface `==`/`!=` operators (Implement, 4 files) |
 | `ImplicitConvTemplate.cs:41`, `}    ` | four spaces after a closing brace (all 21 files) |
 | `MethodDeclarationSyntaxExtensions.cs:218`, `GetWhereConstraints` | a line break plus an indent with no `where` clause after it, when every type parameter's constraint list is empty (Recv, 1 file) |
 | `PartialStubGenerator.cs:152`, a line holding only the using-statement interpolation, written after the namespace | a blank run when there are no usings (4 files) |

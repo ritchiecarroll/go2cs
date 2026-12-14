@@ -2066,8 +2066,8 @@ go1.24.13 … || exit 3`, run from a no-module directory.
   A falsifier stated in advance is scored even when the mechanism it tested survives.
 <!-- Lane R's per-flavour leg: r-h5b-build.sh:4-25 and the fifth rehearsal's build script (2026-09-13: CS, MSB/NETSDK, ASM, ROOTS,
      CASCADE, UNIQUE keyed after core/), genericized; per-leg capture (the lost darwin-only ASM, REHEARSAL-h5-go124.md §15 §5) and the
-     per-run chain r-h5b-chain-213703.sh. No incremental build across GoTargetOS: .github/workflows/os-matrix.yml:340-343 at a02ac3df3.
-     Own assemblies with the TFM folder derived, never spelled: os-matrix.yml:389-417 (408-410); platform-exclusive: :436-438. R's ASM
+     per-run chain r-h5b-chain-213703.sh. No incremental build across GoTargetOS: .github/workflows/os-matrix.yml:341-344 at a02ac3df3.
+     Own assemblies with the TFM folder derived, never spelled: os-matrix.yml:390-418 (408-410); platform-exclusive: :437-439. R's ASM
      counter spelled the TFM and counted copies (~3000 against C1's 306 of 306, e8d90a664 §1). Done criterion: COORD db6d9462f §3.1
      ("ZERO unique sites on three flavours with ASM at the corpus's order"). CS0102 on a stale seed: a02ac3df3:docs/GoCorpusMigration.md:429-433.
      The site key read 120 unique sites on lane R's real windows build log (executability verifier, 2026-09-13), the number R's run
@@ -2675,8 +2675,8 @@ the run and must **never** be read as a corpus regression.
 <!-- The window closes at H5: this document's H2 ruling (two releases until H5's regen) and its fourth arm (goldens re-baselined at H5,
      the eight dropping the Delta legitimately). Prediction: a02ac3df3:docs/phase4/REHEARSAL-h9-golden-rebank.md:15-36; CNR first and the
      narrowing flag: same file :141-144. Re-baseline path: a02ac3df3:src/utilities/UpdateTestTargets/Program.cs:131-164 (--only, a
-     comma-separated list, parsed inside --createTargetFiles, :142) and .claude/rules/harness-gates.md:451; BehavioralRunner has no --only
-     (a02ac3df3:src/tests/Behavioral/BehavioralRunner/Program.cs:183-231; default case prints "Unknown argument" and returns 2). The
+     comma-separated list, parsed inside --createTargetFiles, :142) and .claude/rules/harness-gates.md:457; BehavioralRunner has no --only
+     (a02ac3df3:src/tests/Behavioral/BehavioralRunner/Program.cs:194-242; default case prints "Unknown argument" and returns 2). The
      runbook's own line 651 conflates the two paths. The eight by name, each present and none skipped: i9 7ede39d67 §1 (the alias-union
      acceptance, recorded by COORD 204c3ab59). -->
 
@@ -5156,7 +5156,7 @@ healthy run look hung — and, in the other direction, what lets a hung one look
     banked rows had never been measured, which cost a whole pass 3. **Step text:** H10, THE WORDS.
     <!-- ledger 2026-09-22 11:27 f545b18d4d; 14:45 d5414aa151; 16:03 c660a17d8c; docs/phase4/hopA-inputs/shardmap.py:974-980. -->
 63. **Land and red-prove the allocation-unit extractor before H10 (NOTES A14). Class every alloc label against the plan
-    bar (`docs/ConversionStrategies-Reference/manual-conversions.md:3740-3748`) at the FIRST classing.** Why: the hop
+    bar (`docs/ConversionStrategies-Reference/manual-conversions.md:3741-3749`) at the FIRST classing.** Why: the hop
     retired the bare `alloc-profile` label, and the host records only the first nonzero `AllocsPerRun` unit. The relabel
     took 122 entries in 24 manifests, 27 rows read and 28 pages re-banked, and six early structural pins had to be
     reversed. **Step text:** H10 step 3.
