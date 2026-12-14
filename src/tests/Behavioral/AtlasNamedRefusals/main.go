@@ -14,10 +14,9 @@
 //     interface's data word (the word holds a copy of the slice, so the store could not reach the interface), and the
 //     view of the interface variable itself, which Go reads as the interface's two words;
 //   - reflect2's UnsafeStructField.Set calls reflect.typedmemmove, and its map support calls reflect.makemap and
-//     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. typedmemmove is forwarded to
-//     reflect's own copy, and the golden pins the forward. makemap and mapiterinit still convert to stubs (warning
-//     GO2CS2012) that throw a .NET NotImplementedException when called, which recover does not catch, so a call
-//     would end this program: the three declarations are kept, and none is called.
+//     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. All three are forwarded to
+//     bridges in reflect, and the golden pins the forwards; ReflectMapLinknamePull runs the map pulls. The three
+//     declarations are kept here, and none is called.
 //
 // A served line prints "ok" only for Go's value. A refusal line prints "ok" when the value is Go's or when the
 // operation stops with its own named refusal. A silent wrong value prints WRONG, and any other panic prints its own
