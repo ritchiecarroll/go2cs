@@ -2039,6 +2039,27 @@ or convert through a type of the converting package that forwards the methods th
      GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
      turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
 
+## A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
+
+**Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
+different parameter in two places (`func AsA[A, B any](s string) Named[A] { return &pair[A, B]{s} }` and
+`func AsB[A, B any](s string) Named[B] { return &pair[A, B]{s} }`), and the converted project fails to build: CS0246
+for the pointer adapter `pairжNamed<,>` at both sites, or CS0029 at both sites when the type is converted by value.
+
+**Cause.** go2cs records such a type once, by its definition, with the positions of the parameters the interface
+takes, and one record serves every instantiation. Two different choices cannot share one record, so the type is
+not recorded and no adapter is generated for it.
+
+**Workaround.** Give one of the two conversions a type of its own that forwards the methods the interface needs,
+so each type is converted with one choice.
+<!-- 2026-12-14, P1 adapter-classes seat, NIT1 fold (P3 verdict 065845Z, COORD 073443Z). The record-neither rule is
+     recordGenericInterfaceImplementation in interfaceConversion.go. Measured at the fold tip with a built probe
+     (compiled on linux, the converter unit test's program): CS0246 on pairжNamed<,> at main.cs(34,58) and
+     other.cs(5,58), CS0029 at main.cs(36,54) and other.cs(7,54); go run prints `a b 1 2 c`. Master fails too and the
+     workaround builds, both by reading, not measured: master records no such pair at all. Pinned by
+     TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
+     one-choice control keeps its record; a cure turns it red and retires this entry. -->
+
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
 at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
