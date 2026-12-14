@@ -117,6 +117,11 @@ internal interface IFirstFieldView
     private readonly FieldRefFunc<T> m_accessor;
     private readonly Delegate m_token;
 
+    // Whether m_source is a native root: NativeFieldAt's first test, decided once here instead of as an interface type
+    // test after every of(). It cannot change: m_source is readonly, and only NativeBox answers a nonzero
+    // NativeRootAddress, from a readonly field (repoguard's fieldRefCasts pins both).
+    private readonly bool m_nativeSource;
+
     // The field-view cache's slot on a VIEW (ж.Views.cs): a chain's inner hop
     // (`Ꮡc.of(Conn.Ꮡin).of(halfConn.ᏑMutex)`) caches here at the slot's cost rather than the weak
     // table's — 8 B per distinct (box, field) pair, since a view exists only because an of() happened.
@@ -136,6 +141,7 @@ internal interface IFirstFieldView
         m_source = source;
         m_accessor = fieldRefFunc;
         m_token = fieldIdentity ?? fieldRefFunc;
+        m_nativeSource = source is INativeRooted { NativeRootAddress: not 0 };
 
         // The box only. The accessor delegate is the caller's (typically a compiler-cached
         // static), and any per-call closure wrapper is charged where it is minted. Leaf-ctor
@@ -338,7 +344,7 @@ internal interface IFirstFieldView
     // The box ж.of hands out for a field of a struct in NATIVE memory, null for any other root: the native window
     // above for an array field whose Go length is known, else a NativeBox at the field's Go address. So every hop
     // of a native chain is itself native and addresses Go's layout, never the CLR slot.
-    internal ж<T>? NativeFieldBox() => NativeFieldAt(m_source, m_token);
+    internal ж<T>? NativeFieldBox() => m_nativeSource ? NativeFieldAt(m_source, m_token) : null;
 
     // A view whose source is NATIVE is one ж.of kept because its field had no known Go offset: its CLR slot is not where
     // the field's bytes are. The `**C.T` door (GoCgoArgs.LoadPointer, StorePointer; cgo 3.2 part 1c) refuses it with
