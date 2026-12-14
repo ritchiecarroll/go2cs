@@ -5344,7 +5344,7 @@ func scanReferenceImports(infoFiles []string, targetsOf func(line string) []stri
 		tokens[token] = append(tokens[token], importPath)
 
 		// A SINGLE-SEGMENT package emits its alias UNROOTED — `using hash = hash_package;` inside
-		// `namespace go.math.rand`, where C#'s outward lookup finds the class in the enclosing root
+		// `namespace go.math.rand.v2`, where C#'s outward lookup finds the class in the enclosing root
 		// namespace without a qualifier. The rooted token above never matches such a line, so the
 		// reference went missing and DisableTransitiveProjectReferences turned it into CS0246
 		// (math/rand/v2's chacha8_test.cs: `sha256.New()` RETURNS hash.Hash, so `hash` appears in no
