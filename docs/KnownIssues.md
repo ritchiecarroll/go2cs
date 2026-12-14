@@ -2498,9 +2498,10 @@ a field's offset and through an interface's data word. A store through the view 
 refused by name, because that word names a copy of the slice the interface holds. `Unmarshal` into a slice still ends the program, now at
 reflect2's `unsafe_NewArray`, which converts to a stub that throws. json-iterator also still stops by name on a
 pointer field, and on a map field of a struct, which its encoder reads as `*unsafe.Pointer` at the field's offset
-(`unsafe pointer arithmetic on a managed pointer with no address`). A map passed to `Marshal` or `Unmarshal`
-itself runs as in Go on the JIT: reflect2's `makemap`, `mapassign`, `mapaccess`, `mapiterinit`, `mapiternext` and
-`unsafe_New` reach bridges to `reflect`'s own map functions rather than stubs.
+(`unsafe pointer arithmetic on a managed pointer with no address`). A `map[string]int` passed to `Marshal` or
+`Unmarshal` itself runs as in Go on the JIT: reflect2's `makemap`, `mapassign`, `mapaccess`, `mapiterinit`,
+`mapiternext` and `unsafe_New` reach bridges to `reflect`'s own map functions rather than stubs. Other key and
+value types were not run.
 <!-- 2026-12-14, P5 (claude/p5-map-forwards, the reflect2 map linkname forwards seat; COORD FLEET 20261213T160321Z,
      T36). The map sentence replaces "A map passed to Marshal or Unmarshal itself still ends the program through
      makemap and mapiterinit." Source: P5's json-iterator v1.1.12 + reflect2 v1.0.2 -recurse probe, 21 cases,
@@ -2508,7 +2509,8 @@ itself runs as in Go on the JIT: reflect2's `makemap`, `mapassign`, `mapaccess`,
      with one and with two keys, and Unmarshal into a map[string]int, print Go's value; the other 18 cases read as
      before. Guarded by the ReflectMapLinknamePull behavioral row and GolibTests MapLinknameForwardTests. The map
      field of a struct still stops at the offset arithmetic before any map function is called (its word view is a
-     later seat). The Native AOT reading is i9's 20-case run at this seat's tip. -->
+     later seat). The Native AOT reading is owed: i9's 20-case run at this seat's tip. Narrowed to map[string]int
+     on P3's read of afbc821fe3 (NIT1/NIT2, 20261214T070439Z): no other key or value type was run. -->
 <!-- 2026-12-13, P5 (claude/p5-slice-header-cure, the slice-header view seat; COORD 20261212T164831Z, T35). The
      slice sentence replaces "In the next release json-iterator still stops by name at any slice ... So a struct with
      an int field and a slice field still stops, at the slice." Source: P5's json-iterator v1.1.12 + reflect2 v1.0.2
