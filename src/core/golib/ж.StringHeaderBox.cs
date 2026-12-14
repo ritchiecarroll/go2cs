@@ -31,7 +31,7 @@ namespace go;
 /// <summary>
 /// The STRING-HEADER reinterpretation: <c>(*unsafeheader.String)(unsafe.Pointer(&amp;s))</c>, Go's (Data, Len) view of
 /// a string, emitted as <c>Ꮡs.Reinterpret&lt;@string, unsafeheader.String&gt;()</c>. The string half of
-/// <see cref="SliceHeaderBox{T, TDst}"/>, and built the same way.
+/// <see cref="SliceHeaderBox{TDst}"/>, and built the same way.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -43,7 +43,7 @@ namespace go;
 /// </para>
 /// <para>
 /// WRITES go through the generated header setter's <see cref="OnHeaderStore"/>, as the slice header's do, with the same
-/// three limits (see <see cref="SliceHeaderBox{T, TDst}"/>): a store that bypasses the setter is refused on the next
+/// three limits (see <see cref="SliceHeaderBox{TDst}"/>): a store that bypasses the setter is refused on the next
 /// access (L1); an inconsistent header is held until it is consistent (L2); a Data that names neither a byte of a
 /// managed backing nor native memory is refused by name (L3). A committed string SHARES the backing its Data names, as
 /// Go's alias does. Go strings are immutable, so the sharing is Go's own semantics. A native Data is the one copy: an

@@ -669,6 +669,49 @@ public class FieldAccessGeneratorTests
         Assert.IsFalse(generated.Contains("OnHeaderStore"), "no near miss of the header shape commits anything");
     }
 
+    // golib's registry of slice-header views (ж.SliceHeaderBox.cs): the generator registers a recorded struct shaped as
+    // a slice header only where golib carries it.
+    private const string SliceHeaderRegistry = """
+        namespace go.golib;
+
+        public static class SliceHeaderViewRegistrations { public static void Register<H>() where H : struct { } }
+        """;
+
+    // reflect.SliceHeader's NUMBER shape: a uintptr Data word, then two ints.
+    private const string NumberHeader = """
+        namespace go;
+
+        [GoFieldAccess(typeof(SliceHeader))]
+        partial class reflect_package
+        {
+            public partial struct SliceHeader { public uintptr Data; public nint Len; public nint Cap; }
+        }
+        """;
+
+    [TestMethod]
+    public void ASliceHeaderShapedRecordIsRegisteredAsAHeaderView()
+    {
+        // The number conversion reads a slice through a pointer to a header struct only for a registered header type:
+        // golib compiles the view for those alone (AOT size, 2026-12-13), deferred to the registry's first miss.
+        string generated = GenerateFiles([("", Headers), ("", NumberHeader), ("", SliceHeaderRegistry)]);
+        const string Register = "global::go.golib.SliceHeaderViewRegistrations.Register<";
+
+        StringAssert.Contains(generated, "[global::System.Runtime.CompilerServices.ModuleInitializer]");
+        StringAssert.Contains(generated, "global::go.GoDeferredRegistrations.SliceHeaderViews.Defer(ᴛRegisterSliceHeaderViews);");
+        StringAssert.Contains(generated, $"{Register}global::go.unsafeheader_package.Slice>();", "the unsafe.Pointer shape");
+        StringAssert.Contains(generated, $"{Register}global::go.reflect_package.SliceHeader>();", "the uintptr shape");
+        Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.String>"), "a string header is two words");
+        Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.notHeader>"), "a uint cap is not an int");
+        Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.typedHeader>"), "a typed pointer is not a word");
+    }
+
+    [TestMethod]
+    public void NoHeaderViewIsRegisteredWhereGolibCarriesNoRegistry()
+    {
+        Assert.IsFalse(Generate(Headers).Contains("SliceHeaderViews"), "no registry, no registration");
+        Assert.IsFalse(GenerateFiles([("", NearMisses), ("", SliceHeaderRegistry)]).Contains("SliceHeaderViews"), "no near miss of the shape is registered");
+    }
+
     [TestMethod]
     public void AStructThatIsNotHeaderShapedKeepsItsRefProperties()
     {

@@ -154,7 +154,7 @@ Full taxonomy: [`docs/Architecture.md`](docs/Architecture.md).
 **Tell: `std.<pkg>.csproj` / `std.<pkg>.tests.csproj` appear beside the committed `<pkg>.csproj`, or a
 csproj carries `RootNamespace=go.std`.** A forward-slash spelling — which `go` itself accepts, and which
 a Bash-side lane naturally types — fails `getProjectName`'s
-`strings.HasPrefix(importPath, options.goRoot)` (`importOperations.go:48`), so the walk-up branch finds
+`strings.HasPrefix(importPath, options.goRoot)` (`importOperations.go:50`), so the walk-up branch finds
 `$GOROOT/src/go.mod`, which declares `module std`, and the whole emission lands in `namespace go.std.*`
 while the run **EXITS REPORTING SUCCESS**. The damage surfaces in CONSUMER packages as
 `CS0117: 'utf8_package' does not contain a definition for …` or
@@ -171,7 +171,7 @@ project-IDENTITY residual is G's.
 
      ⚠ **Pass GOROOT EXACTLY as `go env GOROOT` spells it — a forward-slash path silently misroutes the
      whole emission into `namespace go.std.*`** (found 2026-08-24). `getProjectName`
-     (`importOperations.go:48`) decides the namespace with `strings.HasPrefix(importPath, options.goRoot)`;
+     (`importOperations.go:50`) decides the namespace with `strings.HasPrefix(importPath, options.goRoot)`;
      on Windows a `C:/Users/.../go1.23.1/src/unicode/utf8` argument fails that prefix test against the
      backslash form `go env` returns, so the walk-up branch runs instead and finds **`$GOROOT/src/go.mod`,
      which declares `module std`**. Every file is then emitted into `go.std.unicode` rather than
@@ -560,7 +560,7 @@ Reading a `-tests` result, mass-empty signatures and the census/launch traps now
      the box to the proxy. A three-arm in-process probe (base / G4 only / G4 + declaration arm, with a
      `fips140` fixture and an `elliptic` control) found it BEFORE the cut and was committed as the seat's
      unit test, because it is the only arm that discriminates the two clauses. Three more axes in the same
-     class: the proxy class is emitted `internal` at `ImplementGenerator.cs:1410` while 1.24's exported
+     class: the proxy class is emitted `internal` at `ImplementGenerator.cs:1556` while 1.24's exported
      fips140 curves put it in PUBLIC signatures (CS0050 x8); `constraintProxyFor` spells a cross-package
      INTERFACE by its Go import path; and a consumer of a foreign self-referential constraint minted its
      OWN proxy of the same bare name — two classes, one name, two assemblies (CS1503 x16). Population at

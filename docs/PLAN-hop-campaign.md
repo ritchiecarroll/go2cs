@@ -196,7 +196,7 @@ H10 needs up to six workers running the same one. ⟨OQ-H1⟩.
 and in full in the runbook: `src/go2cs/embeddedTemplates.go` `//go:embed`s the csproj templates, the
 `package_info.cs` skeleton, the icons and `profiles/*` (and `stdlibMetadata.go` embeds
 `stdlib-metadata.txt`); all three rebuild predicates filtered on top-level `*.go` only
-(`BehavioralRunner/Program.cs:332`, `BehavioralTests/BehavioralTestBase.cs:145`,
+(`BehavioralRunner/Program.cs:357`, `BehavioralTests/BehavioralTestBase.cs:145`,
 `PerformanceRunner/Program.cs:275`) — 204 files seen against 224 real inputs. **The remedy landed
 2026-08-22, ahead of and independent of OQ-6's toolchain stamp**: `src/tests/ConverterBuildInputs.cs`,
 one build-input set linked into all three predicates, with the embedded half derived from the
@@ -353,7 +353,7 @@ committed manifests, 2026-08-22**:
 retires os/exec's 25 and does **not** by itself retire crypto/tls's row. A hop that ships single-file
 without ReadyToRun retires 25 and leaves 1 standing — honest, but only if predicted.
 
-**A fourth site, and it is a GATE, not a disclosure.** `src/go2cs/testConversion.go:2890` lists
+**A fourth site, and it is a GATE, not a disclosure.** `src/go2cs/testConversion.go:2899` lists
 `os_test.TestRemoveAllWithExecutedProcess` in `unsupportedRuntimeCapabilities` with the reason
 *"relocatable single-file test executable"*, and prices the remedy: *"publishing every converted test
 host self-contained single-file — **~70 MB and a publish rather than a build, per package**."* The map
@@ -802,9 +802,9 @@ genuinely **new** execution decision, and each carries a recommendation.
   detachment rules, the banked-row merge protection
 - Source read directly: `src/Directory.Build.props`; `src/go2cs/embeddedTemplates.go`;
   `src/go2cs/csprojMetadata_test.go:211`; `src/go2cs/directiveOperations.go:264`;
-  `src/go2cs/testConversion.go:2864-2914`; `src/run-validated-sweep.ps1` (parameters, serial-by-design
+  `src/go2cs/testConversion.go:2873-2923`; `src/run-validated-sweep.ps1` (parameters, serial-by-design
   comment at :199, toolchain pin at :85-133, disk preflight); `src/push-nuget.ps1`;
   `src/core/{os/exec,crypto/tls,runtime/debug}/go2cs_test_disclosures.json`;
-  `src/tests/Behavioral/BehavioralRunner/Program.cs:332`,
+  `src/tests/Behavioral/BehavioralRunner/Program.cs:357`,
   `src/tests/Behavioral/BehavioralTests/BehavioralTestBase.cs:145`,
   `src/tests/Performance/PerformanceRunner/Program.cs:275`

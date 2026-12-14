@@ -160,6 +160,37 @@ internal static void main() {
     }, [GoFunc("main.func16")] () => {
         sink = piʗ2.OrTypedNil();
     }));
+
+    fmt.Println("-- a nil slice or map into an interface costs what a nil with one length does");
+    slice<array<byte>> n1 = default;
+    slice<array<array<array<byte>>>> n3 = default;
+    var n3ʗ1 = n3;
+
+    var n1ʗ1 = n1;
+    fmt.Println("e7 nil slice, three element lengths", costs([GoFunc("main.func17")] () => {
+        sink = n3ʗ1.OrTypedNil(2L, 3L, 4L);
+    }, [GoFunc("main.func18")] () => {
+        sink = n1ʗ1.OrTypedNil(2L);
+    }));
+    map<@string, array<nint>> nm1 = default;
+    map<@string, array<array<nint>>> nm2 = default;
+    var nm2ʗ1 = nm2;
+
+    var nm1ʗ1 = nm1;
+    fmt.Println("e8 nil map, two value lengths", costs([GoFunc("main.func19")] () => {
+        sink = nm2ʗ1.OrTypedNil(2L, 3L);
+    }, [GoFunc("main.func20")] () => {
+        sink = nm1ʗ1.OrTypedNil(2L);
+    }));
+    map<array<byte>, nint> nk = default;
+    var nkʗ1 = nk;
+
+    var nm1ʗ2 = nm1;
+    fmt.Println("e9 nil map, key lengths", costs([GoFunc("main.func21")] () => {
+        sink = nkʗ1.OrTypedNilKeyDims([2L]);
+    }, [GoFunc("main.func22")] () => {
+        sink = nm1ʗ2.OrTypedNil(2L);
+    }));
 }
 
 } // end main_package

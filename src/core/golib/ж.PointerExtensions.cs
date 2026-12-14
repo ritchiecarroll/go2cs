@@ -313,8 +313,8 @@ namespace go;
         // (measured 2026-09-04: a type-confused System.Byte[], a native SIGSEGV on the first dereference).
         // The header box materializes Go's (array, len, cap) from the live slice instead; see its remarks
         // for the write direction and its limits.
-        if (SliceHeaderBox<T, TDst>.Applies)
-            return SliceHeaderBox<T, TDst>.Mint(box);
+        if (SliceHeaderViews.IsSliceType(typeof(T)) && SliceHeaderBox<TDst>.Applies)
+            return SliceHeaderBox<TDst>.Mint(box);
 
         // Its string half, `(*unsafeheader.String)(unsafe.Pointer(&s))`: Go's (Data, Len) over a @string window, which the
         // address route below refused by name. Gated on the static source type, so the JIT folds it out of every other pair.

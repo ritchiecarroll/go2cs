@@ -46818,4 +46818,164 @@ and builds. The comment at the `go`-host arm of the pre-pass now says the label-
 
 — P6 (2026-12-12)
 
+## 2026-12-12 — P1 (shape-witness Dyn cut, COORD 20261212T141442Z, ruling (b) 150054Z): another package's generic over a method-set constraint converts at a pointer — CLOSED, claude/p1-shape-witness-dyn-cut
+
+**What stood.** A generic declared in one package over a method-set constraint, instantiated with a pointer from
+another package, was refused: GO2CS2013 ("needs stage 2") at the use site when the declaring package kept a witness
+carrier for its own pointer instantiations, and GO2CS2005 at the declaration when it did not. In client-go these are
+the 161 typed-client packages (gentype) and the 50 informer packages (tools/cache) of the atlas.
+
+**Ruling (b), declaration-intrinsic.** An exported declaration of a non-main package is kept as a witness carrier
+from the declaration alone when one of its selected positions is not the pointer-method idiom. A demand pre-pass over
+importing packages was rejected: what a package emits must not depend on who imports it. Declarations under the
+idiom stay out, as before; they are witnessed only where their own package instantiates them with a pointer.
+
+**Stage A, the use site.** A pointer instantiation of another package's carrier names that package's pair witness
+when the home package's own source instantiates that pair, and otherwise its dynamic witness `IΔshapeDyn<ж<E>>`,
+decided from the home package's source and never from what is on disk. `GoShapeWitness.Bind` (golib) binds the
+dynamic witness's methods lazily, per method, through the generated method set; the delegate is cached per witness
+struct, and a missing method panics as a Go runtime error. A carrier that forwards its own T into another package's
+kept carrier is kept and forwards its witness.
+
+**Stage B, selection.** The predicate above, plus foreign named constraints: when the interface's own package keeps
+an exported carrier under it, that package publishes the witnesses; otherwise the carrier's package mints them as
+`<pkg>ꓸIΔshape`, `Of` and `Dyn`. GO2CS2013's "needs stage 2" arm is gone; where a refusal remains its text names
+the reason (not a pointer, a value type of another package, a structural implementation only, and so on).
+
+**Rows.** `WitnessDynCrossAssembly` (stage A, three packages; red at base with 10 GO2CS2013, plus 2 more for the
+idiom called from another package) and `WitnessDeclIntrinsic` (stage B; red at base with 3 GO2CS2005). Both are
+compared with Go and print Go's output from a linux build.
+
+**Census under (b), base 9bb53811a1 against the cut** (one scratch test, rows are declarations whose arity changes):
+
+| population | rows | added params | which |
+|---|---|---|---|
+| std, windows/linux/darwin (identical) | 4 | 4 | internal/runtime/gc/internal/gen Ptr, Array, Deref, ConstArray |
+| behavioral, 1581 packages | 5 | 5 | the two seat rows only; the 8 idiom rows stay out |
+| atlas client-go | 19 | 34 | gentype 16, listers New and NewNamespaced, CheckDataConsistency |
+| atlas zap, protobuf, 22 others | 0 | 0 | |
+
+**Footprint.** Two-seeded `-stdlib` x3: gen's val.cs and package_info.cs only, byte-identical across the three
+targets, 83 lines; marker gate 0. The regen is committed (1ddca4f2fd). gen is internal, so no package outside the
+standard library can bind it; its ApiCompat break against the published 1.26.11.1 (Array and Ptr gain a type
+parameter; Deref, ConstArray and the extension members change signature) is suppressed in gen's
+CompatibilitySuppressions with that justification, to be deleted once a release with the cut is published: 28
+entries (2 CP0001, 26 CP0002) on the lib/ asset, bounded in the ApiCompat guard's own block, which also asserts the
+package cannot be reached from outside the standard library, so the break floor does not move. stdlib-metadata.txt
+is regenerated from the regen (one record re-spelled, one added). CNR at the cut: the two rows and three Dyn lines in
+WitnessForeignPointerHome (cache 2, deep 1), nothing else. Re-scored after C1-C4: the std diff is the same 83 lines
+on all three targets and equals the committed regen, and CNR is byte-identical across 1593 packages.
+
+**The kept body (C1 to C4, COORD 20261212T173441Z).** The first client-go run left two packages refused, tools/cache
+(2 sites) and gentype (26 sites), whose 41 converting dependents would have stopped converting. Four shapes inside a
+kept body were still refused, and the seat covers them:
+
+- C1: a witnessed value converted to an interface converts dynamically, `((any)(x).OrTypedNilOf())?._<I>()`, because
+  the value is the box or the value itself and does not implement the interface in C#.
+- C2: a same-package generic type, or a position under another package's constraint, that receives the witnessed T
+  drops its where-clause as a function did.
+- C3: an open T forwarded into another package's carrier names that package's `Dyn<T>`.
+- C4: an interface type argument names the generic witness `Of<I>`, locally and across packages, and
+  `GoShapeWitness.Bind` gained an interface arm, so a `Dyn<I>` reached by forwarding binds the interface's own
+  method. Of is chosen where the interface is known at the use site because it is static; Dyn must handle an
+  interface anyway, since C3 forwards a T that can close over one.
+
+A method value of a witnessed T is still refused: it needs a witness delegate, which go2cs does not emit; a closure
+that calls the method converts. Row `WitnessKeptBody` (api, check, lib, main) is red at base with 13 GO2CS2013 and
+prints Go's three lines from a linux build, through the interface arm.
+
+**client-go.** v0.37.0, the same module and flags at each step:
+
+| | class C 9bb53811a1 | cut 7e897ef3af | cut with C1-C4 |
+|---|---|---|---|
+| packages refused | 211 | 2 | 0 |
+| packages converted | 435/646 | 644/646 | 646/646 |
+| GO2CS2005 error lines | 1430 | 0 | 0 |
+| GO2CS2013 error lines | 1961 | 28 | 0 |
+
+The 161 typed clients, the 50 informers, gentype and tools/cache all convert, and so do the 41 packages that
+converted at class C and import gentype or tools/cache. listers.New and NewNamespaced convert. Warnings are
+unchanged at each step (GO2CS2009 20, GO2CS2010 1, GO2CS2012 13). A C# build of tools/cache was blocked at class C
+by four dependency projects of other classes; this seat does not change that.
+
+**AOT.** Native AOT publish, linux-x64, Release, one self-contained ELF each, output equal to `go run`:
+`WitnessDynCrossAssembly` 153,975,120 bytes (the lazy bind through the generated method set) and `WitnessKeptBody`
+152,495,224 bytes (the interface arm, an open delegate over an interface method). Sizes are reported, not gated.
+
+**The go-test heap fix.** The seat merges claude/p1-leak-gotest-heap (f6aade1216, accepted for train 34): that
+branch empties `shapeWitnessForeign` per load with the old map type, and the cut changes the type, so the two do not
+compile together until the reset is adapted (3e17a26852).
+
+**Not done here.** A declaration the cut still refuses locally (for example a pointer that is not the pointer term of
+a generic constraint) could in principle be served by the dynamic witness as well; that is a separate seat.
+
+— P1 (2026-12-12)
+
+**Fold (P3 212201Z SF1 and NIT 2; COORD 20261212T220303Z).** A carrier whose open T is forwarded into a carrier of
+another witness family (another home package, or another constraint) named that family's dynamic witness for its
+own T, while code that names the inner carrier directly used the home's pair or `Of<I>`. The two spellings are
+different C# types, so a value passed between them failed with CS0029; at base that shape was refused, so the cut
+had turned a refusal into a compile error. The fold gives such a carrier one more witness type parameter per foreign
+family it forwards into, `TΔ<home>ꓸ<I>`, constrained to that family's witness interface and passed on at every
+forward. At each instantiation the converter fills it with what direct naming of the family's home carrier gives
+(the pair, `Of<I>` or `Dyn`), so both spellings name the same type. Families are computed transitively to a
+fixpoint, including from another package's own source, and the rule is the same for functions. A package that
+names a home it does not import gets a `using` alias for it in package_info.cs. Row `WitnessCrossFamily` (api,
+check, lib, wrap, main) is red at base with two CS0029 and prints Go's five lines. `WitnessKeptBody`'s golden gains
+the family parameter on `names`. NIT 2: `GoShapeWitness.InterfaceMethod` suppresses IL2070 and IL2075 with the
+registered-type justification, since every Go interface is registered with its interface members. A Native AOT
+publish of `WitnessKeptBody` (linux-x64) at the fold reports no IL2070 or IL2075 from `GoShapeWitness`, against
+three at the pushed tip; the other 51 such lines, all outside it, are unchanged. The executable is the same size,
+152,495,224 bytes, and prints Go's output.
+
+Gates at the fold: CNR byte-identical across 1598 packages; two-seeded std x3, pushed tip against the fold, 0 files
+on each target; converter go test ok. client-go reconverted: 646/646, nothing refused, GO2CS2005 and GO2CS2013 0.
+Against the pushed tip 288 files change: 287 lose an unused `using runtime = ...` alias (the old foreign witness
+spelling computed the interface package's qualifier before replacing it with the minting home's, and computing it
+recorded the alias), each with its position map re-encoded, and tools/cache's reflector gains the one family
+parameter the census predicted.
+
+**Does the client-go closure compile?** No. One solution of all 645 converted projects, built for linux: 177
+compile, 8 fail, and the rest are not reached. 146 distinct errors, none in a witness-carrying package and none
+naming a witness:
+
+| project | errors | kind |
+|---|---|---|
+| protobuf internal/impl | 101 | ImplementGenerator output for extension type descriptors (CS1061 34, CS1929 32, CS0103 32) |
+| google/btree | 13 | generic named func type `LessFunc<T>` passed where `Func<T, T, bool>` is expected (CS1503), CS0149 |
+| client-go util/flowcontrol | 12 | CS0552, CS0111 and others |
+| client-go util/workqueue | 8 | |
+| gnostic-models jsonschema | 8 | |
+| apimachinery api/resource | 2 | |
+| kube-openapi cached | 1 | |
+| apimachinery util/validation | 1 | |
+
+By code: CS1061 34, CS1929 32, CS0103 32, CS1503 9, CS0552 8, CS0149 8, CS0111 6, CS8130 4, CS8646 3, CS8183 2,
+CS0579 2, CS0136 2, CS1526 1, CS0246 1, CS0102 1, CS0030 1. gentype and tools/cache sit behind these projects and
+are not compiled.
+
+— P1 (2026-12-13)
+
+**Correction, the same day.** The table above was measured on the fold's tree, which sits on master d9b1b9f4d5, and
+it was carried forward to the merge with landed master 88a8e5dd5c without being measured there. Two of its rows were
+also mislabelled: util/flowcontrol's 12 were CS0111 6, CS8646 3, CS0579 2 and CS0102 1, in two generated RealClock
+value adapters, and the CS0552 8 belong to util/workqueue. Measured again at b8d59ddcc1 (converter and gen at the
+merge, the same 645 projects, linux): 225 compile, 15 fail, 1971 distinct errors, none naming a witness.
+protobuf internal/impl, util/flowcontrol, api/resource, util/validation and jsonschema all compile, as a separate
+measurement at landed master also reads for the first two. Compiling api/resource is what lets the `k8s.io/api`
+packages be reached. They bring the new largest class: 1925 CS1929 in TypeGenerator output across ten packages
+(`k8s.io/api` core/v1 936, admissionregistration 288, rbac 192, authorization 136, authentication 102,
+flowcontrol 96, policy 82, storagemigration 48, coordination 48, and client-go's apis/clientauthentication/v1 11).
+Each is a method promoted from an embedded `metav1.ObjectMeta`, `ListMeta` or `TypeMeta`, such as `GetSelfLink`,
+that does not resolve. The compiler offers the embedding package's own extension class instead. Both packages
+are named `v1`. That is the likely cause, but it is inferred and has not been rooted. The rest: btree 13 (CS0149 8,
+CS1503 5), util/workqueue 8 (CS0552), kube-openapi cached 7, kube-openapi util/proto 2 (CS0433, `yaml_package`
+defined by both yaml.v2 and yaml.v3) and apimachinery api/meta 2 (CS0103, `ListᴠCommon` not found).
+kube-openapi cached's earlier CS1526 is gone (`valueFuncᴠValue<T><T>` now reads `<T>`). That syntax error had been
+hiding seven semantic errors. Two generic value adapters are not found (`onceжValue<>`, `listMergerжValue<,>`).
+`Result<T>` does not convert to `Value<T>`. The closed-generic adapters for `Atomic[[]byte]` and
+`LastSuccess[[]byte]` use `T` where `slice<byte>` is required.
+
+— P1 (2026-12-13)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

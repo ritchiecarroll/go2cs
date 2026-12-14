@@ -445,7 +445,7 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 
 			// A shape-witness CARRIER names its canonical witness for each selected position after the declared
 			// arguments, so the C# identity is the same wherever the Go type is written (shapeWitness.go).
-			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, true)...)
+			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, shapeWitnessGoAlias)...)
 
 			if pkg := obj.Pkg(); pkg != nil && pkg != v.pkg {
 				// Prefer THIS FILE's actual import alias for the type's package over the canonical
@@ -908,8 +908,8 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 				}
 			}
 
-			// A same-package shape-witness CARRIER names its witnesses here too (shapeWitness.go); a foreign one is stage 2.
-			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, true)...)
+			// A shape-witness CARRIER names its witnesses here too (shapeWitness.go), spelled as this function qualifies.
+			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, shapeWitnessGoQualified)...)
 
 			return qualifier + getSanitizedIdentifier(obj.Name()) + "[" + strings.Join(args, ", ") + "]"
 		}

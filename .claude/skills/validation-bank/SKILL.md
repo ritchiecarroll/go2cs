@@ -773,7 +773,7 @@ description: Bank a validated package row, mint or judge a disclosure, or read t
     checked against the LOADER that reads it before it is posted. <!--
     Measured 2026-09-07; accepted, landed-looking, inert -- the worst outcome, and the loader's non-emptiness
     validation is what makes it so. The coordinator ruled two HANGING tests admitted as "capability entries, class
-    REPRESENTATIONAL"; at testConversion.go only host-fatal reaches hostFatalSkipExpression (:6531) and only
+    REPRESENTATIONAL"; at testConversion.go only host-fatal reaches hostFatalSkipExpression (:6557) and only
     host-fatal may carry an empty signature (:6853), while class validation is non-emptiness ONLY (:6850). A hanging
     test has no failure text, so no other class can both load and function. The lane read the code, HELD the cut for
     the word, and proposed the precedented shape (class host-fatal, empty signature, the classification and the
