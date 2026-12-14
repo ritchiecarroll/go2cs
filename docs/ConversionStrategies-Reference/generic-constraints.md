@@ -1842,7 +1842,11 @@ is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no posit
 unrecorded, and its cast site names an adapter nothing produces (CS0246). Guarded by the
 `GenericStructInterfaceRecord` behavioral test (value, pointer, second-parameter and permuted forms,
 output-compared against `go run`, red at the seat base with CS0029 and CS0246) and by
-`TestGenericInterfaceRecordNamePositions` in the converter.
+`TestGenericInterfaceRecordNamePositions` in the converter. One record serves every instantiation of a pair,
+so a pair the package converts with two different choices of its parameters (`pair[A, B]` as `Named[A]` in one
+place and as `Named[B]` in another, or `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`) stays unrecorded, like
+the `listFunc` pair; before, the last site converted won and the other site's adapter implemented the wrong
+interface. Guarded by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither` in the converter.
 <!-- 2026-12-13 (adapter-classes seat, cure C): replaced the bullet "An interface over the type parameter
      (`Getter[T]`) cannot be named by `typeof` in its closed form either; that pair is unrecorded, as before." -->
 
