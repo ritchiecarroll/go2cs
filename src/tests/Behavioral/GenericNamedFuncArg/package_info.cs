@@ -69,10 +69,6 @@ public static partial class main_package
     internal partial interface applier {}
     internal partial struct items<T> {}
     internal partial struct tree<T> {}
-    public partial struct ItemIterator {}
-    public partial struct Stop {}
-    public partial struct Twice {}
-    public partial struct Visit<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -1190,6 +1190,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericNamedArrayType() => CheckTarget("GenericNamedArrayType");
 
     [TestMethod]
+    public void CheckGenericNamedFuncArg() => CheckTarget("GenericNamedFuncArg");
+
+    [TestMethod]
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
 
     [TestMethod]

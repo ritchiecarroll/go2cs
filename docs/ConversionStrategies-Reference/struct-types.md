@@ -1242,6 +1242,57 @@ method group keeps the unnamed delegate Go gives it (`var expR = expandRef;`); t
 its local is declared `stateFn` ([the bare-function-value rule](value-receiver-delegates.md#a-bare-function-value-in--takes-its-named-delegate-type-not-var)).
 An assignment to such a local compares what the local renders as, so `state = state(m)` needs no conversion.
 
+When the parameter still names a type parameter after the call instantiates it, the value converts only if that
+type parameter belongs to the function being converted, in its own list or its receiver's, because its C# name is
+then in scope. A generic method passing its `LessFunc[T]` field to `func (s items[T]) find(item T, less func(T, T)
+bool)` wraps it as `Func<T, T, bool>`, and a method whose receiver renames the parameter (`func (t *tree[U]) has`)
+wraps it as `Func<U, U, bool>`; the same holds inside a func literal in the method:
+
+<!-- source: src/tests/Behavioral/GenericNamedFuncArg/main.cs.target:38 -->
+```csharp
+    var (i, found) = t.items.find(v, (t.less is {} fnᴛ1 ? new Func<T, T, bool>(fnᴛ1) : null));
+```
+
+<!-- source: src/tests/Behavioral/GenericNamedFuncArg/main.cs.target:64 -->
+```csharp
+    var (_, found) = t.items.find(v, (t.less is {} fnᴛ1 ? new Func<U, U, bool>(fnᴛ1) : null));
+```
+
+A defined type over a NAMED func type declares its own delegate too, over the base type's signature with any type
+arguments substituted: `type ItemIterator ItemIteratorG[int]` (over a generic func type), `type Twice Doubler`,
+`type Visit[T any] ItemIteratorG[T]` and `type Stop context.CancelFunc` (over another package's). Go converts between
+such a type and its base explicitly and assigns a func literal to either, and each conversion is the nil-safe
+delegate copy:
+
+<!-- source: src/tests/Behavioral/GenericNamedFuncArg/main.go:96-99 -->
+```go
+type ItemIterator ItemIteratorG[int]
+
+func ascendInts(t *tree[int], iter ItemIterator) {
+	t.ascend((ItemIteratorG[int])(iter))
+```
+
+<!-- source: src/tests/Behavioral/GenericNamedFuncArg/main.cs.target:82-87 -->
+```csharp
+public delegate bool ItemIterator(nint item);
+
+internal static void ascendInts(ж<tree<nint>> Ꮡt, ItemIterator iter) {
+…
+    t.ascend(iter is {} fnᴛ1 ? new ItemIteratorG<nint>(fnᴛ1) : null);
+```
+
+A method on such a type is an extension method on its delegate, as on any defined func type, and an interface the
+type satisfies takes it through the generated value adapter. (Guarded by the `GenericNamedFuncArg` behavioral test:
+btree's `LessFunc[T]` passed to a structural parameter from a method, a func literal in it and a receiver that renames
+the type parameter; defined types over a same-package, a generic, an instantiated generic and another package's
+named func type, converted both ways, called, compared with nil, printed with `%T`, with a method called directly and
+through an interface; and a second package's `ItemIterator` given a func literal and a conversion; output-compared
+with Go.)
+<!-- 2026-12-14, P5 btree seat: github.com/google/btree v1.1.3 (client-go's closure) failed CS1503 x5 (the
+     caller-type-parameter wrap) and CS0149 x8 (`type ItemIterator ItemIteratorG[Item]` emitted as a wrapper
+     struct, `partial struct ItemIterator /*ItemIteratorG<Item>*/;`). Cured in convCallExpr.go
+     (typeParamsDeclaredByCurrentFunc) and visitTypeSpec.go / visitFuncType.go (visitDefinedFuncType). -->
+
 A func type declared inside a function body is lifted to member level, as every other local type kind is: C#
 declares no delegate in a method body. It is named `<func>_<name>` and carries its Go name in `[GoLocalName]`,
 so reflection prints `main.aFunc`:

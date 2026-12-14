@@ -35,7 +35,7 @@ partial struct tree<T> {
 internal static bool insert<T>(this ref tree<T> t, T v) {
     v = v.ΔCopy();
 
-    var (i, found) = t.items.find(v, t.less);
+    var (i, found) = t.items.find(v, (t.less is {} fnᴛ1 ? new Func<T, T, bool>(fnᴛ1) : null));
 
     if (found) {
         return false;
@@ -52,7 +52,7 @@ internal static nint count<T>(this ж<tree<T>> Ꮡt, slice<T> vs) {
     nint n = 0;
 
     forEach(vs, [GoFunc("(*tree[...]).count.func1")] (T v) => {
-        var (_, found) = Ꮡt.Value.items.find(v, Ꮡt.Value.less); if (found) {
+        var (_, found) = Ꮡt.Value.items.find(v, (Ꮡt.Value.less is {} fnᴛ1 ? new Func<T, T, bool>(fnᴛ1) : null)); if (found) {
             n++;
         }
     });
@@ -61,7 +61,7 @@ internal static nint count<T>(this ж<tree<T>> Ꮡt, slice<T> vs) {
 }
 
 internal static bool has<U>(this ref tree<U> t, U v) {
-    var (_, found) = t.items.find(v, t.less);
+    var (_, found) = t.items.find(v, (t.less is {} fnᴛ1 ? new Func<U, U, bool>(fnᴛ1) : null));
     return found;
 }
 
@@ -79,7 +79,7 @@ internal static void ascend<T>(this ref tree<T> t, ItemIteratorG<T> iter) {
     }
 }
 
-partial struct ItemIterator /*ItemIteratorG<nint>*/;
+public delegate bool ItemIterator(nint item);
 
 internal static void ascendInts(ж<tree<nint>> Ꮡt, ItemIterator iter) {
     ref var t = ref Ꮡt.DerefOrNull();
@@ -89,7 +89,7 @@ internal static void ascendInts(ж<tree<nint>> Ꮡt, ItemIterator iter) {
 
 public delegate nint Doubler(nint _);
 
-partial struct Twice /*Doubler*/;
+public delegate nint Twice(nint _);
 
 public static nint Apply(this Twice t, nint x) { return t(x) + 1; }
 
@@ -97,9 +97,9 @@ partial interface applier {
     nint Apply(nint _);
 }
 
-partial struct Visit<T> /*ItemIteratorG<T>*/;
+public delegate bool Visit<T>(T item);
 
-partial struct Stop /*global::go.context_package.CancelFunc*/;
+public delegate void Stop();
 
 internal static void main() {
     var t = Ꮡ(new tree<nint>(less: [GoFunc("main.func1")] (nint aΔ1, nint b) => aΔ1 < b));

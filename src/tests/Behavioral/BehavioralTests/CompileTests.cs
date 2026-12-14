@@ -1225,6 +1225,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericNamedArrayType() => CheckTarget("GenericNamedArrayType");
 
     [TestMethod]
+    public void CheckGenericNamedFuncArg() => CheckTarget("GenericNamedFuncArg");
+
+    [TestMethod]
     public void CheckGenericNegation() => CheckTarget("GenericNegation");
 
     [TestMethod]

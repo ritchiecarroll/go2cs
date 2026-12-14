@@ -64,7 +64,6 @@ public static partial class iterlib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct ItemIterator {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

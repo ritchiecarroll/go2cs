@@ -4,7 +4,7 @@ partial class iterlib_package {
 
 public delegate bool ItemIteratorG<T>(T item);
 
-partial struct ItemIterator /*ItemIteratorG<nint>*/;
+public delegate bool ItemIterator(nint item);
 
 public static nint Each(slice<nint> vs, ItemIterator it) {
     nint n = 0;
