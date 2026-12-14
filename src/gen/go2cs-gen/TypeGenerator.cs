@@ -181,7 +181,12 @@ public class TypeGenerator : ISourceGenerator
                             ValueCloneFields = valueCloneFields,
                             TypeParameterValueCloneFields = GetTypeParameterFields(valueCloneFields, semanticModel.GetDeclaredSymbol(structDeclaration) as INamedTypeSymbol),
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
-                            UsingStatements = usingStatements
+                            // A promoted method of a FOREIGN embed forwards in extension form
+                            // (`target.ObjectMeta.GetName()`), which binds only where the namespace of the
+                            // class declaring it is in scope: k8s.io/api core/v1's Pod promotes
+                            // metav1.ObjectMeta's methods from go.k8s.io.apimachinery.pkg.apis.meta (CS1929).
+                            UsingStatements = semanticModel.GetDeclaredSymbol(structDeclaration) is INamedTypeSymbol structSymbol ?
+                                ImplementGenerator.WithEmbedNamespaces(usingStatements, structSymbol, packageNamespace) : usingStatements
                         };
 
                         generatedSource = structTemplate.Generate();
