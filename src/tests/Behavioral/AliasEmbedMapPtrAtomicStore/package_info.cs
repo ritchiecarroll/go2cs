@@ -80,8 +80,8 @@ public static partial class main_package
     internal partial struct extensionMap {}
     internal partial struct extensionTypeDescriptor {}
     internal partial struct innerDesc {}
-    internal partial struct messageInfo {}
-    internal partial struct messageState {}
+    [GoBoxViews] internal partial struct messageInfo {}
+    [GoBoxViews] internal partial struct messageState {}
     internal partial struct outerDesc {}
     // </TypeAccessibility>
 

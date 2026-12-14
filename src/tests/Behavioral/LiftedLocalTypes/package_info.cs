@@ -78,7 +78,7 @@ public static partial class main_package
     [GoLocalName("i")] internal partial interface localInterfaceEmbed_i {}
     internal partial struct embedImpl {}
     [GoLocalName("MyInt")] internal partial struct embeddedLocalTypes_MyInt {}
-    [GoLocalName("embed")] internal partial struct embeddedLocalTypes_embed {}
+    [GoBoxViews] [GoLocalName("embed")] internal partial struct embeddedLocalTypes_embed {}
     [GoLocalName("holder")] internal partial struct embeddedLocalTypes_holder {}
     [GoLocalName("myInt")] internal partial struct embeddedLocalTypes_myInt {}
     [GoLocalName("ptrHolder")] internal partial struct embeddedLocalTypes_ptrHolder {}

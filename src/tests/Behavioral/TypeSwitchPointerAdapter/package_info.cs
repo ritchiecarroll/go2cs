@@ -74,9 +74,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface shape {}
-    internal partial struct circle {}
+    [GoBoxViews] internal partial struct circle {}
     internal partial struct dot {}
-    internal partial struct square {}
+    [GoBoxViews] internal partial struct square {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

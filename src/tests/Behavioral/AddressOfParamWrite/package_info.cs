@@ -73,9 +73,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Bumper {}
-    public partial struct Box {}
+    [GoBoxViews] public partial struct Box {}
     public partial struct Nums {}
-    public partial struct Rect {}
+    [GoBoxViews] public partial struct Rect {}
     public partial struct Trio {}
     // </TypeAccessibility>
 

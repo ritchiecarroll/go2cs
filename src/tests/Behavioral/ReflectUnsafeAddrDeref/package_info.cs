@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct bits {}
-    internal partial struct code {}
+    [GoBoxViews] internal partial struct code {}
     internal partial struct codeInt {}
     internal partial struct opcode {}
     internal partial struct plain {}

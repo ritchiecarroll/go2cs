@@ -71,7 +71,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct cursor {}
+    [GoBoxViews] internal partial struct cursor {}
     internal partial struct word {}
     // </TypeAccessibility>
 

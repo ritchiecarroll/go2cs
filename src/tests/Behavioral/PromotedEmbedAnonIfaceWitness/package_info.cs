@@ -80,11 +80,11 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface main_type {}
     public partial interface Node {}
-    public partial struct Base {}
-    public partial struct CommonType {}
-    public partial struct Int {}
-    public partial struct Ptr {}
-    public partial struct Uint {}
+    [GoBoxViews] public partial struct Base {}
+    [GoBoxViews] public partial struct CommonType {}
+    [GoBoxViews] public partial struct Int {}
+    [GoBoxViews] public partial struct Ptr {}
+    [GoBoxViews] public partial struct Uint {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

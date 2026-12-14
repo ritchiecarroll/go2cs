@@ -75,13 +75,13 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct age {}
-    internal partial struct gnode {}
+    [GoBoxViews] internal partial struct gnode {}
     internal partial struct num {}
     internal partial struct vec {}
     public partial interface Adder<A> {}
     public partial interface GraphNode<N> {}
     public partial interface Ordered<T> {}
-    [GoValueClone("head")] public partial struct Graph<N> {}
+    [GoBoxViews] [GoValueClone("head")] public partial struct Graph<N> {}
     public partial struct MinSet<T> {}
     // </TypeAccessibility>
 

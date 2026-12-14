@@ -77,7 +77,7 @@ public static partial class main_package
     internal partial interface conn {}
     internal partial interface sink {}
     internal partial interface source {}
-    internal partial struct dst {}
+    [GoBoxViews] internal partial struct dst {}
     internal partial struct duplex {}
     internal partial struct src {}
     // </TypeAccessibility>

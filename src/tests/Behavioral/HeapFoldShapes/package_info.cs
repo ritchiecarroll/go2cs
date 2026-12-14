@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("cells")] internal partial struct grid {}
+    [GoBoxViews] [GoValueClone("cells")] internal partial struct grid {}
     internal partial struct main_anon {}
     // </TypeAccessibility>
 

@@ -81,7 +81,7 @@ public static partial class main_package
     internal partial interface valuer {}
     internal partial struct bag<T> {}
     [GoValueClone("v")] internal partial struct box<T> {}
-    [GoValueClone("v")] internal partial struct cell<T> {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct cell<T> {}
     internal partial struct holder {}
     internal partial struct outer {}
     internal partial struct point {}

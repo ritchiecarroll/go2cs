@@ -71,7 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct holder {}
     public partial class IP {}
-    public partial class P {}
+    [GoBoxViews] public partial class P {}
     public partial struct T {}
     // </TypeAccessibility>
 

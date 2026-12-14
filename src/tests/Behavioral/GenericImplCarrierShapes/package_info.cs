@@ -87,7 +87,7 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct box<T> {}
     public partial interface Getter<T> {}
     [GoValueClone("key")] public partial struct Pair<K, V> {}
-    public partial struct Ptr<T> {}
+    [GoBoxViews] public partial struct Ptr<T> {}
     public partial struct Stack<T> {}
     public partial struct Wrapper<T> {}
     // </TypeAccessibility>

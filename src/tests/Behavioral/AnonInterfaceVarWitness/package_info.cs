@@ -80,7 +80,7 @@ public static partial class main_package
     internal partial interface _ᴛ2 {}
     internal partial interface labelerᴛ1 {}
     internal partial struct originᴛ1 {}
-    internal partial struct thing {}
+    [GoBoxViews] internal partial struct thing {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -70,8 +70,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct compiler {}
-    internal partial struct scope {}
+    [GoBoxViews] internal partial struct compiler {}
+    [GoBoxViews] internal partial struct scope {}
     internal partial struct twoCaptures_point {}
     // </TypeAccessibility>
 

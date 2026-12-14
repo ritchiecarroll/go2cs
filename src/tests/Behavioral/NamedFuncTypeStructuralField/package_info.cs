@@ -71,7 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct comparer {}
     internal partial struct sorter {}
-    public partial struct item {}
+    [GoBoxViews] public partial struct item {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

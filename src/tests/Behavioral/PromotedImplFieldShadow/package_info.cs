@@ -76,7 +76,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct autoSpan {}
+    [GoBoxViews] internal partial struct autoSpan {}
     internal partial struct controlSpan {}
     internal partial struct valueSpan {}
     public partial interface Finisher {}

@@ -71,8 +71,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial class recp {}
-    internal partial struct outer {}
-    internal partial struct rec {}
+    [GoBoxViews] internal partial struct outer {}
+    [GoBoxViews] internal partial struct rec {}
     internal partial struct rec2 {}
     // </TypeAccessibility>
 

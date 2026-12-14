@@ -75,12 +75,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct eface {}
-    public partial class B {}
+    [GoBoxViews] internal partial struct eface {}
+    [GoBoxViews] public partial class B {}
     public partial class P {}
-    public partial class P2 {}
-    public partial class P3 {}
-    public partial class X {}
+    [GoBoxViews] public partial class P2 {}
+    [GoBoxViews] public partial class P3 {}
+    [GoBoxViews] public partial class X {}
     public partial struct pair {}
     // </TypeAccessibility>
 

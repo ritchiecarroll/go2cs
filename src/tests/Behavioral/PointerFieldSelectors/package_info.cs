@@ -88,15 +88,15 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct @base {}
-    internal partial struct boxed {}
+    [GoBoxViews] internal partial struct boxed {}
     internal partial struct holder {}
     internal partial struct inner {}
-    internal partial struct node {}
-    internal partial struct outer {}
-    [GoValueClone("First")] internal partial struct pair<T> {}
-    internal partial struct point {}
-    internal partial struct sized {}
-    internal partial struct wire {}
+    [GoBoxViews] internal partial struct node {}
+    [GoBoxViews] internal partial struct outer {}
+    [GoBoxViews] [GoValueClone("First")] internal partial struct pair<T> {}
+    [GoBoxViews] internal partial struct point {}
+    [GoBoxViews] internal partial struct sized {}
+    [GoBoxViews] internal partial struct wire {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -73,7 +73,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface main_type {}
-    internal partial struct myErr {}
+    [GoBoxViews] internal partial struct myErr {}
     internal partial struct valErr {}
     // </TypeAccessibility>
 

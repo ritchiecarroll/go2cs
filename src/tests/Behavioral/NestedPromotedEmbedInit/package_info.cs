@@ -71,7 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct flags {}
     [GoValueClone("pad")] internal partial struct formatter {}
-    [GoValueClone("f")] internal partial struct printer {}
+    [GoBoxViews] [GoValueClone("f")] internal partial struct printer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

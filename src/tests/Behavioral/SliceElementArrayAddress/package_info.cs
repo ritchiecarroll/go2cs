@@ -77,15 +77,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct counter {}
-    internal partial struct holder {}
-    internal partial struct mid {}
-    [GoValueClone("mids")] internal partial struct outer {}
-    internal partial struct pmid {}
-    [GoValueClone("mids")] internal partial struct pouter {}
-    [GoValueClone("cells")] internal partial struct row {}
+    [GoBoxViews] internal partial struct counter {}
+    [GoBoxViews] internal partial struct holder {}
+    [GoBoxViews] internal partial struct mid {}
+    [GoBoxViews] [GoValueClone("mids")] internal partial struct outer {}
+    [GoBoxViews] internal partial struct pmid {}
+    [GoBoxViews] [GoValueClone("mids")] internal partial struct pouter {}
+    [GoBoxViews] [GoValueClone("cells")] internal partial struct row {}
     internal partial struct sh {}
-    [GoValueClone("Δslots")] internal partial struct slots {}
+    [GoBoxViews] [GoValueClone("Δslots")] internal partial struct slots {}
     internal partial struct wrap {}
     internal partial struct wrap2 {}
     public partial struct A1 {}
@@ -95,16 +95,16 @@ public static partial class main_package
     public partial struct Arr {}
     [GoValueClone("e")] public partial struct E {}
     [GoValueClone("e")] public partial struct E3 {}
-    [GoValueClone("f")] public partial struct El {}
-    public partial struct Elp {}
+    [GoBoxViews] [GoValueClone("f")] public partial struct El {}
+    [GoBoxViews] public partial struct Elp {}
     public partial struct Ep {}
     public partial struct Grid {}
     [GoValueClone("a")] public partial struct Hp {}
-    public partial struct O {}
-    [GoValueClone("f")] public partial struct R {}
-    [GoValueClone("E3")] public partial struct R3 {}
+    [GoBoxViews] public partial struct O {}
+    [GoBoxViews] [GoValueClone("f")] public partial struct R {}
+    [GoBoxViews] [GoValueClone("E3")] public partial struct R3 {}
     public partial struct Row {}
-    public partial struct S {}
+    [GoBoxViews] public partial struct S {}
     public partial struct Sa {}
     public partial struct Sl {}
     // </TypeAccessibility>

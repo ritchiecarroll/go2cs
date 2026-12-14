@@ -71,12 +71,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct eface {}
+    [GoBoxViews] internal partial struct eface {}
     [GoLocalName("W")] internal partial struct main_W {}
     public partial struct MyInt {}
-    public partial struct Node {}
+    [GoBoxViews] public partial struct Node {}
     public partial struct Range {}
-    public partial struct Rec {}
+    [GoBoxViews] public partial struct Rec {}
     public partial struct TypeID {}
     // </TypeAccessibility>
 

@@ -75,7 +75,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial class at {}
-    internal partial class of {}
+    [GoBoxViews] internal partial class of {}
     internal partial class strPtr {}
     internal partial struct point {}
     public partial class IsNilPointer {}

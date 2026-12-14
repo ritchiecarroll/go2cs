@@ -71,7 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial class pubPtr {}
     internal partial struct holder {}
-    internal partial struct pub {}
+    [GoBoxViews] internal partial struct pub {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

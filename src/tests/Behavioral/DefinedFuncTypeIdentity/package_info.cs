@@ -73,7 +73,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct counter {}
     internal partial struct holder {}
-    internal partial struct lexer {}
+    [GoBoxViews] internal partial struct lexer {}
     internal partial struct node {}
     internal partial struct stringer {}
     // </TypeAccessibility>

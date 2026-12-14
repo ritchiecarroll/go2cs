@@ -73,8 +73,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface namer {}
-    internal partial struct frame {}
-    internal partial struct holder {}
+    [GoBoxViews] internal partial struct frame {}
+    [GoBoxViews] internal partial struct holder {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

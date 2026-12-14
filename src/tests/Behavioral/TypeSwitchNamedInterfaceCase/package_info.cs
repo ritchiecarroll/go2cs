@@ -75,7 +75,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface shape {}
     internal partial interface sizer {}
-    internal partial struct circle {}
+    [GoBoxViews] internal partial struct circle {}
     internal partial struct dot {}
     internal partial struct errMark {}
     // </TypeAccessibility>

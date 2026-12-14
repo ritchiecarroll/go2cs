@@ -72,7 +72,7 @@ public static partial class main_package
     [GoLocalName("iface")] internal partial struct ccgoFPLocal_iface {}
     internal partial struct counter {}
     internal partial struct holder {}
-    internal partial struct table {}
+    [GoBoxViews] internal partial struct table {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

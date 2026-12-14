@@ -75,9 +75,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct box {}
+    [GoBoxViews] internal partial struct box {}
     [GoValueClone("v")] internal partial struct cell {}
-    internal partial struct guard {}
+    [GoBoxViews] internal partial struct guard {}
     internal partial struct header {}
     // </TypeAccessibility>
 

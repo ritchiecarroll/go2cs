@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct gen {}
-    public partial struct NameGenerator {}
+    [GoBoxViews] public partial struct NameGenerator {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -71,13 +71,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct acc {}
-    internal partial struct deep {}
+    [GoBoxViews] internal partial struct acc {}
+    [GoBoxViews] internal partial struct deep {}
     internal partial struct inner {}
     internal partial struct side {}
-    public partial struct DeepHash {}
-    public partial struct Hash {}
-    public partial struct TwinHash {}
+    [GoBoxViews] public partial struct DeepHash {}
+    [GoBoxViews] public partial struct Hash {}
+    [GoBoxViews] public partial struct TwinHash {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

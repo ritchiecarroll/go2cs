@@ -71,7 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface intPtr<ΔT> {}
     internal partial interface setter<T> {}
-    internal partial struct counter {}
+    [GoBoxViews] internal partial struct counter {}
     internal partial struct pair {}
     // </TypeAccessibility>
 

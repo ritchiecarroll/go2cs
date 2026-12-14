@@ -76,12 +76,12 @@ public static partial class decl_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct local {}
+    [GoBoxViews] internal partial struct local {}
     public partial interface Object {}
     public partial interface Setter<T> {}
     public partial interface named {}
     [GoValueClone("last")] public partial struct Applier<C, CΔnamed> {}
-    public partial struct L {}
+    [GoBoxViews] public partial struct L {}
     public partial struct Store<T, TΔObject> {}
     // </TypeAccessibility>
 

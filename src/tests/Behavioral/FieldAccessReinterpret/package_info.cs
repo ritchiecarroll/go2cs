@@ -83,9 +83,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct reparse {}
+    [GoBoxViews] internal partial struct reparse {}
     internal partial struct tail {}
-    [GoValueClone("Path")] internal partial struct Δrecord {}
+    [GoBoxViews] [GoValueClone("Path")] internal partial struct Δrecord {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

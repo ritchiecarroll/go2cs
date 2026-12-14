@@ -69,10 +69,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("arr")] internal partial struct holder {}
+    [GoBoxViews] [GoValueClone("arr")] internal partial struct holder {}
     internal partial struct methods {}
     internal partial struct mixed {}
-    internal partial struct pt {}
+    [GoBoxViews] internal partial struct pt {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

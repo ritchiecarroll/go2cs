@@ -73,13 +73,13 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct eface {}
     internal partial struct hiter {}
-    internal partial struct node {}
-    internal partial struct pair {}
+    [GoBoxViews] internal partial struct node {}
+    [GoBoxViews] internal partial struct pair {}
     internal partial struct pairFirst {}
     internal partial struct rec {}
     internal partial struct recDefined {}
     internal partial struct recPointer {}
-    internal partial struct sliceHeader {}
+    [GoBoxViews] internal partial struct sliceHeader {}
     public partial struct MyInt {}
     // </TypeAccessibility>
 

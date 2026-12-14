@@ -90,12 +90,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Grid {}
-    public partial struct Holder {}
+    [GoBoxViews] public partial struct Holder {}
     public partial struct Named {}
     public partial struct Pair {}
-    public partial struct PairHolder {}
+    [GoBoxViews] public partial struct PairHolder {}
     public partial struct Plain {}
-    public partial struct S22 {}
+    [GoBoxViews] public partial struct S22 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

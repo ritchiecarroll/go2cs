@@ -80,9 +80,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct boxed {}
+    [GoBoxViews] internal partial struct boxed {}
     internal partial struct memFile {}
-    internal partial struct memSrc {}
+    [GoBoxViews] internal partial struct memSrc {}
     internal partial struct registry {}
     internal partial struct u8 {}
     public partial interface Named {}
@@ -90,11 +90,11 @@ public static partial class main_package
     public partial interface Source {}
     public partial interface Value {}
     public partial struct Array<T, TΔValue> {}
-    public partial struct Export {}
+    [GoBoxViews] public partial struct Export {}
     public partial struct Index<T, TΔNamed> {}
     [GoValueClone("Script")] public partial struct MappedSpan<T> {}
     public partial struct Ptr<T> {}
-    public partial struct SourceFile {}
+    [GoBoxViews] public partial struct SourceFile {}
     [GoValueClone("lo", "hi")] public partial struct Span<T> {}
     // </TypeAccessibility>
 

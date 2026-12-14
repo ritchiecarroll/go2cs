@@ -72,7 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial class PP {}
     public partial interface Shower {}
-    public partial struct P {}
+    [GoBoxViews] public partial struct P {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

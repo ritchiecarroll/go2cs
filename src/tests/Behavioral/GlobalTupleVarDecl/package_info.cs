@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface stringer {}
-    internal partial struct box {}
+    [GoBoxViews] internal partial struct box {}
     internal partial struct sval {}
     // </TypeAccessibility>
 

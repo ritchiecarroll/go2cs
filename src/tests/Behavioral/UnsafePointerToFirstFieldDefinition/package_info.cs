@@ -73,13 +73,13 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct header {}
-    internal partial struct view {}
-    internal partial struct Δrecord {}
-    public partial struct MessageInfo {}
+    [GoBoxViews] internal partial struct view {}
+    [GoBoxViews] internal partial struct Δrecord {}
+    [GoBoxViews] public partial struct MessageInfo {}
     public partial struct MessageState {}
     public partial struct Pointer {}
-    public partial struct StringValue {}
-    public partial struct messageState {}
+    [GoBoxViews] public partial struct StringValue {}
+    [GoBoxViews] public partial struct messageState {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -72,7 +72,7 @@ public static partial class main_package
     internal partial class timeLocation {}
     internal partial struct holder {}
     public partial class Features {}
-    public partial class PP {}
+    [GoBoxViews] public partial class PP {}
     public partial struct flagSet {}
     public partial struct point {}
     // </TypeAccessibility>

@@ -74,8 +74,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct acc {}
-    internal partial struct sema {}
+    [GoBoxViews] internal partial struct acc {}
+    [GoBoxViews] internal partial struct sema {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

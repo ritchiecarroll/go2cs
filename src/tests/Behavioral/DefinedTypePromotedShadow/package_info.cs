@@ -74,10 +74,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface counter {}
     internal partial struct bits {}
-    internal partial struct tally {}
+    [GoBoxViews] internal partial struct tally {}
     internal partial struct words {}
-    [GoValueClone("Value")] public partial struct Data {}
-    [GoValueClone("bits", "marks")] public partial struct data {}
+    [GoBoxViews] [GoValueClone("Value")] public partial struct Data {}
+    [GoBoxViews] [GoValueClone("bits", "marks")] public partial struct data {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

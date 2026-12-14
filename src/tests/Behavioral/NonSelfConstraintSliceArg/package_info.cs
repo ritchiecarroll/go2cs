@@ -70,7 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct item {}
+    [GoBoxViews] internal partial struct item {}
     public partial interface Named {}
     // </TypeAccessibility>
 

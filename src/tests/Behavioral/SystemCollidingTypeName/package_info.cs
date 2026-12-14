@@ -72,7 +72,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface message {}
-    public partial struct Int32 {}
+    [GoBoxViews] public partial struct Int32 {}
     public partial struct ValueType {}
     // </TypeAccessibility>
 

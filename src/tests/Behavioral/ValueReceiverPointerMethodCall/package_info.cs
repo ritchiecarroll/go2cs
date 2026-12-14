@@ -71,8 +71,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct handle {}
-    internal partial struct wrapper {}
-    public partial struct Tag {}
+    [GoBoxViews] internal partial struct wrapper {}
+    [GoBoxViews] public partial struct Tag {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

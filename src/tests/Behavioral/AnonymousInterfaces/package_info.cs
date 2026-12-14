@@ -92,7 +92,7 @@ public static partial class main_package
     internal partial struct fill_dst {}
     [GoValueClone("data")] internal partial struct frame {}
     internal partial struct quad {}
-    internal partial struct tally {}
+    [GoBoxViews] internal partial struct tally {}
     public partial interface InlineEmbed {}
     public partial interface WithInlineField_R {}
     public partial interface Δtype {}

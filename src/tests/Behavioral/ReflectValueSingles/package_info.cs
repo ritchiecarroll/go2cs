@@ -80,7 +80,7 @@ public static partial class main_package
     [GoLocalName("S")] internal partial struct main_S {}
     [GoLocalName("SB")] internal partial struct main_SB {}
     [GoLocalName("chanSlots")] internal partial struct main_chanSlots {}
-    [GoLocalName("holder")] internal partial struct main_holder {}
+    [GoBoxViews] [GoLocalName("holder")] internal partial struct main_holder {}
     [GoLocalName("ptrSlots")] internal partial struct main_ptrSlots {}
     public partial class MyBytesArrayPtr {}
     public partial class MyBytesArrayPtr0 {}

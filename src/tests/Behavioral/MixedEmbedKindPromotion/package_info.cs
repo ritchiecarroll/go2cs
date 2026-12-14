@@ -79,11 +79,11 @@ public static partial class main_package
     internal partial interface greetBumper {}
     internal partial interface greetExtra {}
     internal partial interface greeter {}
-    internal partial struct counter {}
+    [GoBoxViews] internal partial struct counter {}
     internal partial struct hello {}
     internal partial struct holder {}
     internal partial struct mixed {}
-    internal partial struct outer {}
+    [GoBoxViews] internal partial struct outer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

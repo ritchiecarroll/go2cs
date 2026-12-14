@@ -90,7 +90,7 @@ public static partial class lib_package
     // <TypeAccessibility>
     internal partial struct name {}
     [GoValueClone("V")] public partial struct Box<T> {}
-    public partial struct Header {}
+    [GoBoxViews] public partial struct Header {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

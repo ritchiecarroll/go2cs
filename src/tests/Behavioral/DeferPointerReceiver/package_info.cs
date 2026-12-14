@@ -77,12 +77,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Count {}
-    public partial struct Deep {}
+    [GoBoxViews] public partial struct Deep {}
     public partial struct Inner {}
     public partial struct List {}
-    public partial struct Mid {}
+    [GoBoxViews] public partial struct Mid {}
     public partial struct S {}
-    [GoValueClone("arr")] public partial struct SA {}
+    [GoBoxViews] [GoValueClone("arr")] public partial struct SA {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

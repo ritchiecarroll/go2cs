@@ -71,9 +71,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct cell {}
+    [GoBoxViews] internal partial struct cell {}
     internal partial struct ev {}
-    internal partial struct thing {}
+    [GoBoxViews] internal partial struct thing {}
     internal partial struct viaField_type {}
     public partial interface PtrOf<T> {}
     // </TypeAccessibility>

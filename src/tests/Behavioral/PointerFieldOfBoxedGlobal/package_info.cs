@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct cpuProfile {}
+    [GoBoxViews] internal partial struct cpuProfile {}
     internal partial struct holder {}
     internal partial struct profBuf {}
     // </TypeAccessibility>

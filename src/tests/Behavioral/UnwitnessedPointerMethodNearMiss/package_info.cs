@@ -77,7 +77,7 @@ public static partial class main_package
     public partial interface Describe_N<S> {}
     public partial interface Node {}
     public partial interface Pointee_N<S> {}
-    public partial struct Lit {}
+    [GoBoxViews] public partial struct Lit {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

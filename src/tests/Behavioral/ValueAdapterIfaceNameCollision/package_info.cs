@@ -77,7 +77,7 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial interface Clock {}
     public partial interface Recorder {}
-    public partial struct Backoff {}
+    [GoBoxViews] public partial struct Backoff {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

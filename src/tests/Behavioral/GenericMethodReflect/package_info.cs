@@ -75,7 +75,7 @@ public static partial class main_package
     [GoValueClone("v")] public partial struct Box<T> {}
     [GoValueClone("V")] public partial struct Cell<T> {}
     public partial struct Ord2<T> {}
-    [GoValueClone("k", "v")] public partial struct Pair<K, V> {}
+    [GoBoxViews] [GoValueClone("k", "v")] public partial struct Pair<K, V> {}
     public partial struct Plain {}
     // </TypeAccessibility>
 

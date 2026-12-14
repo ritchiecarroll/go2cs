@@ -109,7 +109,7 @@ public static partial class main_package
     internal partial struct counter {}
     internal partial struct dial {}
     internal partial struct emblem {}
-    internal partial struct holder<T> {}
+    [GoBoxViews] internal partial struct holder<T> {}
     internal partial struct ledger {}
     internal partial struct localCelsius {}
     internal partial struct meterBox {}
@@ -124,7 +124,7 @@ public static partial class main_package
     internal partial struct tallies {}
     public partial interface Labeled {}
     public partial interface Meter {}
-    [GoValueClone("item")] public partial struct Holder<T> {}
+    [GoBoxViews] [GoValueClone("item")] public partial struct Holder<T> {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

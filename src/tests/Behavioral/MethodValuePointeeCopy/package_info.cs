@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct frame {}
+    [GoBoxViews] internal partial struct frame {}
     internal partial struct holder {}
     // </TypeAccessibility>
 

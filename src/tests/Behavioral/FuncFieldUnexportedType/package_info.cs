@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct cfg {}
+    [GoBoxViews] public partial struct cfg {}
     public partial struct hkdfState {}
     // </TypeAccessibility>
 

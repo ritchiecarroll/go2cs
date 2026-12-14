@@ -71,10 +71,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct leader {}
+    [GoBoxViews] internal partial struct leader {}
     internal partial struct nih {}
-    internal partial struct ordered {}
-    internal partial struct pair {}
+    [GoBoxViews] internal partial struct ordered {}
+    [GoBoxViews] internal partial struct pair {}
     internal partial struct ptrEmbed {}
     // </TypeAccessibility>
 

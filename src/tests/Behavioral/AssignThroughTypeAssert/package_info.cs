@@ -73,8 +73,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Node {}
-    public partial struct Lit {}
-    public partial struct ValueSpec {}
+    [GoBoxViews] public partial struct Lit {}
+    [GoBoxViews] public partial struct ValueSpec {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

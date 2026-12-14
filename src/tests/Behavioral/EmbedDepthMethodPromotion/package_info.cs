@@ -114,38 +114,38 @@ public static partial class main_package
     internal partial interface tier {}
     internal partial interface visitor {}
     internal partial struct aBase {}
-    internal partial struct aDefault {}
-    internal partial struct aIf {}
-    internal partial struct aNode {}
+    [GoBoxViews] internal partial struct aDefault {}
+    [GoBoxViews] internal partial struct aIf {}
+    [GoBoxViews] internal partial struct aNode {}
     internal partial struct aSide {}
-    internal partial struct aStmt {}
-    internal partial struct bBoth {}
+    [GoBoxViews] internal partial struct aStmt {}
+    [GoBoxViews] internal partial struct bBoth {}
     internal partial struct bDeep {}
-    internal partial struct bFirst {}
-    internal partial struct bFirstOuter {}
+    [GoBoxViews] internal partial struct bFirst {}
+    [GoBoxViews] internal partial struct bFirstOuter {}
     internal partial struct bFlat {}
-    internal partial struct bFlow {}
-    internal partial struct bIf {}
+    [GoBoxViews] internal partial struct bFlow {}
+    [GoBoxViews] internal partial struct bIf {}
     internal partial struct bMid {}
     internal partial struct bNode {}
     internal partial struct bNodeBase {}
-    internal partial struct bOuter {}
-    internal partial struct bStmt {}
-    internal partial struct cBase {}
-    internal partial struct cDefault {}
-    internal partial struct cNode {}
-    internal partial struct cStmt {}
-    internal partial struct dAll {}
+    [GoBoxViews] internal partial struct bOuter {}
+    [GoBoxViews] internal partial struct bStmt {}
+    [GoBoxViews] internal partial struct cBase {}
+    [GoBoxViews] internal partial struct cDefault {}
+    [GoBoxViews] internal partial struct cNode {}
+    [GoBoxViews] internal partial struct cStmt {}
+    [GoBoxViews] internal partial struct dAll {}
     internal partial struct dLeft {}
-    internal partial struct dOuter {}
+    [GoBoxViews] internal partial struct dOuter {}
     internal partial struct dPair {}
     internal partial struct dRight {}
     internal partial struct dTop {}
     internal partial struct eFar {}
-    internal partial struct eFork {}
+    [GoBoxViews] internal partial struct eFork {}
     internal partial struct eNear {}
-    internal partial struct eOuter {}
-    internal partial struct eVia {}
+    [GoBoxViews] internal partial struct eOuter {}
+    [GoBoxViews] internal partial struct eVia {}
     internal partial struct fAll {}
     internal partial struct fBoth {}
     internal partial struct fDeep {}
@@ -153,9 +153,9 @@ public static partial class main_package
     internal partial struct fTwo {}
     internal partial struct fWrap {}
     internal partial struct gBase {}
-    internal partial struct gDefault {}
+    [GoBoxViews] internal partial struct gDefault {}
     internal partial struct gFacts {}
-    internal partial struct gIf {}
+    [GoBoxViews] internal partial struct gIf {}
     internal partial struct gModsBase {}
     internal partial struct gRef {}
     internal partial struct gStmtBase {}
@@ -164,10 +164,10 @@ public static partial class main_package
     internal partial struct gTypeBase {}
     internal partial struct gTypeSyntax {}
     internal partial struct gUnion {}
-    internal partial struct gVarStmt {}
-    public partial struct gFlowBase {}
-    public partial struct gNode {}
-    public partial struct gVisitor {}
+    [GoBoxViews] internal partial struct gVarStmt {}
+    [GoBoxViews] public partial struct gFlowBase {}
+    [GoBoxViews] public partial struct gNode {}
+    [GoBoxViews] public partial struct gVisitor {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

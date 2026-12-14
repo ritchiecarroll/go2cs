@@ -70,10 +70,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct ArrayType {}
+    [GoBoxViews] public partial struct ArrayType {}
     public partial struct EmptyInterface {}
     public partial struct Kind {}
-    public partial struct MapType {}
+    [GoBoxViews] public partial struct MapType {}
     public partial struct NameOff {}
     public partial struct TFlag {}
     public partial struct TextOff {}

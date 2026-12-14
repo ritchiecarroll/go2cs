@@ -70,8 +70,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Carrier {}
-    public partial struct Counter {}
+    [GoBoxViews] public partial struct Carrier {}
+    [GoBoxViews] public partial struct Counter {}
     public partial struct Managed {}
     public partial struct Outer {}
     public partial struct Plain {}

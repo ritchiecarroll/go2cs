@@ -73,13 +73,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct eface {}
-    internal partial struct fpair {}
+    [GoBoxViews] internal partial struct eface {}
+    [GoBoxViews] internal partial struct fpair {}
     internal partial struct label {}
-    internal partial struct named {}
-    internal partial struct outer {}
+    [GoBoxViews] internal partial struct named {}
+    [GoBoxViews] internal partial struct outer {}
     internal partial struct ovec {}
-    public partial struct point {}
+    [GoBoxViews] public partial struct point {}
     public partial struct vec {}
     // </TypeAccessibility>
 

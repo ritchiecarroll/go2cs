@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct named {}
-    internal partial struct point {}
+    [GoBoxViews] internal partial struct point {}
     public partial struct Map {}
     // </TypeAccessibility>
 

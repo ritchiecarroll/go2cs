@@ -78,10 +78,10 @@ public static partial class main_package
     [GoValueClone("Arr")] public partial struct A {}
     public partial struct A3 {}
     [GoValueClone("v")] public partial struct Box<T> {}
-    [GoValueClone("v")] public partial struct Cell<T> {}
-    public partial struct Stack<E> {}
+    [GoBoxViews] [GoValueClone("v")] public partial struct Cell<T> {}
+    [GoBoxViews] public partial struct Stack<E> {}
     [GoValueClone("v")] public partial struct Tally<T> {}
-    [GoValueClone("V")] public partial struct Wrap<E> {}
+    [GoBoxViews] [GoValueClone("V")] public partial struct Wrap<E> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

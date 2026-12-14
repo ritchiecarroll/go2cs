@@ -72,7 +72,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct charData {}
-    internal partial struct guarded {}
+    [GoBoxViews] internal partial struct guarded {}
     internal partial struct hooks {}
     internal partial struct myByte {}
     internal partial struct myBytes {}
@@ -80,8 +80,8 @@ public static partial class main_package
     internal partial struct namedAny {}
     internal partial struct namedSlices {}
     internal partial struct names {}
-    internal partial struct node {}
-    internal partial struct point {}
+    [GoBoxViews] internal partial struct node {}
+    [GoBoxViews] internal partial struct point {}
     internal partial struct recur {}
     internal partial struct wrap {}
     // </TypeAccessibility>

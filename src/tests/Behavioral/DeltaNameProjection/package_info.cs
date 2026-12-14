@@ -108,14 +108,14 @@ public static partial class main_package
     public partial struct Node {}
     public partial struct Outer {}
     public partial struct OuterL {}
-    public partial struct P {}
+    [GoBoxViews] public partial struct P {}
     public partial struct Pair {}
     public partial struct R {}
     public partial struct S {}
     public partial struct S2 {}
     public partial struct T {}
     public partial struct Wrap {}
-    public partial struct X {}
+    [GoBoxViews] public partial struct X {}
     [GoName("Δ")] public partial struct Δ {}
     [GoName("ΔEmb")] public partial struct ΔEmb {}
     [GoName("ΔMatrix")] public partial struct ΔMatrix {}

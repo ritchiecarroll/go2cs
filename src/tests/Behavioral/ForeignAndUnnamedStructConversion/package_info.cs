@@ -130,7 +130,7 @@ public static partial class main_package
     internal partial struct note {}
     internal partial struct taker {}
     public partial struct Hertz {}
-    public partial struct hertz {}
+    [GoBoxViews] public partial struct hertz {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -79,7 +79,7 @@ public static partial class main_package
     internal partial struct pallocBits {}
     internal partial struct pm {}
     [GoValueClone("s")] internal partial struct scal {}
-    internal partial struct slot {}
+    [GoBoxViews] internal partial struct slot {}
     internal partial struct slots {}
     internal partial struct tb {}
     public partial struct Grid {}

@@ -82,14 +82,14 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface named {}
     internal partial interface optionParser {}
-    internal partial struct compilerOptionsParser {}
-    internal partial struct impl {}
-    internal partial struct label {}
+    [GoBoxViews] internal partial struct compilerOptionsParser {}
+    [GoBoxViews] internal partial struct impl {}
+    [GoBoxViews] internal partial struct label {}
     internal partial struct plain {}
-    internal partial struct temp {}
+    [GoBoxViews] internal partial struct temp {}
     public partial interface Chain<T> {}
     public partial interface Cloner<T> {}
-    public partial struct Node {}
+    [GoBoxViews] public partial struct Node {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from
