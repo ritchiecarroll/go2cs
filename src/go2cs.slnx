@@ -839,6 +839,7 @@
     <Project Path="tests/Behavioral/GenericMapArgPointerImpl/GenericMapArgPointerImpl.csproj" />
     <Project Path="tests/Behavioral/GenericMethodReflect/GenericMethodReflect.csproj" />
     <Project Path="tests/Behavioral/GenericNamedArrayType/GenericNamedArrayType.csproj" />
+    <Project Path="tests/Behavioral/GenericNamedFuncArg/GenericNamedFuncArg.csproj" />
     <Project Path="tests/Behavioral/GenericNegation/GenericNegation.csproj" />
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/GenericHolderForeignConstraint.csproj" />
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/iterators/GenericHolderForeignConstraint.iterators.csproj" />
