@@ -43,13 +43,17 @@ import (
 const GoBoxViewsStamp = "[GoBoxViews] "
 
 // packageBoxViewTypes holds the emitted C# names of the types the package's compiled emission takes field views of,
-// own-class qualified or bare. Reset per package with the rest of the package state.
+// own-class qualified or bare. A lifted anonymous struct a file names before the file that declares it is visited
+// is held as its deferred dynamic-type marker, and named by the stamp pass (boxViewTypeNames). Reset per package
+// with the rest of the package state.
 var packageBoxViewTypes = map[string]bool{}
 
 // boxViewSite matches a box-form field-view site, `.of(<qualifier.>T.ᏑF)` or `.of(T<args>.ᏑF)`, or an element of an
 // array or slice field, `.at(T.ᏑF, i)` (golib's `of(T.ᏑF).at(i)`), and captures the qualifier (with its trailing
-// dot) and T.
-var boxViewSite = regexp.MustCompile(`\.(?:of|at)\(\s*(?:global::)?((?:[\p{L}_@][\p{L}\p{N}_]*\.)*)([\p{L}_@][\p{L}\p{N}_]*)(?:<[^()]*?>)?\.Ꮡ`)
+// dot) and T, which may still be a dynamic-type marker: the scan reads a file's text before the post-barrier pass
+// rewrites its markers (os/user's `Ꮡcache.of(cacheᴛ1.ᏑOnce)`, runtime's `.of(mheap_central.Ꮡmcentral)`).
+var boxViewSite = regexp.MustCompile(`\.(?:of|at)\(\s*(?:global::)?((?:[\p{L}_@][\p{L}\p{N}_]*\.)*)([\p{L}_@][\p{L}\p{N}_]*|` +
+	regexp.QuoteMeta(dynamicTypeMarkerPrefix) + `[0-9A-Fa-f]+` + regexp.QuoteMeta(dynamicTypeMarkerSuffix) + `)(?:<[^()]*?>)?\.Ꮡ`)
 
 // boxViewComment strips a line comment, so a Go comment that quotes a site is not read as one.
 var boxViewComment = regexp.MustCompile(`//[^\n]*`)
@@ -137,10 +141,11 @@ func stampBoxViews(lines hashset.HashSet[string]) hashset.HashSet[string] {
 		return lines
 	}
 
+	viewed := boxViewTypeNames()
 	stamped := hashset.HashSet[string]{}
 
 	for _, line := range lines.Keys() {
-		if !strings.Contains(line, GoBoxViewsStamp) && packageBoxViewTypes[stubTypeName(typeAccessibilityKey(line))] {
+		if !strings.Contains(line, GoBoxViewsStamp) && viewed[stubTypeName(typeAccessibilityKey(line))] {
 			line = GoBoxViewsStamp + line
 		}
 
@@ -154,6 +159,29 @@ func stampBoxViews(lines hashset.HashSet[string]) hashset.HashSet[string] {
 	}
 
 	return stamped
+}
+
+// boxViewTypeNames answers packageBoxViewTypes with each dynamic-type marker named by the lift registries, which are
+// complete by the time package_info.cs is written. A marker no registry names is left out: the marker pass has
+// already reported it, and the file that holds it does not compile.
+func boxViewTypeNames() map[string]bool {
+	names := make(map[string]bool, len(packageBoxViewTypes))
+
+	for name := range packageBoxViewTypes {
+		if strings.HasPrefix(name, dynamicTypeMarkerPrefix) {
+			resolved, unresolved := resolvedDynamicTypeText(name)
+
+			if len(unresolved) > 0 {
+				continue
+			}
+
+			name = resolved
+		}
+
+		names[name] = true
+	}
+
+	return names
 }
 
 func hasStampedLine(lines hashset.HashSet[string]) bool {

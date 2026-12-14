@@ -21,8 +21,10 @@ import (
 // TestBoxViewsStampFollowsTheOwnPackagesFieldViews converts a module and reads the [GoBoxViews] stamps off the real
 // package_info.cs (boxViewsStamp.go). lib takes field views three ways: Point and the generic Box[T] through the
 // generated field property (`p.ᏑX`, go2cs-gen's `p.of(Point.ᏑX)`), Grid through an element of an array field
-// (`g.at(Grid.ᏑCells, i)`, golib's `of(Grid.ᏑCells).at(i)`), and Holder through the address of a field promoted through value embeds
-// (`h.of(Holder.ᏑInner)`), a box-form site no [GoFieldAccess] record lists, which only the text scan sees. All four are
+// (`g.at(Grid.ᏑCells, i)`, golib's `of(Grid.ᏑCells).at(i)`), and Holder through the address of a field promoted
+// through value embeds (`h.of(Holder.ᏑInner)`), a box-form site no [GoFieldAccess] record lists, which only the text
+// scan sees. cache's anonymous struct is lifted as cacheᴛ1 in a file visited after the site, so the scan reads
+// the site through a deferred dynamic-type marker (`Ꮡcache.of(cacheᴛ1.ᏑOnce)` once resolved). All five are
 // stamped, on their existing stub lines.
 // Unviewed is never viewed, and a comment that quotes a view site of it must not count. Other is viewed only from
 // app, a foreign package, so lib cannot see that use: it stays on the lazy flip, unstamped, and app (which declares
@@ -59,8 +61,22 @@ func In(h *Holder) *Inner { return &h.Inner }
 
 func Ref[T any](b *Box[T]) *T { return &b.V }
 
+func Cached() { cache.Do(func() {}) }
+
 // A comment that quotes a view site, .of(Unviewed.ᏑA), is not one.
 func Read(u *Unviewed) int { return u.A }
+`)
+	// Declared in a file visited after lib.go, so lib.go's view site names the lifted anonymous struct through a
+	// deferred dynamic-type marker, resolved only after every file is visited (os/user's cache, runtime's
+	// mheap_central).
+	writeModuleFile(t, filepath.Join(appDir, "lib", "zcache.go"), `package lib
+
+import "sync"
+
+var cache struct {
+	sync.Once
+	n int
+}
 `)
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
@@ -109,7 +125,7 @@ func main() {
 	appInfo := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "bv", "package_info.cs"))
 
 	// The emission each arm reads its stamp against: the view sites, the foreign one through app's own record.
-	for _, site := range []string{"p.ᏑX", "b.ᏑV", ".at(Grid.ᏑCells, i)", ".of(Holder.ᏑInner)"} {
+	for _, site := range []string{"p.ᏑX", "b.ᏑV", ".at(Grid.ᏑCells, i)", ".of(Holder.ᏑInner)", "Ꮡcache.of(cacheᴛ1.ᏑOnce)"} {
 		if !strings.Contains(libCode, site) {
 			t.Fatalf("lib.cs has no %q view site, so this test reads nothing:\n%s", site, libCode)
 		}
@@ -140,6 +156,7 @@ func main() {
 		"public partial struct Box<T> {}":   true,
 		"public partial struct Grid {}":     true,
 		"public partial struct Holder {}":   true,
+		"partial struct cacheᴛ1 {}":         true,
 		"public partial struct Inner {}":    false,
 		"public partial struct Unviewed {}": false,
 		"public partial struct Other {}":    false,
@@ -149,8 +166,8 @@ func main() {
 		}
 	}
 
-	if n := strings.Count(libInfo, GoBoxViewsStamp); n != 4 {
-		t.Errorf("lib: package_info.cs carries %d [GoBoxViews] stamps, want 4 (Point, Box<T>, Grid, Holder):\n%s", n, libInfo)
+	if n := strings.Count(libInfo, GoBoxViewsStamp); n != 5 {
+		t.Errorf("lib: package_info.cs carries %d [GoBoxViews] stamps, want 5 (Point, Box<T>, Grid, Holder, cacheᴛ1):\n%s", n, libInfo)
 	}
 
 	if strings.Contains(appInfo, "GoBoxViews") || strings.Contains(appInfo, "struct Other") {
