@@ -68,6 +68,12 @@ namespace go2cs;
 /// names holds a managed reference. Its other fields keep <c>ref</c>, every field keeps its address property, and a
 /// <c>ref</c> to a marked pointer field does not compile, by design.
 /// </para>
+/// <para>
+/// A recorded struct shaped as a SLICE header (<see cref="IsSliceHeaderShaped"/>) is also registered with golib's
+/// <c>SliceHeaderViewRegistrations</c>, from a module initializer deferred to the first miss: golib reads a slice through
+/// a pointer to such a struct, reached from a field's address or an interface's data word, only for a registered type,
+/// so that its view is compiled under Native AOT for those types alone (2026-12-13).
+/// </para>
 /// </remarks>
 [Generator]
 public class FieldAccessGenerator : ISourceGenerator
@@ -267,9 +273,68 @@ public class FieldAccessGenerator : ISourceGenerator
             first = false;
         }
 
+        source.Append(SliceHeaderRegistration(compilation, types));
         source.Append("\r\n}\r\n");
 
         return source.ToString();
+    }
+
+    // The recorded types shaped as a Go slice header (IsSliceHeaderShaped), registered with golib's
+    // SliceHeaderViewRegistrations from a module initializer deferred to the first miss: the number conversion reads a
+    // slice through a pointer to such a struct, and golib compiles that view only for the types a compilation registers
+    // (under Native AOT it was compiled for every pointee type, 2026-12-13). Empty where there is none, or where golib
+    // carries no such registry.
+    private static string SliceHeaderRegistration(Compilation compilation, IEnumerable<INamedTypeSymbol> types)
+    {
+        if (compilation.AssemblyName == "golib" || compilation.GetTypeByMetadataName(SliceHeaderRegistrations) is null)
+            return "";
+
+        List<string> names = types
+            .Where(type => !type.IsGenericType && IsSliceHeaderShaped(type) && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly))
+            .Select(type => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
+            .Distinct()
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
+
+        if (names.Count == 0)
+            return "";
+
+        StringBuilder source = new();
+        source.Append("\r\n\r\n");
+        source.Append(DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews"));
+        source.Append("    private static void ᴛRegisterSliceHeaderViews()\r\n    {\r\n");
+
+        foreach (string name in names)
+            source.Append($"        global::{SliceHeaderRegistrations}.Register<{name}>();\r\n");
+
+        source.Append("    }");
+
+        return source.ToString();
+    }
+
+    private const string SliceHeaderRegistrations = "go.golib.SliceHeaderViewRegistrations";
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is shaped as a Go slice header, as golib's SliceHeaderBox requires: exactly three
+    /// instance fields, in declaration order a pointer word (an <c>unsafe.Pointer</c>, the one class implementing golib's
+    /// <c>IUnsafePointer</c>, or a <c>uintptr</c>, reflect.SliceHeader's <c>Data</c>) and then two <c>int</c> fields.
+    /// </summary>
+    internal static bool IsSliceHeaderShaped(INamedTypeSymbol type)
+    {
+        IFieldSymbol[] fields = type.GetMembers().OfType<IFieldSymbol>()
+            .Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared)
+            .ToArray();
+
+        if (fields.Length != 3)
+            return false;
+
+        bool pointer = fields[0].Type is INamedTypeSymbol { TypeKind: TypeKind.Class } word &&
+                       word.AllInterfaces.Any(face => face.ToDisplayString() == "go.IUnsafePointer");
+
+        bool number = fields[0].Type is INamedTypeSymbol { Name: "uintptr", TypeKind: TypeKind.Struct } numberWord &&
+                      numberWord.ContainingNamespace.ToDisplayString() == "go";
+
+        return (pointer || number) && fields.Skip(1).All(field => field.Type.SpecialType is SpecialType.System_IntPtr);
     }
 
     // The GoFieldAccess classes of REFERENCED assemblies this compilation can see. Only a grant reaches one, since the

@@ -8,8 +8,11 @@
 //     interface holding the value. Over a struct that holds a reference, an int field read through its int64
 //     codec's *int64 and a field of a defined integer type (MyInt) read through *int64 are served, as are the same
 //     int field read through a *int, an int64 field read through a *int64 and a MyInt field read through a *MyInt.
-//     Two reads still stop by name: a pointer field read through *unsafe.Pointer, and a slice read through
-//     reflect2's sliceHeader view of the interface's data word;
+//     A slice read through reflect2's sliceHeader view of the interface's data word is served, and so is a slice
+//     field read through the view of the field's address, at offset 0 or not, with a header store through it.
+//     Three still stop by name: a pointer field read through *unsafe.Pointer, a store through the view of an
+//     interface's data word (the word holds a copy of the slice, so the store could not reach the interface), and the
+//     view of the interface variable itself, which Go reads as the interface's two words;
 //   - reflect2's UnsafeStructField.Set calls reflect.typedmemmove, and its map support calls reflect.makemap and
 //     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. All three are forwarded to
 //     bridges in reflect, and the golden pins the forwards; ReflectMapLinknamePull runs the map pulls. The three
@@ -73,6 +76,18 @@ type sliceHeader struct {
 	Cap  int
 }
 
+// pair holds a slice at a non-zero offset, and pairFirst one at offset 0: reflect2's UnsafeSliceType reads a slice
+// field through the sliceHeader view of the field's address.
+type pair struct {
+	a int
+	b []int
+}
+
+type pairFirst struct {
+	b []int
+	a int
+}
+
 // add is reflect2's add, through which UnsafeStructField.UnsafeGet moves to a field and arrayAt to an element.
 func add(p unsafe.Pointer, x uintptr, whySafe string) unsafe.Pointer {
 	return unsafe.Pointer(uintptr(p) + x)
@@ -119,7 +134,6 @@ func dataOf(p *any) unsafe.Pointer { return (*eface)(unsafe.Pointer(p)).data }
 
 func main() {
 	const pointerWord = "unsafe.Pointer word: the slot is a native box over Go storage"
-	const notGoLayout = "cannot read native memory as main.sliceHeader"
 
 	ns := []node{{kind: 1, child: 2}, {kind: 2, data: []byte("x")}, {kind: 3}}
 	served("go-toml stride to a later slice element", func() (any, any) {
@@ -158,8 +172,43 @@ func main() {
 	})
 
 	var vs any = []int{1, 2, 3}
-	pin("json-iterator slice element through sliceHeader", notGoLayout, func() (any, any) {
+	served("json-iterator slice element through sliceHeader", func() (any, any) {
 		h := (*sliceHeader)(dataOf(&vs))
 		return *(*int)(add(h.Data, 1*unsafe.Sizeof(int(0)), "i < len")), 2
+	})
+
+	var vw any = []int{1, 2, 3}
+	pin("store through sliceHeader of an interface data word", "the view is read only", func() (any, any) {
+		h := (*sliceHeader)(dataOf(&vw))
+		h.Len = 1
+		return len(vw.([]int)), 1
+	})
+
+	pin("sliceHeader over the interface variable itself", "cannot read native memory as main.sliceHeader", func() (any, any) {
+		h := (*sliceHeader)(unsafe.Pointer(&vw))
+		return h.Data == (*eface)(unsafe.Pointer(&vw)).rtype, true
+	})
+
+	q := &pair{a: 1, b: []int{7, 8, 9}}
+	bOff := unsafe.Offsetof(q.b)
+	served("reflect2 slice field read at a non-zero offset", func() (any, any) {
+		h := (*sliceHeader)(add(unsafe.Pointer(q), bOff, "same as non-reflect &v.field"))
+		return fmt.Sprint(h.Len, h.Cap, *(*int)(h.Data)), "3 3 7"
+	})
+	served("reflect2 slice field header store", func() (any, any) {
+		h := (*sliceHeader)(add(unsafe.Pointer(q), bOff, "same as non-reflect &v.field"))
+		h.Len = 2
+		return fmt.Sprint(len(q.b), cap(q.b), q.b), "2 3 [7 8]"
+	})
+
+	served("slice field through unsafe.Add and Offsetof", func() (any, any) {
+		h := (*sliceHeader)(unsafe.Add(unsafe.Pointer(q), unsafe.Offsetof(q.b)))
+		return fmt.Sprint(h.Len, h.Cap, *(*int)(add(h.Data, 1*unsafe.Sizeof(int(0)), "i < len"))), "2 3 8"
+	})
+
+	q0 := &pairFirst{b: []int{4, 5}, a: 6}
+	served("reflect2 slice field read at offset 0", func() (any, any) {
+		h := (*sliceHeader)(add(unsafe.Pointer(q0), 0, "same as non-reflect &v.field"))
+		return fmt.Sprint(h.Len, h.Cap, *(*int)(h.Data)), "2 2 4"
 	})
 }

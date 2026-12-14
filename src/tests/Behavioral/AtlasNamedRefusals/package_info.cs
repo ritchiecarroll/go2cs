@@ -44,6 +44,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(node))]
+[assembly: GoFieldAccess(typeof(pair))]
 [assembly: GoFieldAccess(typeof(sliceHeader))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABBQggAfSIIABxK2traCgoKCgoKUpoKCgpSClpSUgoKUgpKCgqaigpSGhpiihpiCooKYooKC", "97-106:1;125-129:1;135-137:2;138-140:3;141-143:4;146-148:5;149-151:6;156-158:7;161-164:8", "", "", "", "72:39,73:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABBWggApYIIABxK2traCgoKCgoKUpoKCgpSClpSUgpSCkoKCpqKClIaGmKKGmIKigpiigoKmooKCgqaCgqaCgpKClJKCgqaSgraCkoI=", "112-121:1;139-143:1;149-151:2;152-154:3;155-157:4;160-162:5;163-165:6;170-172:7;175-178:8;181-185:9;187-190:10;194-197:11;198-202:12;204-207:13;210-213:14", "", "", "", "82:39,83:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +74,8 @@ public static partial class main_package
     internal partial struct eface {}
     internal partial struct hiter {}
     internal partial struct node {}
+    internal partial struct pair {}
+    internal partial struct pairFirst {}
     internal partial struct rec {}
     internal partial struct recDefined {}
     internal partial struct recPointer {}

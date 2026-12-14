@@ -690,6 +690,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
             return definitionView;
 
+        // A pointer to a slice read as a pointer to a slice header, the pointer carried across rather than converted from
+        // the slice variable's address: reflect2's `(*sliceHeader)(ptr)` over an interface's data word, which names the
+        // slice's box by address. The header box the direct conversion builds answers it (SliceHeaderViews), where the
+        // number conversion below read the managed slice struct as native memory.
+        if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
+            return sliceHeader;
+
         uintptr number = BaseOf(p);
 
         if (PointerVariableView<T>((nuint)number.Value) is { } view)

@@ -77,6 +77,12 @@ public sealed class GoDeferredRegistrations
     /// </summary>
     public static readonly GoDeferredRegistrations EscapeRegistry = new();
 
+    /// <summary>
+    /// The header types of <see cref="go.golib.SliceHeaderViewRegistrations"/>, run on a slice read through a pointer to a
+    /// struct no header view is registered for.
+    /// </summary>
+    public static readonly GoDeferredRegistrations SliceHeaderViews = new();
+
     private static readonly Assembly s_golib = typeof(GoDeferredRegistrations).Assembly;
     private static readonly string? s_golibName = s_golib.GetName().Name;
 

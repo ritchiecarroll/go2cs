@@ -230,6 +230,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"SelectPending",
 	"SelectRuntime",
 	"SelectState",
+	"SliceHeaderViews",
 	"StringLiteralCache",
 	"ViewEntry",
 	"ViewTable",

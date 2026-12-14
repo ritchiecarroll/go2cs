@@ -114,7 +114,7 @@ Verified by reading the current sources on this branch:
   `convSelectorExpr.go:1403–1408` for non-call uses): emits ALL of
   `info.Instances[funIdent].TypeArgs` when some type param is constraint-only.
 - **Prior art for "see through a type param to a pointer"**: the *instantiation*
-  side already exists — `instantiatedParamIsPointer` (convCallExpr.go:2593)
+  side already exists — `instantiatedParamIsPointer` (convCallExpr.go:2608)
   resolves a call's instantiated param type and applies pointer argument-passing
   conventions (internal/weak's `abi.Escape(ptr)` with `T = *T`). This chip is the
   *declaration-side dual*: pointerness known from the constraint, at the decl.

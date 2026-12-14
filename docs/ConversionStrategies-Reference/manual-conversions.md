@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2290
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2297
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -3155,8 +3155,9 @@ arrays its element, key or value reaches, and the plain C# value that crosses in
 Where the converter writes such a value into an empty-interface slot, the same boundary that names a nil
 pointer's lengths names the container's: `OrTypedNil(dims)` for a slice or a map value, `OrTypedNilKeyDims(keyDims,
 dims)` for a map key. A live value crosses as itself, at the bare conversion's cost: the lengths arrive as spans
-the call builds on the stack, so only a nil one copies them out. A nil one crosses as an interned box, one per type and
-lengths, that reflection reads the lengths from. The slots are the ones the pointer arm already covers: a
+the call builds on the stack. A nil one crosses as an interned box, one per type and lengths, that reflection reads
+the lengths from; it finds that box in its type's intern list, so only the first crossing of a (type, lengths) pair
+allocates, as Go's convTslice answers a nil slice with no malloc. The slots are the ones the pointer arm already covers: a
 declared `any` parameter, a `...any` element, an `append` into `[]any`, an assignment, a declaration, a `return`,
 a channel send, and an `any` field or element of a composite literal.
 
@@ -3711,7 +3712,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1940 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1978 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
