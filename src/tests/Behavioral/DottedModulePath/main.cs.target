@@ -5,9 +5,9 @@ using gob = encoding.gob_package;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using runtime = runtime_package;
-using dotted = example.com.dotted.dotted_package;
+using dotted = example.com.dotted.v2.dotted_package;
 using encoding;
-using example.com.dotted;
+using example.com.dotted.v2;
 using Δio = io_package;
 
 partial class main_package {

@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.example.com.dotted.dotted_package;
+using static go.example.com.dotted.v2.dotted_package;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -52,7 +52,7 @@ using static go.example.com.dotted.dotted_package;
 [assembly: GoPositionMap("dotted.go", "dotted.cs", "AAocloKCgpQ=")]
 // </GoSourcePositionMaps>
 
-namespace go.example.com.dotted;
+namespace go.example.com.dotted.v2;
 
 [GoPackage("dotted", ImportPath = "example.com/dotted/v2")]
 public static partial class dotted_package
