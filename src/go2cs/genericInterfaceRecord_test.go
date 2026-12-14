@@ -95,8 +95,9 @@ func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 
 // One record serves every instantiation of a pair, so a pair the package converts with two different choices of the
 // type's parameters records neither: `pair[A, B]` as `Named[A]` in one file and as `Named[B]` in another, and
-// `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`. The last choice used to win, which made the other site's adapter
-// implement the wrong interface. A pair converted one way only keeps its record.
+// `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`. The pair used to keep one list (a choice other than in order
+// over the in-order one, and the last such choice over earlier ones), which made the other site's adapter implement
+// the wrong interface. A pair converted one way only keeps its record.
 func TestGenericInterfaceRecordWithTwoChoicesRecordsNeither(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
