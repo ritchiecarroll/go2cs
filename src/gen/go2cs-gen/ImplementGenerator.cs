@@ -3138,15 +3138,19 @@ public class ImplementGenerator : ISourceGenerator
     /// declares itself (<paramref name="ownNames"/>) is decided at depth 0 and never promotes. The walk reads FIELDS
     /// only, as PromotesFieldThroughStructEmbeds does: a promoted accessor on a struct read from metadata stands for a
     /// deeper field, which the walk reaches at its own depth. Each level keeps every occurrence, so a type reached by
-    /// two sibling embeds counts twice, as in Go.
+    /// two sibling embeds counts twice, as in Go. Unlike the other embed walks, this one crosses POINTER embeds
+    /// (`ж&lt;T&gt;`), because TypeGenerator declares promoted accessors through them too (a `span` reached through
+    /// `*inner` collided as CS0102). A pointer embed can recur (`type T struct{ *T }`), so, as in Go's own lookup, a
+    /// type is expanded only at the first depth it is reached.
     /// </remarks>
     private static IEnumerable<string> PromotedStructFieldNames(ITypeSymbol structType, IReadOnlyCollection<string> ownNames)
     {
         HashSet<string> decided = new(ownNames, StringComparer.Ordinal);
         List<string> promoted = [];
-        List<INamedTypeSymbol> level = EmbeddedValueStructs(structType).ToList();
+        List<INamedTypeSymbol> level = EmbeddedStructsThroughPointers(structType).ToList();
+        HashSet<ITypeSymbol> expanded = new(SymbolEqualityComparer.Default) { structType };
 
-        // A Go value embed cannot recurse, so the depth cap only guards against a malformed symbol graph.
+        // The expanded set ends a pointer cycle; the depth cap only guards against a malformed symbol graph.
         for (int depth = 1; level.Count > 0 && depth <= 32; depth++)
         {
             Dictionary<string, int> counts = new(StringComparer.Ordinal);
@@ -3163,11 +3167,23 @@ public class ImplementGenerator : ISourceGenerator
                     promoted.Add(entry.Key);
             }
 
-            level = level.SelectMany(EmbeddedValueStructs).ToList();
+            level = level.Where(expanded.Add).SelectMany(EmbeddedStructsThroughPointers).ToList();
         }
 
         return promoted;
     }
+
+    // The struct types structType embeds by value or through a pointer box (`ж<T>`), named by the same embed test as
+    // EmbeddedValueStructs.
+    private static IEnumerable<INamedTypeSymbol> EmbeddedStructsThroughPointers(ITypeSymbol structType) =>
+        structType.GetMembers()
+            .OfType<IFieldSymbol>()
+            .Where(field => !field.IsStatic)
+            .Select(field => (field, type: field.Type is INamedTypeSymbol { Name: "ж", TypeArguments: [INamedTypeSymbol boxed] } box &&
+                                           box.ContainingNamespace.ToDisplayString() == "go" ? boxed : field.Type as INamedTypeSymbol))
+            .Where(pair => pair.type is { TypeKind: TypeKind.Struct } &&
+                           (pair.field.Name == pair.type.Name || pair.field.Name == ShadowVarMarker + pair.type.Name || MemberMarkers.IsGoEmbedded(pair.field)))
+            .Select(pair => pair.type!);
 
     private static IEnumerable<INamedTypeSymbol> EmbeddedValueStructs(ITypeSymbol structType) =>
         structType.GetMembers()

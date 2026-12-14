@@ -106,6 +106,31 @@ func TestAdapterAxisDepthsOnlyForSharedPackageNames(t *testing.T) {
 	}
 }
 
+// One locality predicate on BOTH axes (P3's NIT2): under a test model, a LOCAL interface spelled through its
+// package class is not foreign, as the generator's AdapterInterfacePrefix answers empty for its own package class.
+// Counting it would give the group a depth the generator never computes, and the two would name the adapter apart.
+func TestAdapterAxisDepthsLeaveALocalInterfaceOut(t *testing.T) {
+	saved := testLocalTypePrefixes
+	testLocalTypePrefixes = []string{"go.example.a.util_package"}
+	defer func() { testLocalTypePrefixes = saved }()
+
+	pairs := [][2]string{
+		{"Kind", "go.example.a.util_package.Shower"},
+		{"Kind", "go.example.b.util_package.Shower"},
+	}
+	depths := computeAdapterAxisDepths(pairs, adapterGroupKey)
+
+	if key := adapterGroupKey(pairs[0][0], pairs[0][1]); depths.interfaces[key] != 0 {
+		t.Errorf("a local interface spelled qualified gives the group interface depth %d, want none (one foreign member)", depths.interfaces[key])
+	}
+
+	testLocalTypePrefixes = nil
+
+	if key := adapterGroupKey(pairs[0][0], pairs[0][1]); computeAdapterAxisDepths(pairs, adapterGroupKey).interfaces[key] != 2 {
+		t.Errorf("control: with no local package class both members are foreign and the group takes depth 2")
+	}
+}
+
 func TestAdapterAxisResolvedNames(t *testing.T) {
 	pairs := [][2]string{{s2aV1Struct, s2aV1Iface}, {s2aV2Struct, s2aV2Iface}}
 	depths := computeAdapterAxisDepths(pairs, adapterGroupKey)

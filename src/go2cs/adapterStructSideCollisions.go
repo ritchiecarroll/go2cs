@@ -178,21 +178,24 @@ func adapterAxisDepthMap(pairs [][2]string, groupKey func(string, string) string
 	return depths
 }
 
-// computeAdapterAxisDepths computes both axes' depths over one form's records. A struct spelling whose
-// qualifier names the LOCAL package class under a test model is not foreign (adapterStructQualifierIsLocal),
-// and is left out as the generator leaves its own package's structs out.
+// computeAdapterAxisDepths computes both axes' depths over one form's records. A spelling whose qualifier
+// names the LOCAL package class under a test model is not foreign (adapterStructQualifierIsLocal), and is
+// left out on EITHER axis, as the generator leaves its own package's structs and interfaces out (its
+// interface axis admits a member only when AdapterInterfacePrefix is non-empty, `container ==
+// packageClassName` answering empty). One locality predicate for both axes, so the two sides cannot
+// count a different member set. An unqualified spelling has no segments and is left out regardless.
 func computeAdapterAxisDepths(pairs [][2]string, groupKey func(string, string) string) adapterAxisDepths {
-	foreignStruct := func(pair [2]string) string {
-		if qualifier, _ := splitAdapterStructReference(pair[0]); adapterStructQualifierIsLocal(qualifier) {
+	foreign := func(spelling string) string {
+		if qualifier, _ := splitAdapterStructReference(spelling); adapterStructQualifierIsLocal(qualifier) {
 			return ""
 		}
 
-		return pair[0]
+		return spelling
 	}
 
 	return adapterAxisDepths{
-		structs:    adapterAxisDepthMap(pairs, groupKey, foreignStruct),
-		interfaces: adapterAxisDepthMap(pairs, groupKey, func(pair [2]string) string { return stripAdapterInterfaceTypeArgs(pair[1]) }),
+		structs:    adapterAxisDepthMap(pairs, groupKey, func(pair [2]string) string { return foreign(pair[0]) }),
+		interfaces: adapterAxisDepthMap(pairs, groupKey, func(pair [2]string) string { return foreign(stripAdapterInterfaceTypeArgs(pair[1])) }),
 	}
 }
 

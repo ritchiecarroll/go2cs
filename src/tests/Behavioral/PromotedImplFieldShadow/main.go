@@ -4,7 +4,8 @@
 // package; in C# they share one member namespace. The converted struct must still implement the embedded interface
 // without declaring a second member named `span` (CS0102). Both receiver forms are reached through the interface, and
 // a CONTROL type with no such member keeps the ordinary promoted implementation. The same holds for a `span` field
-// PROMOTED from a struct embed (depth 1 and depth 2), whose accessor TypeGenerator declares on the struct.
+// PROMOTED from a struct embed (depth 1, depth 2, and through a pointer embed), whose accessor TypeGenerator
+// declares on the struct.
 package main
 
 import (
@@ -85,12 +86,24 @@ type deepSpan struct {
 func (s *deepSpan) End()         { s.span++ }
 func (s *deepSpan) Name() string { return fmt.Sprint(s.name, ":", s.span) }
 
+// ptrSpan: the same field promoted through a POINTER embed, whose accessor TypeGenerator also declares.
+type ptrSpan struct {
+	emb.Span
+	*inner
+
+	name string
+}
+
+func (s ptrSpan) End()         { s.span++ }
+func (s ptrSpan) Name() string { return fmt.Sprint(s.name, ":", s.span) }
+
 var _ Span = &autoSpan{}
 var _ Span = valueSpan{}
 var _ Span = controlSpan{}
 var _ Finisher = valueSpan{}
 var _ Span = promotedSpan{}
 var _ Span = &deepSpan{}
+var _ Span = ptrSpan{}
 
 func main() {
 	count := 0
@@ -127,4 +140,9 @@ func main() {
 	var sd Span = d
 	sd.End()
 	fmt.Println(sd.Name(), d.span)
+
+	in := &inner{span: 8}
+	var spp Span = ptrSpan{inner: in, name: "pointer"}
+	spp.End()
+	fmt.Println(spp.Name(), in.span)
 }

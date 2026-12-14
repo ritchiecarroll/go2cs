@@ -76,12 +76,22 @@ partial struct deepSpan {
 internal static void End(this ref deepSpan s) { s.span++; }
 internal static @string Name(this ref deepSpan s) { return fmt.Sprint(s.name, ":", s.span); }
 
+partial struct ptrSpan {
+    /*embed*/ public PromotedImplFieldShadow.emb_package.Span Span;
+    /*embed*/ internal ж<inner> inner;
+    internal @string name;
+}
+
+internal static void End(this ptrSpan s) { s.span++; }
+internal static @string Name(this ptrSpan s) { return fmt.Sprint(s.name, ":", s.span); }
+
 internal static Span _ᴛ1ʗ = new autoSpanжSpan(Ꮡ(new autoSpan()));
 internal static Span _ᴛ2ʗ = new valueSpan();
 internal static Span _ᴛ3ʗ = new controlSpan();
 internal static Finisher _ᴛ4ʗ = new valueSpan();
 internal static Span _ᴛ5ʗ = new promotedSpan();
 internal static Span _ᴛ6ʗ = new deepSpanжSpan(Ꮡ(new deepSpan()));
+internal static Span _ᴛ7ʗ = new ptrSpan();
 
 internal static void main() {
     ref var count = ref heap<nint>(0, out var Ꮡcount);
@@ -118,6 +128,11 @@ internal static void main() {
     Span sd = new deepSpanжSpan(d);
     sd.End();
     fmt.Println(sd.Name(), d.span);
+
+    var @in = Ꮡ(new inner(span: 8));
+    Span spp = new ptrSpan(inner: @in, name: "pointer");
+    spp.End();
+    fmt.Println(spp.Name(), @in.span);
 }
 
 } // end main_package
