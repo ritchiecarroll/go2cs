@@ -45,6 +45,79 @@ public static @string Failing<T, TΔObject>(Source<T> s)
     return fmt2(list != nil, err);
 }
 
+public static @string Define<T, TΔObject>(Source<T> s)
+    where TΔObject : struct, ObjectΔshape<T>
+{
+    Object list = default;
+    var (ᴛ7, ᴛ8) = s.List();
+    (list, var err) = (((any)(ᴛ7).OrTypedNilOf())?._<Object>(), ᴛ8);
+    if (err != nil) {
+        return "err: "u8 + err.Error();
+    }
+    return "defined "u8 + list.Kind();
+}
+
+partial interface Reacher {
+    @string Reach();
+}
+
+public static @string ReachAssign<T>(Func<(T, error)> f) {
+    Reacher r = default;
+    error err = default;
+    (r, err) = f();
+    if (err != nil) {
+        return "err: "u8 + err.Error();
+    }
+    return "assigned "u8 + r.Reach();
+}
+
+public static @string ReachDefine<T>(Func<(T, error)> f) {
+    Reacher r = default;
+    (r, var err) = f();
+    if (err != nil) {
+        return "err: "u8 + err.Error();
+    }
+    return "defined "u8 + r.Reach();
+}
+
+public static (Reacher, error) ReachReturn<T>(Func<(T, error)> f) {
+    return f();
+}
+
+public static @string ReachVar<T>(Func<(T, T)> f) {
+
+    var (aᴛ1, bᴛ1) = f();
+    Reacher a = aᴛ1;
+    Reacher b = bᴛ1;
+    return a.Reach() + "+"u8 + b.Reach();
+}
+
+public static @string ReachArg<T>(Func<(T, error)> f) {
+    var (ᴛ9, ᴛ10) = f();
+    return describe(ᴛ9, ᴛ10);
+}
+
+internal static @string describe(Reacher r, error err) {
+    if (err != nil) {
+        return "err: "u8 + err.Error();
+    }
+    return "argument "u8 + r.Reach();
+}
+
+public static @string ReachKept<T>(Func<(T, error)> f, T t)
+    where T : Reacher
+{
+    t = t.ΔCopy();
+
+    Reacher r = default;
+    error err = default;
+    (r, err) = f();
+    if (err != nil) {
+        return "err: "u8 + err.Error();
+    }
+    return "kept "u8 + t.Reach() + " "u8 + r.Reach();
+}
+
 internal static @string fmt2(bool nonNil, error err) {
     if (errors.Is(err, ErrGone)) {
         if (nonNil) {

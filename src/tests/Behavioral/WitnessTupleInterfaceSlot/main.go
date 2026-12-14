@@ -15,6 +15,8 @@ func (p *pod) Kind() string {
 	return "pod:" + p.name
 }
 
+func (p *pod) Reach() string { return "reach:" + p.Kind() }
+
 func main() {
 	good := lib.Source[*pod]{List: func() (*pod, error) { return &pod{"a"}, nil }}
 	fmt.Println(lib.Check(good))
@@ -28,4 +30,16 @@ func main() {
 
 	failing := lib.Source[*pod]{List: func() (*pod, error) { return nil, lib.ErrGone }}
 	fmt.Println(lib.Failing(failing))
+
+	fmt.Println(lib.Define(good))
+
+	reach := func() (*pod, error) { return &pod{"r"}, nil }
+	fmt.Println(lib.ReachAssign(reach))
+	fmt.Println(lib.ReachDefine(reach))
+	r, err := lib.ReachReturn(reach)
+	fmt.Println(r.Reach(), err)
+	var none *pod
+	fmt.Println(lib.ReachVar(func() (lib.Reacher, lib.Reacher) { return &pod{"x"}, none }))
+	fmt.Println(lib.ReachArg(reach))
+	fmt.Println(lib.ReachKept(reach, &pod{"k"}))
 }

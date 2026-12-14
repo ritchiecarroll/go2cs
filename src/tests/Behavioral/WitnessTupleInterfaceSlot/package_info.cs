@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<pod, go.WitnessTupleInterfaceSlot.lib_package.Reacher>(ConstraintProxy = true)]
+[assembly: GoImplement<pod, go.WitnessTupleInterfaceSlot.lib_package.Reacher>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWooKUpoKClIKWgpSC", "19-19:1;26-26:2;29-29:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWooKUppSCgpSCloKUgpSUgoKCgoKCkoI=", "21-21:1;28-28:2;31-31:3;36-36:4;42-42:5")]
 // </GoSourcePositionMaps>
 
 namespace go;

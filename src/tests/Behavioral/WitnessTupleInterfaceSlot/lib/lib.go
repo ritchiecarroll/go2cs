@@ -37,6 +37,76 @@ func Failing[T Object](s Source[T]) string {
 	return fmt2(list != nil, err)
 }
 
+// Define stores the call's T into a declared Object slot by `:=`, which defines only err.
+func Define[T Object](s Source[T]) string {
+	var list Object
+	list, err := s.List()
+	if err != nil {
+		return "err: " + err.Error()
+	}
+	return "defined " + list.Kind()
+}
+
+// Reacher is reached only through a tuple in the Reach functions below: no other use of their T
+// (no method call, no generic type instantiated at it) asks for the constraint.
+type Reacher interface{ Reach() string }
+
+// ReachAssign stores a func value's (T, error) into a Reacher slot by tuple assignment.
+func ReachAssign[T Reacher](f func() (T, error)) string {
+	var r Reacher
+	var err error
+	r, err = f()
+	if err != nil {
+		return "err: " + err.Error()
+	}
+	return "assigned " + r.Reach()
+}
+
+// ReachDefine stores the T into a declared Reacher slot by `:=`.
+func ReachDefine[T Reacher](f func() (T, error)) string {
+	var r Reacher
+	r, err := f()
+	if err != nil {
+		return "err: " + err.Error()
+	}
+	return "defined " + r.Reach()
+}
+
+// ReachReturn forwards the func value's (T, error) as (Reacher, error).
+func ReachReturn[T Reacher](f func() (T, error)) (Reacher, error) {
+	return f()
+}
+
+// ReachVar declares two Reacher slots from one (T, T) call. Its caller passes an interface T: a
+// pointer T at two results of a func parameter is not projected at the call yet (CS0311).
+func ReachVar[T Reacher](f func() (T, T)) string {
+	var a, b Reacher = f()
+	return a.Reach() + "+" + b.Reach()
+}
+
+// ReachArg passes the func value's (T, error) straight on as the (Reacher, error) arguments.
+func ReachArg[T Reacher](f func() (T, error)) string {
+	return describe(f())
+}
+
+func describe(r Reacher, err error) string {
+	if err != nil {
+		return "err: " + err.Error()
+	}
+	return "argument " + r.Reach()
+}
+
+// ReachKept is the control: its method call keeps the clause, and the tuple assignment converts.
+func ReachKept[T Reacher](f func() (T, error), t T) string {
+	var r Reacher
+	var err error
+	r, err = f()
+	if err != nil {
+		return "err: " + err.Error()
+	}
+	return "kept " + t.Reach() + " " + r.Reach()
+}
+
 func fmt2(nonNil bool, err error) string {
 	if errors.Is(err, ErrGone) {
 		if nonNil {

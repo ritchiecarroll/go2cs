@@ -49,7 +49,7 @@ using static go.WitnessTupleInterfaceSlot.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4cooKCkoKUgpSooriigoKSpoKCgpSUqA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4cooKCkoKUgpSooriigoKSqKKCkoKUAAYQgoKCgoKUqIKCgoKUqIKqgrKograCgpSowoKCgoKUpoKCgpSUqA==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessTupleInterfaceSlot;
@@ -65,6 +65,7 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Object {}
+    public partial interface Reacher {}
     public partial struct Source<T> {}
     // </TypeAccessibility>
 
