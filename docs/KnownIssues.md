@@ -1973,26 +1973,20 @@ expression as written, and C# computes it in float32, rounding at each step. The
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
-## Two packages' same-named types, converted to one interface, do not build {#two-packages-same-named-types-converted-to-one-interface-do-not-build}
-
-**Symptom.** A package converts a value of one package's type and of another's, both with the same package name and
-type name (`a/util.Kind` and `b/util.Kind`), to one interface of its own, and the converted project fails to build
-with CS0102: the type already contains a definition for `util_KindᴠShower`.
-
-**Cause.** The C# adapter that lets a value type meet an interface is named from the type's package name, its type
-name and the interface name, so the two types get one adapter name.
-
-**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
-interface needs: `type bKind util.Kind`, `func (k bKind) Show() string { return util.Kind(k).Show() }`, and
-`return bKind(2)`. An import alias does not change the adapter's name, which comes from the package name.
-<!-- 2026-12-01, i9 (P3's read of 2f58bed471, item 6, row 9.2 of the 2026-11-21 naming audit: no collision analysis
-     for value adapters; COORD 20261201T093842Z and 150553Z). ImplementGenerator.cs's AdapterName composes
-     ForeignPackagePrefix(structType) (the package NAME) with the type and interface names, identical at master and at
-     nuget-1.26.11.1. Measured at the i9 deferred-consts tip with a built probe: CS0102 x2 on util_KindᴠShower in
-     main_package, from the two GoImplement records; the forwarding-type workaround built and printed Go's a:1 b:2 in the
-     same probe. The import-alias sentence is read from AdapterName, not measured. Pinned by TestKnownIssueSameNamedValueAdapterCollisionPinned
-     (knownIssuePins_test.go), which asserts both files construct util_KindᴠShower; a cure turns it red and retires
-     this entry. -->
+<!-- RETIRED 2026-12-13 (H, the struct-side adapter seat, COORD ruling 2026-12-13): "Two packages' same-named
+     types, converted to one interface, do not build". The entry read: "A package converts a value of one package's type
+     and of another's, both with the same package name and type name (`a/util.Kind` and `b/util.Kind`), to one
+     interface of its own, and the converted project fails to build with CS0102: the type already contains a
+     definition for `util_KindᴠShower`. The C# adapter that lets a value type meet an interface is named from the
+     type's package name, its type name and the interface name, so the two types get one adapter name. Convert one of
+     the two through a type of the converting package that forwards the methods the interface needs."
+     A group of adapter records whose foreign types share a package name now takes the shortest namespace suffix that
+     separates them, in the converter (adapterStructSideCollisions.go) and in go2cs-gen (ImplementGenerator's
+     AdapterAxisDepth), for the value AND the pointer form and on the interface side too: the fixture composes
+     `a_util_KindᴠShower` and `b_util_KindᴠShower`. Held by the AdapterStructSideCollisionSingle row (value and pointer,
+     struct side) and AdapterStructSideCollision (both sides, github.com/google/s2a-go's shape), each red at the seat's
+     base with CS0102 and printing Go's output at the cure. The pin TestKnownIssueSameNamedValueAdapterCollisionPinned
+     went red at the cure as written ("if the names now differ, retire this pin") and is removed with this entry. -->
 
 ## One type converted to two instantiations of one generic interface does not build {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
 
@@ -2038,6 +2032,27 @@ or convert through a type of the converting package that forwards the methods th
      Pinned by KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned (src/tests/GenTests,
      GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
      turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
+
+## A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
+
+**Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
+different parameter in two places (`func AsA[A, B any](s string) Named[A] { return &pair[A, B]{s} }` and
+`func AsB[A, B any](s string) Named[B] { return &pair[A, B]{s} }`), and the converted project fails to build: CS0246
+for the pointer adapter `pairжNamed<,>` at both sites, or CS0029 at both sites when the type is converted by value.
+
+**Cause.** go2cs records such a type once, by its definition, with the positions of the parameters the interface
+takes, and one record serves every instantiation. Two different choices cannot share one record, so the type is
+not recorded and no adapter is generated for it.
+
+**Workaround.** Give one of the two conversions a type of its own that forwards the methods the interface needs,
+so each type is converted with one choice.
+<!-- 2026-12-14, P1 adapter-classes seat, NIT1 fold (P3 verdict 065845Z, COORD 073443Z). The record-neither rule is
+     recordGenericInterfaceImplementation in interfaceConversion.go. Measured at the fold tip with a built probe
+     (compiled on linux, the converter unit test's program): CS0246 on pairжNamed<,> at main.cs(34,58) and
+     other.cs(5,58), CS0029 at main.cs(36,54) and other.cs(7,54); go run prints `a b 1 2 c`. Master fails too and the
+     workaround builds, both by reading, not measured: master records no such pair at all. Pinned by
+     TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
+     one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
@@ -2498,8 +2513,19 @@ a field's offset and through an interface's data word. A store through the view 
 refused by name, because that word names a copy of the slice the interface holds. `Unmarshal` into a slice still ends the program, now at
 reflect2's `unsafe_NewArray`, which converts to a stub that throws. json-iterator also still stops by name on a
 pointer field, and on a map field of a struct, which its encoder reads as `*unsafe.Pointer` at the field's offset
-(`unsafe pointer arithmetic on a managed pointer with no address`). A map passed to `Marshal` or `Unmarshal`
-itself still ends the program through `makemap` and `mapiterinit`.
+(`unsafe pointer arithmetic on a managed pointer with no address`). A `map[string]int` passed to `Marshal` or
+`Unmarshal` itself runs as in Go on the JIT: reflect2's `makemap`, `mapassign`, `mapaccess`, `mapiterinit`,
+`mapiternext` and `unsafe_New` reach bridges to `reflect`'s own map functions rather than stubs. Other key and
+value types were not run.
+<!-- 2026-12-14, P5 (claude/p5-map-forwards, the reflect2 map linkname forwards seat; COORD FLEET 20261213T160321Z,
+     T36). The map sentence replaces "A map passed to Marshal or Unmarshal itself still ends the program through
+     makemap and mapiterinit." Source: P5's json-iterator v1.1.12 + reflect2 v1.0.2 -recurse probe, 21 cases,
+     reconverted with this seat's converter and run on the JIT against go run: Marshal of a top-level map[string]int
+     with one and with two keys, and Unmarshal into a map[string]int, print Go's value; the other 18 cases read as
+     before. Guarded by the ReflectMapLinknamePull behavioral row and GolibTests MapLinknameForwardTests. The map
+     field of a struct still stops at the offset arithmetic before any map function is called (its word view is a
+     later seat). The Native AOT reading is owed: i9's 20-case run at this seat's tip. Narrowed to map[string]int
+     on P3's read of afbc821fe3 (NIT1/NIT2, 20261214T070439Z): no other key or value type was run. -->
 <!-- 2026-12-13, P5 (claude/p5-slice-header-cure, the slice-header view seat; COORD 20261212T164831Z, T35). The
      slice sentence replaces "In the next release json-iterator still stops by name at any slice ... So a struct with
      an int field and a slice field still stops, at the slice." Source: P5's json-iterator v1.1.12 + reflect2 v1.0.2

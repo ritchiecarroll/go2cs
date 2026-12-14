@@ -42,6 +42,11 @@
 // - GoLinknameTypedmemmove: INSPIRED BY src/runtime/mbarrier.go, Go 1.26.11, func reflect_typedmemmove (the body a
 //   //go:linkname pull of reflect.typedmemmove reaches in Go). The same copy of one value of the descriptor's type,
 //   through NewAt's resolution and Value.Set; a pointer that resolution cannot reach is refused by name.
+// - GoLinknameMapiterinit, GoLinknameMapiternext, GoLinknameMakemap, GoLinknameMapassign, GoLinknameMapaccess,
+//   GoLinknameUnsafeNew: INSPIRED BY src/runtime/linkname_shim.go, Go 1.26.12, funcs reflect_mapiterinit,
+//   reflect_mapiternext; src/runtime/map.go, funcs reflect_makemap, reflect_mapaccess, reflect_mapassign;
+//   src/runtime/malloc.go, func reflect_unsafe_New (the bodies those pulls reach in Go). The same contracts through
+//   reflect's own MapRange, MakeMapWithSize, SetMapIndex, MapIndex and New; an entry's word is a copy of the entry.
 // - makeReflectValue, unwrapShell, makeTypedValue, packInterfaceValue, the token helpers, canonType,
 //   tryConvertOnlyShape, promotedFieldByName, the haveIdentical*Shape helpers and the other unexported helpers:
 //   original go2cs code. The managed-model machinery the members call, golib's GoReflect bridge beneath them.
@@ -2009,30 +2014,175 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
 // a pointer names no storage that resolution can reach, it refuses BY NAME: NewAt's miss answers a zero box, and a copy
 // into or out of one would be a silent no-op.
 public static void GoLinknameTypedmemmove(@unsafe.Pointer rtype, @unsafe.Pointer dst, @unsafe.Pointer src) {
-    if (rtype?.RetainedSource is not ж<rtype> descriptor || descriptor == nil) {
-        throw panic("reflect.typedmemmove: the type word names no reflect type descriptor (go2cs reads the Data word of a reflect.Type interface)");
-    }
-    Type t = new rtypeжType(descriptor);
-    Value to = typedmemmoveTarget(t, dst, "destination");
-    Value from = typedmemmoveTarget(t, src, "source");
+    Type t = linknameType(rtype, "reflect.typedmemmove");
+    Value to = typedmemmoveTarget(t, dst, "destination", "reflect.typedmemmove");
+    Value from = typedmemmoveTarget(t, src, "source", "reflect.typedmemmove");
     to.Elem().Set(from.Elem());
 }
 
-// typedmemmoveTarget is NewAt(t, p) for GoLinknameTypedmemmove, refusing by name where NewAt would answer its zero box.
-private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which) {
+// linknameType is the reflect.Type a linkname pull's type word names: reflect2 passes the Data word of a reflect.Type
+// interface, which the interface header view reads as the *rtype box. Refused by name otherwise.
+private static Type linknameType(@unsafe.Pointer rtype, string fn) {
+    if (rtype?.RetainedSource is not ж<rtype> descriptor || descriptor == nil) {
+        throw panic(fn + ": the type word names no reflect type descriptor (go2cs reads the Data word of a reflect.Type interface)");
+    }
+    return new rtypeжType(descriptor);
+}
+
+// typedmemmoveTarget is NewAt(t, p) for a linkname bridge, refusing by name where NewAt would answer its zero box.
+//
+// One read-through, for a SOURCE of map type only: a slot HOLDING a map's word. reflect2's UnsafeMakeMap returns `&m`
+// for the word makemap made, and json-iterator then copies the map out of that slot into the decoded variable
+// (UnsafeSet -> typedmemmove). In Go the slot's word IS the map; here it is the word Pointer.OfWordValue minted, which
+// carries the map, so the copy reads the map it carries. A destination is never read through: a copy into a fresh box
+// over the carried map would drop the store.
+private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which, string fn) {
     System.Type? st = sysTypeOfReflectType(t);
     if (st is null) {
-        throw panic("reflect.typedmemmove of non-synthesized type");
+        throw panic(fn + " of non-synthesized type");
     }
     nint[]? dims = arrayDimsOfReflectType(t);
-    object? box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
-                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
-                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims);
+    object? box = which == "source" ? mapWordSlotSource(st, p) : null;
+    box ??= GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
+            GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+            GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims);
     if (box is null) {
-        throw panic($"reflect.typedmemmove: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
+        throw panic($"{fn}: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
     }
-    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the typedmemmove pull
+    // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
+}
+
+// mapWordSlotSource is typedmemmoveTarget's read-through: for a map type st, a pointer to a live unsafe.Pointer slot
+// whose word carries a map of type st answers a box over that map (one map, so the copy shares its entries, as Go's
+// copy of the word does); null otherwise.
+private static object? mapWordSlotSource(System.Type st, @unsafe.Pointer p) {
+    if (GoReflect.KindOf(st) != GoReflect.Map || p?.RetainedSource is not ж<@unsafe.Pointer> { IsNilPointer: false } slot ||
+        slot.Value?.RetainedSource is not { } held || !st.IsInstanceOfType(held)) {
+        return null;
+    }
+    return GoReflect.NewPointerBox(st, held);
+}
+
+// ---- reflect2's map and allocation pulls (T36 MAP-FORWARDS) ----
+//
+// github.com/modern-go/reflect2 declares, through //go:linkname, reflect.mapiterinit, reflect.mapiternext,
+// reflect.makemap, reflect.mapassign, reflect.mapaccess and reflect.unsafe_New, and json-iterator reaches all six for a
+// map it encodes or decodes. Go's runtime pushes each body (runtime/linkname_shim.go, map.go, malloc.go); the converter
+// forwards each pull here (linknameForwardBridges). Each answers through reflect's own operation and refuses by name
+// where a word names nothing it can resolve.
+//
+// A map's WORD is read two ways, and both are the map: the Data word of an interface holding a map reads as a pointer
+// to the map's box, and the word read from a map variable (`*(*unsafe.Pointer)(ptr)`, G1) carries the map itself.
+//
+// Element words. Go's key, elem and access words point INTO the map's storage. A managed map has no address for an
+// entry, so each is a fresh box holding a COPY of the entry: reads through it are Go's, and a write through it does not
+// reach the map (reflect2 and json-iterator only read them; Go documents a write through one as undefined anyway).
+
+// linknameMap is the map Value a linkname pull's map word names. A nil word is a nil map of type t.
+private static Value linknameMap(Type t, @unsafe.Pointer m, string fn) {
+    System.Type? st = sysTypeOfReflectType(t);
+    if (st is null || GoReflect.KindOf(st) != GoReflect.Map) {
+        throw panic(fn + ": the type word names no map type (go2cs)");
+    }
+    if (m is null || m == nil) {
+        return Zero(t);
+    }
+    if (m.RetainedSource is { } held && st.IsInstanceOfType(held)) {
+        // AOT-CONSTRUCT: type-only -- the same construction as NewAt: the box over a map the word carries
+        return makeTypedValue(GoReflect.NewPointerBox(st, held), typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t)).Elem();
+    }
+    return typedmemmoveTarget(t, m, "map", fn).Elem();
+}
+
+// linknameEntryWord is the word for one entry Value: a fresh box of the entry's type, holding a copy of it.
+private static @unsafe.Pointer linknameEntryWord(Value entry) {
+    Value box = New(entry.Type());
+    box.Elem().Set(entry);
+    return @unsafe.Pointer.FromBoxObject(box.live);
+}
+
+// The iterators a mapiterinit started, keyed by the puller's iterator box (Go keeps its real iterator inside the same
+// struct, behind the two words; the puller's struct has no field this runtime could hold it in).
+private sealed class linknameIterState {
+    internal ж<MapIter> iter = default!;
+    internal bool done;
+}
+
+private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, linknameIterState> s_linknameIters = new();
+
+// GoLinknameMapiterinit is the body a //go:linkname pull of reflect.mapiterinit forwards to: reflect2's
+// `func mapiterinit(rtype unsafe.Pointer, m unsafe.Pointer, it *hiter)`. It starts a range over the map and writes the
+// first entry's key and elem words into the iterator's first two words, or nil for both when the map is empty or nil
+// (reflect2's HasNext reads `key != nil`). The forwarder passes the iterator box and a ref to each of its two words.
+public static void GoLinknameMapiterinit(@unsafe.Pointer rtype, @unsafe.Pointer m, object it, ref @unsafe.Pointer key, ref @unsafe.Pointer elem) {
+    if (it is null) {
+        throw panic("reflect.mapiterinit: nil iterator");
+    }
+    Value mv = linknameMap(linknameType(rtype, "reflect.mapiterinit"), m, "reflect.mapiterinit");
+    linknameIterState state = new() { iter = mv.MapRange() };
+    s_linknameIters.AddOrUpdate(it, state);
+    linknameIterStep(state, ref key, ref elem);
+}
+
+// GoLinknameMapiternext is the body a //go:linkname pull of reflect.mapiternext forwards to: reflect2's
+// `func mapiternext(it *hiter)`. It advances the range mapiterinit started and writes the next entry's words, or nil
+// for both past the end. An iterator mapiterinit never started is refused by name.
+public static void GoLinknameMapiternext(object it, ref @unsafe.Pointer key, ref @unsafe.Pointer elem) {
+    if (it is null || !s_linknameIters.TryGetValue(it, out linknameIterState? state)) {
+        throw panic("reflect.mapiternext: the iterator was not started by reflect.mapiterinit (go2cs keeps the range beside the iterator)");
+    }
+    linknameIterStep(state, ref key, ref elem);
+}
+
+private static void linknameIterStep(linknameIterState state, ref @unsafe.Pointer key, ref @unsafe.Pointer elem) {
+    ref MapIter iter = ref state.iter.Value;
+    if (state.done || !iter.Next()) {
+        state.done = true;
+        key = nil;
+        elem = nil;
+        return;
+    }
+    key = linknameEntryWord(iter.Key());
+    elem = linknameEntryWord(iter.Value());
+}
+
+// GoLinknameMakemap is the body a //go:linkname pull of reflect.makemap forwards to: reflect2's
+// `func makemap(rtype unsafe.Pointer, cap int) (m unsafe.Pointer)`. It makes the map (MakeMapWithSize) and answers
+// its word, the one a load from a map variable answers (Pointer.OfWordValue), so a store of the word into a map
+// variable and a read of it back are Go's.
+public static @unsafe.Pointer GoLinknameMakemap(@unsafe.Pointer rtype, nint cap) {
+    Value made = MakeMapWithSize(linknameType(rtype, "reflect.makemap"), cap);
+    return @unsafe.Pointer.OfWordValue(made.live);
+}
+
+// GoLinknameMapassign is the body a //go:linkname pull of reflect.mapassign forwards to: reflect2's
+// `func mapassign(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer, val unsafe.Pointer)`. It stores a copy
+// of *val under a copy of *key (SetMapIndex), so a nil map panics as Go does.
+public static void GoLinknameMapassign(@unsafe.Pointer rtype, @unsafe.Pointer m, @unsafe.Pointer key, @unsafe.Pointer val) {
+    Type t = linknameType(rtype, "reflect.mapassign");
+    Value mv = linknameMap(t, m, "reflect.mapassign");
+    Value k = typedmemmoveTarget(t.Key(), key, "key", "reflect.mapassign").Elem();
+    Value v = typedmemmoveTarget(t.Elem(), val, "elem", "reflect.mapassign").Elem();
+    mv.SetMapIndex(k, v);
+}
+
+// GoLinknameMapaccess is the body a //go:linkname pull of reflect.mapaccess forwards to: reflect2's
+// `func mapaccess(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer) (val unsafe.Pointer)`. It answers the
+// word of a copy of the element under *key, or nil when the key is absent ("reflect wants nil for a missing element",
+// runtime.reflect_mapaccess), and nil for a nil map.
+public static @unsafe.Pointer GoLinknameMapaccess(@unsafe.Pointer rtype, @unsafe.Pointer m, @unsafe.Pointer key) {
+    Type t = linknameType(rtype, "reflect.mapaccess");
+    Value mv = linknameMap(t, m, "reflect.mapaccess");
+    Value k = typedmemmoveTarget(t.Key(), key, "key", "reflect.mapaccess").Elem();
+    Value found = mv.MapIndex(k);
+    return found.IsValid() ? linknameEntryWord(found) : nil;
+}
+
+// GoLinknameUnsafeNew is the body a //go:linkname pull of reflect.unsafe_New forwards to: reflect2's
+// `func unsafe_New(rtype unsafe.Pointer) unsafe.Pointer`. A pointer to a new zero value of the type (New).
+public static @unsafe.Pointer GoLinknameUnsafeNew(@unsafe.Pointer rtype) {
+    return @unsafe.Pointer.FromBoxObject(New(linknameType(rtype, "reflect.unsafe_New")).live);
 }
 
 // MakeSlice creates a new zero-initialized slice value for the specified slice type, length,

@@ -18,6 +18,17 @@
     <TrimMode>partial</TrimMode>
   </PropertyGroup>
 
+  <!-- golib's Native AOT defaults: method body folding off and no native debug symbols, unless a project chose. A
+       NuGet consumer of the go.* packages gets them from go.lib.targets and a -recurse conversion from the
+       Directory.Build.targets it generates; these projects reference golib's project and read neither, so until
+       2026-12-13 the suite published with the .NET SDK's folding and symbols on, a configuration no user of a converted
+       program gets, at about 3.4 times the publish time (PerfChannel on the i9, one tree and one compiler release:
+       725.6 s on, 213.9 s off). After the PerfAot group, because the folding default reads PublishAot at evaluation.
+       The runner reads each publish's .ilc.rsp back and refuses a program published without them (AotDefaultsRefusals).
+       Same guard as the other two importers. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../core/golib/buildTransitive/go.lib.aot.targets"
+          Condition="'$(GoLibAotTargetsImported)' != 'true' and Exists('$(MSBuildThisFileDirectory)../../core/golib/buildTransitive/go.lib.aot.targets')" />
+
   <!-- The M:N twin switch (GoTwinsFor and the rest) is golib's consumer targets file. src/Directory.Build.targets
        imports it for every other in-tree project, but this file shadows that one and must not import it whole (its
        symbols targets would touch the AOT publish above), so GoTwinsFor=<Perf project> reached nothing and was
