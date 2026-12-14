@@ -32,23 +32,9 @@ import (
 // Not covered: a generic defined type or base (the base's forwarders are generic over its own parameters), and a type
 // declared in a function body (no method holder).
 func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, identType types.Type) {
-	if v.inFunction || typeSpec.Assign.IsValid() {
-		return
-	}
+	named, base, ok := v.definedTypeEntryTypes(typeSpec, identType)
 
-	named, ok := identType.(*types.Named)
-
-	if !ok || named.TypeParams().Len() > 0 {
-		return
-	}
-
-	if _, isStruct := named.Underlying().(*types.Struct); !isStruct {
-		return
-	}
-
-	base, ok := types.Unalias(v.info.TypeOf(typeSpec.Type)).(*types.Named)
-
-	if !ok || base.TypeParams().Len() > 0 || base.TypeArgs().Len() > 0 {
+	if !ok {
 		return
 	}
 
@@ -59,14 +45,9 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 	for i := range pointerSet.Len() {
 		selection := pointerSet.At(i)
+		method, ok := v.definedTypeEntryCandidate(selection)
 
-		if len(selection.Index()) < 2 {
-			continue
-		}
-
-		method, ok := selection.Obj().(*types.Func)
-
-		if !ok || (!method.Exported() && method.Pkg() != v.pkg) {
+		if !ok {
 			continue
 		}
 
@@ -101,6 +82,12 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 			continue
 		}
 
+		// The entry calls the method as an extension of the package that declares it, so that package's namespace must
+		// be in scope even where the file reaches the package only through an aliased import (`using metav1 = …;`) and
+		// calls none of its methods itself (k8s.io/api core/v1's `type List metav1.List`: CS1929).
+		// collectMethodNamespaceUsings knows this set before the body is visited (definedTypeEntryMethods).
+		v.addMethodPackageNamespaceUsing(method.Pkg())
+
 		// The receiver seen as the base struct, then the embed path Go's promotion walks (definedTypeEntryPath)
 		receiver := crossPackagePromotionHop(fmt.Sprintf("global::System.Runtime.CompilerServices.Unsafe.As<%s, %s>(ref recvᴛ)", typeName, baseName), false, base, path)
 
@@ -134,6 +121,73 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		v.writeStringLn(v.outputBuilder, "internal static %s %s(/*this*/ %s%s) => %s;", resultType, suffixBodyName(methodName), receiverParameter, params, call)
 		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), "", "this "+receiverParameter+params, "", signature, nil, "")
 	}
+}
+
+// definedTypeEntryTypes answers the defined type and the named struct it is defined over when typeSpec declares one that
+// takes Go method set entries (emitDefinedTypePromotedForwarders): a package-level, non-generic `type D Base` over a
+// non-generic named struct.
+func (v *Visitor) definedTypeEntryTypes(typeSpec *ast.TypeSpec, identType types.Type) (named, base *types.Named, ok bool) {
+	if v.inFunction || typeSpec.Assign.IsValid() {
+		return nil, nil, false
+	}
+
+	named, ok = identType.(*types.Named)
+
+	if !ok || named.TypeParams().Len() > 0 {
+		return nil, nil, false
+	}
+
+	if _, isStruct := named.Underlying().(*types.Struct); !isStruct {
+		return nil, nil, false
+	}
+
+	base, ok = types.Unalias(v.info.TypeOf(typeSpec.Type)).(*types.Named)
+
+	if !ok || base.TypeParams().Len() > 0 || base.TypeArgs().Len() > 0 {
+		return nil, nil, false
+	}
+
+	return named, base, true
+}
+
+// definedTypeEntryCandidate answers the method of a pointer method set selection that may take an entry: one promoted
+// from an embedded field, and nameable from this package. definedTypeEntryPath then decides whether it has one.
+func (v *Visitor) definedTypeEntryCandidate(selection *types.Selection) (*types.Func, bool) {
+	if len(selection.Index()) < 2 {
+		return nil, false
+	}
+
+	method, ok := selection.Obj().(*types.Func)
+
+	if !ok || (!method.Exported() && method.Pkg() != v.pkg) {
+		return nil, false
+	}
+
+	return method, true
+}
+
+// definedTypeEntryMethods lists the methods emitDefinedTypePromotedForwarders writes an entry for in typeSpec's defined
+// type, so collectMethodNamespaceUsings can know, before a file's body is visited, the namespaces those entries add.
+func (v *Visitor) definedTypeEntryMethods(typeSpec *ast.TypeSpec, identType types.Type) []*types.Func {
+	named, base, ok := v.definedTypeEntryTypes(typeSpec, identType)
+
+	if !ok {
+		return nil
+	}
+
+	var methods []*types.Func
+
+	pointerSet := types.NewMethodSet(types.NewPointer(named))
+
+	for i := range pointerSet.Len() {
+		if method, ok := v.definedTypeEntryCandidate(pointerSet.At(i)); ok {
+			if _, hasEntry := definedTypeEntryPath(named, base, method); hasEntry {
+				methods = append(methods, method)
+			}
+		}
+	}
+
+	return methods
 }
 
 // definedTypeHasPromotedEntry reports whether emitDefinedTypePromotedForwarders gives `named` an entry for the promoted

@@ -31,6 +31,8 @@ internal static V lookup<K, V, Vᴀ>(map<K, V> m, K k)
     where Vᴀ : IGoArrayDims
 { return m[k, () => GoArrayZero.Of<V, Vᴀ>()].ΔCopy(); }
 
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
+
 internal static T at<T>(slice<T> s, nint i) { return s[i].ΔCopy(); }
 
 internal static T first<T>(slice<T> s) {
@@ -283,8 +285,6 @@ internal static T viaCommaOk<T, Tᴀ>(map<@string, T> m, @string k)
     }
     return v.ΔCopy();
 }
-
-private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 internal static T viaAssert<T>(any a) {
     var v = a._<T>();

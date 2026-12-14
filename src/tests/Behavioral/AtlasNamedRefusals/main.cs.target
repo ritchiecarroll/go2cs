@@ -70,9 +70,13 @@ partial struct hiter {
     reflect.GoLinknameTypedmemmove(rtype, dst, src);
 }
 
-internal static partial @unsafe.Pointer /*m*/ makemap(@unsafe.Pointer rtype, nint cap);
+/*linkname*/ internal static partial @unsafe.Pointer /*m*/ makemap(@unsafe.Pointer rtype, nint cap) {
+    return reflect.GoLinknameMakemap(rtype, cap);
+}
 
-internal static partial void mapiterinit(@unsafe.Pointer rtype, @unsafe.Pointer m, ж<hiter> it);
+/*linkname*/ internal static partial void mapiterinit(@unsafe.Pointer rtype, @unsafe.Pointer m, ж<hiter> it) {
+    reflect.GoLinknameMapiterinit(rtype, m, it, ref it.Value.key, ref it.Value.elem);
+}
 
 internal static void pin(@string label, @string refusal, Func<(any, any)> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("pin.func1")] () => {

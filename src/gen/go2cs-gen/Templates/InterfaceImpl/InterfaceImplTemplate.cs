@@ -393,7 +393,8 @@ internal class InterfaceImplTemplate : TemplateBase
 
                     if (!methodOverriden && ShadowedMemberForwards.TryGetValue(simpleMethodName.TrimStart('@'), out string? shadowedEmbed))
                     {
-                        // The struct's own field shadows the promoted method; forward through the embedded interface.
+                        // The struct's own member of this name (declared, or a field it promotes) takes the C# name; forward
+                        // through the embedded interface. In Go the two are different names, an unexported one being package-qualified.
                         receiver = $"this.{shadowedEmbed}";
                     }
                     else if (!methodOverriden && EmbedHop is not null)

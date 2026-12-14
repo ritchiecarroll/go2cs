@@ -1093,15 +1093,24 @@ at each of their parameters, and the mapping the type's own methods validate is 
 `go run`, and GenTests `GenericPointerInterfaceReopenTests`, red at the old generator with CS0102 and
 CS0029, and for the equal arguments with CS0695.)
 
-Three pointer shapes keep the closed interface and do not build. A type whose interface methods are all
-PROMOTED from an embedded generic struct (`derived[T]{ sliceSource[T]; tag string }`): the promoted
-One pointer shape keeps the closed interface and does not build: a type whose interface methods are all
-PROMOTED from an embedded generic struct (`derived[T]{ sliceSource[T]; tag string }`). The promoted
-methods are written by the struct-embedding generator, whose output this generator cannot see, so the
-re-open finds no method of the type's own and two records mint one adapter twice (CS0102). And a type
-whose methods all come from an embedded interface over its own parameters (`gy[T]{ Source[T] }`): the
-converter cannot record that promotion and warns by name, and the value partial forwards to methods
-the type does not declare (CS1929) while the pointer adapter forwards a `T` (CS0029). And an interface that
+A type whose interface methods are PROMOTED from an embedded generic struct (`LastSuccess[T]{ Atomic[T]; gets
+int }`, from k8s.io/kube-openapi's pkg/cached) re-opens as well. The re-open looks for each method on the type and
+then through its embedded fields, value or pointer embeds and embedded interfaces alike, each at the embed's own
+type arguments (`HasGoMethod` and `PromotesGoMethod` in `ImplementGenerator.cs`). It compares signatures with tuple
+element names dropped, because a named Go result (`Get() (value T, etag string, err error)`) and an unnamed one
+are the same C# tuple type; before that, a named result alone kept the closed interface. The forwarders the
+re-opened adapter calls are the struct-embedding generator's, which writes the box-receiver descent shim for a
+generic enclosing struct and through a generic value embed too (see
+[struct embedding](struct-embedding.md)). (Guarded by `PointerAdapterClosedGeneric`, output-compared against
+`go run`, and GenTests `GenericPointerInterfaceReopenValidationTests`, red at the old generator with CS0029 and
+CS1929.)
+<!-- 2026-12-13 (adapter-classes seat, cure B): this paragraph replaced "Three pointer shapes keep the closed
+     interface and do not build", whose first shape was this promoted one; the row was red at the seat base with
+     CS0029, CS0411 and CS1929 (the promoted Store). Its second shape, methods promoted from an embedded interface
+     over the type's parameters, re-opens per the paragraph after the next one (P2 hunt 3c shape B), so the claim
+     was dropped here. -->
+
+One pointer shape keeps the closed interface and does not build: an interface that
 needs its one argument at two of the type's parameters at once (`Pair[T]` with `First() T` and `Second() T`, met
 by `both[K, V]`, whose `First` returns `K` and whose `Second` returns `V`, at `both[int, int]`): every mapping
 fails one of the two methods, so the adapter forwards a result it cannot convert (CS0029). C# has no constraint
@@ -1109,7 +1118,6 @@ that says `K` equals `V`, so this shape needs an adapter per instantiation, not 
 <!-- 2026-11-30 (visitor docs fixes; P3's NIT 1 on the gen seat, COORD inbox 20261129T185254Z-P3.md): built at
      bf079ea94a, the open adapter bothжPair<K, V> fails CS0029 twice (K to nint, V to nint). Recorded on the BOARD,
      "one interface argument met at two type parameters" (2026-11-29, P6). -->
-re-open finds no method of the type's own and two records mint one adapter twice (CS0102).
 
 A type whose methods all come from an embedded INTERFACE over its own parameters (`Wrapper[T]{ Getter[T] }`,
 `gy[T]{ Source[T] }`) re-opens. No record can name that promotion (`typeof(Getter<T>)` leaves `T` unbound), so
@@ -1804,7 +1812,7 @@ one pair in one package therefore share it (`Expected[string]` and `Expected[map
     show("int", new fieldlib_ExpectedжField<nint>(Ꮡsize));
 ```
 
-Two shapes keep their earlier emission:
+One shape keeps its earlier emission:
 
 - A **foreign** generic whose required method MENTIONS a type parameter keeps one non-generic adapter per
   closed instantiation (`internal/sync.HashTrieMap[any, any]` as sync's `mapInterface`, whose `Load(key K)` an
@@ -1813,8 +1821,34 @@ Two shapes keep their earlier emission:
   definition that does not implement the interface take this route too. An open conversion of such a pair
   still records the open instantiation, `GoImplement<…lib_package.Box<T>, Getter>`, which names `T` out of
   scope.
-- An interface over the type parameter (`Getter[T]`) cannot be named by `typeof` in its closed form either;
-  that pair is unrecorded, as before.
+
+A LOCAL generic converted to a generic interface over its OWN type parameters (`Result[T]` as `Value[T]`, a
+`*once[T]` as `Value[T]`, from k8s.io/kube-openapi's pkg/cached) is recorded by BOTH definitions, since
+`typeof(Value<T>)` would leave `T` unbound. The interface's arguments may be any of the type's parameters in any
+order; when they are not the type's parameters in order, the record lists the parameter position each argument
+takes, and `ImplementGenerator` constructs the interface from those positions:
+
+<!-- source: src/tests/Behavioral/GenericStructInterfaceRecord/package_info.cs:39-42 -->
+```csharp
+[assembly: GoImplement(typeof(Result<>), typeof(Value<>))]
+[assembly: GoImplement(typeof(listMerger<,>), typeof(Value<>), Pointer = true, InterfaceArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(once<>), typeof(Value<>), Pointer = true)]
+[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]
+```
+
+`listMerger[T, V]` satisfies `Value[V]`, its second parameter, so go2cs-gen builds `listMergerжValue<T, V> :
+Value<V>`; `swapFunc[K, E]` satisfies `Pair[E, K]` and takes `swapFuncᴠPair<K, E> : Pair<E, K>`. An argument that
+is not one of the type's parameters (`listFunc[T]` as `Value[[]T]`) has no position to name, so that pair stays
+unrecorded, and its cast site names an adapter nothing produces (CS0246). Guarded by the
+`GenericStructInterfaceRecord` behavioral test (value, pointer, second-parameter and permuted forms,
+output-compared against `go run`, red at the seat base with CS0029 and CS0246) and by
+`TestGenericInterfaceRecordNamePositions` in the converter. One record serves every instantiation of a pair,
+so a pair the package converts with two different choices of its parameters (`pair[A, B]` as `Named[A]` in one
+place and as `Named[B]` in another, or `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`) stays unrecorded, like
+the `listFunc` pair; before, the pair kept one list (a choice other than in order over the in-order one, and the
+last such choice over earlier ones), and the other site's adapter implemented the wrong interface. Guarded by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither` in the converter.
+<!-- 2026-12-13 (adapter-classes seat, cure C): replaced the bullet "An interface over the type parameter
+     (`Getter[T]`) cannot be named by `typeof` in its closed form either; that pair is unrecorded, as before." -->
 
 Guarded by the `OpenGenericPointerImplement` behavioral test (pointer and value forms, a type reached only
 through its parameters, and a closed record beside the open one, output-compared against `go run`), by

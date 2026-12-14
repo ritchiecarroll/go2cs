@@ -9,6 +9,8 @@
 package main
 
 import (
+	"go/ast"
+	"go/token"
 	"sort"
 	"strings"
 	"testing"
@@ -77,10 +79,12 @@ func TestStructLoadCycleRefused(t *testing.T) {
 			`type C struct{ E Expected[D] }; type F struct{ M Expected[C] }`, nil},
 
 		// Refused: a true cycle through those instantiations still closes (measured: TypeLoadException): F reaches itself
-		// through Expected[C] and C's Expected[[]F], however many unrelated Expected instantiations sit beside it.
+		// through Expected[C] and C's Expected[[]F], however many unrelated Expected instantiations sit beside it. Either
+		// link closes it; the diagnostic names the first in source order, C.Back at column 90 (positionLess), where the
+		// lexical compare of position spellings named F.M at column 127.
 		{"a true cycle beside unrelated instantiations", `type Expected[T any] struct{ Null bool; Value T }; ` +
 			`type C struct{ E Expected[[]string]; Back Expected[[]F] }; type F struct{ M Expected[C] }`,
-			[]string{"C and F", "F.M", "Expected[C], a generic type the package declares"}},
+			[]string{"C and F", "C.Back", "Expected[[]F], a generic type the package declares"}},
 		{"through the package's own generic struct over a slice", `type Expected[T any] struct{ Null bool; Value T }; ` +
 			`type A struct{ b B }; type B struct{ kids Expected[[]A] }`,
 			[]string{"A", "B", "B.kids", "Expected[[]A], a generic type the package declares"}},
@@ -190,6 +194,67 @@ func TestStructTwinFieldsChosen(t *testing.T) {
 
 			if refusal := refuseStructLoadCycles(pkg); c.twins != nil && refusal != nil {
 				t.Fatalf("a cycle the twins cure is still refused: %s", refusal.sites[0].text)
+			}
+		})
+	}
+}
+
+// TestStructLoadCycleNamesTheFirstEdge pins which link a refused cycle's diagnostic names when two links qualify: the
+// first in source order (G, 2026-12-14). The choice compared Position.String() spellings, which is lexical, so B.k2 on
+// line 10 was named over B.k1 on line 8, and a link at column 113 over one at column 76. Either link names a real
+// cycle; the diagnostic should name the one a reader meets first. Each fixture straddles a digit boundary.
+func TestStructLoadCycleNamesTheFirstEdge(t *testing.T) {
+	for _, c := range []struct{ name, source string }{
+		{"lines 8 and 10",
+			"package main\n\ntype Wrap[T any] struct{ items []T }\n\ntype A struct{ b B }\n\ntype B struct {\n\tk1 Wrap[A]\n\t//\n" +
+				"\tk2 Wrap[A]\n}\n\nfunc main() {}\n"},
+		{"columns either side of 100",
+			"package main\n\ntype Wrap[T any] struct{ items []T }; type A struct{ b B }; " +
+				"type B struct{ k1 Wrap[A]; padding1, padding2 int; k2 Wrap[A] }\n\nfunc main() {}\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/cycle\n\ngo 1.24\n", "main.go": c.source})
+
+			pkg := loadProductionForDir(t, dir)
+			refusal := refuseStructLoadCycles(pkg)
+
+			if refusal == nil || len(refusal.sites) != 1 {
+				t.Fatalf("want one refused cycle, got %v", refusal)
+			}
+
+			// The fixture must straddle a digit boundary: the two links' spellings sort the other way round as text.
+			var firstAt, laterAt token.Position
+
+			for _, file := range pkg.Syntax {
+				ast.Inspect(file, func(n ast.Node) bool {
+					if field, ok := n.(*ast.Field); ok && len(field.Names) == 1 {
+						switch field.Names[0].Name {
+						case "k1":
+							firstAt = pkg.Fset.Position(field.Names[0].Pos())
+						case "k2":
+							laterAt = pkg.Fset.Position(field.Names[0].Pos())
+						}
+					}
+
+					return true
+				})
+			}
+
+			numericFirst := firstAt.Line < laterAt.Line || firstAt.Line == laterAt.Line && firstAt.Column < laterAt.Column
+
+			if !numericFirst || !(laterAt.String() < firstAt.String()) {
+				t.Fatalf("fixture does not straddle a digit boundary: %s, %s", firstAt, laterAt)
+			}
+
+			site := refusal.sites[0]
+
+			if !strings.Contains(site.text, "the field B.k1 (Wrap[A])") || strings.Contains(site.text, "B.k2") {
+				t.Errorf("diagnostic names the later link; want B.k1 (%s), not B.k2 (%s): %s", firstAt, laterAt, site.text)
+			}
+
+			if site.position.Line != firstAt.Line || site.position.Column != firstAt.Column {
+				t.Errorf("diagnostic is reported at %s, want the first link's %s", site.position, firstAt)
 			}
 		})
 	}

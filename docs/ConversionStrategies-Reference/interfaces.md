@@ -156,6 +156,16 @@ fmt.Println(labelOf(CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign)));
 
 `ImplementGenerator` emits a sealed adapter implementing the target interface and `IInterfaceAdapter`, stores the source interface value, and forwards each target member to that value. The golib assertion/equality helpers unwrap `IInterfaceAdapter.Value` before type assertions, `Implements<TInterface>`, and `AreEqual`, so the wrapper behaves as an interface view over the original Go interface value rather than a new concrete payload. Guarded by `InterfaceToInterfaceAdapter`, which imports `CrossPkgLib.Labeled`, assigns it to a local compatible interface, passes it as a parameter, and output-compares the forwarded calls.
 
+**A defined interface over a FOREIGN interface names the adapter of the interface it is defined over.** `type List lib.ListInterface` (apimachinery's `type List metav1.ListInterface`) is emitted as a type alias of the foreign interface, so go2cs-gen resolves the record `GoImplement<List, lib.Common>` to the foreign pair and names its adapter after the foreign source, package prefix included. The cast site names the same class:
+
+<!-- source: src/tests/Behavioral/InterfaceAdapterDefinedForeignSource/main.cs.target:26 -->
+```csharp
+internal static lib.Common commonOf(List l) { return lib_ListInterfaceᴠCommon.ᐧFrom(l); }
+```
+
+The converter once named the adapter after the local type (`ListᴠCommon`), a class nothing generated (CS0103 at each cast site). Guarded by the `InterfaceAdapterDefinedForeignSource` behavioral test (the conversion, a nil `List`, a type switch over `List` and an accessor interface, and an assertion back to `List`, output-compared against `go run`).
+<!-- 2026-12-13 (adapter-classes seat, cure A): k8s.io/apimachinery's meta package, CS0103 ListᴠCommon x3 at the seat base. -->
+
 **A conversion site calls the adapter's `ᐧFrom`, never its constructor.** Two Go rules the constructor alone broke:
 
 * **A nil interface converts to a nil interface.** `new SᴠT(null)` was a non-nil adapter around nothing, so after `var l Reader1 = r` with a nil `r`, `l == nil` read false at every site — a `var`, an assignment, an argument, a return, a struct field and a slice element alike. Only a C# null is nil: a nil `*T` held in the source is a non-nil interface in Go, its carrier is a non-null box, and it is adapted like any other value.
@@ -405,7 +415,11 @@ instantiated spelling once landed inside the identifier itself (`anyFieldC<bool>
       return new valueFuncᴠValue<T>((fn is {} fnᴛ1 ? new valueFunc<T>(fnᴛ1) : null));
   }
   ```
-  Any other mapping (`listFunc[T]` returned as `Value[[]T]`, or swapped parameters) gets no definition record.
+  Swapped parameters are recorded too, with the position each interface argument takes (`swapFunc[K, E]` as
+  `Pair[E, K]` records `InterfaceArguments = new[] { 1, 0 }` and builds `swapFuncᴠPair<K, E> : Pair<E, K>`; see
+  [the definition record](generic-constraints.md#a-conversion-at-a-generic-types-own-type-parameters-is-recorded-by-the-types-definition)).
+  An argument that is not one of the delegate's parameters (`listFunc[T]` returned as `Value[[]T]`) gets no
+  definition record.
 - A FOREIGN delegate takes the generic class only from the converter's definition record,
   `GoImplement(typeof(go.GenericDelegateAdapter.fnlib_package.Handler<>), typeof(handler))`, written when every
   method the interface requires is declared without the type parameters (the rule the pointer arm's open foreign
@@ -2070,12 +2084,14 @@ A struct that embeds an interface and declares a FIELD of the same name as one o
 `autoSpan{ trace.Span; span *int }` over the unexported `span()` — has both in C#, so the implicit conformance
 member `public void span() => Span.span();` was CS0102. go2cs-gen now implements that one method EXPLICITLY
 (`void global::go.emb_package.Span.span() => Span.span();`) when the struct declares a field, property or nested
-type of that name, and forwards an explicit member that another interface's partial emits for it through the
+type of that name, or promotes a field of that name from a struct embed at any depth, by value or through a pointer (TypeGenerator declares that
+field's accessor on the struct, by Go's rule: unique at its shallowest depth), and forwards an explicit member that another interface's partial emits for it through the
 embedded interface field rather than `this.span`, which binds the field. Go has the same split: `s.span` is the
 field, and `Span(s).span()` the promoted method. Every other member keeps its implicit form.
 (Guarded by `PromotedImplFieldShadow` — pointer and value receivers through the interface, an interface embedding
-the promoting one whose record sorts first, and a control with no member of that name, which generates
-byte-identical — output-compared vs Go.)
+the promoting one whose record sorts first, a `span` field promoted from depth 1 (`promotedSpan`), from depth 2
+(`deepSpan`), through a pointer embed (`ptrSpan`) and through mutual pointer embeds, where the walk must
+terminate (`ringSpan`), and a control with no member of that name, which generates byte-identical — output-compared vs Go.)
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 
