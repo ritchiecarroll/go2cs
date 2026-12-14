@@ -47,6 +47,16 @@ partial struct sliceHeader {
     public nint Cap;
 }
 
+partial struct pair {
+    internal nint a;
+    internal slice<nint> b;
+}
+
+partial struct pairFirst {
+    internal slice<nint> b;
+    internal nint a;
+}
+
 internal static @unsafe.Pointer add(@unsafe.Pointer p, uintptr x, @string whySafe) {
     return @unsafe.Add(p, x);
 }
@@ -89,7 +99,6 @@ internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, e
 
 internal static void main() {
     @string pointerWord = "unsafe.Pointer word: the slot is a native box over Go storage";
-    @string notGoLayout = "cannot read native memory as main.sliceHeader";
 
     var ns = slice<node>([new(kind: 1, child: 2), new(kind: 2, data: slice<byte>("x"u8)), new(kind: 3)]);
     var nsʗ1 = ns;
@@ -125,9 +134,51 @@ internal static void main() {
     ref var vs = ref heap<any>(out var Ꮡvs);
 
     vs = slice<nint>([1, 2, 3]);
-    pin("json-iterator slice element through sliceHeader", notGoLayout, [GoFunc("main.func8")] () => {
+    served("json-iterator slice element through sliceHeader", [GoFunc("main.func8")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(dataOf(Ꮡvs));
         return (~@unsafe.Pointer.To<nint>(add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len")), (nint)2);
+    });
+
+    ref var vw = ref heap<any>(out var Ꮡvw);
+
+    vw = slice<nint>([1, 2, 3]);
+    pin("store through sliceHeader of an interface data word", "the view is read only", [GoFunc("main.func9")] () => {
+        var h = @unsafe.Pointer.To<sliceHeader>(dataOf(Ꮡvw));
+        h.Len = 1;
+        return (len(Ꮡvw.ValueSlot._<slice<nint>>()), (nint)1);
+    });
+
+    pin("sliceHeader over the interface variable itself", "cannot read native memory as main.sliceHeader", [GoFunc("main.func10")] () => {
+        var h = Ꮡvw.Reinterpret<any, sliceHeader>();
+        return (h.Data == (Ꮡvw.Reinterpret<any, eface>()).Value.rtype, true);
+    });
+
+    var q = Ꮡ(new pair(a: 1, b: [7, 8, 9]));
+    var bOff = /* unsafe.Offsetof(q.b) */ (uintptr)8;
+    var qʗ1 = q;
+    served("reflect2 slice field read at a non-zero offset", [GoFunc("main.func11")] () => {
+        var h = @unsafe.Pointer.To<sliceHeader>(add(@unsafe.Pointer.FromPinnedBox(qʗ1), bOff, "same as non-reflect &v.field"));
+        return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(h.Data)), (@string)"3 3 7");
+    });
+    var qʗ2 = q;
+    served("reflect2 slice field header store", [GoFunc("main.func12")] () => {
+        var h = @unsafe.Pointer.To<sliceHeader>(add(@unsafe.Pointer.FromPinnedBox(qʗ2), bOff, "same as non-reflect &v.field"));
+        h.Len = 2;
+        return (fmt.Sprint(len(qʗ2.b), cap(qʗ2.b), qʗ2.b), (@string)"2 3 [7 8]");
+    });
+
+    var qʗ3 = q;
+    served("slice field through unsafe.Add and Offsetof", [GoFunc("main.func13")] () => {
+        var h = @unsafe.Pointer.To<sliceHeader>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(qʗ3), /* unsafe.Offsetof(q.b) */ (uintptr)8));
+        var evalᴛ1 = add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len");
+        return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(evalᴛ1)), (@string)"2 3 8");
+    });
+
+    var q0 = Ꮡ(new pairFirst(b: [4, 5], a: 6));
+    var q0ʗ1 = q0;
+    served("reflect2 slice field read at offset 0", [GoFunc("main.func14")] () => {
+        var h = @unsafe.Pointer.To<sliceHeader>(add(@unsafe.Pointer.FromPinnedBox(q0ʗ1), 0, "same as non-reflect &v.field"));
+        return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(h.Data)), (@string)"2 2 4");
     });
 }
 

@@ -39,6 +39,10 @@
 .PARAMETER HangTimeout
     Per-test hang timeout handed to --blame-hang-timeout. Default 180s (matches the ~3 min cap).
 
+.PARAMETER NoWarm
+    Skip the Release warm-up of the rows the filter selects (see the warm-up block below). Without it, a
+    run that starts with a cold Release closure aborts on its first Compile test.
+
 .PARAMETER ShutdownBuildServers
     Run `dotnet build-server shutdown` before and after the suite, and let the MSTest assembly's
     teardown run it too (via GO2CS_SHUTDOWN_BUILD_SERVERS). Machine-global: it evicts EVERY lane's
@@ -56,6 +60,7 @@ param(
     [string] $Filter,
     [switch] $NoBuild,
     [string] $HangTimeout = "180s",
+    [switch] $NoWarm,
     [switch] $ShutdownBuildServers
 )
 
@@ -117,6 +122,98 @@ $env:MSBUILDDISABLENODEREUSE = '1'
 # ambient value left in the shell by an earlier -ShutdownBuildServers run must not silently re-enable
 # the teardown here.
 $env:GO2CS_SHUTDOWN_BUILD_SERVERS = if ($ShutdownBuildServers) { '1' } else { '0' }
+
+# Warm the Release builds the Compile tests make, BEFORE the test host starts. B2_CompileTests builds each row with
+# `dotnet build --configuration Release` (BehavioralTestBase's TargetConfig), with go2csPath at the src root. A COLD
+# Release closure (golib and the core packages a row links) takes longer than the 180s --blame-hang inactivity window,
+# and than Exec's own 180s cap on that build. Measured 2026-12-10 on a 4-CPU lane: one row's cold Release build took
+# 188s, and a run that started cold aborted on its first Compile test every time. Building the same rows here, with
+# the test's own command, moves that work out of the window.
+# B2 still builds every row: CheckTarget calls CompileCSProject(targetProject, true), which forces the build past
+# ExecutableIsCurrent, and it stays forced because B2 measures that build. What the warm pass changes is that B2's
+# forced build is now INCREMENTAL over a warm closure, so it finishes inside the window. D4_OutputComparisonTests
+# builds without forcing, so it finds the executable current and skips.
+# The warm pass builds the COMMITTED .cs. After a converter change a warm build can fail; that is harmless, since the
+# run's own transpile replaces those files before its Compile tests build them.
+# The candidates are the rows with a Compile test that the filter can select: each value after = or ~ is matched,
+# ignoring case, against the names of the two classes that build a row, B2_CompileTests and D4_OutputComparisonTests
+# (A1 and C3 compile nothing). That over-approximates, so it can only warm more. Without a filter, every row is a
+# candidate. A filter that negates (!= or !~) makes every row a candidate too: its values name rows to LEAVE OUT, and
+# matching them would warm exactly the rows the run skips.
+# Only the candidates that COVER the closure are built, not every candidate: the closure is what is cold, and after it
+# is warm a row's first build costs what B2's forced build costs anyway (2026-12-13, 4-CPU lane: 278s for the first
+# row after a master merge, then 34-37s for any row, its first build or a forced one). The first executable candidate
+# is built, then each candidate whose core-package closure (its csproj's core ProjectReferences, followed through the
+# core csprojs' own) holds a project no earlier warm build reached. An unfiltered run builds 19 rows, not 1335.
+# A row whose [GoPlatformExclusive] list leaves out this host is left to the test, which reports it Inconclusive.
+# A failed warm build is reported and the run goes on: the Compile test then makes and reports the same build.
+if (-not $NoWarm) {
+    $classes = @('B2_CompileTests', 'D4_OutputComparisonTests')
+    $negated = $Filter -and $Filter -match '![=~]'
+    $values = if ($Filter -and -not $negated) { @([regex]::Matches($Filter, '[~=]\s*([^|&()]+)') | ForEach-Object { $_.Groups[1].Value.Trim() } | Where-Object { $_ }) } else { @() }
+    $hostGoos = if ($IsWindowsHost) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
+    $compiled = @{}
+    foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $PSScriptRoot 'BehavioralTests/CompileTests.cs')), 'CheckTarget\("([^"]+)"\)')) { $compiled[$m.Groups[1].Value] = $true }
+    $rows = @(Get-ChildItem -Path $PSScriptRoot -Directory | Where-Object {
+        $row = $_.Name
+        if (-not $compiled.ContainsKey($row) -or -not (Test-Path (Join-Path $_.FullName "$row.csproj"))) { return $false }
+        $info = Join-Path $_.FullName 'package_info.cs'
+        if ((Test-Path $info) -and ((Get-Content -Raw $info) -match 'GoPlatformExclusive\(([^)]*)\)') -and ($Matches[1] -notmatch "`"$hostGoos`"")) { return $false }
+        if (-not $Filter -or $negated) { return $true }
+        foreach ($v in $values) {
+            foreach ($c in $classes) {
+                if ("BehavioralTests.$c.Check$row".IndexOf($v, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+            }
+        }
+        $false
+    })
+
+    # Cover the closure: the first executable candidate, then each candidate that reaches a core project no earlier
+    # warm build did. Every core reference is spelled $(go2csPath)core/<path>.csproj, in a row's csproj and a core one's.
+    $coreRef = '<ProjectReference Include="\$\(go2csPath\)core/([^"]+\.csproj)"'
+    $coreDir = Join-Path ([string]$SrcRoot) 'core'
+    $closureOf = @{}
+    function Get-CoreClosure([string] $rel) {
+        if ($closureOf.ContainsKey($rel)) { return ,$closureOf[$rel] }
+        $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        [void]$set.Add($rel)
+        $closureOf[$rel] = $set
+        $path = Join-Path $coreDir $rel
+        if (Test-Path $path) {
+            foreach ($m in [regex]::Matches((Get-Content -Raw $path), $coreRef)) { $set.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
+        }
+        return ,$set
+    }
+    $reached = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $isExe = { param($r) (Get-Content -Raw (Join-Path $r.FullName "$($r.Name).csproj")) -match '<OutputType>Exe</OutputType>' }
+    $firstExe = $rows | Where-Object { & $isExe $_ } | Select-Object -First 1
+    $ordered = @(@($firstExe | Where-Object { $_ }) + @($rows | Where-Object { $_ -ne $firstExe }))
+    $warm = @(foreach ($r in $ordered) {
+        $closure = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $r.FullName "$($r.Name).csproj")), $coreRef)) { $closure.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
+        if ($reached.Count -eq 0 -or -not $closure.IsSubsetOf($reached)) { $reached.UnionWith($closure); $r }
+    })
+
+    if ($negated) { Write-Host "==> the filter negates (!= or !~), so every row is a candidate, not only the rows it keeps" -ForegroundColor Cyan }
+    Write-Host "==> warming the Release closure: $($warm.Count) of $($rows.Count) candidate row(s) cover its $($reached.Count) core project(s) (the Compile tests' own build, outside the hang window)" -ForegroundColor Cyan
+    $priorGo2csPath = $env:go2csPath
+    $env:go2csPath = ([string]$SrcRoot).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+    $warmStart = Get-Date
+    $warmFailed = 0
+    try {
+        foreach ($r in $warm) {
+            & dotnet build --configuration Release (Join-Path $r.FullName "$($r.Name).csproj") -nologo -v:q "-p:UseSharedCompilation=false" | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                $warmFailed++
+                Write-Host "    warm build failed: $($r.Name) (exit $LASTEXITCODE); its Compile test will report it" -ForegroundColor DarkYellow
+            }
+        }
+    }
+    finally {
+        $env:go2csPath = $priorGo2csPath
+    }
+    Write-Host "    warmed $($warm.Count - $warmFailed) of $($warm.Count) in $([math]::Round(((Get-Date) - $warmStart).TotalSeconds))s" -ForegroundColor Cyan
+}
 
 # Assemble the dotnet test invocation. UseSharedCompilation=false keeps our compiles off the shared
 # VBCSCompiler server, the other half: we neither borrow another lane's nor leave one behind.

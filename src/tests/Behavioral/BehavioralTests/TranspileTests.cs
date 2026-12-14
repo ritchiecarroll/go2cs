@@ -2230,6 +2230,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
 
     [TestMethod]
+    public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
+
+    [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
 
     [TestMethod]
@@ -3190,6 +3193,12 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
 
     [TestMethod]
+    public void CheckRootPackageName() => CheckTarget("RootPackageName");
+
+    [TestMethod]
+    public void CheckRootPackageNameLib() => CheckTarget("RootPackageNameLib");
+
+    [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
 
     [TestMethod]
@@ -4030,7 +4039,19 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
+    public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");
+
+    [TestMethod]
+    public void CheckWitnessDeclIntrinsic() => CheckTarget("WitnessDeclIntrinsic");
+
+    [TestMethod]
+    public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
+
+    [TestMethod]
     public void CheckWitnessForeignPointerHome() => CheckTarget("WitnessForeignPointerHome");
+
+    [TestMethod]
+    public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");
