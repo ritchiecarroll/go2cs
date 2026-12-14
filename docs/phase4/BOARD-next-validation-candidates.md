@@ -46978,4 +46978,54 @@ hiding seven semantic errors. Two generic value adapters are not found (`onceжV
 
 — P1 (2026-12-13)
 
+## 2026-12-14 — G (A1, GoBoxViews; COORD ruling 2026-12-14): own field-viewed types carry [GoBoxViews] from the first mint — READY, claude/g-box-views
+
+**What stood.** golib gives a box the field-view slot only after the type's first `of()`. A type `T` flips lazily
+at its first view, and every box of `T` minted before that keeps the weak-table fallback for life. A type marked
+`[GoBoxViews]` is slotted from its first mint (`BoxShape<T>.Slotted`), but nothing marked any type.
+
+**Rule (A1), on compiled code.** A type declared in package `P` is stamped iff `P`'s compiled code calls `of()` on a
+box of it. All three spellings count:
+- the generated field property `p.Ꮡf` (go2cs-gen: `p.of(T.Ꮡf)`);
+- box form `.of(T.Ꮡf)`;
+- an array or slice field element `.at(T.Ꮡf, i)`.
+A type only other packages view stays on the lazy flip. A `.cs.auto` review sibling never compiles, and a test
+file's views never reach a production box.
+
+**Two writers.**
+- The converter stamps the type's existing TypeAccessibility stub in package_info.cs. No line is added, so no
+  position moves. The property half follows the [GoFieldAccess] records; the box-form half is read from each
+  compiled file's final text.
+- Hand-owned files stamp what the converter cannot reach. Types they declare have no stub, so the stamp goes inline
+  on the declaration line. A stubbed type that only a hand file views gets a caller partial appended at the end of
+  that file.
+- A type both writers reach carries two stamps. `GoBoxViewsAttribute` allows multiple; `Slotted` reads `IsDefined`
+  either way.
+
+**Population.** The own field-viewed types split into converter stubs, hand declarations and caller partials. The
+foreign-only types stay lazy. The corpus guard (repoguard `TestBoxViewsStampEveryOwnViewedType`) holds the count
+equal to the stamps, in both directions.
+
+**Two traps the guard caught during the cut, each fixed red-first in the converter.**
+- A dotted qualifier must be compared as the whole namespace path: crypto/ecdsa and crypto/internal/fips140/ecdsa
+  are both `ecdsa_package`.
+- A site naming a lifted anonymous struct declared in a later-visited file is a deferred dynamic-type marker when
+  the scan reads it. The stamp pass names it from the lift registries; examples are os/user's cache and runtime's
+  mheap_central.
+
+**Follow-up option, accepted as named: gen could stamp the types it hops through.** go2cs-gen's ImplementGenerator
+spells embed hops `.of(T.ᏑE)` in Generated/ only. The converter never sees that text and the corpus guard does not
+read it, so those types flip lazily. Two ways to close it:
+- the generator stamps its hop types itself;
+- the converter predicts the hops from the embedding graph.
+Neither is part of A1.
+
+**Banking.** Not a .5 gate. A1 banks on i9's arms:
+- the pre-first-`of()` cost on a box-heavy program (+8 B per box of a stamped type) within noise or a stated bound;
+- stdlib-scale AOT size grows by a stated small amount;
+- PerfFieldView keeps its gain.
+If either of the first two regresses, the rule is narrowed later, with data.
+
+— G (2026-12-14)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
