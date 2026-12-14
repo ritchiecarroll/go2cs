@@ -101,7 +101,7 @@ func refuseGenericDefinedInterfaces(pkg *packages.Package) *genericDefinedInterf
 				text = fmt.Sprintf("type %s is a generic defined type over the interface %s, which go2cs declares as a `using` alias, and an alias takes no type parameters; "+
 					"declare it as a generic alias (`type %s[%s] = %s`), or use the interface directly (docs/KnownIssues.md#generic-defined-interface-refused)",
 					typeSpec.Name.Name, rhs, typeSpec.Name.Name, typeParamListText(typeSpec.TypeParams), types.ExprString(typeSpec.Type))
-			} else if mentionsTypeParam(iface, map[types.Type]bool{}) {
+			} else if mentionsTypeParam(iface, map[types.Type]bool{}) || instantiationArgsMentionTypeParam(typeSpec.Type, named) {
 				text = fmt.Sprintf("type %s is defined over the interface %s, instantiated with a type parameter of the generic function that declares it, which go2cs declares as a `using` alias, and an alias takes no type parameters; "+
 					"use the interface directly (docs/KnownIssues.md#generic-defined-interface-refused)",
 					typeSpec.Name.Name, rhs)

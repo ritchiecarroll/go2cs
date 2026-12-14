@@ -849,12 +849,58 @@ func interfaceAliasRHS(rhs ast.Expr, declared types.Type) bool {
 			return false
 		}
 
-		return !mentionsTypeParam(iface, map[types.Type]bool{})
+		return !mentionsTypeParam(iface, map[types.Type]bool{}) && !instantiationArgsMentionTypeParam(rhs, declared)
 	case *ast.InterfaceType:
 		return iface.Empty()
 	}
 
 	return false
+}
+
+// instantiationArgsMentionTypeParam reports whether the type ARGUMENTS of a defined type's instantiated RHS name a
+// type parameter, which only a type declared inside a generic function can see. The interface's method set is not
+// enough to ask: `type L I[T]` over `type I[T any] interface{ M() string }` mentions T in no method, yet renders
+// `I<T>`, which a `global using` alias cannot name. The arguments are resolved in the declaring scope, so the
+// question needs no type info and answers alike for a declaration and for its importer.
+func instantiationArgsMentionTypeParam(rhs ast.Expr, declared types.Type) bool {
+	named, isNamed := declared.(*types.Named)
+
+	if !isNamed || named.Obj().Pkg() == nil {
+		return false
+	}
+
+	scope := named.Obj().Parent()
+
+	if scope == nil || scope == named.Obj().Pkg().Scope() {
+		return false
+	}
+
+	var args []ast.Expr
+
+	switch index := ast.Unparen(rhs).(type) {
+	case *ast.IndexExpr:
+		args = []ast.Expr{index.Index}
+	case *ast.IndexListExpr:
+		args = index.Indices
+	}
+
+	found := false
+
+	for _, arg := range args {
+		ast.Inspect(arg, func(node ast.Node) bool {
+			if ident, ok := node.(*ast.Ident); ok && !found {
+				if _, obj := scope.LookupParent(ident.Name, ident.Pos()); obj != nil {
+					if typeName, ok := obj.(*types.TypeName); ok {
+						_, found = typeName.Type().(*types.TypeParam)
+					}
+				}
+			}
+
+			return !found
+		})
+	}
+
+	return found
 }
 
 // descriptorCarrierFor returns the fully-qualified C# name of the descriptor carrier for t, or ""
