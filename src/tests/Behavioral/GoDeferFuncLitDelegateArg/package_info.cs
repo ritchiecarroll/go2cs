@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4agoKCpoKCgqaCgoKmgoKmgoKmgoKClIKClIKClIKCkpSCgoI=", "43-43:1;47-47:2;51-51:3;56-56:4;59-62:5;60-60:5.1", "", "62=Invoke/1/1/3", "45:21,53:21,59:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMogoKCpoKCgqaCgoKmgoKmgoKmooKClKaCgqaCgoKUgoKUgoKUgoKSlIKCgpaCgpSCgoKCloKClIKCloKCloKSlg==", "63-63:1;67-67:2;71-71:3;76-76:4;79-82:5;80-80:5.1;86-86:6;89-93:7;91-91:7.1;97-97:8;101-101:9;106-106:10;111-111:11;111-111:12;115-115:13", "", "82=Invoke/1/1/3;91=Invoke/1/1/4", "65:21,73:21,79:21,88:21,93:27,111:25")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,5 +76,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgoꓸdflib() => builtin.initPackage(typeof(global::go.go.dflib_package));
     // </ImportInitializers>
 }
