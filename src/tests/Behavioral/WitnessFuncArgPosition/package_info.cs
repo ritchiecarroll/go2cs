@@ -36,7 +36,6 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<pod, go.WitnessFuncArgPosition.lib_package.Object>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

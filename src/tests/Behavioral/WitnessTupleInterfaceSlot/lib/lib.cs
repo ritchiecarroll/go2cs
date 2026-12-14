@@ -17,7 +17,8 @@ public static @string Check<T, TΔObject>(Source<T> s)
 {
     Object list = default;
     error err = default;
-    (list, err) = s.List();
+    var (ᴛ1, ᴛ2) = s.List();
+    (list, err) = (((any)(ᴛ1).OrTypedNilOf())?._<Object>(), ᴛ2);
     if (err != nil) {
         return "err: "u8 + err.Error();
     }
@@ -30,7 +31,8 @@ public static @string Check<T, TΔObject>(Source<T> s)
 public static (Object, error) Get<T, TΔObject>(Source<T> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
-    return s.List();
+    var (ᴛ3, ᴛ4) = s.List();
+    return (((any)(ᴛ3).OrTypedNilOf())?._<Object>(), ᴛ4);
 }
 
 public static @string Failing<T, TΔObject>(Source<T> s)
@@ -38,7 +40,8 @@ public static @string Failing<T, TΔObject>(Source<T> s)
 {
     Object list = default;
     error err = default;
-    (list, err) = s.List();
+    var (ᴛ5, ᴛ6) = s.List();
+    (list, err) = (((any)(ᴛ5).OrTypedNilOf())?._<Object>(), ᴛ6);
     return fmt2(list != nil, err);
 }
 
