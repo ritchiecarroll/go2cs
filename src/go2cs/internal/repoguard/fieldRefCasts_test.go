@@ -32,11 +32,14 @@ import (
 //	FOR           FieldRefWrappers' getFieldRef reads its argument as a ж<T> (Unsafe.As, ж.cs). Its only route in is
 //	              For(), and both For() calls build a FieldRefBox with `this` as the source.
 //	TABLE         The wrapper table GoBoxTables.FieldRefWrappers is read in one place only, For() itself.
-//	NAMES         ViewEntry and m_views are named only in the three view files, so no other code reads or writes a
-//	              view slot.
+//	NAMES         ViewEntry and m_views are named only in the three view files, and ElementViews (the element box's
+//	              slot) only there and at its virtual in ж.cs, so no other code reads or writes a view slot.
 //	NATIVE ROOT   FieldRefBox decides once, at construction, whether its source is a native root (m_nativeSource,
 //	              ж.FieldRefBox.cs). That holds only while NativeBox alone answers a nonzero NativeRootAddress, and
-//	              answers it from a readonly field.
+//	              its answer cannot change: NativeBox<T> is sealed, NativeRootAddress => NativeAddress =>
+//	              m_nativeAddr, and m_nativeAddr is readonly. Every link is pinned. A declaration of NativeRootAddress
+//	              is found whatever its layout (an Allman `{ get { ... } }` on the next line included), because the
+//	              arm matches the declaring line, not the body.
 //
 // Comments are not read: a line is cut at its first `//` before any pattern is tried. Test sources are not read.
 //
@@ -58,9 +61,21 @@ var (
 	fieldRefForCall      = regexp.MustCompile(`\bFieldRefWrappers<[^>]+>\.For\(`)
 	fieldRefForShape     = regexp.MustCompile(`\bnew FieldRefBox<TElem>\(this, FieldRefWrappers<TElem>\.For\(fieldRefFunc\)`)
 	fieldRefTableRead    = regexp.MustCompile(`\bGoBoxTables\.FieldRefWrappers\b`)
-	fieldRefSlotNames    = regexp.MustCompile(`\b(?:ViewEntry|m_views)\b`)
-	fieldRefNativeRoot   = regexp.MustCompile(`\bNativeRootAddress\s*(?:=>|\{)`)
-	fieldRefNativeField  = regexp.MustCompile(`^\s*private readonly nuint m_nativeAddr;`)
+	fieldRefSlotNames    = regexp.MustCompile(`\b(?:ViewEntry|m_views|ElementViews)\b`)
+	fieldRefElementViews = regexp.MustCompile(`\bElementViews\b`)
+	fieldRefElementDecl  = regexp.MustCompile(`^\s*internal virtual ref object\? ElementViews => ref Unsafe\.NullRef<object\?>\(\);`)
+
+	// A declaration names a type, then optionally an interface, then the property, and is not a property pattern
+	// (`{ NativeRootAddress: ... }`). An access (`box.NativeRootAddress`) has no type token before it.
+	fieldRefNativeRoot = regexp.MustCompile(`(?:^|[\s(])[\w<>?.]+\s+(?:[A-Za-z_]\w*\.)?NativeRootAddress\b(?:\s*$|\s*[^\s:])`)
+
+	// The chain NativeBox answers through, link by link.
+	fieldRefNativeChain = []*regexp.Regexp{
+		regexp.MustCompile(`\bpublic sealed class NativeBox<T> : ж<T>, INativeRooted\b`),
+		regexp.MustCompile(`^\s*nuint INativeRooted\.NativeRootAddress => NativeAddress;`),
+		regexp.MustCompile(`^\s*public override nuint NativeAddress => m_nativeAddr;`),
+		regexp.MustCompile(`^\s*private readonly nuint m_nativeAddr;`),
+	}
 )
 
 // fieldRefSite is one code line a pattern matched.
@@ -117,7 +132,7 @@ func fieldRefMethodSpan(lines []string, decl string) (int, int) {
 func fieldRefFindings(files map[string]string) []string {
 	var findings []string
 	var entries, publishes, fors, tables, names, natives []fieldRefSite
-	nativeFieldReadonly := false
+	nativeChain := make([]bool, len(fieldRefNativeChain))
 	publishFirst, publishLast := 0, 0
 
 	for path, text := range files {
@@ -146,7 +161,7 @@ func fieldRefFindings(files map[string]string) []string {
 				tables = append(tables, site)
 			}
 
-			if fieldRefSlotNames.MatchString(code) {
+			if fieldRefSlotNames.MatchString(code) && !(path == fieldRefPtrFile && fieldRefElementDecl.MatchString(code)) {
 				names = append(names, site)
 			}
 
@@ -154,8 +169,12 @@ func fieldRefFindings(files map[string]string) []string {
 				natives = append(natives, site)
 			}
 
-			if path == fieldRefNative && fieldRefNativeField.MatchString(code) {
-				nativeFieldReadonly = true
+			if path == fieldRefNative {
+				for k, link := range fieldRefNativeChain {
+					if link.MatchString(code) {
+						nativeChain[k] = true
+					}
+				}
 			}
 		}
 	}
@@ -220,11 +239,14 @@ func fieldRefFindings(files map[string]string) []string {
 			"the table anywhere but For() could be called with a source that is not a ж<T>", tables, fieldRefPtrFile))
 	}
 
-	// NAMES
+	// NAMES: ж.cs's ElementViews virtual is excused above by its exact line, and nothing else in ж.cs is.
 	for _, s := range names {
 		if s.file != fieldRefViews && s.file != fieldRefBoxFile && s.file != fieldRefElemFile {
-			findings = append(findings, fmt.Sprintf("NAMES: %s names a view slot (ViewEntry or m_views) outside the three view files: %q. "+
-				"Code that writes a slot directly is a writer publishView does not vouch for", s, s.code))
+			findings = append(findings, fmt.Sprintf("NAMES: %s names a view slot (ViewEntry, m_views or ElementViews) outside the three "+
+				"view files: %q. Code that writes a slot directly is a writer publishView does not vouch for", s, s.code))
+		} else if fieldRefElementViews.MatchString(s.code) && s.file == fieldRefBoxFile {
+			findings = append(findings, fmt.Sprintf("NAMES: %s names ElementViews in the field-ref box: %q. Only the element box "+
+				"answers the element slot", s, s.code))
 		}
 	}
 
@@ -238,9 +260,12 @@ func fieldRefFindings(files map[string]string) []string {
 		}
 	}
 
-	if !nativeFieldReadonly {
-		findings = append(findings, fmt.Sprintf("NATIVE ROOT: %s no longer declares `private readonly nuint m_nativeAddr;`. A NativeBox "+
-			"whose address can change could stop being a native root after FieldRefBox has decided it is one", fieldRefNative))
+	for k, held := range nativeChain {
+		if !held {
+			findings = append(findings, fmt.Sprintf("NATIVE ROOT: %s no longer holds the chain link %q. NativeBox must stay sealed and "+
+				"answer NativeRootAddress from a readonly address, or a box could stop being a native root after FieldRefBox has decided "+
+				"it is one", fieldRefNative, fieldRefNativeChain[k].String()))
+		}
 	}
 
 	return findings
