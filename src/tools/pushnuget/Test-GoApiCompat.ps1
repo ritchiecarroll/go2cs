@@ -648,7 +648,7 @@ try {
     # directories"; COORD's ruling A, 2026-12-14T12:23:14Z): a /vN package keeps its version segment in its namespace,
     # so go.math.rand.v2's public types leave namespace go.math.rand for go.math.rand.v2. Seven CP0001 entries, one per
     # public type, enumerated by the ApiCompat tool against 1.26.11.1, all on the lib/ asset. One more outside it:
-    # go.crypto.ecdsa's generated adapter rand_ChaCha8жReader takes its ChaCha8 pointer from the new namespace, so its
+    # go.crypto.ecdsa's generated ChaCha8 io.Reader adapter takes its ChaCha8 pointer from the new namespace, so its
     # constructor is one CP0002 (found by the release-smoke pack's guard, 2026-12-14). Both packages are published and
     # reachable, so the break rides the .5 break floor (1.26.12.1). Each file says its entries go once a release
     # carrying the move is published.
