@@ -316,8 +316,18 @@ func mergeAdapterPairs(current [][2]string, previous [][2]string) [][2]string {
 // transformation passes (convertToCSTypeName, getAliasedTypeName, …) before reaching the output
 // file, and raw type text would be corrupted in transit. Equal pairs yield an identical marker, so
 // string comparisons on rendered references behave exactly as pair comparisons.
-func adapterNameMarker(structBase string, interfaceTypeName string) string {
-	payload := hex.EncodeToString([]byte(structBase + adapterNameMarkerSep + interfaceTypeName))
+//
+// identity, when given, is the struct's RECORD spelling, carried so a group whose foreign structs share
+// a package name can extend this site's prefix (adapterStructSideCollisions.go); a site that names a
+// local struct, or another assembly's adapter, passes none.
+func adapterNameMarker(structBase string, interfaceTypeName string, identity ...string) string {
+	text := structBase + adapterNameMarkerSep + interfaceTypeName
+
+	if len(identity) > 0 && identity[0] != "" {
+		text += adapterNameMarkerSep + identity[0]
+	}
+
+	payload := hex.EncodeToString([]byte(text))
 	return adapterNameMarkerPrefix + payload + adapterNameMarkerSuffix
 }
 
@@ -335,7 +345,26 @@ func adapterNameMarkerPair(payload string) (string, string, bool) {
 		return "", "", false
 	}
 
+	interfaceTypeName, _, _ = strings.Cut(interfaceTypeName, adapterNameMarkerSep)
+
 	return structBase, interfaceTypeName, true
+}
+
+// adapterNameMarkerIdentity returns the struct identity a marker payload carries, or "" for none.
+func adapterNameMarkerIdentity(payload string) string {
+	decoded, err := hex.DecodeString(payload)
+
+	if err != nil {
+		return ""
+	}
+
+	parts := strings.SplitN(string(decoded), adapterNameMarkerSep, 3)
+
+	if len(parts) < 3 {
+		return ""
+	}
+
+	return parts[2]
 }
 
 // adapterInterfaceSimpleName reduces an interface reference to the bare last-dot segment the
@@ -834,6 +863,7 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 
 	colliding := adapterNameCollisionSet(pairs)
 	keepers := adapterProductionNameKeepers(pairs, colliding)
+	axisDepths := computeAdapterAxisDepths(pairs, adapterGroupKey)
 	defaultAnchor := ""
 	if len(metadataAnchor) > 0 {
 		defaultAnchor = metadataAnchor[0]
@@ -864,6 +894,12 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 				adapterPairIsProductionFaceted(pair)
 
 			resolvedName := adapterResolvedName(structBase, interfaceTypeName, colliding, keepsProductionName)
+
+			// A group whose members the package name does not separate takes a namespace depth
+			// (adapterStructSideCollisions.go); every other group keeps the name above.
+			if axisDepths.needed(adapterGroupKey(structBase, interfaceTypeName)) {
+				resolvedName = adapterAxisResolvedName(structBase, interfaceTypeName, adapterNameMarkerIdentity(payload), colliding, keepsProductionName, axisDepths)
+			}
 			if defaultAnchor != "" && pairFound {
 				anchorClass := emittedAdapterPairAnchors[adapterGroupKey(pair[0], pair[1])]
 				if anchorClass == "" {
@@ -882,14 +918,20 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 	packageLock.Unlock()
 
 	valueColliding := valueAdapterNameCollisionSet(valuePairs)
+	valueAxisDepths := computeAdapterAxisDepths(valuePairs, valueAdapterGroupKey)
 
 	rewriteDeferredMarkers(outputFileNames, "value-adapter-name", valueAdapterNameMarkerPrefix, valueAdapterNameMarkerSuffix,
 		func(fileName string, line int, payload string) (string, bool) {
 			composed, structSimple, interfaceTypeName, ok := valueAdapterNameMarkerParts(payload)
+			identity := valueAdapterNameMarkerIdentity(payload)
 
 			if !ok {
 				refuseMarkerPass(fmt.Sprintf("%s:%d", fileName, line), "a value-adapter-name marker's payload does not decode, so the conversion it stands for names no adapter")
 				return "", false
+			}
+
+			if valueAxisDepths.needed(valueAdapterGroupKey(structSimple, interfaceTypeName)) {
+				return valueAdapterAxisResolvedName(composed, structSimple, interfaceTypeName, identity, valueColliding, valueAxisDepths), true
 			}
 
 			return valueAdapterResolvedName(composed, structSimple, interfaceTypeName, valueColliding), true
@@ -965,8 +1007,15 @@ func valueRecordTypes(line string) (structRef string, interfaceRef string, ok bo
 // valueAdapterNameMarker returns the deferred marker for a value-adapter reference: the name the
 // cast site composed, the struct part it was composed from, and the interface reference as given.
 // Hex-encoded for the reason adapterNameMarker gives.
-func valueAdapterNameMarker(composed string, structSimple string, interfaceTypeName string) string {
-	payload := hex.EncodeToString([]byte(composed + adapterNameMarkerSep + structSimple + adapterNameMarkerSep + interfaceTypeName))
+// identity, when given, is the struct's record spelling (see adapterNameMarker).
+func valueAdapterNameMarker(composed string, structSimple string, interfaceTypeName string, identity ...string) string {
+	text := composed + adapterNameMarkerSep + structSimple + adapterNameMarkerSep + interfaceTypeName
+
+	if len(identity) > 0 && identity[0] != "" {
+		text += adapterNameMarkerSep + identity[0]
+	}
+
+	payload := hex.EncodeToString([]byte(text))
 	return valueAdapterNameMarkerPrefix + payload + valueAdapterNameMarkerSuffix
 }
 
@@ -978,13 +1027,30 @@ func valueAdapterNameMarkerParts(payload string) (composed string, structSimple 
 		return "", "", "", false
 	}
 
-	parts := strings.SplitN(string(decoded), adapterNameMarkerSep, 3)
+	parts := strings.SplitN(string(decoded), adapterNameMarkerSep, 4)
 
-	if len(parts) != 3 {
+	if len(parts) < 3 {
 		return "", "", "", false
 	}
 
 	return parts[0], parts[1], parts[2], true
+}
+
+// valueAdapterNameMarkerIdentity returns the struct identity a value marker payload carries, or "".
+func valueAdapterNameMarkerIdentity(payload string) string {
+	decoded, err := hex.DecodeString(payload)
+
+	if err != nil {
+		return ""
+	}
+
+	parts := strings.SplitN(string(decoded), adapterNameMarkerSep, 4)
+
+	if len(parts) < 4 {
+		return ""
+	}
+
+	return parts[3]
 }
 
 // valueAdapterGroupKey is the collision-grouping key of a value pair: the normalized struct part,

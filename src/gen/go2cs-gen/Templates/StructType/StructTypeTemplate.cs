@@ -907,7 +907,7 @@ internal class StructTypeTemplate : TemplateBase
             // promoted selection was a missing member). The friend grant
             // (InternalsVisibleTo) is what makes those members legal C# here, and
             // IsSymbolAccessibleWithin is what consults it.
-            string? embedGoPackage = GetGoPackageName(typeSymbol.ContainingType);
+            string? embedGoPackage = GetGoPackageIdentity(typeSymbol.ContainingType);
 
             // `fieldSymbol`, not `field`: this local function is nested inside the
             // `PromotedStructDeclarations` GET accessor, and C# 14 makes `field` a KEYWORD there
@@ -1204,9 +1204,9 @@ internal class StructTypeTemplate : TemplateBase
                 promotedMethodNames[method.Name] = depth;
             }
 
-            // A plain value embed's type name never carries '<' — both the pointer-box embed form (`ж<…>`)
-            // and a generic embed do — which is a more robust discriminator than a membership test on embed
-            // names (whose `@`-keyword-escaped names, e.g. os.File's `ж<@file>`, mismatch).
+            // A value embed is told by its type (no pointer box, see IsPlainValueHop), which is a more robust
+            // discriminator than a membership test on embed names (whose `@`-keyword-escaped names, e.g.
+            // os.File's `ж<@file>`, mismatch).
             bool directEmbedIsValue = IsPlainValueHop(promotedStructType);
 
             // The NARROWER unexported-embed form, kept for the return-type accessibility relaxation
@@ -1409,15 +1409,16 @@ internal class StructTypeTemplate : TemplateBase
                 //
                 // A GENERIC embed's flags describe the DECLARATION's signature, whose type parameters read
                 // public, while the forwarder is written over the embed's type ARGUMENTS, held here as text.
-                // The rescue is taken only when each argument's name reads exported, so a forwarder over
-                // `Base<hidden>` is not made public over `hidden` (CS0050).
-                bool exportedMethod = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" &&
-                    typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public");
+                // Each rescue is taken only when each argument's name reads exported, so a forwarder over
+                // `Base<hidden>` is not made public over `hidden` (CS0050). That holds for the value-embed rescue
+                // too, which a generic value embed reaches (IsPlainValueHop).
+                bool typeArgumentsPublic = typeArgMap.Values.All(argument => GetScope(GetSimpleName(argument)) == "public");
+                bool exportedMethod = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" && typeArgumentsPublic;
 
                 if (method.ReturnType != "void")
                 {
                     bool returnTypeIsPublic = GetScope(GetSimpleName(method.ReturnType)) == "public" ||
-                        ((directEmbedIsUnexportedValue || method.IsValueEmbedBoxRecv) && method.ReturnTypeIsPublic) ||
+                        ((directEmbedIsUnexportedValue || method.IsValueEmbedBoxRecv) && method.ReturnTypeIsPublic && typeArgumentsPublic) ||
                         (exportedMethod && method.ReturnTypeIsGoPublic);
 
                     if (!returnTypeIsPublic)
@@ -1477,8 +1478,12 @@ internal class StructTypeTemplate : TemplateBase
                 // `Ꮡ<embed>` accessor is `internal` (matching the unexported embed) but reachable from this
                 // shim's own assembly, so a FOREIGN caller reaches the exported promoted method by the
                 // plain `t.M(…)` call the converter now emits cross-package. No `this ref T` overload — a
-                // box receiver cannot bind on a value. Restricted to a NON-generic enclosing struct (the
-                // `T.Ꮡ<embed>` FieldReferences accessor is not itself generic); a generic one falls through.
+                // box receiver cannot bind on a value. A GENERIC enclosing struct takes the shim too, generic
+                // over the struct's own parameters as its other forwarders are: `Store<T>(this ж<LastSuccess<T>>
+                // Ꮡtarget, Value<T> valʗp) => Ꮡtarget.of(LastSuccess<T>.ᏑAtomic).Store(valʗp)` names the
+                // accessor of the struct's instantiation at T (k8s.io/kube-openapi's LastSuccess[T], which takes
+                // Store from its embedded Atomic[T]). It once fell through, and *LastSuccess[T] lacked a method Go
+                // gives it: no adapter could forward it, and no type assertion found it.
                 // The shim scope is the shared `methodScope` (the STRUCT's exportedness, downgraded for a
                 // non-public return type) — an unexported enclosing struct (context's `afterFuncCtx`,
                 // reflect's `structTypeUncommon`) has an internal receiver `ж<T>`, so a `public` shim there
@@ -1507,36 +1512,33 @@ internal class StructTypeTemplate : TemplateBase
                 // Guarded by the UnexportedIfaceDynamicAssert behavioral test.
                 if (method.IsValueEmbedBoxRecv)
                 {
-                    if (structTypeParamStart < 0)
+                    // ONE view of the receiver. A method declared deeper than the direct embed was once
+                    // reached through the direct embed's own shim, which descends a level and recurses:
+                    // `Ꮡt.of(T.ᏑB).M()` → `Ꮡb.of(B.ᏑC).M()` → `Ꮡc.of(C.ᏑD).M()`, one view minted and kept per
+                    // level (TS perf item 1b: six per node in LeftHandSideExpressionBase.AsNode). This struct
+                    // already carries the promoted accessor reference for the field that holds the declaring
+                    // type (`T.ᏑD`, a ref to `instance.B.D`), and golib resolves that view's Go offset by the
+                    // field's NAME, so `Ꮡt.of(T.ᏑD).M()` is the same Go pointer in one step. Named only where
+                    // the accessor reference loop above emits it: unshadowed, unambiguous at its depth, and
+                    // not a zero-size shared slot.
+                    string embedBox = method.PromotedDepth > 1 && method.ViaField is { } deepField && EmitsPromotedFieldReference(promotedStructType, promotedMemberName, deepField, method.PromotedDepth - 1)
+                        ? GetUnsanitizedIdentifier(deepField)
+                        : GetUnsanitizedIdentifier(promotedMemberName);
+                    string shimScope = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" ? methodScope : "internal";
+                    string shimReceiver = ReceiverName(method.Parameters);
+
+                    m_promotedForwarders++;
+                    result.Append($"\r\n    {GoNameStamp(method)}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
+
+                    if (method.Parameters.Length > 1)
                     {
-                        // ONE view of the receiver. A method declared deeper than the direct embed was once
-                        // reached through the direct embed's own shim, which descends a level and recurses:
-                        // `Ꮡt.of(T.ᏑB).M()` → `Ꮡb.of(B.ᏑC).M()` → `Ꮡc.of(C.ᏑD).M()`, one view minted and kept per
-                        // level (TS perf item 1b: six per node in LeftHandSideExpressionBase.AsNode). This struct
-                        // already carries the promoted accessor reference for the field that holds the declaring
-                        // type (`T.ᏑD`, a ref to `instance.B.D`), and golib resolves that view's Go offset by the
-                        // field's NAME, so `Ꮡt.of(T.ᏑD).M()` is the same Go pointer in one step. Named only where
-                        // the accessor reference loop above emits it: unshadowed, unambiguous at its depth, and
-                        // not a zero-size shared slot.
-                        string embedBox = method.PromotedDepth > 1 && method.ViaField is { } deepField && EmitsPromotedFieldReference(promotedStructType, promotedMemberName, deepField, method.PromotedDepth - 1)
-                            ? GetUnsanitizedIdentifier(deepField)
-                            : GetUnsanitizedIdentifier(promotedMemberName);
-                        string shimScope = GetStampedScope(method.GoName, GetSimpleName(method.Name)) == "public" ? methodScope : "internal";
-                        string shimReceiver = ReceiverName(method.Parameters);
-
-                        m_promotedForwarders++;
-                        result.Append($"\r\n    {GoNameStamp(method)}{shimScope} static {returnType} {method.Name}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
-
-                        if (method.Parameters.Length > 1)
-                        {
-                            result.Append(", ");
-                            result.Append(typedParams);
-                        }
-
-                        result.Append($") => {AddressPrefix}{shimReceiver}.of({QualifiedStructName}.{AddressPrefix}{embedBox}).{method.Name}(");
-                        result.Append(string.Join(", ", method.Parameters.Skip(1).Select(ArgumentName)));
-                        result.Append(");");
+                        result.Append(", ");
+                        result.Append(typedParams);
                     }
+
+                    result.Append($"){structConstraints} => {AddressPrefix}{shimReceiver}.of({QualifiedStructName}.{AddressPrefix}{embedBox}).{method.Name}(");
+                    result.Append(string.Join(", ", method.Parameters.Skip(1).Select(ArgumentName)));
+                    result.Append(");");
 
                     continue;
                 }
@@ -1643,10 +1645,12 @@ internal class StructTypeTemplate : TemplateBase
     private static bool IsPointerHop(string embedTypeName) =>
         !ReferenceEquals(UnboxedEmbedType(embedTypeName), embedTypeName);
 
-    // A plain VALUE embed: neither a pointer embed (`ж<…>`) nor a generic one, both of which carry '<'.
-    // Only such a hop has the non-generic box-field accessor the descent shim goes through.
+    // A plain VALUE embed: not a pointer embed (`ж<…>`). A GENERIC value embed is one too (`Atomic<T>` in
+    // k8s.io/kube-openapi's `LastSuccess[T]`): the descent shim goes through the ENCLOSING struct's box-field
+    // accessor (`LastSuccess<T>.ᏑAtomic`), which every embed has, generic or not. Read as a '<' test, a generic
+    // value embed's pointer-receiver methods were promoted by no walk, and the outer pointer lacked them.
     private static bool IsPlainValueHop(string embedTypeName) =>
-        !embedTypeName.Contains("<");
+        !IsPointerHop(embedTypeName);
 
     // The embed's type with its pointer box removed -- `global::go.ж<global::go.p.canonMap<T>>` (or the
     // short `ж<canonMap<T>>`) to `global::go.p.canonMap<T>` -- and the SAME string instance for a value
@@ -1667,13 +1671,12 @@ internal class StructTypeTemplate : TemplateBase
     private string? m_enclosingGoPackage;
     private bool m_enclosingGoPackageResolved;
 
-    // The Go package identity of the ENCLOSING struct's containing package class, read from its
-    // [GoPackage] attribute — the identity that survives the `-tests` reference model's assembly
-    // split (net_package and net_internal_test_package both carry [GoPackage("net")]; the
-    // external-test class carries [GoPackage("net_test")], a DIFFERENT Go package, exactly as Go
-    // defines it). Null when the struct or its container cannot be resolved, which every consumer
-    // reads as "not the same package" — the conservative, pre-existing behavior.
-    private string? EnclosingGoPackageName
+    // The Go package identity of the ENCLOSING struct's containing package class (GetGoPackageIdentity) — the
+    // identity that survives the `-tests` reference model's assembly split (net_package and net_internal_test_package
+    // both carry [GoPackage("net")] in one namespace; the external-test class carries [GoPackage("net_test")], a
+    // DIFFERENT Go package, exactly as Go defines it). Null when the struct or its container cannot be resolved, which
+    // every consumer reads as "not the same package" — the conservative, pre-existing behavior.
+    private string? EnclosingGoPackageIdentity
     {
         get
         {
@@ -1681,21 +1684,34 @@ internal class StructTypeTemplate : TemplateBase
                 return m_enclosingGoPackage;
 
             m_enclosingGoPackageResolved = true;
-            m_enclosingGoPackage = GetGoPackageName(Context.Compilation.FindTypeSymbol(FullyQualifiedStructType)?.ContainingType);
+            m_enclosingGoPackage = GetGoPackageIdentity(Context.Compilation.FindTypeSymbol(FullyQualifiedStructType)?.ContainingType);
 
             return m_enclosingGoPackage;
         }
     }
 
-    // Reads the [GoPackage("…")] identity off a package class symbol (source or metadata), or null
-    // when the class carries none (hand-written classes outside the conversion model).
-    private static string? GetGoPackageName(INamedTypeSymbol? packageClass)
+    // Reads the Go package identity off a package class symbol (source or metadata), or null when the class carries no
+    // [GoPackage("…")] (hand-written classes outside the conversion model). The identity is the package NAME and its
+    // import path: the converter's verbatim ImportPath stamp where it wrote one, else the class's namespace, which
+    // spells the path wherever no stamp was needed. The name alone is not an identity: Go packages share names freely
+    // (k8s.io/api/rbac/v1 and k8s.io/apimachinery/pkg/apis/meta/v1 are both `package v1`, and rbac's Role embeds meta's
+    // ObjectMeta), and a cross-package embed read as same-package mints its forwarders without the embed's namespace
+    // using, so every one is CS1929. The `-tests` white-box class keeps its production package's name, namespace and
+    // stamp, so it stays the same package.
+    private static string? GetGoPackageIdentity(INamedTypeSymbol? packageClass)
     {
-        return packageClass?.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass is
+        AttributeData? stamp = packageClass?.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass is
         {
             Name: "GoPackageAttribute",
             ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true }
-        })?.ConstructorArguments.FirstOrDefault().Value as string;
+        });
+
+        if (stamp?.ConstructorArguments.FirstOrDefault().Value is not string name)
+            return null;
+
+        string? importPath = stamp.NamedArguments.FirstOrDefault(argument => argument.Key == "ImportPath").Value.Value as string;
+
+        return $"{name}|{importPath ?? packageClass!.ContainingNamespace.ToDisplayString()}";
     }
 
     // Go's promotion rule for a member read from METADATA, projected through what the compiler
@@ -1712,7 +1728,7 @@ internal class StructTypeTemplate : TemplateBase
             return false;
 
         return member.DeclaredAccessibility == Accessibility.Public ||
-               (memberGoPackage is not null && memberGoPackage == EnclosingGoPackageName);
+               (memberGoPackage is not null && memberGoPackage == EnclosingGoPackageIdentity);
     }
 
     // METADATA sibling of the syntax method harvests (GetExtensionMethods /
@@ -1744,7 +1760,7 @@ internal class StructTypeTemplate : TemplateBase
         if (embedType?.ContainingType is not INamedTypeSymbol packageClass)
             return (valueMethods, boxMethods);
 
-        string? embedGoPackage = GetGoPackageName(packageClass);
+        string? embedGoPackage = GetGoPackageIdentity(packageClass);
 
         if (embedGoPackage is null)
             return (valueMethods, boxMethods);
@@ -1753,7 +1769,7 @@ internal class StructTypeTemplate : TemplateBase
         // the run-time method set is read from emitted extension methods, so an unminted promotion
         // is a method the type does not have (`struct{ time.Time }` had none of Time's methods).
         // Its methods are marked IsCrossPackage, which routes their forwarders to the sibling class.
-        bool crossPackage = embedGoPackage != EnclosingGoPackageName;
+        bool crossPackage = embedGoPackage != EnclosingGoPackageIdentity;
 
         // Names that must stay resolvable as BARE calls inside the embedding struct's own class.
         // Go lets a package-level FUNCTION and a METHOD share a name (they live in different
@@ -2090,7 +2106,7 @@ internal class StructTypeTemplate : TemplateBase
                 return result;
 
             INamedTypeSymbol? sibling = packageClass.ContainingNamespace.GetTypeMembers(XpkgClassName(packageClass.Name, embed.Name)).FirstOrDefault();
-            string? embedPackage = GetGoPackageName(packageClass);
+            string? embedPackage = GetGoPackageIdentity(packageClass);
 
             // The surface splits by WHERE it lives. A sibling-class (ᴛxpkg) name is a cross-package forwarder the
             // embed's own compile already proved unique: ONE provider. A package-class name comes from a SAME-package
@@ -2144,7 +2160,7 @@ internal class StructTypeTemplate : TemplateBase
 
                         if (inline is INamedTypeSymbol { TypeKind: TypeKind.Struct } inlineNested)
                         {
-                            bool crossBelow = GetGoPackageName(inlineNested.ContainingType) != embedPackage;
+                            bool crossBelow = GetGoPackageIdentity(inlineNested.ContainingType) != embedPackage;
 
                             foreach (KeyValuePair<string, int> entry in metadataCounts(inlineNested, new(seen, SymbolEqualityComparer.Default)))
                                 addTo(crossBelow ? subCross : subSame, entry.Key, entry.Value);

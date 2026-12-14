@@ -307,11 +307,17 @@ func use() {
 func loadArrayDimsOverloadFixture(t *testing.T, records map[string][]int) (*Visitor, *packages.Package) {
 	t.Helper()
 
+	return loadArrayDimsOverloadFixtureSource(t, arrayDimsOverloadFixture, records)
+}
+
+func loadArrayDimsOverloadFixtureSource(t *testing.T, source string, records map[string][]int) (*Visitor, *packages.Package) {
+	t.Helper()
+
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
 		"go.mod":     "module example/dims\n\ngo 1.23\n",
-		"dims.go":    arrayDimsOverloadFixture,
+		"dims.go":    source,
 		"dep/dep.go": arrayDimsOverloadDep,
 	})
 
@@ -531,5 +537,115 @@ func TestArrayDimsFactsMeasureATargetScope(t *testing.T) {
 				t.Errorf("%s: noSink displaced = %v, want %v", target, got, want)
 			}
 		}()
+	}
+}
+
+// THE ORDER THAT PICKS A PHANTOM'S OWNER (G, 2026-12-14). Each dims phantom is declared once per side, beside
+// the first owner in source order, and three sorts decide which is first: the carriers by declaration, the
+// overload calls by position, and the emitted functions (the owner of a call outside every function). Each sort
+// compared Position.String() spellings, which is lexical: "dims.go:11:1" sorted before "dims.go:4:1", and the
+// phantom was declared beside the LATER function. Each fixture puts its two candidate owners across a digit
+// boundary, and the assertion reads the emitted declaration itself.
+
+// arrayDimsOwnerOrderCarriers: two carriers own the same `ᴀ4`; first is declared on line 4, second on line 11.
+const arrayDimsOwnerOrderCarriers = `package dims
+
+// first is the carrier declared first: the one that owns ᴀ4.
+func first[T any]() T { var x T; return x }
+
+//
+//
+//
+//
+// second is declared on line 11, a two-digit line, so its spelling sorts first as text.
+func second[T any]() T { var x T; return x }
+
+func use() {
+	_ = second[[4]int]()
+	_ = first[[4]int]()
+}
+`
+
+// arrayDimsOwnerOrderCalls: two calls of a recorded sink pass `[3]int`, on line 6 (in early) and line 12 (in late).
+const arrayDimsOwnerOrderCalls = `package dims
+
+import "example/dims/dep"
+
+// early encloses the first call: the function that owns ᴀ3.
+func early() int { return dep.Sink[[3]int]() }
+
+//
+//
+//
+// late's call is on line 12.
+func late() int { return dep.Sink[[3]int]() }
+`
+
+// arrayDimsOwnerOrderOutside: a call outside every function, whose owner is the first emitted function (line 7,
+// not line 12).
+const arrayDimsOwnerOrderOutside = `package dims
+
+import "example/dims/dep"
+
+var _ = dep.Sink[[3]int]()
+
+func a() {}
+
+//
+//
+// b is declared on line 12.
+func b() {}
+`
+
+func TestArrayDimsPhantomOwnerIsTheFirstInSourceOrder(t *testing.T) {
+	for _, c := range []struct {
+		name, source, phantom, owner, other string
+		recorded                            bool // the fixture calls dep.Sink, whose record makes it an overload call
+	}{
+		{"carriers, by declaration", arrayDimsOwnerOrderCarriers, "ᴀ4", "first", "second", false},
+		{"overload calls, by position", arrayDimsOwnerOrderCalls, "ᴀ3", "early", "late", true},
+		{"a call outside every function: the first emitted function", arrayDimsOwnerOrderOutside, "ᴀ3", "a", "b", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var visitor *Visitor
+			var production *packages.Package
+
+			if c.recorded {
+				visitor, production = loadArrayDimsOverloadFixtureSource(t, c.source, map[string][]int{"Sink": {0}})
+			} else {
+				visitor, production = loadArrayDimsFixtureSource(t, c.source)
+			}
+
+			lookup := func(name string) *types.Func {
+				fn, _ := production.Types.Scope().Lookup(name).(*types.Func)
+
+				if fn == nil {
+					t.Fatalf("fixture has no function %s", name)
+				}
+
+				return fn
+			}
+
+			owner, other := lookup(c.owner), lookup(c.other)
+
+			// The fixture must straddle a digit boundary, or it proves nothing: its two owners' spellings sort the other
+			// way round as text.
+			ownerAt, otherAt := production.Fset.Position(owner.Pos()), production.Fset.Position(other.Pos())
+
+			if !(ownerAt.Line < otherAt.Line && otherAt.String() < ownerAt.String()) {
+				t.Fatalf("fixture does not straddle a digit boundary: %s, %s", ownerAt, otherAt)
+			}
+
+			declaration := "private sealed class " + c.phantom + " : IGoArrayDims"
+
+			if got := visitor.arrayDimsTypeDeclarations(owner); !strings.Contains(got, declaration) {
+				t.Errorf("%s (line %d) does not declare %s; got %q", c.owner, ownerAt.Line, c.phantom, got)
+			}
+
+			if got := visitor.arrayDimsTypeDeclarations(other); got != "" {
+				t.Errorf("%s (line %d) declares %q; the phantom belongs beside %s, first in source order",
+					c.other, otherAt.Line, got, c.owner)
+			}
+		})
 	}
 }

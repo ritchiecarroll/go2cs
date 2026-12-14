@@ -212,7 +212,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	}
 
 	sort.SliceStable(emitted, func(a, b int) bool {
-		return handle.Fset.Position(emitted[a].Pos()).String() < handle.Fset.Position(emitted[b].Pos()).String()
+		return positionLess(handle.Fset.Position(emitted[a].Pos()), handle.Fset.Position(emitted[b].Pos()))
 	})
 
 	// A `-tests` conversion's PRODUCTION declarations are compiled in production's assembly, so which of
@@ -420,7 +420,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	}
 
 	sort.Slice(carriers, func(a, b int) bool {
-		return handle.Fset.Position(decls[carriers[a]].Pos()).String() < handle.Fset.Position(decls[carriers[b]].Pos()).String()
+		return positionLess(handle.Fset.Position(decls[carriers[a]].Pos()), handle.Fset.Position(decls[carriers[b]].Pos()))
 	})
 
 	for _, fn := range carriers {
@@ -455,7 +455,7 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 	}
 
 	sort.Slice(overloadCalls, func(a, b int) bool {
-		return handle.Fset.Position(overloadCalls[a].ident.Pos()).String() < handle.Fset.Position(overloadCalls[b].ident.Pos()).String()
+		return positionLess(handle.Fset.Position(overloadCalls[a].ident.Pos()), handle.Fset.Position(overloadCalls[b].ident.Pos()))
 	})
 
 	for _, call := range overloadCalls {

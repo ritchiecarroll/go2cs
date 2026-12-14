@@ -22,6 +22,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterStructSideCollision() => CheckTarget("AdapterStructSideCollision");
+
+    [TestMethod]
+    public void CheckAdapterStructSideCollisionSingle() => CheckTarget("AdapterStructSideCollisionSingle");
+
+    [TestMethod]
     public void CheckAddCleanupClosesOverPtr() => CheckTarget("AddCleanupClosesOverPtr");
 
     [TestMethod]
@@ -709,6 +715,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
 
     [TestMethod]
+    public void CheckDefinedTypeEntryAliasedImport() => CheckTarget("DefinedTypeEntryAliasedImport");
+
+    [TestMethod]
     public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
 
     [TestMethod]
@@ -1249,6 +1258,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericStructFields() => CheckTarget("GenericStructFields");
 
     [TestMethod]
+    public void CheckGenericStructInterfaceRecord() => CheckTarget("GenericStructInterfaceRecord");
+
+    [TestMethod]
     public void CheckGenericTypeAlias() => CheckTarget("GenericTypeAlias");
 
     [TestMethod]
@@ -1490,6 +1502,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckIntegerToNamedString() => CheckTarget("IntegerToNamedString");
+
+    [TestMethod]
+    public void CheckInterfaceAdapterDefinedForeignSource() => CheckTarget("InterfaceAdapterDefinedForeignSource");
 
     [TestMethod]
     public void CheckInterfaceAdapterNetChain() => CheckTarget("InterfaceAdapterNetChain");
@@ -2650,6 +2665,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPlainSendOperandOrder() => CheckTarget("PlainSendOperandOrder");
 
     [TestMethod]
+    public void CheckPointerAdapterClosedGeneric() => CheckTarget("PointerAdapterClosedGeneric");
+
+    [TestMethod]
     public void CheckPointerAliasForms() => CheckTarget("PointerAliasForms");
 
     [TestMethod]
@@ -3037,6 +3055,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectMakeSliceElementZero() => CheckTarget("ReflectMakeSliceElementZero");
 
     [TestMethod]
+    public void CheckReflectMapLinknamePull() => CheckTarget("ReflectMapLinknamePull");
+
+    [TestMethod]
     public void CheckReflectMapRangeNilKey() => CheckTarget("ReflectMapRangeNilKey");
 
     [TestMethod]
@@ -3218,6 +3239,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSameNameOs() => CheckTarget("SameNameOs");
+
+    [TestMethod]
+    public void CheckSameNamePackagePromotion() => CheckTarget("SameNamePackagePromotion");
 
     [TestMethod]
     public void CheckSameNamedPackageAliases() => CheckTarget("SameNamedPackageAliases");

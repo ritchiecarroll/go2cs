@@ -120,6 +120,35 @@ extra value casts are grouped with production's. (Guarded by `ValueAdapterNameCo
 base with `CS0102`, `CS0111` and `CS8646`; the stripped name by `ValueAdapterClosedGeneric`, red at its base with `CS1526`, and the key by `TestValueAdapterCollisionKeysTheStrippedName`.) The prefix is the package CLASS's name less its suffix, so an interface of a package named for a C# keyword takes `event_`, never the escaped `@event`, and an import alias never reaches it (guarded by `ValueAdapterIfaceNameCollision`, whose library is its own module, imported under an alias, beside an `event` package; output-compared vs Go, and by `ValueAdapterInterfaceNameCollisionTests` on the generator side). <!-- k8s.io/client-go flowcontrol, clock.RealClock to its own
 Clock and to clock.Clock; P4 seat (b) of the client-go residual roots, 2026-12-10. -->
 
+Both rules qualify a foreign side by its package NAME alone, so two foreign packages that share a name
+still compose one class: two same-named types adapted to one interface (`a/util.Kind` and `b/util.Kind`
+both become `util_KindᴠShower`), or, on both sides at once, two generations of one generated package each
+converting to its own interface (github.com/google/s2a-go's v1 and v2 `common_go_proto`, reached from
+google.golang.org/grpc). Within a group whose foreign members share a package name, each side takes the
+shortest namespace suffix that separates them, chosen once for the whole group and read innermost first,
+and it applies to the value and the pointer form alike:
+
+```go
+var s1 show.Shower = pb.Kind(1)
+var s2 showv2.Shower = pbv2.Kind(2)
+```
+
+<!-- source: src/tests/Behavioral/AdapterStructSideCollision/main.cs.target:27-28 -->
+```csharp
+show.Shower s1 = new proto_pb_Kindᴠapi_show_Shower(((pb.Kind)1));
+showv2.Shower s2 = new v2_pb_Kindᴠv2_show_Shower(((pbv2.Kind)2));
+```
+
+This is the one case where the struct side is rewritten: the part rewritten is a foreign struct's
+package-prefixed name in the converting package's own adapter, never a reference path into another
+assembly. The cast site's marker carries the struct's full spelling so the resolver can extend its
+prefix. A group that the package name already separates keeps the name it always had. (Guarded by
+`AdapterStructSideCollision`, both sides in the pointer and the value form, and by
+`AdapterStructSideCollisionSingle`, the struct side alone in both forms: each is red at its base with
+`CS0102` and prints Go's output; the arithmetic is guarded by `adapterStructSideCollisions_test.go` and,
+on the generator side, by `AdapterStructSideCollisionTests`.) <!-- H, the struct-side adapter seat,
+2026-12-13; reach measured over the atlas top-25: grpc only, through s2a-go, pointer form. -->
+
 The `Value`-not-`m_val` rule of `ж<T>.at` (see [the top of this page](#pointers)) applies to the **dereference operator** `~` too. A value read through a pointer — `(~c).field`, the form the converter emits for `c.field` where `c` is a `*T` — must resolve through `Value`. For a *field-reference* pointer (`c := &b.w` → `Ꮡb.of(box.Ꮡw)`) or an array-element pointer, the real storage lives behind `Value` and `m_val` is an empty default, so `operator ~` returning `m_val` would read a **zero-valued copy** (`(~c).a` → `0`) — it compiles but is silently wrong. `ж<T>.operator ~` therefore reads the box's real slot — `ValueSlot`, after a structural nil check (see *A pointer's nilness and identity are STRUCTURAL* below) — which resolves struct-field / array-element references and, for a standard pointer, is the box's own value; the `IPointer<T>.operator ~` reads the same way. This surfaced when a defined-type-over-struct's forwarded fields were read back through a `*wrapper`, but it is general to any `*x.field` value read. (Guarded by the `NamedTypeOverStruct` behavioral test's read-back path.)
 
 The `at<E>(i)` **element type `E` is rendered fully-qualified** — `at<sync.atomic_package.Int32>`, not the file-local alias `at<atomic.Int32>`. A namespace-rooted type resolves inside `namespace go;` without any `using <pkg>` alias, whereas the alias form needs the file to import that package. A file can index a cross-package-typed array field of a struct without ever naming the element type (so Go requires no import, and the converter emits no `using atomic`), which would leave the alias unresolved (CS0246, e.g. runtime's `tracecpu.go` indexing `trace.cpuLogWrite`). A current-package or basic element renders identically either way, so this is churn-free. (Guarded by the `ArrayOfCrossPackageType` behavioral test's `&x.c[i]` element-address case.)
@@ -896,7 +925,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:1962-1970 -->
+<!-- source: src/core/unsafe/unsafe.cs:1975-1983 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
