@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using reflect = go.reflect_package;
@@ -17,6 +19,25 @@ namespace GolibTests;
 [TestClass]
 public class NilPtrArrayDimsProducerTests
 {
+    // A JIT-optimizer-disabled (Debug) build of the CALLER pays 72 B for every constant span literal it passes, the
+    // converter's `OrTypedNil(2L, 3L, 4L)` and `[2L]` included, whatever the callee does: measured with a callee
+    // that returns a static object, and [MethodImpl(AggressiveOptimization)] does not change it (P2-NIL-DIMS-ALLOC).
+    // Release reads 0 at the same call. The allocation guards below report INCONCLUSIVE there, never green and never
+    // red, when GolibTests or golib is such a build. The NamedSliceLenCapAllocationTests precedent; run
+    // dotnet test -c Release for the live guard.
+    private static void RequireOptimizedMeasurement()
+    {
+        foreach (Assembly assembly in new[] { typeof(NilPtrArrayDimsProducerTests).Assembly, typeof(slice<nint>).Assembly })
+        {
+            if (assembly.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled == true)
+            {
+                Assert.Inconclusive($"{assembly.GetName().Name} is a JIT-optimizer-disabled (Debug) build: a constant " +
+                    "span literal costs 72 B per call there, so this allocation guard measures nothing; " +
+                    "run dotnet test -c Release for the live guard");
+            }
+        }
+    }
+
     /// <summary>
     /// A plain C# null, which is what a struct field or slice element of type <c>ж&lt;array&lt;T&gt;&gt;</c>
     /// holds until written, reaches reflect as Go's <c>*[4]int32</c> when the boundary names 4.
@@ -91,6 +112,8 @@ public class NilPtrArrayDimsProducerTests
     [TestMethod]
     public void ALivePointerWithMoreLengthsOrAKeyCrossesWithoutAllocating()
     {
+        RequireOptimizedMeasurement();
+
         ж<array<byte>> live = new StandardBox<array<byte>>(new array<byte>(24));
         object? last = live.OrTypedNil(2L, 3L, 4L);
         last = live.OrTypedNilKeyDims([2L], 3L);

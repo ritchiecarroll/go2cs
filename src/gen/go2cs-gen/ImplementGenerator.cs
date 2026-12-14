@@ -537,6 +537,36 @@ public class ImplementGenerator : ISourceGenerator
             IEnumerable<MethodInfo>? structMethods = structDecl is null ? [] : structDecl.GetExtensionMethods(compilation!);
             HashSet<string> overrides = new(structMethods?.Select(method => method.Name) ?? [], StringComparer.Ordinal);
 
+            // The struct's own NON-method members — its fields above all. A promoted interface member cannot be
+            // declared IMPLICITLY beside a member of the same name (CS0102): go.opentelemetry.io/otel/trace's
+            // autoSpan embeds embedded.Span, whose one method is `span()`, and declares its own field `span`. In Go
+            // the depth-0 field shadows the promoted method, so nothing can call it as a method of the struct; the
+            // member is implemented EXPLICITLY instead, which is what interface dispatch needs. Empty for nearly
+            // every struct, and then the implicit form below is unchanged.
+            HashSet<string> shadowingMemberNames = new(structType.GetMembers()
+                .Where(member => member is IFieldSymbol or IPropertySymbol or INamedTypeSymbol && !member.IsImplicitlyDeclared)
+                .Select(member => member.Name), StringComparer.Ordinal);
+
+            // ...and, for each such name, the embedded interface FIELD that carries the method. An explicit member
+            // emitted by a partial for ANOTHER interface (one that embeds the promoting interface) forwards there, not
+            // to `this.<name>`, which now binds the struct's own field: the records sort by interface spelling, so the
+            // promoted partial does not reliably come first.
+            Dictionary<string, string> shadowedMemberForwards = new(StringComparer.Ordinal);
+
+            if (shadowingMemberNames.Count > 0)
+            {
+                foreach (IFieldSymbol embedField in structType.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Interface }))
+                {
+                    INamedTypeSymbol embedInterface = (INamedTypeSymbol)embedField.Type;
+
+                    foreach (IMethodSymbol embedMethod in embedInterface.GetAllBaseInterfaces(context.Compilation).Concat([embedInterface]).SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>()))
+                    {
+                        if (shadowingMemberNames.Contains(embedMethod.Name) && !shadowedMemberForwards.ContainsKey(embedMethod.Name))
+                            shadowedMemberForwards[embedMethod.Name] = embedField.Name;
+                    }
+                }
+            }
+
             // Every method this struct DECLARES in the current compilation, in either receiver form —
             // the value/ref extensions above plus the direct-ж primaries. This is the evidence that the
             // adapter has something real to forward to, and it is what keeps the package-sealing stub
@@ -592,7 +622,8 @@ public class ImplementGenerator : ISourceGenerator
                     // A keyword method name (gob's `string()`) read from the interface symbol is
                     // UNescaped; escape it so both the explicit-interface signature and the
                     // forwarding call emit `@string` (bare `string` is a parse error, CS1525/0539).
-                    Name = promoted && !pointer && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
+                    // A member the struct SHADOWS with one of its own takes the explicit form (shadowingMemberNames).
+                    Name = promoted && !pointer && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) && !shadowingMemberNames.Contains(info.method.Name) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
                     // The DECLARED name to forward to, when the collision pass renamed it away from
                     // the interface member's own name — see the note above.
                     ForwardName = ResolveForwardMemberName(GetSimpleName(EscapeCsKeyword(info.method.Name)), localImplNames),
@@ -1880,6 +1911,8 @@ public class ImplementGenerator : ISourceGenerator
                 StructTypeParameters = implTypeParameters,
                 StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
+                ShadowedMemberNames = shadowingMemberNames,
+                ShadowedMemberForwards = shadowedMemberForwards,
                 Methods = partialMethods,
                 EmbedHop = embedHop,
                 EmbedHopBoxMethods = embedHopBoxMethods,

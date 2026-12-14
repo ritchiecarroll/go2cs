@@ -302,10 +302,11 @@ explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same hol
 `[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
 or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
-Four uses need a witness go2cs cannot place yet, and each is refused by name with `GO2CS2013`: a method value
-taken through `PT` (`f := p.Set`), a `PT` converted to a non-empty interface, a pointer type argument that is not
-to a non-generic named type the package can name (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed
-on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds.
+Three uses need a witness go2cs cannot place, and each is refused by name with `GO2CS2013`: a method value taken
+through `PT` (`f := p.Set`), a pointer type argument that is not to a non-generic named type the package can name
+(`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to a generic function whose constraint is
+neither `PT`'s own constraint nor one that constraint embeds. A `PT` converted to a non-empty interface converts at
+run time through its dynamic type, as in the unwitnessed function below.
 
 A function its own package never instantiates with a pointer (`inspector.All` in golang.org/x/tools, instantiated
 only by its importers) has no witness, while `PT` is still erased to `ж<T>`, the box of a type parameter, which
@@ -315,8 +316,8 @@ assertion binds from its own assembly, and a nil `PT` is Go's non-nil interface 
 taken as a value through `PT` there (`n.Pos()`) is refused: it is read off the dereferenced `T`, which has none of the
 constraint's methods in C#. Converting `PT` to the interface and calling the method on the interface value is the
 form that converts. Instantiating the function in its own package with a pointer to one of the package's non-generic
-named types gives it a witness for calls from that package; a call from another package is refused until a witness
-can cross the package boundary. A deferred call
+named types gives it a witness for calls from that package, and a call from another package then names that
+package's pair or dynamic witness. A deferred call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
 
@@ -381,6 +382,141 @@ partial struct Wrapped<T, TΔObject>
 Guarded by the `WitnessForeignPointerHome` behavioral test (both shapes and the pointer-method idiom over another
 package's type, output-compared vs Go) and `TestShapeWitnessForeignPointerHome` (the unexported and same-name
 refusals, and the selection of a type that holds a witnessed declaration).
+
+### Another package's witness declaration takes its pair, or its dynamic witness `IΔshapeDyn`
+
+A package that instantiates ANOTHER package's witness declaration at a pointer names the witness that package
+declares. When the declaring package's own source instantiates the same pair, it names that pair
+(`decl.LжObjectΔshape`); otherwise it names the declaring package's dynamic witness, `IΔshapeDyn<ж<E>>`. The choice is
+read from the declaring package's source, never from what is on disk, so the C# names a package emits do not depend
+on which other packages are converted beside it. A carrier over its own type parameter that holds another package's
+carrier (`Cache[T decl.Object]` holding `decl.Store[T]`) takes a witness parameter and forwards it:
+
+<!-- source: src/tests/Behavioral/WitnessDynCrossAssembly/user/user.go:15-18 -->
+```go
+	var c holder.Cache[*elem.Cfg]
+	c.Put(&elem.Cfg{Name: &a})
+	var d holder.Cache[*decl.L]
+	d.Put(&decl.L{N: "L"})
+```
+
+<!-- source: src/tests/Behavioral/WitnessDynCrossAssembly/user/user.cs:13-16 -->
+```csharp
+    holder.Cache<ж<elem.Cfg>, decl.ObjectΔshapeDyn<ж<elem.Cfg>>> c = default;
+    c.Put(Ꮡ(new elem.Cfg(Name: Ꮡa)));
+    holder.Cache<ж<decl.L>, decl.LжObjectΔshape> d = default;
+    d.Put(Ꮡ(new decl.L(N: "L")));
+```
+
+`decl` imports neither `elem` nor `holder`, so no assembly could declare a pair for `*elem.Cfg` under `decl.Object`.
+The dynamic witness binds each method on first call, from the generated method set of the type argument's element
+(`GoShapeWitness.Bind` over `GoReflect.GeneratedMethodSet`), and caches the delegate; a type with no such method
+panics as a Go runtime error. It is declared beside the interface's other witnesses only where an exported carrier of
+a package other than `main` takes that interface, since only another package can need it.
+
+An exported generic of a package other than `main` is witnessed from its declaration alone, whether or not its own
+package instantiates it, when a selected type parameter is not the pointer-method idiom's: its importers instantiate
+it, and its C# arity must not depend on which of them are converted. Such a generic may also be constrained by
+another package's interface. That interface's witnesses are declared by its own package when that package has an
+exported witnessed generic under it; otherwise the generic's package declares them under a qualified name
+(`apiꓸObjectΔshape`, `apiꓸObjectΔshapeOf`, `apiꓸObjectΔshapeDyn`). client-go's gentype and listers are the shape:
+
+<!-- source: src/tests/Behavioral/WitnessDeclIntrinsic/lib/lib.go:38-43 -->
+```go
+// Lister is constrained by ANOTHER package's interface, whose package declares no generics.
+type Lister[T api.Object] struct{ items []T }
+
+func (l *Lister[T]) First() string { return *l.items[0].GetName() }
+
+func New[T api.Object](items ...T) *Lister[T] { return &Lister[T]{items: items} }
+```
+
+<!-- source: src/tests/Behavioral/WitnessDeclIntrinsic/main.cs:20 -->
+```csharp
+    var l = lib.New<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>>(Ꮡ(new api.Node(ID: "n")), Ꮡ(new api.Node(ID: "m")));
+```
+
+The body of such a generic takes what its witnessed type parameters need. A value of one converted to a non-empty
+interface has no C# constraint to convert through, so it converts at run time through its dynamic type, the
+conversion an assertion uses; a nil pointer stays Go's non-nil interface:
+
+<!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.go:43 -->
+```go
+func (c *Client[T, L]) First() api.Object { return c.items[0] }
+```
+
+<!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.cs:57 -->
+```csharp
+{ return ((any)(c.items[0].ΔCopy()).OrTypedNilOf())?._<api.Object>(); }
+```
+
+A witnessed type parameter handed to another generic of the same package (gentype's `Client` embedding the
+unexported `alsoLister` and handing it its type parameters) witnesses that generic at the position too. An interface
+type argument that is the constraint, or embeds it, takes the generic witness, whose calls dispatch through the
+interface; under a dynamic witness it binds the interface's own method.
+
+A witnessed type parameter handed to another package's generic whose package declares its own witnesses for the same
+interface (tools/cache calling consistencydetector, each declaring `runtimeꓸObjectΔshape`) gives its declaration one
+more witness parameter, of that package's family, which it passes on. An instantiation fills it with the witness that
+package's own source names for the type argument, the one its generic takes when named directly, so a value built
+inside keeps one C# type however it is reached. A generic that hands the type parameter on again takes the families of
+the generic it hands it to:
+
+<!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.go:63-66 -->
+```go
+func names[T api.Object](list check.ListFunc[T]) []string { return check.Names(list) }
+
+// ObjectNames instantiates names with the interface itself.
+func ObjectNames(objs []api.Object) []string { return names(func() []api.Object { return objs }) }
+```
+
+<!-- source: src/tests/Behavioral/WitnessKeptBody/lib/lib.cs:77-85 -->
+```csharp
+internal static slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
+    where TΔObject : struct, apiꓸObjectΔshape<T>
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
+{ return check.Names<T, TΔcheckꓸObject>(list); }
+
+public static slice<@string> ObjectNames(slice<api.Object> objs) {
+    var objsʗ1 = objs;
+    return names<api.Object, apiꓸObjectΔshapeOf<api.Object>, check.apiꓸObjectΔshapeOf<api.Object>>([GoFunc("ObjectNames.func1")] () => objsʗ1);
+}
+```
+
+A generic type that holds another family's carrier takes the same parameter, so the field's C# type is the one an
+importer names for `check.Store[*api.Node]` directly:
+
+<!-- source: src/tests/Behavioral/WitnessCrossFamily/lib/lib.go:9 -->
+```go
+type Client[T api.Object] struct{ S check.Store[T] }
+```
+
+<!-- source: src/tests/Behavioral/WitnessCrossFamily/lib/lib.cs:9-14 -->
+```csharp
+partial struct Client<T, TΔObject, TΔcheckꓸObject>
+    where TΔObject : struct, apiꓸObjectΔshape<T>
+    where TΔcheckꓸObject : struct, check.apiꓸObjectΔshape<T>
+{
+    public check.Store<T, TΔcheckꓸObject> S;
+}
+```
+
+<!-- source: src/tests/Behavioral/WitnessCrossFamily/main.cs:13-15 -->
+```csharp
+    lib.Client<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>, check.apiꓸNodeжapiꓸObjectΔshape> c = default;
+    c.Put(Ꮡ(new api.Node(Name: "a")));
+    check.Store<ж<api.Node>, check.apiꓸNodeжapiꓸObjectΔshape> s = c.Store();
+```
+
+A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
+calls the method converts. So is a type parameter whose constraint is not a named interface
+(`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
+
+A pointer-method idiom generic keeps the predicate of its own package: it is witnessed where its package instantiates
+it with a pointer, since its pointer instantiations convert without a witness otherwise. Guarded by the
+`WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `WitnessKeptBody` and `WitnessCrossFamily` behavioral tests (output-compared vs Go) and
+`TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection`, `TestShapeWitnessRefusalsFireBySite` and
+`TestShapeWitnessUnnamedConstraintForward` in `shapeWitness_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 

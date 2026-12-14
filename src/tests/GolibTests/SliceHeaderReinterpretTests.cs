@@ -64,7 +64,7 @@ public class SliceHeaderReinterpretTests
 
         ж<SliceHeaderShape> header = Ꮡb.Reinterpret<slice<byte>, SliceHeaderShape>();
 
-        Assert.IsInstanceOfType(header, typeof(SliceHeaderBox<slice<byte>, SliceHeaderShape>), "the pair takes the header box, not the address route");
+        Assert.IsInstanceOfType(header, typeof(SliceHeaderBox<SliceHeaderShape>), "the pair takes the header box, not the address route");
         Assert.AreEqual(8, (int)header.Value.len, "len is the subslice's");
         Assert.AreEqual(24, (int)header.Value.cap, "cap runs to the end of the backing, as Go's does");
 
@@ -213,16 +213,17 @@ public class SliceHeaderReinterpretTests
         slice<byte> whole = new(Backing(16));
         ref slice<byte> b = ref heap(whole, out ж<slice<byte>> Ꮡb);
         ж<ThreeWords> words = Ꮡb.Reinterpret<slice<byte>, ThreeWords>();
-        Assert.IsNotInstanceOfType(words, typeof(SliceHeaderBox<slice<byte>, ThreeWords>), "a three-integer struct is not a header");
-        Assert.IsFalse(SliceHeaderBox<slice<byte>, ThreeWords>.Applies);
+        Assert.IsNotInstanceOfType(words, typeof(SliceHeaderBox<ThreeWords>), "a three-integer struct is not a header");
+        Assert.IsFalse(SliceHeaderBox<ThreeWords>.Applies);
 
         // A header over an ARRAY box, not a slice: Go has no such reinterpretation and the adapter declines.
-        Assert.IsFalse(SliceHeaderBox<array<byte>, SliceHeaderShape>.Applies, "the source must be slice<X>");
+        Assert.IsFalse(SliceHeaderViews.IsSliceType(typeof(array<byte>)), "the source must be slice<X>");
 
         // The STRING header is the other half of the seam. It stayed off this box until the unsafeheader write-through
         // seat (2026-10-21) admitted it as its own box, StringHeaderBox, which this arm now pins: the slice box still
         // declines the pair, and the string box serves it.
-        Assert.IsFalse(SliceHeaderBox<@string, StringHeaderShape>.Applies, "the slice header box declines a string source");
+        Assert.IsFalse(SliceHeaderViews.IsSliceType(typeof(@string)), "the slice header box declines a string source");
+        Assert.IsFalse(SliceHeaderBox<StringHeaderShape>.Applies, "a two-word header is not a slice header");
         Assert.IsTrue(StringHeaderBox<StringHeaderShape>.Applies, "the string half is admitted, by its own box");
     }
 }

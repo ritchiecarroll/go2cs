@@ -74,8 +74,8 @@ can be planned against:
 | **F2** | Committed `.cs` blobs are stored **LF** (`git ls-files --eol` → `i/lf`), while the converter deterministically emits **CRLF**. A fresh Linux clone (`core.autocrlf=false` by default) therefore materializes LF and every single converted file reports as modified. `check-no-regression.ps1` is 100 % false-positive on Linux before the first line of converter work. | **S1** |
 | **F3** ✅ | `packageInfoWriter.go:52` splits a **read-back** `package_info.cs` on `"\r\n"`. The `.gitattributes` `eol=crlf` pins (commit `026762932`) cover the three *embedded templates* only — they do **not** cover this seam. On an LF checkout the section markers are never found and the converter `log.Fatal`s on the first package. Consequence of F2, but a separate remedy. | **S1** |<br>**FIXED** (landed early, as a blocker of the issue-#33 regression test — that test calls `processConversion`, and a `log.Fatal` ends the whole `go test` binary). Both splits are now EOL-agnostic, the template one too: the `eol=crlf` pin governs a *checkout*, so a tree materialized before the pin landed embeds an LF template and a **fresh** `package_info.cs` was fatal as well. Measured on Linux: 0/569 behavioral packages converted before, 569/569 after, and **42** `.cs` files that had been emitting an unresolved `«ADAPTER:…»` marker (the records live in the `package_info.cs` the converter could not read) now match their committed Windows goldens byte-for-byte modulo CRLF — the fix moves Linux output TOWARD the canonical corpus and no file away from it. |
 | **F4** | Every harness instrument breaks on Linux at line 30-ish: `Join-Path $root "src\go2cs"`, `bin\go2cs.exe`, <code>-notmatch '&#92;&#92;(bin&#124;obj)'</code>, `($_.FullName -split '\\').Count`, `Path.Combine(base, @"..\..\..\..")`, `PublishProfile = "win-x64"`, `BinOutput.Split(@"\")`. The depth-sort and bin/obj filters fail **silently**, which reverts the deepest-first invariant that closed FALSE-GREEN route #3. | **S1** |
-| **F5** ✅ | Hosted on Linux, the converter emits `$(go2csPath)core\fmt/\fmt.csproj` — `filepath.Join` on Unix does not normalize the `\` the code injects two lines earlier (`importOperations.go:263`, `:324`). Every emitted `ProjectReference` to a stdlib package is malformed. | **S1** |<br>**FIXED** (lane r47a, as a whole-corpus rebank). The ruling was to emit `/` **universally** rather than per-host: MSBuild accepts forward slashes on Windows too, so ONE corpus form is correct on every host. Every emitter of a relative path into an emitted MSBuild file moved — both csproj templates, the validation-pack block, the nine publish profiles, the fixed test-project references, and the three reference-composition sites (now one helper, `emittedProjectReference`) — plus a `filepath.ToSlash` at each of the two emission points, because `filepath.Rel` returns OS-native. Corpus footprint: **297** stdlib `.csproj` + 7 hand-owned `core` files + the behavioral/performance/test-host projects; **zero** `.cs` movement. Detail in the execution log below and in [`ConversionStrategies-Reference.md`](ConversionStrategies-Reference.md) §"Path separators in emitted MSBuild files". |
-| **F6** | `pathReplace` (`importOperations.go:458`) gates case-insensitivity on `runtime.GOOS == "windows"`. On Linux the exact-match replace **silently no-ops** when the resolved `GOROOT` spelling differs from `go/build`'s (symlinked toolchains), leaving a machine-specific absolute path in the emitted csproj with no diagnostic. | **S2** |
+| **F5** ✅ | Hosted on Linux, the converter emits `$(go2csPath)core\fmt/\fmt.csproj` — `filepath.Join` on Unix does not normalize the `\` the code injects two lines earlier (`importOperations.go:265`, `:326`). Every emitted `ProjectReference` to a stdlib package is malformed. | **S1** |<br>**FIXED** (lane r47a, as a whole-corpus rebank). The ruling was to emit `/` **universally** rather than per-host: MSBuild accepts forward slashes on Windows too, so ONE corpus form is correct on every host. Every emitter of a relative path into an emitted MSBuild file moved — both csproj templates, the validation-pack block, the nine publish profiles, the fixed test-project references, and the three reference-composition sites (now one helper, `emittedProjectReference`) — plus a `filepath.ToSlash` at each of the two emission points, because `filepath.Rel` returns OS-native. Corpus footprint: **297** stdlib `.csproj` + 7 hand-owned `core` files + the behavioral/performance/test-host projects; **zero** `.cs` movement. Detail in the execution log below and in [`ConversionStrategies-Reference.md`](ConversionStrategies-Reference.md) §"Path separators in emitted MSBuild files". |
+| **F6** | `pathReplace` (`importOperations.go:485`) gates case-insensitivity on `runtime.GOOS == "windows"`. On Linux the exact-match replace **silently no-ops** when the resolved `GOROOT` spelling differs from `go/build`'s (symlinked toolchains), leaving a machine-specific absolute path in the emitted csproj with no diagnostic. | **S2** |
 | **F7** | `deploy-core.ps1` stages the tree with **robocopy**, which does not exist on Linux. It is the only script with a hard external Windows dependency. | **S2** |
 | **F8** | Two behavioral tests are Windows-semantic by construction (`LocalTimeZone`, `FindFirstFileData`); a third (`StdLibInternalAbi`) is `-text`-pinned for runtime byte-exactness. `time.initLocal` → `syscall.GetTimeZoneInformation` → `DllImport("kernel32.dll")` is a hard Linux fault on any converted program that touches `time.Local`. | **S2** |
 | **F9** | NuGet packing is already RID-agnostic and needs no packaging change — but the *content* is GOOS-pinned, so `go.os`/`go.syscall`/`go.net`/`go.time` published today are Windows-only libraries wearing platform-neutral package IDs. That is a correctness-of-claim problem, not a build problem. | **S2** |
@@ -661,10 +661,10 @@ cross-builds today. Four seams nonetheless make a Linux *host* wrong.
 **Evidence.**
 
 ```go
-// src/go2cs/importOperations.go:263
+// src/go2cs/importOperations.go:265
 projectReference := filepath.Join(strings.ReplaceAll(targetDir, "/", "\\"), "\\"+packageName+".csproj")
 ```
-and the identical form at `src/go2cs/importOperations.go:324`.
+and the identical form at `src/go2cs/importOperations.go:326`.
 
 Trace it on Linux. `pkg.Dir` is `/usr/local/go/src/fmt`; `pathReplace` yields `targetDir =
 "$(go2csPath)core/fmt"`; `ReplaceAll("/", "\\")` yields `"$(go2csPath)core\fmt"`; then `filepath.Join` — which
@@ -729,7 +729,7 @@ Two caveats to carry:
 **Evidence.**
 
 ```go
-// src/go2cs/importOperations.go:458
+// src/go2cs/importOperations.go:485
 func pathReplace(subject string, search string, replace string) string {
     if runtime.GOOS == "windows" {
         searchRE := regexp.MustCompile("(?i)" + regexp.QuoteMeta(search))
@@ -739,7 +739,7 @@ func pathReplace(subject string, search string, replace string) string {
 }
 ```
 
-Call sites: `importOperations.go:44`, `:256`, `:258`, `:321`.
+Call sites: `importOperations.go:46`, `:258`, `:260`, `:323`.
 
 **Risk.** The failure mode on Linux is not case — Go import paths and `GOROOT/src` are lowercase — it is a
 **silent no-match**. If `options.goRoot` and the directory `go/build` reports differ by even one character
@@ -748,7 +748,7 @@ at a symlink), the replace does nothing, `targetDir` stays the absolute GOROOT p
 `ProjectReference` becomes a machine-specific absolute path to a `.csproj` under `GOROOT` — which does not
 exist. No warning is printed.
 
-The same class applies to `isPathUnder` (`importOperations.go:449`), whose doc comment already claims
+The same class applies to `isPathUnder` (`importOperations.go:476`), whose doc comment already claims
 "case-insensitive on Windows" but which uses `filepath.Rel` — correct on both, but equally exact-match.
 
 **Remedy.** Two parts, both cheap:
@@ -772,7 +772,7 @@ The same class applies to `isPathUnder` (`importOperations.go:449`), whose doc c
 > normalized; the write path is untouched, so emitted bytes are the writer's CRLF either way.
 >
 > The rest of the census (write-only sites, the already-EOL-agnostic read-backs, the
-> `testConversion.go:1583` substring-insert) is unchanged and still open where marked.
+> `testConversion.go:1585` substring-insert) is unchanged and still open where marked.
 
 The `.gitattributes` pin added in `026762932`:
 
@@ -788,11 +788,11 @@ covers exactly the three files **embedded** at compile time. Its reasoning is so
 
 | Class | Sites | Safe on Linux? |
 |:--|:--|:--|
-| **Write-only** — `WriteString`/`Join` emitting CRLF into new output | `initOrderOperations.go:460-545`, `testConversion.go:935-978`, `:1816-1841`, `projectFileWriter.go:104,142-149,290,294`, `autoSiblingOperations.go:103,137-141`, `readme.go:107`, `moduleConverter.go:595`, `solutionGenerator.go:231,393`, `packageStateOperations.go:176`, `internal/stdlibmeta/generate.go:84-95` | **Yes.** Host-independent by construction — the converter always emits CRLF, which is what makes its output deterministic. Keep them. |
+| **Write-only** — `WriteString`/`Join` emitting CRLF into new output | `initOrderOperations.go:461-546`, `testConversion.go:937-980`, `:1825-1850`, `projectFileWriter.go:104,142-149,290,294`, `autoSiblingOperations.go:103,137-141`, `readme.go:107`, `moduleConverter.go:597`, `solutionGenerator.go:231,393`, `packageStateOperations.go:176`, `internal/stdlibmeta/generate.go:84-95` | **Yes.** Host-independent by construction — the converter always emits CRLF, which is what makes its output deterministic. Keep them. |
 | **Template split** — splits the embedded skeleton | `packageInfoWriter.go:57` | **Yes**, given the `eol=crlf` pin. |
 | **Read-back split** — splits a file read off disk | **`packageInfoWriter.go:52`** | **NO.** |
-| **Read-back, EOL-agnostic** | `adapterNameCollisions.go:121` (splits `"\n"`), `directiveOperations.go:58,467` and `importOperations.go:748` (`bufio.Scanner`, which drops a trailing `\r`), `stdLibConverter.go:437`, `testConversion.go:2691` (split `"\n"`), `readmeValidationBadge.go:172` (`parseProofTotals`, explicitly CRLF-tested at `readmeValidationBadge_test.go:330`) | **Yes.** |
-| **Read-back, substring-insert** | `testConversion.go:1583` (`strings.Replace(contents, productionUsing, productionUsing+"\r\n"+testUsing, 1)`) | **Conditionally.** The target `package_test_info.cs` is seeded from the production file in the same run, so it is CRLF in practice; it becomes wrong if a committed LF copy is ever the input. |
+| **Read-back, EOL-agnostic** | `adapterNameCollisions.go:121` (splits `"\n"`), `directiveOperations.go:58,467` and `importOperations.go:775` (`bufio.Scanner`, which drops a trailing `\r`), `stdLibConverter.go:437`, `testConversion.go:2700` (split `"\n"`), `readmeValidationBadge.go:172` (`parseProofTotals`, explicitly CRLF-tested at `readmeValidationBadge_test.go:330`) | **Yes.** |
+| **Read-back, substring-insert** | `testConversion.go:1585` (`strings.Replace(contents, productionUsing, productionUsing+"\r\n"+testUsing, 1)`) | **Conditionally.** The target `package_test_info.cs` is seeded from the production file in the same run, so it is CRLF in practice; it becomes wrong if a committed LF copy is ever the input. |
 | **Byte-equality** | `projectFileWriter.go:417` `needToWriteFile` | Harmless — an LF-on-disk file simply gets rewritten. Contributes to the dirty-tree symptom (F2), not to a failure. |
 
 **The one real seam:**
@@ -824,8 +824,8 @@ which is all 302 stdlib packages and all 569 behavioral packages. Hard stop on t
 packageInfoLines = strings.Split(strings.ReplaceAll(string(packageInfoBytes), "\r\n", "\n"), "\n")
 ```
 
-The writer at `packageInfoWriter.go:608` already appends `"\r\n"` per line, so output stays byte-identical on
-Windows and becomes byte-identical on Linux. Fix the `testConversion.go:1583` insert the same way (search for
+The writer at `packageInfoWriter.go:622` already appends `"\r\n"` per line, so output stays byte-identical on
+Windows and becomes byte-identical on Linux. Fix the `testConversion.go:1585` insert the same way (search for
 both forms, insert the platform-independent `"\r\n"`). **Zero golden impact** — verified by construction: the
 read path changes, the write path does not.
 
@@ -838,9 +838,9 @@ loader:
 
 - `conversionDriver.go:83` — `cfg.Env = append(os.Environ(), "GOOS=…", "GOARCH=…")`
 - `stdLibConverter.go:235-236`, `:332-333`
-- `moduleConverter.go:164`
+- `moduleConverter.go:166`
 - `testAliasShadowOperations.go:58-59` — `buildContext.GOOS/GOARCH`
-- `testConversion.go:372-373`, `:1010-1011`, `:4389`
+- `testConversion.go:372-373`, `:1012-1013`, `:4415`
 
 Filename build constraints are evaluated against the same target: `directiveOperations.go:357-408` implements
 go/build's `goodOSArchFile` rule over `knownGOOS`/`knownGOARCH` tables. The mechanism is complete and
@@ -849,9 +849,9 @@ follows the converter's host, which is the trap: **running `go2cs -stdlib` on Li
 different corpus than running it on Windows.** Any Linux lane must pass `-platforms` explicitly rather than
 relying on the default.
 
-No Windows-only external tool is invoked by the converter. Child processes are `git` (`testConversion.go:3771`),
+No Windows-only external tool is invoked by the converter. Child processes are `git` (`testConversion.go:3785`),
 `go`, and `dotnet` (`:3807`, `:3810`, `:4189`, `:4191`), all through
-`runCommandWithTimeout` (`testConversion.go:4395`), which uses `exec.CommandContext` — portable.
+`runCommandWithTimeout` (`testConversion.go:4421`), which uses `exec.CommandContext` — portable.
 
 ---
 
@@ -918,9 +918,9 @@ Two things are already portable and should not be re-litigated:
 
 #### A2.3 — The `go test` corollary
 
-`runCommandWithTimeout` (`testConversion.go:4395-4406`) exports `GOOS`/`GOARCH` from `-platforms` to **both**
+`runCommandWithTimeout` (`testConversion.go:4421-4432`) exports `GOOS`/`GOARCH` from `-platforms` to **both**
 sides of the differential oracle, including the `go test -json -count=1` baseline
-(`testConversion.go:4203`). `go test` for `GOOS=windows` on a Linux host builds a Windows test binary it
+(`testConversion.go:4222`). `go test` for `GOOS=windows` on a Linux host builds a Windows test binary it
 cannot execute. **The Phase-4 `-tests` pipeline and `run-validated-sweep.ps1` cannot run against the
 Windows-target corpus on Linux, at all.** They are not slow or flaky there; they are unavailable. Only a
 `GOOS=linux` corpus makes them meaningful on Linux, and that corpus's validation roster starts from zero.
@@ -1247,9 +1247,9 @@ equality proof, and do it **before** Arc 2 so no converter change is buried unde
 
 #### A6.2 — The `-tests` pipeline's Windows assumptions
 
-Better than expected. `runCommandWithTimeout` (`testConversion.go:4395`) drives `dotnet build`,
+Better than expected. `runCommandWithTimeout` (`testConversion.go:4421`) drives `dotnet build`,
 `dotnet run --project`, `go test -json` and `git rev-parse` through `exec.CommandContext` — no `.exe`, no
-shell, no `taskkill`. Fixture staging uses `filepath.FromSlash` (`testConversion.go:3530`, `:3646`), and the
+shell, no `taskkill`. Fixture staging uses `filepath.FromSlash` (`testConversion.go:3544`, `:3660`), and the
 hand-owned host normalizes separators explicitly (`src/core/testing/TestHost.cs:253,262`:
 `relativePath.Replace('/', Path.DirectorySeparatorChar)`).
 
@@ -1258,7 +1258,7 @@ The three real issues are elsewhere:
 1. **§A2.3** — the pipeline exports `GOOS=windows` to `go test` on both sides. Unavailable on Linux until
    there is a Linux corpus.
 2. **One disclosed divergence is host-specific.** `os_test.TestRemoveAllWithExecutedProcess` is disclosed
-   because a .NET **apphost** cannot be single-file-copied (`testConversion.go:2319-2325`,
+   because a .NET **apphost** cannot be single-file-copied (`testConversion.go:2328-2334`,
    `hostfxr 0x8000809a`). The apphost mechanism is identical on Linux, so the disclosure survives — but its
    *signature* (the error text) will not. Disclosure manifests are signature-pinned by design, so a Linux
    corpus needs its own `go2cs_test_disclosures.json` per package, not a shared one.
@@ -1451,7 +1451,7 @@ line of work with its own gates.
 1. **`.gitattributes` `eol=crlf` pinning** (§A6.1) + `git add --renormalize .` as its own commit.
    Gate: `git ls-files --eol src/core/fmt/print.cs` reports `attr/text eol=crlf`; full
    `check-no-regression.ps1` green on Windows afterward.
-2. **`packageInfoWriter.go:52` EOL-agnostic split** + the `testConversion.go:1583` insert (§A1.3), with a
+2. **`packageInfoWriter.go:52` EOL-agnostic split** + the `testConversion.go:1585` insert (§A1.3), with a
    converter unit test feeding an LF `package_info.cs` fixture.
    Gate: goldens byte-identical (this is a read-path change only); full CNR green.
 3. **Update `.gitattributes` and `src/go2cs.slnx` path casing** for rename (b) if not already carried there
@@ -1550,11 +1550,11 @@ Every command below is read-only. Run from the repository root unless noted.
 | P23 | <code>grep -rn 'DllImport&#92;&#124;kernel32&#92;&#124;RuntimeInformation&#92;&#124;OSPlatform&#92;&#124;Process.Start&#92;&#124;DirectorySeparator' src/core/golib</code> | **no platform-coupled hits** (only `Marshal.SizeOf`/`MemoryMarshal` intrinsics) |
 | P24 | `grep -rn 'Console\.' src/core/golib/builtin.cs` | `:61` `Console.OutputEncoding = Console.InputEncoding = Encoding.UTF8`; `:1629,1638` `print`/`println` → `Console.Error` |
 | P25 | `grep -n '\\r\\n' src/go2cs/*.go` (non-test) | 100+ write-only sites; **one read-back split: `packageInfoWriter.go:52`**; template split at `:57` |
-| P26 | <code>grep -rn 'os.ReadFile&#92;&#124;os.Open(' src/go2cs/&#42;.go</code> (non-test) | 27 sites; all EOL-agnostic except `packageInfoWriter.go:46` and the substring-insert at `testConversion.go:1568` |
-| P27 | `grep -n 'log.Fatal' src/go2cs/packageInfoWriter.go` | `:120 :175 :381 :528 :586` — one per marker section |
-| P28 | `grep -n 'pathReplace(' src/go2cs/importOperations.go` | `:44 :256 :258 :321`; definition `:458` with the `runtime.GOOS == "windows"` gate |
+| P26 | <code>grep -rn 'os.ReadFile&#92;&#124;os.Open(' src/go2cs/&#42;.go</code> (non-test) | 27 sites; all EOL-agnostic except `packageInfoWriter.go:46` and the substring-insert at `testConversion.go:1570` |
+| P27 | `grep -n 'log.Fatal' src/go2cs/packageInfoWriter.go` | `:120 :175 :385 :532 :600` — one per marker section |
+| P28 | `grep -n 'pathReplace(' src/go2cs/importOperations.go` | `:46 :258 :260 :323`; definition `:485` with the `runtime.GOOS == "windows"` gate |
 | P29 | `sed -n '263p;324p' src/go2cs/importOperations.go` | `filepath.Join(strings.ReplaceAll(targetDir, "/", "\\"), "\\"+packageName+".csproj")` |
-| P30 | <code>grep -n 'GOOS&#92;&#124;GOARCH' src/go2cs/&#42;.go</code> (non-test) | `main.go:98`; `conversionDriver.go:83`; `stdLibConverter.go:235,244,332,333`; `moduleConverter.go:164`; `testAliasShadowOperations.go:58,59`; `testConversion.go:372,373,1010,1011,4389`; `directiveOperations.go:357-408` (`knownGOOS`/`knownGOARCH`) |
+| P30 | <code>grep -n 'GOOS&#92;&#124;GOARCH' src/go2cs/&#42;.go</code> (non-test) | `main.go:98`; `conversionDriver.go:83`; `stdLibConverter.go:235,244,332,333`; `moduleConverter.go:166`; `testAliasShadowOperations.go:58,59`; `testConversion.go:372,373,1012,1013,4415`; `directiveOperations.go:357-408` (`knownGOOS`/`knownGOARCH`) |
 | P31 | `cat src/core/fmt/fmt.csproj` | 10 `<ProjectReference Include="$(go2csPath)core\…\….csproj" />`; `USERPROFILE`→`HOME` fallback present |
 | P32 | `cat src/core/golib/golib.csproj` | `$(USERPROFILE)\go2cs\` **without** the `HOME` fallback |
 | P33 | `grep -n 'Import Project="\$(MSBuild' "$SDK/Microsoft.Common.CurrentVersion.targets"` (SDK 9.0.316) | `:18`, `:27`, `:28`, `:6961`, … — `$(Property)\literal\path` with matching `Exists('$(Property)\…')` conditions |

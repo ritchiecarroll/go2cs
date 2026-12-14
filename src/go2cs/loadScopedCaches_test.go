@@ -45,7 +45,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 
 	named := types.NewNamed(types.NewTypeName(0, stale, "T", nil), types.NewStruct(nil, nil), nil)
 	packageClassMethodTypes.Store(named, true)
-	shapeWitnessForeign[stale.Path()] = map[types.Object]*shapeWitnessDecl{fn: {obj: fn}}
+	shapeWitnessForeign[stale.Path()] = &shapeWitnessForeignPackage{selection: map[types.Object]*shapeWitnessDecl{fn: {obj: fn}}}
 
 	resetLoadScopedCaches()
 

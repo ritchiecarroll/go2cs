@@ -286,14 +286,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// So does an ERASED one with no shape witness beside it (shapeWitnessUnwitnessedPointerMethods): it renders as the
 	// box ж<S> of an unknown S, which implements nothing in C# statically, and the dynamic type binds *S's methods at
 	// run time. x/tools' inspector.All, which only its importers instantiate, is the shape (CS1503 in the x/text
-	// census, before the conversion was refused). A WITNESSED
-	// one converted to a non-empty interface is refused before it reaches here (shapeWitnessBodyRefusals), so every
-	// pointer core that does reach here takes this route.
+	// census, before the conversion was refused).
+	//
+	// So does a WITNESSED one (a selected position of the declaration being emitted, witness parameter or not): its C#
+	// clause is dropped, so it is the box or the value itself and implements nothing statically, and its dynamic type
+	// binds the methods at run time. client-go's gentype returns its T as runtime.Object; without this the cast was
+	// an explicit C# cast the box fails at run time, or no conversion at all (CS0266).
 	if tp, ok := targetType.(*types.TypeParam); ok && exprResult != "" {
 		if _, targetIsParam := interfaceType.(*types.TypeParam); !targetIsParam {
 			_, pointerCore := pointerCoreConstraint(tp)
 
-			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && (!typeParamReachesInterface(tp, interfaceType) || pointerCore) {
+			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && (!typeParamReachesInterface(tp, interfaceType) || pointerCore || v.currentShapeWitnessClauseDropped(tp)) {
 				return fmt.Sprintf("((any)(%s).OrTypedNilOf())?._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
 			}
 		}
