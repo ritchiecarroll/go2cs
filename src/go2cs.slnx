@@ -1367,6 +1367,8 @@
     <Project Path="tests/Behavioral/PipeCloseUnblocksRead/PipeCloseUnblocksRead.csproj" />
     <Project Path="tests/Behavioral/PipeSharedFileObject/PipeSharedFileObject.csproj" />
     <Project Path="tests/Behavioral/PlainSendOperandOrder/PlainSendOperandOrder.csproj" />
+    <Project Path="tests/Behavioral/PointerAdapterGenericInterface/PointerAdapterGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/PointerAdapterGenericInterface/cache/PointerAdapterGenericInterface.cache.csproj" />
     <Project Path="tests/Behavioral/PointerAliasForms/PointerAliasForms.csproj" />
     <Project Path="tests/Behavioral/PointerArraySlice/PointerArraySlice.csproj" />
     <Project Path="tests/Behavioral/PointerEmbedQualified/PointerEmbedQualified.csproj" />
@@ -1897,6 +1899,9 @@
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/holder/WitnessDynCrossAssembly.holder.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/typed/WitnessDynCrossAssembly.typed.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/user/WitnessDynCrossAssembly.user.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignMethodHost/WitnessForeignMethodHost.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignMethodHost/apimachinery/meta/v1/WitnessForeignMethodHost.apimachinery.meta.v1.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignMethodHost/client/tools/cache/WitnessForeignMethodHost.client.tools.cache.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/WitnessForeignPointerHome.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/cache/WitnessForeignPointerHome.cache.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/meta/WitnessForeignPointerHome.meta.csproj" />
