@@ -68,6 +68,15 @@ func mapiterinit(rtype unsafe.Pointer, m unsafe.Pointer, it *hiter)
 //go:linkname mapiternext reflect.mapiternext
 func mapiternext(it *hiter)
 
+// Labels is a named map type, the shape of a Kubernetes label set; holder carries it as a field, as the structs
+// json-iterator encodes do.
+type Labels map[string]int
+
+type holder struct {
+	N int64
+	L Labels
+}
+
 var (
 	tMap = rtypeOf(reflect.TypeOf(map[string]int(nil)))
 	tKey = rtypeOf(reflect.TypeOf(""))
@@ -76,18 +85,22 @@ var (
 
 // assign is reflect2's UnsafeSetIndex: a new key and a new elem (unsafe_New), filled, then mapassign over the word
 // read from the map variable.
-func assign(ptr unsafe.Pointer, k string, v int) {
+func assign(ptr unsafe.Pointer, k string, v int) { assignOf(tMap, ptr, k, v) }
+
+func assignOf(rtype, ptr unsafe.Pointer, k string, v int) {
 	key := unsafe_New(tKey)
 	*(*string)(key) = k
 	elem := unsafe_New(tInt)
 	*(*int)(elem) = v
-	mapassign(tMap, *(*unsafe.Pointer)(ptr), key, elem)
+	mapassign(rtype, *(*unsafe.Pointer)(ptr), key, elem)
 }
 
 // entries is reflect2's UnsafeIterate over a map word: init, then read the two words and advance until key is nil.
-func entries(m unsafe.Pointer) string {
+func entries(m unsafe.Pointer) string { return entriesOf(tMap, m) }
+
+func entriesOf(rtype, m unsafe.Pointer) string {
 	it := new(hiter)
-	mapiterinit(tMap, m, it)
+	mapiterinit(rtype, m, it)
 	var got []string
 	for it.key != nil {
 		got = append(got, fmt.Sprintf("%s=%d", *(*string)(it.key), *(*int)(it.value)))
@@ -138,4 +151,23 @@ func main() {
 
 	n := unsafe_New(tInt)
 	fmt.Println("10 unsafe_New is a zero value:", *(*int)(n))
+
+	// json-iterator's map FIELD of a NAMED map type: reflect.New's pointer plus the field's offset is the field's
+	// address, the map word is read through it, and the type word is the field type's.
+	ht := reflect.TypeOf(holder{})
+	hv := reflect.New(ht)
+	hp := hv.Interface().(*holder)
+	hp.L = Labels{"p": 7, "q": 8}
+	lf, _ := ht.FieldByName("L")
+	lptr := unsafe.Pointer(uintptr(hv.UnsafePointer()) + lf.Offset)
+	tLabels := rtypeOf(lf.Type)
+	fmt.Println("11 iterate a named map field's word:", entriesOf(tLabels, *(*unsafe.Pointer)(lptr)))
+	assignOf(tLabels, lptr, "r", 9)
+	fmt.Println("12 assign through a named map field's word:", len(hp.L), hp.L["r"])
+
+	hp.L = nil
+	madeL := makemap(tLabels, 0)
+	typedmemmove(tLabels, lptr, unsafe.Pointer(&madeL))
+	assignOf(tLabels, lptr, "s", 4)
+	fmt.Println("13 made and stored into a nil named map field:", hp.L != nil, len(hp.L), hp.L["s"])
 }

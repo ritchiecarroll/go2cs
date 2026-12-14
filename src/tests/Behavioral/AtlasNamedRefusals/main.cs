@@ -120,6 +120,10 @@ internal static void served(@string label, Func<(any, any)> f) { pin(label, "", 
 
 internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, eface>()).Value.data; }
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object mapStringInt1ˢ = (@string)"map[string]int 1"u8;
+private static readonly object mainLabels1ˢ = (@string)"main.Labels 1"u8;
+
 internal static void main() {
     var ns = slice<node>([new(kind: 1, child: 2), new(kind: 2, data: slice<byte>("x"u8)), new(kind: 3)]);
     var nsʗ1 = ns;
@@ -154,6 +158,7 @@ internal static void main() {
 
     @string arithmetic = "unsafe pointer arithmetic on a managed pointer with no address";
     @string variableStore = "unsafe.Pointer store: the stored pointer names no live Go object";
+    @string nilDeref = "invalid memory address or nil pointer dereference";
     var rt = reflect.TypeOf(new recFields());
     ref var rv = ref heap<reflect.Value>(reflect.New(rt), out var Ꮡrv);
     var rp = rv.Interface()._<ж<recFields>>();
@@ -172,36 +177,70 @@ internal static void main() {
     var fieldWordʗ3 = fieldWord;
     served("named map field nil test at its offset", [GoFunc("main.func11")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ3("L")) != nil, true));
     var fieldWordʗ4 = fieldWord;
-    served("named channel field nil test at its offset", [GoFunc("main.func12")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ4("C")) != nil, true));
+    var rtʗ2 = rt;
+    pin("map word read back through reflect.NewAt", nilDeref, [GoFunc("main.func12")] () => {
+        var evalᴛ1 = fieldWordʗ4("M");
+        var evalᴛ2 = rtʗ2.Field(2);
+        ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
+        Ꮡw.Value = @unsafe.Pointer.LoadWord(evalᴛ1);
+        var mf = evalᴛ2;
+        return (fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mapStringInt1ˢ);
+    });
     var fieldWordʗ5 = fieldWord;
-    var rpʗ1 = rp;
-    pin("string field read as unsafe.Pointer", arithmetic, [GoFunc("main.func13")] () => {
-        var evalᴛ1 = fieldWordʗ5("S");
-        var evalᴛ2 = @unsafe.StringData(rpʗ1.S);
-        return (@unsafe.Pointer.LoadWord(evalᴛ1) == @unsafe.Pointer.FromPinnedBox(evalᴛ2), true);
+    var rtʗ3 = rt;
+    pin("named map word read back through reflect.NewAt", nilDeref, [GoFunc("main.func13")] () => {
+        var evalᴛ3 = fieldWordʗ5("L");
+        var evalᴛ4 = rtʗ3.Field(3);
+        ref var w = ref heap<@unsafe.Pointer>(out var Ꮡw);
+        Ꮡw.Value = @unsafe.Pointer.LoadWord(evalᴛ3);
+        var lf = evalᴛ4;
+        return (fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, @unsafe.Pointer.FromBox(Ꮡw)).Elem().Len()), mainLabels1ˢ);
     });
     var fieldWordʗ6 = fieldWord;
-    var rpʗ2 = rp;
-    pin("slice field read as unsafe.Pointer", arithmetic, [GoFunc("main.func14")] () => {
-        var evalᴛ3 = fieldWordʗ6("B");
-        var evalᴛ4 = @unsafe.SliceData(rpʗ2.B);
-        return (@unsafe.Pointer.LoadWord(evalᴛ3) == @unsafe.Pointer.FromPinnedBox(evalᴛ4), true);
+    var rpʗ1 = rp;
+    pin("map word stored from another variable", variableStore, [GoFunc("main.func14")] () => {
+        ref var other = ref heap<map<@string, nint>>(new map<@string, nint>{["b"] = 2, ["c"] = 3}, out var Ꮡother);
+        @unsafe.Pointer.StoreWord(fieldWordʗ6("M"), ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡother)));
+        return (fmt.Sprint(len(rpʗ1.M), rpʗ1.M["b"]), (@string)"2 2");
     });
     var fieldWordʗ7 = fieldWord;
-    var rpʗ3 = rp;
-    served("pointer embed read as unsafe.Pointer", [GoFunc("main.func15")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ7("Inner")) == @unsafe.Pointer.FromPinnedBox(rpʗ3.Inner), true));
+    var rpʗ2 = rp;
+    pin("named map word stored from another variable", variableStore, [GoFunc("main.func15")] () => {
+        ref var other = ref heap<Labels>(new Labels(new map<@string, nint>{["b"] = 2, ["c"] = 3}), out var Ꮡother);
+        @unsafe.Pointer.StoreWord(fieldWordʗ7("L"), ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡother)));
+        return (fmt.Sprint(len(rpʗ2.L), rpʗ2.L["b"]), (@string)"2 2");
+    });
     var fieldWordʗ8 = fieldWord;
+    served("named channel field nil test at its offset", [GoFunc("main.func16")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ8("C")) != nil, true));
+    var fieldWordʗ9 = fieldWord;
+    var rpʗ3 = rp;
+    pin("string field read as unsafe.Pointer", arithmetic, [GoFunc("main.func17")] () => {
+        var evalᴛ5 = fieldWordʗ9("S");
+        var evalᴛ6 = @unsafe.StringData(rpʗ3.S);
+        return (@unsafe.Pointer.LoadWord(evalᴛ5) == @unsafe.Pointer.FromPinnedBox(evalᴛ6), true);
+    });
+    var fieldWordʗ10 = fieldWord;
     var rpʗ4 = rp;
-    pin("store of a pointer the field cannot hold", variableStore, [GoFunc("main.func16")] () => {
+    pin("slice field read as unsafe.Pointer", arithmetic, [GoFunc("main.func18")] () => {
+        var evalᴛ7 = fieldWordʗ10("B");
+        var evalᴛ8 = @unsafe.SliceData(rpʗ4.B);
+        return (@unsafe.Pointer.LoadWord(evalᴛ7) == @unsafe.Pointer.FromPinnedBox(evalᴛ8), true);
+    });
+    var fieldWordʗ11 = fieldWord;
+    var rpʗ5 = rp;
+    served("pointer embed read as unsafe.Pointer", [GoFunc("main.func19")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ11("Inner")) == @unsafe.Pointer.FromPinnedBox(rpʗ5.Inner), true));
+    var fieldWordʗ12 = fieldWord;
+    var rpʗ6 = rp;
+    pin("store of a pointer the field cannot hold", variableStore, [GoFunc("main.func20")] () => {
         ref var k = ref heap<int64>((int64)7, out var Ꮡk);
-        @unsafe.Pointer.StoreWord(fieldWordʗ8("P"), @unsafe.Pointer.FromPinnedBox(Ꮡk));
-        return (@unsafe.Pointer.FromPinnedBox(rpʗ4.P) == @unsafe.Pointer.FromPinnedBox(Ꮡk), true);
+        @unsafe.Pointer.StoreWord(fieldWordʗ12("P"), @unsafe.Pointer.FromPinnedBox(Ꮡk));
+        return (@unsafe.Pointer.FromPinnedBox(rpʗ6.P) == @unsafe.Pointer.FromPinnedBox(Ꮡk), true);
     });
 
     ref var vs = ref heap<any>(out var Ꮡvs);
 
     vs = slice<nint>([1, 2, 3]);
-    served("json-iterator slice element through sliceHeader", [GoFunc("main.func17")] () => {
+    served("json-iterator slice element through sliceHeader", [GoFunc("main.func21")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(dataOf(Ꮡvs));
         return (~@unsafe.Pointer.To<nint>(add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len")), (nint)2);
     });
@@ -209,13 +248,13 @@ internal static void main() {
     ref var vw = ref heap<any>(out var Ꮡvw);
 
     vw = slice<nint>([1, 2, 3]);
-    pin("store through sliceHeader of an interface data word", "the view is read only", [GoFunc("main.func18")] () => {
+    pin("store through sliceHeader of an interface data word", "the view is read only", [GoFunc("main.func22")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(dataOf(Ꮡvw));
         h.Len = 1;
         return (len(Ꮡvw.ValueSlot._<slice<nint>>()), (nint)1);
     });
 
-    pin("sliceHeader over the interface variable itself", "cannot read native memory as main.sliceHeader", [GoFunc("main.func19")] () => {
+    pin("sliceHeader over the interface variable itself", "cannot read native memory as main.sliceHeader", [GoFunc("main.func23")] () => {
         var h = Ꮡvw.Reinterpret<any, sliceHeader>();
         return (h.Data == (Ꮡvw.Reinterpret<any, eface>()).Value.rtype, true);
     });
@@ -223,27 +262,27 @@ internal static void main() {
     var q = Ꮡ(new pair(a: 1, b: [7, 8, 9]));
     var bOff = /* unsafe.Offsetof(q.b) */ (uintptr)8;
     var qʗ1 = q;
-    served("reflect2 slice field read at a non-zero offset", [GoFunc("main.func20")] () => {
+    served("reflect2 slice field read at a non-zero offset", [GoFunc("main.func24")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(add(@unsafe.Pointer.FromPinnedBox(qʗ1), bOff, "same as non-reflect &v.field"));
         return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(h.Data)), (@string)"3 3 7");
     });
     var qʗ2 = q;
-    served("reflect2 slice field header store", [GoFunc("main.func21")] () => {
+    served("reflect2 slice field header store", [GoFunc("main.func25")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(add(@unsafe.Pointer.FromPinnedBox(qʗ2), bOff, "same as non-reflect &v.field"));
         h.Len = 2;
         return (fmt.Sprint(len(qʗ2.b), cap(qʗ2.b), qʗ2.b), (@string)"2 3 [7 8]");
     });
 
     var qʗ3 = q;
-    served("slice field through unsafe.Add and Offsetof", [GoFunc("main.func22")] () => {
+    served("slice field through unsafe.Add and Offsetof", [GoFunc("main.func26")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(qʗ3), /* unsafe.Offsetof(q.b) */ (uintptr)8));
-        var evalᴛ5 = add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len");
-        return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(evalᴛ5)), (@string)"2 3 8");
+        var evalᴛ9 = add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len");
+        return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(evalᴛ9)), (@string)"2 3 8");
     });
 
     var q0 = Ꮡ(new pairFirst(b: [4, 5], a: 6));
     var q0ʗ1 = q0;
-    served("reflect2 slice field read at offset 0", [GoFunc("main.func23")] () => {
+    served("reflect2 slice field read at offset 0", [GoFunc("main.func27")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(add(@unsafe.Pointer.FromPinnedBox(q0ʗ1), 0, "same as non-reflect &v.field"));
         return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(h.Data)), (@string)"2 2 4");
     });

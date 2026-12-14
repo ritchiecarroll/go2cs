@@ -69,21 +69,32 @@ partial struct hiter {
     reflect.GoLinknameMapiternext(it, ref it.Value.key, ref it.Value.value);
 }
 
+partial struct Labels /*map[@string, nint]*/;
+
+partial struct holder {
+    public int64 N;
+    public Labels L;
+}
+
 internal static @unsafe.Pointer tMap = rtypeOf(reflect.TypeOf((map<@string, nint>)default));
 internal static @unsafe.Pointer tKey = rtypeOf(reflect.TypeOf(""));
 internal static @unsafe.Pointer tInt = rtypeOf(reflect.TypeOf((nint)0));
 
-internal static void assign(@unsafe.Pointer ptr, @string k, nint v) {
+internal static void assign(@unsafe.Pointer ptr, @string k, nint v) { assignOf(tMap, ptr, k, v); }
+
+internal static void assignOf(@unsafe.Pointer rtype, @unsafe.Pointer ptr, @string k, nint v) {
     @unsafe.Pointer key = unsafe_New(tKey);
     (@unsafe.Pointer.To<@string>(key)).Value = k;
     @unsafe.Pointer elem = unsafe_New(tInt);
     (@unsafe.Pointer.To<nint>(elem)).Value = v;
-    mapassign(tMap, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(ptr)), key, elem);
+    mapassign(rtype, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(ptr)), key, elem);
 }
 
-internal static @string entries(@unsafe.Pointer m) {
+internal static @string entries(@unsafe.Pointer m) { return entriesOf(tMap, m); }
+
+internal static @string entriesOf(@unsafe.Pointer rtype, @unsafe.Pointer m) {
     var it = @new<hiter>();
-    mapiterinit(tMap, m, it);
+    mapiterinit(rtype, m, it);
     slice<@string> got = default;
     while (it.key != nil) {
         got = append(got, fmt.Sprintf("%s=%d"u8, ~@unsafe.Pointer.To<@string>(it.key), ~@unsafe.Pointer.To<nint>(it.value)));
@@ -133,6 +144,23 @@ internal static void main() {
 
     @unsafe.Pointer n = unsafe_New(tInt);
     fmt.Println("10 unsafe_New is a zero value:", ~@unsafe.Pointer.To<nint>(n));
+
+    var ht = reflect.TypeOf(new holder());
+    var hv = reflect.New(ht);
+    var hp = hv.Interface()._<ж<holder>>();
+    hp.L = new Labels(new map<@string, nint>{["p"] = 7, ["q"] = 8});
+    var (lf, _) = ht.FieldByName("L");
+    @unsafe.Pointer lptr = @unsafe.Add(hv.UnsafePointer(), lf.Offset);
+    @unsafe.Pointer tLabels = rtypeOf(lf.Type);
+    fmt.Println("11 iterate a named map field's word:", entriesOf(tLabels, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(lptr))));
+    assignOf(tLabels, lptr, "r", 9);
+    fmt.Println("12 assign through a named map field's word:", len(hp.L), hp.L["r"]);
+
+    hp.L = default;
+    ref var madeL = ref heap<@unsafe.Pointer>(makemap(tLabels, 0), out var ᏑmadeL);
+    typedmemmove(tLabels, lptr, @unsafe.Pointer.FromBox(ᏑmadeL));
+    assignOf(tLabels, lptr, "s", 4);
+    fmt.Println("13 made and stored into a nil named map field:", hp.L != nil, len(hp.L), hp.L["s"]);
 }
 
 } // end main_package

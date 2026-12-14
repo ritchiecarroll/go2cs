@@ -1591,9 +1591,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     return true;
 
                 // A NAMED map or channel type (`type Labels map[string]int`) converts to a struct over the map or channel,
-                // so its Go kind, not its C# shape, says it is one word. The word's only Go-observable property in this
-                // model is its nil test, which the named type answers as the map or channel does. A named POINTER type is
-                // not admitted here: a load projects a pointer's word from the box it holds, which such a struct is not.
+                // so its Go kind, not its C# shape, says it is one word, served as the map's or channel's is: its nil test and
+                // the reflect map pulls json-iterator hands it to. Read back as the map through a variable, it stops as an unnamed
+                // map's does. A named POINTER type is not admitted: a load projects a pointer's word from the box it holds.
                 int kind = go.GoReflect.KindOf(x);
 
                 if (kind is go.GoReflect.Map or go.GoReflect.Chan)
