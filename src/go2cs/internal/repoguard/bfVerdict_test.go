@@ -53,6 +53,7 @@ func TestBehavioralFullShardsHaveOneVerdict(t *testing.T) {
 		{"the verdict job exists", `(?m)^  bf-verdict:\s*$`},
 		{"the verdict job proves its own script first", `(?m)^\s+& \./\.github/bf-verdict\.ps1 -SelfTest\s*$`},
 		{"the verdict job judges every shard", `(?m)^\s+& \./\.github/bf-verdict\.ps1 -MatrixJson `},
+		{"the verdict reads every page of the run's jobs", `(?m)^\s+& gh api --paginate --slurp "repos/.*/jobs\?`},
 	} {
 		if !regexp.MustCompile(want.pattern).MatchString(workflow) {
 			t.Errorf(".github/workflows/os-matrix.yml: %s -- no line matches %s", want.what, want.pattern)

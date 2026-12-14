@@ -38,6 +38,11 @@ on:
 
 permissions:
   contents: read
+  # os-matrix.yml declares `actions: read` at its top level (cgo-nuget-e2e's feedrun= download, and behavioral-full's
+  # verdict job reading its shards), and a called workflow's token cannot exceed its caller's: without this grant
+  # EVERY call into it fails to start, and the run concludes startup_failure. That is how this file stopped running
+  # from 2026-11-23 until 2026-12-13 (P3's finding). repoguard TestCalledWorkflowPermissionsAreGranted holds it.
+  actions: read
 
 # A newer push to the same ref cancels the older run: only the newest commit's verdict matters. The nightly and a
 # manual dispatch get their own group, so a push never cancels them.
@@ -66,11 +71,6 @@ jobs:
       matrix:
         goos: [linux, windows]
     name: behavioral-full (${{ matrix.goos }}, default mode)
-    # The called run's verdict job reads its shards' artifacts and job conclusions (os-matrix.yml, bf-verdict): a called
-    # workflow's token has at most its caller's permissions, so this job grants the one read it needs.
-    permissions:
-      contents: read
-      actions: read
     uses: ./.github/workflows/os-matrix.yml
     with:
       goos: ${{ matrix.goos }}

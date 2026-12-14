@@ -3771,7 +3771,8 @@ jobs:
           # No shard artifact at all is not an error here: the verdict names every expected shard that has none.
           & gh run download $env:RUN_ID --repo $env:REPO --pattern 'bf-shard-*' --dir bf
           Write-Host "gh run download exit $LASTEXITCODE; shard artifacts: $(@(Get-ChildItem bf -Directory).Count)"
-          & gh api "repos/$($env:REPO)/actions/runs/$($env:RUN_ID)/jobs?filter=latest&per_page=100" > jobs.json
+          # Paged (P3's NIT): --slurp writes every page as one JSON array of page objects, which bf-verdict.ps1 reads.
+          & gh api --paginate --slurp "repos/$($env:REPO)/actions/runs/$($env:RUN_ID)/jobs?filter=latest&per_page=100" > jobs.json
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::the jobs API refused (exit $LASTEXITCODE): no shard conclusion can be read"; exit 1 }
 
           & ./.github/bf-verdict.ps1 -MatrixJson $env:MATRIX -ShardRoot bf -JobsJson jobs.json -SummaryPath verdict.md

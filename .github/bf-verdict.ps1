@@ -305,10 +305,12 @@ function Get-Verdict {
 }
 
 # The jobs API's shard jobs, keyed goos/rid|i|n. A called run prefixes the caller's job name, so the match is anchored
-# at the end only.
+# at the end only. The file is either one page ({"jobs": [...]}) or, as the verdict job writes it (gh api --paginate
+# --slurp), an array of pages.
 function Get-JobConclusions([string] $Path) {
     $map = @{}
-    $jobs = (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json).jobs
+    $data = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -NoEnumerate
+    $jobs = if ($data -is [array]) { @($data | ForEach-Object { $_.jobs }) } else { @($data.jobs) }
     foreach ($j in @($jobs)) {
         if ($j.name -match 'behavioral-full \(([^ /]+) / ([^ )]+)\) shard (\d+)/(\d+)$') {
             $c = if ($j.status -ne 'completed') { $j.status } else { $j.conclusion }
@@ -444,6 +446,15 @@ function Invoke-SelfTest {
             ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $jobs
         $m = Get-JobConclusions $jobs
         Check 'jobs: called and direct names both map' ($m['windows/win-x64|2|4'] -eq 'cancelled' -and $m['linux/linux-x64|1|4'] -eq 'in_progress')
+
+        # Paged, as gh api --paginate --slurp writes it: an array of page objects, a shard on each page.
+        $paged = Join-Path $tmp 'jobs-paged.json'
+        ConvertTo-Json -Depth 5 -InputObject @(
+            @{ jobs = @(@{ name = 'behavioral-full (linux / linux-x64) shard 1/4'; status = 'completed'; conclusion = 'success' }) },
+            @{ jobs = @(@{ name = 'behavioral-full (linux / linux-x64) shard 4/4'; status = 'completed'; conclusion = 'failure' }) }) |
+            Set-Content -LiteralPath $paged
+        $m = Get-JobConclusions $paged
+        Check 'jobs: every page is read' ($m.Count -eq 2 -and $m['linux/linux-x64|1|4'] -eq 'success' -and $m['linux/linux-x64|4|4'] -eq 'failure')
     }
     finally { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }
 
