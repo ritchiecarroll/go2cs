@@ -13333,7 +13333,7 @@ module cache.
 Each error is then printed again on a line of its own, in the error format compilers and IDEs read, with
 the code `GO2CS1003` for a type error ([diagnostic codes](DiagnosticCodes.md)).
 <!-- src/go2cs/conversionDriver.go:269-271 (`reportDiagnostic(loadError.Pos, loadErrorCode(loadError.Kind)`);
-     src/go2cs/diagnosticOutput.go:128 (`diagnosticTypeError = "GO2CS1003"`). -->
+     src/go2cs/diagnosticOutput.go:129 (`diagnosticTypeError = "GO2CS1003"`). -->
 
 **Healthy code converts in full.** `healthy` becomes an ordinary static method of the package class,
 the same as in a package with no errors ([Functions and Methods](#functions-and-methods)).
