@@ -143,8 +143,13 @@ $env:GO2CS_SHUTDOWN_BUILD_SERVERS = if ($ShutdownBuildServers) { '1' } else { '0
 # Only the candidates that COVER the closure are built, not every candidate: the closure is what is cold, and after it
 # is warm a row's first build costs what B2's forced build costs anyway (2026-12-13, 4-CPU lane: 278s for the first
 # row after a master merge, then 34-37s for any row, its first build or a forced one). The first executable candidate
-# is built, then each candidate whose core-package closure (its csproj's core ProjectReferences, followed through the
-# core csprojs' own) holds a project no earlier warm build reached. An unfiltered run builds 19 rows, not 1335.
+# is built, then each candidate whose core-package closure holds a project no earlier warm build reached. A row's
+# core-package closure is its csproj's core ProjectReferences and those of every csproj it reaches by a relative
+# ProjectReference (its nested sub-libraries and sibling rows), each followed through the core csprojs' own. Without
+# the relative references, a core package that reaches a row only through a sub-library would never be warmed, and
+# that row's forced B2 build could be cold again. An unfiltered run builds 21 rows, not 1344 (2026-12-14, a linux
+# host; 1345 candidates on windows, the same 21). The candidates are visited in name order (sorted, since directory
+# order on linux is the filesystem's), so the set is the same on every host and from run to run.
 # A row whose [GoPlatformExclusive] list leaves out this host is left to the test, which reports it Inconclusive.
 # A failed warm build is reported and the run goes on: the Compile test then makes and reports the same build.
 if (-not $NoWarm) {
@@ -154,7 +159,7 @@ if (-not $NoWarm) {
     $hostGoos = if ($IsWindowsHost) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
     $compiled = @{}
     foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $PSScriptRoot 'BehavioralTests/CompileTests.cs')), 'CheckTarget\("([^"]+)"\)')) { $compiled[$m.Groups[1].Value] = $true }
-    $rows = @(Get-ChildItem -Path $PSScriptRoot -Directory | Where-Object {
+    $rows = @(Get-ChildItem -Path $PSScriptRoot -Directory | Sort-Object Name | Where-Object {
         $row = $_.Name
         if (-not $compiled.ContainsKey($row) -or -not (Test-Path (Join-Path $_.FullName "$row.csproj"))) { return $false }
         $info = Join-Path $_.FullName 'package_info.cs'
@@ -173,14 +178,17 @@ if (-not $NoWarm) {
     $coreRef = '<ProjectReference Include="\$\(go2csPath\)core/([^"]+\.csproj)"'
     $coreDir = Join-Path ([string]$SrcRoot) 'core'
     $closureOf = @{}
-    function Get-CoreClosure([string] $rel) {
+    function Get-CoreClosure([string] $rel, [string] $from) {
         if ($closureOf.ContainsKey($rel)) { return ,$closureOf[$rel] }
         $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         [void]$set.Add($rel)
         $closureOf[$rel] = $set
         $path = Join-Path $coreDir $rel
         if (Test-Path $path) {
-            foreach ($m in [regex]::Matches((Get-Content -Raw $path), $coreRef)) { $set.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
+            foreach ($m in [regex]::Matches((Get-Content -Raw $path), $coreRef)) { $set.UnionWith((Get-CoreClosure $m.Groups[1].Value $path)) }
+        }
+        else {
+            Write-Warning "warm walk: $from references $path, which is not on disk; its references are not followed"
         }
         return ,$set
     }
@@ -188,9 +196,32 @@ if (-not $NoWarm) {
     $isExe = { param($r) (Get-Content -Raw (Join-Path $r.FullName "$($r.Name).csproj")) -match '<OutputType>Exe</OutputType>' }
     $firstExe = $rows | Where-Object { & $isExe $_ } | Select-Object -First 1
     $ordered = @(@($firstExe | Where-Object { $_ }) + @($rows | Where-Object { $_ -ne $firstExe }))
-    $warm = @(foreach ($r in $ordered) {
+    # A row's closure walks the row csproj and every csproj it reaches by a RELATIVE ProjectReference (its nested
+    # sub-libraries, such as lib/, and sibling rows, such as ../CrossPkgLib/), taking the core closure of each core
+    # reference found on the way. Every relative reference is spelled Include="<path>.csproj" with forward slashes.
+    # The seen-set stops the walk at a csproj it has already read, so a reference cycle ends it too. A referenced
+    # csproj that is not on disk is named in a warning and skipped, as a missing core csproj is in Get-CoreClosure.
+    $relRef = '<ProjectReference Include="([^$"][^"]*\.csproj)"'
+    function Get-RowClosure([string] $csproj) {
         $closure = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $r.FullName "$($r.Name).csproj")), $coreRef)) { $closure.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
+        $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        $pending = [System.Collections.Generic.Stack[object]]::new()
+        $pending.Push(@([System.IO.Path]::GetFullPath($csproj), $null))
+        while ($pending.Count -gt 0) {
+            $path, $from = $pending.Pop()
+            if (-not $seen.Add($path)) { continue }
+            if (-not (Test-Path $path)) {
+                Write-Warning "warm walk: $from references $path, which is not on disk; its references are not followed"
+                continue
+            }
+            $text = Get-Content -Raw $path
+            foreach ($m in [regex]::Matches($text, $coreRef)) { $closure.UnionWith((Get-CoreClosure $m.Groups[1].Value $path)) }
+            foreach ($m in [regex]::Matches($text, $relRef)) { $pending.Push(@([System.IO.Path]::GetFullPath((Join-Path (Split-Path $path) $m.Groups[1].Value)), $path)) }
+        }
+        return ,$closure
+    }
+    $warm = @(foreach ($r in $ordered) {
+        $closure = Get-RowClosure (Join-Path $r.FullName "$($r.Name).csproj")
         if ($reached.Count -eq 0 -or -not $closure.IsSubsetOf($reached)) { $reached.UnionWith($closure); $r }
     })
 
