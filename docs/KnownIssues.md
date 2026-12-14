@@ -2187,7 +2187,9 @@ interface directly.
 **Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
 name where Go answers the defined type's: with client-go workqueue's `type RateLimiter TypedRateLimiter[any]`, C#
 reports `TypedRateLimiter[interface {}]` where Go reports `RateLimiter`. `String()` and `PkgPath()` follow it, and
-`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same.
+`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same. For the same reason a pointer to the defined type and
+a pointer to the interface are one type: with `n` a `RateLimiter`, `any(&n).(*TypedRateLimiter[any])` succeeds where
+Go's fails, and a type switch with both pointer cases takes the first.
 
 **Cause.** go2cs declares such a type as a `using` alias of the interface, so the two are one C# type, as their
 method sets are one in Go, and an alias leaves no name behind at run time. Renaming the type at a direct
@@ -2203,7 +2205,8 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
      dropped: std reflect's TestTypeFor (`type myiface any`, `new(myiface)` against `TypeFor[myiface]()`) passes
      today because both sides name the interface, and would fail with only one side renamed. Census of direct
      reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
-     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0. -->
+     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
+     The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
 
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
