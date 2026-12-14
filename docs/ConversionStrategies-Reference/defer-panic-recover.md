@@ -1223,9 +1223,13 @@ go runCheck(func(i int) bool { return i%2 == 0 }, done)            // c Check[in
 <!-- source: src/tests/Behavioral/GoDeferFuncLitDelegateArg/main.cs:65, 69, 88, 102, 106 -->
 ```csharp
 goǃ((ᴛ1, ᴛ2) => poll(1, ᴛ1, ᴛ2), (ConditionFunc)([GoFunc("main.func1")] () => (true, default)), done);
+…
 goǃ(pollPlain, [GoFunc("main.func2")] (bool, error) () => (false, default), done);
+…
 goǃ((ᴛ1, ᴛ2) => lib.Poll("lib go", ᴛ1, ᴛ2), (lib.ConditionFunc)([GoFunc("main.func6")] () => (true, default)), done);
+…
 goǃ(lib.ReportPlain, [GoFunc("main.func9")] lib.Status () => 5, done);
+…
 goǃ(runCheck, (Check<nint>)([GoFunc("main.func10")] (nint i) => i % 2 == 0), done);
 ```
 
