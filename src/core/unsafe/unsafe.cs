@@ -1563,8 +1563,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // the held value and projects it as the fold does: a held pointer is FromPinnedBox of that pointer, a held map,
     // channel or func is nil or not, and carries the value. A store writes back the live Go object the stored pointer
     // names whose type the variable accepts (To<X>(v) at offset 0: its retained source, or a live registrant at its
-    // number), and is refused by name otherwise. Not changed: a pointer variable reached at an offset, and the word's
-    // NUMBER for a held map, channel or func, which is an identity of the boxed value rather than Go's header address.
+    // number), and is refused by name otherwise. A pointer-shaped FIELD or ELEMENT is the same variable reached through
+    // the interior walk, at offset 0 of a live registrant or at a token plus an offset (json-iterator's OptionalEncoder,
+    // OptionalDecoder and its map encoders and decoders over `ptr + field.Offset`). Not changed: the word's NUMBER for a
+    // held map, channel or func, which is an identity of the boxed value rather than Go's header address.
+    //
+    // Amended 2026-12-14 (P5 step 2, claude/p5-field-word-view; COORD 20261214T122302Z): the FIELD and ELEMENT reach
+    // replaces "Not changed: a pointer variable reached at an offset", and IsPointerShapedVariable admits a NAMED map or
+    // channel type by its Go kind. Guarded by ReflectPointerWordView (fieldWords) and AtlasNamedRefusals.
 
     private const string VariableStoreText = "unsafe.Pointer store: the stored pointer names no live Go object the pointer-shaped variable can hold";
 
@@ -1584,6 +1590,15 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 if (typeof(Delegate).IsAssignableFrom(x))
                     return true;
 
+                // A NAMED map or channel type (`type Labels map[string]int`) converts to a struct over the map or channel,
+                // so its Go kind, not its C# shape, says it is one word. The word's only Go-observable property in this
+                // model is its nil test, which the named type answers as the map or channel does. A named POINTER type is
+                // not admitted here: a load projects a pointer's word from the box it holds, which such a struct is not.
+                int kind = go.GoReflect.KindOf(x);
+
+                if (kind is go.GoReflect.Map or go.GoReflect.Chan)
+                    return true;
+
                 if (!x.IsGenericType)
                     return false;
 
@@ -1600,15 +1615,50 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // variable at element or field 0 shares its number with the container, whose interior walk refuses the conversion.
     private static ж<T>? PointerVariableView<T>(nuint number)
     {
-        if (typeof(T) != typeof(Pointer) || !ManagedPointerTokens.IsTaggedToken(number) ||
-            ManagedPointerTokens.ResolveWhere(number, static box => box as ж<Pointer>) is not null ||
-            ManagedPointerTokens.ResolveWhere(number, static box => IsPointerShapedVariable(box) ? box : null) is not { } variable)
-        {
+        if (typeof(T) != typeof(Pointer))
             return null;
+
+        return PointerVariableAt(number) is { } view ? (ж<T>)(object)view : null;
+    }
+
+    // The view's resolution, kept out of the generic door so Native AOT compiles it once rather than per T. A number a
+    // live box is registered at names that box or, through the interior walk at offset 0, its first field or element; a
+    // token plus an offset (json-iterator's `unsafe.Pointer(uintptr(ptr) + field.Offset)`) names the node the walk lands
+    // on at that offset, the resolution reflect.NewAt makes (GoReflect.ResolveNewAtPointee). Either answers only where
+    // the node is a pointer-shaped variable: a node typed unsafe.Pointer is the conversion's own exact alias and is
+    // served by the number conversion, and every other node is refused there as before.
+    private static NativeBox<Pointer>? PointerVariableAt(nuint number)
+    {
+        if (!ManagedPointerTokens.IsTaggedToken(number))
+            return null;
+
+        object? variable = null;
+
+        if (ManagedPointerTokens.Resolve(number) is not null)
+        {
+            if (ManagedPointerTokens.ResolveWhere(number, static box => box as ж<Pointer>) is not null)
+                return null;
+
+            variable = ManagedPointerTokens.ResolveWhere(number, static box => IsPointerShapedVariable(box) ? box : null) ??
+                       ManagedPointerTokens.ResolveWhere(number, static box => PointerShapedNodeAt(box, 0));
         }
 
-        return (ж<T>)(object)new NativeBox<Pointer>(number, retainedSource: variable, aliasesAnOrderToken: true);
+        // A number can be both a registrant and its block's token plus an offset: a box registered for a field the walk
+        // from that box cannot leave (a zero-size field just before the pointer) must not hide the field the block's own
+        // walk reaches, so the arithmetic resolution is asked whenever the registrants answered nothing.
+        if (variable is null && ManagedPointerTokens.IsTokenArithmetic(number) &&
+            ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null)
+        {
+            variable = ManagedPointerTokens.ResolveWhere(number - offset, box => PointerShapedNodeAt(box, offset));
+        }
+
+        return variable is null ? null : new NativeBox<Pointer>(number, retainedSource: variable, aliasesAnOrderToken: true);
     }
+
+    // The alias box of the pointer-shaped node Go's layout puts exactly at base + offset, or null.
+    private static object? PointerShapedNodeAt(object box, nuint offset) =>
+        go.GoReflect.ResolveInteriorAlias(box, offset, typeof(Pointer), out _, out object? terminal) is null &&
+        terminal is not null && IsPointerShapedVariable(terminal) ? terminal : null;
 
     // The variable a word slot is a view of, for a slot the word doors would refuse as Unheld.
     private static bool TryPointerVariable(ж<Pointer> p, [NotNullWhen(true)] out IUntypedSlotAccess? variable)
