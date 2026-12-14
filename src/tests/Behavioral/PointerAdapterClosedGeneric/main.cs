@@ -51,6 +51,13 @@ public static (T, @string, error) Get<T>(this ж<LastSuccess<T>> Ꮡc) {
     return Ꮡc.ᏑAtomic.Get();
 }
 
+partial struct pinned {
+    /*embed*/ public Atomic<slice<byte>> Atomic;
+    internal @string note;
+}
+
+internal static Replaceable<slice<byte>> _ᴛ3ʗ = new pinnedжReplaceable(Ꮡ(new pinned()));
+
 internal static void show(@string name, Replaceable<slice<byte>> r) {
     r.Store(new bytesValue(b: slice<byte>(name), etag: "e-"u8 + name));
     var (v, e, err) = r.Get();
@@ -65,6 +72,10 @@ internal static void main() {
     show("last", new LastSuccessжReplaceable<slice<byte>>(l));
     show("again", new LastSuccessжReplaceable<slice<byte>>(l));
     fmt.Println("gets:", l.gets);
+
+    var p = Ꮡ(new pinned(note: "closed"));
+    show("pinned", new pinnedжReplaceable(p));
+    fmt.Println("note:", p.note);
 
     Replaceable<slice<byte>> r1 = new AtomicжReplaceable<slice<byte>>(a), r2 = new AtomicжReplaceable<slice<byte>>(a);
     Replaceable<slice<byte>> r3 = new AtomicжReplaceable<slice<byte>>(Ꮡ(new Atomic<slice<byte>>()));

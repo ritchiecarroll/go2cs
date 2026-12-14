@@ -45,6 +45,15 @@ func (c *LastSuccess[T]) Get() (T, string, error) {
 	return c.Atomic.Get()
 }
 
+// pinned is NOT generic and embeds a CLOSED generic carrier. Go promotes Atomic's pointer methods to *pinned (the
+// method set of *S holds the promoted methods with receiver *T), so *pinned is Replaceable[[]byte] too.
+type pinned struct {
+	Atomic[[]byte]
+	note string
+}
+
+var _ Replaceable[[]byte] = &pinned{}
+
 func show(name string, r Replaceable[[]byte]) {
 	r.Store(bytesValue{b: []byte(name), etag: "e-" + name})
 	v, e, err := r.Get()
@@ -59,6 +68,10 @@ func main() {
 	show("last", l)
 	show("again", l)
 	fmt.Println("gets:", l.gets)
+
+	p := &pinned{note: "closed"}
+	show("pinned", p)
+	fmt.Println("note:", p.note)
 
 	var r1, r2 Replaceable[[]byte] = a, a
 	var r3 Replaceable[[]byte] = &Atomic[[]byte]{}
