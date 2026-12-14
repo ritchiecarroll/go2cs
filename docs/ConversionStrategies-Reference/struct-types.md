@@ -415,7 +415,7 @@ compile errors:
    `rootQualifyIfAmbiguous`-derived target with `<packageNamespace>.<pkg>_package`) and the test
    host's `using go.testing_runtime;` were bare, which is why one emitted file could show a
    correctly-qualified `using iotest = global::go.testing.iotest_package;` beside a broken
-   `using static go.math.rand.rand_package;`. `globalQualifyRooted` applies the same gate to an
+   `using static go.math.rand.v2.rand_package;`. `globalQualifyRooted` applies the same gate to an
    ALREADY-rooted path and both sites route through it. It is idempotent and a no-op with no
    shadow, so unshadowed packages emit byte-identically.
 
@@ -430,7 +430,7 @@ never runs `-tests` and no behavioral package imports a `go/*` package.
 spellings is two records — and go2cs-gen turns two records into two definitions of the SAME adapter
 type. The interface side arrives class-relative when PARSED from a `package_info.cs`
 (`rand_package.Source`, via `loadPackageImplements`) and fully namespace-qualified when rendered at
-a CAST SITE (`go.math.rand.rand_package.Source`). `canonicalRecordIfaceName` stripped only the root
+a CAST SITE (`go.math.rand.v2.rand_package.Source`). `canonicalRecordIfaceName` stripped only the root
 prefix, so the two keyed differently, the foreign-adapter existence proof missed, and the pair was
 re-recorded under the second spelling.
 
@@ -438,7 +438,7 @@ Under `-tests` this is routine rather than exotic: the EXTERNAL (`package <name>
 reaches the package under test through its import path, so it renders that package's types
 qualified, while the seeded production metadata carries them short. math/rand/v2 emitted both
 `[assembly: GoImplement<PCG, Source>(Pointer = true)]` and
-`[assembly: GoImplement<go.math.rand.rand_package.PCG, go.math.rand.rand_package.Source>(Pointer = true)]`,
+`[assembly: GoImplement<go.math.rand.v2.rand_package.PCG, go.math.rand.v2.rand_package.Source>(Pointer = true)]`,
 and `ImplementGenerator`'s `GetUniqueHintName` silently uniquified the duplicate FILE name — so the
 duplicate TYPE reached the compiler as CS0102 + CS0111 ×5 + CS8646 on `rand_package.PCGжSource`.
 (`math/rand` escapes only by luck: its one self-qualified record targets a different interface than
@@ -507,7 +507,7 @@ A `-tests` project sets `DisableTransitiveProjectReferences`, so its references 
 direct-import closure plus whatever `aliasReferenceImports` recovers by scanning the emitted `using`
 aliases for namespace tokens. The scan matched only the ROOTED token (`go.hash_package`), but a
 SINGLE-SEGMENT package emits its alias UNROOTED — `using hash = hash_package;` inside
-`namespace go.math.rand`, where C#'s outward lookup finds the class in the enclosing root namespace
+`namespace go.math.rand.v2`, where C#'s outward lookup finds the class in the enclosing root namespace
 with no qualifier. math/rand/v2's `chacha8_test.cs` needs `hash` purely because `sha256.New()`
 RETURNS `hash.Hash`, so the package appears in no import list and only this scan could have found
 it: the reference went missing and the build failed CS0246 on `hash_package`. The scan now also
@@ -1879,44 +1879,58 @@ interface-typed parameter, a typed-nil pointer argument, and a `[4]byte` paramet
 proves the dims cargo threads through.) <!-- banked consumer: net/http/httptrace 2|0. -->
 
 ## Major-version import directories
-A `/vN` import path segment (math/rand/v2) hosts a package named for the PARENT segment, so the
-emitted class follows the package NAME: consumers reference `go.math.rand.rand_package`, and the
-namespace is `go.math.rand` — never the path-derived `v2_package` / `go.math.rand.v2`. Go's own
-convention (the directory is a version marker, not the package identifier) means the package name
-equals the second-to-last path segment, and every place the converter derives a class/namespace/
-alias from a `/vN` import path must honor it. There are **four** such derivations, reached by
-different renderers, and each needed the convention applied at its own site:
+**A major-version tail (`/vN`, or `name.vN` as in `gopkg.in/yaml.v3`) stays a namespace segment, and
+the class takes the package NAME beneath it.** math/rand/v2 declares `package rand`, so it is
+`rand_package` in `namespace go.math.rand.v2`, and an importer writes
+`using rand = go.math.rand.v2.rand_package;`. Go code keeps calling `rand.N(…)`, exactly as in Go.
 
-1. **`using`-alias + namespace emission** — `convertImportPathToNamespace` (`visitImportSpec.go`)
-   rewrites the last path part to the parent segment via `majorVersionSegmentRegex`, so the file's
-   `using rand = go.math.rand.rand_package;` and the package's own `namespace go.math.rand` agree.
-2. **`t.String()`-based FQ type rendering** — `getAliasQualifiedTypeName` / `getFullyQualifiedTypeName` (`main.go`) build a
-   foreign type's name from the type graph's path-qualified string, whose last segment slash-strip
-   assumes the path tail IS the package qualifier. For a `/vN` tail it left the version behind
-   (`math/rand/v2.Rand` → `v2.Rand`), which the alias-prepend then doubled into `rand.v2.Rand`
-   (`v2` read as a member of class `rand_package` — CS0426). Both renderers reduce the foreign
-   import-PATH qualifier to the package NAME before the slash-strip. `getFullyQualifiedTypeName` also composes
-   `pkg.Path()+"_package"` directly for the qualified base name — routed through `packageClassPath`,
-   which swaps a `/vN` tail for the Go package name.
-3. **Cross-package reference metadata** — `PackageInfo.RootPackageName` (`importOperations.go`) is the
+Why the version segment stays: two majors of one module are two packages with ONE package name, and
+a program may import both. With the version dropped, `go.yaml.in/yaml/v2` and `go.yaml.in/yaml/v3`
+would both be `go.go.yaml.@in.yaml.yaml_package`, one fully qualified type defined by two
+assemblies, and a consumer referencing both fails CS0433. This is the same rule as
+[a package named differently from its directory](package-conversion.md#a-package-named-differently-from-its-directory-keeps-the-directory-in-its-namespace),
+with no exemption for version tails: the only difference that keeps the parent namespace is a
+case-only one.
+
+Four derivations name a `/vN` package, reached by different renderers, and all four agree:
+
+1. **`using`-alias + namespace emission**: `convertImportPathToNamespace` (`visitImportSpec.go`)
+   keeps the version segment and appends the graph's package name, so the file's
+   `using rand = go.math.rand.v2.rand_package;` and the package's own `namespace go.math.rand.v2`
+   agree. With no graph metadata, the `/vN` fallback appends the parent segment as the class name.
+2. **`t.String()`-based FQ type rendering**: `getAliasQualifiedTypeName` / `getFullyQualifiedTypeName`
+   (`main.go`) build a foreign type's name from the type graph's path-qualified string, whose last
+   segment slash-strip assumes the path tail IS the package qualifier. For a `/vN` tail it would leave
+   the version behind (`math/rand/v2.Rand` → `v2.Rand`), which the alias-prepend then doubles into
+   `rand.v2.Rand` (`v2` read as a member of class `rand_package`, CS0426). Both renderers reduce the
+   foreign import-PATH qualifier to the package NAME before the slash-strip. `getFullyQualifiedTypeName`
+   composes the qualified base name through `packageClassPath`, which appends the package name to a
+   tail that differs from it (`math/rand/v2/rand`).
+3. **Cross-package reference metadata**: `PackageInfo.RootPackageName` (`importOperations.go`) is the
    code-facing qualifier that keys imported-alias loading and the foreign-implement records that cast
-   sites reference (crypto/ecdsa's `GoImplement<go.math.rand.rand_package.ChaCha8, io_package.Reader>(Pointer = true)`). It was the
-   path's last segment (`v2`); `rootPackageNameFromPathParts` returns the parent segment for a
-   `/vN` tail. `PackageName` stays path-formed — it also names the referenced `.csproj`, which IS
-   `math.rand.v2.csproj`.
-4. **Imported type-alias TARGET class** — `loadImportedTypeAliases` (`importOperations.go`) qualifies
-   an imported alias's target as `go.<PackageName>_package.<Type>`; the class path is `PackageName`
-   with its final segment replaced by `RootPackageName`, so a `/vN` producer's exported aliases
-   resolve to `rand_package`, not `v2_package`.
+   sites reference (crypto/ecdsa's `GoImplement<go.math.rand.v2.rand_package.ChaCha8, io_package.Reader>(Pointer = true)`).
+   `rootPackageNameFromPathParts` returns the parent segment for a `/vN` tail. `PackageName` stays
+   path-formed; it also names the referenced `.csproj`, which IS `math.rand.v2.csproj`.
+4. **Imported type-alias TARGET class**: `applyExportedTypeAliases` (`importOperations.go`) qualifies
+   an imported alias's target from `PackageName`; for a `/vN` tail it APPENDS `RootPackageName` to
+   the path (`go.math.rand.v2.rand_package.<Type>`), and for any other tail it replaces the final
+   segment with it.
 
-The convention is that a package literally named `vN` would instead need the type-graph name; the
-stdlib has none, so the regex/parent-segment rule holds corpus-wide. Guarded by the `VersionedImport`
-behavioral test — a `main` importing a sibling `vlib/v2` module (`package vlib`) that mirrors
-math/rand/v2's shape: a struct field `ж<Δvlib.Rand>` (renderer #2) and a `*PCG → Source` pointer cast, output-compared vs
-`go run` across all four phases. The producer records that pair itself (`GoImplement<PCG, Source>(Pointer = true)` in
-`vlib`'s `package_info.cs`), so the consumer emits the producer's adapter `new Δvlib.PCGжSource(…)` through the
-`using Δvlib = go.vlib.vlib_package;` alias and records no foreign pair of its own.
-(sort's test suite imports math/rand/v2, so it needs this to validate.)
+A package literally named `vN` takes its type-graph name wherever the graph is loaded; the
+regex/parent-segment rule is only the fallback. Guarded by the `VersionedImportSiblings` behavioral
+test (a `main` importing `vlib/v2` and `vlib/v3`, both `package vlib`, and `ylib.v2` and `ylib.v3`,
+both `package ylib`, output-compared vs `go run`; with the version dropped it fails CS0433 four
+times), the `VersionedImport` behavioral test (a sibling `vlib/v2` module mirroring math/rand/v2's
+shape: a struct field `ж<Δvlib.Rand>` for renderer #2 and a `*PCG → Source` pointer cast whose
+producer-recorded adapter `new Δvlib.PCGжSource(…)` the consumer reaches through
+`using Δvlib = go.vlib.v2.vlib_package;`), and `siblingPackageNamespace_test.go` (two majors of one
+path, in both spellings). (sort's test suite imports math/rand/v2, so it needs this to validate.)
+<!-- 2026-12-14, P6 seat (COORD ruling A): the /vN and name.vN exemptions were dropped from
+     packageKeepsDirectorySegment. Before, the namespace was go.math.rand and the class
+     go.math.rand.rand_package. Measured need: client-go's closure holds go.yaml.in/yaml/v2 and /v3 plus
+     gopkg.in/yaml.v2 and yaml.v3, each pair one FQ type, CS0433. math/rand (v1) and math/rand/v2 never
+     collided (math.rand_package vs math.rand.rand_package); with A they are math.rand_package and
+     math.rand.v2.rand_package. Public-surface break: go.math.rand.v2 (published) and nugetgo jwt/v5. -->
 
 ## A C# keyword inside a dotted import-path element
 A Go import-path element may itself contain **dots** — a module host (`gopkg.in`, `example.com`,

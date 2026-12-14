@@ -340,7 +340,9 @@
        parameter into or out of one throws "no numeric wrapper surface". A Go patch release before .5 ships moves it
        with that release's version. D6 (osx-arm64 ships darwin/arm64; syscall loses 24 constants on that asset) is a
        .5 break too and needs no move of its own while it ships in .5 (P2's floor ruling, 2026-11-27T20:49:08Z: the
-       floor is the release D6 ships in). -->
+       floor is the release D6 ships in). A major-version package keeping its version in its namespace (go.math.rand.v2's
+       rand_package moves from namespace go.math.rand to go.math.rand.v2; COORD ruling A, 2026-12-14, P6's seat) is a .5
+       break under the same floor. -->
   <PropertyGroup>
     <GoBreakFloor>1.26.12.1</GoBreakFloor>
   </PropertyGroup>
