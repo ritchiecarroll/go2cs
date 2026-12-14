@@ -1,0 +1,27 @@
+// Versioned-sibling guard: two majors of ONE import path declare one package name
+// (go.yaml.in/yaml/v2 and /v3 are both `package yaml`, gopkg.in/yaml.v2 and yaml.v3 too), and
+// kube-openapi's util/proto imports both. Each major keeps its version segment in the namespace
+// (go.vlib.v2.vlib_package beside go.vlib.v3.vlib_package), so a compilation referencing both
+// sees two classes, not one class in two assemblies (CS0433). Both spellings of a major version
+// are covered: a /vN tail (vlib/v2, vlib/v3) and a name.vN tail (ylib.v2, ylib.v3).
+package main
+
+import (
+	"fmt"
+
+	vlib2 "vlib/v2"
+	"vlib/v3"
+	ylib2 "ylib.v2"
+	"ylib.v3"
+)
+
+func main() {
+	a := vlib2.New(5)
+	b := vlib.New(5)
+	fmt.Println(a.Major(), a.N())
+	fmt.Println(b.Major(), b.N())
+
+	var x ylib2.Node = ylib2.Parse("x")
+	var y ylib.Node = ylib.Parse("y")
+	fmt.Println(x.Tag, y.Tag)
+}
