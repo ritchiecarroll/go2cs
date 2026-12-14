@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using gilibꓸLimiter = go.go.gilib_package.TypedLimiter<object>;
 // </ImportedTypeAliases>
 
 using go;
@@ -27,7 +28,9 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Local", "go.go.gilib_package.Limiter")]
+[assembly: GoTypeAlias("Ints", "go.go.gilib_package.TypedLimiter<nint>")]
+[assembly: GoTypeAlias("Local", "go.go.gilib_package.TypedLimiter<object>")]
+[assembly: GoTypeAlias("Names", "go.main_package.Lookup<go.@string, nint>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,10 +40,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<go.go.gilib_package.Counter<nint>, Ints>(Pointer = true)]
-[assembly: GoImplement<go.go.gilib_package.Limiter, go.go.gilib_package.TypedLimiter<any>>]
-[assembly: GoImplement<go.go.gilib_package.TypedLimiter<any>, go.go.gilib_package.Limiter>]
-[assembly: GoImplement<table, Names>]
+[assembly: GoImplement<go.go.gilib_package.Counter<nint>, go.go.gilib_package.TypedLimiter<nint>>(Pointer = true)]
+[assembly: GoImplement<table, Lookup<@string, nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABY8goKmlIKUpPiCgoKCgpSCgoKUgpSCgoKU")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABQ8goKmlIKUpPiCgoKCgpSCgoKUgpSCgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,10 +72,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct table {}
+    [GoLocalName("Ints")] public partial interface Intsᴅ {}
     [GoLocalName("Local")] public partial interface Localᴅ {}
     public partial interface Lookup<K, V> {}
-    public partial struct Ints {}
-    public partial struct Names {}
+    [GoLocalName("Names")] public partial interface Namesᴅ {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

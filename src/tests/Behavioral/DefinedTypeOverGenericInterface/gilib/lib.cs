@@ -1,3 +1,5 @@
+global using Limiter = go.go.gilib_package.TypedLimiter<object>;
+
 namespace go.go;
 
 partial class gilib_package {
@@ -6,8 +8,6 @@ partial interface TypedLimiter<T> {
     nint When(T item);
     void Forget(T item);
 }
-
-partial struct Limiter /*TypedLimiter<any>*/;
 
 partial struct Counter<T> {
     internal map<T, nint> seen;
@@ -28,6 +28,6 @@ internal static void Forget⁔<T>(/*this*/ ref Counter<T> c, T item) {
     delete(c.seen, item);
 }
 
-public static Limiter NewLimiter() { return new CounterжLimiter(NewCounter<any>()); }
+public static Limiter NewLimiter() { return new CounterжTypedLimiter<any>(NewCounter<any>()); }
 
 } // end gilib_package

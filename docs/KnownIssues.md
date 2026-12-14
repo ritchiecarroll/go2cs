@@ -2140,6 +2140,33 @@ pointer type `*T` directly.
      src/go2cs/genericNamedPointerRefusal.go (GO2CS2022), pinned by TestGenericNamedPointerRefused (3 refused shapes,
      4 admitted). -->
 
+## A generic defined type over a named interface is refused {#generic-defined-interface-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2024` where it declares a generic defined type over a named
+interface, `type Gen[V any] Lookup[string, V]` or `type G[V any] fmt.Stringer`, or declares a type inside a generic
+function over an interface instantiated with that function's type parameters, `type L Lookup[string, T]`. The
+diagnostic names the declaration.
+
+**Cause.** go2cs declares a defined type over a named interface as a `using` alias of that interface, so the two are
+one C# type with one method set, as they are in Go. A `using` alias takes no type parameters, so these declarations
+have no C# form, and the package would not build. The conversion is refused rather than written to fail at the C#
+build. A defined type over a closed instantiation converts (`type Limiter TypedLimiter[any]`), in the same package or
+another, and so does a generic interface literal (`type G[V any] interface{ M(V) }`).
+
+**Workaround.** Declare it as a generic alias, `type Gen[V any] = Lookup[string, V]`, which converts, or use the
+interface directly.
+<!-- 2026-12-14, P2, seat claude/p2-defined-generic-iface-alias (COORD 122235Z), from P3's SHOULD-FIX 1 of 153930Z:
+     the seat's cure makes a closed instantiation a `global using` (interfaceAliasRHS), which cannot carry type
+     parameters. Measured at base 523b7d87e0 (probe, convert only): `type Gen[V any] Lookup[string, V]` emitted
+     `partial struct Gen<V> /*Lookup<@string, V>*/;` (the wrapper whose conversions are CS0552), `type G2[V any]
+     fmt.Stringer` emitted only a `// type` comment while its uses named `G2<nint>`, and `type L Lookup[string, T]`
+     inside `func open[T any]` emitted `internal partial struct open_L /*Lookup<@string, T>*/;` naming an undeclared T.
+     Census of the refused shapes (go/types, scratch tool): 0 in std with tests on linux, windows and darwin (Go
+     1.26.12 GOROOT), 0 in the behavioral corpus, 0 in the client-go v0.37.0 module; a source grep of every k8s.io
+     module in the closure found none either. So no package converted today is refused.
+     Refusal in src/go2cs/genericDefinedInterfaceRefusal.go (GO2CS2024), pinned by TestGenericDefinedInterfaceRefused
+     (6 refused shapes, 8 admitted) and TestInterfaceAliasRHSClosedInstantiation. -->
+
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
 **Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error

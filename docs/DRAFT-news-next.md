@@ -221,3 +221,10 @@
        adapter's m_box.Value.M() fallback binds the value overload StructTypeTemplate mints, and the row's Pair line
        compiles there; the CS1061 seen in GenTests came from a fixture whose hand-written class has no value overload.
        The earlier draft's CS1061 claim (fb4683416c) is withdrawn. -->
+- T37 claude/p2-defined-generic-iface-alias — **A defined type over an instantiated generic interface converts.**
+  `type RateLimiter TypedRateLimiter[any]`, as client-go's `workqueue` declares it, is now the interface it names, as
+  `type Reader io.Reader` is, so values convert between the two both ways. Before, the package failed to build
+  (CS0552). A generic defined type over a named interface (`type Gen[V any] Lookup[string, V]`) is refused by name
+  with the new error `GO2CS2024` (see Known issues).
+  <!-- visitTypeSpec.go interfaceAliasRHS + genericDefinedInterfaceRefusal.go, behavioral row
+       DefinedTypeOverGenericInterface; COORD 122235Z; P3 SHOULD-FIX 1 of 153930Z. -->

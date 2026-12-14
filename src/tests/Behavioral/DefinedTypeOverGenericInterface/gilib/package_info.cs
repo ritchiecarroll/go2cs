@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("Limiter", "go.go.gilib_package.TypedLimiter<object>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,7 +40,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Counter<any>, Limiter>(Pointer = true, Closed = true)]
+[assembly: GoImplement<Counter<any>, TypedLimiter<any>>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -70,9 +71,9 @@ public static partial class gilib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("Limiter")] public partial interface Limiterᴅ {}
     public partial interface TypedLimiter<T> {}
     public partial struct Counter<T> {}
-    public partial struct Limiter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

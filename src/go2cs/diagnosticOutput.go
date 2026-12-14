@@ -236,6 +236,11 @@ const (
 	// or an alias of such an alias, or an instantiated generic alias. The emitters for those kinds read the literal's
 	// syntax (definedOverAliasTargetRefusal.go).
 	diagnosticDefinedOverAliasTargetRefused = "GO2CS2023"
+
+	// diagnosticGenericDefinedInterfaceRefused: a defined type over a NAMED interface whose `using` alias would need type
+	// parameters: a generic defined type (`type Gen[V any] Lookup[string, V]`), or a type declared in a generic function
+	// over an interface instantiated with that function's type parameters (genericDefinedInterfaceRefusal.go).
+	diagnosticGenericDefinedInterfaceRefused = "GO2CS2024"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

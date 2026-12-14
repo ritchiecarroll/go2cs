@@ -1,4 +1,6 @@
-global using Local = go.go.gilib_package.Limiter;
+global using Names = go.main_package.Lookup<go.@string, nint>;
+global using Ints = go.go.gilib_package.TypedLimiter<nint>;
+global using Local = go.go.gilib_package.TypedLimiter<object>;
 
 namespace go;
 
@@ -13,10 +15,6 @@ partial class main_package {
 partial interface Lookup<K, V> {
     (V, bool) Get(K k);
 }
-
-partial struct Names /*Lookup<@string, nint>*/;
-
-partial struct Ints /*global::go.go.gilib_package.TypedLimiter<nint>*/;
 
 partial struct table /*map[@string, nint]*/;
 
@@ -44,16 +42,16 @@ private static readonly object podAˢ = (@string)"pod/a"u8;
 internal static void main() {
     var l = lib.NewLimiter();
     any key = podAˢ;
-    fmt.Println(l.When(key), l.When(key), use(gilib_LimiterᴠTypedLimiter.ᐧFrom(l), key));
+    fmt.Println(l.When(key), l.When(key), use(l, key));
     l.Forget(key);
     fmt.Println(l.When(key));
 
-    lib.TypedLimiter<any> typed = gilib_LimiterᴠTypedLimiter.ᐧFrom(l);
-    lib.Limiter back = gilib_TypedLimiterᴠLimiter.ᐧFrom(typed);
+    lib.TypedLimiter<any> typed = l;
+    gilibꓸLimiter back = typed;
     Local loc = back;
     fmt.Println(loc.When(key), AreEqual(back, l), typed != nil);
 
-    var ints = ((Ints)new gilib_CounterжInts(lib.NewCounter<nint>()));
+    var ints = ((Ints)new gilib_CounterжTypedLimiter(lib.NewCounter<nint>()));
     fmt.Println(ints.When(7), ints.When(7), ints.When(8));
 
     Names n = new table(new map<@string, nint>{["a"] = 1});
@@ -61,7 +59,7 @@ internal static void main() {
     var (_, found) = n.Get((@string)"b");
     fmt.Println(v, ok, found, kind(n), kind((nint)3));
 
-    fmt.Println(reflect.TypeFor<lib.Limiter>().Name(), reflect.TypeFor<Names>().Name(), reflect.TypeFor<Ints>().String());
+    fmt.Println(reflect.TypeFor<gilibꓸLimiter>().Name(), reflect.TypeFor<Names>().Name(), reflect.TypeFor<Ints>().String());
 }
 
 } // end main_package
