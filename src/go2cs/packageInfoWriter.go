@@ -359,6 +359,10 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			}
 		}
 
+		for namespace := range shapeWitnessPairNamespaces {
+			lines.Add(fmt.Sprintf("using %s;", namespace))
+		}
+
 		// Sort lines
 		sortedLines := lines.Keys()
 		sort.Strings(sortedLines)
