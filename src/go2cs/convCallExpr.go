@@ -2440,6 +2440,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							callExprContext.castArgToType[i] = v.getCSharpTypeName(deferParamType)
 						}
 					}
+
+					v.markDeferFuncLitArg(callExpr, i, deferParamType, context, callExprContext)
 				}
 			}
 
@@ -3240,6 +3242,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					if !v.isPointer(ident) || v.identIsParameter(ident) || v.exprIsCurrentDirectBoxReceiver(callExpr.Args[j]) {
 						callExprContext.argTypeIsPtr[j] = true
 					}
+				}
+			}
+		}
+
+		// The loop above stops at the LAST declared parameter, whose type is the variadic slice, so a
+		// func literal in a variadic tail (`go all(done, func() (bool, error) {…}, …)` with
+		// `fs ...ConditionFunc`) never reached markDeferFuncLitArg. Each tail argument binds the
+		// element type.
+		if context.callArgs != nil && funcSignature.Variadic() && !callExpr.Ellipsis.IsValid() && params.Len() > 0 {
+			if tail, isSlice := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); isSlice {
+				for i := params.Len() - 1; i < len(callExpr.Args); i++ {
+					v.markDeferFuncLitArg(callExpr, i, tail.Elem(), context, callExprContext)
 				}
 			}
 		}
@@ -9111,4 +9125,40 @@ func (v *Visitor) namedPointerToNamedPointer(callExpr *ast.CallExpr, arg ast.Exp
 	}
 
 	return fmt.Sprintf("new %s((%s)%s)", targetTypeName, v.getCSharpTypeName(targetPointer), v.convExpr(arg, nil)), true
+}
+
+// markDeferFuncLitArg types a func-literal argument of a go or defer call for golib's defer/goǃ,
+// which infer their type parameters from the arguments rather than from paramType.
+func (v *Visitor) markDeferFuncLitArg(callExpr *ast.CallExpr, i int, deferParamType types.Type, context LambdaContext, callExprContext *CallExprContext) {
+	// A func literal renders as a lambda, whose natural C# type is a Func<…>/Action<…> (or none
+	// at all, when an arm renders `default`) and never the delegate a NAMED func type declares.
+	// defer/goǃ infer their type parameters from the arguments, so the literal for client-go's
+	// `go wait.PollUntil(…, func() (bool, error) {…}, stopCh)` left the ConditionFunc
+	// parameter unbound (CS1660, CS1593, CS1503). Cast it to the parameter's delegate, the way
+	// Go's own assignment converts it. The one form that binds without the cast is the
+	// method-group form over a delegate VALUE (net's `go dnsWaitGroupDone(…)`, a func-literal
+	// local), whose type argument comes from the callee, so it keeps its present emission.
+	if _, isFuncLit := ast.Unparen(callExpr.Args[i]).(*ast.FuncLit); isFuncLit && (context.renderParams || v.exprIsMethodGroup(callExpr.Fun)) {
+		if named, isNamed := types.Unalias(deferParamType).(*types.Named); isNamed {
+			if _, isSignature := named.Underlying().(*types.Signature); isSignature {
+				if callExprContext.castArgToType == nil {
+					callExprContext.castArgToType = make(map[int]string)
+				}
+
+				callExprContext.castArgToType[i] = v.getCSharpTypeName(deferParamType)
+			}
+		} else if paramSig, isSignature := types.Unalias(deferParamType).(*types.Signature); isSignature && paramSig.Results().Len() > 0 {
+			// An UNNAMED func-type parameter needs no cast: Func<…> IS its delegate. But defer/goǃ
+			// still infer their type parameter FROM the lambda, so an arm with no natural C# type
+			// leaves it unbound (`go pollPlain(func() (bool, error) { return false, nil }, …)`
+			// renders `() => (false, default)`: CS1660, CS1503). That is the generic-result
+			// inference position (see CallExprContext.genericResultInferredFuncArgs), with golib's
+			// defer/goǃ as the generic callee: state the declared result type, `(bool, error) () =>`.
+			if callExprContext.genericResultInferredFuncArgs == nil {
+				callExprContext.genericResultInferredFuncArgs = make(map[int]bool)
+			}
+
+			callExprContext.genericResultInferredFuncArgs[i] = true
+		}
+	}
 }

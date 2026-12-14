@@ -1198,6 +1198,46 @@ captures keeps its existing pre-call `generateCaptureDeclarations()` emission. (
 call capturing a local pointer, whose deferred write lands through the shared pointer box, output-compared
 vs Go.)
 
+## A func-literal ARGUMENT of a go or defer call is typed for golib's inference
+golib's `defer` and `goǃ` are generic: their type parameters are inferred from the arguments, not
+from the callee's parameter types. A func literal renders as a lambda, and a lambda gives C# nothing
+to infer from in two cases. When the parameter is a NAMED func type, the lambda's natural
+`Func<…>`/`Action<…>` type is never the delegate that type declares. When the literal has results and
+an arm renders `default` (a `nil` error), the lambda has no natural type at all. client-go's
+`go wait.PollImmediateUntil(d, func() (bool, error) {…; return false, nil }, stopCh)` hits the
+first case: CS1660, CS1593, CS1503.
+
+A named func-type parameter casts the literal to its delegate, the way Go's assignment converts it,
+spelled through the importer's alias for another package's type and with the type arguments for a
+generic one. An unnamed parameter needs no cast, because `Func<…>` already is its delegate, so the
+literal instead states its declared result type, as Go's literal does (`func() (bool, error)`). Each
+element of a variadic tail binds the element type:
+
+```go
+go poll(1, func() (bool, error) { return true, nil }, done)          // c ConditionFunc
+go pollPlain(func() (bool, error) { return false, nil }, done)      // c func() (bool, error)
+go lib.Poll("lib go", func() (bool, error) { return true, nil }, done)
+go lib.ReportPlain(func() lib.Status { return 5 }, done)           // f func() Status
+go runCheck(func(i int) bool { return i%2 == 0 }, done)            // c Check[int]
+```
+<!-- source: src/tests/Behavioral/GoDeferFuncLitDelegateArg/main.cs:65, 69, 88, 102, 106 -->
+```csharp
+goǃ((ᴛ1, ᴛ2) => poll(1, ᴛ1, ᴛ2), (ConditionFunc)([GoFunc("main.func1")] () => (true, default)), done);
+goǃ(pollPlain, [GoFunc("main.func2")] (bool, error) () => (false, default), done);
+goǃ((ᴛ1, ᴛ2) => lib.Poll("lib go", ᴛ1, ᴛ2), (lib.ConditionFunc)([GoFunc("main.func6")] () => (true, default)), done);
+goǃ(lib.ReportPlain, [GoFunc("main.func9")] lib.Status () => 5, done);
+goǃ(runCheck, (Check<nint>)([GoFunc("main.func10")] (nint i) => i % 2 == 0), done);
+```
+
+The stated result type is the same remedy `convFuncLit` already applies where a generic Go callee
+infers a type argument from a literal (`sync.OnceValue`); here golib's `defer`/`goǃ` are the generic
+callee. It is written only for go and defer arguments: the same literal at a plain call is
+target-typed by the parameter and keeps its present emission. An unnamed parameter with no results
+needs neither form, since a block-bodied `Action` lambda always has a natural type. (Guarded by
+`GoDeferFuncLitDelegateArg`: named, unnamed, foreign, generic, method-value, variadic and deferred
+sites plus the plain-call control, proven failing-first at master. `DeferGoMethodValueArgs` gained the
+stated result on its one existing unnamed site, `defer run(func() int {…})` → `nint () => {…}`.)
+
 ## A PARENTHESIZED func-literal callee is the bare literal
 `go (func() { … })()` (gopkg.in/check.v1's `forkCall`) and `defer (func() { … })()` name the same callee
 as their unparenthesized forms, and emit the same C#. Three places used to test the callee for a func

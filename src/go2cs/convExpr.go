@@ -100,7 +100,9 @@ type CallExprContext struct {
 	// (`return 42` → `Func<int>` where Go says `Func<nint>`) infers the WRONG delegate (CS0029).
 	// convFuncLit states the declared result type explicitly for these. A type parameter that
 	// appears only in the PARAMETER list (slices.SortFunc's `cmp func(a, b E) int`) is inferred
-	// from the lambda's own typed parameters and is deliberately not marked (no churn).
+	// from the lambda's own typed parameters and is deliberately not marked (no churn). A func
+	// literal passed eagerly to a go or defer call is marked too: golib's defer/goǃ are the generic
+	// callee there, inferring their type parameter from the lambda the same way.
 	genericResultInferredFuncArgs map[int]bool
 	hasSpreadOperator             bool
 	// spreadArgAsSlice routes an append spread operand AS THE SLICE IT IS (no `.ꓸꓸꓸ` span

@@ -1652,8 +1652,11 @@ func (v *Visitor) exprIsMethodGroup(expr ast.Expr) bool {
 // isDiscarded).
 func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
 	switch expr.(type) {
-	case *ast.Ident, *ast.SelectorExpr:
-		// A bare func/method reference. A func-typed VARIABLE reaching here is already a
+	case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
+		// A bare func/method reference, or an explicit instantiation of a generic one
+		// (`_ = isComparable[K]`, client-go's cache_go118.go, which Go writes to check that K is
+		// comparable): fixing the type arguments still leaves a method group. A func-typed
+		// VARIABLE, or an index of a map or slice of funcs, reaching here is already a
 		// delegate-typed C# expression and needs no cast.
 		if !v.exprIsMethodGroup(expr) {
 			return ""

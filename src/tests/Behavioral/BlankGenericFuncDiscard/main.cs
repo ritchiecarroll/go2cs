@@ -19,17 +19,17 @@ internal static @string pair<K, V>(K k, V v) {
 internal static void plain() { }
 
 internal static @string check<K>() {
-    _ = isComparable<K>;
-    _ = pair<K, nint>;
+    _ = (Action)(isComparable<K>);
+    _ = (Func<K, nint, @string>)(pair<K, nint>);
     return fmt.Sprintf("%T"u8, (@new<K>().ValueSlot).OrTypedNilOf());
 }
 
 internal static void main() {
-    _ = isComparable<nint>;
-    _ = pair<@string, bool>;
+    _ = (Action)(isComparable<nint>);
+    _ = (Func<@string, bool, @string>)(pair<@string, bool>);
     _ = (Action)(plain);
-    _ = isComparable<@string>;
-    _ = slices.Index<slice<nint>, nint>;
+    _ = (Action)(isComparable<@string>);
+    _ = (Func<slice<nint>, nint, nint>)(slices.Index<slice<nint>, nint>);
     fmt.Println(check<@string>(), check<nint>(), calls);
     isComparable<float64>();
     fmt.Println(pair<@string, nint>((@string)"a", 1), calls);
