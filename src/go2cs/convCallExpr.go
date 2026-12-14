@@ -3102,7 +3102,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				if signatureMentionsTypeParams(paramType) {
 					structuralParamType = v.instantiatedParamType(callExpr, i)
 
-					if structuralParamType == nil || signatureMentionsTypeParams(structuralParamType) {
+					if structuralParamType == nil || signatureMentionsTypeParams(structuralParamType) && !v.typeParamsInScope(structuralParamType) {
 						structuralParamType = nil
 					}
 				}
@@ -9111,4 +9111,32 @@ func (v *Visitor) namedPointerToNamedPointer(callExpr *ast.CallExpr, arg ast.Exp
 	}
 
 	return fmt.Sprintf("new %s((%s)%s)", targetTypeName, v.getCSharpTypeName(targetPointer), v.convExpr(arg, nil)), true
+}
+
+// typeParamsInScope reports whether every type parameter t mentions is declared by the function being converted
+// (its own or its receiver's), so the C# rendering of t names type parameters bound at the call site.
+func (v *Visitor) typeParamsInScope(t types.Type) bool {
+	sig := v.currentFuncSignature
+
+	if sig == nil {
+		return false
+	}
+
+	for _, tp := range liftCapturedTypeParams(t) {
+		found := false
+
+		for _, list := range []*types.TypeParamList{sig.TypeParams(), sig.RecvTypeParams()} {
+			for i := 0; list != nil && i < list.Len(); i++ {
+				if list.At(i) == tp {
+					found = true
+				}
+			}
+		}
+
+		if !found {
+			return false
+		}
+	}
+
+	return true
 }

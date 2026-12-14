@@ -62,3 +62,35 @@ func (v *Visitor) visitFuncType(funcType *ast.FuncType, identType types.Type, na
 	target.WriteString(v.newline)
 	finish()
 }
+
+// visitDefinedFuncType is visitFuncType for a defined type over a named func type: the delegate is declared from the
+// defined type's underlying signature. PROTOTYPE (P4 scout).
+func (v *Visitor) visitDefinedFuncType(sig *types.Signature, identType types.Type, name string) {
+	parameterSignature, _ := v.generateParametersSignature(sig, false)
+	resultsSignature := v.generateResultSignature(sig)
+	typeParams, constraints := v.getGenericDefinition(identType)
+	localName := v.localNameAttrFor(identType)
+	name, target, finish := v.liftLocalTypeDecl(name, identType)
+	access := getAccess(name)
+
+	if named, ok := identType.(*types.Named); ok && !v.inFunction {
+		access = getGoAccess(named.Obj().Name())
+
+		if packagePublicizedTypes[named.Obj()] {
+			access = "public"
+		}
+	}
+
+	if len(constraints) > 0 {
+		constraints = fmt.Sprintf("%s%s%s", constraints, v.newline, v.indent(v.indentLevel))
+	}
+
+	if !v.inFunction {
+		target.WriteString(v.newline)
+	}
+
+	v.writePendingTypeDoc(target)
+	v.writeString(target, "%s%s delegate %s %s%s(%s)%s;", localName, access, resultsSignature, name, typeParams, parameterSignature, constraints)
+	target.WriteString(v.newline)
+	finish()
+}

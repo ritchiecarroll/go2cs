@@ -412,6 +412,18 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		return
 	}
 
+	// PROTOTYPE (P4 scout): a DEFINED type over a named FUNC type is a delegate of its own, declared from the
+	// underlying signature (substituted for an instantiation), never a struct wrapper.
+	if !typeSpec.Assign.IsValid() {
+		switch typeSpec.Type.(type) {
+		case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
+			if sig, ok := identType.Underlying().(*types.Signature); ok {
+				v.visitDefinedFuncType(sig, identType, name)
+				return
+			}
+		}
+	}
+
 	switch typeSpecType := typeSpec.Type.(type) {
 	case *ast.ArrayType:
 		v.visitArrayType(typeSpecType, identType, name, typeSpec.Comment)
@@ -834,7 +846,7 @@ func interfaceAliasRHS(rhs ast.Expr, underlying types.Type) bool {
 	}
 
 	switch rhs.(type) {
-	case *ast.Ident, *ast.SelectorExpr:
+	case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
 		return true
 	case *ast.InterfaceType:
 		return iface.Empty()
