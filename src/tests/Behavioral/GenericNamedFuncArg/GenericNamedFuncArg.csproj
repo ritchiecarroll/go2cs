@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/context/context.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="iterlib/GenericNamedFuncArg.iterlib.csproj" />
   </ItemGroup>
 
   <ItemGroup>

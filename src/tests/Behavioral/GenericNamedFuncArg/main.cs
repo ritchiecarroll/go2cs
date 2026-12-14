@@ -2,6 +2,8 @@ namespace go;
 
 using context = context_package;
 using fmt = fmt_package;
+using iterlib = GenericNamedFuncArg.iterlib_package;
+using GenericNamedFuncArg;
 
 partial class main_package {
 
@@ -46,6 +48,29 @@ internal static bool insert<T>(this ref tree<T> t, T v) {
     return true;
 }
 
+internal static nint count<T>(this ж<tree<T>> Ꮡt, slice<T> vs) {
+    nint n = 0;
+
+    forEach(vs, [GoFunc("(*tree[...]).count.func1")] (T v) => {
+        var (_, found) = Ꮡt.Value.items.find(v, Ꮡt.Value.less); if (found) {
+            n++;
+        }
+    });
+
+    return n;
+}
+
+internal static bool has<U>(this ref tree<U> t, U v) {
+    var (_, found) = t.items.find(v, t.less);
+    return found;
+}
+
+internal static void forEach<T>(slice<T> vs, Action<T> f) {
+    foreach (var (_, v) in range(vs)) {
+        f(v);
+    }
+}
+
 internal static void ascend<T>(this ref tree<T> t, ItemIteratorG<T> iter) {
     foreach (var (_, v) in range<T>(t.items)) {
         if (!iter(v)) {
@@ -66,12 +91,18 @@ public delegate nint Doubler(nint _);
 
 partial struct Twice /*Doubler*/;
 
+public static nint Apply(this Twice t, nint x) { return t(x) + 1; }
+
+partial interface applier {
+    nint Apply(nint _);
+}
+
 partial struct Visit<T> /*ItemIteratorG<T>*/;
 
 partial struct Stop /*global::go.context_package.CancelFunc*/;
 
 internal static void main() {
-    var t = Ꮡ(new tree<nint>(less: [GoFunc("main.func1")] (nint a, nint b) => a < b));
+    var t = Ꮡ(new tree<nint>(less: [GoFunc("main.func1")] (nint aΔ1, nint b) => aΔ1 < b));
 
     foreach (var (_, v) in range(slice<nint>([5, 1, 4, 1, 3]))) {
         fmt.Println("insert", v, t.insert(v));
@@ -90,6 +121,9 @@ internal static void main() {
     Twice d = [GoFunc("main.func3")] (nint x) => 2 * x;
     fmt.Println("twice:", d(21), (d is {} fnᴛ1 ? new Doubler(fnᴛ1) : null)(5));
 
+    applier a = new Twiceᴠapplier(d);
+    fmt.Println("apply:", d.Apply(4), a.Apply(5));
+
     Visit<@string> w = [GoFunc("main.func4")] (@string s) => len(s) > 2;
     fmt.Println("visit:", w("go"), (w is {} fnᴛ2 ? new ItemIteratorG<@string>(fnᴛ2) : null)("gopher"));
 
@@ -97,6 +131,14 @@ internal static void main() {
     var stop = cancel is {} fnᴛ3 ? new Stop(fnᴛ3) : null;
     stop();
     fmt.Println("stopped:", ctx.Err());
+
+    fmt.Println("count:", t.count(slice<nint>([1, 2, 3, 4, 5])), "has:", t.has(4), t.has(2));
+
+    var g = new iterlib.ItemIteratorG<nint>([GoFunc("main.func5")] (nint v) => v < 3);
+    fmt.Println("each:", iterlib.Each([1, 2, 3, 4], [GoFunc("main.func6")] (nint v) => v != 2),
+        iterlib.Each([1, 2, 3, 4], g is {} fnᴛ4 ? new iterlib.ItemIterator(fnᴛ4) : null));
+
+    fmt.Printf("types: %T %T %T %T\n"u8, (d).OrTypedNilFunc(), (w).OrTypedNilFunc(), (nilIter).OrTypedNilFunc(), (stop).OrTypedNilFunc());
 }
 
 } // end main_package
