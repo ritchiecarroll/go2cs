@@ -1901,10 +1901,14 @@
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/cache/WitnessForeignPointerHome.cache.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/meta/WitnessForeignPointerHome.meta.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/nest/WitnessForeignPointerHome/deep/WitnessForeignPointerHome.nest.WitnessForeignPointerHome.deep.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncArgPosition/WitnessFuncArgPosition.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncArgPosition/lib/WitnessFuncArgPosition.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/WitnessKeptBody.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/api/WitnessKeptBody.api.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/check/WitnessKeptBody.check.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/lib/WitnessKeptBody.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/WitnessTupleInterfaceSlot.csproj" />
+    <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/lib/WitnessTupleInterfaceSlot.lib.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />
     <Project Path="tests/Behavioral/WsaProtocolInfo/WsaProtocolInfo.csproj" />
     <Project Path="tests/Behavioral/WsaSendtoRoundTrip/WsaSendtoRoundTrip.csproj" />
