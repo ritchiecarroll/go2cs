@@ -103,13 +103,13 @@ using static godebug_package;
 partial class godebug_package {
 
 // A Setting is a single setting in the $GODEBUG environment variable.
-[GoType] public partial struct Setting {
+[GoBoxViews] [GoType] public partial struct Setting {
     internal @string name;
     internal sync.Once once;
     internal ж<setting> setting; // Go embeds *setting (departure 1 in the header)
 }
 
-[GoType] partial struct setting {
+[GoBoxViews] [GoType] partial struct setting {
     internal atomic.Pointer<value> value;
     internal sync.Once nonDefaultOnce;
     internal atomic.Uint64 nonDefault;

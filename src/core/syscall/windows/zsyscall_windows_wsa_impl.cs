@@ -1587,3 +1587,7 @@ partial class syscall_package
     }
 
 }
+
+// This file takes field views of connectExFuncᴛ1 and the emission does not, so its stamp is this file's
+// (the converter stamps the types its emission views).
+partial class syscall_package { [GoBoxViews] partial struct connectExFuncᴛ1 {} }
