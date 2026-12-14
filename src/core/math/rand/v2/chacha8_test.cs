@@ -1,22 +1,22 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
 using bytes = bytes_package;
 using sha256 = crypto.sha256_package;
 using hex = encoding.hex_package;
 using io = io_package;
-using static global::go.math.rand.rand_package;
+using static global::go.math.rand.v2.rand_package;
 using testing = testing_package;
 using iotest = global::go.testing.iotest_package;
 using crypto;
 using encoding;
-using global::go.math.rand;
+using global::go.math.rand.v2;
 using global::go.testing;
 using hash = hash_package;
-using rand = global::go.math.rand.rand_package;
-using static global::go.math.rand.rand_internal_test_package;
+using rand = global::go.math.rand.v2.rand_package;
+using static global::go.math.rand.v2.rand_internal_test_package;
 
 partial class rand_test_package {
 

@@ -21,7 +21,7 @@ using errors = errors_package;
 using fmt = fmt_package;
 using io = io_package;
 using maps = maps_package;
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using reflect = reflect_package;
 using runtime = runtime_package;
 using slices = slices_package;
@@ -33,7 +33,7 @@ using time = time_package;
 using go.database.sql;
 using go.sync;
 using iter = iter_package;
-using math.rand;
+using math.rand.v2;
 using ꓸꓸꓸany = variadic<any>;
 
 partial class sql_package {

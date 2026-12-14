@@ -1,12 +1,12 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
-using static global::go.math.rand.rand_package;
+using static global::go.math.rand.v2.rand_package;
 using sync = sync_package;
 using testing = testing_package;
-using static global::go.math.rand.rand_internal_test_package;
+using static global::go.math.rand.v2.rand_internal_test_package;
 
 partial class rand_test_package {
 

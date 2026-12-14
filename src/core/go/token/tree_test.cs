@@ -3,11 +3,11 @@
 // license that can be found in the LICENSE file.
 namespace go.go;
 
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using slices = slices_package;
 using testing = testing_package;
 using iter = iter_package;
-using math.rand;
+using math.rand.v2;
 using static global::go.go.token_package;
 
 partial class token_internal_test_package {

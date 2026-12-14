@@ -7,14 +7,14 @@ using cmp = cmp_package;
 using fmt = fmt_package;
 using testenv = @internal.testenv_package;
 using Δmath = math_package;
-using rand = go.math.rand.rand_package;
+using rand = go.math.rand.v2.rand_package;
 using slices = slices_package;
 using static sort_package;
 using strconv = strconv_package;
 using strings = strings_package;
 using testing = testing_package;
 using @internal;
-using go.math.rand;
+using go.math.rand.v2;
 using sort = sort_package;
 using static go.sort_internal_test_package;
 

@@ -4,10 +4,10 @@
 namespace go;
 
 using iter = iter_package;
-using rand = go.math.rand.rand_package;
+using rand = go.math.rand.v2.rand_package;
 using static slices_package;
 using testing = testing_package;
-using go.math.rand;
+using go.math.rand.v2;
 
 partial class slices_test_package {
 

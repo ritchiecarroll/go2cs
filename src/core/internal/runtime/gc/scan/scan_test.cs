@@ -9,7 +9,7 @@ using goarch = go.@internal.goarch_package;
 using gc = go.@internal.runtime.gc_package;
 using scan = go.@internal.runtime.gc.scan_package;
 using bits = math.bits_package;
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using slices = slices_package;
 using sync = go.sync_package;
 using testing = testing_package;
@@ -19,7 +19,7 @@ using go.@internal;
 using go.@internal.runtime;
 using go.@internal.runtime.gc;
 using math;
-using math.rand;
+using math.rand.v2;
 
 partial class scan_test_package {
 

@@ -5,9 +5,9 @@ namespace go.math;
 
 using bytes = bytes_package;
 using fmt = fmt_package;
-using Δrand = go.math.rand.rand_package;
+using Δrand = go.math.rand.v2.rand_package;
 using testing = testing_package;
-using go.math.rand;
+using go.math.rand.v2;
 using io = io_package;
 using static go.math.big_package;
 

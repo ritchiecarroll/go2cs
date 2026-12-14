@@ -9,13 +9,13 @@ using fmt = fmt_package;
 using testenv = @internal.testenv_package;
 using iter = iter_package;
 using bits = go.math.bits_package;
-using Δrand = go.math.rand.rand_package;
+using Δrand = go.math.rand.v2.rand_package;
 using slices = slices_package;
 using strings = strings_package;
 using testing = testing_package;
 using @internal;
 using go.math;
-using go.math.rand;
+using go.math.rand.v2;
 using io = io_package;
 using static go.math.big_package;
 

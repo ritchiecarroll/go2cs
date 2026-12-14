@@ -6,7 +6,7 @@ namespace go.crypto.@internal.fips140;
 using bytes = bytes_package;
 using rand = go.crypto.rand_package;
 using big = math.big_package;
-using mathrand = math.rand.rand_package;
+using mathrand = math.rand.v2.rand_package;
 using strconv = strconv_package;
 using testing = testing_package;
 using go.crypto;

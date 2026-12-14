@@ -1,17 +1,17 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
 using fmt = fmt_package;
-using rand = global::go.math.rand.rand_package;
+using rand = global::go.math.rand.v2.rand_package;
 using os = os_package;
 using strings = strings_package;
 using tabwriter = text.tabwriter_package;
 using time = time_package;
-using global::go.math.rand;
+using global::go.math.rand.v2;
 using io = io_package;
-using static global::go.math.rand.rand_internal_test_package;
+using static global::go.math.rand.v2.rand_internal_test_package;
 using text;
 
 partial class rand_test_package {

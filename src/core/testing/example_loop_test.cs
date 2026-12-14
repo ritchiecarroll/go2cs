@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 namespace go;
 
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using testing = testing_package;
-using math.rand;
+using math.rand.v2;
 
 partial class testing_test_package {
 
