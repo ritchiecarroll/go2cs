@@ -2075,7 +2075,8 @@ embedded interface field rather than `this.span`, which binds the field. Go has 
 field, and `Span(s).span()` the promoted method. Every other member keeps its implicit form.
 (Guarded by `PromotedImplFieldShadow` — pointer and value receivers through the interface, an interface embedding
 the promoting one whose record sorts first, a `span` field promoted from depth 1 (`promotedSpan`), from depth 2
-(`deepSpan`) and through a pointer embed (`ptrSpan`), and a control with no member of that name, which generates byte-identical — output-compared vs Go.)
+(`deepSpan`), through a pointer embed (`ptrSpan`) and through mutual pointer embeds, where the walk must
+terminate (`ringSpan`), and a control with no member of that name, which generates byte-identical — output-compared vs Go.)
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 

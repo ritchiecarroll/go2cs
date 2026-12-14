@@ -85,6 +85,25 @@ partial struct ptrSpan {
 internal static void End(this ptrSpan s) { s.span++; }
 internal static @string Name(this ptrSpan s) { return fmt.Sprint(s.name, ":", s.span); }
 
+partial struct ringA {
+    /*embed*/ internal ж<ringB> ringB;
+    internal nint span;
+}
+
+partial struct ringB {
+    /*embed*/ internal ж<ringA> ringA;
+    internal nint tag;
+}
+
+partial struct ringSpan {
+    /*embed*/ public PromotedImplFieldShadow.emb_package.Span Span;
+    /*embed*/ internal ж<ringB> ringB;
+    internal @string name;
+}
+
+internal static void End(this ringSpan s) { }
+internal static @string Name(this ringSpan s) { return fmt.Sprint(s.name, ":", s.span, s.tag); }
+
 internal static Span _ᴛ1ʗ = new autoSpanжSpan(Ꮡ(new autoSpan()));
 internal static Span _ᴛ2ʗ = new valueSpan();
 internal static Span _ᴛ3ʗ = new controlSpan();
@@ -92,6 +111,7 @@ internal static Finisher _ᴛ4ʗ = new valueSpan();
 internal static Span _ᴛ5ʗ = new promotedSpan();
 internal static Span _ᴛ6ʗ = new deepSpanжSpan(Ꮡ(new deepSpan()));
 internal static Span _ᴛ7ʗ = new ptrSpan();
+internal static Span _ᴛ8ʗ = new ringSpan();
 
 internal static void main() {
     ref var count = ref heap<nint>(0, out var Ꮡcount);
@@ -133,6 +153,12 @@ internal static void main() {
     Span spp = new ptrSpan(inner: @in, name: "pointer");
     spp.End();
     fmt.Println(spp.Name(), @in.span);
+
+    var b = Ꮡ(new ringB(tag: 2));
+    b.ringA = Ꮡ(new ringA(ringB: b, span: 5));
+    Span r = new ringSpan(ringB: b, name: "ring");
+    r.End();
+    fmt.Println(r.Name());
 }
 
 } // end main_package

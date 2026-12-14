@@ -4,8 +4,8 @@
 // package; in C# they share one member namespace. The converted struct must still implement the embedded interface
 // without declaring a second member named `span` (CS0102). Both receiver forms are reached through the interface, and
 // a CONTROL type with no such member keeps the ordinary promoted implementation. The same holds for a `span` field
-// PROMOTED from a struct embed (depth 1, depth 2, and through a pointer embed), whose accessor TypeGenerator
-// declares on the struct.
+// PROMOTED from a struct embed (depth 1, depth 2, through a pointer embed, and through mutual pointer embeds),
+// whose accessor TypeGenerator declares on the struct.
 package main
 
 import (
@@ -97,6 +97,28 @@ type ptrSpan struct {
 func (s ptrSpan) End()         { s.span++ }
 func (s ptrSpan) Name() string { return fmt.Sprint(s.name, ":", s.span) }
 
+// ringSpan: the field reached through MUTUAL pointer embeds (ringA embeds *ringB, ringB embeds *ringA), so the
+// generator's embed walk must terminate on a cycle: span is promoted from depth 2, tag from depth 1.
+type ringA struct {
+	*ringB
+	span int
+}
+
+type ringB struct {
+	*ringA
+	tag int
+}
+
+type ringSpan struct {
+	emb.Span
+	*ringB
+
+	name string
+}
+
+func (s ringSpan) End()         {}
+func (s ringSpan) Name() string { return fmt.Sprint(s.name, ":", s.span, s.tag) }
+
 var _ Span = &autoSpan{}
 var _ Span = valueSpan{}
 var _ Span = controlSpan{}
@@ -104,6 +126,7 @@ var _ Finisher = valueSpan{}
 var _ Span = promotedSpan{}
 var _ Span = &deepSpan{}
 var _ Span = ptrSpan{}
+var _ Span = ringSpan{}
 
 func main() {
 	count := 0
@@ -145,4 +168,10 @@ func main() {
 	var spp Span = ptrSpan{inner: in, name: "pointer"}
 	spp.End()
 	fmt.Println(spp.Name(), in.span)
+
+	b := &ringB{tag: 2}
+	b.ringA = &ringA{ringB: b, span: 5}
+	var r Span = ringSpan{ringB: b, name: "ring"}
+	r.End()
+	fmt.Println(r.Name())
 }

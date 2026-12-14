@@ -48,6 +48,8 @@ using static go.main_package;
 [assembly: GoImplement<ptrSpan, Finisher>]
 [assembly: GoImplement<ptrSpan, go.PromotedImplFieldShadow.emb_package.Span>(Promoted = true)]
 [assembly: GoImplement<ptrSpan, go.main_package.Span>]
+[assembly: GoImplement<ringSpan, go.PromotedImplFieldShadow.emb_package.Span>(Promoted = true)]
+[assembly: GoImplement<ringSpan, go.main_package.Span>]
 [assembly: GoImplement<valueSpan, Finisher>]
 [assembly: GoImplement<valueSpan, go.PromotedImplFieldShadow.emb_package.Span>(Promoted = true)]
 [assembly: GoImplement<valueSpan, go.main_package.Span>]
@@ -61,6 +63,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(autoSpan))]
 [assembly: GoFieldAccess(typeof(deepSpan))]
 [assembly: GoFieldAccess(typeof(inner))]
+[assembly: GoFieldAccess(typeof(ringB))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -70,7 +73,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABxOgICiAAcUggAGEoIACxiCAAsYggAHFIKUgoKCgoKClIKClIKCgpSCgoKClIKClIKClIKClIKClIKCgpSCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABxOgICiAAcUggAGEoIACxiCAAsYggAHFIIAESqClIKCgoKCgoKUgoKUgoKClIKCgoKUgoKUgoKUgoKUgoKUgoKClIKCgpSCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -93,6 +96,9 @@ public static partial class main_package
     internal partial struct outer {}
     internal partial struct promotedSpan {}
     internal partial struct ptrSpan {}
+    internal partial struct ringA {}
+    internal partial struct ringB {}
+    internal partial struct ringSpan {}
     internal partial struct valueSpan {}
     public partial interface Finisher {}
     public partial interface Span {}
