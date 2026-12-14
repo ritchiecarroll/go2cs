@@ -272,6 +272,9 @@ func computeImportAliasRenames(files []FileEntry, pkg *types.Package, packageNS 
 			packageImportAliasRenames[name] = ShadowVarMarker + name
 		}
 	}
+
+	// The ambiguous qualifiers are keyed as the emission spells them, which these renames decide.
+	spellAmbiguousPackageQualifiers()
 }
 
 // recordChildNamespaceSegment records the namespaces one import-path segment declares beneath ns and returns the

@@ -3,7 +3,8 @@
 // name, Itemжkinds_Object and Itemжmeta_Object. A cast in THIS package reuses those foreign adapters, and must spell
 // them as the defining package minted them; the collision is a fact about that package's records, never about this
 // one's, which hold no record for the pair at all. k8s.io/client-go/dynamic is the real case, casting
-// *unstructured.Unstructured to runtime.Object and metav1.Object (CS0426 x7 before the cure).
+// *unstructured.Unstructured to runtime.Object and metav1.Object (CS0426 x7 before the cure). objs.Solo is the
+// control: it reaches kinds.Object alone, so its adapter keeps the bare name SoloжObject here too.
 package main
 
 import (
@@ -29,4 +30,8 @@ func main() {
 
 	// The defining package's own casts, for comparison.
 	fmt.Println(describe(objs.AsKinds(item), objs.AsMeta(item)))
+
+	// The control: a foreign struct cast to one interface only.
+	var s kinds.Object = objs.NewSolo("Node")
+	fmt.Println(s.Kind(), objs.SoloAsKinds(objs.NewSolo("Service")).Kind())
 }

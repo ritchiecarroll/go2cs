@@ -24,12 +24,21 @@ import (
 // one. A qualifier two files bind to different packages is AMBIGUOUS: the records spell it through its own namespace
 // (`global::go.m.a.util_package.Kind`) and package_info.cs declares no using for it. Every other qualifier is unchanged.
 
-// ambiguousPackageQualifiers holds the converted package's ambiguous qualifiers (ambiguousImportQualifiers), set by
-// resetPackageState.
+// importQualifierPaths holds, for each qualifier the converted package's files bind as Go spells it, the package paths
+// they bind it to (importQualifierPathsOf), set by resetPackageState. ambiguousPackageQualifiers holds the qualifiers
+// among them, as the emitted C# spells them, that name more than one package (spellAmbiguousPackageQualifiers).
+//
+// The two are kept apart because the emitted spelling is not known when the set is read: a qualifier the package
+// Δ-renames (packageImportAliasRenames, against a child namespace of its own name) is renamed by
+// computeImportAliasRenames, which runs after resetPackageState, and importQualifier read before it answers the
+// previous package's renames. So the set is read in Go's spelling and respelled once the renames are known.
+var importQualifierPaths map[string]map[string]bool
+
 var ambiguousPackageQualifiers map[string]bool
 
-// ambiguousImportQualifiers answers the import qualifiers the package's files bind to more than one package path.
-func ambiguousImportQualifiers(pkg *packages.Package) map[string]bool {
+// importQualifierPathsOf answers, for each qualifier the package's files bind, as Go spells it, the package paths
+// they bind it to.
+func importQualifierPathsOf(pkg *packages.Package) map[string]map[string]bool {
 	if pkg == nil || pkg.TypesInfo == nil {
 		return nil
 	}
@@ -44,23 +53,43 @@ func ambiguousImportQualifiers(pkg *packages.Package) map[string]bool {
 				continue
 			}
 
-			qualifier := importSpecQualifier(spec, pkgName.Imported())
+			name := importSpecName(spec, pkgName.Imported())
 
-			if qualifier == "" {
+			if name == "" {
 				continue
 			}
 
-			if paths[qualifier] == nil {
-				paths[qualifier] = map[string]bool{}
+			if paths[name] == nil {
+				paths[name] = map[string]bool{}
 			}
 
-			paths[qualifier][pkgName.Imported().Path()] = true
+			paths[name][pkgName.Imported().Path()] = true
+		}
+	}
+
+	return paths
+}
+
+// ambiguousImportQualifiers answers the qualifiers, as the emitted C# spells them (emittedImportQualifier), that
+// paths binds to more than one package path. Two Go names that the emission spells alike are one qualifier.
+func ambiguousImportQualifiers(paths map[string]map[string]bool) map[string]bool {
+	emitted := map[string]map[string]bool{}
+
+	for name, set := range paths {
+		qualifier := emittedImportQualifier(name)
+
+		if emitted[qualifier] == nil {
+			emitted[qualifier] = map[string]bool{}
+		}
+
+		for path := range set {
+			emitted[qualifier][path] = true
 		}
 	}
 
 	var ambiguous map[string]bool
 
-	for qualifier, set := range paths {
+	for qualifier, set := range emitted {
 		if len(set) > 1 {
 			if ambiguous == nil {
 				ambiguous = map[string]bool{}
@@ -73,21 +102,47 @@ func ambiguousImportQualifiers(pkg *packages.Package) map[string]bool {
 	return ambiguous
 }
 
-// importSpecQualifier answers the qualifier an import spec binds in its file: the spec's own name when it has one, else
-// the package name, sanitized. A blank or dot import binds no qualifier and answers "". ambiguousImportQualifiers and
-// ambiguousReferentsOf both key through it, so the set and the lookup cannot disagree.
-func importSpecQualifier(spec *ast.ImportSpec, imported *types.Package) string {
-	qualifier := importQualifier(imported.Name())
+// spellAmbiguousPackageQualifiers sets ambiguousPackageQualifiers from importQualifierPaths under the package's
+// current renames. resetPackageState calls it once the renames are cleared, and computeImportAliasRenames once it has
+// computed them.
+func spellAmbiguousPackageQualifiers() {
+	ambiguousPackageQualifiers = ambiguousImportQualifiers(importQualifierPaths)
+}
+
+// emittedImportQualifier answers the identifier the emitted C# binds for a Go import qualifier: the name Δ-renamed
+// where the package renames it, sanitized. visitImportSpec spells an explicit alias's using this way, and an
+// unaliased import's types are qualified this way, so every key of ambiguousPackageQualifiers goes through it.
+func emittedImportQualifier(name string) string {
+	return getSanitizedImport(importQualifier(name))
+}
+
+// importSpecName answers the qualifier an import spec binds in its file, as Go spells it: the spec's own name when it
+// has one, else the package name. A blank or dot import binds no qualifier and answers "".
+func importSpecName(spec *ast.ImportSpec, imported *types.Package) string {
+	name := imported.Name()
 
 	if spec.Name != nil {
-		qualifier = spec.Name.Name
+		name = spec.Name.Name
 	}
 
-	if qualifier == "_" || qualifier == "." {
+	if name == "_" || name == "." {
 		return ""
 	}
 
-	return getSanitizedImport(qualifier)
+	return name
+}
+
+// importSpecQualifier answers the qualifier an import spec binds in its file as the emitted C# spells it, or "" for a
+// blank or dot import. ambiguousReferentsOf keys through it, and the set it is looked up in was spelled through the
+// same emittedImportQualifier, so the set and the lookup cannot disagree.
+func importSpecQualifier(spec *ast.ImportSpec, imported *types.Package) string {
+	name := importSpecName(spec, imported)
+
+	if name == "" {
+		return ""
+	}
+
+	return emittedImportQualifier(name)
 }
 
 // ambiguousReferentsOf answers, for each ambiguous qualifier file imports, the namespace its records spell it
@@ -122,13 +177,12 @@ func (v *Visitor) ambiguousReferentsOf(file *ast.File) map[string]string {
 // packageInfoQualifier answers the qualifier a record in package_info.cs spells pkg's types through, as this file
 // renders them: the file's explicit alias for the import, else the package name (Δ-renamed where an import is).
 func (v *Visitor) packageInfoQualifier(pkg *types.Package) string {
-	qualifier := importQualifier(pkg.Name())
-
+	// importPathAliases holds the alias as visitImportSpec emitted it, already through emittedImportQualifier.
 	if fileAlias, ok := v.importPathAliases[pkg.Path()]; ok && fileAlias != "" {
-		qualifier = fileAlias
+		return getSanitizedImport(fileAlias)
 	}
 
-	return getSanitizedImport(qualifier)
+	return emittedImportQualifier(pkg.Name())
 }
 
 // spellAmbiguousQualifiers spells, in text bound for package_info.cs, each ambiguous qualifier of the named types the

@@ -20,4 +20,14 @@ public static kinds.Object AsKinds(ж<Item> i) { return new Itemжkinds_Object(i
 
 public static meta.Object AsMeta(ж<Item> i) { return new Itemжmeta_Object(i); }
 
+partial struct Solo {
+    internal @string kind;
+}
+
+internal static @string Kind⁔(/*this*/ ref Solo s) { return s.kind; }
+
+public static ж<Solo> NewSolo(@string kind) { return Ꮡ(new Solo(kind: kind)); }
+
+public static kinds.Object SoloAsKinds(ж<Solo> s) { return new SoloжObject(s); }
+
 } // end objs_package

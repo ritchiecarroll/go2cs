@@ -136,3 +136,65 @@ func TestImportSpecQualifierKeysAnAliasedImportByItsAlias(t *testing.T) {
 		}
 	}
 }
+
+// TestAmbiguousQualifiersAreKeyedAsTheEmissionSpellsThem holds L3a's near miss: a qualifier the package Δ-renames
+// is emitted as the renamed identifier, aliased or not, so the set, the spec lookup and packageInfoQualifier all
+// answer the renamed key. The set is read before the renames are computed and respelled after, so a rename of the
+// previous package never reaches it.
+func TestAmbiguousQualifiersAreKeyedAsTheEmissionSpellsThem(t *testing.T) {
+	savedRenames, savedPaths, savedSet := packageImportAliasRenames, importQualifierPaths, ambiguousPackageQualifiers
+
+	t.Cleanup(func() {
+		packageImportAliasRenames, importQualifierPaths, ambiguousPackageQualifiers = savedRenames, savedPaths, savedSet
+	})
+
+	utilPkg := types.NewPackage("m/a/util", "util")
+	modePkg := types.NewPackage("m/c/mode", "mode")
+
+	// One file imports m/a/util plainly, another binds m/c/mode to the same name by alias.
+	importQualifierPaths = map[string]map[string]bool{
+		"util": {utilPkg.Path(): true, modePkg.Path(): true},
+		"mode": {modePkg.Path(): true},
+	}
+
+	renamed := ShadowVarMarker + "util"
+
+	t.Run("renamed", func(t *testing.T) {
+		packageImportAliasRenames = map[string]string{"util": renamed}
+		spellAmbiguousPackageQualifiers()
+
+		if len(ambiguousPackageQualifiers) != 1 || !ambiguousPackageQualifiers[renamed] {
+			t.Fatalf("ambiguous %v, want only %q", ambiguousPackageQualifiers, renamed)
+		}
+
+		aliased := &ast.ImportSpec{Name: ast.NewIdent("util"), Path: &ast.BasicLit{Value: strconv.Quote(modePkg.Path())}}
+		plain := &ast.ImportSpec{Path: &ast.BasicLit{Value: strconv.Quote(utilPkg.Path())}}
+
+		for _, c := range []struct {
+			name string
+			spec *ast.ImportSpec
+			pkg  *types.Package
+		}{{"aliased", aliased, modePkg}, {"plain", plain, utilPkg}} {
+			if got := importSpecQualifier(c.spec, c.pkg); got != renamed {
+				t.Errorf("%s import: qualifier %q, want %q", c.name, got, renamed)
+			}
+		}
+
+		v := &Visitor{importPathAliases: map[string]string{}}
+
+		if got := v.packageInfoQualifier(utilPkg); got != renamed {
+			t.Errorf("packageInfoQualifier %q, want %q", got, renamed)
+		}
+	})
+
+	t.Run("stale renames", func(t *testing.T) {
+		// The same Go-spelled set, respelled under a package that renames nothing: the key follows the renames in force
+		// when spellAmbiguousPackageQualifiers runs, never those in force when the set was read.
+		packageImportAliasRenames = map[string]string{}
+		spellAmbiguousPackageQualifiers()
+
+		if len(ambiguousPackageQualifiers) != 1 || !ambiguousPackageQualifiers["util"] {
+			t.Fatalf("ambiguous %v, want only %q", ambiguousPackageQualifiers, "util")
+		}
+	})
+}

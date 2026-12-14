@@ -41,6 +41,7 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement<Item, go.ForeignAdapterNameCollision.kinds_package.Object>(Pointer = true)]
 [assembly: GoImplement<Item, go.ForeignAdapterNameCollision.meta_package.Object>(Pointer = true)]
+[assembly: GoImplement<Solo, go.ForeignAdapterNameCollision.kinds_package.Object>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +55,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("objs.go", "objs.cs", "AAwilpaWlg==")]
+[assembly: GoPositionMap("objs.go", "objs.cs", "AAwklpaWlgAFEJaW")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignAdapterNameCollision;
@@ -72,6 +73,7 @@ public static partial class objs_package
 
     // <TypeAccessibility>
     public partial struct Item {}
+    public partial struct Solo {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -92,6 +94,7 @@ public static partial class objs_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(objs_package.Item)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class objsᴛItem;
+[GoMethodHost(typeof(objs_package.Solo)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class objsᴛSolo;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -102,5 +105,8 @@ public static partial class objs_package
 partial class objsᴛItem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Kind(this ref Item i) => objs_package.Kind⁔(ref i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Item i) => objs_package.Name⁔(ref i);
+}
+partial class objsᴛSolo {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Kind(this ref Solo s) => objs_package.Kind⁔(ref s);
 }
 // </MethodForwarders>

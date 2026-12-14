@@ -21,6 +21,9 @@ internal static void main() {
     fmt.Println(describe(new objs.Itemжkinds_Object(item), new objs.Itemжmeta_Object(item)));
 
     fmt.Println(describe(objs.AsKinds(item), objs.AsMeta(item)));
+
+    kinds.Object s = new objs.SoloжObject(objs.NewSolo("Node"));
+    fmt.Println(s.Kind(), objs.SoloAsKinds(objs.NewSolo("Service")).Kind());
 }
 
 } // end main_package
