@@ -10,10 +10,14 @@ package main
 
 import (
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"reflect"
+	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -86,5 +90,91 @@ func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 		if record != c.record || !reflect.DeepEqual(positions, c.positions) || ok != c.ok {
 			t.Errorf("%s: got (%q, %v, %v), want (%q, %v, %v)", c.function, record, positions, ok, c.record, c.positions, c.ok)
 		}
+	}
+}
+
+// One record serves every instantiation of a pair, so a pair the package converts with two different choices of the
+// type's parameters records neither: `pair[A, B]` as `Named[A]` in one file and as `Named[B]` in another, and
+// `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`. The last choice used to win, which made the other site's adapter
+// implement the wrong interface. A pair converted one way only keeps its record.
+func TestGenericInterfaceRecordWithTwoChoicesRecordsNeither(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/twochoices\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type Named[T any] interface{ Name() string }
+
+type Pair[K, E any] interface{ Key() K }
+
+type pair[A, B any] struct{ s string }
+
+func (p *pair[A, B]) Name() string { return p.s }
+
+type swap[K, E any] struct{ k K; e E }
+
+func (s swap[K, E]) Key() K { return s.k }
+
+type only[A, B any] struct{ s string }
+
+func (o *only[A, B]) Name() string { return o.s }
+
+func AsA[A, B any](s string) Named[A] { return &pair[A, B]{s} }
+
+func KE[K, E any](k K, e E) Pair[K, E] { return swap[K, E]{k, e} }
+
+func OnlyB[A, B any](s string) Named[B] { return &only[A, B]{s} }
+
+func main() {
+	fmt.Println(AsA[int, string]("a").Name(), AsB[int, string]("b").Name(), KE(1, "x").Key(), KK(2, "y").Key(),
+		OnlyB[int, string]("c").Name())
+}
+`)
+	writeModuleFile(t, filepath.Join(appDir, "other.go"), `package main
+
+func AsB[A, B any](s string) Named[B] { return &pair[A, B]{s} }
+
+func KK[K, E any](k K, e E) Pair[K, K] { return swap[K, E]{k, e} }
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	info := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "twochoices", PackageInfoFileName))
+
+	for _, unwanted := range []string{"typeof(pair<,>)", "typeof(swap<,>)"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs records %s, whose two conversions need two different interface arguments", unwanted)
+		}
+	}
+
+	if want := "[assembly: GoImplement(typeof(only<,>), typeof(Named<>), Pointer = true, InterfaceArguments = new[] { 1 })]"; !strings.Contains(info, want) {
+		t.Errorf("package_info.cs is missing %s", want)
 	}
 }
