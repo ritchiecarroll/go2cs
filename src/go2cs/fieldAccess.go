@@ -1016,6 +1016,9 @@ func (v *Visitor) recordFieldAccessType(pointee types.Type) {
 
 	fieldAccessRecords.Add(typeName)
 	packageLock.Unlock()
+
+	// The generated property is a field view, `get => p.of(T.Ꮡf)`, so T's boxes are viewed (boxViewsStamp.go).
+	v.recordBoxViewType(pointee)
 }
 
 // openGenericTypeName respells a rendered generic type's trailing argument list as its open form, `pair<T>` as
