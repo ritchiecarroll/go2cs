@@ -84,8 +84,14 @@ internal sealed class ViewTable
 /// Marks a struct type whose boxes carry the field-view slot from their first mint (the
 /// deterministic form of the gate). Without it the type flips at the first <c>of()</c> on any box of
 /// it, and boxes minted before that use the weak-table fallback.
+/// <para>
+/// More than one stamp on a type is harmless: the converter stamps a viewed type's package_info.cs stub,
+/// and a hand-owned file stamps the types it views or declares itself, so a type both reach carries two.
+/// <see cref="BoxShape{T}"/> reads <c>IsDefined</c> either way. A stamp on a type nothing views is the error,
+/// and the corpus guard names it.
+/// </para>
 /// </summary>
-[AttributeUsage(AttributeTargets.Struct | AttributeTargets.Class, Inherited = false)]
+[AttributeUsage(AttributeTargets.Struct | AttributeTargets.Class, Inherited = false, AllowMultiple = true)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoBoxViewsAttribute : Attribute
 {
 }
