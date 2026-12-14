@@ -61,7 +61,9 @@ partial interface Reacher {
     @string Reach();
 }
 
-public static @string ReachAssign<T>(Func<(T, error)> f) {
+public static @string ReachAssign<T>(Func<(T, error)> f)
+    where T : Reacher
+{
     Reacher r = default;
     error err = default;
     (r, err) = f();
@@ -71,7 +73,9 @@ public static @string ReachAssign<T>(Func<(T, error)> f) {
     return "assigned "u8 + r.Reach();
 }
 
-public static @string ReachDefine<T>(Func<(T, error)> f) {
+public static @string ReachDefine<T>(Func<(T, error)> f)
+    where T : Reacher
+{
     Reacher r = default;
     (r, var err) = f();
     if (err != nil) {
@@ -80,11 +84,15 @@ public static @string ReachDefine<T>(Func<(T, error)> f) {
     return "defined "u8 + r.Reach();
 }
 
-public static (Reacher, error) ReachReturn<T>(Func<(T, error)> f) {
+public static (Reacher, error) ReachReturn<T>(Func<(T, error)> f)
+    where T : Reacher
+{
     return f();
 }
 
-public static @string ReachVar<T>(Func<(T, T)> f) {
+public static @string ReachVar<T>(Func<(T, T)> f)
+    where T : Reacher
+{
 
     var (aᴛ1, bᴛ1) = f();
     Reacher a = aᴛ1;
@@ -92,7 +100,9 @@ public static @string ReachVar<T>(Func<(T, T)> f) {
     return a.Reach() + "+"u8 + b.Reach();
 }
 
-public static @string ReachArg<T>(Func<(T, error)> f) {
+public static @string ReachArg<T>(Func<(T, error)> f)
+    where T : Reacher
+{
     var (ᴛ9, ᴛ10) = f();
     return describe(ᴛ9, ᴛ10);
 }
