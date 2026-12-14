@@ -187,8 +187,8 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
-    <ProjectReference Include="vlib2/vlib.v2.csproj" />
-    <ProjectReference Include="vlib3/vlib.v3.csproj" />
+    <ProjectReference Include="vslib2/vslib.v2.csproj" />
+    <ProjectReference Include="vslib3/vslib.v3.csproj" />
     <ProjectReference Include="ylib2/ylib.v2.csproj" />
     <ProjectReference Include="ylib3/ylib.v3.csproj" />
   </ItemGroup>

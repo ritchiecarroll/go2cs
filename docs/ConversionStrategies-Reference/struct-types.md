@@ -1919,7 +1919,7 @@ Four derivations name a `/vN` package, reached by different renderers, and all f
 
 A package literally named `vN` takes its type-graph name wherever the graph is loaded; the
 regex/parent-segment rule is only the fallback. Guarded by the `VersionedImportSiblings` behavioral
-test (a `main` importing `vlib/v2` and `vlib/v3`, both `package vlib`, and `ylib.v2` and `ylib.v3`,
+test (a `main` importing `vslib/v2` and `vslib/v3`, both `package vslib`, and `ylib.v2` and `ylib.v3`,
 both `package ylib`, output-compared vs `go run`; each library has an `init`, so the importer's
 import-init hooks name all four classes; with the version dropped it fails CS0433 four times), the `VersionedImport` behavioral test (a sibling `vlib/v2` module mirroring math/rand/v2's
 shape: a struct field `ж<Δvlib.Rand>` for renderer #2 and a `*PCG → Source` pointer cast whose

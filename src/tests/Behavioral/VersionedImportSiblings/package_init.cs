@@ -7,7 +7,7 @@ namespace go;
 partial class main_package {
     // Runs this package's initialization as Go does, once: the packages of the program it imports, in Go's
     // order, then its package-level variables, then its init functions.
-    [GoInitImports(typeof(global::go.vlib.v2.vlib_package), typeof(global::go.vlib.v3.vlib_package), typeof(global::go.ylib.v2.ylib_package), typeof(global::go.ylib.v3.ylib_package))]
+    [GoInitImports(typeof(global::go.vslib.v2.vslib_package), typeof(global::go.vslib.v3.vslib_package), typeof(global::go.ylib.v2.ylib_package), typeof(global::go.ylib.v3.ylib_package))]
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static void ᴛᴛinit() => global::go.builtin.initPackageOnce(typeof(main_package), static () => {
         ᴛᴛinitImports();

@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.vlib.v2.vlib_package;
+using static go.vslib.v3.vslib_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -52,15 +52,15 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("vlib.go", "vlib.cs", "AAgQlJTK")]
+[assembly: GoPositionMap("vslib.go", "vslib.cs", "AAgQlJTK")]
 // </GoSourcePositionMaps>
 
-namespace go.vlib.v2;
+namespace go.vslib.v3;
 
-using static go.vlib.v2.vlib_package;
+using static go.vslib.v3.vslib_package;
 
-[GoPackage("vlib", ImportPath = "vlib/v2")]
-public static partial class vlib_package
+[GoPackage("vslib", ImportPath = "vslib/v3")]
+public static partial class vslib_package
 {
     // C# nested types declared with no access modifier are always private, and the
     // Go type declarations in this package's converted sources are deliberately
@@ -96,7 +96,7 @@ public static partial class vlib_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(vlib_package.Rand)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class vlibᴛRand;
+[GoMethodHost(typeof(vslib_package.Rand)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class vslibᴛRand;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -104,8 +104,8 @@ public static partial class vlib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
-partial class vlibᴛRand {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Major(this ref Rand r) => vlib_package.Major⁔(ref r);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint N(this ref Rand r) => vlib_package.N⁔(ref r);
+partial class vslibᴛRand {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Major(this ref Rand r) => vslib_package.Major⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint N(this ref Rand r) => vslib_package.N⁔(ref r);
 }
 // </MethodForwarders>

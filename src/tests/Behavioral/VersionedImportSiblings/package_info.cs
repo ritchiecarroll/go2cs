@@ -83,8 +83,8 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
-    [GoInit] internal static void initᴛᴛimportꓸvlibꓸv2() => builtin.initPackage(typeof(go.vlib.v2.vlib_package));
-    [GoInit] internal static void initᴛᴛimportꓸvlibꓸv3() => builtin.initPackage(typeof(go.vlib.v3.vlib_package));
+    [GoInit] internal static void initᴛᴛimportꓸvslibꓸv2() => builtin.initPackage(typeof(go.vslib.v2.vslib_package));
+    [GoInit] internal static void initᴛᴛimportꓸvslibꓸv3() => builtin.initPackage(typeof(go.vslib.v3.vslib_package));
     [GoInit] internal static void initᴛᴛimportꓸylib_v2() => builtin.initPackage(typeof(go.ylib.v2.ylib_package));
     [GoInit] internal static void initᴛᴛimportꓸylib_v3() => builtin.initPackage(typeof(go.ylib.v3.ylib_package));
     // </ImportInitializers>
