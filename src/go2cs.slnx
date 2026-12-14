@@ -649,6 +649,8 @@
     <Project Path="tests/Behavioral/DefinedTypeOverLiteralAlias/lib/DefinedTypeOverLiteralAlias.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/DefinedTypeOverForeignStruct.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/ptlike/DefinedTypeOverForeignStruct.ptlike.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverGenericInterface/DefinedTypeOverGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverGenericInterface/gilib/go.gilib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInstantiation/DefinedTypeOverInstantiation.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInstantiation/instlib/go.instlib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInterface/DefinedTypeOverInterface.csproj" />

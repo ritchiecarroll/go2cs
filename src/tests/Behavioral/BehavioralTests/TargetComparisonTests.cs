@@ -721,6 +721,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
+    public void CheckDefinedTypeOverGenericInterface() => CheckTarget("DefinedTypeOverGenericInterface");
+
+    [TestMethod]
     public void CheckDefinedTypeOverInstantiation() => CheckTarget("DefinedTypeOverInstantiation");
 
     [TestMethod]

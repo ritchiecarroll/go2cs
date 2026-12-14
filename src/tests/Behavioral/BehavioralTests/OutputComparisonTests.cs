@@ -692,6 +692,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
+    public void CheckDefinedTypeOverGenericInterface() => CheckTarget("DefinedTypeOverGenericInterface");
+
+    [TestMethod]
     public void CheckDefinedTypeOverInstantiation() => CheckTarget("DefinedTypeOverInstantiation");
 
     [TestMethod]

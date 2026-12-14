@@ -1,0 +1,67 @@
+// DefinedTypeOverGenericInterface guards a DEFINED type written over an INSTANTIATED generic interface
+// (client-go workqueue's `type RateLimiter TypedRateLimiter[any]`), with one and two type arguments, local and
+// cross-package, and one over another package's such type. Such a type has exactly the interface's method set,
+// so it is the interface: a value converts to and from the instantiation as an identity, and a type switch and
+// reflect see the defined type's own name.
+package main
+
+import (
+	"fmt"
+	"reflect"
+
+	lib "go/gilib"
+)
+
+type Lookup[K comparable, V any] interface {
+	Get(k K) (V, bool)
+}
+
+// Over a local instantiation with two type arguments.
+type Names Lookup[string, int]
+
+// Over an instantiation of another package's generic interface.
+type Ints lib.TypedLimiter[int]
+
+// Over another package's defined type over an instantiation.
+type Local lib.Limiter
+
+type table map[string]int
+
+func (t table) Get(k string) (int, bool) {
+	v, ok := t[k]
+	return v, ok
+}
+
+func use(l lib.TypedLimiter[any], item any) int { return l.When(item) }
+
+func kind(v any) string {
+	switch v.(type) {
+	case Names:
+		return "names"
+	default:
+		return "other"
+	}
+}
+
+func main() {
+	l := lib.NewLimiter()
+	var key any = "pod/a"
+	fmt.Println(l.When(key), l.When(key), use(l, key))
+	l.Forget(key)
+	fmt.Println(l.When(key))
+
+	var typed lib.TypedLimiter[any] = l
+	var back lib.Limiter = typed
+	var loc Local = back
+	fmt.Println(loc.When(key), back == l, typed != nil)
+
+	ints := Ints(lib.NewCounter[int]())
+	fmt.Println(ints.When(7), ints.When(7), ints.When(8))
+
+	var n Names = table{"a": 1}
+	v, ok := n.Get("a")
+	_, found := n.Get("b")
+	fmt.Println(v, ok, found, kind(n), kind(3))
+
+	fmt.Println(reflect.TypeFor[lib.Limiter]().Name(), reflect.TypeFor[Names]().Name(), reflect.TypeFor[Ints]().String())
+}
