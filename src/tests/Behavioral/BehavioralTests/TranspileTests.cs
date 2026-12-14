@@ -2671,6 +2671,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerAdapterClosedGeneric() => CheckTarget("PointerAdapterClosedGeneric");
 
     [TestMethod]
+    public void CheckPointerAdapterGenericInterface() => CheckTarget("PointerAdapterGenericInterface");
+
+    [TestMethod]
     public void CheckPointerAliasForms() => CheckTarget("PointerAliasForms");
 
     [TestMethod]
@@ -4064,6 +4067,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
+
+    [TestMethod]
+    public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]
     public void CheckWitnessForeignPointerHome() => CheckTarget("WitnessForeignPointerHome");

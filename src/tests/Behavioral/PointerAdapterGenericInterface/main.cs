@@ -28,6 +28,10 @@ internal static void main() {
     svcs.AddTyped(Ꮡ(new svc(name: "s1")));
     fmt.Println(svcs.Run(), svcs.Names(), svcs.First().Key());
 
+    var nodes = cache.NewValueTypedInformer<ж<svc>, cache.ObjectΔshapeDyn<ж<svc>>>(cache.NewInformer("nodes"));
+    nodes.AddTyped(Ꮡ(new svc(name: "n1")));
+    fmt.Println(nodes.Run(), nodes.Names(), nodes.First().Key());
+
     cache.Informer i = pods;
     fmt.Println(i.Run());
     var (_, typed) = i._<cache.TypedInformer<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>>(ᐧ);

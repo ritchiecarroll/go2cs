@@ -1,3 +1,5 @@
+global using Labels = go.map<go.@string, go.@string>;
+
 namespace go.WitnessForeignMethodHost.apimachinery.meta;
 
 partial class v1_package {

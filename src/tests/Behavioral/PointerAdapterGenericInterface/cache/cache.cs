@@ -72,4 +72,10 @@ public static TypedInformer<T, TΔObject> NewTypedInformer<T, TΔObject>(Informe
     return new typedInformerжTypedInformer<T, TΔObject>(Ꮡ(new typedInformer<T, TΔObject>(Informer: informer, items: @new<slice<T>>())));
 }
 
+public static TypedInformer<T, TΔObject> NewValueTypedInformer<T, TΔObject>(Informer informer)
+    where TΔObject : struct, ObjectΔshape<T>
+{
+    return new typedInformer<T, TΔObject>(Informer: informer, items: @new<slice<T>>());
+}
+
 } // end cache_package

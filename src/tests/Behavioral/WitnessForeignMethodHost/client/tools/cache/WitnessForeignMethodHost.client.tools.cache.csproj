@@ -187,6 +187,7 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
+    <ProjectReference Include="../../../api/core/v1/WitnessForeignMethodHost.api.core.v1.csproj" />
     <ProjectReference Include="../../../apimachinery/meta/v1/WitnessForeignMethodHost.apimachinery.meta.v1.csproj" />
   </ItemGroup>
 

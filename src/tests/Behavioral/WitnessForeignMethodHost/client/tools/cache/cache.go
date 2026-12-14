@@ -6,6 +6,7 @@ package cache
 import (
 	"strings"
 
+	corev1 "WitnessForeignMethodHost/api/core/v1"
 	metav1 "WitnessForeignMethodHost/apimachinery/meta/v1"
 )
 
@@ -106,6 +107,22 @@ func Run() string {
 	h.OnAdd(&metav1.ObjectMeta{Name: "b", Namespace: "ns"})
 	h.OnDelete(&metav1.ObjectMeta{Name: "c"})
 	h.OnDelete(nil)
+
+	// A second package named v1, whose Pod's accessors are promoted from the embedded metav1.ObjectMeta.
+	var pods ResourceEventHandler = &typedResourceEventHandler[*corev1.Pod]{
+		handler: TypedResourceEventHandlerFuncs[*corev1.Pod]{
+			AddFunc: func(p *corev1.Pod) {
+				log = append(log, "add pod "+DeletedObject[*corev1.Pod]{OptionalObj: p}.GetKey()+" "+p.Phase)
+			},
+			DeleteFunc: func(d DeletedObject[*corev1.Pod]) { log = append(log, "delete pod "+d.GetName()) },
+		},
+	}
+
+	pods.OnAdd(&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "p", Namespace: "kube"}, Phase: "Running"})
+	pods.OnDelete(&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "q"}})
+
+	labels := metav1.Labels{"app": "web"}
+	log = append(log, "labels "+labels["app"])
 
 	t := &tombstone{name: "gone"}
 	log = append(log, "tombstone "+t.GetName())

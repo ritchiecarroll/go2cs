@@ -10,6 +10,9 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using v1ꓸLabels = go.map<go.@string, go.@string>;
+using go.WitnessForeignMethodHost.api.core;
+using go.WitnessForeignMethodHost.apimachinery.meta;
 // </ImportedTypeAliases>
 
 using go;
@@ -39,12 +42,18 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<TypedResourceEventHandlerFuncs<ж<go.WitnessForeignMethodHost.api.core.v1_package.Pod>, v1ꓸPodжObjectΔshape>, TypedResourceEventHandler<ж<go.WitnessForeignMethodHost.api.core.v1_package.Pod>, v1ꓸPodжObjectΔshape>>]
 [assembly: GoImplement<TypedResourceEventHandlerFuncs<ж<go.WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta>, v1ꓸObjectMetaжObjectΔshape>, TypedResourceEventHandler<ж<go.WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta>, v1ꓸObjectMetaжObjectΔshape>>]
+[assembly: GoImplement<typedResourceEventHandler<ж<go.WitnessForeignMethodHost.api.core.v1_package.Pod>, v1ꓸPodжObjectΔshape>, ResourceEventHandler>(Pointer = true)]
 [assembly: GoImplement<typedResourceEventHandler<ж<go.WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta>, v1ꓸObjectMetaжObjectΔshape>, ResourceEventHandler>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.WitnessForeignMethodHost.api.core.v1_package.Pod))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +63,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("cache.go", "cache.cs", "ABEsAAwYooKClKjCgpQADxqigriigrj8lKKmooKClKiClKa02IKCgpSCpA==", "98-100:1;101-101:2")]
+[assembly: GoPositionMap("cache.go", "cache.cs", "ABEuAAwYooKClKjCgpQADxqigriigrj8lKKmooKClKiClKa02IKCgpamtNiClIKUgqQ=", "99-101:1;102-102:2;114-116:3;117-117:4")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessForeignMethodHost.client.tools;
@@ -100,6 +109,7 @@ public static partial class cache_package
     public readonly partial struct ObjectΔshapeDyn<T> : ObjectΔshape<T> { static global::System.Func<T, @string> ᴛGetName; public static @string GetName(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetName, typeof(T), "GetName")(self); static global::System.Func<T, @string> ᴛGetNamespace; public static @string GetNamespace(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGetNamespace, typeof(T), "GetNamespace")(self); }
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static @string GetName(T self) => self.GetName(); public static @string GetNamespace(T self) => self.GetNamespace(); }
     public readonly partial struct v1ꓸObjectMetaжObjectΔshape : ObjectΔshape<ж<global::go.WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta>> { public static @string GetName(ж<global::go.WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta> self) => self.GetName(); public static @string GetNamespace(ж<global::go.WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta> self) => self.GetNamespace(); }
+    public readonly partial struct v1ꓸPodжObjectΔshape : ObjectΔshape<ж<global::go.WitnessForeignMethodHost.api.core.v1_package.Pod>> { public static @string GetName(ж<global::go.WitnessForeignMethodHost.api.core.v1_package.Pod> self) => self.GetName(); public static @string GetNamespace(ж<global::go.WitnessForeignMethodHost.api.core.v1_package.Pod> self) => self.GetNamespace(); }
     // </ShapeWitnesses>
 }
 

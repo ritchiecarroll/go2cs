@@ -40,6 +40,8 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(typedInformer<,>), typeof(Informer), Promoted = true)]
+[assembly: GoImplement(typeof(typedInformer<,>), typeof(TypedInformer<,>))]
+[assembly: GoImplement(typeof(typedInformer<,>), typeof(TypedInformer<,>), Pointer = true)]
 [assembly: GoImplement<informer, Informer>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -54,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("cache.go", "cache.cs", "ABIqlPyQABEkkJSQlKKUgqamog==")]
+[assembly: GoPositionMap("cache.go", "cache.cs", "ABIqlPyQABEkkJSQlKKUgqamoqii")]
 // </GoSourcePositionMaps>
 
 namespace go.PointerAdapterGenericInterface;

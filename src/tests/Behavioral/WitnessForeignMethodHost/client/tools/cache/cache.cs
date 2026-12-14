@@ -1,8 +1,8 @@
 namespace go.WitnessForeignMethodHost.client.tools;
 
 using strings = strings_package;
+using corev1 = go.WitnessForeignMethodHost.api.core.v1_package;
 using metav1 = go.WitnessForeignMethodHost.apimachinery.meta.v1_package;
-using v1 = go.WitnessForeignMethodHost.apimachinery.meta.v1_package;
 
 partial class cache_package {
 
@@ -125,9 +125,28 @@ public static @string Run() {
     h.OnDelete(Ꮡ(new metav1.ObjectMeta(Name: "c")));
     h.OnDelete(default);
 
+    ResourceEventHandler pods = new typedResourceEventHandlerжResourceEventHandler<ж<WitnessForeignMethodHost.api.core.v1_package.Pod>, v1ꓸPodжObjectΔshape>(Ꮡ(new typedResourceEventHandler<ж<corev1.Pod>, v1ꓸPodжObjectΔshape>(
+        handler: new TypedResourceEventHandlerFuncs<ж<corev1.Pod>, v1ꓸPodжObjectΔshape>(
+            AddFunc: [GoFunc("Run.func3")] (ж<corev1.Pod> p) => {
+                var evalᴛ3 = new DeletedObject<ж<corev1.Pod>, v1ꓸPodжObjectΔshape>(OptionalObj: p).GetKey();
+                Ꮡlog.ValueSlot = append(Ꮡlog.ValueSlot, "add pod "u8 + evalᴛ3 + " "u8 + p.Phase);
+            },
+            DeleteFunc: [GoFunc("Run.func4")] (DeletedObject<ж<corev1.Pod>, v1ꓸPodжObjectΔshape> d) => {
+                var evalᴛ4 = d.GetName();
+                Ꮡlog.ValueSlot = append(Ꮡlog.ValueSlot, "delete pod "u8 + evalᴛ4);
+            }
+        )
+    )));
+
+    pods.OnAdd(Ꮡ(new corev1.Pod(ObjectMeta: new metav1.ObjectMeta(Name: "p", Namespace: "kube"), Phase: "Running")));
+    pods.OnDelete(Ꮡ(new corev1.Pod(ObjectMeta: new metav1.ObjectMeta(Name: "q"))));
+
+    var labels = new v1ꓸLabels{["app"] = "web"};
+    log = append(log, "labels " + labels["app"]);
+
     var t = Ꮡ(new tombstone(name: "gone"));
-    var evalᴛ3 = t.GetName();
-    log = append(log, "tombstone "u8 + evalᴛ3);
+    var evalᴛ5 = t.GetName();
+    log = append(log, "tombstone "u8 + evalᴛ5);
 
     return strings.Join(log, ", ");
 }

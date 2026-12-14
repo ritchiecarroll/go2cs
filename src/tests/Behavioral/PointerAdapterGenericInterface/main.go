@@ -26,6 +26,10 @@ func main() {
 	svcs.AddTyped(&svc{name: "s1"})
 	fmt.Println(svcs.Run(), svcs.Names(), svcs.First().Key())
 
+	nodes := cache.NewValueTypedInformer[*svc](cache.NewInformer("nodes"))
+	nodes.AddTyped(&svc{name: "n1"})
+	fmt.Println(nodes.Run(), nodes.Names(), nodes.First().Key())
+
 	var i cache.Informer = pods
 	fmt.Println(i.Run())
 	_, typed := i.(cache.TypedInformer[*pod])

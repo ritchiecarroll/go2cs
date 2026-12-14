@@ -9,3 +9,6 @@ type ObjectMeta struct {
 
 func (m *ObjectMeta) GetName() string      { return m.Name }
 func (m *ObjectMeta) GetNamespace() string { return m.Namespace }
+
+// Labels is an exported alias, so a consumer's package_info carries a global alias line beside the method using.
+type Labels = map[string]string

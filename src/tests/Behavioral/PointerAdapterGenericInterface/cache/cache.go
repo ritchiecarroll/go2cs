@@ -61,3 +61,8 @@ func (s typedInformer[T]) Names() string {
 func NewTypedInformer[T Object](informer Informer) TypedInformer[T] {
 	return &typedInformer[T]{Informer: informer, items: new([]T)}
 }
+
+// NewValueTypedInformer returns the struct BY VALUE as the same interface: the value form of the record.
+func NewValueTypedInformer[T Object](informer Informer) TypedInformer[T] {
+	return typedInformer[T]{Informer: informer, items: new([]T)}
+}
