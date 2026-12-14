@@ -44,17 +44,11 @@ func ambiguousImportQualifiers(pkg *packages.Package) map[string]bool {
 				continue
 			}
 
-			qualifier := importQualifier(pkgName.Imported().Name())
+			qualifier := importSpecQualifier(spec, pkgName.Imported())
 
-			if spec.Name != nil {
-				qualifier = spec.Name.Name
-			}
-
-			if qualifier == "_" || qualifier == "." {
+			if qualifier == "" {
 				continue
 			}
-
-			qualifier = getSanitizedImport(qualifier)
 
 			if paths[qualifier] == nil {
 				paths[qualifier] = map[string]bool{}
@@ -79,6 +73,23 @@ func ambiguousImportQualifiers(pkg *packages.Package) map[string]bool {
 	return ambiguous
 }
 
+// importSpecQualifier answers the qualifier an import spec binds in its file: the spec's own name when it has one, else
+// the package name, sanitized. A blank or dot import binds no qualifier and answers "". ambiguousImportQualifiers and
+// ambiguousReferentsOf both key through it, so the set and the lookup cannot disagree.
+func importSpecQualifier(spec *ast.ImportSpec, imported *types.Package) string {
+	qualifier := importQualifier(imported.Name())
+
+	if spec.Name != nil {
+		qualifier = spec.Name.Name
+	}
+
+	if qualifier == "_" || qualifier == "." {
+		return ""
+	}
+
+	return getSanitizedImport(qualifier)
+}
+
 // ambiguousReferentsOf answers, for each ambiguous qualifier file imports, the namespace its records spell it
 // through.
 func (v *Visitor) ambiguousReferentsOf(file *ast.File) map[string]string {
@@ -95,7 +106,12 @@ func (v *Visitor) ambiguousReferentsOf(file *ast.File) map[string]string {
 			continue
 		}
 
-		if qualifier := v.packageInfoQualifier(pkgName.Imported()); ambiguousPackageQualifiers[qualifier] {
+		// Keyed by the qualifier the spec itself binds, never through packageInfoQualifier: this runs before the file's
+		// imports are visited, so importPathAliases does not hold the file's explicit aliases yet, and an aliased import
+		// would key as its package NAME and overwrite the real binding of that name. client-go's tools/cache imports
+		// k8s.io/apimachinery/pkg/runtime as `runtime` and .../pkg/util/runtime as `utilruntime`, and its records
+		// spelled runtime.Object through util/runtime's namespace (CS0426 x16).
+		if qualifier := importSpecQualifier(spec, pkgName.Imported()); ambiguousPackageQualifiers[qualifier] {
 			referents[qualifier] = "global::" + RootNamespace + "." + convertImportPathToNamespace(pkgName.Imported().Path(), PackageSuffix)
 		}
 	}
