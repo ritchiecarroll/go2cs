@@ -456,6 +456,7 @@
     <Project Path="tests/Behavioral/ReceiverShadowsImport/ReceiverShadowsImport.csproj" />
     <Project Path="tests/Behavioral/BigUntypedConstComparison/BigUntypedConstComparison.csproj" />
     <Project Path="tests/Behavioral/BitwiseUntypedConst/BitwiseUntypedConst.csproj" />
+    <Project Path="tests/Behavioral/BlankGenericFuncDiscard/BlankGenericFuncDiscard.csproj" />
     <Project Path="tests/Behavioral/BlankIdentifierCollision/BlankIdentifierCollision.csproj" />
     <Project Path="tests/Behavioral/BlankImportSideEffects/BlankImportSideEffects.csproj" />
     <Project Path="tests/Behavioral/BlankImportSideEffects/jpeglike/BlankImportSideEffects.jpeglike.csproj" />
@@ -886,6 +887,7 @@
     <Project Path="tests/Behavioral/GoCallVariations/GoCallVariations.csproj" />
     <Project Path="tests/Behavioral/GoDeferBoxedInterfaceArg/GoDeferBoxedInterfaceArg.csproj" />
     <Project Path="tests/Behavioral/GoDeferConstArgs/GoDeferConstArgs.csproj" />
+    <Project Path="tests/Behavioral/GoDeferFuncLitDelegateArg/GoDeferFuncLitDelegateArg.csproj" />
     <Project Path="tests/Behavioral/GoDeferSpread/GoDeferSpread.csproj" />
     <Project Path="tests/Behavioral/GoImageCopyThroughView/GoImageCopyThroughView.csproj" />
     <Project Path="tests/Behavioral/GoarchDefaultContext/GoarchDefaultContext.csproj" />
