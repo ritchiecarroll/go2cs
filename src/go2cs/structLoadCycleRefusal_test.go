@@ -65,6 +65,35 @@ func TestStructLoadCycleRefused(t *testing.T) {
 		{"direct through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type S struct{ kids Wrap[S] }`, nil},
 		{"direct through a channel", `type S struct{ c chan S }`, nil},
 		{"a named map of itself", `type M map[int]M`, nil},
+
+		// Admitted: unrelated instantiations of one generic struct are distinct types to the loader, which keys a pending
+		// load by its instantiation, not its definition (measured: each loads). typescript-go's internal/packagejson was
+		// refused here while Expected[C] loading from F was taken to be Expected[[]string] loading again.
+		{"unrelated instantiations of one generic struct", `type Expected[T any] struct{ actualJSONType string; Null, Valid bool; Value T }; ` +
+			`type C struct{ Exec, Opts Expected[[]string]; Dyn Expected[bool] }; type F struct{ Name string; M Expected[C] }`, nil},
+		{"a struct reaching only itself while its generic loads", `type Expected[T any] struct{ Null bool; Value T }; ` +
+			`type C struct{ E Expected[[]C] }; type F struct{ M Expected[C] }`, nil},
+		{"one generic struct nested in its own instantiation", `type Expected[T any] struct{ Value T }; type D struct{ x int }; ` +
+			`type C struct{ E Expected[D] }; type F struct{ M Expected[C] }`, nil},
+
+		// Refused: a true cycle through those instantiations still closes (measured: TypeLoadException): F reaches itself
+		// through Expected[C] and C's Expected[[]F], however many unrelated Expected instantiations sit beside it.
+		{"a true cycle beside unrelated instantiations", `type Expected[T any] struct{ Null bool; Value T }; ` +
+			`type C struct{ E Expected[[]string]; Back Expected[[]F] }; type F struct{ M Expected[C] }`,
+			[]string{"C and F", "F.M", "Expected[C], a generic type the package declares"}},
+		{"through the package's own generic struct over a slice", `type Expected[T any] struct{ Null bool; Value T }; ` +
+			`type A struct{ b B }; type B struct{ kids Expected[[]A] }`,
+			[]string{"A", "B", "B.kids", "Expected[[]A], a generic type the package declares"}},
+
+		// Refused: a cycle of generic types only, decided by namedKey's identity branch (A[T] inside B[T] is A itself),
+		// at the types' own parameters and at a concrete argument (measured: TypeLoadException at A[int] each). Roots A
+		// and B find it through different members; it is one diagnostic, naming the members and not the hop E.
+		{"generic types only, at their own parameters", `type E[T any] struct{ v []T }; type A[T any] struct{ b B[T] }; ` +
+			`type B[T any] struct{ a E[A[T]] }`,
+			[]string{"the types A and B reach", "B.a (E[A[T]])", "E[A[T]], a generic type the package declares"}},
+		{"generic types only, at a concrete argument", `type E[T any] struct{ v []T }; type A[T any] struct{ b B[T] }; ` +
+			`type B[T any] struct{ a E[A[int]] }; type U struct{ x A[int] }`,
+			[]string{"the types A and B reach", "B.a (E[A[int]])", "E[A[int]], a generic type the package declares"}},
 	}
 
 	for _, c := range cases {

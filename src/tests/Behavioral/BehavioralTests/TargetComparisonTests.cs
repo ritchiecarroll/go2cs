@@ -2233,6 +2233,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
 
     [TestMethod]
+    public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
+
+    [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
 
     [TestMethod]
@@ -3197,6 +3200,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
+
+    [TestMethod]
+    public void CheckRootPackageName() => CheckTarget("RootPackageName");
+
+    [TestMethod]
+    public void CheckRootPackageNameLib() => CheckTarget("RootPackageNameLib");
 
     [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");

@@ -34,6 +34,13 @@
   <!-- src/core/reflect/value_impl.cs, mapEntryDims: MapIndex and the MapIter binding now type an entry with the map
        descriptor's keyDims and arrayDims. Found by the O2 fold's StructLoadCycleFieldTwins row (hosted Output red at
        79f7e875bf, one line); pinned there by a non-twin control, mapdims(). COORD's wording, 2026-12-10. -->
+- SEAT claude/g-cycle-generic-inst — **Fixed: a package using one generic struct at several types was refused with
+  `GO2CS2021`.** A struct holding `Expected[Options]`, where `Options` holds `Expected[[]string]` and
+  `Expected[bool]`, was taken for a struct that reaches itself, though no type does. Such a package converts again;
+  a true cycle through a generic type of the package's own is still refused.
+  <!-- src/go2cs/structLoadCycleRefusal.go, namedKey: the load simulation keys an instantiation by its type arguments,
+       as .NET's loader does. Found by i9 on typescript-go's internal/packagejson (TypeScript conversion at master
+       88a8e5dd5c); pinned by the UnrelatedInstantiationsLoad row and TestStructLoadCycleRefused. -->
 - T33 claude/i9-t33-restack — **`reflect.Value.Convert` between pointer types follows Go's rule.** Converting a
   pointer to a pointer type Go refuses, such as `*int` to `*float64`, now panics with Go's `cannot be converted`, a nil
   pointer included, where it answered a pointer aliasing the same storage. `CanConvert` and `ConvertibleTo` already
@@ -91,6 +98,13 @@
   <!-- go2cs-gen ImplementGenerator.InterfaceFieldRoutes + InterfaceImplTemplate, visitAssignStmt.go forInitTupleDecl;
        behavioral rows ValueAndInterfaceEmbedUnion and ForInitTupleCopiesPointerParam;
        COORD's GO of 034055Z (12-12). -->
+- T35 claude/p5-slice-header-cure — **json-iterator's `Marshal` of a slice runs.** reflect2 reads a slice through
+  `unsafe.Pointer` as its own slice header, at a struct field's offset or through an interface's data word; that read
+  used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go. `Unmarshal`
+  into a slice still ends the program at reflect2's `unsafe_NewArray` stub
+  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
+       SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that
@@ -156,6 +170,10 @@
        COORD 2026-12-13). Rows PromotedImplFieldShadow (the shadow fix) and ValueAdapterIfaceNameCollision +
        ValueAdapterIfaceNameCollisionLib (VACG's value-adapter naming over an aliased foreign module and a
        keyword-named package), output-compared vs Go. -->
+- SEAT claude/h-root-package-class-path — **Fixed: a package at the root of a `go mod init` module, named unlike
+  the module, could not be converted to an interface.** With `module myapp` and a root `package clock`, converting a
+  `clock` value or pointer to an interface in another package of the module built with CS0246; it now builds.
+  <!-- Lane H, ROOT-NAME RECORD (COORD's GO of 2026-12-12). Row RootPackageName, output-compared vs Go. -->
 
 **Known issues.**
 

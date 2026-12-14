@@ -51,11 +51,11 @@ There are **two disjoint drivers** today:
   walks `pkg.Imports` recursively into `importPackageDirs` (import path → `{Dir, Name}`), module-aware
   via `go/packages`. It's used today only for *reference wiring* and *type-alias resolution*, but it is
   exactly the closure a recursive converter needs.
-- **`getProjectName` (`importOperations.go:26`) is already module-aware** — it reads the module path
+- **`getProjectName` (`importOperations.go:28`) is already module-aware** — it reads the module path
   from `go.mod` and produces a dotted namespace (`github.com/fatih/color` → project
   `github.com.fatih.color`, namespace `go.github.com.fatih.color`).
 - **A two-root reference/output convention already exists** in `getImportPackageInfo`
-  (`importOperations.go:219-223`):
+  (`importOperations.go:221-225`):
   ```go
   if isStdLib {
       targetDir = pathReplace(sourceDir, filepath.Join(goRoot, "src"), "$(go2csPath)core")
@@ -89,7 +89,7 @@ There are **two disjoint drivers** today:
    enter the graph.
 3. **Module-cache dependencies would be "converted in place."** When `build.Import` can't resolve a
    module-cache dep (the usual case — the module cache isn't on `GOPATH/src`), resolution falls to
-   `getLocalModulePackageInfo` (`importOperations.go:251`), which treats output as **co-located with the
+   `getLocalModulePackageInfo` (`importOperations.go:253`), which treats output as **co-located with the
    Go source** (`TargetDir = meta.Dir`, lines 285-292). For a `replace`d / co-located local module that's
    correct, but for a **read-only, versioned module-cache** dep (`$GOPATH/pkg/mod/<m>@<v>/…`) it is wrong:
    the cache is read-only, and refs would point into it. Third-party deps must convert to a **writable**

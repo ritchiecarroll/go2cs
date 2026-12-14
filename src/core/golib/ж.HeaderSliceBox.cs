@@ -30,7 +30,7 @@ using go.golib;
 namespace go;
 
 /// <summary>
-/// The HEADER → SLICE reinterpretation, the mirror of <see cref="SliceHeaderBox{T, TDst}"/>:
+/// The HEADER → SLICE reinterpretation, the mirror of <see cref="SliceHeaderBox{TDst}"/>:
 /// <c>*(*[]T)(unsafe.Pointer(&amp;sl))</c> over a <c>notInHeapSlice</c> value the runtime has just
 /// filled with a NATIVE base and Go's (len, cap) — the shape by which the page allocator's summary
 /// levels (<c>mpagealloc_64bit.go</c>), the scavenge index's chunk array and a span's heap-bits
