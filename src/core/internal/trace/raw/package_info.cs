@@ -95,7 +95,7 @@ public static partial class raw_package
     // <TypeAccessibility>
     public partial struct Event {}
     public partial struct Reader {}
-    public partial struct TextReader {}
+    [GoBoxViews] public partial struct TextReader {}
     public partial struct TextWriter {}
     public partial struct Writer {}
     // </TypeAccessibility>

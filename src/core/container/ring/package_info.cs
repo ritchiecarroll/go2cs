@@ -79,7 +79,7 @@ public static partial class ring_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Ring {}
+    [GoBoxViews] public partial struct Ring {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

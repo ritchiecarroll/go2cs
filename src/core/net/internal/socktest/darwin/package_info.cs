@@ -93,9 +93,9 @@ public static partial class socktest_package
     public partial struct Cookie {}
     public partial struct FilterType {}
     public partial struct Sockets {}
-    public partial struct Stat {}
-    public partial struct Status {}
-    public partial struct Switch {}
+    [GoBoxViews] public partial struct Stat {}
+    [GoBoxViews] public partial struct Status {}
+    [GoBoxViews] public partial struct Switch {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

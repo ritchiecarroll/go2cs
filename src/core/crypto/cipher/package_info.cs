@@ -104,11 +104,11 @@ public static partial class cipher_package
     internal partial struct cbc {}
     internal partial struct cbcDecrypter {}
     internal partial struct cbcEncrypter {}
-    internal partial struct cfb {}
+    [GoBoxViews] internal partial struct cfb {}
     internal partial struct ctr {}
     internal partial struct gcmFallback {}
     internal partial struct gcmWithRandomNonce {}
-    internal partial struct ofb {}
+    [GoBoxViews] internal partial struct ofb {}
     public partial interface AEAD {}
     public partial interface Block {}
     public partial interface BlockMode {}

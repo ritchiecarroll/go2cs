@@ -92,7 +92,7 @@ public static partial class url_package
     public partial struct Error {}
     public partial struct EscapeError {}
     public partial struct InvalidHostError {}
-    public partial struct URL {}
+    [GoBoxViews] public partial struct URL {}
     public partial struct Userinfo {}
     public partial struct Values {}
     // </TypeAccessibility>

@@ -97,11 +97,11 @@ public static partial class testgen_package
     // <TypeAccessibility>
     [GoValueClone("stk")] internal partial struct stack {}
     internal partial struct sync {}
-    public partial struct Batch {}
-    public partial struct Generation {}
+    [GoBoxViews] public partial struct Batch {}
+    [GoBoxViews] public partial struct Generation {}
     public partial struct Seq {}
     public partial struct Time {}
-    public partial struct Trace {}
+    [GoBoxViews] public partial struct Trace {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

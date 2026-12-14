@@ -99,9 +99,9 @@ public static partial class elliptic_package
     // <TypeAccessibility>
     internal partial interface nistPoint<T> {}
     internal partial interface unmarshaler {}
-    internal partial struct nistCurve<Point> {}
+    [GoBoxViews] internal partial struct nistCurve<Point> {}
     public partial interface Curve {}
-    public partial struct CurveParams {}
+    [GoBoxViews] public partial struct CurveParams {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

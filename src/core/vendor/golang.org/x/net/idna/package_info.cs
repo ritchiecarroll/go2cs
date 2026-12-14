@@ -103,8 +103,8 @@ public static partial class idna_package
     internal partial struct runeError {}
     internal partial struct sparseBlocks {}
     internal partial struct valueRange {}
-    public partial struct Profile {}
-    public partial struct options {}
+    [GoBoxViews] public partial struct Profile {}
+    [GoBoxViews] public partial struct options {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

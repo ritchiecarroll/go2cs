@@ -117,12 +117,12 @@ public static partial class io_package
     // <TypeAccessibility>
     internal partial struct discard {}
     internal partial struct eofReader {}
-    internal partial struct multiReader {}
-    internal partial struct multiWriter {}
+    [GoBoxViews] internal partial struct multiReader {}
+    [GoBoxViews] internal partial struct multiWriter {}
     internal partial struct nopCloser {}
     internal partial struct nopCloserWriterTo {}
-    internal partial struct onceError {}
-    internal partial struct pipe {}
+    [GoBoxViews] internal partial struct onceError {}
+    [GoBoxViews] internal partial struct pipe {}
     internal partial struct teeReader {}
     public partial interface ByteReader {}
     public partial interface ByteScanner {}
@@ -146,10 +146,10 @@ public static partial class io_package
     public partial interface Writer {}
     public partial interface WriterAt {}
     public partial interface WriterTo {}
-    public partial struct LimitedReader {}
+    [GoBoxViews] public partial struct LimitedReader {}
     public partial struct OffsetWriter {}
-    public partial struct PipeReader {}
-    public partial struct PipeWriter {}
+    [GoBoxViews] public partial struct PipeReader {}
+    [GoBoxViews] public partial struct PipeWriter {}
     public partial struct SectionReader {}
     // </TypeAccessibility>
 

@@ -87,8 +87,8 @@ public static partial class bigmod_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Modulus {}
-    public partial struct Nat {}
+    [GoBoxViews] public partial struct Modulus {}
+    [GoBoxViews] public partial struct Nat {}
     public partial struct choice {}
     // </TypeAccessibility>
 

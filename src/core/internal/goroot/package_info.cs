@@ -85,7 +85,7 @@ public static partial class goroot_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct gccgoDirs {}
+    [GoBoxViews] internal partial struct gccgoDirs {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

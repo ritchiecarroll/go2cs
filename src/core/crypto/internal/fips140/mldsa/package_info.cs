@@ -91,8 +91,8 @@ public static partial class mldsa_package
     // <TypeAccessibility>
     internal partial struct nttElement {}
     internal partial struct ringElement {}
-    [GoValueClone("seed", "pub", "s1", "s2", "t0", "k")] public partial struct PrivateKey {}
-    [GoValueClone("raw", "a", "t1", "tr")] public partial struct PublicKey {}
+    [GoBoxViews] [GoValueClone("seed", "pub", "s1", "s2", "t0", "k")] public partial struct PrivateKey {}
+    [GoBoxViews] [GoValueClone("raw", "a", "t1", "tr")] public partial struct PublicKey {}
     public partial struct fieldElement {}
     public partial struct parameters {}
     // </TypeAccessibility>

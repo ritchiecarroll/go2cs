@@ -113,29 +113,29 @@ public static partial class reflect_package
     internal partial interface packIfaceValueIntoEmptyIface_type {}
     [GoValueClone("inRegPtrs", "outRegPtrs")] internal partial struct abiDesc {}
     internal partial struct abiSeq {}
-    internal partial struct abiStep {}
+    [GoBoxViews] internal partial struct abiStep {}
     internal partial struct abiStepKind {}
-    internal partial struct bitVector {}
+    [GoBoxViews] internal partial struct bitVector {}
     internal partial struct cacheKey {}
     internal partial struct common {}
     internal partial struct dummyᴛ1 {}
     internal partial struct fieldScan {}
     internal partial struct flag {}
     internal partial struct funcLookupCacheᴛ1 {}
-    internal partial struct interfaceType {}
+    [GoBoxViews] internal partial struct interfaceType {}
     internal partial struct layoutKey {}
     [GoValueClone("abid")] internal partial struct layoutType {}
-    [GoValueClone("regPtrs")] internal partial struct makeFuncCtxt {}
+    [GoBoxViews] [GoValueClone("regPtrs")] internal partial struct makeFuncCtxt {}
     [GoValueClone("makeFuncCtxt")] internal partial struct makeFuncImpl {}
-    [GoValueClone("makeFuncCtxt")] internal partial struct methodValue {}
-    internal partial struct nonEmptyInterface {}
-    internal partial struct ptrType {}
-    internal partial struct rtype {}
+    [GoBoxViews] [GoValueClone("makeFuncCtxt")] internal partial struct methodValue {}
+    [GoBoxViews] internal partial struct nonEmptyInterface {}
+    [GoBoxViews] internal partial struct ptrType {}
+    [GoBoxViews] internal partial struct rtype {}
     internal partial struct runtimeSelect {}
     internal partial struct sliceType {}
-    internal partial struct structType {}
+    [GoBoxViews] internal partial struct structType {}
     internal partial struct structTypeUncommon {}
-    internal partial struct visibleFieldsWalker {}
+    [GoBoxViews] internal partial struct visibleFieldsWalker {}
     internal partial struct visit {}
     public partial interface Type {}
     public partial struct ChanDir {}
@@ -146,7 +146,7 @@ public static partial class reflect_package
     public partial struct SelectDir {}
     public partial struct SliceHeader {}
     public partial struct StringHeader {}
-    public partial struct StructField {}
+    [GoBoxViews] public partial struct StructField {}
     public partial struct StructTag {}
     public partial struct Value {}
     public partial struct ValueError {}

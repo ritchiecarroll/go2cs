@@ -97,10 +97,10 @@ public static partial class cfile_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct emitState {}
+    [GoBoxViews] internal partial struct emitState {}
     internal partial struct fileType {}
     internal partial struct pkfunc {}
-    internal partial struct tstate {}
+    [GoBoxViews] internal partial struct tstate {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

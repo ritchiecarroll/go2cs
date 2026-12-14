@@ -88,7 +88,7 @@ public static partial class chacha8rand_package
 
     // <TypeAccessibility>
     internal partial struct errUnmarshalChaCha8 {}
-    [GoValueClone("buf", "seed")] public partial struct State {}
+    [GoBoxViews] [GoValueClone("buf", "seed")] public partial struct State {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

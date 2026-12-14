@@ -87,11 +87,11 @@ public static partial class bisect_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct cond {}
+    [GoBoxViews] internal partial struct cond {}
     [GoValueClone("recent")] internal partial struct dedup {}
     internal partial struct parseError {}
     public partial interface Writer {}
-    public partial struct Matcher {}
+    [GoBoxViews] public partial struct Matcher {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

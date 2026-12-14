@@ -94,13 +94,13 @@ public static partial class rsa_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct CRTValue {}
-    public partial struct OAEPOptions {}
-    public partial struct PKCS1v15DecryptOptions {}
-    public partial struct PSSOptions {}
+    [GoBoxViews] public partial struct CRTValue {}
+    [GoBoxViews] public partial struct OAEPOptions {}
+    [GoBoxViews] public partial struct PKCS1v15DecryptOptions {}
+    [GoBoxViews] public partial struct PSSOptions {}
     public partial struct PrecomputedValues {}
-    public partial struct PrivateKey {}
-    public partial struct PublicKey {}
+    [GoBoxViews] public partial struct PrivateKey {}
+    [GoBoxViews] public partial struct PublicKey {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

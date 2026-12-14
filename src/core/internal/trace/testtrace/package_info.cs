@@ -102,10 +102,10 @@ public static partial class testtrace_package
 
     // <TypeAccessibility>
     internal partial struct errAccumulator {}
-    internal partial struct goState {}
-    internal partial struct procState {}
-    internal partial struct schedContext {}
-    public partial struct Expectation {}
+    [GoBoxViews] internal partial struct goState {}
+    [GoBoxViews] internal partial struct procState {}
+    [GoBoxViews] internal partial struct schedContext {}
+    [GoBoxViews] public partial struct Expectation {}
     public partial struct Validator {}
     // </TypeAccessibility>
 

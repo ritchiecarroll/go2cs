@@ -100,12 +100,12 @@ public static partial class syscall_package
 
     // <TypeAccessibility>
     [GoLocalName("_FILE_END_OF_FILE_INFO")] internal partial struct Ftruncate__FILE_END_OF_FILE_INFO {}
-    internal partial struct _STARTUPINFOEXW {}
+    [GoBoxViews] internal partial struct _STARTUPINFOEXW {}
     internal partial struct connectExFuncᴛ1 {}
-    [GoValueClone("PathBuffer")] internal partial struct mountPointReparseBuffer {}
-    internal partial struct procThreadAttributeListContainer {}
-    internal partial struct reparseDataBuffer {}
-    [GoValueClone("PathBuffer")] internal partial struct symbolicLinkReparseBuffer {}
+    [GoBoxViews] [GoValueClone("PathBuffer")] internal partial struct mountPointReparseBuffer {}
+    [GoBoxViews] internal partial struct procThreadAttributeListContainer {}
+    [GoBoxViews] internal partial struct reparseDataBuffer {}
+    [GoBoxViews] [GoValueClone("PathBuffer")] internal partial struct symbolicLinkReparseBuffer {}
     internal partial struct sysLinger {}
     [GoValueClone("FileName", "AlternateFileName")] internal partial struct win32finddata1 {}
     public partial class Pointer {}
@@ -149,8 +149,8 @@ public static partial class syscall_package
     public partial struct Linger {}
     [GoValueClone("Name", "PhysAddr", "Descr")] public partial struct MibIfRow {}
     public partial struct Overlapped {}
-    [GoValueClone("ExeFile")] public partial struct ProcessEntry32 {}
-    public partial struct ProcessInformation {}
+    [GoBoxViews] [GoValueClone("ExeFile")] public partial struct ProcessEntry32 {}
+    [GoBoxViews] public partial struct ProcessInformation {}
     public partial struct Protoent {}
     [GoValueClone("Data")] public partial struct RawSockaddr {}
     [GoValueClone("Addr", "Pad")] public partial struct RawSockaddrAny {}
@@ -165,7 +165,7 @@ public static partial class syscall_package
     public partial struct SockaddrGen {}
     [GoValueClone("Addr", "raw")] public partial struct SockaddrInet4 {}
     [GoValueClone("Addr", "raw")] public partial struct SockaddrInet6 {}
-    [GoValueClone("raw")] public partial struct SockaddrUnix {}
+    [GoBoxViews] [GoValueClone("raw")] public partial struct SockaddrUnix {}
     public partial struct StartupInfo {}
     public partial struct Systemtime {}
     public partial struct TCPKeepalive {}

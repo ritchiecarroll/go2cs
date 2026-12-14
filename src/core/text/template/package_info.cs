@@ -106,7 +106,7 @@ public static partial class template_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct common {}
+    [GoBoxViews] internal partial struct common {}
     internal partial struct kind {}
     internal partial struct missingKeyAction {}
     internal partial struct missingValType {}
@@ -116,7 +116,7 @@ public static partial class template_package
     internal partial struct writeError {}
     public partial struct ExecError {}
     public partial struct FuncMap {}
-    public partial struct Template {}
+    [GoBoxViews] public partial struct Template {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

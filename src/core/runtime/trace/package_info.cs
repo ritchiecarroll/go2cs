@@ -98,11 +98,11 @@ public static partial class trace_package
     internal partial struct recorder {}
     internal partial struct timestamp {}
     internal partial struct traceContextKey {}
-    internal partial struct traceMultiplexer {}
-    [GoValueClone("header")] public partial struct FlightRecorder {}
+    [GoBoxViews] internal partial struct traceMultiplexer {}
+    [GoBoxViews] [GoValueClone("header")] public partial struct FlightRecorder {}
     public partial struct FlightRecorderConfig {}
     public partial struct Region {}
-    public partial struct Task {}
+    [GoBoxViews] public partial struct Task {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

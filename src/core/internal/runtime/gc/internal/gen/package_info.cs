@@ -124,15 +124,15 @@ public static partial class gen_package
     public partial interface wrap<T> {}
     public partial struct Array<T, TΔValue> {}
     public partial struct File {}
-    public partial struct Func {}
+    [GoBoxViews] public partial struct Func {}
     public partial struct Mask64 {}
     public partial struct Mask8 {}
     public partial struct Ptr<T, TΔValue> {}
     public partial struct Uint64 {}
     public partial struct Uint64x8 {}
     public partial struct Uint8x64 {}
-    public partial struct kind {}
-    public partial struct op {}
+    [GoBoxViews] public partial struct kind {}
+    [GoBoxViews] public partial struct op {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -147,11 +147,11 @@ public static partial class printer_package
     internal partial struct exprListMode {}
     internal partial struct paramMode {}
     internal partial struct pmode {}
-    internal partial struct printer {}
+    [GoBoxViews] internal partial struct printer {}
     internal partial struct sizeCounter {}
     internal partial struct trimmer {}
     internal partial struct whiteSpace {}
-    public partial struct CommentedNode {}
+    [GoBoxViews] public partial struct CommentedNode {}
     public partial struct Config {}
     public partial struct Mode {}
     // </TypeAccessibility>

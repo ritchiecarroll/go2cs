@@ -76,7 +76,7 @@ public static partial class cryptotest_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct lockedReader {}
+    [GoBoxViews] internal partial struct lockedReader {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

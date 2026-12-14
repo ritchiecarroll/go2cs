@@ -100,11 +100,11 @@ public static partial class zstd_package
     // <TypeAccessibility>
     internal partial struct bitReader {}
     internal partial struct block {}
-    internal partial struct fseBaselineEntry {}
-    internal partial struct fseEntry {}
-    internal partial struct reverseBitReader {}
+    [GoBoxViews] internal partial struct fseBaselineEntry {}
+    [GoBoxViews] internal partial struct fseEntry {}
+    [GoBoxViews] internal partial struct reverseBitReader {}
     internal partial struct seqCode {}
-    internal partial struct seqCodeInfoData {}
+    [GoBoxViews] internal partial struct seqCodeInfoData {}
     internal partial struct window {}
     [GoValueClone("v", "buf")] internal partial struct xxhash64 {}
     internal partial struct zstdError {}

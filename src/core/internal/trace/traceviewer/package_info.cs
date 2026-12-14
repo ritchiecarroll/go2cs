@@ -113,7 +113,7 @@ public static partial class traceviewer_package
     internal partial struct heapStats {}
     internal partial struct linkedUtilWindow {}
     internal partial struct mmu {}
-    internal partial struct mmuCacheEntry {}
+    [GoBoxViews] internal partial struct mmuCacheEntry {}
     internal partial struct task {}
     public partial struct ArrowEvent {}
     public partial struct AsyncSliceEvent {}
@@ -129,7 +129,7 @@ public static partial class traceviewer_package
     public partial struct TraceConsumer {}
     public partial struct View {}
     public partial struct ViewType {}
-    public partial struct splitter {}
+    [GoBoxViews] public partial struct splitter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

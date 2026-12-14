@@ -97,13 +97,13 @@ public static partial class textproto_package
     internal partial struct dotReader {}
     internal partial struct dotWriter {}
     internal partial struct sequencer {}
-    public partial struct Conn {}
+    [GoBoxViews] public partial struct Conn {}
     public partial struct Error {}
     public partial struct MIMEHeader {}
-    public partial struct Pipeline {}
+    [GoBoxViews] public partial struct Pipeline {}
     public partial struct ProtocolError {}
-    public partial struct Reader {}
-    public partial struct Writer {}
+    [GoBoxViews] public partial struct Reader {}
+    [GoBoxViews] public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

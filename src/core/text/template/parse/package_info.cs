@@ -126,26 +126,26 @@ public static partial class parse_package
     public partial struct BranchNode {}
     public partial struct BreakNode {}
     public partial struct ChainNode {}
-    public partial struct CommandNode {}
+    [GoBoxViews] public partial struct CommandNode {}
     public partial struct CommentNode {}
     public partial struct ContinueNode {}
     public partial struct DotNode {}
     public partial struct FieldNode {}
     public partial struct IdentifierNode {}
     public partial struct IfNode {}
-    public partial struct ListNode {}
+    [GoBoxViews] public partial struct ListNode {}
     public partial struct Mode {}
     public partial struct NilNode {}
     public partial struct NodeType {}
-    public partial struct NumberNode {}
-    public partial struct PipeNode {}
+    [GoBoxViews] public partial struct NumberNode {}
+    [GoBoxViews] public partial struct PipeNode {}
     public partial struct Pos {}
     public partial struct RangeNode {}
     public partial struct StringNode {}
     public partial struct TemplateNode {}
-    public partial struct TextNode {}
-    [GoValueClone("token")] public partial struct Tree {}
-    public partial struct VariableNode {}
+    [GoBoxViews] public partial struct TextNode {}
+    [GoBoxViews] [GoValueClone("token")] public partial struct Tree {}
+    [GoBoxViews] public partial struct VariableNode {}
     public partial struct WithNode {}
     // </TypeAccessibility>
 

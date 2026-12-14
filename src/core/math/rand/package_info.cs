@@ -95,8 +95,8 @@ public static partial class rand_package
     internal partial struct runtimeSource {}
     public partial interface Source {}
     public partial interface Source64 {}
-    public partial struct Rand {}
-    public partial struct Zipf {}
+    [GoBoxViews] public partial struct Rand {}
+    [GoBoxViews] public partial struct Zipf {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

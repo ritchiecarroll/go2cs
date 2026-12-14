@@ -110,13 +110,13 @@ public static partial class asmgen_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Arch {}
-    public partial struct Asm {}
+    [GoBoxViews] public partial struct Arch {}
+    [GoBoxViews] public partial struct Asm {}
     public partial struct Carry {}
-    public partial struct Func {}
+    [GoBoxViews] public partial struct Func {}
     public partial struct Hint {}
     public partial struct Option {}
-    public partial struct Pipe {}
+    [GoBoxViews] public partial struct Pipe {}
     public partial struct Reg {}
     public partial struct RegPtr {}
     public partial struct RegsUsed {}

@@ -81,7 +81,7 @@ public static partial class txtar_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Archive {}
+    [GoBoxViews] public partial struct Archive {}
     public partial struct File {}
     // </TypeAccessibility>
 

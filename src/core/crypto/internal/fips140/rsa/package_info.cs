@@ -90,8 +90,8 @@ public static partial class rsa_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct millerRabin {}
-    public partial struct PrivateKey {}
+    [GoBoxViews] internal partial struct millerRabin {}
+    [GoBoxViews] public partial struct PrivateKey {}
     public partial struct PublicKey {}
     // </TypeAccessibility>
 

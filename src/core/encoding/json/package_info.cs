@@ -110,18 +110,18 @@ public static partial class json_package
     // <TypeAccessibility>
     internal partial struct arrayEncoder {}
     internal partial struct condAddrEncoder {}
-    internal partial struct decodeState {}
+    [GoBoxViews] internal partial struct decodeState {}
     internal partial struct encOpts {}
-    internal partial struct encodeState {}
+    [GoBoxViews] internal partial struct encodeState {}
     internal partial struct encode_ptr {}
-    internal partial struct errorContext {}
-    internal partial struct field {}
+    [GoBoxViews] internal partial struct errorContext {}
+    [GoBoxViews] internal partial struct field {}
     internal partial struct floatEncoder {}
     internal partial struct jsonError {}
     internal partial struct mapEncoder {}
     internal partial struct ptrEncoder {}
     internal partial struct reflectWithString {}
-    internal partial struct scanner {}
+    [GoBoxViews] internal partial struct scanner {}
     internal partial struct sliceEncoder {}
     internal partial struct structEncoder {}
     internal partial struct structFields {}
@@ -131,7 +131,7 @@ public static partial class json_package
     [GoLocalName("Token")] public partial interface Tokenᴅ {}
     public partial interface Unmarshaler {}
     public partial interface isZeroer {}
-    public partial struct Decoder {}
+    [GoBoxViews] public partial struct Decoder {}
     public partial struct Delim {}
     public partial struct Encoder {}
     public partial struct InvalidUTF8Error {}
@@ -141,7 +141,7 @@ public static partial class json_package
     public partial struct RawMessage {}
     public partial struct SyntaxError {}
     public partial struct UnmarshalFieldError {}
-    public partial struct UnmarshalTypeError {}
+    [GoBoxViews] public partial struct UnmarshalTypeError {}
     public partial struct UnsupportedTypeError {}
     public partial struct UnsupportedValueError {}
     // </TypeAccessibility>

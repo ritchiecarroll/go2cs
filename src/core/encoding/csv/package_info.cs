@@ -81,7 +81,7 @@ public static partial class csv_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct position {}
+    [GoBoxViews] internal partial struct position {}
     public partial struct ParseError {}
     public partial struct Reader {}
     public partial struct Writer {}

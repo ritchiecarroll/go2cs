@@ -143,35 +143,35 @@ public static partial class sql_package
     internal partial struct connReuseStrategy {}
     internal partial struct connStmt {}
     internal partial struct depSet {}
-    internal partial struct driverConn {}
+    [GoBoxViews] internal partial struct driverConn {}
     internal partial struct driverResult {}
-    internal partial struct driverStmt {}
+    [GoBoxViews] internal partial struct driverStmt {}
     internal partial struct dsnConnector {}
     public partial interface Result {}
     public partial interface Scanner {}
-    public partial struct ColumnType {}
-    public partial struct Conn {}
-    public partial struct DB {}
+    [GoBoxViews] public partial struct ColumnType {}
+    [GoBoxViews] public partial struct Conn {}
+    [GoBoxViews] public partial struct DB {}
     public partial struct DBStats {}
     public partial struct IsolationLevel {}
     public partial struct NamedArg {}
-    [GoValueClone("V")] public partial struct Null<T> {}
-    public partial struct NullBool {}
-    public partial struct NullByte {}
-    public partial struct NullFloat64 {}
-    public partial struct NullInt16 {}
-    public partial struct NullInt32 {}
-    public partial struct NullInt64 {}
-    public partial struct NullString {}
-    public partial struct NullTime {}
+    [GoBoxViews] [GoValueClone("V")] public partial struct Null<T> {}
+    [GoBoxViews] public partial struct NullBool {}
+    [GoBoxViews] public partial struct NullByte {}
+    [GoBoxViews] public partial struct NullFloat64 {}
+    [GoBoxViews] public partial struct NullInt16 {}
+    [GoBoxViews] public partial struct NullInt32 {}
+    [GoBoxViews] public partial struct NullInt64 {}
+    [GoBoxViews] public partial struct NullString {}
+    [GoBoxViews] public partial struct NullTime {}
     public partial struct Out {}
     public partial struct RawBytes {}
     public partial struct Row {}
-    public partial struct Rows {}
-    public partial struct Stmt {}
-    public partial struct Tx {}
+    [GoBoxViews] public partial struct Rows {}
+    [GoBoxViews] public partial struct Stmt {}
+    [GoBoxViews] public partial struct Tx {}
     public partial struct TxOptions {}
-    public partial struct Tx_stmts {}
+    [GoBoxViews] public partial struct Tx_stmts {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

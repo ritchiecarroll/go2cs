@@ -92,8 +92,8 @@ public static partial class chacha20poly1305_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("key")] internal partial struct chacha20poly1305 {}
-    [GoValueClone("key")] internal partial struct xchacha20poly1305 {}
+    [GoBoxViews] [GoValueClone("key")] internal partial struct chacha20poly1305 {}
+    [GoBoxViews] [GoValueClone("key")] internal partial struct xchacha20poly1305 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

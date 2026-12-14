@@ -123,18 +123,18 @@ public static partial class httputil_package
 
     // <TypeAccessibility>
     internal partial interface copyFromBackend_type {}
-    internal partial struct delegateReader {}
+    [GoBoxViews] internal partial struct delegateReader {}
     internal partial struct dumpConn {}
     internal partial struct failureToReadBody {}
-    internal partial struct maxLatencyWriter {}
+    [GoBoxViews] internal partial struct maxLatencyWriter {}
     internal partial struct neverEnding {}
-    internal partial struct noopCloseReader {}
+    [GoBoxViews] internal partial struct noopCloseReader {}
     internal partial struct switchProtocolCopier {}
     public partial interface BufferPool {}
-    public partial struct ClientConn {}
-    public partial struct ProxyRequest {}
+    [GoBoxViews] public partial struct ClientConn {}
+    [GoBoxViews] public partial struct ProxyRequest {}
     public partial struct ReverseProxy {}
-    public partial struct ServerConn {}
+    [GoBoxViews] public partial struct ServerConn {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

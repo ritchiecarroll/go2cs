@@ -102,14 +102,14 @@ public static partial class bidi_package
     [GoValueClone("embeddingLevelStack", "overrideStatusStack", "isolateStatusStack")] internal partial struct directionalStatusStack {}
     internal partial struct isolatingRunSequence {}
     internal partial struct level {}
-    internal partial struct paragraph {}
+    [GoBoxViews] internal partial struct paragraph {}
     public partial struct Class {}
     public partial struct Direction {}
     public partial struct Ordering {}
-    public partial struct Paragraph {}
+    [GoBoxViews] public partial struct Paragraph {}
     public partial struct Properties {}
     public partial struct Run {}
-    public partial struct options {}
+    [GoBoxViews] public partial struct options {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

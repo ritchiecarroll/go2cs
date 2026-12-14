@@ -102,13 +102,13 @@ public static partial class dnsmessage_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct header {}
+    [GoBoxViews] internal partial struct header {}
     internal partial struct nestedError {}
     internal partial struct section {}
     public partial interface ResourceBody {}
     [GoValueClone("AAAA")] public partial struct AAAAResource {}
     [GoValueClone("A")] public partial struct AResource {}
-    public partial struct Builder {}
+    [GoBoxViews] public partial struct Builder {}
     [GoValueClone("CNAME")] public partial struct CNAMEResource {}
     public partial struct Class {}
     [GoValueClone("SVCBResource")] public partial struct HTTPSResource {}
@@ -129,7 +129,7 @@ public static partial class dnsmessage_package
     [GoValueClone("NS", "MBox")] public partial struct SOAResource {}
     [GoValueClone("Target")] public partial struct SRVResource {}
     [GoValueClone("Target")] public partial struct SVCBResource {}
-    public partial struct SVCParam {}
+    [GoBoxViews] public partial struct SVCParam {}
     public partial struct SVCParamKey {}
     public partial struct TXTResource {}
     public partial struct Type {}

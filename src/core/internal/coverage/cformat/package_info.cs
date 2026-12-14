@@ -92,7 +92,7 @@ public static partial class cformat_package
     // <TypeAccessibility>
     internal partial struct extcu {}
     internal partial struct fnfile {}
-    internal partial struct pstate {}
+    [GoBoxViews] internal partial struct pstate {}
     public partial struct Formatter {}
     // </TypeAccessibility>
 

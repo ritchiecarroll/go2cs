@@ -111,8 +111,8 @@ public static partial class maps_package
     [GoLocalName("stringStruct")] internal partial struct stringPtr_stringStruct {}
     internal partial struct unhashableTypeError {}
     public partial struct Iter {}
-    public partial struct Map {}
-    public partial struct table {}
+    [GoBoxViews] public partial struct Map {}
+    [GoBoxViews] public partial struct table {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

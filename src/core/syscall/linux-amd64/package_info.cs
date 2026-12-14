@@ -124,17 +124,17 @@ public static partial class syscall_package
     internal partial struct _Gid_t {}
     internal partial struct capData {}
     internal partial struct capHeader {}
-    [GoValueClone("data")] internal partial struct caps {}
-    internal partial struct cloneArgs {}
+    [GoBoxViews] [GoValueClone("data")] internal partial struct caps {}
+    [GoBoxViews] internal partial struct cloneArgs {}
     [GoValueClone("name")] internal partial struct iflags {}
-    internal partial struct mmapper {}
+    [GoBoxViews] internal partial struct mmapper {}
     [GoLocalName("sigInfo")] internal partial struct os_checkClonePidfd_sigInfo {}
     internal partial struct os_checkClonePidfd_sigInfo__ {}
     internal partial struct pollFd {}
     public partial interface Conn {}
     public partial interface RawConn {}
     public partial interface Sockaddr {}
-    public partial struct Cmsghdr {}
+    [GoBoxViews] public partial struct Cmsghdr {}
     [GoValueClone("Name", "Pad_cgo_0")] public partial struct Dirent {}
     public partial struct EpollEvent {}
     public partial struct Errno {}
@@ -156,20 +156,20 @@ public static partial class syscall_package
     [GoValueClone("Pad_cgo_0", "Pad_cgo_1")] public partial struct Msghdr {}
     public partial struct NetlinkMessage {}
     public partial struct NetlinkRouteAttr {}
-    public partial struct NetlinkRouteRequest {}
+    [GoBoxViews] public partial struct NetlinkRouteRequest {}
     public partial struct NlAttr {}
     public partial struct NlMsgerr {}
-    public partial struct NlMsghdr {}
+    [GoBoxViews] public partial struct NlMsghdr {}
     public partial struct PtraceRegs {}
     [GoValueClone("Data")] public partial struct RawSockaddr {}
     [GoValueClone("Addr", "Pad")] public partial struct RawSockaddrAny {}
-    [GoValueClone("Addr", "Zero")] public partial struct RawSockaddrInet4 {}
-    [GoValueClone("Addr")] public partial struct RawSockaddrInet6 {}
+    [GoBoxViews] [GoValueClone("Addr", "Zero")] public partial struct RawSockaddrInet4 {}
+    [GoBoxViews] [GoValueClone("Addr")] public partial struct RawSockaddrInet6 {}
     [GoValueClone("Addr")] public partial struct RawSockaddrLinklayer {}
     public partial struct RawSockaddrNetlink {}
     [GoValueClone("Path")] public partial struct RawSockaddrUnix {}
-    public partial struct Rlimit {}
-    public partial struct RtAttr {}
+    [GoBoxViews] public partial struct Rlimit {}
+    [GoBoxViews] public partial struct RtAttr {}
     public partial struct RtGenmsg {}
     public partial struct RtMsg {}
     public partial struct RtNexthop {}
@@ -179,13 +179,13 @@ public static partial class syscall_package
     [GoValueClone("Pad_cgo_0")] public partial struct SockFprog {}
     [GoValueClone("Addr", "raw")] public partial struct SockaddrInet4 {}
     [GoValueClone("Addr", "raw")] public partial struct SockaddrInet6 {}
-    [GoValueClone("Addr", "raw")] public partial struct SockaddrLinklayer {}
-    public partial struct SockaddrNetlink {}
-    [GoValueClone("raw")] public partial struct SockaddrUnix {}
+    [GoBoxViews] [GoValueClone("Addr", "raw")] public partial struct SockaddrLinklayer {}
+    [GoBoxViews] public partial struct SockaddrNetlink {}
+    [GoBoxViews] [GoValueClone("raw")] public partial struct SockaddrUnix {}
     public partial struct SocketControlMessage {}
     [GoValueClone("X__unused")] public partial struct Stat_t {}
     [GoValueClone("Fsid", "Spare")] public partial struct Statfs_t {}
-    public partial struct SysProcAttr {}
+    [GoBoxViews] public partial struct SysProcAttr {}
     public partial struct SysProcIDMap {}
     [GoValueClone("Loads", "Pad_cgo_0", "Pad_cgo_1")] public partial struct Sysinfo_t {}
     [GoValueClone("Pad_cgo_0")] public partial struct TCPInfo {}

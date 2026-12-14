@@ -136,33 +136,33 @@ public static partial class trace_package
 
     // <TypeAccessibility>
     internal partial interface readBatch_r {}
-    [GoLocalName("perP")] internal partial struct MutatorUtilizationV2_perP {}
+    [GoBoxViews] [GoLocalName("perP")] internal partial struct MutatorUtilizationV2_perP {}
     [GoLocalName("procsCount")] internal partial struct MutatorUtilizationV2_procsCount {}
     [GoLocalName("unblockEdge")] internal partial struct RelatedGoroutinesV2_unblockEdge {}
-    internal partial struct accumulator {}
+    [GoBoxViews] internal partial struct accumulator {}
     internal partial struct bandUtil {}
     internal partial struct bandUtilHeap {}
     [GoValueClone("args")] internal partial struct baseEvent {}
-    internal partial struct batch {}
-    [GoValueClone("ev")] internal partial struct batchCursor {}
-    internal partial struct cpuSample {}
+    [GoBoxViews] internal partial struct batch {}
+    [GoBoxViews] [GoValueClone("ev")] internal partial struct batchCursor {}
+    [GoBoxViews] internal partial struct cpuSample {}
     internal partial struct dataTable<EI, E> {}
     internal partial struct edge {}
-    internal partial struct evTable {}
+    [GoBoxViews] internal partial struct evTable {}
     internal partial struct extraStringID {}
     internal partial struct frame {}
     internal partial struct frequency {}
-    internal partial struct gState {}
+    [GoBoxViews] internal partial struct gState {}
     internal partial struct gcState {}
-    internal partial struct generation {}
+    [GoBoxViews] internal partial struct generation {}
     internal partial struct goroutineSummary {}
     internal partial struct integrator {}
-    internal partial struct mState {}
+    [GoBoxViews] internal partial struct mState {}
     internal partial struct mmuBand {}
-    internal partial struct mmuSeries {}
-    [GoValueClone("hist")] internal partial struct mud {}
+    [GoBoxViews] internal partial struct mmuSeries {}
+    [GoBoxViews] [GoValueClone("hist")] internal partial struct mud {}
     internal partial struct ordering {}
-    internal partial struct pState {}
+    [GoBoxViews] internal partial struct pState {}
     internal partial struct queue<T> {}
     internal partial struct rangeP {}
     internal partial struct rangeState {}
@@ -179,11 +179,11 @@ public static partial class trace_package
     internal partial struct timedEventArgs {}
     internal partial struct timestamp {}
     internal partial struct totalUtil {}
-    [GoValueClone("extraArr")] internal partial struct traceV1Converter {}
+    [GoBoxViews] [GoValueClone("extraArr")] internal partial struct traceV1Converter {}
     internal partial struct userRegion {}
     internal partial struct utilHeap {}
     public partial interface EventDetails<ΔT> {}
-    public partial struct ClockSnapshot {}
+    [GoBoxViews] public partial struct ClockSnapshot {}
     [GoValueClone("@base")] public partial struct Event {}
     [GoValueClone("Details")] public partial struct EventConfig<T> {}
     public partial struct EventKind {}
@@ -192,7 +192,7 @@ public static partial class trace_package
     public partial struct GoID {}
     public partial struct GoState {}
     public partial struct GoroutineExecStats {}
-    public partial struct GoroutineSummary {}
+    [GoBoxViews] public partial struct GoroutineSummary {}
     public partial struct Label {}
     public partial struct Log {}
     public partial struct MMUCurve {}
@@ -202,7 +202,7 @@ public static partial class trace_package
     public partial struct ProcState {}
     public partial struct Range {}
     public partial struct RangeAttribute {}
-    public partial struct Reader {}
+    [GoBoxViews] public partial struct Reader {}
     public partial struct Region {}
     public partial struct ResourceID {}
     public partial struct ResourceKind {}
@@ -217,8 +217,8 @@ public static partial class trace_package
     public partial struct TaskID {}
     public partial struct ThreadID {}
     public partial struct Time {}
-    public partial struct UserRegionSummary {}
-    public partial struct UserTaskSummary {}
+    [GoBoxViews] public partial struct UserRegionSummary {}
+    [GoBoxViews] public partial struct UserTaskSummary {}
     public partial struct UtilFlags {}
     public partial struct UtilWindow {}
     public partial struct Value {}

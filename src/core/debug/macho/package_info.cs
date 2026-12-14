@@ -119,14 +119,14 @@ public static partial class macho_package
     internal partial struct relocInfo {}
     public partial interface Load {}
     public partial struct Cpu {}
-    public partial struct Dylib {}
+    [GoBoxViews] public partial struct Dylib {}
     public partial struct DylibCmd {}
-    public partial struct Dysymtab {}
+    [GoBoxViews] public partial struct Dysymtab {}
     public partial struct DysymtabCmd {}
-    public partial struct FatArch {}
+    [GoBoxViews] public partial struct FatArch {}
     public partial struct FatArchHeader {}
-    public partial struct FatFile {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct FatFile {}
+    [GoBoxViews] public partial struct File {}
     public partial struct FileHeader {}
     public partial struct FormatError {}
     public partial struct LoadBytes {}
@@ -135,23 +135,23 @@ public static partial class macho_package
     public partial struct Nlist64 {}
     public partial struct Regs386 {}
     public partial struct RegsAMD64 {}
-    public partial struct Reloc {}
+    [GoBoxViews] public partial struct Reloc {}
     public partial struct RelocTypeARM {}
     public partial struct RelocTypeARM64 {}
     public partial struct RelocTypeGeneric {}
     public partial struct RelocTypeX86_64 {}
-    public partial struct Rpath {}
+    [GoBoxViews] public partial struct Rpath {}
     public partial struct RpathCmd {}
-    public partial struct Section {}
+    [GoBoxViews] public partial struct Section {}
     [GoValueClone("Name", "Seg")] public partial struct Section32 {}
     [GoValueClone("Name", "Seg")] public partial struct Section64 {}
     public partial struct SectionHeader {}
-    public partial struct Segment {}
+    [GoBoxViews] public partial struct Segment {}
     [GoValueClone("Name")] public partial struct Segment32 {}
     [GoValueClone("Name")] public partial struct Segment64 {}
     public partial struct SegmentHeader {}
     public partial struct Symbol {}
-    public partial struct Symtab {}
+    [GoBoxViews] public partial struct Symtab {}
     public partial struct SymtabCmd {}
     public partial struct Thread {}
     public partial struct Type {}

@@ -98,8 +98,8 @@ public static partial class cryptobyte_package
     // <TypeAccessibility>
     public partial interface MarshalingValue {}
     public partial struct BuildError {}
-    public partial struct Builder {}
-    public partial struct String {}
+    [GoBoxViews] public partial struct Builder {}
+    [GoBoxViews] public partial struct String {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

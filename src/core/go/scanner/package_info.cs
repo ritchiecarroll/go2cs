@@ -88,10 +88,10 @@ public static partial class scanner_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Error {}
+    [GoBoxViews] public partial struct Error {}
     public partial struct ErrorList {}
     public partial struct Mode {}
-    public partial struct Scanner {}
+    [GoBoxViews] public partial struct Scanner {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

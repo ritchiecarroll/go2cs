@@ -90,9 +90,9 @@ public static partial class transform_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct chain {}
+    [GoBoxViews] internal partial struct chain {}
     internal partial struct discard {}
-    internal partial struct link {}
+    [GoBoxViews] internal partial struct link {}
     internal partial struct nop {}
     public partial interface SpanningTransformer {}
     public partial interface Transformer {}

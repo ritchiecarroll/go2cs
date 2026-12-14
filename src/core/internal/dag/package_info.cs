@@ -90,7 +90,7 @@ public static partial class dag_package
     internal partial struct rule {}
     internal partial struct rulesParser {}
     internal partial struct syntaxError {}
-    public partial struct Graph {}
+    [GoBoxViews] public partial struct Graph {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

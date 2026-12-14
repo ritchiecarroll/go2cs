@@ -90,13 +90,13 @@ public static partial class plan9obj_package
     // <TypeAccessibility>
     internal partial struct NewFile_type {}
     internal partial struct formatError {}
-    internal partial struct prog {}
+    [GoBoxViews] internal partial struct prog {}
     internal partial struct sym {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct File {}
     public partial struct FileHeader {}
-    public partial struct Section {}
+    [GoBoxViews] public partial struct Section {}
     public partial struct SectionHeader {}
-    public partial struct Sym {}
+    [GoBoxViews] public partial struct Sym {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

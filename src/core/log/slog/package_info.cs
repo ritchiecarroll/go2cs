@@ -113,12 +113,12 @@ public static partial class slog_package
     internal partial class groupptr {}
     internal partial class stringptr {}
     internal partial class timeLocation {}
-    internal partial struct commonHandler {}
+    [GoBoxViews] internal partial struct commonHandler {}
     internal partial struct defaultHandler {}
     internal partial struct discardHandler {}
     internal partial struct handleState {}
     internal partial struct handlerWriter {}
-    internal partial struct jsonEncoder {}
+    [GoBoxViews] internal partial struct jsonEncoder {}
     internal partial struct kind {}
     internal partial struct timeTime {}
     public partial interface Handler {}
@@ -129,11 +129,11 @@ public static partial class slog_package
     public partial struct JSONHandler {}
     public partial struct Kind {}
     public partial struct Level {}
-    public partial struct LevelVar {}
-    public partial struct Logger {}
+    [GoBoxViews] public partial struct LevelVar {}
+    [GoBoxViews] public partial struct Logger {}
     public partial struct MultiHandler {}
     [GoValueClone("front")] public partial struct Record {}
-    public partial struct Source {}
+    [GoBoxViews] public partial struct Source {}
     public partial struct TextHandler {}
     public partial struct Value {}
     // </TypeAccessibility>

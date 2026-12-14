@@ -132,24 +132,24 @@ public static partial class fuzz_package
     internal partial interface mutatorRand {}
     internal partial struct call {}
     internal partial struct contextReader {}
-    internal partial struct coordinator {}
+    [GoBoxViews] internal partial struct coordinator {}
     internal partial struct corpus {}
     internal partial struct crashError {}
     internal partial struct fuzzInput {}
     internal partial struct fuzzMinimizeInput {}
     internal partial struct fuzzResponse {}
-    internal partial struct fuzzResult {}
+    [GoBoxViews] internal partial struct fuzzResult {}
     internal partial struct minimizeResponse {}
-    internal partial struct mutator {}
+    [GoBoxViews] internal partial struct mutator {}
     internal partial struct noCopy {}
-    internal partial struct pcgRand {}
+    [GoBoxViews] internal partial struct pcgRand {}
     internal partial struct pingResponse {}
     internal partial struct queue {}
-    internal partial struct sharedMem {}
-    internal partial struct sharedMemHeader {}
+    [GoBoxViews] internal partial struct sharedMem {}
+    [GoBoxViews] internal partial struct sharedMemHeader {}
     internal partial struct sharedMemSys {}
     internal partial struct worker {}
-    internal partial struct workerClient {}
+    [GoBoxViews] internal partial struct workerClient {}
     internal partial struct workerComm {}
     internal partial struct workerServer {}
     public partial struct CoordinateFuzzingOpts {}

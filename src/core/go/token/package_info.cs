@@ -90,15 +90,15 @@ public static partial class token_package
 
     // <TypeAccessibility>
     internal partial struct key {}
-    internal partial struct node {}
+    [GoBoxViews] internal partial struct node {}
     internal partial struct serializedFileSet {}
-    internal partial struct tree {}
-    public partial struct File {}
-    public partial struct FileSet {}
+    [GoBoxViews] internal partial struct tree {}
+    [GoBoxViews] public partial struct File {}
+    [GoBoxViews] public partial struct FileSet {}
     public partial struct Pos {}
     public partial struct Position {}
     public partial struct Token {}
-    public partial struct lineInfo {}
+    [GoBoxViews] public partial struct lineInfo {}
     public partial struct serializedFile {}
     // </TypeAccessibility>
 

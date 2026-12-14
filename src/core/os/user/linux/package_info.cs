@@ -89,13 +89,13 @@ public static partial class user_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct cacheᴛ1 {}
+    [GoBoxViews] internal partial struct cacheᴛ1 {}
     public partial struct Group {}
     public partial struct UnknownGroupError {}
     public partial struct UnknownGroupIdError {}
     public partial struct UnknownUserError {}
     public partial struct UnknownUserIdError {}
-    public partial struct User {}
+    [GoBoxViews] public partial struct User {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

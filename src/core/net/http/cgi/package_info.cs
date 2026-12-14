@@ -97,7 +97,7 @@ public static partial class cgi_package
 
     // <TypeAccessibility>
     internal partial struct neverEnding {}
-    internal partial struct response {}
+    [GoBoxViews] internal partial struct response {}
     public partial struct Handler {}
     // </TypeAccessibility>
 

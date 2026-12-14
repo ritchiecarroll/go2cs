@@ -118,14 +118,14 @@ public static partial class gob_package
     // <TypeAccessibility>
     internal partial interface gobType {}
     internal partial struct decBuffer {}
-    internal partial struct decEngine {}
-    internal partial struct decInstr {}
-    internal partial struct decoderState {}
+    [GoBoxViews] internal partial struct decEngine {}
+    [GoBoxViews] internal partial struct decInstr {}
+    [GoBoxViews] internal partial struct decoderState {}
     internal partial struct emptyStruct {}
-    [GoValueClone("scratch")] internal partial struct encBuffer {}
-    internal partial struct encEngine {}
-    internal partial struct encInstr {}
-    [GoValueClone("buf")] internal partial struct encoderState {}
+    [GoBoxViews] [GoValueClone("scratch")] internal partial struct encBuffer {}
+    [GoBoxViews] internal partial struct encEngine {}
+    [GoBoxViews] internal partial struct encInstr {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct encoderState {}
     internal partial struct eᴛ1 {}
     internal partial struct eᴛ2 {}
     internal partial struct eᴛ3 {}
@@ -134,20 +134,20 @@ public static partial class gob_package
     internal partial struct eᴛ6 {}
     internal partial struct eᴛ7 {}
     internal partial struct gobError {}
-    internal partial struct typeInfo {}
-    internal partial struct userTypeInfo {}
-    internal partial struct wireType {}
+    [GoBoxViews] internal partial struct typeInfo {}
+    [GoBoxViews] internal partial struct userTypeInfo {}
+    [GoBoxViews] internal partial struct wireType {}
     public partial interface GobDecoder {}
     public partial interface GobEncoder {}
     public partial struct CommonType {}
-    public partial struct Decoder {}
-    [GoValueClone("byteBuf")] public partial struct Encoder {}
-    public partial struct arrayType {}
+    [GoBoxViews] public partial struct Decoder {}
+    [GoBoxViews] [GoValueClone("byteBuf")] public partial struct Encoder {}
+    [GoBoxViews] public partial struct arrayType {}
     public partial struct fieldType {}
-    public partial struct gobEncoderType {}
-    public partial struct mapType {}
-    public partial struct sliceType {}
-    public partial struct structType {}
+    [GoBoxViews] public partial struct gobEncoderType {}
+    [GoBoxViews] public partial struct mapType {}
+    [GoBoxViews] public partial struct sliceType {}
+    [GoBoxViews] public partial struct structType {}
     public partial struct typeId {}
     // </TypeAccessibility>
 

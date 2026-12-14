@@ -121,17 +121,17 @@ public static partial class big_package
     // <TypeAccessibility>
     internal partial struct @decimal {}
     internal partial struct byteReader {}
-    [GoValueClone("table")] internal partial struct cacheBase10ᴛ1 {}
+    [GoBoxViews] [GoValueClone("table")] internal partial struct cacheBase10ᴛ1 {}
     internal partial struct divisor {}
     internal partial struct form {}
     internal partial struct nat {}
     internal partial struct stack {}
-    internal partial struct threeOnceᴛ1 {}
+    [GoBoxViews] internal partial struct threeOnceᴛ1 {}
     public partial struct Accuracy {}
     public partial struct ErrNaN {}
-    public partial struct Float {}
-    public partial struct Int {}
-    public partial struct Rat {}
+    [GoBoxViews] public partial struct Float {}
+    [GoBoxViews] public partial struct Int {}
+    [GoBoxViews] public partial struct Rat {}
     public partial struct RoundingMode {}
     public partial struct Word {}
     // </TypeAccessibility>

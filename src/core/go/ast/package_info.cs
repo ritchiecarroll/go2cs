@@ -261,70 +261,70 @@ public static partial class ast_package
     public partial interface Spec {}
     public partial interface Stmt {}
     public partial interface Visitor {}
-    public partial struct ArrayType {}
-    public partial struct AssignStmt {}
+    [GoBoxViews] public partial struct ArrayType {}
+    [GoBoxViews] public partial struct AssignStmt {}
     public partial struct BadDecl {}
     public partial struct BadExpr {}
     public partial struct BadStmt {}
     public partial struct BasicLit {}
-    public partial struct BinaryExpr {}
-    public partial struct BlockStmt {}
-    public partial struct BranchStmt {}
-    public partial struct CallExpr {}
-    public partial struct CaseClause {}
+    [GoBoxViews] public partial struct BinaryExpr {}
+    [GoBoxViews] public partial struct BlockStmt {}
+    [GoBoxViews] public partial struct BranchStmt {}
+    [GoBoxViews] public partial struct CallExpr {}
+    [GoBoxViews] public partial struct CaseClause {}
     public partial struct ChanDir {}
     public partial struct ChanType {}
-    public partial struct CommClause {}
-    public partial struct Comment {}
-    public partial struct CommentGroup {}
+    [GoBoxViews] public partial struct CommClause {}
+    [GoBoxViews] public partial struct Comment {}
+    [GoBoxViews] public partial struct CommentGroup {}
     public partial struct CommentMap {}
-    public partial struct CompositeLit {}
-    public partial struct DeclStmt {}
-    public partial struct DeferStmt {}
+    [GoBoxViews] public partial struct CompositeLit {}
+    [GoBoxViews] public partial struct DeclStmt {}
+    [GoBoxViews] public partial struct DeferStmt {}
     public partial struct Directive {}
     public partial struct DirectiveArg {}
-    public partial struct Ellipsis {}
+    [GoBoxViews] public partial struct Ellipsis {}
     public partial struct EmptyStmt {}
-    public partial struct ExprStmt {}
-    public partial struct Field {}
-    public partial struct FieldList {}
-    public partial struct File {}
-    public partial struct ForStmt {}
-    public partial struct FuncDecl {}
-    public partial struct FuncLit {}
-    public partial struct FuncType {}
-    public partial struct GenDecl {}
-    public partial struct GoStmt {}
-    public partial struct Ident {}
-    public partial struct IfStmt {}
-    public partial struct ImportSpec {}
-    public partial struct IncDecStmt {}
-    public partial struct IndexExpr {}
-    public partial struct IndexListExpr {}
-    public partial struct InterfaceType {}
-    public partial struct KeyValueExpr {}
-    public partial struct LabeledStmt {}
-    public partial struct MapType {}
+    [GoBoxViews] public partial struct ExprStmt {}
+    [GoBoxViews] public partial struct Field {}
+    [GoBoxViews] public partial struct FieldList {}
+    [GoBoxViews] public partial struct File {}
+    [GoBoxViews] public partial struct ForStmt {}
+    [GoBoxViews] public partial struct FuncDecl {}
+    [GoBoxViews] public partial struct FuncLit {}
+    [GoBoxViews] public partial struct FuncType {}
+    [GoBoxViews] public partial struct GenDecl {}
+    [GoBoxViews] public partial struct GoStmt {}
+    [GoBoxViews] public partial struct Ident {}
+    [GoBoxViews] public partial struct IfStmt {}
+    [GoBoxViews] public partial struct ImportSpec {}
+    [GoBoxViews] public partial struct IncDecStmt {}
+    [GoBoxViews] public partial struct IndexExpr {}
+    [GoBoxViews] public partial struct IndexListExpr {}
+    [GoBoxViews] public partial struct InterfaceType {}
+    [GoBoxViews] public partial struct KeyValueExpr {}
+    [GoBoxViews] public partial struct LabeledStmt {}
+    [GoBoxViews] public partial struct MapType {}
     public partial struct MergeMode {}
     public partial struct ObjKind {}
-    public partial struct Object {}
-    public partial struct Package {}
-    public partial struct ParenExpr {}
-    public partial struct RangeStmt {}
-    public partial struct ReturnStmt {}
-    public partial struct Scope {}
-    public partial struct SelectStmt {}
-    public partial struct SelectorExpr {}
-    public partial struct SendStmt {}
-    public partial struct SliceExpr {}
-    public partial struct StarExpr {}
-    public partial struct StructType {}
-    public partial struct SwitchStmt {}
-    public partial struct TypeAssertExpr {}
-    public partial struct TypeSpec {}
-    public partial struct TypeSwitchStmt {}
-    public partial struct UnaryExpr {}
-    public partial struct ValueSpec {}
+    [GoBoxViews] public partial struct Object {}
+    [GoBoxViews] public partial struct Package {}
+    [GoBoxViews] public partial struct ParenExpr {}
+    [GoBoxViews] public partial struct RangeStmt {}
+    [GoBoxViews] public partial struct ReturnStmt {}
+    [GoBoxViews] public partial struct Scope {}
+    [GoBoxViews] public partial struct SelectStmt {}
+    [GoBoxViews] public partial struct SelectorExpr {}
+    [GoBoxViews] public partial struct SendStmt {}
+    [GoBoxViews] public partial struct SliceExpr {}
+    [GoBoxViews] public partial struct StarExpr {}
+    [GoBoxViews] public partial struct StructType {}
+    [GoBoxViews] public partial struct SwitchStmt {}
+    [GoBoxViews] public partial struct TypeAssertExpr {}
+    [GoBoxViews] public partial struct TypeSpec {}
+    [GoBoxViews] public partial struct TypeSwitchStmt {}
+    [GoBoxViews] public partial struct UnaryExpr {}
+    [GoBoxViews] public partial struct ValueSpec {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

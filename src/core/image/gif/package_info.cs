@@ -97,8 +97,8 @@ public static partial class gif_package
     internal partial interface writer {}
     internal partial struct blockReader {}
     internal partial struct blockWriter {}
-    [GoValueClone("tmp")] internal partial struct decoder {}
-    [GoValueClone("buf", "globalColorTable", "localColorTable")] internal partial struct encoder {}
+    [GoBoxViews] [GoValueClone("tmp")] internal partial struct decoder {}
+    [GoBoxViews] [GoValueClone("buf", "globalColorTable", "localColorTable")] internal partial struct encoder {}
     internal partial struct interlaceScan {}
     public partial struct GIF {}
     public partial struct Options {}

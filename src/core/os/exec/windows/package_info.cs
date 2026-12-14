@@ -104,12 +104,12 @@ public static partial class exec_package
     // <TypeAccessibility>
     [GoLocalName("goroutineStatus")] internal partial struct Start_goroutineStatus {}
     internal partial struct ctxResult {}
-    internal partial struct prefixSuffixSaver {}
+    [GoBoxViews] internal partial struct prefixSuffixSaver {}
     internal partial struct wrappedError {}
-    public partial struct Cmd {}
+    [GoBoxViews] public partial struct Cmd {}
     public partial struct Cmd_cachedLookExtensions {}
     public partial struct Error {}
-    public partial struct ExitError {}
+    [GoBoxViews] public partial struct ExitError {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

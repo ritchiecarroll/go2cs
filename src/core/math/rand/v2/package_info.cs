@@ -93,10 +93,10 @@ public static partial class rand_package
     internal partial interface intType<ΔT> {}
     internal partial struct runtimeSource {}
     public partial interface Source {}
-    [GoValueClone("state", "readBuf")] public partial struct ChaCha8 {}
+    [GoBoxViews] [GoValueClone("state", "readBuf")] public partial struct ChaCha8 {}
     public partial struct PCG {}
     public partial struct Rand {}
-    public partial struct Zipf {}
+    [GoBoxViews] public partial struct Zipf {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -90,13 +90,13 @@ public static partial class constraint_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct exprParser {}
+    [GoBoxViews] internal partial struct exprParser {}
     public partial interface Expr {}
-    public partial struct AndExpr {}
-    public partial struct NotExpr {}
-    public partial struct OrExpr {}
-    public partial struct SyntaxError {}
-    public partial struct TagExpr {}
+    [GoBoxViews] public partial struct AndExpr {}
+    [GoBoxViews] public partial struct NotExpr {}
+    [GoBoxViews] public partial struct OrExpr {}
+    [GoBoxViews] public partial struct SyntaxError {}
+    [GoBoxViews] public partial struct TagExpr {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

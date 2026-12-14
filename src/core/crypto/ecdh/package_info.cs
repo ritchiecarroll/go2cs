@@ -95,8 +95,8 @@ public static partial class ecdh_package
     internal partial struct x25519Curve {}
     public partial interface Curve {}
     public partial interface KeyExchanger {}
-    public partial struct PrivateKey {}
-    public partial struct PublicKey {}
+    [GoBoxViews] public partial struct PrivateKey {}
+    [GoBoxViews] public partial struct PublicKey {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

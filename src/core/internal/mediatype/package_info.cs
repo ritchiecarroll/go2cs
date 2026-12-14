@@ -80,7 +80,7 @@ public static partial class mediatype_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Param {}
+    [GoBoxViews] public partial struct Param {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

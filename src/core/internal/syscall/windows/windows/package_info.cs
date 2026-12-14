@@ -102,9 +102,9 @@ public static partial class windows_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("csdVersion")] internal partial struct _OSVERSIONINFOEXW {}
+    [GoBoxViews] [GoValueClone("csdVersion")] internal partial struct _OSVERSIONINFOEXW {}
     internal partial struct sendRecvMsgFuncᴛ1 {}
-    [GoLocalName("reparseDataBufferT")] internal partial struct symlinkat_reparseDataBufferT {}
+    [GoBoxViews] [GoLocalName("reparseDataBufferT")] internal partial struct symlinkat_reparseDataBufferT {}
     public partial struct ACCESS_MASK {}
     public partial struct ACL {}
     public partial struct EXPLICIT_ACCESS {}
@@ -131,13 +131,13 @@ public static partial class windows_package
     public partial struct IpAdapterUnicastAddress {}
     public partial struct IpAdapterWinsServerAddress {}
     public partial struct LUID {}
-    public partial struct LUID_AND_ATTRIBUTES {}
+    [GoBoxViews] public partial struct LUID_AND_ATTRIBUTES {}
     public partial struct LocalGroupUserInfo0 {}
     [GoValueClone("Module", "ExePath")] public partial struct ModuleEntry32 {}
     [GoValueClone("PathBuffer")] public partial struct MountPointReparseBuffer {}
     public partial struct NTStatus {}
     public partial struct NTUnicodeString {}
-    public partial struct OBJECT_ATTRIBUTES {}
+    [GoBoxViews] public partial struct OBJECT_ATTRIBUTES {}
     public partial struct PROCESS_MEMORY_COUNTERS {}
     public partial struct REPARSE_DATA_BUFFER {}
     public partial struct REPARSE_DATA_BUFFER_HEADER {}
@@ -156,7 +156,7 @@ public static partial class windows_package
     public partial struct TCP_INITIAL_RTO_PARAMETERS {}
     [GoValueClone("Groups")] public partial struct TOKEN_GROUPS {}
     public partial struct TOKEN_MANDATORY_LABEL {}
-    [GoValueClone("Privileges")] public partial struct TOKEN_PRIVILEGES {}
+    [GoBoxViews] [GoValueClone("Privileges")] public partial struct TOKEN_PRIVILEGES {}
     public partial struct TRUSTEE {}
     public partial struct TokenType {}
     public partial struct UserInfo1 {}

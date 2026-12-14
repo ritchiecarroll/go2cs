@@ -109,14 +109,14 @@ public static partial class build_package
     internal partial struct Import_tried {}
     internal partial struct fileEmbed {}
     internal partial struct fileImport {}
-    internal partial struct fileInfo {}
-    internal partial struct importReader {}
+    [GoBoxViews] internal partial struct fileInfo {}
+    [GoBoxViews] internal partial struct importReader {}
     public partial struct Context {}
     public partial struct Directive {}
     public partial struct ImportMode {}
     public partial struct MultiplePackageError {}
     public partial struct NoGoError {}
-    public partial struct Package {}
+    [GoBoxViews] public partial struct Package {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -87,7 +87,7 @@ public static partial class base32_package
     [GoValueClone("buf", "@out")] internal partial struct encoder {}
     internal partial struct newlineFilteringReader {}
     public partial struct CorruptInputError {}
-    [GoValueClone("encode", "decodeMap")] public partial struct Encoding {}
+    [GoBoxViews] [GoValueClone("encode", "decodeMap")] public partial struct Encoding {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
