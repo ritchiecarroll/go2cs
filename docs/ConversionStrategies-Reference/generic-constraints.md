@@ -999,6 +999,29 @@ FUNCTION's clause is emitted only where its body needs it (`methodSetConstraintN
 record follows the clause: `errors.AsType[E error]` drops it, so `AsType[alert]` records nothing. An
 instantiated GENERIC constraint is left to `recordClosedConstraintImplementation`, below.
 
+The body needs the clause wherever it converts the type parameter to a method-set interface, and an
+element of a call's results converts like a single value: assigned into slots, declared by a typed
+`var`, returned from the function, or passed straight on as a call's arguments. A body that reaches T
+only that way keeps the clause:
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.go:55-58 -->
+```go
+func ReachAssign[T Reacher](f func() (T, error)) string {
+	var r Reacher
+	var err error
+	r, err = f()
+```
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:64-69 -->
+```csharp
+public static @string ReachAssign<T>(Func<(T, error)> f)
+    where T : Reacher
+{
+    Reacher r = default;
+    error err = default;
+    (r, err) = f();
+```
+
 A **value** instantiation of a **generic** method-set constraint — `Sum[A Adder[A]]` at `vec` —
 satisfies `where A : Adder<A>` only as `vec : Adder<vec>`, a base go2cs-gen declares from a
 `[assembly: GoImplement<vec, Adder<vec>>]` record. A non-generic constraint (`where T : Namer`) gets
