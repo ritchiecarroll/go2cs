@@ -292,14 +292,8 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// clause is dropped, so it is the box or the value itself and implements nothing statically, and its dynamic type
 	// binds the methods at run time. client-go's gentype returns its T as runtime.Object; without this the cast was
 	// an explicit C# cast the box fails at run time, or no conversion at all (CS0266).
-	if tp, ok := targetType.(*types.TypeParam); ok && exprResult != "" {
-		if _, targetIsParam := interfaceType.(*types.TypeParam); !targetIsParam {
-			_, pointerCore := pointerCoreConstraint(tp)
-
-			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && (!typeParamReachesInterface(tp, interfaceType) || pointerCore || v.currentShapeWitnessClauseDropped(tp)) {
-				return fmt.Sprintf("((any)(%s).OrTypedNilOf())?._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
-			}
-		}
+	if tp, ok := targetType.(*types.TypeParam); ok && exprResult != "" && v.typeParamConvertsDynamically(tp, interfaceType) {
+		return fmt.Sprintf("((any)(%s).OrTypedNilOf())?._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
 	}
 
 	if targetTypeName == "" || targetTypeName == "nil" || targetTypeName == "any" {
@@ -2009,4 +2003,39 @@ func (v *Visitor) foreignAnonymousLiftPrefix(sourceType types.Type, sourceTypeNa
 	}
 
 	return ""
+}
+
+// typeParamConvertsDynamically reports whether a value of type parameter tp converted to interfaceType takes the run-time
+// route above (`((any)(x).OrTypedNilOf())?._<I>()`) rather than C#'s implicit conversion to a constraint that reaches
+// the interface: a non-empty interface target the parameter's C# clause does not reach, an unerased pointer core, or
+// a witnessed parameter whose clause is dropped. A type-parameter target is not an interface value and never does.
+func (v *Visitor) typeParamConvertsDynamically(tp *types.TypeParam, interfaceType types.Type) bool {
+	if _, targetIsParam := interfaceType.(*types.TypeParam); targetIsParam {
+		return false
+	}
+
+	iface, isIface := interfaceType.Underlying().(*types.Interface)
+
+	if !isIface || iface.Empty() {
+		return false
+	}
+
+	_, pointerCore := pointerCoreConstraint(tp)
+
+	return !typeParamReachesInterface(tp, interfaceType) || pointerCore || v.currentShapeWitnessClauseDropped(tp)
+}
+
+// tupleElementNeedsInterfaceConversion reports whether one element of a multi-value call, stored into a declared
+// interface slot of another type, needs a conversion C#'s element-wise tuple assignment cannot perform implicitly: a
+// concrete, non-interface element always does, and a type-parameter element does when it converts dynamically. A
+// type parameter's underlying type is its constraint interface, so it once read as an interface and was left bare:
+// `(list, err) = listFn(ctx, opts)` over a witnessed T was CS0266 (client-go's util/consistencydetector).
+func (v *Visitor) tupleElementNeedsInterfaceConversion(declared, actual types.Type) bool {
+	if tp, ok := actual.(*types.TypeParam); ok {
+		return v.typeParamConvertsDynamically(tp, declared)
+	}
+
+	_, actualIsIface := actual.Underlying().(*types.Interface)
+
+	return !actualIsIface
 }

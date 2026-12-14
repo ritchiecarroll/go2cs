@@ -2807,6 +2807,13 @@ func (v *Visitor) siblingProjectedConstraint(funIdent *ast.Ident, typeArgs *type
 // recurse: two parameters that mention each other each ask whether the other projects LOCALLY, and
 // neither asks the question back.
 func (v *Visitor) funcResultProjectionChecked(funIdent *ast.Ident, typeArgs *types.TypeList, k int) (types.Type, types.Type, types.Type, bool) {
+	// A WITNESSED position renders as the type argument itself beside its witness, never as the constraint, so it
+	// projects through no entry point: the call's type arguments (renderedTypeArgs) and its widened arguments must
+	// agree, or a `func() (T, error)` argument is widened to the constraint while the callee takes it at T (CS0407).
+	if shapeWitnessed(v.info.ObjectOf(funIdent), k) {
+		return nil, nil, nil, false
+	}
+
 	arg, constraint, checkConstraint, ok := v.funcResultProjectionLocal(funIdent, typeArgs, k)
 
 	if !ok {
@@ -2883,10 +2890,6 @@ func (v *Visitor) funcResultProjectionArgChecked(funIdent *ast.Ident, typeArgs *
 // test somewhere else: this seat's first cut asked exactly that question of the projected form and
 // refused a valid row, because Go has no return covariance.
 func (v *Visitor) funcResultProjection(funIdent *ast.Ident, typeArgs *types.TypeList, k int) (types.Type, types.Type, bool) {
-	if shapeWitnessed(v.info.ObjectOf(funIdent), k) {
-		return nil, nil, false
-	}
-
 	arg, constraint, _, ok := v.funcResultProjectionChecked(funIdent, typeArgs, k)
 
 	return arg, constraint, ok
