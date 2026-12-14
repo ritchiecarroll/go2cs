@@ -128,6 +128,23 @@ public static @string ReachKept<T>(Func<(T, error)> f, T t)
     return "kept "u8 + t.Reach() + " "u8 + r.Reach();
 }
 
+public static @string Poll<T, TΔObject>(Source<T> s)
+    where TΔObject : struct, ObjectΔshape<T>
+{
+    ref var list = ref heap<Object>(out var Ꮡlist);
+    ref var err = ref heap<error>(out var Ꮡerr);
+    var sʗ1 = s;
+    [GoFunc("Poll[...].func1")] bool poll() {
+        var (ᴛ11, ᴛ12) = sʗ1.List();
+        (Ꮡlist.ValueSlot, Ꮡerr.ValueSlot) = (((any)(ᴛ11).OrTypedNilOf())?._<Object>(), ᴛ12);
+        return Ꮡerr.ValueSlot == nil;
+    }
+    if (!poll()) {
+        return "err: "u8 + err.Error();
+    }
+    return "polled "u8 + list.Kind();
+}
+
 internal static @string fmt2(bool nonNil, error err) {
     if (errors.Is(err, ErrGone)) {
         if (nonNil) {

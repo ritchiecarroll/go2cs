@@ -32,6 +32,7 @@ func main() {
 	fmt.Println(lib.Failing(failing))
 
 	fmt.Println(lib.Define(good))
+	fmt.Println(lib.Poll(good))
 
 	reach := func() (*pod, error) { return &pod{"r"}, nil }
 	fmt.Println(lib.ReachAssign(reach))

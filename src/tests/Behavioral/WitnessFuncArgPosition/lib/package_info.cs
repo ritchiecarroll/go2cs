@@ -49,7 +49,7 @@ using static go.WitnessFuncArgPosition.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAoUooKClKiigqii")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoUooKClKiigqiizqKCgpTOooKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessFuncArgPosition;

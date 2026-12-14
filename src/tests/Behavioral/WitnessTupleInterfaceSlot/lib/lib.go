@@ -107,6 +107,21 @@ func ReachKept[T Reacher](f func() (T, error), t T) string {
 	return "kept " + t.Reach() + " " + r.Reach()
 }
 
+// Poll assigns the call's (T, error) into Object slots a func literal captures, as client-go's
+// poll loop does inside its condition func.
+func Poll[T Object](s Source[T]) string {
+	var list Object
+	var err error
+	poll := func() bool {
+		list, err = s.List()
+		return err == nil
+	}
+	if !poll() {
+		return "err: " + err.Error()
+	}
+	return "polled " + list.Kind()
+}
+
 func fmt2(nonNil bool, err error) string {
 	if errors.Is(err, ErrGone) {
 		if nonNil {

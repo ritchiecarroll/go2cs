@@ -35,6 +35,7 @@ internal static void main() {
     fmt.Println(lib.Failing<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(failing));
 
     fmt.Println(lib.Define<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(good));
+    fmt.Println(lib.Poll<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(good));
 
     var reach = [GoFunc("main.func4")] (ж<pod>, error) () => (Ꮡ(new pod("r")), default);
     fmt.Println(lib.ReachAssign(builtin.widenResult<ж<pod>, lib.Reacher>(reach, elemᴛ0 => new podжReacher(elemᴛ0))));
