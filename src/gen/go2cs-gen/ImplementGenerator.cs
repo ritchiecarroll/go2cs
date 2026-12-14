@@ -146,6 +146,17 @@ public class ImplementGenerator : ISourceGenerator
         // reference test models, where no record carries the facet at all.
         Dictionary<string, int> productionFacetCounts = new(StringComparer.Ordinal);
 
+        // THE TWO AXES PAST THE PACKAGE NAME. A group's members are told apart by their package NAMES
+        // only, and two packages can share one: github.com/google/s2a-go's root converts the v1 and the
+        // v2 common_go_proto's Identity_Uid, each to its own package's isIdentity_IdentityOneof, so both
+        // the struct side and the interface side compose common_go_proto_ twice (CS0102). A group with
+        // more than one distinct FOREIGN struct, or whose foreign interfaces share a package name, takes
+        // the shortest namespace suffix that separates its members on that axis (AdapterAxisDepth). A
+        // group the package name already separates keeps it, so every other name is byte-identical.
+        // Keep in sync with the converter's adapterAxisDepths (adapterStructSideCollisions.go).
+        Dictionary<string, Dictionary<string, List<string>>> pointerStructChains = new(StringComparer.Ordinal);
+        Dictionary<string, Dictionary<string, List<string>>> pointerInterfaceChains = new(StringComparer.Ordinal);
+
         foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, CompilationUnitSyntax compilationUnit, _) in attributeFinder.TargetAttributes)
         {
             (string name, string value)[] arguments = attributeSyntax.GetArgumentValues();
@@ -168,11 +179,18 @@ public class ImplementGenerator : ISourceGenerator
             interfaces.Add(interfaceType.ToDisplayString());
             pointerPairs.Add((structType, interfaceType, packageClass, production));
 
+            if (structType.ContainingType?.Name != packageClass)
+                AddAdapterAxisChain(pointerStructChains, unqualified, structType);
+
+            if (AdapterInterfacePrefix(interfaceType, packageClass).Length > 0)
+                AddAdapterAxisChain(pointerInterfaceChains, unqualified, interfaceType);
+
             if (production)
                 productionFacetCounts[unqualified] = productionFacetCounts.TryGetValue(unqualified, out int count) ? count + 1 : 1;
         }
 
         HashSet<string> collidingAdapterNames = new(adapterNameGroups.Where(entry => entry.Value.Count > 1).Select(entry => entry.Key), StringComparer.Ordinal);
+        AdapterAxisDepths pointerAxisDepths = new(AdapterAxisDepth(pointerStructChains), AdapterAxisDepth(pointerInterfaceChains));
 
         // The VALUE-form twin of the groups above. A value adapter is named
         // "[<pkg>_]<structSimple>ᴠ<ifaceSimple>" and has the same blind spot: k8s.io/client-go's
@@ -185,8 +203,10 @@ public class ImplementGenerator : ISourceGenerator
         // `anyFieldC[T]`) never read as a collision. Keep in sync with the converter's
         // valueAdapterNameCollisionSet in adapterNameCollisions.go.
         Dictionary<string, HashSet<string>> valueAdapterNameGroups = new(StringComparer.Ordinal);
+        Dictionary<string, Dictionary<string, List<string>>> valueStructChains = new(StringComparer.Ordinal);
+        Dictionary<string, Dictionary<string, List<string>>> valueInterfaceChains = new(StringComparer.Ordinal);
 
-        foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, _, _) in attributeFinder.TargetAttributes)
+        foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, CompilationUnitSyntax valueCompilationUnit, _) in attributeFinder.TargetAttributes)
         {
             (string name, string value)[] arguments = attributeSyntax.GetArgumentValues();
 
@@ -211,9 +231,18 @@ public class ImplementGenerator : ISourceGenerator
                 valueAdapterNameGroups[groupKey] = interfaces = new HashSet<string>(StringComparer.Ordinal);
 
             interfaces.Add(interfaceType.OriginalDefinition.ToDisplayString());
+
+            // The two axes past the package name, as for the pointer groups above. A value adapter's
+            // struct side is foreign by ASSEMBLY (ValueAdapterStructPart), so that is what admits it.
+            if (!SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly))
+                AddAdapterAxisChain(valueStructChains, groupKey, structType);
+
+            if (AdapterInterfacePrefix(interfaceType, GetFirstClassName(valueCompilationUnit) ?? string.Empty).Length > 0)
+                AddAdapterAxisChain(valueInterfaceChains, groupKey, interfaceType);
         }
 
         HashSet<string> collidingValueAdapterNames = new(valueAdapterNameGroups.Where(entry => entry.Value.Count > 1).Select(entry => entry.Key), StringComparer.Ordinal);
+        AdapterAxisDepths valueAxisDepths = new(AdapterAxisDepth(valueStructChains), AdapterAxisDepth(valueInterfaceChains));
 
         // ⚠ THE WRAP TARGETS. A pointer adapter's member is declared with the INTERFACE's own return
         // type and forwards the Go result raw, which is correct until the declared result is itself
@@ -268,7 +297,7 @@ public class ImplementGenerator : ISourceGenerator
                 !KeepsProductionAdapterName(pairUnqualified, pairProduction, productionFacetCounts);
 
             localPointerAdapterNames[$"{GlobalQualify(pairStruct.ToDisplayString())}|{GlobalQualify(pairInterface.ToDisplayString())}"] =
-                $"{pairStructKey}{PointerPrefix}{(pairTakesPrefix ? AdapterInterfacePrefix(pairInterface, pairPackageClass) : "")}{GetUnsanitizedIdentifier(GetSimpleName(pairInterfaceName))}";
+                $"{AdapterAxisStructPart(pairStructKey, pairStruct, pairUnqualified, pointerAxisDepths.Structs)}{PointerPrefix}{(pairTakesPrefix ? AdapterAxisInterfacePrefix(pairInterface, pairPackageClass, pairUnqualified, pointerAxisDepths.Interfaces) : "")}{GetUnsanitizedIdentifier(GetSimpleName(pairInterfaceName))}";
         }
 
         foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, CompilationUnitSyntax compilationUnit, FileScopedNamespaceDeclarationSyntax? namespaceSyntax) in attributeFinder.TargetAttributes)
@@ -475,7 +504,7 @@ public class ImplementGenerator : ISourceGenerator
                 // identifier token — an interior marker (`lockᴠ@lock`) lexes as two tokens. The
                 // composed name (always containing the infix) is never a keyword, so no marker is
                 // needed. Keep in sync with the converter's valueAdapterTypeRef composition.
-                string adapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames);
+                string adapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames, valueAxisDepths);
 
                 if (!emittedInterfaceAdapters.Add($"{adapterName}|{interfaceName}"))
                     continue;
@@ -539,13 +568,20 @@ public class ImplementGenerator : ISourceGenerator
 
             // The struct's own NON-method members — its fields above all. A promoted interface member cannot be
             // declared IMPLICITLY beside a member of the same name (CS0102): go.opentelemetry.io/otel/trace's
-            // autoSpan embeds embedded.Span, whose one method is `span()`, and declares its own field `span`. In Go
-            // the depth-0 field shadows the promoted method, so nothing can call it as a method of the struct; the
-            // member is implemented EXPLICITLY instead, which is what interface dispatch needs. Empty for nearly
-            // every struct, and then the implicit form below is unchanged.
+            // autoSpan embeds embedded.Span, whose one method is `span()`, and declares its own field `span`. These
+            // are different names in Go, where an unexported name is qualified by its package, but one member
+            // namespace in C#; the member is implemented EXPLICITLY instead, which is what interface dispatch needs.
+            // Empty for nearly every struct, and then the implicit form below is unchanged.
+            //
+            // The set also takes every field name the struct PROMOTES from its struct embeds: TypeGenerator declares
+            // an accessor for each on this struct, and a separate generator's output is invisible here, so reading
+            // the declared members alone missed `type promotedSpan struct{ emb.Span; inner }` with `inner` carrying
+            // a field `span` (CS0102 beside the accessor). PromotedStructFieldNames applies TypeGenerator's rule.
             HashSet<string> shadowingMemberNames = new(structType.GetMembers()
                 .Where(member => member is IFieldSymbol or IPropertySymbol or INamedTypeSymbol && !member.IsImplicitlyDeclared)
                 .Select(member => member.Name), StringComparer.Ordinal);
+
+            shadowingMemberNames.UnionWith(PromotedStructFieldNames(structType, shadowingMemberNames));
 
             // ...and, for each such name, the embedded interface FIELD that carries the method. An explicit member
             // emitted by a partial for ANOTHER interface (one that embeds the promoting interface) forwards there, not
@@ -1495,7 +1531,8 @@ public class ImplementGenerator : ISourceGenerator
                 // The STRUCT side of a FOREIGN adapter's name: package-qualified, and composed from
                 // the bare name on the closed-generic path (where structName still carries the
                 // argument list) and from the simple name everywhere else.
-                string foreignAdapterBaseName = $"{ForeignPackagePrefix(structType)}{(foreignClosedStructName is null ? GetSimpleName(structName) : adapterBaseName)}";
+                string adapterGroupKey = $"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}";
+                string foreignAdapterBaseName = AdapterAxisStructPart($"{ForeignPackagePrefix(structType)}{(foreignClosedStructName is null ? GetSimpleName(structName) : adapterBaseName)}", structType, adapterGroupKey, pointerAxisDepths.Structs);
 
                 // ⚠ THE PROJECTED-RESULT WRAP. A member whose DECLARED result is an interface that
                 // the forwarded Go method does not return hands back the receiver box, which is
@@ -1651,7 +1688,7 @@ public class ImplementGenerator : ISourceGenerator
                     // group key it asks with is this same expression's — so a production member of a
                     // colliding group composes exactly what the production pass already wrote into
                     // the .cs this assembly recompiles. See KeepsProductionAdapterName.
-                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains($"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}") && !KeepsProductionAdapterName($"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}", production, productionFacetCounts) ? AdapterInterfacePrefix(interfaceType, packageClassName) : "")}{adapterInterfaceName}",
+                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains($"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}") && !KeepsProductionAdapterName($"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}", production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}",
                     TypeParameters = adapterTypeParameters,
                     ConstraintClause = adapterConstraintClause,
                     AdapterScope = adapterScope,
@@ -1823,7 +1860,7 @@ public class ImplementGenerator : ISourceGenerator
                     // in sync with the converter's valueAdapterTypeRef composition. A generic interface's argument list
                     // stays out of the identifier (see ValueAdapterName). A colliding group (see
                     // collidingValueAdapterNames) qualifies a FOREIGN interface.
-                    AdapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames),
+                    AdapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames, valueAxisDepths),
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,
@@ -2168,15 +2205,16 @@ public class ImplementGenerator : ISourceGenerator
     /// (<c>valueFuncᴠValue&lt;T&gt;</c>). Kept, a dotless argument made the class generic over it and a
     /// dotted one was cut inside the list. Keep in sync with the converter's valueAdapterTypeRef.
     /// </summary>
-    private static string ValueAdapterName(ITypeSymbol structType, ITypeSymbol interfaceType, string interfaceName, string packageClassName, Compilation compilation, HashSet<string> collidingNames)
+    private static string ValueAdapterName(ITypeSymbol structType, ITypeSymbol interfaceType, string interfaceName, string packageClassName, Compilation compilation, HashSet<string> collidingNames, AdapterAxisDepths axisDepths)
     {
-        string structPart = ValueAdapterStructPart(structType, compilation);
+        string groupKey = ValueAdapterGroupKey(structType, interfaceType, compilation);
+        string structPart = AdapterAxisStructPart(ValueAdapterStructPart(structType, compilation), structType, groupKey, axisDepths.Structs);
         string interfacePart = GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(interfaceName)));
 
-        if (!collidingNames.Contains(ValueAdapterGroupKey(structType, interfaceType, compilation)))
+        if (!collidingNames.Contains(groupKey))
             return $"{structPart}{ValueAdapterInfix}{interfacePart}";
 
-        return $"{structPart}{ValueAdapterInfix}{AdapterInterfacePrefix(interfaceType, packageClassName)}{interfacePart}";
+        return $"{structPart}{ValueAdapterInfix}{AdapterAxisInterfacePrefix(interfaceType, packageClassName, groupKey, axisDepths.Interfaces)}{interfacePart}";
     }
 
     /// <summary>
@@ -2253,6 +2291,145 @@ public class ImplementGenerator : ISourceGenerator
             return string.Empty;
 
         return $"{packageClassName.Substring(0, packageClassName.Length - PackageSuffix.Length)}_";
+    }
+
+    /// <summary>
+    /// The per-group namespace depth of an adapter name's two sides, for the groups whose members the
+    /// package name alone does not separate (see <see cref="AdapterAxisDepth"/>). A group absent from a
+    /// map keeps the package-name prefix on that side.
+    /// </summary>
+    private sealed class AdapterAxisDepths
+    {
+        public AdapterAxisDepths(Dictionary<string, int> structs, Dictionary<string, int> interfaces)
+        {
+            Structs = structs;
+            Interfaces = interfaces;
+        }
+
+        public Dictionary<string, int> Structs { get; }
+
+        public Dictionary<string, int> Interfaces { get; }
+    }
+
+    /// <summary>
+    /// Gets a type's package qualifier chain, innermost first: the package class without its suffix,
+    /// then each enclosing namespace out to the root (<c>pb</c>, <c>v2</c>, <c>proto</c>, …, <c>go</c>).
+    /// Empty for a type that no package class contains. Keep in sync with the converter's
+    /// adapterQualifierSegments, which reads the same chain from a record's spelling.
+    /// </summary>
+    private static List<string> AdapterQualifierSegments(ITypeSymbol type)
+    {
+        List<string> segments = [];
+        INamedTypeSymbol? container = type.OriginalDefinition.ContainingType;
+
+        if (container is null || !container.Name.EndsWith(PackageSuffix))
+            return segments;
+
+        segments.Add(container.Name.Substring(0, container.Name.Length - PackageSuffix.Length));
+
+        for (INamespaceSymbol? space = container.ContainingNamespace; space is { IsGlobalNamespace: false }; space = space.ContainingNamespace)
+            segments.Add(space.Name);
+
+        return segments;
+    }
+
+    /// <summary>
+    /// Gets the qualifier <paramref name="depth"/> segments deep, outermost first and underscore-joined
+    /// with a trailing underscore: depth 1 is the package prefix (<c>pb_</c>), depth 2 adds the
+    /// enclosing segment (<c>v2_pb_</c>).
+    /// </summary>
+    private static string AdapterQualifierSuffix(List<string> segments, int depth)
+    {
+        StringBuilder suffix = new();
+
+        for (int index = Math.Min(depth, segments.Count) - 1; index >= 0; index--)
+            suffix.Append(segments[index]).Append('_');
+
+        return suffix.ToString();
+    }
+
+    /// <summary>
+    /// Records a FOREIGN member's qualifier chain in its group, keyed by its identity (the chain and its
+    /// simple name), so two records of one type count once.
+    /// </summary>
+    private static void AddAdapterAxisChain(Dictionary<string, Dictionary<string, List<string>>> chains, string groupKey, ITypeSymbol type)
+    {
+        List<string> segments = AdapterQualifierSegments(type);
+
+        if (segments.Count == 0)
+            return;
+
+        if (!chains.TryGetValue(groupKey, out Dictionary<string, List<string>>? members))
+            chains[groupKey] = members = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
+        members[$"{string.Join(".", segments)}|{type.OriginalDefinition.Name}"] = segments;
+    }
+
+    /// <summary>
+    /// Gets, for each group with more than one distinct foreign member on an axis, the shortest depth
+    /// at which every member's qualifier differs, when that is deeper than the package name. One depth
+    /// for the whole group, so the members stay alike in shape; a group the package name separates is
+    /// left out and keeps its name byte-identical.
+    /// </summary>
+    private static Dictionary<string, int> AdapterAxisDepth(Dictionary<string, Dictionary<string, List<string>>> chains)
+    {
+        Dictionary<string, int> depths = new(StringComparer.Ordinal);
+
+        foreach (KeyValuePair<string, Dictionary<string, List<string>>> group in chains)
+        {
+            if (group.Value.Count < 2)
+                continue;
+
+            List<List<string>> members = group.Value.OrderBy(member => member.Key, StringComparer.Ordinal).Select(member => member.Value).ToList();
+            int longest = members.Max(member => member.Count);
+            int depth = longest;
+
+            for (int candidate = 1; candidate <= longest; candidate++)
+            {
+                if (members.Select(member => AdapterQualifierSuffix(member, candidate)).Distinct(StringComparer.Ordinal).Count() == members.Count)
+                {
+                    depth = candidate;
+                    break;
+                }
+            }
+
+            if (depth > 1)
+                depths[group.Key] = depth;
+        }
+
+        return depths;
+    }
+
+    /// <summary>
+    /// Gets the struct part of an adapter name with its package prefix extended to the group's depth,
+    /// or <paramref name="structPart"/> unchanged when the group needs none.
+    /// </summary>
+    private static string AdapterAxisStructPart(string structPart, ITypeSymbol structType, string groupKey, Dictionary<string, int> depths)
+    {
+        if (!depths.TryGetValue(groupKey, out int depth))
+            return structPart;
+
+        string packagePrefix = ForeignPackagePrefix(structType);
+        List<string> segments = AdapterQualifierSegments(structType);
+
+        if (packagePrefix.Length == 0 || segments.Count == 0 || !structPart.StartsWith(packagePrefix, StringComparison.Ordinal))
+            return structPart;
+
+        return $"{AdapterQualifierSuffix(segments, depth)}{structPart.Substring(packagePrefix.Length)}";
+    }
+
+    /// <summary>
+    /// Gets the interface prefix of a colliding adapter name: <see cref="AdapterInterfacePrefix"/>,
+    /// extended to the group's depth when the foreign interfaces share a package name.
+    /// </summary>
+    private static string AdapterAxisInterfacePrefix(ITypeSymbol interfaceType, string packageClassName, string groupKey, Dictionary<string, int> depths)
+    {
+        string prefix = AdapterInterfacePrefix(interfaceType, packageClassName);
+
+        if (prefix.Length == 0 || !depths.TryGetValue(groupKey, out int depth))
+            return prefix;
+
+        return AdapterQualifierSuffix(AdapterQualifierSegments(interfaceType), depth);
     }
 
     // The constraint clause of an open interface-to-interface adapter over the source's type parameters: for each
@@ -2950,6 +3127,63 @@ public class ImplementGenerator : ISourceGenerator
 
         return false;
     }
+
+    /// <summary>
+    /// The field names <paramref name="structType"/> promotes from its value struct embeds, at any depth: the names
+    /// TypeGenerator declares a promoted accessor for on the struct itself.
+    /// </summary>
+    /// <remarks>
+    /// TypeGenerator's rule (StructTypeTemplate.PromotesField): a name promotes when it occurs exactly once at the
+    /// shallowest depth holding it, and an ambiguity at one depth inhibits every deeper match. A name the struct
+    /// declares itself (<paramref name="ownNames"/>) is decided at depth 0 and never promotes. The walk reads FIELDS
+    /// only, as PromotesFieldThroughStructEmbeds does: a promoted accessor on a struct read from metadata stands for a
+    /// deeper field, which the walk reaches at its own depth. Each level keeps every occurrence, so a type reached by
+    /// two sibling embeds counts twice, as in Go. Unlike the other embed walks, this one crosses POINTER embeds
+    /// (`ж&lt;T&gt;`), because TypeGenerator declares promoted accessors through them too (a `span` reached through
+    /// `*inner` collided as CS0102). A pointer embed can recur (`type T struct{ *T }`), so, as in Go's own lookup, a
+    /// type is expanded only at the first depth it is reached.
+    /// </remarks>
+    private static IEnumerable<string> PromotedStructFieldNames(ITypeSymbol structType, IReadOnlyCollection<string> ownNames)
+    {
+        HashSet<string> decided = new(ownNames, StringComparer.Ordinal);
+        List<string> promoted = [];
+        List<INamedTypeSymbol> level = EmbeddedStructsThroughPointers(structType).ToList();
+        HashSet<ITypeSymbol> expanded = new(SymbolEqualityComparer.Default) { structType };
+
+        // The expanded set ends a pointer cycle; the depth cap only guards against a malformed symbol graph.
+        for (int depth = 1; level.Count > 0 && depth <= 32; depth++)
+        {
+            Dictionary<string, int> counts = new(StringComparer.Ordinal);
+
+            foreach (IFieldSymbol field in level.SelectMany(type => type.GetMembers()).OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsImplicitlyDeclared && field.Name != "_"))
+                counts[field.Name] = counts.TryGetValue(field.Name, out int count) ? count + 1 : 1;
+
+            foreach (KeyValuePair<string, int> entry in counts)
+            {
+                if (!decided.Add(entry.Key))
+                    continue;
+
+                if (entry.Value == 1)
+                    promoted.Add(entry.Key);
+            }
+
+            level = level.Where(expanded.Add).SelectMany(EmbeddedStructsThroughPointers).ToList();
+        }
+
+        return promoted;
+    }
+
+    // The struct types structType embeds by value or through a pointer box (`ж<T>`), named by the same embed test as
+    // EmbeddedValueStructs.
+    private static IEnumerable<INamedTypeSymbol> EmbeddedStructsThroughPointers(ITypeSymbol structType) =>
+        structType.GetMembers()
+            .OfType<IFieldSymbol>()
+            .Where(field => !field.IsStatic)
+            .Select(field => (field, type: field.Type is INamedTypeSymbol { Name: "ж", TypeArguments: [INamedTypeSymbol boxed] } box &&
+                                           box.ContainingNamespace.ToDisplayString() == "go" ? boxed : field.Type as INamedTypeSymbol))
+            .Where(pair => pair.type is { TypeKind: TypeKind.Struct } &&
+                           (pair.field.Name == pair.type.Name || pair.field.Name == ShadowVarMarker + pair.type.Name || MemberMarkers.IsGoEmbedded(pair.field)))
+            .Select(pair => pair.type!);
 
     private static IEnumerable<INamedTypeSymbol> EmbeddedValueStructs(ITypeSymbol structType) =>
         structType.GetMembers()

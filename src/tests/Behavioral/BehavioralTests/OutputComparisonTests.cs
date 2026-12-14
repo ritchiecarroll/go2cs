@@ -26,6 +26,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAdapterNameInterfaceCollision() => CheckTarget("AdapterNameInterfaceCollision");
 
     [TestMethod]
+    public void CheckAdapterStructSideCollision() => CheckTarget("AdapterStructSideCollision");
+
+    [TestMethod]
+    public void CheckAdapterStructSideCollisionSingle() => CheckTarget("AdapterStructSideCollisionSingle");
+
+    [TestMethod]
     public void CheckAddCleanupClosesOverPtr() => CheckTarget("AddCleanupClosesOverPtr");
 
     [TestMethod]

@@ -1973,26 +1973,20 @@ expression as written, and C# computes it in float32, rounding at each step. The
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
-## Two packages' same-named types, converted to one interface, do not build {#two-packages-same-named-types-converted-to-one-interface-do-not-build}
-
-**Symptom.** A package converts a value of one package's type and of another's, both with the same package name and
-type name (`a/util.Kind` and `b/util.Kind`), to one interface of its own, and the converted project fails to build
-with CS0102: the type already contains a definition for `util_KindᴠShower`.
-
-**Cause.** The C# adapter that lets a value type meet an interface is named from the type's package name, its type
-name and the interface name, so the two types get one adapter name.
-
-**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
-interface needs: `type bKind util.Kind`, `func (k bKind) Show() string { return util.Kind(k).Show() }`, and
-`return bKind(2)`. An import alias does not change the adapter's name, which comes from the package name.
-<!-- 2026-12-01, i9 (P3's read of 2f58bed471, item 6, row 9.2 of the 2026-11-21 naming audit: no collision analysis
-     for value adapters; COORD 20261201T093842Z and 150553Z). ImplementGenerator.cs's AdapterName composes
-     ForeignPackagePrefix(structType) (the package NAME) with the type and interface names, identical at master and at
-     nuget-1.26.11.1. Measured at the i9 deferred-consts tip with a built probe: CS0102 x2 on util_KindᴠShower in
-     main_package, from the two GoImplement records; the forwarding-type workaround built and printed Go's a:1 b:2 in the
-     same probe. The import-alias sentence is read from AdapterName, not measured. Pinned by TestKnownIssueSameNamedValueAdapterCollisionPinned
-     (knownIssuePins_test.go), which asserts both files construct util_KindᴠShower; a cure turns it red and retires
-     this entry. -->
+<!-- RETIRED 2026-12-13 (H, the struct-side adapter seat, COORD ruling 2026-12-13): "Two packages' same-named
+     types, converted to one interface, do not build". The entry read: "A package converts a value of one package's type
+     and of another's, both with the same package name and type name (`a/util.Kind` and `b/util.Kind`), to one
+     interface of its own, and the converted project fails to build with CS0102: the type already contains a
+     definition for `util_KindᴠShower`. The C# adapter that lets a value type meet an interface is named from the
+     type's package name, its type name and the interface name, so the two types get one adapter name. Convert one of
+     the two through a type of the converting package that forwards the methods the interface needs."
+     A group of adapter records whose foreign types share a package name now takes the shortest namespace suffix that
+     separates them, in the converter (adapterStructSideCollisions.go) and in go2cs-gen (ImplementGenerator's
+     AdapterAxisDepth), for the value AND the pointer form and on the interface side too: the fixture composes
+     `a_util_KindᴠShower` and `b_util_KindᴠShower`. Held by the AdapterStructSideCollisionSingle row (value and pointer,
+     struct side) and AdapterStructSideCollision (both sides, github.com/google/s2a-go's shape), each red at the seat's
+     base with CS0102 and printing Go's output at the cure. The pin TestKnownIssueSameNamedValueAdapterCollisionPinned
+     went red at the cure as written ("if the names now differ, retire this pin") and is removed with this entry. -->
 
 ## One type converted to two instantiations of one generic interface does not build {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
 

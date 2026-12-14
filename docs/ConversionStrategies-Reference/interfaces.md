@@ -2069,12 +2069,14 @@ A struct that embeds an interface and declares a FIELD of the same name as one o
 `autoSpan{ trace.Span; span *int }` over the unexported `span()` — has both in C#, so the implicit conformance
 member `public void span() => Span.span();` was CS0102. go2cs-gen now implements that one method EXPLICITLY
 (`void global::go.emb_package.Span.span() => Span.span();`) when the struct declares a field, property or nested
-type of that name, and forwards an explicit member that another interface's partial emits for it through the
+type of that name, or promotes a field of that name from a struct embed at any depth, by value or through a pointer (TypeGenerator declares that
+field's accessor on the struct, by Go's rule: unique at its shallowest depth), and forwards an explicit member that another interface's partial emits for it through the
 embedded interface field rather than `this.span`, which binds the field. Go has the same split: `s.span` is the
 field, and `Span(s).span()` the promoted method. Every other member keeps its implicit form.
 (Guarded by `PromotedImplFieldShadow` — pointer and value receivers through the interface, an interface embedding
-the promoting one whose record sorts first, and a control with no member of that name, which generates
-byte-identical — output-compared vs Go.)
+the promoting one whose record sorts first, a `span` field promoted from depth 1 (`promotedSpan`), from depth 2
+(`deepSpan`), through a pointer embed (`ptrSpan`) and through mutual pointer embeds, where the walk must
+terminate (`ringSpan`), and a control with no member of that name, which generates byte-identical — output-compared vs Go.)
 
 ## Anonymous interfaces used as an adapter target are lifted package-wide
 
