@@ -554,8 +554,8 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\behavioralHarnessOptions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\behavioralRunnerUnboundStart_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\bfVerdict_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\calledWorkflowPermissions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\breakFloorGuard_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\calledWorkflowPermissions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\contextBudget_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\diagnosticCodeRegistry_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsJekyllLiquid_test.go" />
