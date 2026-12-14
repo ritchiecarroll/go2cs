@@ -742,17 +742,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				}
 
 				packageLock.Lock()
-
-				if implementations, exists := interfaceImplementations[ifaceRecord]; exists {
-					implementations.Add(recordName)
-				} else {
-					interfaceImplementations[ifaceRecord] = hashset.NewHashSet([]string{recordName})
-				}
-
-				if positions != nil {
-					genericInterfaceRecordArguments[closedCarrierPairKey(ifaceRecord, recordName)] = positions
-				}
-
+				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions)
 				packageLock.Unlock()
 			}
 		}
@@ -2096,4 +2086,39 @@ func (v *Visitor) foreignAnonymousLiftPrefix(sourceType types.Type, sourceTypeNa
 	}
 
 	return ""
+}
+
+// recordGenericInterfaceImplementation records a generic type's definition as implementing a generic interface's
+// definition, with the positions of the type's parameters the interface takes (nil when in order). One record serves
+// every instantiation, so a pair the package converts with two different choices of parameters (`pair[A, B]` as
+// `Named[A]` in one place and as `Named[B]` in another) can carry neither: it records nothing, and both sites keep the
+// behavior they had before the record existed. Called under packageLock.
+func recordGenericInterfaceImplementation(ifaceRecord, recordName string, positions []int) {
+	key := closedCarrierPairKey(ifaceRecord, recordName)
+	choice := fmt.Sprint(positions)
+
+	if previous, seen := genericInterfaceRecordChoices[key]; seen && previous != choice {
+		genericInterfaceRecordConflicts.Add(key)
+	}
+
+	genericInterfaceRecordChoices[key] = choice
+
+	if genericInterfaceRecordConflicts.Contains(key) {
+		if implementations, exists := interfaceImplementations[ifaceRecord]; exists {
+			implementations.Remove(recordName)
+		}
+
+		delete(genericInterfaceRecordArguments, key)
+		return
+	}
+
+	if implementations, exists := interfaceImplementations[ifaceRecord]; exists {
+		implementations.Add(recordName)
+	} else {
+		interfaceImplementations[ifaceRecord] = hashset.NewHashSet([]string{recordName})
+	}
+
+	if positions != nil {
+		genericInterfaceRecordArguments[key] = positions
+	}
 }

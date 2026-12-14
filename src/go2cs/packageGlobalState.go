@@ -292,6 +292,13 @@ var closedCarrierImplementations hashset.HashSet[string]
 // argument names. Its record is written with `InterfaceArguments = new[] { … }`. Guarded by packageLock.
 var genericInterfaceRecordArguments map[string][]int
 
+// genericInterfaceRecordChoices is the positions each "iface|impl" definition pair was last recorded with, spelled
+// (`[]` when in order), and genericInterfaceRecordConflicts the pairs recorded with two different ones, which then carry
+// no record at all (recordGenericInterfaceImplementation). Guarded by packageLock.
+var genericInterfaceRecordChoices map[string]string
+
+var genericInterfaceRecordConflicts hashset.HashSet[string]
+
 // implementerConstraintRecords marks the recorded interface keys of constraints that take their implementer as a
 // type argument (`Stringer<Mode>`, constraintInterfaceTakesImplementer). Such an interface inherits static abstract
 // operators from its type term, so it cannot be an attribute's generic type argument (CS8920): its records are
