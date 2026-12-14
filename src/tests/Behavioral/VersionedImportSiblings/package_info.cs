@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0kgoKCgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0ogoKCgpSCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,6 +67,14 @@ public static partial class main_package
     // <TypeAccessibility>
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -75,5 +83,9 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸvlibꓸv2() => builtin.initPackage(typeof(go.vlib.v2.vlib_package));
+    [GoInit] internal static void initᴛᴛimportꓸvlibꓸv3() => builtin.initPackage(typeof(go.vlib.v3.vlib_package));
+    [GoInit] internal static void initᴛᴛimportꓸylib_v2() => builtin.initPackage(typeof(go.ylib.v2.ylib_package));
+    [GoInit] internal static void initᴛᴛimportꓸylib_v3() => builtin.initPackage(typeof(go.ylib.v3.ylib_package));
     // </ImportInitializers>
 }

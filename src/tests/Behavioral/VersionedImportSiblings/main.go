@@ -3,7 +3,9 @@
 // kube-openapi's util/proto imports both. Each major keeps its version segment in the namespace
 // (go.vlib.v2.vlib_package beside go.vlib.v3.vlib_package), so a compilation referencing both
 // sees two classes, not one class in two assemblies (CS0433). Both spellings of a major version
-// are covered: a /vN tail (vlib/v2, vlib/v3) and a name.vN tail (ylib.v2, ylib.v3).
+// are covered: a /vN tail (vlib/v2, vlib/v3) and a name.vN tail (ylib.v2, ylib.v3). Each library
+// has an init, so this package's import-init hooks name all four classes, as util/proto's name
+// both yaml majors.
 package main
 
 import (
@@ -24,4 +26,6 @@ func main() {
 	var x ylib2.Node = ylib2.Parse("x")
 	var y ylib.Node = ylib.Parse("y")
 	fmt.Println(x.Tag, y.Tag)
+
+	fmt.Println(vlib2.Loaded, vlib.Loaded, ylib2.Loaded, ylib.Loaded)
 }

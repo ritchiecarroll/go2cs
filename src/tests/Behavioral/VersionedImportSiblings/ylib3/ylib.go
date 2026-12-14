@@ -6,3 +6,8 @@ package ylib
 type Node struct{ Tag string }
 
 func Parse(tag string) Node { return Node{Tag: tag + "@v3"} }
+
+// Loaded is set by the package's init, so an importer's init hook names this major's own class.
+var Loaded string
+
+func init() { Loaded = "ylib.v3 loaded" }

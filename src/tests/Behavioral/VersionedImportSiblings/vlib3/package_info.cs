@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("vlib.go", "vlib.cs", "AAgQlJQ=")]
+[assembly: GoPositionMap("vlib.go", "vlib.cs", "AAgQlJTK")]
 // </GoSourcePositionMaps>
 
 namespace go.vlib.v3;
@@ -71,6 +71,13 @@ public static partial class vlib_package
     // <TypeAccessibility>
     public partial struct Rand {}
     // </TypeAccessibility>
+
+    // This package initializes from ᴛᴛinit (package_init.cs). A program's entry point runs
+    // it before main; with no Go main to do that (a library used from C#, a test host), this runs it.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛpackage() => builtin.initLibrary(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

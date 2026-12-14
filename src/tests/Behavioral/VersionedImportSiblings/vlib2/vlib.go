@@ -10,3 +10,8 @@ func New(n int) *Rand { return &Rand{n: n} }
 func (r *Rand) Major() string { return "vlib/v2" }
 
 func (r *Rand) N() int { return r.n * 2 }
+
+// Loaded is set by the package's init, so an importer's init hook names this major's own class.
+var Loaded string
+
+func init() { Loaded = "vlib/v2 loaded" }

@@ -20,6 +20,8 @@ internal static void main() {
     ylib2.Node x = ylib2.Parse("x");
     Δylib.Node y = Δylib.Parse("y");
     fmt.Println(x.Tag, y.Tag);
+
+    fmt.Println(vlib2.Loaded, Δvlib.Loaded, ylib2.Loaded, Δylib.Loaded);
 }
 
 } // end main_package
