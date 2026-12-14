@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/printer"
+	"go/token"
 	"go/types"
 	"os"
 	"regexp"
@@ -273,6 +274,21 @@ func canonicalDiagnosticAs(severity, position, code, text string) string {
 	}
 
 	return fmt.Sprintf("%s: %s %s: %s", origin, severity, code, diagnosticLineBreaks.ReplaceAllString(strings.TrimSpace(text), " "))
+}
+
+// positionLess orders two source positions as a reader does: by file, then line, then column. Comparing
+// Position.String() spellings is lexical, which puts "f.go:10:1" before "f.go:9:1" and ":3:122" before ":3:85": an
+// order that decides emission, or which site a diagnostic names, must not read the digits as text.
+func positionLess(a, b token.Position) bool {
+	if a.Filename != b.Filename {
+		return a.Filename < b.Filename
+	}
+
+	if a.Line != b.Line {
+		return a.Line < b.Line
+	}
+
+	return a.Column < b.Column
 }
 
 // reportDiagnostic prints one canonical diagnostic on stderr, without the log package's timestamp,

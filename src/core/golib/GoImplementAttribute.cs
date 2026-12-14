@@ -24,7 +24,11 @@ namespace go;
     /// <paramref name="interfaceType"/>.
     /// </summary>
     /// <param name="structDefinition">The unbound generic type definition, such as <c>typeof(sliceIter&lt;&gt;)</c>.</param>
-    /// <param name="interfaceType">The implemented interface, which has no type parameters.</param>
+    /// <param name="interfaceType">
+    /// The implemented interface: one with no type parameters, or the unbound definition of a generic interface such as
+    /// <c>typeof(Value&lt;&gt;)</c>, which is constructed over <paramref name="structDefinition"/>'s type parameters (see
+    /// <see cref="InterfaceArguments"/>).
+    /// </param>
     public GoImplementAttribute(Type structDefinition, Type interfaceType)
     {
         StructDefinition = structDefinition;
@@ -52,6 +56,14 @@ namespace go;
     /// <see cref="GoImplementAttribute{TStruct, TInterface}.Promoted"/>.
     /// </summary>
     public bool Promoted { get; set; }
+
+    /// <summary>
+    /// Gets or sets, for an unbound generic <see cref="InterfaceType"/>, the position of the type definition's
+    /// parameter that each of the interface's type arguments names, in order: <c>listMerger[T, V]</c> implementing
+    /// <c>Value[V]</c> is <c>InterfaceArguments = new[] { 1 }</c>. Left unset, the interface takes the definition's
+    /// parameters in order, and has as many.
+    /// </summary>
+    public int[]? InterfaceArguments { get; set; }
 }
 
 /// <summary>

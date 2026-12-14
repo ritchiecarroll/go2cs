@@ -42,7 +42,7 @@ type right[A any, B Object] struct{ b []B }
 func (r right[A, B]) R() string { return r.b[0].GetName() }
 `
 
-// TestShapeWitnessSameLayout pins the predicate the definition records read (identityGenericInterfaceRecordName): two
+// TestShapeWitnessSameLayout pins the predicate the definition records read (genericInterfaceRecordName): two
 // declarations correspond position by position in C# only when both carry no witness, or both carry witnesses at the
 // same positions for the same constraint. The false rows are its red arms: a predicate that compares Go arity alone
 // admits them, and go2cs-gen would construct the interface over the wrong parameters.
@@ -118,12 +118,12 @@ func (s tight[T]) Count() int { return len(s.items[0].GetName()) }
 func Mismatch[T Object]() Loose[T] { return &tight[T]{} }
 `
 
-// TestIdentityGenericInterfaceRecordName pins which open pointer casts take a definition record. The identity cast
-// takes typeof(TypedInformer<,>), its witness parameter counted (client-go tools/cache, L4b). A permutation
-// (Swapped[V, K] from swapped[K, V]), a subset (Single[K] from swapped[K, V]) and a layout mismatch (Loose[T any] from
-// tight[T Object]) take none: go2cs-gen builds the interface over the struct's parameters position by position, so a
-// record there would name an adapter over the wrong parameters. Those casts keep master's behavior (no record).
-func TestIdentityGenericInterfaceRecordName(t *testing.T) {
+// TestGenericInterfaceRecordNameWitnessCarrier pins which casts of a shape-witness carrier take a definition record.
+// The identity cast takes typeof(TypedInformer<,>), its witness parameter counted (client-go tools/cache, L4b). A
+// permutation (Swapped[V, K] from swapped[K, V]), a subset (Single[K] from swapped[K, V]) and a layout mismatch
+// (Loose[T any] from tight[T Object]) take none: go2cs-gen lands each witness parameter by the struct's position, so
+// a record there would name an adapter over the wrong parameters. Those casts keep master's behavior (no record).
+func TestGenericInterfaceRecordNameWitnessCarrier(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "irf", identityRecordFixture)
 	shapeWitnessDecls = computeShapeWitnessSelection(pkg)
 
@@ -144,10 +144,10 @@ func TestIdentityGenericInterfaceRecordName(t *testing.T) {
 		signature := fn.Type().(*types.Signature)
 		target := identityRecordFixtureTarget(t, pkg.TypesInfo, fn)
 
-		got, _ := identityGenericInterfaceRecordName(target, signature.Results().At(0).Type(), row.iface)
+		got, _, _ := genericInterfaceRecordName(target, signature.Results().At(0).Type(), row.iface)
 
 		if got != row.want {
-			t.Errorf("identityGenericInterfaceRecordName(%s) = %q, want %q", row.fn, got, row.want)
+			t.Errorf("genericInterfaceRecordName(%s) = %q, want %q", row.fn, got, row.want)
 		}
 	}
 }

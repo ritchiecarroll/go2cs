@@ -15,6 +15,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/ritchiecarroll/hashset"
 )
 
 // TestRecurseLinknameForwarder guards the cross-package //go:linkname forwarder: a bodyless function
@@ -165,6 +167,113 @@ func TestRecurseLinknameBridgeShape(t *testing.T) {
 
 	if !regexp.MustCompile(`static partial void tmTyped\(ж<rtype> t, @unsafe\.Pointer dst, @unsafe\.Pointer src\);`).MatchString(mainCs) {
 		t.Errorf("the typed pull is not left the bodyless partial:\n%s", mainCs)
+	}
+}
+
+// TestPackageFuncAccessKeepsABridgedTargetsGoAccess pins the bridged exception in packageFuncAccess: a forward row's
+// target is widened to public on its handle so the puller's forwarder can call it, but a bridged row's forwarder calls
+// the bridge and never the target. reflect.mapassign has a Go body and a handle, and stays internal; a forward row
+// with no bridge (syscall.utimensat, under linknameForwardHandleElsewhere) is still widened.
+func TestPackageFuncAccessKeepsABridgedTargetsGoAccess(t *testing.T) {
+	savedPath, savedHandles := currentPackagePath, linknameHandles
+	defer func() { currentPackagePath, linknameHandles = savedPath, savedHandles }()
+
+	linknameHandles = hashset.NewHashSet([]string{"mapassign"})
+	currentPackagePath = "reflect"
+
+	if got := packageFuncAccess("mapassign", true); got == "public" {
+		t.Errorf("reflect.mapassign: access %q; a bridged row's target is never called by its forwarder, so it keeps its Go access", got)
+	}
+
+	currentPackagePath = "syscall"
+
+	if got := packageFuncAccess("utimensat", true); got != "public" {
+		t.Errorf("syscall.utimensat: access %q, want public (a forward row with no bridge is still widened)", got)
+	}
+}
+
+// TestRecurseLinknameMapBridgeShapes holds the map and allocation bridge forwards (T36 MAP-FORWARDS) to the shapes
+// their bridges answer: a result (makemap, mapaccess, unsafe_New) is returned from the bridge, and an iterator whose
+// first two fields are unsafe.Pointer words passes the box and a ref to each word, in the puller's own field names.
+// A pull of another shape stays the bodyless partial: an iterator whose second field is not an unsafe.Pointer, and a
+// mapaccess whose key is typed. Transpile-only, asserted as text.
+func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real -recurse converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/lnmap\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"),
+		"package main\n\nimport \"unsafe\"\n\n"+
+			"type hiter struct {\n\tk unsafe.Pointer\n\tv unsafe.Pointer\n\tt unsafe.Pointer\n}\n\n"+
+			"type badIter struct {\n\tk unsafe.Pointer\n\tn int\n}\n\n"+
+			"//go:linkname mapiterinit reflect.mapiterinit\nfunc mapiterinit(rtype unsafe.Pointer, m unsafe.Pointer, it *hiter)\n\n"+
+			"//go:linkname mapiternext reflect.mapiternext\nfunc mapiternext(it *hiter)\n\n"+
+			"//go:linkname badNext reflect.mapiternext\nfunc badNext(it *badIter)\n\n"+
+			"//go:linkname makemap reflect.makemap\nfunc makemap(rtype unsafe.Pointer, cap int) (m unsafe.Pointer)\n\n"+
+			"//go:linkname mapassign reflect.mapassign\nfunc mapassign(rtype unsafe.Pointer, m unsafe.Pointer, key, val unsafe.Pointer)\n\n"+
+			"//go:linkname mapaccess reflect.mapaccess\nfunc mapaccess(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer) (val unsafe.Pointer)\n\n"+
+			"//go:linkname typedAccess reflect.mapaccess\nfunc typedAccess(rtype unsafe.Pointer, m unsafe.Pointer, key *string) (val unsafe.Pointer)\n\n"+
+			"//go:linkname unsafe_New reflect.unsafe_New\nfunc unsafe_New(rtype unsafe.Pointer) unsafe.Pointer\n\n"+
+			"func main() {\n\tit := new(hiter)\n\tmapiterinit(nil, nil, it)\n\tmapiternext(it)\n\tbadNext(nil)\n"+
+			"\tm := makemap(nil, 0)\n\tmapassign(nil, m, nil, nil)\n\t_ = mapaccess(nil, m, nil)\n\t_ = typedAccess(nil, m, nil)\n\t_ = unsafe_New(nil)\n}\n")
+
+	goRoot := build.Default.GOROOT
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	converter := NewModuleConverter(options)
+
+	if err := converter.ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "lnmap", "main.cs"))
+
+	for _, want := range []string{
+		"go.reflect_package.GoLinknameMapiterinit(rtype, m, it, ref it.Value.k, ref it.Value.v);",
+		"go.reflect_package.GoLinknameMapiternext(it, ref it.Value.k, ref it.Value.v);",
+		"return go.reflect_package.GoLinknameMakemap(rtype, cap);",
+		"go.reflect_package.GoLinknameMapassign(rtype, m, key, val);",
+		"return go.reflect_package.GoLinknameMapaccess(rtype, m, key);",
+		"return go.reflect_package.GoLinknameUnsafeNew(rtype);",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing forward %q:\n%s", want, mainCs)
+		}
+	}
+
+	if got := strings.Count(mainCs, "GoLinknameMapiternext("); got != 1 {
+		t.Errorf("want one mapiternext forward (the badIter pull's second field is no unsafe.Pointer), got %d:\n%s", got, mainCs)
+	}
+
+	if got := strings.Count(mainCs, "GoLinknameMapaccess("); got != 1 {
+		t.Errorf("want one mapaccess forward (the typed-key pull has another shape), got %d:\n%s", got, mainCs)
+	}
+
+	for _, partial := range []string{`static partial void badNext\(ж<badIter> it\);`, `static partial @unsafe\.Pointer /\*val\*/ typedAccess\(`} {
+		if !regexp.MustCompile(partial).MatchString(mainCs) {
+			t.Errorf("a pull of another shape is not left the bodyless partial (%s):\n%s", partial, mainCs)
+		}
 	}
 }
 

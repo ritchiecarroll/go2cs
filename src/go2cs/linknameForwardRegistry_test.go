@@ -86,7 +86,7 @@ func TestLinknameForwardTargetsMatchGoSource(t *testing.T) {
 			t.Errorf("bridge entry %q -> %q also has a linknameForwardDefinitions entry: the definition wins and the bridge is dead", target, bridge)
 		}
 
-		if len(linknameForwardBridgeShapes[target]) == 0 {
+		if linknameForwardBridgeShapes[target].params == nil {
 			t.Errorf("bridge entry %q -> %q has no linknameForwardBridgeShapes row, so no pull of it is forwarded", target, bridge)
 		}
 	}
@@ -187,16 +187,116 @@ func verifyLinknameForwardBridge(t *testing.T, goRoot string, target string, bri
 
 	decls := findGoFuncDecls(t, goRoot, pkgPath, symbol)
 
+	// A PUSH-ONLY row: Go's package declares no func of the name, and the runtime pushes a body to it anyway.
+	if shimFile, isPushOnly := linknameForwardPushOnly[target]; isPushOnly {
+		if err := linknamePushOnlyRowHolds(goRoot, target, shimFile, len(decls)); err != nil {
+			t.Error(err)
+		}
+
+		verifyHandOwnedForwardTarget(t, pkgPath, bridgeFunc)
+		return
+	}
+
 	if len(decls) == 0 {
 		t.Errorf("bridge entry %q: no func %s declared in %s (renamed? deleted?), so no pull names it", target, symbol, pkgPath)
 		return
 	}
 
-	if anyDeclHasBody(decls) {
-		t.Errorf("bridge entry %q: %s has a Go body, which the converter emits; forward to it rather than to a bridge", target, symbol)
+	if err := linknameBridgeBodyRule(target, anyDeclHasBody(decls)); err != nil {
+		t.Error(err)
 	}
 
 	verifyHandOwnedForwardTarget(t, pkgPath, bridgeFunc)
+}
+
+// linknameBridgeBodyRule is the bridge row's body question: a bridge answers a target Go gives NO body, except the rows
+// linknameForwardBridgeOverBody names, each of which must have one (a listed row whose target lost its body is stale).
+func linknameBridgeBodyRule(target string, hasBody bool) error {
+	overBody := linknameForwardBridgeOverBody[target]
+
+	switch {
+	case hasBody && !overBody:
+		return fmt.Errorf("bridge entry %q: the target has a Go body, which the converter emits; forward to it rather than to a bridge, or name the row in linknameForwardBridgeOverBody with the reason the emission cannot take the pull", target)
+	case !hasBody && overBody:
+		return fmt.Errorf("bridge entry %q: linknameForwardBridgeOverBody names it, but the target has no Go body, so the row is stale", target)
+	}
+
+	return nil
+}
+
+// linknamePushOnlyRowHolds checks a linknameForwardPushOnly row against Go's source at the corpus pin: the target's
+// package declares no func of the name (declared is the count findGoFuncDecls found), and the named GOROOT file carries
+// a two-arg `//go:linkname <local> <target>` directive pushing a body to it. The class admits only names that file
+// actually pushes (COORD's T36 ruling (c)); the file is read, never a hand list.
+func linknamePushOnlyRowHolds(goRoot string, target string, shimFile string, declared int) error {
+	if declared > 0 {
+		return fmt.Errorf("push-only entry %q: its package now declares the func, so the row belongs with the ordinary bridge rows", target)
+	}
+
+	path := filepath.Join(goRoot, "src", filepath.FromSlash(shimFile))
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments)
+
+	if err != nil {
+		return fmt.Errorf("push-only entry %q: cannot read %s: %v", target, path, err)
+	}
+
+	for _, group := range file.Comments {
+		for _, comment := range group.List {
+			fields := strings.Fields(comment.Text)
+
+			if len(fields) == 3 && fields[0] == "//go:linkname" && fields[2] == target {
+				return nil
+			}
+		}
+	}
+
+	return fmt.Errorf("push-only entry %q: %s pushes no body to it (no `//go:linkname <local> %s`), so no runtime answers the name and the row admits a target Go does not have", target, shimFile, target)
+}
+
+// TestLinknamePushOnlyClassRefusesWhatTheShimDoesNotPush is the push-only class's negative arm: a name
+// runtime/linkname_shim.go does not push is refused, as is a listed row whose package declares the func, while the two
+// real rows hold. And the bridge-over-body exception admits only its listed row: a bodied target outside the list is
+// refused, as is a listed row whose target is bodyless.
+func TestLinknamePushOnlyClassRefusesWhatTheShimDoesNotPush(t *testing.T) {
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	if goRoot == "" {
+		t.Skip("GOROOT not resolvable; nothing to verify the class against")
+	}
+
+	if len(linknameForwardPushOnly) == 0 {
+		t.Fatal("linknameForwardPushOnly is empty: the negative arm below has no positive arm beside it")
+	}
+
+	for target, shimFile := range linknameForwardPushOnly {
+		if err := linknamePushOnlyRowHolds(goRoot, target, shimFile, 0); err != nil {
+			t.Errorf("real row refused: %v", err)
+		}
+	}
+
+	if err := linknamePushOnlyRowHolds(goRoot, "reflect.mapiterkeyNotPushed", "runtime/linkname_shim.go", 0); err == nil {
+		t.Error("a name runtime/linkname_shim.go does not push was admitted to the push-only class")
+	}
+
+	if err := linknamePushOnlyRowHolds(goRoot, "reflect.mapiterinit", "runtime/linkname_shim.go", 1); err == nil {
+		t.Error("a push-only row whose package declares the func was admitted")
+	}
+
+	if err := linknameBridgeBodyRule("reflect.makemap", true); err == nil {
+		t.Error("a bridge over a bodied target outside linknameForwardBridgeOverBody was admitted")
+	}
+
+	if err := linknameBridgeBodyRule("reflect.mapassign", false); err == nil {
+		t.Error("a linknameForwardBridgeOverBody row whose target is bodyless was admitted")
+	}
+
+	if err := linknameBridgeBodyRule("reflect.mapassign", true); err != nil {
+		t.Errorf("the listed bridge-over-body row was refused: %v", err)
+	}
 }
 
 // verifyLinknameForwardDefinition checks a forward row whose symbol Go defines under another name: the

@@ -615,7 +615,9 @@ namespace PerformanceRunner
                 string stampPath = Path.Combine(outDir, "publish.stamp");
                 string currentStamp = AotPublishReuse.Stamp(sdkVersion, Config, csproj, s_srcRoot);
 
-                if (currentStamp.Length > 0 && AotPublishReuse.IsUpToDate(GetExePath(p, Variant.Aot), stampPath, currentStamp, Path.Combine(s_perfDir, p), csproj, s_go2csExe, out string upToDateWhy))
+                // A reuse also needs the compiler's response file the publish wrote, because AotDefaultsRefusals reads
+                // each image's settings back from it: an image whose response file is gone publishes again.
+                if (currentStamp.Length > 0 && AotIlcRsp(p) is not null && AotPublishReuse.IsUpToDate(GetExePath(p, Variant.Aot), stampPath, currentStamp, Path.Combine(s_perfDir, p), csproj, s_go2csExe, out string upToDateWhy))
                 {
                     results[p].Variants[Variant.Aot].BuildOk = true;
                     Console.WriteLine($"           {p}... SKIPPED (publish up to date: {upToDateWhy})");
@@ -676,6 +678,33 @@ namespace PerformanceRunner
                     Console.WriteLine("FAILED (column reported as n/a)");
                 }
             }
+
+            // What each image was compiled with, read back from the compiler's own response file: golib's Native AOT
+            // defaults (folding off, no native debug symbols) or a headline refusal naming the program, which stops the
+            // run before anything is timed. The targets file's import is what supplies them; this is the half that sees
+            // the evaluation. Until 2026-12-13 the suite published with the .NET SDK's folding and symbols on.
+            foreach (string p in projects)
+            {
+                if (!results[p].Variants[Variant.Aot].BuildOk)
+                    continue;
+
+                string? rsp = AotIlcRsp(p);
+
+                s_headline.AddRange(Headline.AotDefaultsRefusals($"{p} {Path.GetFileName(rsp) ?? $"{p}.ilc.rsp"}",
+                    rsp is null ? null : File.ReadAllText(rsp), File.ReadAllText(Path.Combine(s_perfDir, p, $"{p}.csproj"))));
+            }
+        }
+
+        // The compiler response file a program's last Native AOT publish wrote (PerfAot's intermediate tree,
+        // obj\aot\<configuration>\<framework>\<rid>\native), the newest when more than one framework or RID left one; null
+        // when none did.
+        private static string? AotIlcRsp(string project)
+        {
+            string dir = Path.Combine(s_perfDir, project, "obj", "aot", Config);
+
+            return Directory.Exists(dir)
+                ? Directory.EnumerateFiles(dir, $"{project}.ilc.rsp", SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
+                : null;
         }
 
         // ---- Measurement configuration guard ----
