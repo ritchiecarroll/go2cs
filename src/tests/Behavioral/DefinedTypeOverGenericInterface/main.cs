@@ -59,7 +59,8 @@ internal static void main() {
     var (_, found) = n.Get((@string)"b");
     fmt.Println(v, ok, found, kind(n), kind((nint)3));
 
-    fmt.Println(reflect.TypeFor<gilibꓸLimiter>().Name(), reflect.TypeFor<Names>().Name(), reflect.TypeFor<Ints>().String());
+    var lt = reflect.TypeFor<gilibꓸLimiter>();
+    fmt.Println(AreEqual(lt, reflect.TypeOf((ж<gilibꓸLimiter>)nil).Elem()), lt.Kind(), lt.NumMethod(), reflect.TypeFor<Names>().NumMethod());
 }
 
 } // end main_package

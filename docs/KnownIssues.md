@@ -2167,6 +2167,29 @@ interface directly.
      Refusal in src/go2cs/genericDefinedInterfaceRefusal.go (GO2CS2024), pinned by TestGenericDefinedInterfaceRefused
      (6 refused shapes, 8 admitted) and TestInterfaceAliasRHSClosedInstantiation. -->
 
+## Reflection names the interface, not a defined type over it {#defined-interface-reflect-name}
+
+**Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
+name where Go answers the defined type's: with client-go workqueue's `type RateLimiter TypedRateLimiter[any]`, C#
+reports `TypedRateLimiter[interface {}]` where Go reports `RateLimiter`. `String()` and `PkgPath()` follow it, and
+`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same.
+
+**Cause.** go2cs declares such a type as a `using` alias of the interface, so the two are one C# type, as their
+method sets are one in Go, and an alias leaves no name behind at run time. Renaming the type at a direct
+`reflect.TypeFor[X]()` alone would break what Go guarantees and std's reflect `TestTypeFor` checks: that
+`TypeFor[X]()` and the type reached through a pointer to X are one `reflect.Type`.
+
+**Workaround.** Compare reflected types with each other rather than by name, or declare the type as an interface
+literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real C# interface with its own name.
+<!-- 2026-12-14, P2, seat claude/p2-defined-generic-iface-alias: measured by the row DefinedTypeOverGenericInterface
+     at cure b03e209dc0 (C# printed `TypedLimiter[interface {}] Lookup[string,int] gilib.TypedLimiter[int]`
+     where go run printed `Limiter Names main.Ints`); the non-generic `type source io.Reader` shares the cause
+     (interfaces.md, "reflection reports the interface's name"). A direct-TypeFor carrier arm was drafted and
+     dropped: std reflect's TestTypeFor (`type myiface any`, `new(myiface)` against `TypeFor[myiface]()`) passes
+     today because both sides name the interface, and would fail with only one side renamed. Census of direct
+     reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
+     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0. -->
+
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
 **Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error

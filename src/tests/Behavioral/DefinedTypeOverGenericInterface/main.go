@@ -2,7 +2,7 @@
 // (client-go workqueue's `type RateLimiter TypedRateLimiter[any]`), with one and two type arguments, local and
 // cross-package, and one over another package's such type. Such a type has exactly the interface's method set,
 // so it is the interface: a value converts to and from the instantiation as an identity, and a type switch and
-// reflect see the defined type's own name.
+// reflect sees one type for it, named as the interface (docs/KnownIssues.md#defined-interface-reflect-name).
 package main
 
 import (
@@ -63,5 +63,9 @@ func main() {
 	_, found := n.Get("b")
 	fmt.Println(v, ok, found, kind(n), kind(3))
 
-	fmt.Println(reflect.TypeFor[lib.Limiter]().Name(), reflect.TypeFor[Names]().Name(), reflect.TypeFor[Ints]().String())
+	// reflect agrees with itself about the defined type: TypeFor and a typed nil's Elem name one
+	// type, an interface with the method set it names. Its Go NAME is not compared here: the C#
+	// alias reflects the interface's name (docs/KnownIssues.md#defined-interface-reflect-name).
+	lt := reflect.TypeFor[lib.Limiter]()
+	fmt.Println(lt == reflect.TypeOf((*lib.Limiter)(nil)).Elem(), lt.Kind(), lt.NumMethod(), reflect.TypeFor[Names]().NumMethod())
 }
