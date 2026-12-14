@@ -896,7 +896,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:1975-1983 -->
+<!-- source: src/core/unsafe/unsafe.cs:2025-2033 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1705,7 +1705,7 @@ fmt.Println("var nil:", *(*unsafe.Pointer)(tok) == nil)
 *(*unsafe.Pointer)(tok) = unsafe.Pointer(&b)
 ```
 
-<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:35-39 -->
+<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:36-40 -->
 ```csharp
 var p = reflect.New(reflect.TypeOf(Ꮡb));
 @unsafe.Pointer tok = p.UnsafePointer();
