@@ -55,15 +55,19 @@ var boxViewSite = regexp.MustCompile(`\.(?:of|at)\(\s*(?:global::)?((?:[\p{L}_@]
 var boxViewComment = regexp.MustCompile(`//[^\n]*`)
 
 // recordBoxViewSites adds the own types whose boxes text takes field views of to packageBoxViewTypes. localClass
-// is this package's class name, the one qualifier that still names an own type.
-func recordBoxViewSites(text string, localClass string) {
+// is this package's class name, the one bare qualifier that still names an own type; a dotted qualifier is own only
+// when it is the whole path to that class in namespace: crypto/ecdsa's class and crypto/internal/fips140/ecdsa's are
+// both ecdsa_package, so the class name alone cannot tell them apart.
+func recordBoxViewSites(text string, namespace string, localClass string) {
+	ownPath := strings.ReplaceAll(namespace+"."+localClass, "@", "")
+
 	for _, match := range boxViewSite.FindAllStringSubmatch(boxViewComment.ReplaceAllString(text, ""), -1) {
 		if qualifier := strings.TrimSuffix(match[1], "."); qualifier != "" {
-			if dot := strings.LastIndex(qualifier, "."); dot >= 0 {
-				qualifier = qualifier[dot+1:]
-			}
-
-			if qualifier != localClass {
+			if strings.Contains(qualifier, ".") {
+				if strings.ReplaceAll(qualifier, "@", "") != ownPath {
+					continue
+				}
+			} else if qualifier != localClass {
 				continue
 			}
 		}

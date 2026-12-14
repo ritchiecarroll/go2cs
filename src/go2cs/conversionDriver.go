@@ -883,7 +883,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// (boxViewsStamp.go). A `.cs.auto` sibling never compiles, and a test file's views never
 				// reach a production box.
 				if !fileEntry.manualConversion && !strings.HasSuffix(fileEntry.filePath, "_test.go") {
-					recordBoxViewSites(visitor.outputBuilder.String(), getSanitizedImport(packageName+PackageSuffix))
+					recordBoxViewSites(visitor.outputBuilder.String(), packageNamespace, getSanitizedImport(packageName+PackageSuffix))
 				}
 
 				if fileEntry.manualConversion {

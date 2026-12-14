@@ -160,7 +160,8 @@ func main() {
 
 // TestBoxViewSitesReadOwnSpellingsOnly pins recordBoxViewSites' reading of a site's qualifier: bare and own-class
 // qualified names are own (internal/trace spells `trace_package.gState`), an imported class or alias is not, a
-// `global::` path to the own class is own, and a site inside a line comment is not a site.
+// `global::` path to the own class is own, a path to a same-named class in another namespace is not (crypto/ecdsa and
+// crypto/internal/fips140/ecdsa are both ecdsa_package), and a site inside a line comment is not a site.
 func TestBoxViewSitesReadOwnSpellingsOnly(t *testing.T) {
 	saved := packageBoxViewTypes
 	t.Cleanup(func() { packageBoxViewTypes = saved })
@@ -173,9 +174,10 @@ func TestBoxViewSitesReadOwnSpellingsOnly(t *testing.T) {
 		`var d = Ꮡb.of(Generic<int>.ᏑV);`,
 		`var e = Ꮡo.of(abi_package.MapType.ᏑKey);`,
 		`var f = Ꮡr.of(syscall.RawSockaddrInet6.ᏑAddr);`,
+		`var h = Ꮡt.of(global::go.@internal.fips140.trace_package.Namesake.ᏑW);`,
 		`// Ꮡc.of(Commented.ᏑZ)`,
 		`var g = 1; // trailing Ꮡc.of(Trailing.ᏑZ)`,
-	}, "\n"), "trace_package")
+	}, "\n"), "go.@internal", "trace_package")
 
 	want := map[string]bool{"Bare": true, "gState": true, "Pathed": true, "Generic": true}
 
