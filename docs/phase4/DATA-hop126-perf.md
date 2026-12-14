@@ -1301,3 +1301,81 @@ The predictions, stated in its OPEN post and scored as worded: **3 of 3 HIT**.
 - MatMul 0.359, Sieve 0.514 and TlsHandshake 0.751. With it, AOT runs Sieve and MatMul at their JIT's speed.
 - JIT and R2R start-up stay flat.
 - TlsHandshake under AOT now reads 1,640 ms, about 1.5x its JIT (1,099 ms in window 2), against §11's 2.4x.
+
+### 11.10 Amended 2026-12-13/14: the AOT column refreshed at 88a8, and re-measured with golib's AOT defaults at the T36 seat
+
+**Why.** COORD, 2026-12-13: refresh the §11 AOT gap at landed master. Then, after the publish control attributed the
+runner's ~750 s AOT publishes to method body folding: re-measure the column at the seat tip with fold-off images, and
+record the fold-on against fold-off runtime delta per program. Every AOT number the suite reported before this block
+came from an image published with the .NET SDK's folding and `-g`. The suite's benchmark projects reference golib's
+project, so they never read the buildTransitive `go.lib.aot.targets`. A converted program's own publish does read it, so
+until now the suite measured a configuration no user gets.
+
+**Instrument.** Both arms used the same command on the same box: the suite's PerformanceRunner, called once per filter
+as `--filter <f> --runs 11 --phase build,verify,measure`, 13 filters covering the 18 programs once each (the suite minus
+PerfTlsHandshake, under the box's no-TLS rule). Settings: 4 of 24 CPUs (affinity 0xF), go1.26.12, .NET SDK 10.0.405,
+ILCompiler 10.0.16. The committed .cs were measured with no transpile. Each value is the in-program workload median of
+11 runs after 1 discarded warm-up.
+- **Fold-on arm:** master 88a8e5dd5c, 2026-12-13 16:22-20:56Z, paused 18:32-18:49Z at a filter boundary for a canary.
+  Every AOT `.ilc.rsp` reads `--methodbodyfolding:generic` and `-g`.
+- **Fold-off arm:** the T36 seat `claude/i9-perf-aot-defaults` at 6125dd7137, 2026-12-13 23:37Z to 2026-12-14 01:07Z.
+  Every AOT `.ilc.rsp` reads `--methodbodyfolding:none` with no `-g`, and the runner's new readback refused none.
+- 6125dd7137 is 88a8 plus the seat. The seat changes only the suite's build files, its runner and docs, so the
+  converted programs, golib and the standard library are the same bytes in both arms. The ILC switches are the one
+  difference between the AOT images, and the JIT column re-measured in the same sessions is the control.
+
+**Validity.** All 26 invocations exited 0, and every one verified Go = JIT = AOT output before timing. Health was
+unchanged throughout: the newest WHEA was still 2026-12-08 id 19, and there was no new crash or boot. The fold-off arm
+published 17 images in 194-202 s each, against 750-770 s fold-on. Its eighteenth, PerfChannel, reused the image the
+seat's readback green arm had published from the same tree, under the same reuse stamp. The fold-off run took 89 min;
+the fold-on run took 4.5 h.
+
+**Execution time, ms, median of 11** (Go from the fold-off session; sorted by the fold-off AOT gap):
+
+| Program | Go | JIT, 88a8 | AOT fold-on, 88a8 | JIT, seat | AOT fold-off, seat | AOT change | JIT change | AOT - JIT, fold-off |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| String | 65.4 | 179.9 | 674.4 | 178.7 | 682.5 | +1.2% | -0.7% | +503.8 |
+| IfaceShellChurn | 23.3 | 662.9 | 879.9 | 677.3 | 889.9 | +1.1% | +2.2% | +212.6 |
+| FieldView | 32.3 | 1,245.9 | 1,452.7 | 1,234.4 | 1,428.0 | -1.7% | -0.9% | +193.6 |
+| StringMatch | 124.2 | 411.4 | 552.2 | 398.7 | 544.6 | -1.4% | -3.1% | +145.9 |
+| FuncConv | 60.7 | 282.4 | 408.9 | 289.2 | 424.1 | +3.7% | +2.4% | +134.9 |
+| IfaceShell | 15.5 | 308.2 | 451.2 | 303.0 | 435.2 | -3.5% | -1.7% | +132.2 |
+| Iface | 58.5 | 247.9 | 333.2 | 265.7 | 353.9 | +6.2% | +7.2% | +88.2 |
+| RefLower | 98.6 | 303.2 | 340.5 | 298.9 | 340.4 | -0.0% | -1.4% | +41.5 |
+| IfaceCall | 101.7 | 216.8 | 231.3 | 216.6 | 239.4 | +3.5% | -0.1% | +22.8 |
+| Fib | 89.7 | 62.5 | 81.3 | 60.4 | 82.1 | +1.0% | -3.4% | +21.7 |
+| Map | 280.0 | 108.1 | 117.4 | 109.4 | 116.9 | -0.4% | +1.2% | +7.5 |
+| Sort | 107.8 | 213.4 | 215.1 | 212.0 | 219.4 | +2.0% | -0.7% | +7.4 |
+| Channel | 33.7 | 85.6 | 85.5 | 83.1 | 85.7 | +0.2% | -2.9% | +2.6 |
+| MatMul | 55.9 | 142.9 | 142.0 | 143.9 | 145.5 | +2.5% | +0.7% | +1.6 |
+| StringView | 5.6 | 15.2 | 13.6 | 15.2 | 14.3 | +5.1% | +0.0% | -0.9 |
+| Sieve | 68.3 | 98.8 | 97.3 | 100.4 | 97.4 | +0.1% | +1.6% | -3.0 |
+| DeferPanic | 40.6 | 524.3 | 340.7 | 512.5 | 324.0 | -4.9% | -2.3% | -188.5 |
+| Startup | 40.0 | 331.8 | 117.7 | 336.0 | 119.0 | +1.1% | +1.3% | -217.0 |
+
+**Executable size.** All 18 AOT executables grew by the same +11.1%; for example, PerfFib went from 151,772,160 to
+168,616,448 bytes. Each image is mostly the converted standard library closure, so the growth fraction is the same
+everywhere.
+
+**Reading.**
+- Folding off does not change what the AOT column says.
+  - 16 of 18 AOT medians are within ±5% of fold-on. The two outside are Iface (+6.2%) and StringView (+5.1%, i.e.
+    +0.7 ms on 13.6 ms).
+  - Iface's JIT moved +7.2% in the same pair of sessions, more than its AOT did, so that row is session noise and not
+    folding.
+  - The mean AOT change is +0.9% against a JIT-control mean of 0.0%, with 11 of 18 AOT changes positive. One 11-run
+    session per arm cannot resolve a fold-off cost of about 1%.
+- The gap ranking is unchanged. PerfString's AOT gap is still the largest (+503.8 ms). The largest gaps that are not
+  interface dispatch are still PerfFieldView (+193.6) and then StringMatch (+145.9) and FuncConv (+134.9).
+- Since the reading is no runtime change, the AOT figures in the README table and in this record's earlier sections
+  still describe the programs' speed. What they no longer describe is the publish users run: here it
+  published in 194-202 s against 750-770 s, about 3.8x faster, and is 11% larger.
+- PerfFieldView is profiled next, on its fold-off image.
+
+**Predictions** were written before each run and are scored as worded.
+- 88a8 refresh: 6 of 8 MET.
+  - MISSED: IfaceCall's gap fell from +44 to +14.5 ms, outside the ±40% band.
+  - MISSED: PerfFuncConv's AOT was +45% over its JIT, against a ±25% band; the 2x falsifier did not fire.
+- Fold-off: 5 of 6 MET.
+  - MISSED: the JIT control was to stay within ±5% on every row, and Iface's moved +7.2%.
+  - Of the two programs I named as the likeliest movers, Startup (+1.1%) did not move and Iface did.
