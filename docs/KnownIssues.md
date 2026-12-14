@@ -2496,12 +2496,26 @@ as Go does, on the JIT and under Native AOT. reflect2's `UnsafeStructField.Set` 
 as in Go: reflect2 reads the slice through `unsafe.Pointer` as its own slice header, and go2cs serves that view at
 a field's offset and through an interface's data word. A store through the view of an interface's data word is
 refused by name, because that word names a copy of the slice the interface holds. `Unmarshal` into a slice still ends the program, now at
-reflect2's `unsafe_NewArray`, which converts to a stub that throws. json-iterator also still stops by name on a
-pointer field, and on a map field of a struct, which its encoder reads as `*unsafe.Pointer` at the field's offset
-(`unsafe pointer arithmetic on a managed pointer with no address`). A `map[string]int` passed to `Marshal` or
+reflect2's `unsafe_NewArray`, which converts to a stub that throws. A `map[string]int` passed to `Marshal` or
 `Unmarshal` itself runs as in Go on the JIT: reflect2's `makemap`, `mapassign`, `mapaccess`, `mapiterinit`,
 `mapiternext` and `unsafe_New` reach bridges to `reflect`'s own map functions rather than stubs. Other key and
-value types were not run.
+value types were not run. json-iterator reads a struct's pointer field and map field as `*unsafe.Pointer` at the
+field's offset, and go2cs serves that view of a pointer, map, channel or func field: `Marshal` of a struct with a
+`*int64` field, and `Marshal` and `Unmarshal` of a struct with a `map[string]string` field, run as in Go on the
+JIT. A string or slice field read the same way still stops by name (`unsafe pointer arithmetic on a managed
+pointer with no address`).
+<!-- 2026-12-14, P5 (claude/p5-field-word-view, json-iterator step 2; COORD 20261214T113219Z and 20261214T122302Z,
+     T37). The pointer-and-map-field sentences replace "json-iterator also still stops by name on a pointer field,
+     and on a map field of a struct, which its encoder reads as *unsafe.Pointer at the field's offset (unsafe pointer
+     arithmetic on a managed pointer with no address)." Source: P5's json-iterator v1.1.12 + reflect2 v1.0.2
+     -recurse probe, 21 cases, reconverted with this seat's converter (stacked on the T36 map forwards) and run on
+     the JIT against go run: Marshal of {N int64; P *int64} prints {"N":1,"P":5}; Marshal of {N int64; Attrs
+     map[string]string}, with the default config and with ConfigCompatibleWithStandardLibrary, prints
+     {"N":1,"Attrs":{"k":"v"}}; Unmarshal into it prints {1 map[k:v]}; 18 of 21 cases print Go's value and the 3
+     slice Unmarshal cases still end at unsafe_NewArray. A pointer field's Unmarshal was not run. On
+     master alone (no T36 forwards) the pointer field already prints Go's value and the map field cases end at
+     mapiterinit and makemap. Guarded by ReflectPointerWordView (fieldWords) and AtlasNamedRefusals. The Native AOT
+     reading is owed, with T36's. -->
 <!-- 2026-12-14, P5 (claude/p5-map-forwards, the reflect2 map linkname forwards seat; COORD FLEET 20261213T160321Z,
      T36). The map sentence replaces "A map passed to Marshal or Unmarshal itself still ends the program through
      makemap and mapiterinit." Source: P5's json-iterator v1.1.12 + reflect2 v1.0.2 -recurse probe, 21 cases,
