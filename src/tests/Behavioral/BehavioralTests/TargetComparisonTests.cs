@@ -979,6 +979,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForVariants() => CheckTarget("ForVariants");
 
     [TestMethod]
+    public void CheckForeignAdapterNameCollision() => CheckTarget("ForeignAdapterNameCollision");
+
+    [TestMethod]
     public void CheckForeignAdapterSameNamePackage() => CheckTarget("ForeignAdapterSameNamePackage");
 
     [TestMethod]

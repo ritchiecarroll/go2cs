@@ -1064,6 +1064,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 				packageLock.Lock()
 				foreignAdapterExists := importedPointerImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
+				foreignAdapterPrefix := importedPointerAdapterPrefixes[key]
 				packageLock.Unlock()
 
 				if foreignAdapterExists {
@@ -1076,7 +1077,16 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 					adapterBase = wholeTypeAliasAdapterBase(aliasQualified, adapterBase, targetTypeName)
 
-					return fmt.Sprintf("new %s(%s)", adapterTypeRef(adapterBase, interfaceTypeName), exprResult)
+					// The declaring package named this adapter over ITS records, so where they collide the name
+					// carries the interface's package, as that package's generator minted it
+					// (importedPointerAdapterPrefixes). This package's own collision set never holds the pair.
+					adapterInterface := interfaceTypeName
+
+					if foreignAdapterPrefix != "" {
+						adapterInterface = foreignAdapterPrefix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))
+					}
+
+					return fmt.Sprintf("new %s(%s)", adapterTypeRef(adapterBase, adapterInterface), exprResult)
 				}
 
 				// NO exported adapter — the defining package never converts this pair itself

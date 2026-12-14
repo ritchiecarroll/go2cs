@@ -944,6 +944,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForVarMasksFuncLevel() => CheckTarget("ForVarMasksFuncLevel");
 
     [TestMethod]
+    public void CheckForeignAdapterNameCollision() => CheckTarget("ForeignAdapterNameCollision");
+
+    [TestMethod]
     public void CheckForeignAdapterSameNamePackage() => CheckTarget("ForeignAdapterSameNamePackage");
 
     [TestMethod]

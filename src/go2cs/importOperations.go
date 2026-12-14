@@ -1343,11 +1343,26 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 	{
 		pairs := parseExportedPointerImplementLines(lines)
 
+		// The declaring package's generator names each adapter over THIS record set: where two records compose one
+		// name (one struct, two interfaces sharing a simple name), it puts each foreign interface's package into the
+		// name. Its importers must spell the same class, and their own records never include the pair, so the
+		// collision is read here. k8s.io/client-go/dynamic cast *Unstructured to runtime.Object and metav1.Object,
+		// composed UnstructuredжObject, and unstructured had minted Unstructuredжruntime_Object and
+		// Unstructuredжv1_Object (CS0426 x7). The lines are already this package's own structs
+		// (withoutForeignStructRecords), the same group the generator forms for them.
+		colliding := adapterNameCollisionSet(pairs)
+
 		packageLock.Lock()
 
 		for _, pair := range pairs {
 			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
 			importedPointerImplements.Add(key)
+
+			if colliding[adapterGroupKey(pair[0], pair[1])] {
+				if prefix := adapterInterfacePackagePrefix(stripAdapterInterfaceTypeArgs(pair[1])); prefix != "" {
+					importedPointerAdapterPrefixes[key] = prefix
+				}
+			}
 
 			if implementRecordNamesForeignInterface(pair[1], importPath) {
 				importedForeignInterfaceImplementKeys.Add(key)
