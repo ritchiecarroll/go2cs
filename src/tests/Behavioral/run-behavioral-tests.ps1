@@ -148,8 +148,8 @@ $env:GO2CS_SHUTDOWN_BUILD_SERVERS = if ($ShutdownBuildServers) { '1' } else { '0
 # ProjectReference (its nested sub-libraries and sibling rows), each followed through the core csprojs' own. Without
 # the relative references, a core package that reaches a row only through a sub-library would never be warmed, and
 # that row's forced B2 build could be cold again. An unfiltered run builds 21 rows, not 1344 (2026-12-14, a linux
-# host; 1345 candidates on windows, the same 21). The candidates are visited in directory order, so the set is the
-# same from run to run.
+# host; 1345 candidates on windows, the same 21). The candidates are visited in name order (sorted, since directory
+# order on linux is the filesystem's), so the set is the same on every host and from run to run.
 # A row whose [GoPlatformExclusive] list leaves out this host is left to the test, which reports it Inconclusive.
 # A failed warm build is reported and the run goes on: the Compile test then makes and reports the same build.
 if (-not $NoWarm) {
@@ -159,7 +159,7 @@ if (-not $NoWarm) {
     $hostGoos = if ($IsWindowsHost) { 'windows' } elseif ($IsMacOS) { 'darwin' } else { 'linux' }
     $compiled = @{}
     foreach ($m in [regex]::Matches((Get-Content -Raw (Join-Path $PSScriptRoot 'BehavioralTests/CompileTests.cs')), 'CheckTarget\("([^"]+)"\)')) { $compiled[$m.Groups[1].Value] = $true }
-    $rows = @(Get-ChildItem -Path $PSScriptRoot -Directory | Where-Object {
+    $rows = @(Get-ChildItem -Path $PSScriptRoot -Directory | Sort-Object Name | Where-Object {
         $row = $_.Name
         if (-not $compiled.ContainsKey($row) -or -not (Test-Path (Join-Path $_.FullName "$row.csproj"))) { return $false }
         $info = Join-Path $_.FullName 'package_info.cs'
@@ -178,14 +178,17 @@ if (-not $NoWarm) {
     $coreRef = '<ProjectReference Include="\$\(go2csPath\)core/([^"]+\.csproj)"'
     $coreDir = Join-Path ([string]$SrcRoot) 'core'
     $closureOf = @{}
-    function Get-CoreClosure([string] $rel) {
+    function Get-CoreClosure([string] $rel, [string] $from) {
         if ($closureOf.ContainsKey($rel)) { return ,$closureOf[$rel] }
         $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         [void]$set.Add($rel)
         $closureOf[$rel] = $set
         $path = Join-Path $coreDir $rel
         if (Test-Path $path) {
-            foreach ($m in [regex]::Matches((Get-Content -Raw $path), $coreRef)) { $set.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
+            foreach ($m in [regex]::Matches((Get-Content -Raw $path), $coreRef)) { $set.UnionWith((Get-CoreClosure $m.Groups[1].Value $path)) }
+        }
+        else {
+            Write-Warning "warm walk: $from references $path, which is not on disk; its references are not followed"
         }
         return ,$set
     }
@@ -196,19 +199,24 @@ if (-not $NoWarm) {
     # A row's closure walks the row csproj and every csproj it reaches by a RELATIVE ProjectReference (its nested
     # sub-libraries, such as lib/, and sibling rows, such as ../CrossPkgLib/), taking the core closure of each core
     # reference found on the way. Every relative reference is spelled Include="<path>.csproj" with forward slashes.
-    # The seen-set stops the walk at a csproj it has already read, so a reference cycle ends it too.
+    # The seen-set stops the walk at a csproj it has already read, so a reference cycle ends it too. A referenced
+    # csproj that is not on disk is named in a warning and skipped, as a missing core csproj is in Get-CoreClosure.
     $relRef = '<ProjectReference Include="([^$"][^"]*\.csproj)"'
     function Get-RowClosure([string] $csproj) {
         $closure = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
         $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        $pending = [System.Collections.Generic.Stack[string]]::new()
-        $pending.Push([System.IO.Path]::GetFullPath($csproj))
+        $pending = [System.Collections.Generic.Stack[object]]::new()
+        $pending.Push(@([System.IO.Path]::GetFullPath($csproj), $null))
         while ($pending.Count -gt 0) {
-            $path = $pending.Pop()
-            if (-not $seen.Add($path) -or -not (Test-Path $path)) { continue }
+            $path, $from = $pending.Pop()
+            if (-not $seen.Add($path)) { continue }
+            if (-not (Test-Path $path)) {
+                Write-Warning "warm walk: $from references $path, which is not on disk; its references are not followed"
+                continue
+            }
             $text = Get-Content -Raw $path
-            foreach ($m in [regex]::Matches($text, $coreRef)) { $closure.UnionWith((Get-CoreClosure $m.Groups[1].Value)) }
-            foreach ($m in [regex]::Matches($text, $relRef)) { $pending.Push([System.IO.Path]::GetFullPath((Join-Path (Split-Path $path) $m.Groups[1].Value))) }
+            foreach ($m in [regex]::Matches($text, $coreRef)) { $closure.UnionWith((Get-CoreClosure $m.Groups[1].Value $path)) }
+            foreach ($m in [regex]::Matches($text, $relRef)) { $pending.Push(@([System.IO.Path]::GetFullPath((Join-Path (Split-Path $path) $m.Groups[1].Value)), $path)) }
         }
         return ,$closure
     }
