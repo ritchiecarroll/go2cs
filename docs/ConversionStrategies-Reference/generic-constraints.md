@@ -450,6 +450,29 @@ func (c *Client[T, L]) First() api.Object { return c.items[0] }
 { return ((any)(c.items[0].ΔCopy()).OrTypedNilOf())?._<api.Object>(); }
 ```
 
+A multi-value call stored into interface slots converts the same way, element by element. The call's results are
+taken into temporaries first, so the witnessed element converts at run time and the others pass as they are, in a
+tuple assignment and in a forwarded return alike:
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.go:29 -->
+```go
+	return s.List()
+```
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:34-35 -->
+```csharp
+    var (ᴛ3, ᴛ4) = s.List();
+    return (((any)(ᴛ3).OrTypedNilOf())?._<Object>(), ᴛ4);
+```
+
+A witnessed position is never projected to its constraint. A func-typed argument whose result is the witnessed type
+parameter passes as it is, since the call names the type argument itself beside its witness:
+
+<!-- source: src/tests/Behavioral/WitnessFuncArgPosition/main.cs:19 -->
+```csharp
+    fmt.Println(lib.First<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(fn));
+```
+
 A witnessed type parameter handed to another generic of the same package (gentype's `Client` embedding the
 unexported `alsoLister` and handing it its type parameters) witnesses that generic at the position too. An interface
 type argument that is the constraint, or embeds it, takes the generic witness, whose calls dispatch through the
