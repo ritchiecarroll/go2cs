@@ -723,6 +723,29 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
+	// The same identity carries a LOCAL generic struct's POINTER converted to a generic interface over the struct's own
+	// type parameters (`return &typedSharedIndexInformer[T]{…}` as `TypedSharedIndexInformer[T]`, client-go's
+	// tools/cache): `[assembly: GoImplement(typeof(typedInformer<,>), typeof(TypedInformer<,>), Pointer = true)]`, and
+	// go2cs-gen writes the generic pointer adapter `typedInformerжTypedInformer<T, TΔObject>` the cast site names. With no
+	// record, a pair no cast in the package instantiates named an adapter nothing wrote (CS0246).
+	if targetIsOpenGeneric && recordable && pointerTarget && !productionPointerImplemented && typeContainsTypeParams(interfaceType) {
+		if ifaceRecord, ok := identityGenericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); ok {
+			if recordName, ok := openGenericImplementRecordName(targetType, targetTypeName); ok {
+				recordName = PointerPrefix + "<" + recordName + ">"
+
+				packageLock.Lock()
+
+				if implementations, exists := interfaceImplementations[ifaceRecord]; exists {
+					implementations.Add(recordName)
+				} else {
+					interfaceImplementations[ifaceRecord] = hashset.NewHashSet([]string{recordName})
+				}
+
+				packageLock.Unlock()
+			}
+		}
+	}
+
 	// The interface-over-T case has one shape a definition record CAN carry: a LOCAL generic named func type converted
 	// to a generic interface that takes the func type's own type parameters, in order (`valueFunc[T](fn)` returned as
 	// `Value[T]`, k8s.io/kube-openapi's pkg/cached). go2cs-gen constructs the interface definition over the delegate's
@@ -1739,9 +1762,14 @@ func genericSourceAdapterIsOpen(sourceType, targetType types.Type, targetTypeNam
 // `typeof(Value<>)`, when its type arguments are exactly the generic named target's type parameters in order: every
 // target argument a distinct type parameter, and the interface's argument at each position identical to the target's.
 // That is the one mapping go2cs-gen can rebuild from two definitions (it constructs the interface over the target's
-// parameters position by position). It reports false for any other pair, and for a shape-witness carrier on either
-// side, whose C# arity is not its Go arity.
+// parameters position by position, witness parameters included). It reports false for any other pair, and for two
+// definitions that do not place shape witnesses alike (shapeWitnessSameLayout), whose C# parameters then do not
+// correspond position by position.
 func identityGenericInterfaceRecordName(targetType, interfaceType types.Type, interfaceTypeName string) (string, bool) {
+	if ptr, ok := types.Unalias(targetType).(*types.Pointer); ok {
+		targetType = ptr.Elem()
+	}
+
 	target, ok := types.Unalias(targetType).(*types.Named)
 
 	if !ok {
@@ -1757,7 +1785,7 @@ func identityGenericInterfaceRecordName(targetType, interfaceType types.Type, in
 	count := target.TypeArgs().Len()
 
 	if count == 0 || iface.TypeArgs().Len() != count || iface.Origin().TypeParams().Len() != count ||
-		shapeWitnessArity(target.Origin().Obj()) != 0 || shapeWitnessArity(iface.Origin().Obj()) != 0 {
+		!shapeWitnessSameLayout(target.Origin().Obj(), iface.Origin().Obj()) {
 		return "", false
 	}
 
@@ -1779,7 +1807,8 @@ func identityGenericInterfaceRecordName(targetType, interfaceType types.Type, in
 		return "", false
 	}
 
-	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", count-1) + ">)", true
+	// Both definitions' C# arity counts the witness parameters they place alike (shapeWitnessSameLayout).
+	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", count+shapeWitnessArity(iface.Origin().Obj())-1) + ">)", true
 }
 
 // anonymousInterfaceEmbeds reports whether source is an ANONYMOUS interface that embeds target, directly or through

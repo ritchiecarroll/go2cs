@@ -359,6 +359,11 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			}
 		}
 
+		// The namespaces whose classes host the methods the pair witnesses forward to (shapeWitnessMethodNamespaces).
+		for namespace := range shapeWitnessMethodNamespaces {
+			lines.Add(fmt.Sprintf("using %s;", namespace))
+		}
+
 		// Sort lines
 		sortedLines := lines.Keys()
 		sort.Strings(sortedLines)
@@ -666,6 +671,13 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				// An open-generic record (convertToInterfaceType) names the type's DEFINITION, which only a typeof
 				// argument can carry: an attribute's type argument cannot be an unbound generic.
 				if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok && strings.HasPrefix(inner, openGenericImplementRecordPrefix) {
+					// A generic interface over the target's own type parameters is a definition too
+					// (identityGenericInterfaceRecordName): `typeof(TypedInformer<,>)`, already in record form.
+					if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s, Pointer = true)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), openGenericTypeofRef(interfaceName)))
+						continue
+					}
+
 					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), Pointer = true)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), qualifyLocalTypeRef(interfaceName)))
 					continue
 				}

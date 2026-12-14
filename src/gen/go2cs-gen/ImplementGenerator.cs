@@ -387,7 +387,15 @@ public class ImplementGenerator : ISourceGenerator
             // returned as `Value[T]`), and only then. Both arguments arrive as their definitions, so the interface is
             // constructed over the delegate's parameters position by position: `valueFuncᴠValue<T> : Value<T>`, the
             // same class the re-open above folds every closed record of the pair into.
-            if (structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate, IsGenericType: true } delegateDefinition &&
+            //
+            // A local generic STRUCT's POINTER takes the same record, `GoImplement(typeof(typedInformer<,>),
+            // typeof(TypedInformer<,>), Pointer = true)` (`return &typedSharedIndexInformer[T]{…}` as
+            // `TypedSharedIndexInformer[T]`, client-go's tools/cache), constructed the same way, so the local generic
+            // pointer adapter below is `typedInformerжTypedInformer<T, TΔObject> : TypedInformer<T, TΔObject>`.
+            // A witness parameter is a parameter of both definitions: the converter writes the record only when the
+            // two place their witnesses alike, so position by position stays the identity.
+            if (structType is INamedTypeSymbol { IsGenericType: true } delegateDefinition &&
+                (delegateDefinition.TypeKind == TypeKind.Delegate || pointer && delegateDefinition.TypeKind == TypeKind.Struct) &&
                 SymbolEqualityComparer.Default.Equals(delegateDefinition, delegateDefinition.OriginalDefinition) &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } interfaceDefinition &&
                 SymbolEqualityComparer.Default.Equals(interfaceDefinition, interfaceDefinition.OriginalDefinition) &&
