@@ -106,9 +106,9 @@ func resetLoadScopedCaches() {
 
 	packageClassMethodTypes.Clear()
 
-	// A foreign package's witness selection is read from that package's syntax in THIS load and matched to objects
-	// by name and token.Pos, which mean nothing against another load's file set.
-	shapeWitnessForeign = map[string]map[types.Object]*shapeWitnessDecl{}
+	// A foreign package's witness record (its selection, interfaces and pairs) is read from that package's syntax in
+	// THIS load, and its objects mean nothing against another load's.
+	shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{}
 
 	descriptorCompanionCacheLock.Lock()
 	descriptorCompanionCache = map[*types.Func][]int{}

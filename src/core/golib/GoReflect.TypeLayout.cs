@@ -9,6 +9,7 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using go.golib;
@@ -892,8 +893,16 @@ public static partial class GoReflect
     // object, and only a nil slice or map ever looks them up, so a non-nil value pays nothing on TypeOf.
     private sealed record NilContainerDims(nint[]? Elem, nint[]? Key);
 
+    // The boxes one container type has interned, each with its lengths. A nil crossing scans them, so it allocates
+    // only the first time its (type, lengths) pair is seen, as Go's convTslice answers a nil slice with no malloc
+    // (runtime/iface.go) and a nil map is one pointer (P2-NIL-DIMS-ALLOC). A type keeps a handful of pairs at most.
+    private sealed class NilContainerBoxes
+    {
+        public ImmutableArray<(NilContainerDims Dims, object Box)> Interned = [];
+    }
+
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, NilContainerDims> s_nilContainerDims = new();
-    private static readonly ConcurrentDictionary<(Type, string), object> s_nilContainerBoxes = new();
+    private static readonly ConcurrentDictionary<Type, NilContainerBoxes> s_nilContainerBoxes = new();
 
     /// <summary>
     /// The interned box of a NIL slice or map that carries array lengths into an interface: <paramref name="nilBox"/>
@@ -907,62 +916,91 @@ public static partial class GoReflect
         if (elemDims is not { Length: > 0 } && keyDims is not { Length: > 0 })
             return nilBox;
 
-        string key = (elemDims is null ? "" : string.Join(",", elemDims)) + "|" + (keyDims is null ? "" : string.Join(",", keyDims));
+        NilContainerBoxes boxes = s_nilContainerBoxes.GetOrAdd(nilBox.GetType(), static _ => new NilContainerBoxes());
 
-        return s_nilContainerBoxes.GetOrAdd((nilBox.GetType(), key), static (_, arg) =>
+        foreach ((NilContainerDims dims, object box) in boxes.Interned)
         {
-            s_nilContainerDims.AddOrUpdate(arg.box, new NilContainerDims(arg.elem, arg.key));
-            return arg.box;
-        }, (box: nilBox, elem: elemDims is { Length: > 0 } ? elemDims : null, key: keyDims is { Length: > 0 } ? keyDims : null));
+            if (sameLengths(dims.Elem, elemDims) && sameLengths(dims.Key, keyDims))
+                return box;
+        }
+
+        lock (boxes)
+        {
+            foreach ((NilContainerDims dims, object box) in boxes.Interned)
+            {
+                if (sameLengths(dims.Elem, elemDims) && sameLengths(dims.Key, keyDims))
+                    return box;
+            }
+
+            NilContainerDims record = new(elemDims is { Length: > 0 } ? elemDims : null, keyDims is { Length: > 0 } ? keyDims : null);
+            return internNilContainerBox(boxes, record, nilBox);
+        }
     }
 
     /// <summary>
     /// <see cref="NilContainerBoxOfDims(object, nint[], nint[])"/> for the lengths the converter writes, which it spells
-    /// as <c>long</c> and passes as spans the call builds on the stack: the same intern table, and the lengths are
-    /// copied into the box's record only when a (type, lengths) pair is first interned, so a later crossing of the
-    /// same nil allocates no lengths array (P2-E2-ALLOC).
+    /// as <c>long</c> and passes as spans the call builds on the stack: the same intern list, and a nil
+    /// <typeparamref name="TBox"/> is boxed and its lengths copied only when a (type, lengths) pair is first interned,
+    /// so every later crossing of the same nil allocates nothing (P2-E2-ALLOC, P2-NIL-DIMS-ALLOC).
     /// </summary>
-    /// <param name="nilBox">A boxed nil <c>slice&lt;T&gt;</c> or <c>map&lt;K, V&gt;</c>.</param>
+    /// <typeparam name="TBox">The nil container's type, a <c>slice&lt;T&gt;</c> or <c>map&lt;K, V&gt;</c>.</typeparam>
     /// <param name="elemDims">The element's (a map's value's) array lengths, outermost first; empty for none.</param>
     /// <param name="keyDims">A map key's array lengths, outermost first; empty for none.</param>
-    public static object NilContainerBoxOfDims(object nilBox, ReadOnlySpan<long> elemDims, ReadOnlySpan<long> keyDims)
+    public static object NilContainerBoxOfDims<TBox>(ReadOnlySpan<long> elemDims, ReadOnlySpan<long> keyDims) where TBox : struct
     {
         if (elemDims.IsEmpty && keyDims.IsEmpty)
-            return nilBox;
+            return default(TBox);
 
-        (Type, string) id = (nilBox.GetType(), nilContainerKey(elemDims) + "|" + nilContainerKey(keyDims));
+        NilContainerBoxes boxes = s_nilContainerBoxes.GetOrAdd(typeof(TBox), static _ => new NilContainerBoxes());
 
-        if (s_nilContainerBoxes.TryGetValue(id, out object? interned))
-            return interned;
-
-        // A span cannot ride into the intern factory, so the record is made here, on the first crossing only.
-        NilContainerDims record = new(nilContainerLengths(elemDims), nilContainerLengths(keyDims));
-
-        return s_nilContainerBoxes.GetOrAdd(id, static (_, arg) =>
+        foreach ((NilContainerDims dims, object box) in boxes.Interned)
         {
-            s_nilContainerDims.AddOrUpdate(arg.box, arg.record);
-            return arg.box;
-        }, (box: nilBox, record));
+            if (sameLengths(dims.Elem, elemDims) && sameLengths(dims.Key, keyDims))
+                return box;
+        }
+
+        lock (boxes)
+        {
+            foreach ((NilContainerDims dims, object box) in boxes.Interned)
+            {
+                if (sameLengths(dims.Elem, elemDims) && sameLengths(dims.Key, keyDims))
+                    return box;
+            }
+
+            NilContainerDims record = new(nilContainerLengths(elemDims), nilContainerLengths(keyDims));
+            return internNilContainerBox(boxes, record, default(TBox));
+        }
     }
 
-    // The intern key of a lengths span: the text string.Join(",", lengths) gives the nint[] form, so both forms
-    // share one box per (type, lengths).
-    private static string nilContainerKey(ReadOnlySpan<long> dims)
+    // Records a new box's lengths and publishes it to its type's intern list; the caller holds the list's lock.
+    private static object internNilContainerBox(NilContainerBoxes boxes, NilContainerDims record, object box)
     {
-        if (dims.IsEmpty)
-            return "";
+        s_nilContainerDims.AddOrUpdate(box, record);
+        boxes.Interned = boxes.Interned.Add((record, box));
+        return box;
+    }
 
-        System.Text.StringBuilder text = new();
+    // Whether an interned record's lengths (null for none) are these lengths.
+    private static bool sameLengths(nint[]? recorded, ReadOnlySpan<nint> dims)
+    {
+        return recorded is null ? dims.IsEmpty : dims.SequenceEqual(recorded);
+    }
+
+    private static bool sameLengths(nint[]? recorded, ReadOnlySpan<long> dims)
+    {
+        if (recorded is null)
+            return dims.IsEmpty;
+
+        if (recorded.Length != dims.Length)
+            return false;
 
         for (int i = 0; i < dims.Length; i++)
         {
-            if (i > 0)
-                text.Append(',');
-
-            text.Append(dims[i]);
+            if (recorded[i] != dims[i])
+                return false;
         }
 
-        return text.ToString();
+        return true;
     }
 
     // A nil container box's lengths record, made once per interned (type, lengths) pair.
