@@ -79,10 +79,12 @@ func TestStructLoadCycleRefused(t *testing.T) {
 			`type C struct{ E Expected[D] }; type F struct{ M Expected[C] }`, nil},
 
 		// Refused: a true cycle through those instantiations still closes (measured: TypeLoadException): F reaches itself
-		// through Expected[C] and C's Expected[[]F], however many unrelated Expected instantiations sit beside it.
+		// through Expected[C] and C's Expected[[]F], however many unrelated Expected instantiations sit beside it. Either
+		// link closes it; the diagnostic names the first in source order, C.Back at column 90 (positionLess), where the
+		// lexical compare of position spellings named F.M at column 127.
 		{"a true cycle beside unrelated instantiations", `type Expected[T any] struct{ Null bool; Value T }; ` +
 			`type C struct{ E Expected[[]string]; Back Expected[[]F] }; type F struct{ M Expected[C] }`,
-			[]string{"C and F", "F.M", "Expected[C], a generic type the package declares"}},
+			[]string{"C and F", "C.Back", "Expected[[]F], a generic type the package declares"}},
 		{"through the package's own generic struct over a slice", `type Expected[T any] struct{ Null bool; Value T }; ` +
 			`type A struct{ b B }; type B struct{ kids Expected[[]A] }`,
 			[]string{"A", "B", "B.kids", "Expected[[]A], a generic type the package declares"}},
