@@ -3218,9 +3218,7 @@ public class ImplementGenerator : ISourceGenerator
     // enclose, so `struct{ *exec.ExitError }` (os/exec's methods are in go.os) satisfying an interface from a module
     // package or package main was CS1929 on every member (k8s.io/utils exec's ExitErrorWrapper). The constraint proxy
     // imports its element's namespace for the same reason (EmitConstraintProxy).
-    // TypeGenerator's promoted-method host forwards to a FOREIGN embed in the same extension form
-    // (`target.ObjectMeta.GetName()`), so its struct template takes these usings too (k8s.io/api core/v1's Pod).
-    internal static string[] WithEmbedNamespaces(string[] usingStatements, ITypeSymbol structType, string packageNamespace)
+    private static string[] WithEmbedNamespaces(string[] usingStatements, ITypeSymbol structType, string packageNamespace)
     {
         if (structType is not INamedTypeSymbol namedStruct)
             return usingStatements;
