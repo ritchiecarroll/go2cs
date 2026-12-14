@@ -1082,10 +1082,15 @@ func applyExportedTypeAliases(results [][2]string, info PackageInfo) {
 	// (packageKeepsDirectorySegment): math/rand/v2's class path is math.rand.v2.rand (class
 	// rand_package), while the path-derived math.rand.v2 targets the nonexistent v2_package
 	// (CS0426). A name.vN tail (gopkg.in/yaml.v3, path-formed gopkg.in.yaml.v3) ends in the same
-	// vN segment here. info.PackageName itself stays path-formed — it also names the referenced .csproj.
+	// vN segment here. A package NAMED for its vN tail (k8s.io/api/autoscaling/v2 is `package v2`)
+	// keeps no extra segment (packageKeepsDirectorySegment is false), so its class stays
+	// k8s.io.api.autoscaling.v2_package and the tail is replaced, as for any other package; the
+	// append is decided by the namespace's own predicate. info.PackageName itself stays path-formed —
+	// it also names the referenced .csproj.
 	classPath := info.PackageName
 
-	if idx := strings.LastIndex(classPath, "."); idx != -1 && majorVersionSegmentRegex.MatchString(classPath[idx+1:]) {
+	if idx := strings.LastIndex(classPath, "."); idx != -1 && majorVersionSegmentRegex.MatchString(classPath[idx+1:]) &&
+		packageKeepsDirectorySegment(classPath[idx+1:], info.RootPackageName) {
 		classPath = classPath + "." + info.RootPackageName
 	} else if idx != -1 {
 		classPath = classPath[:idx+1] + info.RootPackageName

@@ -1912,9 +1912,10 @@ Four derivations name a `/vN` package, reached by different renderers, and all f
    `rootPackageNameFromPathParts` returns the parent segment for a `/vN` tail. `PackageName` stays
    path-formed; it also names the referenced `.csproj`, which IS `math.rand.v2.csproj`.
 4. **Imported type-alias TARGET class**: `applyExportedTypeAliases` (`importOperations.go`) qualifies
-   an imported alias's target from `PackageName`; for a `/vN` tail it APPENDS `RootPackageName` to
-   the path (`go.math.rand.v2.rand_package.<Type>`), and for any other tail it replaces the final
-   segment with it.
+   an imported alias's target from `PackageName`; for a `/vN` tail that the package keeps (its name
+   differs from the tail) it APPENDS `RootPackageName` to the path
+   (`go.math.rand.v2.rand_package.<Type>`), and otherwise it replaces the final segment with it, so
+   a `package v2` at a `/v2` tail stays `…v2_package`, as its namespace does.
 
 A package literally named `vN` takes its type-graph name wherever the graph is loaded; the
 regex/parent-segment rule is only the fallback. Guarded by the `VersionedImportSiblings` behavioral

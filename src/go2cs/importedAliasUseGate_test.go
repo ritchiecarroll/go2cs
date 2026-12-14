@@ -56,3 +56,36 @@ func TestParsedImportedAliasDeclaresOnlyWhenReferenced(t *testing.T) {
 		}
 	}
 }
+
+// An imported alias's TARGET class keeps a major-version tail as a namespace segment only when the
+// package does: math/rand/v2 (`package rand`) and gopkg.in/yaml.v3 (`package yaml`) append the package
+// name after the version, while k8s.io/api/autoscaling/v2 (`package v2`, named for its tail) keeps
+// no extra segment, exactly as its namespace does (packageKeepsDirectorySegment). Appending there
+// named a nonexistent nested class, go.k8s.io.api.autoscaling.v2.v2_package (CS0426).
+func TestImportedAliasTargetFollowsTheVersionSegmentRule(t *testing.T) {
+	cases := []struct {
+		info   PackageInfo
+		alias  string
+		target string
+	}{
+		{PackageInfo{PackageName: "math.rand.v2", RootPackageName: "rand", SourceDir: "math/rand/v2"},
+			"rand.Other", "go.math.rand.v2.rand_package." + ShadowVarMarker + "Other"},
+		{PackageInfo{PackageName: "gopkg.in.yaml.v3", RootPackageName: "yaml", SourceDir: "gopkg.in/yaml.v3"},
+			"yaml.Other", "go.gopkg.@in.yaml.v3.yaml_package." + ShadowVarMarker + "Other"},
+		{PackageInfo{PackageName: "k8s.io.api.autoscaling.v2", RootPackageName: "v2", SourceDir: "k8s.io/api/autoscaling/v2"},
+			"v2.Other", "go.k8s.io.api.autoscaling.v2_package." + ShadowVarMarker + "Other"},
+	}
+
+	for _, c := range cases {
+		isolateConverterPathGlobals(t)
+		resetPackageState(&packages.Package{})
+		packageName = "consumer"
+		packageNamespace = "go"
+
+		applyExportedTypeAliases([][2]string{{"Other", ShadowVarMarker + "Other"}}, c.info)
+
+		if got := importedTypeAliases[c.alias]; got != c.target {
+			t.Errorf("%s: alias %s targets %q, want %q", c.info.PackageName, c.alias, got, c.target)
+		}
+	}
+}
