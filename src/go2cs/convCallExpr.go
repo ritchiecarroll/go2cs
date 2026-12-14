@@ -3102,7 +3102,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				if signatureMentionsTypeParams(paramType) {
 					structuralParamType = v.instantiatedParamType(callExpr, i)
 
-					if structuralParamType == nil || signatureMentionsTypeParams(structuralParamType) {
+					// A type parameter the instantiated parameter still names is the caller's own when the function being
+					// converted declares it, in its own list or its receiver's (btree's node[T] methods passing n.cow.less, a
+					// LessFunc[T], to items[T].find's `less func(T, T) bool`): its C# name is in scope here, so the wrap
+					// targets `Func<T, T, bool>`.
+					if structuralParamType == nil || signatureMentionsTypeParams(structuralParamType) && !v.typeParamsDeclaredByCurrentFunc(structuralParamType) {
 						structuralParamType = nil
 					}
 				}
@@ -7180,6 +7184,30 @@ func typeContainsTypeParams(t types.Type) bool {
 	}
 
 	return false
+}
+
+// typeParamsDeclaredByCurrentFunc reports whether every type parameter t mentions is declared by the function being
+// converted, in its own type parameter list or its receiver's, so that each is in scope in the emitted C#.
+func (v *Visitor) typeParamsDeclaredByCurrentFunc(t types.Type) bool {
+	if v.currentFuncSignature == nil {
+		return false
+	}
+
+	declared := map[*types.TypeParam]bool{}
+
+	for _, list := range []*types.TypeParamList{v.currentFuncSignature.TypeParams(), v.currentFuncSignature.RecvTypeParams()} {
+		for i := range list.Len() {
+			declared[list.At(i)] = true
+		}
+	}
+
+	for _, typeParam := range liftCapturedTypeParams(t) {
+		if !declared[typeParam] {
+			return false
+		}
+	}
+
+	return true
 }
 
 // signatureMentionsTypeParams reports whether t is a func signature any of whose parameters or results is, or

@@ -412,6 +412,17 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		return
 	}
 
+	// A defined type over a named FUNC type is a delegate of its own (visitDefinedFuncType).
+	if !typeSpec.Assign.IsValid() {
+		switch typeSpec.Type.(type) {
+		case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
+			if signature, ok := identType.Underlying().(*types.Signature); ok {
+				v.visitDefinedFuncType(signature, identType, name)
+				return
+			}
+		}
+	}
+
 	switch typeSpecType := typeSpec.Type.(type) {
 	case *ast.ArrayType:
 		v.visitArrayType(typeSpecType, identType, name, typeSpec.Comment)
