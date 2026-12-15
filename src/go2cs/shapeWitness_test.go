@@ -834,6 +834,21 @@ func Inline[T any, P interface {
 }
 `
 
+// shapeWitnessNamedPointerMethodCarrier is the fixture with values' method calling P's method directly, which makes
+// values a witness CARRIER: its C# definition takes the witness in P's place (values<T, PΔMarkerPtr>).
+func shapeWitnessNamedPointerMethodCarrier(t *testing.T) string {
+	t.Helper()
+
+	carrier := strings.Replace(shapeWitnessNamedPointerMethodFixture, "var p P = &vs[i]\n\t\tvar m Marker = p\n\t\tout = append(out, m.Mark())",
+		"var p P = &vs[i]\n\t\tout = append(out, p.Mark())", 1)
+
+	if carrier == shapeWitnessNamedPointerMethodFixture {
+		t.Fatal("the fixture's values.marks body moved; values is no longer made a carrier")
+	}
+
+	return carrier
+}
+
 // TestShapeWitnessNamedPointerMethodIsIntrinsic: an exported library declaration under a NAMED pointer-method
 // constraint is witnessed from its own source (its importers' pointer instantiations have no other route, GO2CS2005
 // ruling 3a), so its arity is the same in production and in a -tests variant whose test instantiates it at a pointer
@@ -904,7 +919,7 @@ func TestShapeWitnessTestVariantPairsNameProductionsWitness(t *testing.T) {
 
 	writeModuleFiles(t, dir, map[string]string{
 		"go.mod": "module example/ovp\n\ngo 1.23\n",
-		"ov/ov.go": strings.Replace(shapeWitnessNamedPointerMethodFixture, "package ov\n", "package ov\n", 1) + `
+		"ov/ov.go": shapeWitnessNamedPointerMethodCarrier(t) + `
 type own struct{ n string }
 
 func (o *own) Mark() string { return o.n }
@@ -920,6 +935,8 @@ type item struct{ n string }
 func (i *item) Mark() string { i.n += "!"; return i.n }
 
 func TestValues(t *testing.T) { _ = Values([]item{{"a"}}) }
+
+func TestMarks(t *testing.T) { _ = values[item, *item]([]item{{"b"}}).marks() }
 `,
 		"ov/ext_test.go": "package ov_test\n\nimport \"testing\"\n\nfunc TestNothing(t *testing.T) {}\n",
 	})
@@ -986,6 +1003,12 @@ func TestValues(t *testing.T) { _ = Values([]item{{"a"}}) }
 	if !strings.Contains(internalTest, "Values<item, itemжMarkerPtrΔshape>(") {
 		t.Errorf("the test's call does not pass its pair:\n%s", internalTest)
 	}
+
+	// A test file naming a production carrier type drops the erased P and passes the witness, as production's own
+	// spelling does; the Go pointer in the witness slot is not C# (CS0453 against PΔMarkerPtr : struct).
+	if !strings.Contains(internalTest, "values<item, itemжMarkerPtrΔshape>") || strings.Contains(internalTest, "values<item, ж<item>>") {
+		t.Errorf("the test's conversion to production's values does not name its witness:\n%s", internalTest)
+	}
 }
 
 // TestShapeWitnessErasedPositionHolderArity: a witnessed generic type's erased pointer-method position is REPLACED by
@@ -1000,24 +1023,23 @@ func TestShapeWitnessErasedPositionHolderArity(t *testing.T) {
 	appDir := filepath.Join(root, "app")
 
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/ovh\n\ngo 1.23\n")
-	// values' method calls P's method directly, which makes values a carrier.
-	carrier := strings.Replace(shapeWitnessNamedPointerMethodFixture, "var p P = &vs[i]\n\t\tvar m Marker = p\n\t\tout = append(out, m.Mark())",
-		"var p P = &vs[i]\n\t\tout = append(out, p.Mark())", 1)
-
-	if carrier == shapeWitnessNamedPointerMethodFixture {
-		t.Fatal("the fixture's values.marks body moved; this test no longer makes values a carrier")
-	}
-
-	writeModuleFile(t, filepath.Join(appDir, "ov", "ov.go"), carrier)
+	writeModuleFile(t, filepath.Join(appDir, "ov", "ov.go"), shapeWitnessNamedPointerMethodCarrier(t))
+	writeModuleFile(t, filepath.Join(appDir, "ovn", "ovn.go"), strings.Replace(shapeWitnessNamedPointerMethodFixture, "package ov\n", "package ovn\n", 1))
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
-import "example.com/ovh/ov"
+import (
+	"example.com/ovh/ov"
+	"example.com/ovh/ovn"
+)
 
 type item struct{ n string }
 
 func (i *item) Mark() string { return i.n }
 
-func main() { _ = ov.Marks([]item{{"a"}}) }
+func main() {
+	_ = ov.Marks([]item{{"a"}})
+	_ = ovn.Marks([]item{{"a"}})
+}
 `)
 
 	options := Options{
@@ -1035,22 +1057,31 @@ func main() { _ = ov.Marks([]item{{"a"}}) }
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	info := ""
+	infos := map[string]string{}
 
 	_ = filepath.WalkDir(options.go2csPath, func(path string, entry fs.DirEntry, err error) error {
-		if err == nil && !entry.IsDir() && entry.Name() == "package_info.cs" && filepath.Base(filepath.Dir(path)) == "ov" {
-			info = readGenerated(t, path)
+		if err == nil && !entry.IsDir() && entry.Name() == "package_info.cs" {
+			infos[filepath.Base(filepath.Dir(path))] = readGenerated(t, path)
 		}
 
 		return nil
 	})
 
-	if info == "" {
-		t.Fatalf("ov's package_info.cs was not emitted under %s", options.go2csPath)
-	}
+	// ov's values is a carrier: P's place holds the witness. ovn's is selected but not a carrier (its method reaches P
+	// only through Marker), so P is erased and nothing takes its place: values<T>, an open name of one parameter.
+	for _, arm := range []struct{ pkg, want string }{
+		{"ov", "[GoMethodHost(typeof(ov_package.values<,>))"},
+		{"ovn", "[GoMethodHost(typeof(ovn_package.values<>))"},
+	} {
+		info, ok := infos[arm.pkg]
 
-	if !strings.Contains(info, "[GoMethodHost(typeof(ov_package.values<,>))") {
-		t.Errorf("values' method holder does not name its two-parameter C# definition:\n%s", info)
+		if !ok {
+			t.Fatalf("%s's package_info.cs was not emitted under %s", arm.pkg, options.go2csPath)
+		}
+
+		if !strings.Contains(info, arm.want) {
+			t.Errorf("%s's values holder does not name its C# definition's arity, want %s:\n%s", arm.pkg, arm.want, info)
+		}
 	}
 }
 
