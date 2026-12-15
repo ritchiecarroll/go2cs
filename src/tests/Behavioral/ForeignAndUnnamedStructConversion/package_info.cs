@@ -29,8 +29,10 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b417574687a20696e743b204f7264657220696e747d", "laterConfig_Retry")]
 [assembly: GoDynamicTypeLift("7374727563747b42706d20696e747d", "laterBox_V")]
 [assembly: GoDynamicTypeLift("7374727563747b487a20696e747d", "anonBox_V")]
+[assembly: GoDynamicTypeLift("7374727563747b506572696f642075696e7436347d", "laterConfig_Profiles")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -81,7 +83,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA9OAA8glJSClIKCkoKClIKUgpSClJSCgoKCgoKClIKCkoKC+ICAgKKAgICilgAJDICAooCAooKCgpSCgoKUgoKCkoCAooCAooCAooCAooCAooCAooKCgpSCgoKoggAICoKSgICigICigoKClIKCgpSCgoKSgICigICigICigICigICigoKUgoKClIKCgqiCmILIgpSigoKUpoCAgKKCgoKUgoKClIKCgoKUgpKAgKKCgJKUgoKQkpSCgpKkgICigICigoKUgoKUgoKClIKCgpSCgviUgoKCgoKUgoKCgoKCgpSUgoKCgoKClJSCgoKCgoKUlIKCtJSCgoKCqIKUooKClKaUgICAooKCgpSCgoKUgoKCgpSCkoCAooKAkpSCgpCilIKCkqSAgKKAgKKCgpSCgpSCgoKUgoKClIKC+JSCgoKCgpSCgoKCgoKClJSCgoKCgoKUlIKCgoKCgpSUgoK0lIKCgoKogpSklIKUpKaCgoKUkoKCgoKCgoKClIKCgoKCgoKClKaCgoKClIKCgoKCgoKClIKCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoLKgoKCpoKCgqaCgoKCgqaCgoKCgqaCgoKCtoKClKKmpoKCgpSCpqaCgoKUgqamgoKCpoKCgqaCgoKUlLaUtuaigqaCpoKCgqaigqYACQiCgoKCgoKCgoKmgoKCgg==", "230-230:1;235-235:1;240-240:1;357-357:1;362-362:1;367-367:1", "", "", "", "302:59,303:9,461:57,462:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA9OAA8glJSClIKCkoKClIKUgpSClJSCgoKCgoKClIKCkoKC+ICAgKKAgICilgAJDICAooCAooKCgpSCgoKUgoKCkoCAooCAooCAooCAooCAooCAooKCgpSCgoKoggAICoKSgICigICigoKClIKCgpSCgoKSgICigICigICigICigICigoKUgoKClIKCgqiCmILIgpSigoKUpoCAgKKCgoKUgoKClIKCgoKUgpKAgKKCgJKUgoKQkpSCgpKkgICigICigoKUgoKUgoKClIKCgpSCgviUgoKCgoKUgoKCgoKCgpSUgoKCgoKClJSCgoKCgoKUlIKCtJSCgoKCqIKUooKClKaUgICAooKCgpSCgoKUgoKCgpSCkoCAooKAkpSCgpCilIKCkqSAgKKAgKKCgpSCgpSCgoKUgoKClIKC+JSCgoKCgpSCgoKCgoKClJSCgoKCgoKUlIKCgoKCgpSUgoK0lIKCgoKogpSklIKUpKaCgoKUkoKCgoKCgoKClIKCgoKCgoKClKaCgoKClIKCgoKCgoKClIKCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoLKgoKCpoKCgqaCgoKCgqaCgoKCgqaCgoKCtoKClKKmpoKCgpSCpqaCgoKUgqamgoKCpoKCgqaCgoKUlLaUtuaigqaCpoKCgqaigqYACQiCgoKCgoKCgoKCpoKCgoKqgso=", "230-230:1;235-235:1;240-240:1;357-357:1;362-362:1;367-367:1", "", "", "", "302:59,303:9,461:57,462:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -104,6 +106,9 @@ public static partial class main_package
     internal partial struct foreignBox {}
     internal partial struct laterBox {}
     internal partial struct laterBox_V {}
+    internal partial struct laterConfig {}
+    internal partial struct laterConfig_Profiles {}
+    internal partial struct laterConfig_Retry {}
     internal partial struct laterTempo_r {}
     internal partial struct localBox {}
     internal partial struct note {}

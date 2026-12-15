@@ -265,6 +265,12 @@ func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
 					continue
 				}
 
+				// A named map's declaration registers no lift for the struct it holds (`type M map[string]struct{ X int }`
+				// does not convert at master), so a function above it has nothing to adopt and keeps its own.
+				if _, namedMap := typeSpec.Type.(*ast.MapType); namedMap {
+					continue
+				}
+
 				ast.Inspect(typeSpec.Type, func(node ast.Node) bool {
 					switch node := node.(type) {
 					case *ast.FuncType, *ast.InterfaceType, *ast.IndexExpr, *ast.IndexListExpr:

@@ -909,7 +909,7 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
   operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:46, 49-50, 66, 72 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
 ```csharp
 [assembly: GoImplicitConv<anonBox_V, hertz>]
 …
@@ -977,7 +977,7 @@ internal static laterTempo_r /*r*/ laterTempo() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:53-54 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:55-56 -->
 ```csharp
 [assembly: GoImplicitConv<laterBox_V, laterTempo_r>]
 [assembly: GoImplicitConv<laterTempo_r, laterBox_V>]

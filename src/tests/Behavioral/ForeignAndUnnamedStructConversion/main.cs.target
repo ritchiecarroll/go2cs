@@ -820,6 +820,7 @@ internal static void twoLifts() {
     (eq, ne) = liftCompare(59);
     fmt.Println("lifts: compare:", eq, ne);
     fmt.Println("lifts: switch:", liftSwitch(60), liftSwitch(59));
+    fmt.Println("lifts: declared map and pointer fields:", liftDeclared());
 }
 
 internal static void main() {
@@ -827,6 +828,28 @@ internal static void main() {
     namedAndUnnamed();
     everyOtherPlace();
     twoLifts();
+}
+
+internal static nint liftDeclared() {
+    var c = new laterConfig(
+        Profiles: new map<@string, laterConfig_Profiles>{["hourly"] = new(Period: 3600)},
+        Retry: Ꮡ(new laterConfig_Retry(Authz: 3, Order: 5))
+    );
+
+    return (nint)c.Profiles["hourly"].Period + (~c.Retry).Authz + (~c.Retry).Order;
+}
+
+partial struct laterConfig_Profiles /*dyn*/ {
+    public uint64 Period;
+}
+
+partial struct laterConfig_Retry /*dyn*/ {
+    public nint Authz, Order;
+}
+
+partial struct laterConfig {
+    public map<@string, laterConfig_Profiles> Profiles;
+    public ж<laterConfig_Retry> Retry;
 }
 
 } // end main_package
