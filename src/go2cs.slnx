@@ -1002,7 +1002,9 @@
     <Project Path="tests/Behavioral/KeyedLiteralOmittedEmbed/KeyedLiteralOmittedEmbed.csproj" />
     <Project Path="tests/Behavioral/KeyedLiteralOmittedEmbed/lib/KeyedLiteralOmittedEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/KeywordDirectorySegment/KeywordDirectorySegment.csproj" />
+    <Project Path="tests/Behavioral/KeywordDirectorySegment/array/x/KeywordDirectorySegment.array.x.csproj" />
     <Project Path="tests/Behavioral/KeywordDirectorySegment/case/lib/KeywordDirectorySegment.case.lib.csproj" />
+    <Project Path="tests/Behavioral/KeywordDirectorySegment/slice/KeywordDirectorySegment.slice.csproj" />
     <Project Path="tests/Behavioral/KeywordDirectorySegment/struct/KeywordDirectorySegment.struct.csproj" />
     <Project Path="tests/Behavioral/KeywordNamedTypes/KeywordNamedTypes.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/KeywordPackageAliases.csproj" />

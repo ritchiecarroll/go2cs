@@ -187,7 +187,9 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="array/x/KeywordDirectorySegment.array.x.csproj" />
     <ProjectReference Include="case/lib/KeywordDirectorySegment.case.lib.csproj" />
+    <ProjectReference Include="slice/KeywordDirectorySegment.slice.csproj" />
     <ProjectReference Include="struct/KeywordDirectorySegment.struct.csproj" />
   </ItemGroup>
 

@@ -1,10 +1,13 @@
 namespace go;
 
 using fmt = fmt_package;
+using x = KeywordDirectorySegment.array.x_package;
 using lib = KeywordDirectorySegment.@case.lib_package;
+using sl = KeywordDirectorySegment.slice.sl_package;
 using structpb = KeywordDirectorySegment.@struct.structpb_package;
 using KeywordDirectorySegment.@case;
 using KeywordDirectorySegment.@struct;
+using KeywordDirectorySegment.array;
 
 partial class main_package {
 
@@ -18,6 +21,8 @@ internal static void main() {
 
     var p = new lib.Pair(First: "go", Second: "cs");
     fmt.Println(p.Join());
+
+    fmt.Println(sl.Count("a", "b", "c"), x.Twice(21));
 }
 
 } // end main_package
