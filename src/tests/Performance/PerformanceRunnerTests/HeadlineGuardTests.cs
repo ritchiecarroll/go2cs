@@ -247,6 +247,47 @@ public class HeadlineGuardTests
         // ...and only in the file the allowance names.
         string props2 = props.Replace("</Project>", "<Import Project=\"" + Headline.TwinsTargetsImport + "\" /></Project>");
         AssertNames(Headline.BuildFileRefusals(Props, props2, Headline.BuildFiles[Props]), "<Import>");
+
+        // golib's Native AOT defaults likewise: admitted in the targets at their one Project expression, nowhere else.
+        StringAssert.Contains(targets, "Project=\"" + Headline.AotTargetsImport + "\"", "the targets import golib's Native AOT defaults");
+        planted = targets.Replace("go.lib.aot.targets\"", "go.lib.rollforward.targets\"");
+        Assert.AreNotEqual(targets, planted, "the plant did not land");
+        AssertNames(Headline.BuildFileRefusals(Targets, planted, Headline.BuildFiles[Targets]), "<Import>");
+        props2 = props.Replace("</Project>", "<Import Project=\"" + Headline.AotTargetsImport + "\" /></Project>");
+        AssertNames(Headline.BuildFileRefusals(Props, props2, Headline.BuildFiles[Props]), "<Import>");
+    }
+
+    // ---- what a Native AOT publish compiled with ----
+
+    // The compiler response files of a real publish with and without golib's defaults (PerfChannel on the i9,
+    // 2026-12-13), cut to the switches the readback reads.
+    private const string DefaultsRsp = "obj\\PerfChannel.ilc.rsp\r\n-o:PerfChannel.obj\r\n--methodbodyfolding:none\r\n--targetos:windows\r\n";
+    private const string SdkDefaultsRsp = "obj\\PerfChannel.ilc.rsp\r\n-o:PerfChannel.obj\r\n-g\r\n--methodbodyfolding:generic\r\n--targetos:windows\r\n";
+    private const string PlainProject = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup></Project>";
+
+    [TestMethod]
+    public void APublishWithGolibsAotDefaultsPasses() =>
+        Assert.AreEqual(0, Headline.AotDefaultsRefusals("PerfChannel.ilc.rsp", DefaultsRsp, PlainProject).Count);
+
+    [TestMethod]
+    public void APublishWithTheSdksFoldingAndSymbolsIsRefusedByName()
+    {
+        IReadOnlyList<HeadlineRefusal> refused = Headline.AotDefaultsRefusals("PerfChannel.ilc.rsp", SdkDefaultsRsp, PlainProject);
+        Assert.AreEqual(2, refused.Count, string.Join(" | ", refused));
+        AssertNames(refused, "PerfChannel.ilc.rsp method body folding: --methodbodyfolding:generic");
+        AssertNames(refused, "PerfChannel.ilc.rsp native debug symbols: -g");
+
+        // Each half alone, and a response file the publish did not leave.
+        AssertNames(Headline.AotDefaultsRefusals("x", DefaultsRsp.Replace("--methodbodyfolding:none\r\n", ""), PlainProject), "no --methodbodyfolding switch");
+        Assert.AreEqual(1, Headline.AotDefaultsRefusals("x", DefaultsRsp + "-g\r\n", PlainProject).Count);
+        AssertNames(Headline.AotDefaultsRefusals("PerfChannel.ilc.rsp", null, PlainProject), "not found");
+    }
+
+    [TestMethod]
+    public void ADefaultTheProjectChoseIsNotReadBack()
+    {
+        string chose = PlainProject.Replace("</PropertyGroup>", "<IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies><NativeDebugSymbols>true</NativeDebugSymbols></PropertyGroup>");
+        Assert.AreEqual(0, Headline.AotDefaultsRefusals("PerfChannel.ilc.rsp", SdkDefaultsRsp, chose).Count);
     }
 
     // bc0f7ecf11 (2026-11-14) pinned go2csPath in the performance tree's props; the guard (1e3f492cdb, 2026-10-31)

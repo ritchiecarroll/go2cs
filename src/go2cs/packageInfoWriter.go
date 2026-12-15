@@ -29,6 +29,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/ritchiecarroll/hashset"
@@ -669,16 +670,35 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				}
 				// An open-generic record (convertToInterfaceType) names the type's DEFINITION, which only a typeof
 				// argument can carry: an attribute's type argument cannot be an unbound generic.
+				//
+				// A generic interface over the target's own type parameters is recorded by its definition too
+				// (genericInterfaceRecordName): `typeof(Value<>)`, already in record form, with the positions of the
+				// parameters it takes when they are not the target's in order.
+				interfaceRecord := "typeof(" + qualifyLocalTypeRef(interfaceName) + ")"
+				interfaceArguments := ""
+
+				if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
+					interfaceRecord = openGenericTypeofRef(interfaceName)
+
+					if positions := genericInterfaceRecordArguments[closedCarrierPairKey(recordedInterfaceName, implementation)]; len(positions) > 0 {
+						spelled := make([]string, len(positions))
+
+						for i, position := range positions {
+							spelled[i] = strconv.Itoa(position)
+						}
+
+						interfaceArguments = ", InterfaceArguments = new[] { " + strings.Join(spelled, ", ") + " }"
+					}
+				}
+
 				if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok && strings.HasPrefix(inner, openGenericImplementRecordPrefix) {
-					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), Pointer = true)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), qualifyLocalTypeRef(interfaceName)))
+					lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s, Pointer = true%s)]", openGenericTypeofRef(strings.TrimSuffix(inner, ">")), interfaceRecord, interfaceArguments))
 					continue
 				}
 
 				if strings.HasPrefix(implementation, openGenericImplementRecordPrefix) {
-					// A generic interface over the target's own type parameters is recorded by its definition too
-					// (identityGenericInterfaceRecordName): `typeof(Value<>)`, already in record form.
 					if strings.HasPrefix(interfaceName, openGenericImplementRecordPrefix) {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s)]", openGenericTypeofRef(implementation), openGenericTypeofRef(interfaceName)))
+						lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, %s%s)]", openGenericTypeofRef(implementation), interfaceRecord, interfaceArguments))
 						continue
 					}
 

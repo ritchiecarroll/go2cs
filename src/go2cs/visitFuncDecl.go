@@ -2828,6 +2828,16 @@ var linknameForwardTargets = map[string]bool{
 	// reflect's typedmemmove, pulled by github.com/modern-go/reflect2 (json-iterator's reflection layer). Bodyless in
 	// Go; it forwards to the hand-owned bridge linknameForwardBridges names.
 	"reflect.typedmemmove": true,
+	// reflect2's map and allocation pulls (unsafe_link.go, go_above_118.go, go_above_19.go), each answered by a
+	// hand-owned bridge (linknameForwardBridges). makemap, mapaccess and unsafe_New are bodyless in reflect;
+	// mapiterinit and mapiternext are not declared by reflect at all (linknameForwardPushOnly); mapassign has a Go
+	// body over the bodyless mapassign0 (linknameForwardBridgeOverBody).
+	"reflect.mapiterinit": true,
+	"reflect.mapiternext": true,
+	"reflect.makemap":     true,
+	"reflect.mapassign":   true,
+	"reflect.mapaccess":   true,
+	"reflect.unsafe_New":  true,
 }
 
 // linknameForwardHandleElsewhere names linknameForwardTargets rows that packageFuncAccess widens
@@ -2876,18 +2886,73 @@ var linknameForwardDefinitions = map[string]string{
 // through reflect.NewAt's resolution and refuses BY NAME where a pointer names no storage it can resolve.
 // TestLinknameForwardTargetsMatchGoSource verifies each entry: a forward row, a bodyless Go target, and a hand-owned
 // public static bridge.
+//
+// reflect2's map and allocation pulls (T36 MAP-FORWARDS): mapiterinit, mapiternext, makemap, mapassign, mapaccess and
+// unsafe_New, which json-iterator reaches for every map it encodes or decodes and for every key and element it
+// decodes. Each was a throwing stub; each bridge answers through reflect's own map and allocation operations (MapRange,
+// MakeMapWithSize, SetMapIndex, MapIndex, New) and refuses by name where a word names nothing it can resolve.
 var linknameForwardBridges = map[string]string{
 	"reflect.typedmemmove": "reflect.GoLinknameTypedmemmove",
+	"reflect.mapiterinit":  "reflect.GoLinknameMapiterinit",
+	"reflect.mapiternext":  "reflect.GoLinknameMapiternext",
+	"reflect.makemap":      "reflect.GoLinknameMakemap",
+	"reflect.mapassign":    "reflect.GoLinknameMapassign",
+	"reflect.mapaccess":    "reflect.GoLinknameMapaccess",
+	"reflect.unsafe_New":   "reflect.GoLinknameUnsafeNew",
 }
 
-// linknameForwardBridgeShapes is the one pull shape each linknameForwardBridges bridge answers: the puller's parameter
-// kinds, in order, with no results and no variadic. Go accepts any signature for a pull, so a puller may declare
-// another (a typed first parameter, `t *rtype`); forwarding that to the bridge would not compile, since nothing
-// converts a ж<T> to unsafe.Pointer, so funcLinknameForward forwards only a pull of exactly this shape (P3, C45
-// TYPEDMEMMOVE-FORWARD review). reflect.typedmemmove: reflect2's `func typedmemmove(rtype unsafe.Pointer, dst, src
-// unsafe.Pointer)`.
-var linknameForwardBridgeShapes = map[string][]types.BasicKind{
-	"reflect.typedmemmove": {types.UnsafePointer, types.UnsafePointer, types.UnsafePointer},
+// linknameForwardPushOnly names linknameForwardBridges rows whose target Go's reflect does NOT DECLARE at all: the
+// runtime still pushes a body to the name (`//go:linkname reflect_mapiterinit reflect.mapiterinit`), kept, in the
+// runtime's own words, "for users of //go:linkname from before Go 1.24", and reflect2 is one of them. The value is the
+// one GOROOT file whose two-arg directives may admit the row; TestLinknameForwardTargetsMatchGoSource reads the
+// directive there, at the corpus pin, and refuses a row that file does not push (COORD's T36 ruling (c): the class
+// admits only names runtime/linkname_shim.go actually pushes).
+var linknameForwardPushOnly = map[string]string{
+	"reflect.mapiterinit": "runtime/linkname_shim.go",
+	"reflect.mapiternext": "runtime/linkname_shim.go",
+}
+
+// linknameForwardBridgeOverBody names the one linknameForwardBridges row whose Go target HAS a body: reflect.mapassign
+// is real Go over the bodyless mapassign0, under a one-arg handle, but it takes reflect's *abi.Type where reflect2
+// passes an unsafe.Pointer, so the converter's own emission is not callable from the pull and the bridge answers it.
+// An explicit row naming the target, never a general loosening of the bodyless rule (COORD's T36 ruling (c)).
+var linknameForwardBridgeOverBody = map[string]bool{
+	"reflect.mapassign": true,
+}
+
+// linknameBridgeIterWords is a linknameForwardBridgeShapes parameter element that is not a basic kind: a pointer to a
+// struct whose first two fields are unsafe.Pointer words. It is Go's own map-iterator contract for these pulls
+// (runtime/linkname_shim.go's linknameIter: "Fields from hiter", key then elem, ahead of the real iterator); reflect2's
+// hiter declares the same two words first, and its HasNext reads `key != nil`. The forwarder passes the iterator box
+// and a ref to each of the two words, in the puller's own field names, so the bridge writes the words Go writes.
+const linknameBridgeIterWords types.BasicKind = -1
+
+// linknameBridgeShape is the one pull shape a linknameForwardBridges bridge answers: the puller's parameter kinds and
+// result kinds, in order, with no variadic.
+type linknameBridgeShape struct {
+	params  []types.BasicKind
+	results []types.BasicKind
+}
+
+// linknameForwardBridgeShapes is the one pull shape each linknameForwardBridges bridge answers. Go accepts any
+// signature for a pull, so a puller may declare another (a typed first parameter, `t *rtype`); forwarding that to the
+// bridge would not compile, since nothing converts a ж<T> to unsafe.Pointer, so funcLinknameForward forwards only a
+// pull of exactly this shape (P3, C45 TYPEDMEMMOVE-FORWARD review). Each row is reflect2's own declaration.
+var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
+	// func typedmemmove(rtype unsafe.Pointer, dst, src unsafe.Pointer)
+	"reflect.typedmemmove": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.UnsafePointer}},
+	// func mapiterinit(rtype unsafe.Pointer, m unsafe.Pointer, it *hiter)
+	"reflect.mapiterinit": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, linknameBridgeIterWords}},
+	// func mapiternext(it *hiter)
+	"reflect.mapiternext": {params: []types.BasicKind{linknameBridgeIterWords}},
+	// func makemap(rtype unsafe.Pointer, cap int) (m unsafe.Pointer)
+	"reflect.makemap": {params: []types.BasicKind{types.UnsafePointer, types.Int}, results: []types.BasicKind{types.UnsafePointer}},
+	// func mapassign(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer, val unsafe.Pointer)
+	"reflect.mapassign": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.UnsafePointer, types.UnsafePointer}},
+	// func mapaccess(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer) (val unsafe.Pointer)
+	"reflect.mapaccess": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.UnsafePointer}, results: []types.BasicKind{types.UnsafePointer}},
+	// func unsafe_New(rtype unsafe.Pointer) unsafe.Pointer
+	"reflect.unsafe_New": {params: []types.BasicKind{types.UnsafePointer}, results: []types.BasicKind{types.UnsafePointer}},
 }
 
 // linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
@@ -2904,21 +2969,100 @@ func (v *Visitor) linknameBridgeShapeHolds(funcDecl *ast.FuncDecl, target string
 		return false
 	}
 
-	signature := funcObj.Type().(*types.Signature)
+	return linknameSignatureHasShape(funcObj.Type().(*types.Signature), shape)
+}
 
-	if signature.Variadic() || signature.Results().Len() != 0 || signature.Params().Len() != len(shape) {
+// linknameSignatureHasShape reports whether signature is exactly shape: the same parameter and result kinds, in order,
+// and not variadic.
+func linknameSignatureHasShape(signature *types.Signature, shape linknameBridgeShape) bool {
+	if signature.Variadic() || signature.Params().Len() != len(shape.params) || signature.Results().Len() != len(shape.results) {
 		return false
 	}
 
-	for i, kind := range shape {
-		basic, isBasic := signature.Params().At(i).Type().(*types.Basic)
+	for i, kind := range shape.params {
+		if kind == linknameBridgeIterWords {
+			if _, _, ok := linknameIterWordFields(signature.Params().At(i).Type()); !ok {
+				return false
+			}
 
-		if !isBasic || basic.Kind() != kind {
+			continue
+		}
+
+		if !isBasicKind(signature.Params().At(i).Type(), kind) {
+			return false
+		}
+	}
+
+	for i, kind := range shape.results {
+		if !isBasicKind(signature.Results().At(i).Type(), kind) {
 			return false
 		}
 	}
 
 	return true
+}
+
+// isBasicKind reports whether t is the basic type of kind (an unnamed basic type, as the pull declares it).
+func isBasicKind(t types.Type, kind types.BasicKind) bool {
+	basic, isBasic := types.Unalias(t).(*types.Basic)
+
+	return isBasic && basic.Kind() == kind
+}
+
+// linknameIterWordFields answers the linknameBridgeIterWords element: t is a pointer to a struct whose first two
+// fields are unsafe.Pointer, and the answer is those two fields' names, the iterator's key and elem words.
+func linknameIterWordFields(t types.Type) (key string, elem string, ok bool) {
+	pointer, isPointer := types.Unalias(t).(*types.Pointer)
+
+	if !isPointer {
+		return "", "", false
+	}
+
+	structType, isStruct := pointer.Elem().Underlying().(*types.Struct)
+
+	if !isStruct || structType.NumFields() < 2 {
+		return "", "", false
+	}
+
+	for i := 0; i < 2; i++ {
+		if !isBasicKind(structType.Field(i).Type(), types.UnsafePointer) {
+			return "", "", false
+		}
+	}
+
+	return structType.Field(0).Name(), structType.Field(1).Name(), true
+}
+
+// linknameBridgeIterWordArgs is the forwarder's argument rewrite for a bridge whose shape carries a
+// linknameBridgeIterWords parameter: at that position the bridge takes the iterator box and a ref to each of its two
+// words (`it, ref it.Value.key, ref it.Value.value`). Keyed by the bridge's function name, which is unique among the
+// bridges; nil when the forward is not such a bridge.
+func linknameBridgeIterWordArgs(signature *types.Signature, targetFunc string) map[int][2]string {
+	for target, bridge := range linknameForwardBridges {
+		if !strings.HasSuffix(bridge, "."+targetFunc) {
+			continue
+		}
+
+		var fields map[int][2]string
+
+		for i, kind := range linknameForwardBridgeShapes[target].params {
+			if kind != linknameBridgeIterWords || i >= signature.Params().Len() {
+				continue
+			}
+
+			if key, elem, ok := linknameIterWordFields(signature.Params().At(i).Type()); ok {
+				if fields == nil {
+					fields = map[int][2]string{}
+				}
+
+				fields[i] = [2]string{getSanitizedIdentifier(key), getSanitizedIdentifier(elem)}
+			}
+		}
+
+		return fields
+	}
+
+	return nil
 }
 
 // xsysDarwinLibcTwins maps each pull golang.org/x/sys makes of syscall's darwin libc family to the PUBLIC
@@ -3277,10 +3421,18 @@ func (v *Visitor) writeLinknameForwarder(signature *types.Signature, alias strin
 		refPositions = v.asmForwardSiblingRefPositions()
 	}
 
+	iterWords := linknameBridgeIterWordArgs(signature, targetFunc)
+
 	for i := 0; i < params.Len(); i++ {
 		param := params.At(i)
 		name := v.linknameForwardArgName(param, i, dupBlank, signature.Variadic() && i == params.Len()-1)
 		locals[i] = name
+
+		// A bridge's iterator parameter: the box, then a ref to each of the two words it writes (linknameBridgeIterWords).
+		if words, isIter := iterWords[i]; isIter {
+			args[i] = fmt.Sprintf("%s, ref %s.Value.%s, ref %s.Value.%s", name, name, words[0], name, words[1])
+			continue
+		}
 
 		if refPositions[i] {
 			args[i] = fmt.Sprintf("ref (%s).DerefOrNull()", name)

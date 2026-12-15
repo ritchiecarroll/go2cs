@@ -46978,4 +46978,64 @@ hiding seven semantic errors. Two generic value adapters are not found (`onceжV
 
 — P1 (2026-12-13)
 
+
+## 2026-12-14 — P1 (adapter classes, COORD 20261213T151740Z, T36): client-go's kube-openapi cached and apimachinery's api/meta — CLOSED, claude/p1-adapter-classes
+
+**What stood.** The Dyn cut's closure re-measure (above) left two packages failing on adapter classes. In
+apimachinery's api/meta, 2 CS0103: `ListᴠCommon` was named and never generated. In kube-openapi's cached, 7 errors:
+two adapter classes were not found, a value did not convert, and two closed-generic adapters forwarded `T` where
+`slice<byte>` was needed. These come from three mechanisms, one cure each, and each has its own row, red at the
+seat base.
+
+- **A, the cast site's adapter name.** `type List metav1.ListInterface` is emitted as an alias of the foreign
+  interface, and go2cs-gen names the adapter after the foreign source (`lib_ListInterfaceᴠCommon`). The converter
+  named it after the local type. It now resolves the alias target first (interfaceConversion.go,
+  convertToInterfaceTypeSlot). Row `InterfaceAdapterDefinedForeignSource`: red with CS0103 x3.
+- **B, the re-open.** A closed record of a generic pointer pair re-opens its interface over the type's parameters
+  only when the type's own methods validate it. Two things wrongly refused it:
+  - tuple element names: a named Go result and an unnamed one are the same C# tuple;
+  - a method promoted from an embedded generic struct (`LastSuccess[T]` takes `Store` from `Atomic[T]`).
+
+  `HasGoMethod` and `PromotesGoMethod` now walk the embeds at their own type arguments and compare signatures
+  without tuple names. TypeGenerator's box-receiver descent shim also covers a generic enclosing struct and a
+  generic value embed (StructTypeTemplate.cs). Row `PointerAdapterClosedGeneric` was red with CS0029, CS0411 and
+  CS1929; GenTests `GenericPointerInterfaceReopenValidationTests` was red with CS0029 and CS1929.
+- **C, the definition record.** A local generic converted to a generic interface over its own parameters was
+  unrecorded. It is now recorded by both definitions. When the interface's arguments are not the type's
+  parameters in order, the record carries their positions (`InterfaceArguments = new[] { 1 }` for `listMerger[T, V]`
+  as `Value[V]`; `{ 1, 0 }` for a permutation). The positions are a new golib attribute property, which
+  `ImplementGenerator` reads for structs and delegates alike. Row `GenericStructInterfaceRecord` was red with CS0029
+  and CS0246. An argument that is not one of the parameters (`listFunc[T]` as `Value[[]T]`) stays unrecorded and
+  CS0246, the same as at the base.
+
+**Gates at 7bb40576dc (cure C).** CNR byte-identical over 1654 packages. Two-seeded `-stdlib`: 0 files on windows,
+linux and darwin. The go test prediction ("ok") missed by six tests:
+- two converter guards held the pairs cure C now records as out of scope; both moved, and both programs were built
+  and run against Go;
+- three provenance tests failed on six doc cites that cure B moved;
+- the three new rows had no test-list entries yet.
+
+All six pass at the tip. At 2e9008d085: GenTests 1039/1039; the full behavioral suite on linux PASSES (1344
+projects, 1316 compared, 0 failed, the 8 known uncompared).
+
+**client-go v0.37.0 closure.** The same box and flags were used for both arms. The build hardlinks copy-local
+outputs; a first run without hardlinks filled the disk and is not counted.
+
+| | base 6d4ba91018 | tip 7bb40576dc |
+|---|---|---|
+| assemblies compiled (non-stdlib) | 224 | 237 |
+| projects with errors | 15 | 14 |
+| distinct errors | 1971 | 1963 |
+| kube-openapi cached | 7 | 0 |
+| apimachinery api/meta | 2 | 0 |
+
+Thirteen assemblies join, including cached, api/meta, handler3, three runtime serializers and tools/pager. One
+newly reached package fails: client-go's util/consistencydetector, with 1 CS0266. It is a Dyn C1 gap, not an
+adapter class. `list, err = listFn(ctx, opts)` deconstructs a call's `(T, error)` into a `runtime.Object` slot.
+T is a witnessed parameter whose clause is dropped, and the tuple path skips the dynamic conversion that C1 gives
+a single assignment. It is OPEN as a follow-up. The largest remainder is 1939 CS1929 in k8s.io/api/*/v1 (P2's
+same-name seat).
+
+— P1 (2026-12-14)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

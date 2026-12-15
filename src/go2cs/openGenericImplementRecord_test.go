@@ -29,8 +29,10 @@ import (
 // generic adapter `lib_BoxжIter<T>` for it. Before C33 its pointer path recorded the CLOSED
 // `GoImplement<…lib_package.Box<T>, Iter>`, which names T out of scope; that record must be gone.
 //
-// Controls keep today's behavior: an interface over T (Getter[T]) is outside the scope, so holder[T] gets no
-// definition record; the closed sliceIter[int] record is unchanged and sits beside the open one.
+// An interface over the type's OWN parameters (holder[T] as Getter[T]) is recorded by both definitions,
+// `GoImplement(typeof(holder<>), typeof(Getter<>), Pointer = true)`, which go2cs-gen rebuilds as
+// `holderжGetter<T> : Getter<T>`; before that record the cast site named an adapter no record produced (CS0246).
+// Control: the closed sliceIter[int] record is unchanged and sits beside the open one.
 
 func TestOpenGenericImplementIsRecordedByDefinition(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -131,15 +133,15 @@ func main() {
 		"[assembly: GoImplement(typeof(pair<,>), typeof(Namer))]",
 		"[assembly: GoImplement<sliceIter<nint>, Iter>(Pointer = true)]", // control: the closed record is unchanged
 		"[assembly: GoImplement(typeof(go.example.com.opengeneric.lib_package.Box<>), typeof(Iter), Pointer = true)]",
+		"[assembly: GoImplement(typeof(holder<>), typeof(Getter<>), Pointer = true)]",
 	} {
 		if !strings.Contains(info, want) {
 			t.Errorf("package_info.cs is missing %s", want)
 		}
 	}
 
-	// Controls: an interface over T keeps today's behavior and gets no definition record, and the foreign generic's
-	// closed record, which named T out of scope, is no longer written.
-	for _, unwanted := range []string{"typeof(holder<>)", "lib_package.Box<T>"} {
+	// Control: the foreign generic's closed record, which named T out of scope, is no longer written.
+	for _, unwanted := range []string{"lib_package.Box<T>"} {
 		if strings.Contains(info, unwanted) {
 			t.Errorf("package_info.cs records an out-of-scope definition (%s)", unwanted)
 		}
@@ -275,8 +277,10 @@ func main() {
 // recorded with both sides by definition: `GoImplement(typeof(valueFunc<>), typeof(Value<>))`, which go2cs-gen
 // rebuilds as `valueFuncᴠValue<T> : Value<T>`. The interface-over-T rule above withheld the record, so a pair no cast
 // instantiated (pairFunc) had no adapter, and the cast site composed the interface's argument list into the class
-// name, `valueFuncᴠValue<T><T>` (CS1526, k8s.io/kube-openapi's pkg/cached). Controls: a non-identity mapping
-// (listFunc[T] as Value[[]T]) and a permutation (swapFunc[K, E] as Pair[E, K]) get no definition record.
+// name, `valueFuncᴠValue<T><T>` (CS1526, k8s.io/kube-openapi's pkg/cached). A permutation (swapFunc[K, E] as
+// Pair[E, K]) is recorded too, naming the interface's arguments by the type's parameter positions,
+// `InterfaceArguments = new[] { 1, 0 }`, so go2cs-gen rebuilds `swapFuncᴠPair<K, E> : Pair<E, K>`. Control: a
+// non-identity mapping (listFunc[T] as Value[[]T]) gets no definition record, since a position cannot name []T.
 func TestGenericFuncTypeOverOwnParamsIsRecordedByDefinition(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -353,19 +357,20 @@ func main() {
 	for _, want := range []string{
 		"[assembly: GoImplement(typeof(valueFunc<>), typeof(Value<>))]",
 		"[assembly: GoImplement(typeof(pairFunc<,>), typeof(Pair<,>))]",
+		"[assembly: GoImplement(typeof(swapFunc<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]",
 	} {
 		if !strings.Contains(info, want) {
 			t.Errorf("package_info.cs is missing %s", want)
 		}
 	}
 
-	for _, unwanted := range []string{"typeof(listFunc<>)", "typeof(swapFunc<,>)"} {
+	for _, unwanted := range []string{"typeof(listFunc<>)"} {
 		if strings.Contains(info, unwanted) {
 			t.Errorf("package_info.cs records a mapping go2cs-gen cannot rebuild (%s)", unwanted)
 		}
 	}
 
-	for _, want := range []string{"new valueFuncᴠValue<T>(", "new pairFuncᴠPair<K, E>("} {
+	for _, want := range []string{"new valueFuncᴠValue<T>(", "new pairFuncᴠPair<K, E>(", "new swapFuncᴠPair<K, E>("} {
 		if !strings.Contains(source, want) {
 			t.Errorf("main.cs is missing %s", want)
 		}

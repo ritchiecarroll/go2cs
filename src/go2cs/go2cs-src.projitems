@@ -13,6 +13,8 @@
     <None Include="$(MSBuildThisFileDirectory)adapterNameCollisions.go" />
     <None Include="$(MSBuildThisFileDirectory)adapterPassSeparation_test.go" />
     <None Include="$(MSBuildThisFileDirectory)adapterStructLocality_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)adapterStructSideCollisions.go" />
+    <None Include="$(MSBuildThisFileDirectory)adapterStructSideCollisions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)adapterValueCollision_test.go" />
     <None Include="$(MSBuildThisFileDirectory)addCleanupCaptures.go" />
     <None Include="$(MSBuildThisFileDirectory)addressDerefFieldOperand.go" />
@@ -390,6 +392,7 @@
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMapChan_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericFuncInstantiationArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInstantiationRefusal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericInterfaceRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericLiftKnownIssuesPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericLiftedInterfaceField_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericSourceAdapter_test.go" />
@@ -553,7 +556,9 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\arrayPointerViewDoors_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\behavioralHarnessOptions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\behavioralRunnerUnboundStart_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\bfVerdict_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\breakFloorGuard_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\calledWorkflowPermissions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\contextBudget_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\diagnosticCodeRegistry_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\docsJekyllLiquid_test.go" />
@@ -618,6 +623,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\nugetgoTestdataEol_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\osMemoryRegistrationCensus_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\packageInitTestHook_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\perfAotDefaults_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\psQuestionMarkVariable_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\publishedCounterReset_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\retiredHandOwns_test.go" />

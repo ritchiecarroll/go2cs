@@ -748,7 +748,7 @@ func refuseStructLoadCycles(pkg *packages.Package) *structLoadCycleRefusal {
 				argumentValueTypes(field.open, field.subst, &mentioned)
 
 				for _, m := range mentioned {
-					if memberKeys[m] && (edge == nil || pkg.Fset.Position(field.pos).String() < pkg.Fset.Position(edge.pos).String()) {
+					if memberKeys[m] && (edge == nil || positionLess(pkg.Fset.Position(field.pos), pkg.Fset.Position(edge.pos))) {
 						f := field
 						edge = &f
 						break
