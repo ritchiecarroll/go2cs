@@ -526,6 +526,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckConstraints() => CheckTarget("Constraints");
 
     [TestMethod]
+    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]

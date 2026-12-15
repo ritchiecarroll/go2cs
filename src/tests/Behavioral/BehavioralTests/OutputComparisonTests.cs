@@ -509,6 +509,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]
+    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]
