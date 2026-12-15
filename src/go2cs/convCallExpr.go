@@ -592,6 +592,23 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// The mirror: an ERASED pointer parameter converted to its own pointer type (`(*node)(p)` under `[T *node]`) is
+		// the identity too, and its identifier renders in pointer context for the same reason: `Ꮡp`, never the alias.
+		if sourceParam, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok {
+			if pointer, erased := v.typeParamErased(sourceParam); erased {
+				if targetType := v.info.TypeOf(callExpr); targetType != nil && types.Identical(types.Unalias(targetType), pointer) {
+					if ident, ok := ast.Unparen(arg).(*ast.Ident); ok {
+						ptrContext := DefaultIdentContext()
+						ptrContext.isPointer = true
+
+						return v.convIdent(ident, ptrContext)
+					}
+
+					return v.convExpr(arg, nil)
+				}
+			}
+		}
+
 		// A conversion between two NAMED pointer types over one pointer type — `P2(np)` and `P(q)` under
 		// `type P *pair; type P2 P` — passes the box from one wrapper class to the other: the operand
 		// hands out its `ж<pair>` (nil-safely, a nil wrapper giving a nil box) and the target wraps it.
@@ -6960,6 +6977,16 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	// probe misread the conversion as a constructor call (`new image.Image(dst)`, CS0144 ×2).
 	// Gated to interface targets: widening every target reroutes `unsafe.Pointer(ptr)`
 	// constructor forms into the conversion arm (13-project churn).
+	// A TYPE PARAMETER whose core is the target pointer, `(*node)(p)` under `[T *node]` or `[T ~*node]`, converts too: the
+	// probe above strips a pointer argument to its element, and a type parameter has none to strip, so it is asked of
+	// the pointer itself. A NAMED pointer argument (`(*node)(np)` with `type NodePtr *node`) keeps the call route, whose
+	// cast binds the wrapper's conversion operator.
+	if isPointer {
+		if _, argIsParam := types.Unalias(originalArgType).(*types.TypeParam); argIsParam && types.ConvertibleTo(originalArgType, types.NewPointer(targetType)) {
+			return true, typeName
+		}
+	}
+
 	convertible := types.ConvertibleTo(argType, targetType)
 
 	if !convertible && originalArgType != nil {
