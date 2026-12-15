@@ -95,6 +95,20 @@ into a bare `FileжWriter` that resolves nowhere. (Guarded by `AdapterNameInterf
 `Reader` and `io.Reader` reached from one `*src`, verified by reverting the fix: `CS0102` + `CS8646`
 on `srcжReader`.) <!-- This unblocked compress/flate's Phase-4 test host. -->
 
+An IMPORTER that reuses a foreign adapter names it as the DECLARING package's records collide, never as its
+own do. The collision is a fact about the declaring package's record set, which the importer never holds for
+that pair, so it is read where that set is loaded: `loadPackageImplementLines` runs the same
+`adapterNameCollisionSet` over the declaring package's own-struct pointer records and keeps, for each record
+in a colliding group, its interface's package prefix; the cast composes `new objs.Itemжkinds_Object(item)`
+with it. client-go/dynamic is the case: it casts `*unstructured.Unstructured` to `runtime.Object` and
+`metav1.Object`, which unstructured had minted as `Unstructuredжruntime_Object` and `Unstructuredжv1_Object`,
+and composed `UnstructuredжObject` (CS0426). No committed standard-library package records a colliding group,
+so the stdlib emission does not move. (Guarded by `ForeignAdapterNameCollision`: `objs.Item` cast to
+`kinds.Object` and `meta.Object` in `objs` and again in `main`, output vs Go.)
+<!-- 2026-12-14, P6, client-go L3b. Census over committed src/core package_info.cs: 984 own-struct pointer
+     adapter groups, 0 colliding; positive control AdapterNameInterfaceCollision's srcжReader group in
+     src/tests. At 523b7d87e0 the guard failed CS0426 x5 on objs.ItemжObject. -->
+
 The VALUE adapter (`[<pkg>_]<structSimple>ᴠ<ifaceSimple>`, minted when a foreign struct or a func type
 converts by value) follows the same collision-conditional rule. One foreign struct converted by value to
 a local interface and to a foreign one of the same simple name composes one class name twice; within such

@@ -121,6 +121,13 @@ var ambiguousImportedTypeAliases hashset.HashSet[string]
 // reference it (os's `err = &PathError{...}`, CS0029 x38).
 var importedPointerImplements hashset.HashSet[string]
 
+// importedPointerAdapterPrefixes holds, for an imported pointer record whose adapter name collides within its OWN
+// package's record set, the interface package prefix that package's generator composed into the class name
+// ("kinds_" in Itemжkinds_Object), keyed like importedPointerImplements. A key absent here names an adapter composed
+// bare. The collision is a fact about the declaring package's records, which the importer's own records never hold,
+// so it is read at load time rather than re-derived from the importer's set (loadPackageImplementLines).
+var importedPointerAdapterPrefixes map[string]string
+
 // importedValueImplements records VALUE-form `[assembly: GoImplement<T, Iface>]` lines (plain or
 // Promoted) parsed from IMPORTED packages' package_info files, keyed "pkgName|T|ifaceSimple" -
 // the existence proof that the foreign assembly itself implements the interface on the value

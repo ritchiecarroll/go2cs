@@ -383,6 +383,10 @@
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/objs/ForeignAdapterNameCollision.objs.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterSameNamePackage/ForeignAdapterSameNamePackage.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterSameNamePackage/json/ForeignAdapterSameNamePackage.json.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasElementAddress/ForeignAliasElementAddress.csproj" />
@@ -1599,6 +1603,7 @@
     <Project Path="tests/Behavioral/SameNamedPackageAliases/SameNamedPackageAliases.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/a/util/SameNamedPackageAliases.a.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/b/util/SameNamedPackageAliases.b.util.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/c/util/SameNamedPackageAliases.c.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/flags/SameNamedPackageAliases.flags.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/SamePackageImplementNoWitness.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/ledger/SamePackageImplementNoWitness.ledger.csproj" />

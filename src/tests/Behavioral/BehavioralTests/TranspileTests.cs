@@ -985,6 +985,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForVariants() => CheckTarget("ForVariants");
 
     [TestMethod]
+    public void CheckForeignAdapterNameCollision() => CheckTarget("ForeignAdapterNameCollision");
+
+    [TestMethod]
     public void CheckForeignAdapterSameNamePackage() => CheckTarget("ForeignAdapterSameNamePackage");
 
     [TestMethod]
