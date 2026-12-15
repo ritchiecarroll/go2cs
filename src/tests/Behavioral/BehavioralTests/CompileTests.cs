@@ -4102,6 +4102,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
 
     [TestMethod]
+    public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
+
+    [TestMethod]
     public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
 
     [TestMethod]
