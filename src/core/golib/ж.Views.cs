@@ -198,8 +198,13 @@ public abstract partial class ж<T>
             {
                 for (ViewEntry? e = list; e is not null; e = e.Next)
                 {
+                    // The same token INSTANCE is the same FieldRefFunc<T, TElem>, and only publishView writes an entry, storing
+                    // a token beside the ж<TElem> it made for it (repoguard's fieldRefCasts). So the view is a ж<TElem>.
                     if (ReferenceEquals(e.Token, fieldRefFunc))
-                        return (ж<TElem>)e.View;
+                    {
+                        Debug.Assert(e.View is ж<TElem>, "a view found by its own token instance is that token's ж<TElem>");
+                        return Unsafe.As<ж<TElem>>(e.View);
+                    }
                 }
             }
             else if (head is FieldRefBox<TElem> single && ReferenceEquals(single.ViewToken, fieldRefFunc))
