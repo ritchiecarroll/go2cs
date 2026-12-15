@@ -4051,6 +4051,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckVersionedImport() => CheckTarget("VersionedImport");
 
     [TestMethod]
+    public void CheckVersionedImportSiblings() => CheckTarget("VersionedImportSiblings");
+
+    [TestMethod]
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
 
     [TestMethod]

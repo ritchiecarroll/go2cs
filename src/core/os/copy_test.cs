@@ -7,14 +7,14 @@ using bytes = bytes_package;
 using errors = errors_package;
 using fmt = fmt_package;
 using Δio = io_package;
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using Δnet = net_package;
 using Δos = os_package;
 using Δruntime = runtime_package;
 using Δsync = sync_package;
 using Δtesting = testing_package;
 using nettest = vendor.golang.org.x.net.nettest_package;
-using math.rand;
+using math.rand.v2;
 using static go.os_internal_test_package;
 using vendor.golang.org.x.net;
 

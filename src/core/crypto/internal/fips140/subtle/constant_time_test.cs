@@ -5,11 +5,11 @@ namespace go.crypto.@internal.fips140;
 
 using bytes = bytes_package;
 using byteorder = go.crypto.@internal.fips140deps.byteorder_package;
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using testing = testing_package;
 using time = time_package;
 using go.crypto.@internal.fips140deps;
-using math.rand;
+using math.rand.v2;
 using static go.crypto.@internal.fips140.subtle_package;
 
 partial class subtle_internal_test_package {

@@ -4,14 +4,14 @@
 // production types and no production class partial may be declared here. The first —
 // and only — class is the test metadata class the go2cs-gen generators anchor
 // generated adapters and partials to.
-global using static global::go.math.rand.rand_package;
-global using static global::go.math.rand.rand_internal_test_package;
+global using static global::go.math.rand.v2.rand_package;
+global using static global::go.math.rand.v2.rand_internal_test_package;
 
 // <ImportedTypeAliases>
 // </ImportedTypeAliases>
 
 using go;
-using static global::go.math.rand.rand_test_package;
+using static global::go.math.rand.v2.rand_test_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -21,7 +21,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<bytes_package.Buffer, io_package.Writer>(Pointer = true)]
-[assembly: GoImplement<go.math.rand.rand_package.ChaCha8, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<go.math.rand.v2.rand_package.ChaCha8, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<go.text.tabwriter_package.Writer, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<os_package.File, io_package.Reader>(Pointer = true)]
 // </InterfaceImplementations>
@@ -56,9 +56,9 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("math/rand/v2/regress_test.go", "regress_test.cs", "AB029KKCgoKClIKCgoKUgoKUgoKCgoKClIKCgoKClLaCgpSCuIKClIKUtoKUgoKCgpSClLa2trakgqaCgoKUgpSCgoKUgoKUlIKClIKClIKUgqamggAICIKCpoKSpoKClJKkooKCgpSCgqaCgoKCuKaCggABGAAKAoKCgoKUgoKUgoKUgoKClIK4", "161-163:1;172-177:2", "", "", "194:17,196:17", "185:53,186:9")]
 // </GoSourcePositionMaps>
 
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
-using static global::go.math.rand.rand_test_package;
+using static global::go.math.rand.v2.rand_test_package;
 
 [GoPackage("rand_test", ImportPath = "math/rand/v2_test")]
 public static partial class rand_test_package
@@ -91,7 +91,7 @@ public static partial class rand_test_package
     [GoInit] internal static void initᴛᴛimportꓸinternalꓸtestenv() => builtin.initPackage(typeof(@internal.testenv_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
-    [GoInit] internal static void initᴛᴛimportꓸmathꓸrandꓸv2() => builtin.initPackage(typeof(global::go.math.rand.rand_package));
+    [GoInit] internal static void initᴛᴛimportꓸmathꓸrandꓸv2() => builtin.initPackage(typeof(global::go.math.rand.v2.rand_package));
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
@@ -108,7 +108,7 @@ public static partial class rand_test_package
     // module constructor .NET would not run until something in it is touched, so that
     // initialization is forced before anything else in this test module runs.
     [GoInit] internal static void initᴛᴛproduction() {
-        builtin.initPackage(typeof(global::go.math.rand.rand_package));
+        builtin.initPackage(typeof(global::go.math.rand.v2.rand_package));
     }
 }
 

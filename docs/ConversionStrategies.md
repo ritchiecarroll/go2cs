@@ -812,8 +812,9 @@ one-segment path sits directly in `namespace go`. That covers `fmt`, and also th
 whose import path is just the module name `BlankImportSideEffects`.
 
 The standard library follows the same rule. `unicode/utf8` is `utf8_package` in `namespace go.unicode`.
-`math/rand/v2` declares package `rand`, so it is `rand_package` in `namespace go.math.rand`.
-<!-- sources: src/core/bufio/bufio.cs:14-15#e1753a (using utf8 = unicode.utf8_package; using unicode;); src/core/unicode/utf8/package_info.cs:69,72#27a4c8; src/core/math/rand/v2/package_info.cs:79,84#2714af; src/core/fmt/print.cs:4,18#3c16d1 -->
+`math/rand/v2` declares package `rand`, so it is `rand_package` in `namespace go.math.rand.v2`: a major-version
+directory keeps its version, because two majors of one module declare the same package name.
+<!-- sources: src/core/bufio/bufio.cs:14-15#e1753a (using utf8 = unicode.utf8_package; using unicode;); src/core/unicode/utf8/package_info.cs:69,72#27a4c8; src/core/math/rand/v2/package_info.cs:79,84#7ec119; src/core/fmt/print.cs:4,18#3c16d1 -->
 
 **An import becomes a `using` alias named for the package.** Converted code keeps calling
 `registry.Count()`, exactly as in Go. The importer also opens the package's namespace
@@ -1081,7 +1082,7 @@ Linux and macOS on amd64, and for Linux and macOS on arm64. Files whose C# diffe
 `windows/`, `linux/` and `darwin/` subfolders, and a package whose C# also differs by architecture adds folders
 such as `amd64/`, `linux-amd64/`, `linux-arm64/` and `darwin-arm64/`. For example, `os` keeps `dir_windows.cs` in `os/windows/` and `dirent_linux.cs` in
 `os/linux/`.
-<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:625 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64`)
+<!-- the multi-target run: docs/ConversionStrategies-Reference/package-conversion.md:632 (`-platforms windows/amd64,linux/amd64,darwin/amd64,linux/arm64,darwin/arm64`)
      2026-11-30 (visitor docs fixes, Reviewer C): darwin/arm64 joined the universe (src/go2cs/platformLattice.go:48
      `platformUniverse`; src/core/runtime/darwin-arm64, src/core/syscall/darwin-arm64). -->
 

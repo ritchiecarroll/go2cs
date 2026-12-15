@@ -7,8 +7,8 @@
 namespace go.crypto.@internal;
 
 using io = io_package;
-using rand = math.rand.rand_package;
-using math.rand;
+using rand = math.rand.v2.rand_package;
+using math.rand.v2;
 
 partial class randutil_package {
 

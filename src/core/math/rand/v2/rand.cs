@@ -15,7 +15,7 @@
 // This package's outputs might be easily predictable regardless of how it's
 // seeded. For random numbers suitable for security-sensitive work, see the
 // [crypto/rand] package.
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
 using bits = go.math.bits_package;
 /* import _ "unsafe" (nothing to initialize) */ // for go:linkname

@@ -7,23 +7,23 @@
 // Do NOT make changes to the golden outputs. If bugs need to be fixed
 // in the underlying code, find ways to fix them that do not affect the
 // outputs.
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
 using bytes = bytes_package;
 using flag = flag_package;
 using fmt = fmt_package;
 using format = global::go.go.format_package;
 using io = io_package;
-using static global::go.math.rand.rand_package;
+using static global::go.math.rand.v2.rand_package;
 using os = os_package;
 using reflect = reflect_package;
 using strings = strings_package;
 using testing = testing_package;
 using fs = global::go.io.fs_package;
 using global::go.go;
-using global::go.math.rand;
-using rand = global::go.math.rand.rand_package;
-using static global::go.math.rand.rand_internal_test_package;
+using global::go.math.rand.v2;
+using rand = global::go.math.rand.v2.rand_package;
+using static global::go.math.rand.v2.rand_internal_test_package;
 
 partial class rand_test_package {
 

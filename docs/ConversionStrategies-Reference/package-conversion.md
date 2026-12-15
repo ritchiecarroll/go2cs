@@ -453,7 +453,7 @@ Censused across `windows`, `linux` and `darwin` at Go 1.26.10 (`go list std`, 20
 
 | Import path | Package | Targets | Disposition |
 |---|---|---|---|
-| `math/rand/v2` | `rand` | all | already correct via the `/vN` branch |
+| `math/rand/v2` | `rand` | all | keeps its version segment (`go.math.rand.v2`) |
 | `crypto/internal/entropy/v1.0.0` | `entropy` | all | keeps its directory segment (`go.crypto.@internal.entropy.v1_0_0`) |
 | `crypto/internal/fips140deps` | `fipsdeps` | all | keeps its directory segment; no std production package imports it |
 | `crypto/internal/fips140test` | `fipstest` | all | keeps its directory segment; test-only |
@@ -500,13 +500,20 @@ using foo1 = go.github.com.google.go_cmp.cmp.@internal.teststructs.foo1.foo_pack
 
 Producer and consumer each derive the spelling from the import path and the package name alone (`packageKeepsDirectorySegment`), so there is no registry and no directory scan. A scheme that disambiguated only on an actual collision would need one: the consumer cannot tell from an import path that a same-named sibling exists. Spelling the directory into the CLASS name instead (`fooꓸfoo1_package`) was declined because every path that parses `*_package` would have to learn the compound form.
 
-Three differences keep today's spelling, because none of them can collide:
+One difference keeps today's spelling, because it cannot collide:
 
 | Difference | Example | Why it cannot collide |
 |---|---|---|
-| a `/vN` tail | `math/rand/v2` → `rand` | the major-version convention: the directory hosts the parent-named package |
-| a `name.vN` tail | `gopkg.in/yaml.v3` → `yaml` | the same convention spelled as a suffix |
 | case only | a directory `macos` holding `package macOS` | Go's module rules forbid two paths in one module that differ only by case |
+
+A major-version tail is NOT exempt, in either spelling: `math/rand/v2` is `rand_package` in
+`namespace go.math.rand.v2`, and `gopkg.in/yaml.v3` is `yaml_package` in `namespace go.gopkg.@in.yaml.v3`.
+Two majors of one module declare the same package name, and a program may import both, so dropping the
+version would give both one fully qualified type (CS0433). See
+[major-version import directories](struct-types.md#major-version-import-directories).
+<!-- 2026-12-14, P6 seat (COORD ruling A): the /vN and name.vN rows were exemptions until this seat; client-go's
+     closure carries go.yaml.in/yaml/v2 with /v3 and gopkg.in/yaml.v2 with yaml.v3, each pair CS0433 under the
+     exemption. Guarded by the behavioral VersionedImportSiblings (both spellings, red at the exempt rule). -->
 
 `package main` never moves (it is its own executable and is never referenced), and an external test package is decided by the package it tests (`foo_test` → `foo`), so it shares its production package's namespace. Every other difference moves, a hyphenated module directory included: `github.com/mattn/go-isatty` (`package isatty`) is `go.github.com.mattn.go_isatty.isatty_package`.
 
@@ -524,8 +531,8 @@ and the template's `using static <namespace>.<class>;` line are converged on the
 that one file. <!-- Ruled 2026-10-04: option 1 of docs/phase4/DESIGN-sibling-package-name-collision.md. The case-only
 row's standard-library instance, crypto/x509/internal/macos (package macOS), held through Go 1.24; Go 1.26 renamed the
 package macos. --> <!-- The design is [the sibling-package design note](../phase4/DESIGN-sibling-package-name-collision.md) (internal record, unlinked 2026-10-26, OQ-1). -->
-Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, the four exempt shapes, the convergence) and
-the behavioral `SiblingPackageNames` test.
+Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, two majors of one path in both spellings, the exempt shapes, the convergence) and
+the behavioral `SiblingPackageNames` and `VersionedImportSiblings` tests.
 
 ## Generated output path: `$(OutDir)` defers to `$(BaseOutputPath)`
 

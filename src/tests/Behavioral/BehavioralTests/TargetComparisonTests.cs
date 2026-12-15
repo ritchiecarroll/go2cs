@@ -4054,6 +4054,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckVersionedImport() => CheckTarget("VersionedImport");
 
     [TestMethod]
+    public void CheckVersionedImportSiblings() => CheckTarget("VersionedImportSiblings");
+
+    [TestMethod]
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
 
     [TestMethod]

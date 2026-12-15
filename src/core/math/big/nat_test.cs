@@ -6,12 +6,12 @@ namespace go.math;
 using fmt = fmt_package;
 using math = math_package;
 using bits = go.math.bits_package;
-using Δrand = go.math.rand.rand_package;
+using Δrand = go.math.rand.v2.rand_package;
 using runtime = runtime_package;
 using strings = strings_package;
 using testing = testing_package;
 using go.math;
-using go.math.rand;
+using go.math.rand.v2;
 using io = io_package;
 using static go.math.big_package;
 

@@ -11,7 +11,7 @@ using asan = @internal.asan_package;
 using msan = @internal.msan_package;
 using race = @internal.race_package;
 using testenv = @internal.testenv_package;
-using rand = math.rand.rand_package;
+using rand = math.rand.v2.rand_package;
 using reflect = reflect_package;
 using Δruntime = runtime_package;
 using strconv = strconv_package;
@@ -20,7 +20,7 @@ using testing = testing_package;
 using time = time_package;
 using @unsafe = unsafe_package;
 using @internal;
-using math.rand;
+using math.rand.v2;
 using static go.unique_package;
 using ꓸꓸꓸany = variadic<any>;
 

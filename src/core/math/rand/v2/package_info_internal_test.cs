@@ -8,8 +8,8 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.math.rand.rand_package;
-using static go.math.rand.rand_internal_test_package;
+using static go.math.rand.v2.rand_package;
+using static go.math.rand.v2.rand_internal_test_package;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -31,7 +31,7 @@ using static go.math.rand.rand_internal_test_package;
 [assembly: GoPositionMap("math/rand/v2/export_test.go", "export_test.cs", "AAkOgqaC")]
 // </GoSourcePositionMaps>
 
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
 [GoPackage("rand", ImportPath = "math/rand/v2")]
 public static partial class rand_internal_test_package
@@ -62,7 +62,7 @@ public static partial class rand_internal_test_package
     [GoInit] internal static void initᴛᴛimportꓸinternalꓸtestenv() => builtin.initPackage(typeof(@internal.testenv_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
-    [GoInit] internal static void initᴛᴛimportꓸmathꓸrandꓸv2() => builtin.initPackage(typeof(global::go.math.rand.rand_package));
+    [GoInit] internal static void initᴛᴛimportꓸmathꓸrandꓸv2() => builtin.initPackage(typeof(global::go.math.rand.v2.rand_package));
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
