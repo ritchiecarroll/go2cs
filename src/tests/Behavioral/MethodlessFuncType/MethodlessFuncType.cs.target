@@ -19,7 +19,7 @@ internal static releaser makeReleaser(@string tag, ж<slice<@string>> log) {
     };
 }
 
-internal static void consume(Action<error> r, error err) {
+internal static partial void consume(Action<error> r, error err) {
     r(err);
 }
 

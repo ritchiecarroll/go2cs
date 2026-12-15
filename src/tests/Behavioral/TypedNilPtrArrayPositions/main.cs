@@ -11,11 +11,11 @@ partial struct holder {
     internal /*[3]*/ ж<array<uint16>> versym;
 }
 
-internal static nint takeArg(ж<Sigset> p) { return reflect.ValueOf(p.OrTypedNil(2L)).Type().Elem().Len(); }
+internal static partial nint takeArg(ж<Sigset> p) { return reflect.ValueOf(p.OrTypedNil(2L)).Type().Elem().Len(); }
 
 internal static /*[5]*/ ж<array<byte>> ret() { return ж<array<byte>>.NilBoxOfDims(5L); }
 
-internal static void main() {
+internal static partial void main() {
     var a = Ꮡ(array<nint>([1, 2, 3]));
     a = ж<array<nint>>.NilBoxOfDims(3L);
     fmt.Println("assign local  Len:", reflect.ValueOf(a.OrTypedNil(3L)).Len(), "Cap:", reflect.ValueOf(a.OrTypedNil(3L)).Cap());

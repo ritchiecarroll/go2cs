@@ -51,7 +51,7 @@ internal static nint /*n*/ deferred() { nint n = default; GoFrame ᒐ = default;
     r.x.n = 1;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return n; }
 
-internal static void main() {
+internal static partial void main() {
     ref var r = ref heap<C>(new C(x: new S(n: 1)), out var Ꮡr);
     (Ꮡr.get().Value).Inc();
     fmt.Println("paren", r.x.n);

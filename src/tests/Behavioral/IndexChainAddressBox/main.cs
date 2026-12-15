@@ -69,7 +69,7 @@ internal static nint paramAddress(hist hʗp) {
     return h.plain[2];
 }
 
-internal static nint methodValue() {
+internal static partial nint methodValue() {
     ref var h = ref heap(new hist(), out var Ꮡh);
     var f = Ꮡh.at(hist.Ꮡlocal, 1).inc;
     f();

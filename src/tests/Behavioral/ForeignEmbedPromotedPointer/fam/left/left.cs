@@ -15,12 +15,12 @@ partial struct LL {
     /*embed*/ public go.ForeignEmbedPromotedPointer.lib_package.T T;
 }
 
-public static @string Right() {
+public static partial @string Right() {
     right.Whoer w = new LRжWhoer(Ꮡ(new LR()));
     return w.Who();
 }
 
-public static @string Lib() {
+public static partial @string Lib() {
     var ll = Ꮡ(new LL());
     lib.Counter c = new LLжCounter(ll);
     c.Inc();

@@ -39,7 +39,7 @@ internal static @string Guard(this frozen f, @string @lock, @string @base, nint 
     return fmt.Sprintf("%s~%s~%d~%s"u8, @lock, @base, @event, f.label);
 }
 
-internal static void exercise(swapper s) {
+internal static partial void exercise(swapper s) {
     fmt.Println(s.CompareAndSwap("k", (nint)2, (nint)3));
     fmt.Println(s.CompareAndSwap("k", (nint)1, (nint)3));
     fmt.Println(s.CompareAndSwap("k", (nint)3, (nint)3));

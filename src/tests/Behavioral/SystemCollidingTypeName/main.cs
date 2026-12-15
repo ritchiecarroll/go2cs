@@ -14,7 +14,7 @@ partial interface message {
     @string describe();
 }
 
-internal static void show(message m) { fmt.Println(m.describe()); }
+internal static partial void show(message m) { fmt.Println(m.describe()); }
 
 partial struct Int32 {
     internal int32 v;
@@ -27,7 +27,7 @@ public static ж<int32> Add(this ж<Int32> Ꮡx, int32 d) {
     return Ꮡx.Ꮡv;
 }
 
-internal static void main() {
+internal static partial void main() {
     message m = new ValueType(unit: "cpu in nanoseconds");
     show(m);
 

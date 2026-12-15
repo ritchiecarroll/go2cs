@@ -21,7 +21,7 @@ partial struct local {
 
 partial struct customLocal /*local*/;
 
-internal static void check(@string name, any x, reflect.Type to) {
+internal static partial void check(@string name, any x, reflect.Type to) {
     var v = reflect.ValueOf(x);
     fmt.Println(name, "CanConvert:", v.CanConvert(to), "ConvertibleTo:", v.Type().ConvertibleTo(to), "back:", to.ConvertibleTo(v.Type()));
 }

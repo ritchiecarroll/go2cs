@@ -27,7 +27,7 @@ internal static void show(@string label, reflect.Type t) { GoFrame ᒐ = default
     fmt.Println(label, t, evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     ж<array<int32>> local = ж<array<int32>>.NilBoxOfDims(4L);
     show("local zero:", reflect.TypeOf(local.OrTypedNil(4L)).Elem());
     ж<array<nint>> assigned = ж<array<nint>>.NilBoxOfDims(3L);

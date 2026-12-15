@@ -6,7 +6,7 @@ using os = os_package;
 
 partial class main_package {
 
-internal static void use(Func<@string, (Δio.ReadCloser, error)> open) {
+internal static partial void use(Func<@string, (Δio.ReadCloser, error)> open) {
     var (rc, err) = open("no-such-file-for-go2cs");
     fmt.Println(rc == nil, err != nil);
 }

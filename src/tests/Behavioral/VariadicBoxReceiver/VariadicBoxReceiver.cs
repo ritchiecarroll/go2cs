@@ -15,7 +15,7 @@ internal static void add(this ref sink s, params ꓸꓸꓸbyte bytesʗp) {
     s.buf = appendꓸꓸꓸ(s.buf, bytes);
 }
 
-internal static void with(ж<sink> s, Action<ж<sink>> f) {
+internal static partial void with(ж<sink> s, Action<ж<sink>> f) {
     f(s);
 }
 

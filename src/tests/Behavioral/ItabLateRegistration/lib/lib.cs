@@ -34,7 +34,7 @@ partial struct Blank {
 
 internal static @string Tag⁔(/*this*/ Blank b) { return "blank"; }
 
-public static (@string, bool) TryName(any v) {
+public static partial (@string, bool) TryName(any v) {
     var (n, ok) = v._<Named>(ᐧ);
 
     if (!ok) {
@@ -44,7 +44,7 @@ public static (@string, bool) TryName(any v) {
     return (n.Name(), true);
 }
 
-public static (nint, bool) TrySize(any v) {
+public static partial (nint, bool) TrySize(any v) {
     var (s, ok) = v._<Sized>(ᐧ);
 
     if (!ok) {

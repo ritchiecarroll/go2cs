@@ -26,7 +26,7 @@ partial struct holder {
     internal named n;
 }
 
-internal static void main() {
+internal static partial void main() {
     var b = new box((myErr)7);
     fmt.Println(b.err.Error());
 

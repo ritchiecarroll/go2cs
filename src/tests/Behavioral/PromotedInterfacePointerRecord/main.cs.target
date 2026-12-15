@@ -36,7 +36,7 @@ private static readonly object fakeSysˢ = (@string)"fake sys"u8;
 
 internal static any Sys(this fakeInfo _) { return fakeSysˢ; }
 
-internal static void main() {
+internal static partial void main() {
     fs.FileInfo fi = new nosysFileInfo(new fakeInfo());
     fmt.Println(fi.Name(), fi.Size(), fi.Mode(), fi.IsDir(), fi.Sys() == nil);
 

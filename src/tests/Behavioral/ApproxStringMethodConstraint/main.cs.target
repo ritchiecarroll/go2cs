@@ -14,7 +14,7 @@ partial interface Stringer<ΔT> /*operators = Sum, Comparable, Ordered*/ {
     @string String();
 }
 
-internal static @string show<T>(T t)
+internal static partial @string show<T>(T t)
     where T : Stringer<T>, IByteSeq<T, byte>, new()
 { return t.String() + "/"u8 + t.ToGoString(); }
 
@@ -24,7 +24,7 @@ internal partial interface inline_T<ΔT> /*dyn; operators = Sum, Comparable, Ord
     @string String();
 }
 
-internal static @string inline<T>(T t)
+internal static partial @string inline<T>(T t)
     where T : inline_T<T>, IByteSeq<T, byte>, new()
 {
     return t.String() + "|"u8 + t.ToGoString();
@@ -56,7 +56,7 @@ partial interface Leveler<ΔT> /*operators = Sum, Arithmetic, Integer, Comparabl
     @string String();
 }
 
-internal static @string describe<T>(T t)
+internal static partial @string describe<T>(T t)
     where T : Leveler<T>, new()
 { return t.String() + fmt.Sprint((nint)builtin.ConvertToUInt64<T>(t) + 1); }
 
@@ -94,7 +94,7 @@ partial interface Namer<ΔT> {
     @string Name();
 }
 
-internal static @string get<T>(T t, @string k)
+internal static partial @string get<T>(T t, @string k)
     where T : Namer<T>, IMap<@string, nint>, ISupportMake<T>, new()
 { return fmt.Sprint(t.Name(), t[k], len(t)); }
 
@@ -108,7 +108,7 @@ partial interface Texty<ΔT> {
     @string Kind();
 }
 
-internal static @string size<T>(T t)
+internal static partial @string size<T>(T t)
     where T : Texty<T>, IByteSeq<T, byte>, new()
 { return fmt.Sprint(t.Kind(), len(t), t[0]); }
 
@@ -127,7 +127,7 @@ internal partial interface oneSelf_T<T> /*dyn*/ {
     bool Equal(T _);
 }
 
-internal static bool oneSelf<T>(T a, T b)
+internal static partial bool oneSelf<T>(T a, T b)
     where T : oneSelf_T<T>, IArray<nint>, new()
 {
     a = a.ΔCopy();
@@ -142,7 +142,7 @@ partial interface equaler<T> {
     bool Equal(T _);
 }
 
-internal static bool namedSelf<T>(T a, T b)
+internal static partial bool namedSelf<T>(T a, T b)
     where T : equaler<T>, IArray<nint>, new()
 { return a.Equal(b); }
 
@@ -156,7 +156,7 @@ partial interface lesser<T> {
     bool Less(T _);
 }
 
-internal static T top<T>(T a, T b)
+internal static partial T top<T>(T a, T b)
     where T : lesser<T>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     if (a.Less(b) || a < b) {
@@ -190,7 +190,7 @@ partial interface joiner<T> {
     T Join(T _);
 }
 
-internal static (T, nint, bool) joinTwo<T>(T a, T b)
+internal static partial (T, nint, bool) joinTwo<T>(T a, T b)
     where T : joiner<T>, IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return (a.Join(b) + a, len(a + b), a < b); }
 

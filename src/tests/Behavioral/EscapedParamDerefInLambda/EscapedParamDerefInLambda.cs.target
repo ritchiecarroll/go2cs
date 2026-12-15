@@ -47,7 +47,7 @@ internal static Func<nint> setRandLater(ж<rand.Rand> randΔ1)
     };
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var nums = ref heap<slice<nint>>(out var Ꮡnums);
     appendLater(Ꮡnums, 1)();
     appendNowAndLater(Ꮡnums, 2)();

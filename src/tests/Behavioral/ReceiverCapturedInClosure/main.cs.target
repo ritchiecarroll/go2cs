@@ -46,23 +46,23 @@ partial struct widget {
 
 internal static @string tag(this widget w) { return fmt.Sprintf("W%d"u8, (nint)w.id); }
 
-internal static @string call(Func<@string> f) { return f(); }
+internal static partial @string call(Func<@string> f) { return f(); }
 
-internal static @string viaFieldMethodValue(this ж<widget> Ꮡw) {
+internal static partial @string viaFieldMethodValue(this ж<widget> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     var recvʗ1 = w.id;
     return call(() => recvʗ1.render());
 }
 
-internal static @string viaBareMethodValue(this ж<widget> Ꮡw) {
+internal static partial @string viaBareMethodValue(this ж<widget> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     var recvʗ1 = w;
     return call(() => recvʗ1.tag());
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = Ꮡ(new counter(n: 0));
     fmt.Println(c.addInClosure(5));
     fmt.Println(c.addViaFieldPtr(3));
