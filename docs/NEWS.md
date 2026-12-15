@@ -296,6 +296,10 @@ this section. Each change below is described in full on the
 - **Behavior a C# caller can see:** `@new<T>()` of a struct written in C# holds its `default`; golib's `GoFrame` is a
   plain struct whose rules `GO2CS0016` checks; a package built by an older go2cs needs a rebuild to convert into a
   named number through a type parameter.
+- **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
+  `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
+  (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. No package of the
+  standard library has one.
 - **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
   `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns
   where a type parameter's zero value is an unnamed array, which now panics by name; `GO2CS0022` warns when C# names a

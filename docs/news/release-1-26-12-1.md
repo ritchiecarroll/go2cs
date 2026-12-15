@@ -655,6 +655,18 @@
   capture them; `m[tmpstring(b)]` called the program's own `tmpstring`. Converted output changes where it calls them.
   <!-- 2026-12-04 (G): train 12, merge 8d1c616466 (claude/p1-r2-golibcall c28714081e: 838d211907, the red row
        GolibIntrinsicShadow d773fbc266). -->
+- **An exported generic under a named pointer-method constraint takes a witness type parameter.** A generic function
+  or type whose type parameter is constrained by a named generic interface holding a pointer to another of its type
+  parameters beside methods, as zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` is, converts with a
+  shape-witness type parameter in that parameter's place, whether or not its own package instantiates it:
+  `ObjectValues<T, PΔObjectMarshalerPtr>`. A program that instantiates it at a pointer now converts and passes the
+  dynamic witness (`zap.ObjectMarshalerPtrΔshapeDyn<ж<T>, T>`), where the conversion stopped with `GO2CS2005`, and
+  the package's own tests convert, where they stopped with `GO2CS2013`. C# source written by hand that calls such a
+  generic adds the witness argument. No package of the converted standard library declares one.
+  <!-- 2026-12-15 (P1): COORD GO 083802Z (inbox/P1), branch claude/p1-zap-pointer-method-tests; the guard row
+       WitnessNamedPointerMethod and the two shapeWitness_test.go tests. The std census of affected declarations,
+       over go1.26.12 for windows, linux and darwin: 0. The rule: docs/ConversionStrategies-Reference
+       (generic-constraints.md, the shape witness sections). -->
 - **An unnamed array literal now reads `array<nint>([1, 2, 3])`.**
   On every converted platform, a Go array literal of an unnamed array type converts to a call of golib's
   `array<T>(…)` over a C# collection expression, where it was `new nint[]{1, 2, 3}.array()`. C# source written by
