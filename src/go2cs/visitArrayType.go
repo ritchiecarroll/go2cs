@@ -53,6 +53,11 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 			csTypeName = ln
 			goTypeName = ln
 		}
+	} else {
+		// An anonymous struct or interface the element reaches through a composition (`type S
+		// []map[string]struct{ X int }`, `[N]*struct{…}`) lifts as a defined map's key or value does; the element
+		// itself is not the lift, so its name still comes from the type system below, which reads the lift.
+		v.liftDefinedTypeComponent(arrayType.Elt, name)
 	}
 
 	if csTypeName != "" {

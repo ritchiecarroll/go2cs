@@ -17,8 +17,9 @@ import (
 )
 
 // liftedMapAndInterfaceConversionModule holds both shapes of the two lifts no site made: a defined map whose key or
-// value reaches an anonymous struct or interface, and an anonymous interface literal written only as a conversion's
-// target. Each was emitted as raw Go, and the conversion refused it (rc 1, unresolved dynamic type).
+// value reaches an anonymous struct or interface (and a defined slice or array whose element reaches one through a
+// composition), and an anonymous interface literal written only as a conversion's target. Each was emitted as raw
+// Go, and the conversion refused it (rc 1, unresolved dynamic type).
 const liftedMapAndInterfaceConversionModule = `package main
 
 import "fmt"
@@ -39,6 +40,11 @@ type P map[string]*struct{ Z int }
 
 type I map[string]interface{ M() int }
 
+// A defined slice or array whose element reaches an anonymous struct through a composition.
+type S []map[string]struct{ W int }
+
+type A [2]*struct{ Q int }
+
 type v struct{ n int }
 
 func (x v) M() int         { return x.n }
@@ -50,6 +56,8 @@ func main() {
 	b := B{{K: 1}: {V: "one"}}
 	p := P{"a": {Z: 5}}
 	i := I{"a": v{4}}
+	sm := S{{"a": {W: 6}}}
+	ap := A{{Q: 7}, nil}
 
 	type L map[int]struct{ Y int }
 	l := L{1: {Y: 9}}
@@ -62,7 +70,7 @@ func main() {
 	c := interface{ Foo() int }(v{3})
 	var d interface{ Foo() int } = v{3}
 
-	fmt.Println(use(), k[struct{ A, B int }{1, 2}], b[struct{ K int }{1}].V, p["a"].Z, i["a"].M(), l[1].Y, s, ok, c.Foo(), d.Foo())
+	fmt.Println(use(), k[struct{ A, B int }{1, 2}], b[struct{ K int }{1}].V, p["a"].Z, i["a"].M(), l[1].Y, sm[0]["a"].W, ap[0].Q, s, ok, c.Foo(), d.Foo())
 }
 `
 
@@ -115,6 +123,8 @@ func TestNamedMapAndConversionOnlyInterfaceLiteralsLift(t *testing.T) {
 		"partial interface Iᴛ1 /*dyn*/ {",
 		"partial struct I /*map[@string, Iᴛ1]*/;",
 		"/*map[nint, main_L]*/;",
+		"partial struct S /*[]map<@string, Sᴛ1>*/;",
+		"partial struct A /*[2]ж<Aᴛ1>*/;",
 		"fmt.Println(((main_type)(new v(1))).String());",
 		"((main_type)(new v(2)))._<fmt.Stringer>(",
 		"var c = (main_d)(new v(3));",

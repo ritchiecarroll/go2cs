@@ -9,6 +9,17 @@ internal static nint use() {
     return u["a"].X;
 }
 
+internal static nint useSlice() {
+    var s = new S(new map<@string, Sᴛ1>[]{new map<@string, Sᴛ1>{["a"] = new(W: 6)}}.slice());
+    return s[0]["a"].W;
+}
+
+partial struct Sᴛ1 /*dyn*/ {
+    public nint W;
+}
+
+partial struct S /*[]map<@string, Sᴛ1>*/;
+
 partial struct Uᴛ1 /*dyn*/ {
     public nint X;
 }
@@ -43,6 +54,20 @@ partial interface Iᴛ1 /*dyn*/ {
 
 partial struct I /*map[@string, Iᴛ1]*/;
 
+partial struct Aᴛ1 /*dyn*/ {
+    public nint Q;
+}
+
+partial struct A /*[2]ж<Aᴛ1>*/;
+
+partial struct Qᴛ1 /*dyn*/ {
+    public nint R;
+}
+
+partial struct Q /*[]slice<Qᴛ1>*/;
+
+partial struct F /*[]map<@string, Iᴛ1>*/;
+
 partial struct v {
     internal nint n;
 }
@@ -61,6 +86,9 @@ internal static void main() {
     var p = new P(new map<@string, ж<Pᴛ1>>{["a"] = Ꮡ(new Pᴛ1(Z: 5))});
     var i = new I(new map<@string, Iᴛ1>{["a"] = new v(4)});
     var l = new main_Lᴛ1(new map<nint, main_L>{[1] = new(Y: 9)});
+    var a = new A(new ж<Aᴛ1>[]{Ꮡ(new Aᴛ1(Q: 7)), default}.array());
+    var q = new Q(new slice<Qᴛ1>[]{[new(R: 8)]}.slice());
+    var f = new F(new map<@string, Iᴛ1>[]{new map<@string, Iᴛ1>{["a"] = new v(3)}}.slice());
 
     foreach (var (key, val) in k) {
         fmt.Println(key.A, key.B, val);
@@ -69,6 +97,10 @@ internal static void main() {
     var evalᴛ1 = use();
     var evalᴛ2 = i["a"].M();
     fmt.Println(evalᴛ1, k[new Kᴛ1(1, 2)], b[new Bᴛ1(1)].V, (~p["a"]).Z, evalᴛ2, l[1].Y);
+    var evalᴛ3 = useSlice();
+    var evalᴛ4 = a[1] == nil;
+    var evalᴛ5 = f[0]["a"].M();
+    fmt.Println(evalᴛ3, (~a[0]).Q, evalᴛ4, q[0][0].R, evalᴛ5);
 }
 
 } // end main_package

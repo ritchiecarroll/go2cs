@@ -30,7 +30,10 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("696e746572666163657b4d282920696e747d", "Iᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4120696e743b204220696e747d", "Kᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4b20696e747d", "Bᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b5120696e747d", "Aᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b5220696e747d", "Qᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b5620737472696e677d", "Bᴛ2")]
+[assembly: GoDynamicTypeLift("7374727563747b5720696e747d", "Sᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "Uᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b5a20696e747d", "Pᴛ1")]
 // </ExportedTypeAliases>
@@ -56,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAYWgoIAKB70goKCgoSWgqY=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAYagoKogoIAPC70goKCgoSEgoKUgqai")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,14 +79,21 @@ public static partial class main_package
     [GoLocalName("L")] internal partial struct main_Lᴛ1 {}
     internal partial struct v {}
     public partial interface Iᴛ1 {}
+    public partial struct A {}
+    public partial struct Aᴛ1 {}
     public partial struct B {}
     public partial struct Bᴛ1 {}
     public partial struct Bᴛ2 {}
+    public partial struct F {}
     public partial struct I {}
     public partial struct K {}
     public partial struct Kᴛ1 {}
     public partial struct P {}
     public partial struct Pᴛ1 {}
+    public partial struct Q {}
+    public partial struct Qᴛ1 {}
+    public partial struct S {}
+    public partial struct Sᴛ1 {}
     public partial struct U {}
     public partial struct Uᴛ1 {}
     // </TypeAccessibility>

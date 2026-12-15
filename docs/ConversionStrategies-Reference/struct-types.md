@@ -248,13 +248,16 @@ type B map[struct{ K int }]struct{ V string }
 type P map[string]*struct{ Z int }
 ```
 
-<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:7-16 -->
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:7-10 -->
 ```csharp
 internal static nint use() {
     var u = new U(new map<@string, Uᴛ1>{["a"] = new(X: 1)});
     return u["a"].X;
 }
+```
 
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:23-27 -->
+```csharp
 partial struct Uᴛ1 /*dyn*/ {
     public nint X;
 }
@@ -262,7 +265,7 @@ partial struct Uᴛ1 /*dyn*/ {
 partial struct U /*map[@string, Uᴛ1]*/;
 ```
 
-<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:24-38 -->
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:35-49 -->
 ```csharp
 partial struct Bᴛ1 /*dyn*/ {
     public nint K;
@@ -287,16 +290,74 @@ whose field lifts (see [A struct value moves between a named type, an unnamed ty
 of the unnamed type](#a-struct-value-moves-between-a-named-type-an-unnamed-type-and-a-second-lift-of-the-unnamed-type)). A function-local defined map takes the local naming of a function-local
 defined array: the component is `main_L` and the map `main_Lᴛ1` with `[GoLocalName("L")]`.
 
+A defined slice or array whose element reaches an anonymous struct or interface through a composition
+(a map, a pointer, another slice) lifts that struct or interface the same way, under the slice's or
+array's name. The element itself is not the lift, so the declaration's marker renders it from the type
+system, which now reads the lift: a map reached this way renders structurally (`map<@string, Sᴛ1>`)
+rather than as Go text. The lift is keyed by the component's signature, so `F`'s interface reuses the
+`Iᴛ1` that `I` lifted.
+
+```go
+func useSlice() int {
+	s := S{{"a": {W: 6}}}
+	return s[0]["a"].W
+}
+
+type S []map[string]struct{ W int }
+
+type A [2]*struct{ Q int }
+
+type Q [][]struct{ R int }
+
+type F []map[string]interface{ M() int }
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:12-21 -->
+```csharp
+internal static nint useSlice() {
+    var s = new S(new map<@string, Sᴛ1>[]{new map<@string, Sᴛ1>{["a"] = new(W: 6)}}.slice());
+    return s[0]["a"].W;
+}
+
+partial struct Sᴛ1 /*dyn*/ {
+    public nint W;
+}
+
+partial struct S /*[]map<@string, Sᴛ1>*/;
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:57-69 -->
+```csharp
+partial struct Aᴛ1 /*dyn*/ {
+    public nint Q;
+}
+
+partial struct A /*[2]ж<Aᴛ1>*/;
+
+partial struct Qᴛ1 /*dyn*/ {
+    public nint R;
+}
+
+partial struct Q /*[]slice<Qᴛ1>*/;
+
+partial struct F /*[]map<@string, Iᴛ1>*/;
+```
+
 **Limit:** a GENERIC defined map, `type G[T any] map[string]struct{ V T }`, does not lift the
 instantiated component of `G[int]`; a generic defined slice of an anonymous struct fails the same way.
 That is a separate class and is not covered here.
 
 Guarded by: `NamedMapAnonElement` (a value, a key, both, a pointer value, an interface value, a
-function above the map and a function-local map, each read back and output-compared with Go), and the
-converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`.
+function above the map and a function-local map; a slice of maps with a function above it, an array of
+pointers, a slice of slices and a slice of maps of an interface; each read back and output-compared with
+Go), and the converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`.
 <!-- 2026-12-15, P6 item D. Red at 6d105ec583: the guard project fails conversion with 7 unresolved dynamic types; a
-     19-shape probe read rc 1 on every map shape. Census, both shapes, std (with tests) and 58 atlas modules on
-     linux/windows/darwin: 0 defined-map sites, so the stdlib -stdlib and -tests footprint is predicted 0. -->
+     19-shape probe read rc 1 on every map shape. Census, both shapes, std (with tests) and 42 atlas module roots on
+     linux/windows/darwin: 0 defined-map sites, so the stdlib -stdlib and -tests footprint is predicted 0.
+     Composed elements (P3 neighbour, 2026-12-15): `type S []map[string]struct{ X int }` under a function building
+     an S literal was rc 1 at 6d105ec583 and at master; a probe of S, `[2]*struct`, `[][]struct` and
+     `[]map[string]interface` read rc 1 with 3 unresolved at base, rc 0 at the cut, built and matched go run.
+     Census with a composed-array arm, same population: 0 sites. -->
 
 ## A global addressed only by the package's own `_test.go` is still heap-boxed
 A Go pointer to a package-level var aliases that var's real storage, which in C# means the global

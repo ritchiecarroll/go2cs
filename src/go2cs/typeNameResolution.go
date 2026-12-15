@@ -722,6 +722,29 @@ func foreignAnonStructAliasTarget(t types.Type, current *types.Package) (string,
 	return unrooted, true
 }
 
+// typeReachesAnonymousComposite reports whether t reaches a non-empty anonymous struct or interface through a pointer,
+// slice, array, map or channel. A named type ends the walk: its own declaration carries whatever it reaches.
+func typeReachesAnonymousComposite(t types.Type) bool {
+	switch typ := types.Unalias(t).(type) {
+	case *types.Struct:
+		return typ.NumFields() > 0
+	case *types.Interface:
+		return typ.NumMethods() > 0 || typ.NumEmbeddeds() > 0
+	case *types.Pointer:
+		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Slice:
+		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Array:
+		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Map:
+		return typeReachesAnonymousComposite(typ.Key()) || typeReachesAnonymousComposite(typ.Elem())
+	case *types.Chan:
+		return typeReachesAnonymousComposite(typ.Elem())
+	}
+
+	return false
+}
+
 func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) string {
 	if t == nil {
 		return ""
@@ -827,7 +850,11 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// Other contexts keep the fall-through. A map that nests a directional channel takes this arm too: the string
 		// renderer keeps a channel's arrow out of the import-path sanitizer and out of the generic bracket count
 		// (renderCSFullTypeNameAs), so `map[string][]chan<- T` and `map[string]Box[chan<- T]` render per depth.
-		if v.inUsingAliasTarget {
+		//
+		// A map whose key or value reaches an anonymous struct or interface takes it too: the fall-through spells the
+		// anonymous type as Go text, which is never C#, where the structural render reads its lift (`type S
+		// []map[string]struct{ X int }` marked its element `map<@string, struct{X int}>` beside the lifted Sᴛ1).
+		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
 		}
 	}
