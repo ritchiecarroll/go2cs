@@ -433,9 +433,10 @@
   <!-- 2026-12-15 (P1): claude/p1-xsys-test-classes off 2fee9c02ae. The atlas test arm's x/sys v0.47.0 classes:
        unix/internal/mkmerge CS0122 x1 (package_test_info.cs, main_package.codeSet) and windows CS0012 x5 (array8<>
        in go.arrays) + CS1061 x2 (GUID.ΔClone; behind them CS1503 x4 + CS0019 x1, the external variant reading no
-       foreign inline record). Guards: TestProgramTestAssemblyFollowsTheExecutableName (assemblyIdentity_test.go),
-       TestTestProjectReferencesTheInlineArrayFamily and TestExternalTestCopiesAForeignInlineStructWhole
-       (moduleTestsDriver_test.go), all red at the base. -->
+       foreign inline record, and then CS0019 x1, `guid.Data4 == [8]byte{}`, a literal compared with an inline
+       array). Guards: TestProgramTestAssemblyFollowsTheExecutableName (assemblyIdentity_test.go),
+       TestTestProjectReferencesTheInlineArrayFamily, TestExternalTestCopiesAForeignInlineStructWhole and
+       TestForeignInlineArrayComparesWithALiteral (moduleTestsDriver_test.go), each red at its base. -->
 - **Test comparison: the Go side builds a module that reaches
   `math/big` through a linkname.** The `go test` run that a converted test suite is compared against now drops the
   `math_big_pure_go` tag everywhere except on `math/big`'s own row, so a module that pulls `math/big` by linkname
