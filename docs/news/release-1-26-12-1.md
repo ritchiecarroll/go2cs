@@ -428,8 +428,11 @@
   is named after the path's last element, as `go build` names it, and grants access only to that name's test
   project. And a test of another package that reads an array that package holds inline
   (golang.org/x/sys/windows's `GUID.Data4`) now compiles: the test copies, compares and slices the array as the
-  package holds it, and its project references the assembly that holds such arrays. No standard-library test project
-  changes.
+  package holds it, and its project references the assembly that holds such arrays. An array literal compared with
+  such an array, with `==`, with `!=` or as a case of a `switch` on it, compiles too; a comparison with
+  any other array value still does not
+  ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile)).
+  No standard-library test project changes.
   <!-- 2026-12-15 (P1): claude/p1-xsys-test-classes off 2fee9c02ae. The atlas test arm's x/sys v0.47.0 classes:
        unix/internal/mkmerge CS0122 x1 (package_test_info.cs, main_package.codeSet) and windows CS0012 x5 (array8<>
        in go.arrays) + CS1061 x2 (GUID.ΔClone; behind them CS1503 x4 + CS0019 x1, the external variant reading no
