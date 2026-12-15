@@ -19,7 +19,7 @@ const genericDefinedInterfaceLib = "package lib\n\ntype TI[T any] interface{ Whe
 
 const genericDefinedInterfacePrelude = "package main\n\nimport \"example/gdi/lib\"\n\nvar _ lib.TI[int]\n\n" +
 	"type Lookup[K comparable, V any] interface{ Get(k K) (V, bool) }\n\ntype S interface{ String() string }\n\n" +
-	"type Box[V any] struct{ v V }\n\n"
+	"type Box[V any] struct{ v V }\n\ntype Unused[T any] interface{ M() string }\n\n"
 
 func loadGenericDefinedInterfaceCase(t *testing.T, body string) (*genericDefinedInterfaceRefusal, *ast.File, *types.Info) {
 	t.Helper()
@@ -50,6 +50,10 @@ func TestGenericDefinedInterfaceRefused(t *testing.T) {
 		{"a generic type over a plain named interface", `type G[V any] S`, []string{"G"}},
 		{"a closed instantiation, generic anyway", `type C[V any] Lookup[string, int]`, []string{"C"}},
 		{"inside a generic function, over its type parameter", `func f[T any]() { type L Lookup[string, T]; var l L; _ = l }`, []string{"L"}},
+		{"inside a generic function, over a type parameter no method names", `func f[T any]() { type L Unused[T]; var l L; _ = l }`, []string{"L"}},
+		{"inside a generic function, over a type parameter in a composite argument", `func f[T any]() { type L Unused[[]T]; var l L; _ = l }`, []string{"L"}},
+		{"inside a generic function, over a local alias that carries its type parameter", `func f[T any]() { type A = []T; type L Unused[A]; var l L; _ = l }`, []string{"L"}},
+		{"inside a generic function, over a local type that carries its type parameter", `func f[T any]() { type E struct{ v T }; type L Unused[E]; var l L; _ = l }`, []string{"L"}},
 
 		// Near misses: a closed instantiation (the `global using` alias), and every generic declaration that is not a
 		// defined type over a named interface.
@@ -57,7 +61,12 @@ func TestGenericDefinedInterfaceRefused(t *testing.T) {
 		{"another package's closed instantiation", `type R lib.TI[any]`, nil},
 		{"a plain named interface", `type P S`, nil},
 		{"inside a generic function, closed", `func f[T any]() { type L Lookup[string, int]; var l L; _ = l }`, nil},
+		{"inside a generic function, closed over an unused parameter", `func f[T any]() { type L Unused[int]; var l L; _ = l }`, nil},
 		{"inside a generic function, plain", `func f[T any]() { type L S; var l L; _ = l }`, nil},
+		{"inside a generic function, over a closed local type", `func f[T any]() { type E struct{ v int }; type L Unused[E]; var l L; _ = l }`, nil},
+		{"a selector named like a type parameter", `func f[TI any]() { type L Unused[lib.TI[int]]; var l L; _ = l }`, nil},
+		{"a field named like a type parameter", `func f[T any]() { type L Unused[struct{ T int }]; var l L; _ = l }`, nil},
+		{"a parameter named like a type parameter", `func f[T any]() { type L Unused[func(T int)]; var l L; _ = l }`, nil},
 		{"a generic interface literal", `type GI[V any] interface{ M(V) }`, nil},
 		{"a generic alias", `type GA[V any] = Lookup[string, V]`, nil},
 		{"a generic type over a struct instantiation", `type GB[V any] Box[V]`, nil},
@@ -97,10 +106,10 @@ func TestGenericDefinedInterfaceRefused(t *testing.T) {
 // are refused before emission (TestGenericDefinedInterfaceRefused); this keeps the predicate false for them anyway.
 func TestInterfaceAliasRHSClosedInstantiation(t *testing.T) {
 	body := "type N Lookup[string, int]\n\ntype R lib.TI[any]\n\ntype Gen[V any] Lookup[string, V]\n\n" +
-		"func f[T any]() { type L Lookup[string, T]; type M Lookup[string, int]; var l L; var m M; _, _ = l, m }"
+		"func f[T any]() { type L Lookup[string, T]; type M Lookup[string, int]; type U Unused[T]; var l L; var m M; var u U; _, _, _ = l, m, u }"
 
 	_, file, info := loadGenericDefinedInterfaceCase(t, body)
-	want := map[string]bool{"N": true, "R": true, "Gen": false, "L": false, "M": true}
+	want := map[string]bool{"N": true, "R": true, "Gen": false, "L": false, "M": true, "U": false}
 	got := map[string]bool{}
 
 	ast.Inspect(file, func(node ast.Node) bool {

@@ -2159,8 +2159,9 @@ pointer type `*T` directly.
 
 **Symptom.** Converting a package stops with error `GO2CS2024` where it declares a generic defined type over a named
 interface, `type Gen[V any] Lookup[string, V]` or `type G[V any] fmt.Stringer`, or declares a type inside a generic
-function over an interface instantiated with that function's type parameters, `type L Lookup[string, T]`. The
-diagnostic names the declaration.
+function over an interface instantiated with that function's type parameters, `type L Lookup[string, T]`, directly
+or through a local type that carries one (`type A = []T; type L Lookup[string, A]`). The diagnostic names the
+declaration.
 
 **Cause.** go2cs declares a defined type over a named interface as a `using` alias of that interface, so the two are
 one C# type with one method set, as they are in Go. A `using` alias takes no type parameters, so these declarations
@@ -2180,14 +2181,19 @@ interface directly.
      1.26.12 GOROOT), 0 in the behavioral corpus, 0 in the client-go v0.37.0 module; a source grep of every k8s.io
      module in the closure found none either. So no package converted today is refused.
      Refusal in src/go2cs/genericDefinedInterfaceRefusal.go (GO2CS2024), pinned by TestGenericDefinedInterfaceRefused
-     (6 refused shapes, 8 admitted) and TestInterfaceAliasRHSClosedInstantiation. -->
+     (10 refused shapes, 13 admitted) and TestInterfaceAliasRHSClosedInstantiation.
+     2026-12-15, P2 fold of P3's close-check 001336Z (COORD 004649Z): a local alias or local defined type carrying the
+     type parameter is refused too (it emitted `global using f_L = ...Unused<go.slice<go.T>>`, naming go.T), and a
+     selector's Sel, a struct field's name and a func parameter's name spelled like a type parameter no longer refuse. -->
 
 ## Reflection names the interface, not a defined type over it {#defined-interface-reflect-name}
 
 **Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
 name where Go answers the defined type's: with client-go workqueue's `type RateLimiter TypedRateLimiter[any]`, C#
 reports `TypedRateLimiter[interface {}]` where Go reports `RateLimiter`. `String()` and `PkgPath()` follow it, and
-`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same.
+`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same. For the same reason a pointer to the defined type and
+a pointer to the interface are one type: with `n` a `RateLimiter`, `any(&n).(*TypedRateLimiter[any])` succeeds where
+Go's fails, and a type switch with both pointer cases takes the first.
 
 **Cause.** go2cs declares such a type as a `using` alias of the interface, so the two are one C# type, as their
 method sets are one in Go, and an alias leaves no name behind at run time. Renaming the type at a direct
@@ -2203,7 +2209,8 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
      dropped: std reflect's TestTypeFor (`type myiface any`, `new(myiface)` against `TypeFor[myiface]()`) passes
      today because both sides name the interface, and would fail with only one side renamed. Census of direct
      reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
-     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0. -->
+     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
+     The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
 
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
