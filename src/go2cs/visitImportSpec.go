@@ -48,7 +48,10 @@ var rootQualifyScanRegex = regexp.MustCompile(`(?:global::)?@?[\p{L}_][\p{L}\p{N
 // attributes whose type names never collide with System (every behavioral-test case) emit
 // byte-identically (no golden churn). The same file-scope rule reaches the field-access records
 // (`[assembly: GoFieldAccess(typeof(T))]`), which name a package's own atomic types since seat #32:
-// internal/runtime/atomic's Int32 and Int64 against System.Int32 and System.Int64.
+// internal/runtime/atomic's Int32 and Int64 against System.Int32 and System.Int64. The csproj template
+// also carries a global `using System.Numerics;`, so the set holds that namespace's public top-level
+// types too (gonum's mat.Vector and prometheus common/model's Vector were CS0104); `Vector` stands
+// for the generic `Vector<T>` as well.
 var systemCollidingTypeNames = hashset.NewHashSet([]string{
 	"Action", "Activator", "Array", "Attribute", "Boolean", "Buffer", "Byte", "Char", "Comparison",
 	"Console", "Convert", "DateTime", "Decimal", "Delegate", "Double", "Enum", "Environment", "Exception",
@@ -56,6 +59,13 @@ var systemCollidingTypeNames = hashset.NewHashSet([]string{
 	"Object", "Predicate", "Progress", "Random", "Range", "SByte", "Single", "Span", "String", "TimeSpan",
 	"TimeZone", "TimeZoneInfo", "Tuple", "Type", "UInt16", "UInt32", "UInt64", "UInt128", "Uri", "ValueType",
 	"Version",
+
+	// System.Numerics, read from the net10.0 reference pack: its public non-generic types, plus
+	// `Vector`, which also names the generic `Vector<T>`. The generic-only names (the generic-math
+	// interfaces such as INumber<TSelf>, TotalOrderIeee754Comparer<T>) are left out on purpose: only
+	// a Go GENERIC type of the same name and arity could meet one, and no such type is known.
+	"BigInteger", "BitOperations", "Complex", "Matrix3x2", "Matrix4x4", "Plane", "Quaternion", "Vector",
+	"Vector2", "Vector3", "Vector4",
 })
 
 // rootQualifySubNamespaceTypeRefs prefixes the root namespace ("go.") onto package-qualified type
@@ -211,7 +221,8 @@ func stripLocalTypeQualifier(name string, localTypePrefix string) string {
 
 // qualifySystemCollidingLocalTypeRefs roots any BARE (single-segment) type reference whose name is a
 // System type (systemCollidingTypeNames) at packagePrefix (e.g. `go.@internal.profile_package`), so it
-// resolves to the LOCAL package type rather than being ambiguous with the `using System;`-imported type
+// resolves to the LOCAL package type rather than being ambiguous with the `using System;`- or
+// `using System.Numerics;`-imported type
 // (CS0104) at the file scope where GoImplement/GoImplicitConv attributes are emitted. Dotted references
 // (foreign `pkg_package.Type`, already-rooted `go.…`) are left untouched: a bare System-colliding name
 // in these attributes can only be a local package type (foreign types are always package-qualified).

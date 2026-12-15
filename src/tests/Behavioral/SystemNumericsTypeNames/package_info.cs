@@ -36,9 +36,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Complex, fmt_package.Stringer>]
-[assembly: GoImplement<Quaternion, fmt_package.Stringer>(Pointer = true)]
-[assembly: GoImplement<Vector, fmt_package.Stringer>]
+[assembly: GoImplement<go.main_package.Complex, fmt_package.Stringer>]
+[assembly: GoImplement<go.main_package.Quaternion, fmt_package.Stringer>(Pointer = true)]
+[assembly: GoImplement<go.main_package.Vector, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

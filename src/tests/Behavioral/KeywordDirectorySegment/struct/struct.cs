@@ -1,4 +1,4 @@
-namespace go.KeywordDirectorySegment.struct;
+namespace go.KeywordDirectorySegment.@struct;
 
 partial class structpb_package {
 

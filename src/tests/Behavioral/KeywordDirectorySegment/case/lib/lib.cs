@@ -1,4 +1,4 @@
-namespace go.KeywordDirectorySegment.case;
+namespace go.KeywordDirectorySegment.@case;
 
 partial class lib_package {
 

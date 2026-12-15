@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.KeywordDirectorySegment.case.lib_package;
+using static go.KeywordDirectorySegment.@case.lib_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -55,9 +55,9 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAgW")]
 // </GoSourcePositionMaps>
 
-namespace go.KeywordDirectorySegment.case;
+namespace go.KeywordDirectorySegment.@case;
 
-using static go.KeywordDirectorySegment.case.lib_package;
+using static go.KeywordDirectorySegment.@case.lib_package;
 
 [GoPackage("lib")]
 public static partial class lib_package

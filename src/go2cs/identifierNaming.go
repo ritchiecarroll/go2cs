@@ -69,9 +69,15 @@ var keywords = hashset.NewHashSet([]string{
 	// need a RENAME, see `reserved`. csBannedTypeAndAliasNames_test.go holds every case.)
 	"required", "scoped",
 
-	// The remaining C# keywords overlap with Go keywords (true keywords in Go too), so they
-	// do not need detection: "break", "case", "const", "continue", "default", "else", "for",
-	// "goto", "if", "interface", "return", "select", "struct", "switch", "var"
+	// These C# keywords are Go keywords too. A Go identifier can never be a Go keyword, so escaping
+	// them changes no identifier's spelling. They still arrive as import-path ELEMENTS, which are
+	// directory names: the namespace a package declares and the namespace its consumers import are
+	// both built from its path, one element at a time through this set, and golang/protobuf's
+	// ptypes/struct emitted `namespace go.github.com.golang.protobuf.ptypes.struct;` bare, a syntax
+	// error at both ends (a 36-site cascade). (`select` and `var` are C# CONTEXTUAL keywords and
+	// stay bare: both are valid namespace segments.)
+	"break", "case", "continue", "default", "else", "for", "goto", "if", "interface", "return", "struct",
+	"switch",
 })
 
 // csReservedTypeNames are C# contextual keywords that change meaning ONLY where a Go identifier can reach

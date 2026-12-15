@@ -1,10 +1,10 @@
 namespace go;
 
 using fmt = fmt_package;
-using lib = KeywordDirectorySegment.case.lib_package;
-using structpb = KeywordDirectorySegment.struct.structpb_package;
-using KeywordDirectorySegment.case;
-using KeywordDirectorySegment.struct;
+using lib = KeywordDirectorySegment.@case.lib_package;
+using structpb = KeywordDirectorySegment.@struct.structpb_package;
+using KeywordDirectorySegment.@case;
+using KeywordDirectorySegment.@struct;
 
 partial class main_package {
 

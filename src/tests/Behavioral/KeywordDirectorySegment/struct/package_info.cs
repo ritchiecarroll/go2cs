@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.KeywordDirectorySegment.struct.structpb_package;
+using static go.KeywordDirectorySegment.@struct.structpb_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -55,9 +55,9 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("struct.go", "struct.cs", "AAgYlg==")]
 // </GoSourcePositionMaps>
 
-namespace go.KeywordDirectorySegment.struct;
+namespace go.KeywordDirectorySegment.@struct;
 
-using static go.KeywordDirectorySegment.struct.structpb_package;
+using static go.KeywordDirectorySegment.@struct.structpb_package;
 
 [GoPackage("structpb", ImportPath = "KeywordDirectorySegment/struct")]
 public static partial class structpb_package
