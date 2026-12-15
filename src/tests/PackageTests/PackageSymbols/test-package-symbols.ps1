@@ -28,7 +28,11 @@
                  the output; a pack made before that default reads -g and leaves the file; on macOS the SDK writes a
                  .dSYM whatever the setting, so it is printed, not judged), and a second publish with
                  -p:NativeDebugSymbols=true keeping them (judged: -g on its .ilc.rsp, and the .pdb or .dbg in its
-                 output on Windows and Linux); the publish wall time and the .pdb it leaves are printed. Under
+                 output on Windows and Linux), and concurrent garbage collection off (judged: the .ilc.rsp reads
+                 --runtimeknob:System.GC.Concurrent=false, and true in the second publish, which also sets
+                 -p:ConcurrentGarbageCollection=true), and a JIT build with -p:PublishAot=true writing no
+                 System.GC.Concurrent key into its runtimeconfig.json (judged: the default is the ILC compile's
+                 alone); the publish wall time and the .pdb it leaves are printed. Under
                  go.lib's TrimMode=partial the publish compiles every referenced go.* assembly whole, so it is long:
                  release-smoke leaves it out and the os-matrix aot-smoke stage runs it alone (-AotOnly).
 
@@ -244,6 +248,12 @@ if ($Aot -or $AotOnly) {
         $fold = if ($rsp.Count) { "$(@(Get-Content -LiteralPath $rsp[0].FullName | Where-Object { $_ -like '--methodbodyfolding:*' }) -join ' ')" } else { '' }
         Write-Host "READ (AOT method-body folding): $(if ($fold) { $fold } else { 'no .ilc.rsp line' })"
 
+        # JUDGED below (i9, 2026-12-15; COORD ruling, P3's SF1): this consumer chooses no concurrent-GC setting, so its
+        # publish takes go.lib's default from go.lib.aot.targets, concurrent garbage collection off, which ILC compiles
+        # in as one --runtimeknob:System.GC.Concurrent=false line. A pack made before the default has no such line.
+        $gc = if ($rsp.Count) { "$(@(Get-Content -LiteralPath $rsp[0].FullName | Where-Object { $_ -like '--runtimeknob:System.GC.Concurrent=*' }) -join ' ')" } else { '' }
+        Write-Host "READ (AOT concurrent GC knob): $(if ($gc) { $gc } else { 'no .ilc.rsp line' })"
+
         # JUDGED below (i9, 2026-11-29): this consumer sets no NativeDebugSymbols, so its publish takes go.lib's default
         # from go.lib.aot.targets, no native debug symbols: ILC is not passed -g, and the linker writes no native symbol
         # file, so publish copies none (PackageSymbols.pdb on Windows, PackageSymbols.dbg on Linux). A pack made before
@@ -291,6 +301,9 @@ if ($Aot -or $AotOnly) {
         if ($fold -ne '--methodbodyfolding:none') {
             return "FAIL (AOT): the publish did not take go.lib's fold-off default (read '$(if ($fold) { $fold } else { 'no .ilc.rsp line' })', want '--methodbodyfolding:none')"
         }
+        if ($gc -ne '--runtimeknob:System.GC.Concurrent=false') {
+            return "FAIL (AOT): the publish did not take go.lib's concurrent-GC-off default (read '$(if ($gc) { $gc } else { 'no .ilc.rsp line' })', want '--runtimeknob:System.GC.Concurrent=false')"
+        }
         # The symbols half collects both of its checks, the default and the opt-back-in below, and reports every one that
         # failed, so a red run names each half on its own.
         $symFails = @()
@@ -303,22 +316,45 @@ if ($Aot -or $AotOnly) {
         # .ilc.rsp, and the native symbol file in the output on Windows (.pdb) and Linux (.dbg). macOS writes its .dSYM
         # whatever the setting, so there the file is printed and only the -g line is judged. Without this, a go.lib edit
         # that dropped every publish's symbols would leave the default's check above green.
+        # The same publish also sets -p:ConcurrentGarbageCollection=true (i9, 2026-12-15), the opt-out Tuning.md
+        # promises for the concurrent-GC default: its .ilc.rsp must read System.GC.Concurrent=true, once. The two
+        # settings reach ILC through separate lines, so one publish judges both, each failure named on its own.
         Clear-Build
         $outTrue = Join-Path $work 'out-aot-symbols'
-        $null = @(Invoke-Dotnet 'AOT, NativeDebugSymbols=true' (@('publish', $project, '-c', 'Release', '-r', $rid, '-p:PublishAot=true', '-p:NativeDebugSymbols=true', '-o', $outTrue) + $common))
+        $null = @(Invoke-Dotnet 'AOT, NativeDebugSymbols=true' (@('publish', $project, '-c', 'Release', '-r', $rid, '-p:PublishAot=true', '-p:NativeDebugSymbols=true', '-p:ConcurrentGarbageCollection=true', '-o', $outTrue) + $common))
         $rspTrue = @(Get-ChildItem $work -Recurse -Filter 'PackageSymbols.ilc.rsp' -File -ErrorAction SilentlyContinue | Select-Object -First 1)
         $gTrue = if ($rspTrue.Count) { @(Get-Content -LiteralPath $rspTrue[0].FullName | Where-Object { $_ -eq '-g' }).Count } else { -1 }
         $symTrue = @(Get-ChildItem $outTrue -Filter 'PackageSymbols.*' -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.pdb', '.dbg', '.dSYM' } | ForEach-Object Name | Sort-Object)
         $judgedTrue = @($symTrue | Where-Object { $_ -notlike '*.dSYM' })
         $symbolFileJudged = $rid -notlike 'osx-*'
         Write-Host "READ (AOT native debug symbols, NativeDebugSymbols=true): ilc -g lines $gTrue; native symbol file in the output: $(if ($symTrue.Count) { $symTrue -join ', ' } else { 'none' })"
+        $gcTrue = if ($rspTrue.Count) { "$(@(Get-Content -LiteralPath $rspTrue[0].FullName | Where-Object { $_ -like '--runtimeknob:System.GC.Concurrent=*' }) -join ' ')" } else { '' }
+        Write-Host "READ (AOT concurrent GC knob, ConcurrentGarbageCollection=true): $(if ($gcTrue) { $gcTrue } else { 'no .ilc.rsp line' })"
         if ($gTrue -lt 1 -or ($symbolFileJudged -and $judgedTrue.Count -eq 0)) {
             $symFails += "a publish with NativeDebugSymbols=true did not keep its symbols (ilc -g lines $gTrue, want 1 or more; native symbol file: $(if ($judgedTrue.Count) { $judgedTrue -join ', ' } else { 'none' })$(if ($symbolFileJudged) { ', want PackageSymbols.pdb or .dbg' } else { ', not judged on macOS' }))"
         }
-        if ($symFails.Count) {
-            return "FAIL (AOT): $($symFails -join '; ')"
+        $gcFails = @()
+        if ($gcTrue -ne '--runtimeknob:System.GC.Concurrent=true') {
+            $gcFails += "a publish with ConcurrentGarbageCollection=true did not keep concurrent GC (read '$(if ($gcTrue) { $gcTrue } else { 'no .ilc.rsp line' })', want '--runtimeknob:System.GC.Concurrent=true')"
         }
-        return "PASS (AOT): $line; $assert; $generic; $fold; native debug symbols off by default, kept with NativeDebugSymbols=true"
+
+        # JUDGED (i9, 2026-12-15; P3's SF1): the default belongs to the ILC compile alone. A build with PublishAot=true,
+        # which is what a project carrying <PublishAot>true</PublishAot> gets from `dotnet build` and `dotnet run`, runs
+        # under the JIT, and the SDK writes any ConcurrentGarbageCollection value into its runtimeconfig.json. With the
+        # default set as that property, the JIT program ran with concurrent GC off; the default is an item added before
+        # the ILC response file is written, so this runtimeconfig.json must carry no System.GC.Concurrent key.
+        Clear-Build
+        $null = @(Invoke-Dotnet 'build, PublishAot=true' (@('build', $project, '-c', 'Release', '-p:PublishAot=true') + $common))
+        $rcfg = @(Get-ChildItem (Join-Path $work 'bin') -Recurse -Filter 'PackageSymbols.runtimeconfig.json' -File -ErrorAction SilentlyContinue | Select-Object -First 1)
+        $rcfgGc = if ($rcfg.Count) { @(Select-String -LiteralPath $rcfg[0].FullName -Pattern 'System\.GC\.Concurrent' | ForEach-Object { $_.Line.Trim() }) } else { @() }
+        Write-Host "READ (JIT build with PublishAot=true, runtimeconfig.json): $(if (-not $rcfg.Count) { 'no runtimeconfig.json' } elseif ($rcfgGc.Count) { $rcfgGc -join ' ' } else { 'no System.GC.Concurrent key' })"
+        if (-not $rcfg.Count -or $rcfgGc.Count) {
+            $gcFails += "a build with PublishAot=true $(if (-not $rcfg.Count) { 'wrote no runtimeconfig.json' } else { "wrote '$($rcfgGc -join ' ')' into its runtimeconfig.json" }), want no System.GC.Concurrent key (the default is the ILC compile's alone)"
+        }
+        if ($symFails.Count -or $gcFails.Count) {
+            return "FAIL (AOT): $(@($symFails + $gcFails) -join '; ')"
+        }
+        return "PASS (AOT): $line; $assert; $generic; $fold; $gc; native debug symbols off by default, kept with NativeDebugSymbols=true; concurrent GC kept with ConcurrentGarbageCollection=true; a PublishAot=true build writes no GC key"
     }
 }
 

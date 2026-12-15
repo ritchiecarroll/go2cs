@@ -70,29 +70,52 @@
     generation small so each pause stays short. A converted Go program allocates heavily and keeps a large live heap,
     so it runs far more collections that way, and pauses for longer in total, than it needs to. With concurrent
     collection off the program ran markedly faster and its longest pauses about doubled; peak memory rose where the
-    live heap is large and fell where it is small (docs/Tuning.md#native-aot-concurrent-gc). So a Native AOT publish
-    (PublishAot=true) gets ConcurrentGarbageCollection=false unless the project or the command line chose a value,
-    which always wins: ConcurrentGarbageCollection=true restores the .NET default, and a server or an interactive
-    program that needs short pauses should set it. The setting is compiled into the executable as the
-    System.GC.Concurrent runtime knob; the environment variable DOTNET_gcConcurrent=1 overrides it for one run. A
-    publish without Native AOT, a build and `dotnet run` read nothing here.
+    live heap is large and fell where it is small (docs/Tuning.md#native-aot-concurrent-gc). So the ILC compile of a
+    Native AOT publish gets the System.GC.Concurrent=false runtime knob unless something already chose a value:
+    the ConcurrentGarbageCollection property (from the project or the command line; the SDK turns it into the same
+    RuntimeHostConfigurationOption item), a RuntimeHostConfigurationOption item of that name, or a
+    runtimeconfig.template.json that names System.GC.Concurrent. Native AOT does not apply the template (the ILC
+    targets warn that PublishAot does not support it), so such a project gets the .NET default and that warning,
+    never a silent override of what it wrote. A choice always
+    wins: ConcurrentGarbageCollection=true restores the .NET default, and a server or an interactive program that
+    needs short pauses should set it. The environment variable DOTNET_gcConcurrent=1 overrides the compiled knob for
+    one run. The default is an ITEM ADDED IN A TARGET THAT RUNS ONLY BEFORE THE ILC RESPONSE FILE IS WRITTEN, never
+    the property: the SDK writes the property into runtimeconfig.json in every build, so a project carrying
+    <PublishAot>true</PublishAot> would otherwise run `dotnet build` and `dotnet run` under the JIT with concurrent
+    collection off, the JIT default that was measured and declined. A build, `dotnet run` and a publish without
+    Native AOT read nothing here.
   -->
   <!-- 2026-12-15 (i9, AOT lane; owner ruling relayed by COORD 2026-12-15, quoting the owner: "a great idea,
        perhaps a good default"). Measured on win-x64, 4 of 24 CPUs, workstation GC, Native AOT, DOTNET_gcConcurrent=0
        against the default, same output as native Go in every run. TypeScript checkdemo check: 30.0 to 19.6 s (-34.6%),
        peak working set 575 to 659 MB (+14.6%; +23.4% in another run). checkdemo startup: 0.57 to 0.47 s (-17.9 to
        -20.7%), 303 to 289 MB. PerfString: time unchanged (+0.1%), 107 to 92 MB. Neither half of the change carries it
-       alone: the larger gen0 budget gives 60% of the check saving, background collection off 55%. Record:
+       alone: the larger gen0 budget alone gives -20.5% (60% of the check saving), background collection off alone
+       -19.0% (55%), and the two overlap by about 1.5 s of the 10.4 s saved. Record:
        growth/AOT-gc-record-2026-12-15.md in the i9 lane's work folder, posted to COORD as mailbox 18967a46c. The
        mechanism was read on a scratch PublishAot app: this line gives ConcurrentGC=False at run time and the runtime knob
        System.GC.Concurrent=false in the .ilc.rsp; ConcurrentGarbageCollection=true on the command line gives True; a
        plain build of the same project keeps True. Pauses, the same day: checkdemo's longest gen2 pause 62.7 ms with
        concurrent collection on and 133.3 ms off, its longest pause of any kind 70.0 against 143.7 ms, and its total pause
        per run 11.1 s against 4.1 s; DOTNET_gcConcurrent=1 read ConcurrentGC=True in 12 of 12 runs of an exe built with
-       this line. -->
-  <PropertyGroup>
-    <ConcurrentGarbageCollection Condition="'$(PublishAot)' == 'true' and '$(ConcurrentGarbageCollection)' == ''">false</ConcurrentGarbageCollection>
-  </PropertyGroup>
+       this line. The line was then this file's ConcurrentGarbageCollection property; P3's SF1 (COORD ruling the same
+       day) moved the default into the target below, because the SDK writes the property into runtimeconfig.json in
+       every build and a project with PublishAot in its file ran `dotnet build` under the JIT with concurrent
+       collection off. Scratch arms, one project folder each: the property's build wrote the key false and ran
+       ConcurrentGC=False, the target's build wrote no key and ran True, its publish read the knob false and ran
+       False, the property true and a direct item each read true, a template naming the key read no knob (with the
+       SDK's unsupported-template warning) and a template naming another key read false. -->
+  <Target Name="_GoConcurrentGarbageCollectionDefault"
+          BeforeTargets="WriteIlcRspFileForCompilation"
+          Condition="'$(PublishAot)' == 'true'">
+    <PropertyGroup>
+      <_GoConcurrentGcInTemplate Condition="'$(UserRuntimeConfig)' != '' and Exists('$(UserRuntimeConfig)') and $([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.Concurrent'))">true</_GoConcurrentGcInTemplate>
+    </PropertyGroup>
+    <ItemGroup>
+      <_GoConcurrentGcChosen Include="@(RuntimeHostConfigurationOption)" Condition="'%(Identity)' == 'System.GC.Concurrent'" />
+      <RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="false" Condition="'@(_GoConcurrentGcChosen)' == '' and '$(_GoConcurrentGcInTemplate)' != 'true'" />
+    </ItemGroup>
+  </Target>
 
   <PropertyGroup>
     <_GoNativeDebugSymbolsChosen>$(NativeDebugSymbols)</_GoNativeDebugSymbolsChosen>
