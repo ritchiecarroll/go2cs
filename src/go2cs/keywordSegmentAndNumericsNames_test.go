@@ -58,6 +58,8 @@ func TestReservedDirectorySegmentsAgree(t *testing.T) {
 		{"example/struct/z", PackageSuffix, "example.@struct.z_package"},
 		// The CLASS element keeps its spelling, even when a caller hands it with the suffix already on.
 		{"example/atomic_package", "", "example.atomic_package"},
+		// A composed class reference in a non-final piece is not a reserved directory: it stays as written.
+		{"example.com/main_package/x", PackageSuffix, "example.com.main_package.x_package"},
 	} {
 		if got := convertImportPathToNamespace(c.path, c.suffix); got != c.want {
 			t.Errorf("convertImportPathToNamespace(%q, %q) = %q, want %q", c.path, c.suffix, got, c.want)

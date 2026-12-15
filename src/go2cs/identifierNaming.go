@@ -343,17 +343,11 @@ func getCoreSanitizedIdentifier(identifier string) string {
 		return "@" + identifier
 	}
 
-	if takesShadowPrefix(identifier) {
+	if reserved.Contains(identifier) || strings.HasSuffix(identifier, PackageSuffix) {
 		return ShadowVarMarker + identifier
 	}
 
 	return identifier
-}
-
-// takesShadowPrefix reports whether getCoreSanitizedIdentifier Δ-prefixes a sanitized name: a golib-reserved
-// word, or a name ending in the package-class suffix.
-func takesShadowPrefix(identifier string) bool {
-	return reserved.Contains(identifier) || strings.HasSuffix(identifier, PackageSuffix)
 }
 
 // importNamespaceElement renders one NAMESPACE element of an import path (any element but the class one)
@@ -361,16 +355,19 @@ func takesShadowPrefix(identifier string) bool {
 // namespaceWithDirectorySegment) builds each element through getCoreSanitizedIdentifier, which Δ-renames
 // a golib-reserved word; getSanitizedImport, which also spells import ALIASES, does not. So a package in
 // a directory named `slice` declared `namespace go.<mod>.Δslice;` while its importers wrote
-// `<mod>.slice.<pkg>_package`, a namespace that does not exist. The rename lands on the element's last
-// dot-separated part, where getCoreSanitizedIdentifier applies it.
+// `<mod>.slice.<pkg>_package`, a namespace that does not exist.
+//
+// Only an element that IS a reserved word takes the rename. convertImportPathToNamespace also rewrites
+// qualified type TEXT, whose `/`-split pieces are not all directory names, so the declaring side's other
+// Δ rule, a `_package` suffix, is not applied here: it renamed already-composed class references
+// (`go.Δruntime_package.dloggerFake`). A dotted element whose last part is reserved (`x.slice`) is not
+// covered.
 func importNamespaceElement(element string) string {
-	parts := strings.Split(getSanitizedImport(element), ".")
-
-	if last := parts[len(parts)-1]; takesShadowPrefix(last) {
-		parts[len(parts)-1] = ShadowVarMarker + last
+	if reserved.Contains(element) {
+		return ShadowVarMarker + element
 	}
 
-	return strings.Join(parts, ".")
+	return getSanitizedImport(element)
 }
 
 // removeLeadingSanitizationMarker strips ONE leading "@" keyword-escape marker, recovering the
