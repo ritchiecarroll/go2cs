@@ -979,6 +979,8 @@
     <Project Path="tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.csproj" />
     <Project Path="tests/Behavioral/InterfaceToInterfaceAdapter/InterfaceToInterfaceAdapter.csproj" />
     <Project Path="tests/Behavioral/InterfaceToInterfaceAssertion/InterfaceToInterfaceAssertion.csproj" />
+    <Project Path="tests/Behavioral/InterfaceTupleElement/InterfaceTupleElement.csproj" />
+    <Project Path="tests/Behavioral/InterfaceTupleElement/lib/InterfaceTupleElement.lib.csproj" />
     <Project Path="tests/Behavioral/InterfaceUntypedIntCompare/InterfaceUntypedIntCompare.csproj" />
     <Project Path="tests/Behavioral/InteriorPointerShapes/InteriorPointerShapes.csproj" />
     <Project Path="tests/Behavioral/IntegerToNamedString/IntegerToNamedString.csproj" />
