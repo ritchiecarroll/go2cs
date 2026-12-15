@@ -13,7 +13,7 @@ import "testing"
 // TestRenderNestedForeignGenericArguments pins renderCSFullTypeName on a generic argument that is itself another
 // package's generic, instantiated at a type whose Go string holds a package path. The function re-enters on each
 // argument after rewriting the outer list to `<`/`>`, so the argument's own list has to be found by `<` as well as by
-// `[`; found by `[` alone, its package path was left unconverted (`go.a/lib_package.Box<…>`, CS0234). A channel arrow
+// `[`; found by `[` alone, its package path was left unconverted (`go.a/lib_package.Box<…>`, a syntax error). A channel arrow
 // `<-` is never a list start. The control rows rendered correctly before the cure and must not move.
 func TestRenderNestedForeignGenericArguments(t *testing.T) {
 	cases := []struct {
@@ -27,6 +27,10 @@ func TestRenderNestedForeignGenericArguments(t *testing.T) {
 			"go.a.lib_package.Pair<nint, go./*<-*/channel<go.a.lib_package.Box<go.ж<go.main_package.pod>>>>"},
 		{"NestedInFuncResult", "func(a/lib_package.Box[int]) a/lib_package.Pair[int, a/lib_package.Box[*main_package/pod]]",
 			"System.Func<go.a.lib_package.Box<nint>, go.a.lib_package.Pair<nint, go.a.lib_package.Box<go.ж<go.main_package.pod>>>>"},
+		{"NestedInSlicePointer", "a/lib_package.Pair[int, *[]a/lib_package.Box[*main_package/pod]]",
+			"go.a.lib_package.Pair<nint, go.ж<go.slice<go.a.lib_package.Box<go.ж<go.main_package.pod>>>>>"},
+		{"ControlArrayOfPointer", "a/lib_package.Pair[int, [4]*main_package/pod]",
+			"go.a.lib_package.Pair<nint, go.array<go.ж<go.main_package.pod>>>"},
 		{"ControlNestedAtBasic", "a/lib_package.Pair[*main_package/pod, a/lib_package.Box[int]]",
 			"go.a.lib_package.Pair<go.ж<go.main_package.pod>, go.a.lib_package.Box<nint>>"},
 		{"ControlReceiveChannel", "a/lib_package.Box[<-chan a/lib_package.Box[int]]",
