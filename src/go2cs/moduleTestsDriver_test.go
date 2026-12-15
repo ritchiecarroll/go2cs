@@ -11,6 +11,7 @@ package main
 import (
 	"errors"
 	"go/build"
+	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -361,4 +362,76 @@ func TestTestsRecurseAttributesAFileDroppedInPhaseA(t *testing.T) {
 			t.Errorf("the run leaves %d dropped file(s) recorded for the next run", len(left))
 		}
 	})
+}
+
+// TestTestProjectReferencesTheInlineArrayFamily: x/sys v0.47.0's windows package holds GUID's Data4 [8]byte inline
+// (an array8<byte>, a member of the go.arrays family), and its own project references go.arrays. Its external tests
+// read those fields, and their project, which sets DisableTransitiveProjectReferences, did not reference go.arrays:
+// CS0012 x5, "array8<> is defined in an assembly that is not referenced". A test project references go.arrays when a
+// project it references does, the package's own (lib) or another's (use's tests reach lib's GUID through use), and
+// not otherwise (plain).
+func TestTestProjectReferencesTheInlineArrayFamily(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	app := filepath.Join(root, "app")
+	guid := "package lib\n\nimport \"unsafe\"\n\ntype GUID struct {\n\tData1 uint32\n\tData2 uint16\n\tData3 uint16\n\tData4 [8]byte\n}\n\n" +
+		"func New() GUID { return GUID{Data1: 1, Data4: [8]byte{7}} }\n\n" +
+		"// FromBytes converts a GUID whole through unsafe.Pointer, which admits it (inlineArrayAdmission.go).\n" +
+		"func FromBytes(b *[16]byte) *GUID { return (*GUID)(unsafe.Pointer(b)) }\n"
+	readsData4 := "\n\nfunc TestData4(t *testing.T) {\n\tif g := %s; g.Data4[0] != 7 {\n\t\tt.Fatal(g.Data4)\n\t}\n}\n"
+
+	writeModuleFile(t, filepath.Join(app, "go.mod"), "module example.com/inl\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(app, "lib", "lib.go"), guid)
+	writeModuleFile(t, filepath.Join(app, "lib", "lib_test.go"), "package lib_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/inl/lib\"\n)"+
+		strings.Replace(readsData4, "%s", "lib.New()", 1))
+	writeModuleFile(t, filepath.Join(app, "use", "use.go"), "package use\n\nimport \"example.com/inl/lib\"\n\nfunc Get() lib.GUID { return lib.New() }\n")
+	writeModuleFile(t, filepath.Join(app, "use", "use_test.go"), "package use\n\nimport \"testing\""+strings.Replace(readsData4, "%s", "Get()", 1))
+	writeModuleFile(t, filepath.Join(app, "plain", "plain.go"), "package plain\n\nfunc One() int { return 1 }\n")
+	writeModuleFile(t, filepath.Join(app, "plain", "plain_test.go"), "package plain\n\nimport \"testing\"\n\nfunc TestOne(t *testing.T) {\n\tif One() != 1 {\n\t\tt.Fatal(One())\n\t}\n}\n")
+
+	if err := runTestClosureFailureModule(t, app); err != nil {
+		t.Fatalf("runModuleTests: %v", err)
+	}
+
+	const arrays = `<ProjectReference Include="$(go2csPath)core/go.arrays/go.arrays.csproj" />`
+	out := filepath.Join(root, "out", "src", "example.com", "inl")
+
+	read := func(pattern string) string {
+		t.Helper()
+
+		found, err := filepath.Glob(filepath.Join(out, pattern))
+		if err != nil || len(found) != 1 {
+			t.Fatalf("want one %s under %s, got %v (%v)", pattern, out, found, err)
+		}
+
+		body, err := os.ReadFile(found[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return string(body)
+	}
+
+	// Vacuity: lib admits GUID, so its own project references the family; use and plain admit nothing.
+	if !strings.Contains(read(filepath.Join("lib", "*.inl.lib.csproj")), arrays) {
+		t.Fatal("fixture's lib project must reference go.arrays (GUID held inline)")
+	}
+
+	for _, pkg := range []string{"use", "plain"} {
+		if strings.Contains(read(filepath.Join(pkg, "*.inl."+pkg+".csproj")), arrays) {
+			t.Fatalf("fixture's %s project must not reference go.arrays", pkg)
+		}
+	}
+
+	for _, pkg := range []string{"lib", "use"} {
+		if !strings.Contains(read(filepath.Join(pkg, "*.tests.csproj")), arrays) {
+			t.Errorf("%s's test project must reference go.arrays: its tests read GUID.Data4, a go.arrays member, and the "+
+				"test project sees no transitive reference (CS0012)", pkg)
+		}
+	}
+
+	if strings.Contains(read(filepath.Join("plain", "*.tests.csproj")), arrays) {
+		t.Error("plain's test project must not reference go.arrays: nothing it references holds an array inline")
+	}
 }
