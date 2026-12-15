@@ -1033,7 +1033,7 @@ func Bytes(m *Mreqn) []byte {
     [FieldOffset(8)] public int32 Ifindex;
 }
 ```
-<!-- source: src/tests/Behavioral/InlineArrayFields/main.go:108-114 -->
+<!-- source: src/tests/Behavioral/InlineArrayFields/main.go:111-117 -->
 ```go
 	var mq mreqn.Mreqn
 	grp := []byte{224, 0, 0, 1}
