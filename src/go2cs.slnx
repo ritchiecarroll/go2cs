@@ -1917,6 +1917,7 @@
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/typed/WitnessDynCrossAssembly.typed.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/user/WitnessDynCrossAssembly.user.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/WitnessForeignConstraintAppend.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/fmt/WitnessForeignConstraintAppend.fmt.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/keys/WitnessForeignConstraintAppend.keys.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/WitnessForeignPointerHome.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/cache/WitnessForeignPointerHome.cache.csproj" />

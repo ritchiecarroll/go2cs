@@ -3,8 +3,15 @@ package main
 import (
 	"fmt"
 
+	lfmt "WitnessForeignConstraintAppend/fmt"
 	"WitnessForeignConstraintAppend/keys"
 )
+
+// named converts to the standard fmt.Stringer, so package_info.cs records the pair against the standard fmt's
+// package class while a sibling package named fmt is referenced too.
+type named string
+
+func (n named) String() string { return lfmt.Label(string(n)) }
 
 // mergeUnique is unexported and constrained by ANOTHER package's interface. It appends to the caller's slice and
 // returns it, so the caller's backing array must be the one it writes: the result is assigned back, and a caller
@@ -48,4 +55,7 @@ func main() {
 	fmt.Println(len(spare), len(grown), spare[:1][0].Target)
 
 	fmt.Println(names())
+
+	var s fmt.Stringer = named("w")
+	fmt.Println(s.String())
 }

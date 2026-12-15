@@ -187,6 +187,7 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="fmt/WitnessForeignConstraintAppend.fmt.csproj" />
     <ProjectReference Include="keys/WitnessForeignConstraintAppend.keys.csproj" />
   </ItemGroup>
 
