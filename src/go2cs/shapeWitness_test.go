@@ -906,6 +906,45 @@ func TestValues(t *testing.T) {
 	}
 }
 
+// TestShapeWitnessNamedPointerMethodInterfaceRefuses: a generic INTERFACE under a named pointer-method constraint is
+// not witnessed, so an exported generic that hands it its witnessed P is refused where it does so (GO2CS2013), not
+// emitted with P undeclared (CS0246) as before the named spelling was witnessed from its declaration.
+func TestShapeWitnessNamedPointerMethodInterfaceRefuses(t *testing.T) {
+	const fixture = `package swi
+
+type Marker interface{ Mark() string }
+
+type MarkerPtr[T any] interface {
+	*T
+	Marker
+}
+
+type Getter[T any, P MarkerPtr[T]] interface{ Get() P }
+
+type holder[T any, P MarkerPtr[T]] struct{ v T }
+
+func (h *holder[T, P]) Get() P { return &h.v }
+
+func NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P] { return &holder[T, P]{v} } // REFUSED interface
+`
+
+	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "swi", fixture))
+
+	if refusal == nil {
+		t.Fatal("no site was refused; NewGetter hands its witnessed P to the unwitnessed interface Getter")
+	}
+
+	line := shapeWitnessFixtureLine(t, fixture, "REFUSED interface")
+
+	for _, site := range refusal.sites {
+		if site.position.Line == line && strings.Contains(site.text, "keeps its C# constraint") {
+			return
+		}
+	}
+
+	t.Errorf("no refusal on line %d naming Getter's kept C# constraint:\n%s", line, refusal.Error())
+}
+
 // TestShapeWitnessTestVariantPairsNameProductionsWitness: in a -tests variant, a test file's type instantiating a
 // production witness declaration at a pointer takes a pair that names production's witness interface, and the variant
 // declares no interface production already declares. Before, the pair took the variant's qualified spelling of the

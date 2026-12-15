@@ -298,7 +298,8 @@ this section. Each change below is described in full on the
   named number through a type parameter.
 - **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
   `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
-  (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. No package of the
+  (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. A generic interface
+  under such a constraint is not witnessed, and `GO2CS2013` refuses a generic that hands it `P`. No package of the
   standard library has one.
 - **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
   `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns

@@ -556,6 +556,8 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
 A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
 calls the method converts. So is a type parameter whose constraint is not a named interface
 (`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
+A generic interface is not witnessed, so an exported generic that hands its witnessed `P` to one
+(`NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P]`) is refused there too.
 
 A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
 witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness
