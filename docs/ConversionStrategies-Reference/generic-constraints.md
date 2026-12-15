@@ -468,7 +468,7 @@ tuple assignment and in a forwarded return alike:
 A witnessed position is never projected to its constraint. A func-typed argument whose result is the witnessed type
 parameter passes as it is, since the call names the type argument itself beside its witness:
 
-<!-- source: src/tests/Behavioral/WitnessFuncArgPosition/main.cs:19 -->
+<!-- source: src/tests/Behavioral/WitnessFuncArgPosition/main.cs:23 -->
 ```csharp
     fmt.Println(lib.First<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(fn));
 ```
