@@ -360,6 +360,11 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			}
 		}
 
+		// The namespaces whose classes host the methods the pair witnesses forward to (shapeWitnessMethodNamespaces).
+		for namespace := range shapeWitnessMethodNamespaces {
+			lines.Add(fmt.Sprintf("using %s;", namespace))
+		}
+
 		// Sort lines
 		sortedLines := lines.Keys()
 		sort.Strings(sortedLines)

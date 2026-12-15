@@ -1769,8 +1769,13 @@ func genericSourceAdapterIsOpen(sourceType, targetType types.Type, targetTypeNam
 // target argument (the pointee's, for a pointer target) a distinct type parameter, and every interface argument
 // identical to one of them. positions names, for each interface argument in order, the target parameter it is:
 // `listMerger[T, V]` implementing `Value[V]` is [1]. It is nil when the interface takes the target's parameters in
-// order, which go2cs-gen assumes when the record names none. It reports false for any other pair (`Value[[]T]`), and
-// for a shape-witness carrier on either side, whose C# arity is not its Go arity.
+// order, which go2cs-gen assumes when the record names none. It reports false for any other pair (`Value[[]T]`).
+//
+// A shape-witness carrier on either side has a C# arity that is not its Go arity, so it takes a record only for the
+// identity: the interface takes the target's parameters in order and both definitions place their witnesses alike
+// (shapeWitnessSameLayout), so go2cs-gen's position-by-position construction lands each witness parameter on its own.
+// client-go's tools/cache returns `&typedSharedIndexInformer[T]{…}` as `TypedSharedIndexInformer[T]`, recorded as
+// `typeof(TypedInformer<,>)` with the witness counted. Any other choice of a carrier's parameters reports false.
 func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceTypeName string) (string, []int, bool) {
 	if ptr, ok := types.Unalias(targetType).(*types.Pointer); ok {
 		targetType = ptr.Elem()
@@ -1790,8 +1795,10 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 
 	count, ifaceCount := target.TypeArgs().Len(), iface.TypeArgs().Len()
 
+	witnessed := shapeWitnessArity(target.Origin().Obj()) != 0 || shapeWitnessArity(iface.Origin().Obj()) != 0
+
 	if count == 0 || ifaceCount == 0 || iface.Origin().TypeParams().Len() != ifaceCount ||
-		shapeWitnessArity(target.Origin().Obj()) != 0 || shapeWitnessArity(iface.Origin().Obj()) != 0 {
+		witnessed && !shapeWitnessSameLayout(target.Origin().Obj(), iface.Origin().Obj()) {
 		return "", nil, false
 	}
 
@@ -1833,7 +1840,7 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 
 	base, _, hasArgs := strings.Cut(interfaceTypeName, "<")
 
-	if !hasArgs || base == "" {
+	if !hasArgs || base == "" || witnessed && !inOrder {
 		return "", nil, false
 	}
 
@@ -1841,7 +1848,8 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 		positions = nil
 	}
 
-	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount-1) + ">)", positions, true
+	// A carrier's C# arity counts the witness parameters both definitions place alike.
+	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount+shapeWitnessArity(iface.Origin().Obj())-1) + ">)", positions, true
 }
 
 // recordableLocalGenericValue reports whether a recordable target (the pointee, for a pointer target) is a LOCAL generic

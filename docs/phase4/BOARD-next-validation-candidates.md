@@ -47067,4 +47067,63 @@ refused, T35's ruled set. The premise was wrong, not the converter.
 
 — P1 (2026-12-14)
 
+## 2026-12-14 — P5 (client-go L4a and L4b, COORD 20261214T190351Z; roots by P2 190438Z): tools/cache's next layer, two converter defects — CURED, claude/p5-clientgo-l4ab
+
+**What stood.** After T36, client-go's tools/cache still failed on two shapes. Each has its own row, red at T36
+master 79fc3d21bb.
+
+- **L4a, the pair witness's method namespace.** A pair witness (`EжIΔshape`) lives in the instantiating package's
+  `package_info.cs` and calls the element's methods in extension form. When a method is declared in another
+  package (`ObjectMeta.GetName` reached through an embed), C# finds the extension only if that namespace is in
+  scope, and an alias using does not import extensions. Row `WitnessForeignMethodHost`: red with CS1929 `GetName`
+  and CS1061 `GetNamespace`, at the witnesses for `ObjectMeta` and for a `core/v1` `Pod` that embeds it. Cure:
+  the witness records each forwarded method's declaring package (`shapeWitnessMethodNamespaces`, shapeWitness.go),
+  and `package_info.cs` gains a file-local `using go.<ns>;` for each namespace that is not the package's own or an
+  enclosing one.
+- **L4b, a witness carrier's definition record.** `typedInformer[T]` converts to `TypedInformer[T]`, and both carry
+  a shape witness parameter. T36's `genericInterfaceRecordName` records a local generic converted to a generic
+  interface over its own parameters, but it excluded witness carriers, so the cast site named
+  `typedInformerжTypedInformer<,>` and no adapter existed. Row `PointerAdapterGenericInterface`: red with CS0246 at
+  the pointer cast (cache.cs:72), and CS0029 at the value cast (cache.cs:78). Cure: a carrier is recorded when its arguments are
+  the interface's parameters in order and both definitions place their witness parameters alike
+  (`shapeWitnessSameLayout`); the record's C# arity counts the witness parameters.
+
+**Near misses, measured in isolated probes at T36 master and at the tip.** None is cured, and none moves.
+- (i) a permuted carrier (`swapped[A, B]` as `Swapped[B, A]`), (ii) a subset (`swapped` as `Single[B]`), and
+  (iii) a layout mismatch (`tight` as `Loose`, the witness parameters placed differently): each stays unrecorded and
+  CS0246, the same as at T36. The carrier arm admits identity and same layout only, by design.
+- (iv) the value arm of the identity case: CS0029 at T36, cured at the tip (both records, value and pointer).
+- (v) a cross-package cast in the consumer package records `GoImplement<Exported<T>, TypedInformer<T>>` with an
+  unbound `T` (CS0246), and the closed `GoImplement<Exported<ж<pod>>, TypedInformer<ж<pod>>>` omits the witness
+  argument (CS0305). The emission is byte-identical at T36 master and at the tip, so this is pre-existing. OPEN.
+- A plain `Lister[T]{ List() []T }` is refused with GO2CS2013 at both converters. With a method that hands `T` to
+  the carrier (`Items() []Item[T]`) it converts.
+
+**L4c, withdrawn.** Before the T36 merge I rooted the k8s.io/api CS1929 class (P1, 12-13) in TypeGenerator: a
+promoted-method host for a foreign embed lacked the embed's namespace using. COORD approved a fold. After the merge
+the red control, T36's own TypeGenerator, was green: T36 emits the forwarders into the `ᴛxpkg` class that carries
+the using. The fold was reverted (4c792dc4f6). Two of my predictions MISSED and stay visible here:
+- my FINDING said the class "is not about the name". The name was the root: before T36 the two packages named `v1`
+  were treated as one, so the forwarders went to the same-package host. P2's same-name identity seat is the likely
+  cure. That attribution is inferred, not bisected.
+- the std census of foreign-namespace embeds predicted 0 and read 6 on each of five flavours.
+
+**Gates at fc68d0a558, with b92a22f415 on top (a test-file header and one doc cite).**
+- CNR byte-identical across 1678 packages. 18 other behavioral packages carry pair witnesses; none gained a line.
+- Both rows pass all four phases. Go output: L4a `add a, add ns/b, ...`; L4b `run pods a;b key/a` through
+  `typed: true false`.
+- Red arm, the extended L4b row converted by T36 master: CS0246 at cache.cs:72 and CS0029 at cache.cs:78, as
+  above. The L4a row at T36 master: CS1929 and CS1061 at the two witnesses.
+- converter go test: two reds at fc68d0a558, both this seat's own. TestLicensingConverterHeaders (the new test file
+  had no header) and TestDocsProvenanceNotesResolve (my ImplementGenerator comment moved a cited line by 3). Both
+  fixed in b92a22f415 and re-run green, with repoguard in full. Unit pins: `TestShapeWitnessSameLayout` (its red
+  control fails 3 rows) and `TestGenericInterfaceRecordNameWitnessCarrier` (its red control fails Permuted, Subset
+  and Mismatch).
+- Two-seeded `-stdlib`, five flavours, T36 master against the tip: 0 files differ. Each arm converted every
+  package on each target (357 to 361), and in both arms the L3 merge found 2599 artifacts already equal to the
+  seed and rewrote only 359 README.md files. Predicted 0 for L4a (std has no
+  pair witness over a foreign method) and 0 to a few `package_info.cs` record lines for L4b. Both MET.
+
+— P5 (2026-12-14)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -383,6 +383,28 @@ Guarded by the `WitnessForeignPointerHome` behavioral test (both shapes and the 
 package's type, output-compared vs Go) and `TestShapeWitnessForeignPointerHome` (the unexported and same-name
 refusals, and the selection of a type that holds a witnessed declaration).
 
+The pair's members call `E`'s methods in extension form (`self.GetName()`), and an extension method binds only where
+the namespace of the class declaring it is in scope: the file's own namespace, one that encloses it, or a `using`.
+The pair is declared in the instantiating package's `package_info.cs`, whose imports are alias usings, and an alias
+using brings no extension method into scope. So when `E`'s methods are declared in a namespace that neither is nor
+encloses the instantiating package's (client-go's tools/cache over `*metav1.ObjectMeta` from k8s.io/apimachinery),
+the pair did not compile (CS1929). `package_info.cs` now imports the
+namespace of `E`'s package and of each package that declares one of the methods the pair calls, a promoted method's
+included, with a file-local `using` in its imported-alias block:
+
+<!-- source: src/tests/Behavioral/WitnessForeignMethodHost/client/tools/cache/package_info.cs:13-15 -->
+```csharp
+global using v1ꓸLabels = go.map<go.@string, go.@string>;
+using go.WitnessForeignMethodHost.api.core;
+using go.WitnessForeignMethodHost.apimachinery.meta;
+```
+
+A namespace that is the package's own or encloses it is already in scope and gets no line. Two imported namespaces
+may each hold a package class of the same name (`v1_package` here): the pair names `E` from the global root, so only
+the extension lookup reads the usings. Guarded by the `WitnessForeignMethodHost` behavioral test (a pair over
+`*metav1.ObjectMeta`, and one over a second package `v1`'s `*Pod` that promotes those methods from an embedded
+`ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061).
+
 ### Another package's witness declaration takes its pair, or its dynamic witness `IΔshapeDyn`
 
 A package that instantiates ANOTHER package's witness declaration at a pointer names the witness that package
@@ -1901,6 +1923,33 @@ so a pair the package converts with two different choices of its parameters (`pa
 place and as `Named[B]` in another, or `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`) stays unrecorded, like
 the `listFunc` pair; before, the pair kept one list (a choice other than in order over the in-order one, and the
 last such choice over earlier ones), and the other site's adapter implemented the wrong interface. Guarded by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither` in the converter.
+
+A shape-witness carrier on either side (a type whose type parameter's constraint takes a witness, so its C# arity is
+not its Go arity) takes the record only for the identity: the interface takes the type's parameters in order, and
+the two definitions place their witnesses alike (the same positions, the same constraints). Each witness parameter
+then lands on its own, and the record counts it. client-go's tools/cache returns `&typedSharedIndexInformer[T]{…}`
+as `TypedSharedIndexInformer[T]`:
+
+<!-- source: src/tests/Behavioral/PointerAdapterGenericInterface/cache/cache.go:61-63 -->
+```go
+func NewTypedInformer[T Object](informer Informer) TypedInformer[T] {
+	return &typedInformer[T]{Informer: informer, items: new([]T)}
+}
+```
+
+<!-- source: src/tests/Behavioral/PointerAdapterGenericInterface/cache/package_info.cs:43-44 -->
+```csharp
+[assembly: GoImplement(typeof(typedInformer<,>), typeof(TypedInformer<,>))]
+[assembly: GoImplement(typeof(typedInformer<,>), typeof(TypedInformer<,>), Pointer = true)]
+```
+
+go2cs-gen builds `typedInformerжTypedInformer<T, TΔObject> : TypedInformer<T, TΔObject>`, which the cast site names,
+and for the value form (`typedInformer[T]{…}` returned as the same interface) the partial struct
+`typedInformer<T, TΔObject> : TypedInformer<T, TΔObject>`.
+Any other choice of a carrier's parameters (a permutation, a subset, or an interface whose parameter takes no witness
+where the type's does) stays unrecorded, as before. Guarded by the `PointerAdapterGenericInterface` behavioral test
+(pointer and value forms, output-compared against `go run`, red at master with CS0246 and CS0029) and by `TestShapeWitnessSameLayout` and
+`TestGenericInterfaceRecordNameWitnessCarrier` in the converter.
 <!-- 2026-12-13 (adapter-classes seat, cure C): replaced the bullet "An interface over the type parameter
      (`Getter[T]`) cannot be named by `typeof` in its closed form either; that pair is unrecorded, as before." -->
 

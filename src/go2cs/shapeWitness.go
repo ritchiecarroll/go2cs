@@ -108,6 +108,7 @@ func resetShapeWitnessState() {
 	shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
 	shapeWitnessPredictedLifts = map[*types.Interface]string{}
 	shapeWitnessHomeUsings = map[string]string{}
+	shapeWitnessMethodNamespaces = map[string]bool{}
 }
 
 // shapeWitnessHomeUsings is the qualifier of each package the package does not import whose witnesses its C# names, by
@@ -115,6 +116,31 @@ func resetShapeWitnessState() {
 // forwarders, and the generators' copies of them, read only the usings package_info.cs declares. Recorded as files
 // convert, sequentially, so it takes no lock (packageLock may be held).
 var shapeWitnessHomeUsings = map[string]string{}
+
+// shapeWitnessMethodNamespaces is each namespace package_info.cs imports so a pair witness's forwarders bind their
+// element's methods: a forwarder calls `self.GetName()`, a C# extension method of the class that hosts the method, and
+// C# finds that class only in an enclosing namespace or one a using directive imports. A source file calling the method
+// imports the host's namespace (addMethodPackageNamespaceUsing); package_info.cs declared only alias directives, which
+// import no extension methods, so a witness over another package's pointer in a namespace that does not enclose this
+// package's (client-go tools/cache's v1ꓸObjectMetaжObjectΔshape over metav1) found none (CS1929). Recorded as pairs
+// render, sequentially, so it takes no lock (shapeWitnessPairs).
+var shapeWitnessMethodNamespaces = map[string]bool{}
+
+// recordShapeWitnessMethodNamespace records the namespace of pkg, whose class hosts a method a pair witness forwards to,
+// unless it is the root namespace or encloses this package's (C# finds a class of an enclosing namespace unimported).
+func recordShapeWitnessMethodNamespace(pkg *types.Package) {
+	if pkg == nil {
+		return
+	}
+
+	namespace := packageClassNamespace(pkg)
+
+	if namespace == RootNamespace || packageNamespace == namespace || strings.HasPrefix(packageNamespace, namespace+".") {
+		return
+	}
+
+	shapeWitnessMethodNamespaces[namespace] = true
+}
 
 // shapeWitnessInlineConstraints names the INLINE spelling of the pointer-method idiom, `[T any, PT interface{ *T;
 // Set(string) }]`, by its lift's generic view (`FromStrings_PT[T]`, inlineConstraintNamed), so the witness reads it
@@ -2449,11 +2475,26 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	members := []string{}
 	it := pair.iface.Underlying().(*types.Interface)
 
+	// The forwarders' hosts: the element's own package, which declares its methods and the promotions go2cs-gen writes,
+	// and the package declaring each method a promotion reaches.
+	elemObj := pair.elem.(*types.Named).Obj()
+	recordShapeWitnessMethodNamespace(elemObj.Pkg())
+
+	var receiver types.Type = pair.elem
+
+	if pair.pointer {
+		receiver = types.NewPointer(pair.elem)
+	}
+
 	for i := range it.NumMethods() {
 		method := it.Method(i)
 		resultType, params, args := v.shapeWitnessSignature(method)
 		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params),
 			getSanitizedFunctionName(method.Name()), args))
+
+		if found, _, _ := types.LookupFieldOrMethod(receiver, true, elemObj.Pkg(), method.Name()); found != nil {
+			recordShapeWitnessMethodNamespace(found.Pkg())
+		}
 	}
 
 	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
@@ -3182,6 +3223,44 @@ func shapeWitnessArity(object types.Object) int {
 	}
 
 	return 0
+}
+
+// shapeWitnessSameLayout reports whether two generic declarations place their shape-witness parameters alike: neither
+// carries one, or both carry witnesses at the same Go positions, for the same constraint, forwarding into the same
+// families, so the C# type-parameter list of one corresponds to the other's position by position.
+func shapeWitnessSameLayout(a, b types.Object) bool {
+	declA, declB := shapeWitnessDeclFor(a), shapeWitnessDeclFor(b)
+	carriesA, carriesB := declA != nil && declA.carrier, declB != nil && declB.carrier
+
+	if !carriesA || !carriesB {
+		return carriesA == carriesB
+	}
+
+	if !slices.Equal(declA.indices(), declB.indices()) {
+		return false
+	}
+
+	for _, i := range declA.indices() {
+		constraintA, constraintB := shapeWitnessNamedConstraint(declA.tps[i]), shapeWitnessNamedConstraint(declB.tps[i])
+
+		if constraintA == nil || constraintB == nil || constraintA.Origin().Obj() != constraintB.Origin().Obj() {
+			return false
+		}
+
+		extrasA, extrasB := declA.extras[i], declB.extras[i]
+
+		if len(extrasA) != len(extrasB) {
+			return false
+		}
+
+		for j := range extrasA {
+			if extrasA[j].key != extrasB[j].key {
+				return false
+			}
+		}
+	}
+
+	return true
 }
 
 // shapeWitnessOwnsTypeParam reports whether tp is one of a selected declaration's WITNESSED type parameters, as its

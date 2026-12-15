@@ -418,7 +418,10 @@ public class ImplementGenerator : ISourceGenerator
             // interface is constructed over the type's parameters: position by position, or as the record's
             // InterfaceArguments names them (`listMerger[T, V]` returned as `Value[V]` is `new[] { 1 }`). That gives
             // `valueFuncᴠValue<T> : Value<T>`, `onceжValue<T> : Value<T>` or `partial struct Result<T> : Value<T>`, the
-            // same class or partial the re-open above folds every closed record of the pair into.
+            // same class or partial the re-open above folds every closed record of the pair into. A shape-witness
+            // parameter is a parameter of both definitions: the converter records a witness carrier only for the
+            // identity with both sides placing their witnesses alike (client-go tools/cache's
+            // typedInformerжTypedInformer<T, TΔObject>), so position by position lands each witness parameter on its own.
             if (structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate or TypeKind.Struct, IsGenericType: true } typeDefinition &&
                 SymbolEqualityComparer.Default.Equals(typeDefinition, typeDefinition.OriginalDefinition) &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } interfaceDefinition &&
