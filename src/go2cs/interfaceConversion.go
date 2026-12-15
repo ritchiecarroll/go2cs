@@ -760,6 +760,26 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
+	// A FOREIGN generic type converted INSIDE a generic function to a generic interface over the type's own parameters
+	// (client-go's `ResourceEventHandlerFuncs[T]{…}` passed as `ResourceEventHandler[T]`, by value or by pointer) is
+	// recorded by both DEFINITIONS in the consuming package, as the local open arm above records a local one:
+	// `GoImplement(typeof(cache.HandlerFuncs<,>), typeof(cache.Handler<,>))`. go2cs-gen then writes ONE generic adapter
+	// in this assembly, forwarding through the foreign package's extension host, and the cast site instantiates it at
+	// its own arguments. With no record the value cast named the closed adapter of some other instantiation (CS1503) or
+	// none (CS0246), and the pointer cast recorded the instantiation itself, carrying the function's type parameters
+	// into an assembly attribute (CS0246). The pointer form records in the pointer arm below.
+	foreignOpenInterface := v.foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType, targetTypeName, interfaceTypeName, recordableBase && targetIsOpenGeneric)
+
+	if foreignOpenInterface && !pointerTarget {
+		if ifaceRecord, positions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); ok {
+			if recordName, ok := openGenericImplementRecordName(targetType, targetTypeName); ok {
+				packageLock.Lock()
+				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions)
+				packageLock.Unlock()
+			}
+		}
+	}
+
 	if ((recordable && !productionPointerImplemented) || recordableValueForeign || recordableValueSameAssembly) && !targetIsOpenGeneric {
 		// A POINTER-sourced cast records the ж<T>-wrapped name; the attribute emission unwraps
 		// it to `GoImplement<T, Iface>(Pointer = true)`, which generates the IжAdapter wrapper
@@ -1006,6 +1026,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 		if openForeignGenericDelegate {
 			typeArgs = v.genericDelegateAdapterTypeArguments(targetType)
+		} else if foreignOpenInterface {
+			// The open interface pair's adapter is generic over the definition's C# parameters, witness parameters
+			// included, so its arguments are the target's own as rendered: `cache_HandlerFuncsᴠHandler<T, TΔObject>`.
+			typeArgs = foreignOpenInterfaceAdapterArguments(targetTypeName)
 		}
 
 		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName, qualifiedIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
@@ -1128,7 +1152,15 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 					packageLock.Lock()
 
-					if implementations, exists := interfaceImplementations[interfaceTypeName]; exists {
+					// The open generic-interface pair (foreignOpenInterface, above) records both definitions and names
+					// the generic adapter `cache_HandlerFuncsжHandler<T, TΔObject>`; the instantiation it replaces
+					// carried the function's own type parameters into the assembly attribute.
+					if ifaceRecord, positions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); foreignOpenInterface && ok {
+						if openRecord, ok := openGenericImplementRecordName(named, targetTypeName); ok {
+							recordGenericInterfaceImplementation(ifaceRecord, PointerPrefix+"<"+openRecord+">", positions)
+							openForeignGeneric = true
+						}
+					} else if implementations, exists := interfaceImplementations[interfaceTypeName]; exists {
 						implementations.Add(recordName)
 					} else {
 						interfaceImplementations[interfaceTypeName] = hashset.NewHashSet([]string{recordName})
@@ -1506,6 +1538,91 @@ func foreignGenericAdapterIsOpen(named *types.Named, interfaceType types.Type) b
 	}
 
 	return true
+}
+
+// foreignGenericInterfaceAdapterIsOpen reports whether a conversion of an OPEN instantiation of a FOREIGN generic type
+// (the pointee, for a pointer target) to a generic interface goes through ONE generic adapter over both definitions,
+// written in the consuming package: `cache_HandlerFuncsᴠHandler<T, TΔObject> : Handler<T, TΔObject>` for client-go's
+// handler funcs passed by value inside a generic function, `cache_HandlerFuncsжHandler<T, TΔObject>` by pointer.
+//
+// It can when
+//   - eligible holds (the caller's recordable pair, converted at an instantiation that carries type parameters),
+//   - the type is declared in another assembly (not the -tests production-under-test package, not the white-box
+//     bridge's production side, whose adapters follow the same-assembly routes) and is not itself an interface,
+//   - the interface's arguments are the type's own parameters (genericInterfaceRecordName), so go2cs-gen constructs
+//     the interface over the definition's parameters and every instantiation satisfies it the same way, and
+//   - every method the interface requires is declared on the definition itself, in the receiver form the conversion
+//     reaches (the pointer method set for a pointer, the value method set otherwise). A PROMOTED method keeps today's
+//     routes: the generic adapter forwards to the foreign extension host, which carries only declared methods.
+//
+// The closed route stays for a closed instantiation (`HandlerFuncs[*pod]`), whose non-generic adapter shares the name
+// at another arity.
+func (v *Visitor) foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType types.Type, targetTypeName, interfaceTypeName string, eligible bool) bool {
+	if !eligible {
+		return false
+	}
+
+	pointer := false
+	pointee := targetType
+
+	if ptr, ok := types.Unalias(pointee).(*types.Pointer); ok {
+		pointee, pointer = ptr.Elem(), true
+	}
+
+	named, ok := types.Unalias(pointee).(*types.Named)
+
+	if !ok || isInterfaceType(named) {
+		return false
+	}
+
+	pkg := named.Obj().Pkg()
+
+	if pkg == nil || pkg == v.pkg || v.isSameAssemblyPkg(pkg) || v.whiteboxProductionObject(named.Obj()) {
+		return false
+	}
+
+	if _, _, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); !ok {
+		return false
+	}
+
+	if _, ok := openGenericImplementRecordName(targetType, targetTypeName); !ok {
+		return false
+	}
+
+	iface, ok := interfaceType.Underlying().(*types.Interface)
+
+	if !ok || iface.NumMethods() == 0 {
+		return false
+	}
+
+	var receiver types.Type = named.Origin()
+
+	if pointer {
+		receiver = types.NewPointer(receiver)
+	}
+
+	methods := types.NewMethodSet(receiver)
+
+	for i := range iface.NumMethods() {
+		required := iface.Method(i)
+
+		if selection := methods.Lookup(required.Pkg(), required.Name()); selection == nil || len(selection.Index()) != 1 {
+			return false
+		}
+	}
+
+	return true
+}
+
+// foreignOpenInterfaceAdapterArguments renders the type-argument list of an open foreign interface pair's generic
+// adapter at a cast site: the rendered target's own list, witness arguments included (`<T, TΔObject>` of
+// `cache.HandlerFuncs<T, TΔObject>`), or "" for a target rendered without one.
+func foreignOpenInterfaceAdapterArguments(targetTypeName string) string {
+	if idx := strings.Index(targetTypeName, "<"); idx >= 0 {
+		return targetTypeName[idx:]
+	}
+
+	return ""
 }
 
 // mentionsTypeParam reports whether t contains a type parameter anywhere in its structure, through

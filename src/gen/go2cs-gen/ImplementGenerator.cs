@@ -422,11 +422,17 @@ public class ImplementGenerator : ISourceGenerator
             // parameter is a parameter of both definitions: the converter records a witness carrier only for the
             // identity with both sides placing their witnesses alike (client-go tools/cache's
             // typedInformerжTypedInformer<T, TΔObject>), so position by position lands each witness parameter on its own.
+            //
+            // A FOREIGN definition takes the same construction. The converter writes that record in the CONSUMING package
+            // for another package's generic type converted inside a generic function to a generic interface over the
+            // type's own parameters (client-go's `ResourceEventHandlerFuncs[T]{…}` passed as `ResourceEventHandler[T]`),
+            // and only when every member the interface requires is declared on the definition. The routes below then
+            // mint the open adapter in this assembly, forwarding through the foreign package's extension host:
+            // `cache_HandlerFuncsᴠHandler<T, TΔObject>` by value, `cache_HandlerFuncsжHandler<T, TΔObject>` by pointer.
             if (structType is INamedTypeSymbol { TypeKind: TypeKind.Delegate or TypeKind.Struct, IsGenericType: true } typeDefinition &&
                 SymbolEqualityComparer.Default.Equals(typeDefinition, typeDefinition.OriginalDefinition) &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } interfaceDefinition &&
                 SymbolEqualityComparer.Default.Equals(interfaceDefinition, interfaceDefinition.OriginalDefinition) &&
-                SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
                 InterfaceArgumentPositions(arguments, interfaceDefinition.TypeParameters.Length, typeDefinition.TypeParameters.Length) is { } positions)
             {
                 interfaceType = interfaceDefinition.Construct(positions.Select(position => (ITypeSymbol)typeDefinition.TypeParameters[position]).ToArray());
@@ -1534,6 +1540,15 @@ public class ImplementGenerator : ISourceGenerator
                     }
                 }
 
+                // A FOREIGN generic's CLOSED instantiation whose type ARGUMENTS name a type this assembly
+                // keeps internal cannot be wrapped by a public adapter: the constructor takes
+                // `ж<HandlerFuncs<ж<pod>, ObjectΔshapeDyn<ж<pod>>>>` with `pod` internal to the consumer,
+                // which is CS0051 in the generated file. Both SIDES read public (the foreign struct and
+                // the foreign interface), so the side rule above cannot see it; the arguments decide.
+                // Scoped to the foreign closed route so every other adapter keeps its scope byte for byte.
+                if (foreignClosedStructName is not null && adapterTypeParameters.Length == 0 && !TypeArgumentsPublic(structType))
+                    adapterScope = "internal";
+
                 // The STRUCT side of a FOREIGN adapter's name: package-qualified, and composed from
                 // the bare name on the closed-generic path (where structName still carries the
                 // argument list) and from the simple name everywhere else.
@@ -1755,8 +1770,11 @@ public class ImplementGenerator : ISourceGenerator
                 string valueTypeParameters = "";
                 string valueConstraintClause = "";
 
-                if (genericValueTarget is not null && structType.TypeKind == TypeKind.Delegate && !closed &&
-                    (SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ||
+                // A FOREIGN generic STRUCT's DEFINITION record takes the same generic class: the converter writes it for a
+                // conversion inside a generic function to a generic interface over the struct's own parameters, which the
+                // definition-record arm above constructs (`cache_HandlerFuncsᴠHandler<T, TΔObject> : Handler<T, TΔObject>`).
+                if (genericValueTarget is not null && !closed &&
+                    (structType.TypeKind == TypeKind.Delegate && SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ||
                      SymbolEqualityComparer.Default.Equals(genericValueTarget, genericValueTarget.OriginalDefinition)))
                 {
                     openDelegate = genericValueTarget.OriginalDefinition;
@@ -3521,6 +3539,20 @@ public class ImplementGenerator : ISourceGenerator
     // Shorthand for the shared rule (Common.EffectiveScopeIsPublic) at this generator's adapter and
     // operator scope decisions, where the name is already in hand.
     private static bool AdapterSidePublic(ITypeSymbol type, string name) => EffectiveScopeIsPublic(type, GetSimpleName(name));
+
+    // True when every type argument of a closed generic, at any depth, is reachable from another
+    // assembly: a type parameter is the caller's and counts as public, an array is its element, and a
+    // named argument takes the shared scope rule and then its own arguments.
+    private static bool TypeArgumentsPublic(ITypeSymbol type) => type switch
+    {
+        INamedTypeSymbol named => named.TypeArguments.All(argument => argument switch
+        {
+            ITypeParameterSymbol => true,
+            IArrayTypeSymbol array => TypeArgumentsPublic(array.ElementType) && (array.ElementType is ITypeParameterSymbol || EffectiveScopeIsPublic(array.ElementType, GetSimpleName(array.ElementType.Name))),
+            _ => EffectiveScopeIsPublic(argument, GetSimpleName(argument.Name)) && TypeArgumentsPublic(argument)
+        }),
+        _ => true
+    };
 
     private static string? GetNamespace(FileScopedNamespaceDeclarationSyntax? namespaceSyntax)
     {

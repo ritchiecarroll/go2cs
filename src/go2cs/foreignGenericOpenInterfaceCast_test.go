@@ -1,0 +1,176 @@
+// foreignGenericOpenInterfaceCast_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"go/build"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+// TestForeignGenericOpenInterfaceCastRecordsDefinitions pins the converter's decision for another package's generic
+// type converted, inside a generic function, to a generic interface over the type's own parameters
+// (foreignGenericInterfaceAdapterIsOpen). Such a pair is recorded in the importer by both DEFINITIONS and the cast
+// names the generic adapter go2cs-gen mints there, instantiated at the site's own arguments: by value, by pointer, for
+// a witness carrier (whose witness parameter is counted on both sides) and for an interface that takes a later
+// parameter (InterfaceArguments). Before the cure the value cast named the closed adapter of another instantiation
+// (CS1503) and the pointer cast recorded the instantiation itself, the function's type parameter in an assembly
+// attribute (CS0246). The declining arms keep their routes: a PROMOTED method, an interface argument that is not one
+// of the type's parameters, and the closed casts, whose records stay closed.
+func TestForeignGenericOpenInterfaceCastRecordsDefinitions(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/opencast\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "cache", "cache.go"), `package cache
+
+type Object interface{ GetName() string }
+
+type Item[T Object] struct{ Obj T }
+
+func (i Item[T]) Key() string { return i.Obj.GetName() }
+
+type Handler[T Object] interface {
+	OnAdd(obj T)
+	Wrap(obj T) Item[T]
+}
+
+type HandlerFuncs[T Object] struct{ AddFunc func(obj T) }
+
+func (r HandlerFuncs[T]) OnAdd(obj T)        { r.AddFunc(obj) }
+func (r HandlerFuncs[T]) Wrap(obj T) Item[T] { return Item[T]{Obj: obj} }
+
+type Embedded[T Object] struct{ HandlerFuncs[T] }
+
+type Informer[T Object] struct{ handlers []Handler[T] }
+
+func (s *Informer[T]) Add(handler Handler[T]) { s.handlers = append(s.handlers, handler) }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Getter[T any] interface{ Get() T }
+
+type Box[T any] struct{ V T }
+
+func (b Box[T]) Get() T { return b.V }
+
+type Valuer[V any] interface{ Value() V }
+
+type Pair[K comparable, V any] struct {
+	Key K
+	Val V
+}
+
+func (p Pair[K, V]) Value() V { return p.Val }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"example.com/opencast/cache"
+	"example.com/opencast/lib"
+)
+
+type pod struct{ name string }
+
+func (p *pod) GetName() string { return p.name }
+
+func register[T cache.Object](inf *cache.Informer[T]) {
+	inf.Add(cache.HandlerFuncs[T]{AddFunc: func(obj T) { println(obj.GetName()) }})
+	inf.Add(&cache.HandlerFuncs[T]{AddFunc: func(obj T) { println(obj.GetName()) }})
+	inf.Add(cache.Embedded[T]{})
+}
+
+func wrap[T any](v T) lib.Getter[T] { return &lib.Box[T]{V: v} }
+
+func values[K comparable, V any](k K, v V) lib.Valuer[V] { return lib.Pair[K, V]{Key: k, Val: v} }
+
+func slices[T any](v T) lib.Getter[[]T] { return lib.Box[[]T]{V: []T{v}} }
+
+func main() {
+	inf := &cache.Informer[*pod]{}
+	inf.Add(cache.HandlerFuncs[*pod]{AddFunc: func(obj *pod) { println(obj.GetName()) }})
+	register(inf)
+	println(wrap(1).Get(), values("k", true).Value(), len(slices(2).Get()))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	appOut := filepath.Join(options.go2csPath, "src", "example.com", "opencast")
+	mainCS := readGenerated(t, filepath.Join(appOut, "main.cs"))
+	info := readGenerated(t, filepath.Join(appOut, PackageInfoFileName))
+
+	const cachePkg, libPkg = "go.example.com.opencast.cache_package.", "go.example.com.opencast.lib_package."
+
+	// The open pairs: one definition record each, and a cast naming the generic adapter at the site's arguments.
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(" + cachePkg + "HandlerFuncs<,>), typeof(" + cachePkg + "Handler<,>))]",
+		"[assembly: GoImplement(typeof(" + cachePkg + "HandlerFuncs<,>), typeof(" + cachePkg + "Handler<,>), Pointer = true)]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>), Pointer = true)]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Pair<,>), typeof(" + libPkg + "Valuer<>), InterfaceArguments = new[] { 1 })]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing the open record\n  %s\n%s", want, info)
+		}
+	}
+
+	for _, want := range []string{
+		"new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(",
+		"new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(",
+		"new lib_BoxжGetter<T>(Ꮡ(new lib.Box<T>(",
+		"new lib_PairᴠValuer<K, V>(new lib.Pair<K, V>(",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs is missing the open cast\n  %s\n%s", want, mainCS)
+		}
+	}
+
+	// No record carries the function's type parameter in an assembly attribute any more (the pointer arm's old record).
+	if strings.Contains(info, "HandlerFuncs<T, TΔObject>") {
+		t.Errorf("package_info.cs records an instantiation at the function's type parameters\n%s", info)
+	}
+
+	// The declining arms: a promoted method and an interface argument that is not a type parameter take no open record.
+	for _, unwanted := range []string{"typeof(" + cachePkg + "Embedded<,>)", "typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>))"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs records a declined pair as open\n  %s\n%s", unwanted, info)
+		}
+	}
+
+	// The control: the closed cast keeps its closed record, witness argument included (the L4d cure).
+	if want := "GoImplement<" + cachePkg + "HandlerFuncs<ж<pod>, " + cachePkg + "ObjectΔshapeDyn<ж<pod>>>, "; !strings.Contains(info, want) {
+		t.Errorf("package_info.cs is missing the closed record\n  %s\n%s", want, info)
+	}
+}
