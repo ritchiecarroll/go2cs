@@ -435,3 +435,62 @@ func TestTestProjectReferencesTheInlineArrayFamily(t *testing.T) {
 		t.Error("plain's test project must not reference go.arrays: nothing it references holds an array inline")
 	}
 }
+
+// TestExternalTestCopiesAForeignInlineStructWhole: x/sys v0.47.0's windows tests pass a GUID by value to t.Fatalf,
+// and the converted test called guid.ΔClone(), which GUID does not declare: its arrays are held inline, so a plain
+// struct copy copies them (CS1061 x2). The external test variant admits nothing of its own, and with no admission it
+// never read another package's record, so it took every foreign struct holding an array for one over array<T>. A
+// struct the declaring package keeps over array<T> (Plain) is still cloned.
+func TestExternalTestCopiesAForeignInlineStructWhole(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	app := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(app, "go.mod"), "module example.com/inc\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(app, "lib", "lib.go"), "package lib\n\nimport \"unsafe\"\n\n"+
+		"type GUID struct {\n\tData1 uint32\n\tData4 [8]byte\n}\n\n"+
+		"// Plain holds an array, and nothing converts it whole, so it stays over array<T>.\n"+
+		"type Plain struct{ B [2]byte }\n\n"+
+		"func FromBytes(b *[12]byte) *GUID { return (*GUID)(unsafe.Pointer(b)) }\n")
+	writeModuleFile(t, filepath.Join(app, "lib", "lib_test.go"), "package lib_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/inc/lib\"\n)\n\n"+
+		"func TestCopies(t *testing.T) {\n"+
+		"\tg := lib.GUID{Data1: 1, Data4: [8]byte{7}}\n"+
+		"\tp := lib.Plain{B: [2]byte{3}}\n"+
+		"\tif g.Data4[0] != 7 || p.B[0] != 3 {\n"+
+		"\t\tt.Fatalf(\"%v %v\", g, p)\n"+
+		"\t}\n"+
+		"}\n")
+
+	if err := runTestClosureFailureModule(t, app); err != nil {
+		t.Fatalf("runModuleTests: %v", err)
+	}
+
+	out := filepath.Join(root, "out", "src", "example.com", "inc", "lib")
+
+	body, err := os.ReadFile(filepath.Join(out, "lib_test.cs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	test := string(body)
+
+	// Vacuity: lib admits GUID and keeps Plain out, and the clone path is reached (Plain's copy is cloned).
+	info, err := os.ReadFile(filepath.Join(out, "package_info.cs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(info), `GoInlineArrayType("GUID")`) || strings.Contains(string(info), `GoInlineArrayType("Plain")`) {
+		t.Fatalf("fixture's lib must admit GUID and only GUID:\n%s", info)
+	}
+
+	if !strings.Contains(test, "p.ΔClone()") {
+		t.Fatalf("fixture must reach the clone path: Plain's copy into t.Fatalf is cloned:\n%s", test)
+	}
+
+	if strings.Contains(test, "g.ΔClone()") {
+		t.Errorf("the external test clones GUID, whose arrays lib holds inline: a plain struct copy copies them, and GUID "+
+			"declares no ΔClone (CS1061):\n%s", test)
+	}
+}
