@@ -16,6 +16,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Every own type a package's COMPILED code takes a field view of carries [GoBoxViews], and no type nothing views does.
@@ -29,14 +31,21 @@ import (
 // every one of its boxes the slot for nothing.
 //
 // A field view is spelled three ways, all of() at run time: box form `p.of(T.Ꮡf)`, an array or slice field element
-// `p.at(T.Ꮡf, i)`, and the generated field property `p.Ꮡf`, whose go2cs-gen body is `p.of(T.Ꮡf)` and whose type is
-// listed by the package's `[assembly: GoFieldAccess(typeof(T))]` record. What compiles is read: a `.cs.auto` review
-// sibling never does, and a test file's views never reach a production box. A `global using` alias resolves to its
-// target, so a view of runtime's `itab` is a view of internal/abi's. A view of another package's type is that
-// package's business and is not counted here: those types stay on the lazy flip.
+// `p.at(T.Ꮡf, i)`, and the generated ADDRESS property `p.Ꮡf`, whose go2cs-gen body is `p.of(T.Ꮡf‿)` and whose type
+// is listed by the package's `[assembly: GoFieldAccess(typeof(T))]` record. A record alone is no view: it also lists
+// the types a plain `p.f` read binds a field property for, and that property is `ref ʗp.Value.f` on a managed box (P3's
+// seat read, COORD 2026-12-14). So the text bounds the stamps from both sides:
+//   - MUST: a box-form site names T, or an address site `.Ꮡf` names a field f that T has and no other type the
+//     package records has. Such a T must be stamped.
+//   - MAY: T is recorded and either an address site names one of its fields, or a `.f` site names a field promoted into
+//     it (the promoted property may walk its embeds' accessors, `ʗp.of(T.ᏑE)…`). A stamp outside MAY views nothing.
+// A field name two recorded types share leaves its site in MAY only; the converter, which has the types, decides it.
+// What compiles is read: a `.cs.auto` review sibling never does, and a test file's views never reach a production box.
+// A `global using` alias resolves to its target, so a view of runtime's `itab` is a view of internal/abi's. A view of
+// another package's type is that package's business and is not counted here: those types stay on the lazy flip.
 //
-// Known, accepted gap: go2cs-gen's ImplementGenerator spells embed hops `.of(T.ᏑE)` in Generated/ only, which is not
-// tracked; those types flip lazily.
+// Known, accepted gap: go2cs-gen spells a few views only in Generated/, which is not tracked (ImplementGenerator's embed
+// hops, StructTypeTemplate's promoted pointer-method shims and reflect field-box table); those types flip lazily.
 
 const boxViewsIdent = `[\p{L}_@][\p{L}\p{N}_]*`
 
@@ -51,7 +60,141 @@ var (
 	boxViewsStampDecl  = regexp.MustCompile(`^(?:\s*\[(?:[^\]"]|"[^"]*")*\])*\s*(?:(?:public|internal|private|protected|readonly|unsafe|partial|ref|static|sealed|abstract)\s+)*(?:struct|class)\s+@?(` + boxViewsIdent + `)`)
 	boxViewsKeyFolders = map[string]bool{"windows": true, "linux": true, "darwin": true, "amd64": true, "arm64": true,
 		"windows-amd64": true, "linux-amd64": true, "darwin-amd64": true, "linux-arm64": true, "darwin-arm64": true}
+	boxViewsStructHead = regexp.MustCompile(`(?m)^[ \t]*(?:\[(?:[^\]"\n]|"[^"\n]*")*\][ \t]*)*(?:(?:public|internal|private|protected|readonly|unsafe|partial|ref)[ \t]+)*struct[ \t]+@?(` + boxViewsIdent + `)(?:<[^{\n]*>)?[^{;\n]*\{`)
+	boxViewsAddrSite   = regexp.MustCompile(`\.Ꮡ@?(` + boxViewsIdent + `)`)
+	boxViewsDotName    = regexp.MustCompile(`\.@?(` + boxViewsIdent + `)`)
+	boxViewsInArg      = regexp.MustCompile(`\.(?:of|at|field)\(\s*(?:global::)?(?:` + boxViewsIdent + `\.)*` + boxViewsIdent + `(?:<[^()]*?>)?\.Ꮡ` + boxViewsIdent)
+	boxViewsBlock      = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	boxViewsNotField   = regexp.MustCompile(`\b(?:const|static|operator|event|using|return)\b`)
 )
+
+// boxViewsStruct is one struct declaration's fields: its field names, and the type names its embeds spell.
+type boxViewsStruct struct {
+	fields map[string]bool
+	embeds []string
+}
+
+// boxViewsStructs parses the field declarations of every struct text declares, by brace depth: a line at the struct's
+// own depth that ends in `;` and declares no member with a body or parameters is a field, `/*embed*/` marks an embed,
+// and `nint r, w;` declares two.
+func boxViewsStructs(text string) map[string]*boxViewsStruct {
+	structs := map[string]*boxViewsStruct{}
+
+	for _, head := range boxViewsStructHead.FindAllStringSubmatchIndex(text, -1) {
+		name := text[head[2]:head[3]]
+		s := structs[name]
+
+		if s == nil {
+			s = &boxViewsStruct{fields: map[string]bool{}}
+			structs[name] = s
+		}
+
+		depth, start := 1, head[1]
+		end := start
+
+		for ; end < len(text) && depth > 0; end++ {
+			switch text[end] {
+			case '{':
+				depth++
+			case '}':
+				depth--
+			}
+		}
+
+		body, level := []byte{}, 0
+
+		// Keep only the struct's own depth: a nested member's body is dropped.
+		for i := start; i < end-1; i++ {
+			switch c := text[i]; {
+			case c == '{':
+				level++
+			case c == '}':
+				level--
+				body = append(body, ';')
+			case level == 0:
+				body = append(body, c)
+			}
+		}
+
+		for _, decl := range strings.Split(string(body), ";") {
+			embed := strings.Contains(decl, "/*embed*/")
+			decl = strings.TrimSpace(boxViewsBlock.ReplaceAllString(decl, ""))
+
+			for strings.HasPrefix(decl, "[") {
+				if close := strings.Index(decl, "]"); close > 0 {
+					decl = strings.TrimSpace(decl[close+1:])
+				} else {
+					break
+				}
+			}
+
+			if strings.Contains(decl, "=>") {
+				continue
+			}
+
+			// The initializer goes first: `array<byte> iv = new(BlockSize)` is a field.
+			if eq := strings.Index(decl, "="); eq >= 0 {
+				decl = strings.TrimSpace(decl[:eq])
+			}
+
+			if decl == "" || strings.ContainsAny(decl, "()") || boxViewsNotField.MatchString(decl) {
+				continue
+			}
+
+			// Split at the top-level commas: `map<K, V> m` is one declarator, `nint r, w` two.
+			parts, angle, from := []string{}, 0, 0
+
+			for i, c := range decl {
+				switch c {
+				case '<':
+					angle++
+				case '>':
+					angle--
+				case ',':
+					if angle == 0 {
+						parts = append(parts, decl[from:i])
+						from = i + 1
+					}
+				}
+			}
+
+			parts = append(parts, decl[from:])
+
+			for i, part := range parts {
+				words := strings.Fields(part)
+
+				if len(words) == 0 || i == 0 && len(words) < 2 {
+					continue
+				}
+
+				fieldName := strings.TrimPrefix(words[len(words)-1], "@")
+				s.fields[fieldName] = true
+
+				if embed && i == 0 {
+					s.embeds = append(s.embeds, words[len(words)-2])
+				}
+			}
+		}
+	}
+
+	return structs
+}
+
+// boxViewsSimpleName reduces an embed's spelled type, `ж<io_package.Reader>` or `go.x_package.T<int>`, to its name.
+func boxViewsSimpleName(spelled string) string {
+	spelled = strings.TrimPrefix(spelled, "ж<")
+	spelled = strings.TrimSuffix(spelled, ">")
+
+	if open := strings.Index(spelled, "<"); open >= 0 {
+		spelled = spelled[:open]
+	}
+
+	if dot := strings.LastIndex(spelled, "."); dot >= 0 {
+		spelled = spelled[dot+1:]
+	}
+
+	return strings.TrimPrefix(spelled, "@")
+}
 
 // boxViewsClean spells a C# path without its verbatim marks, so `go.@internal` and `go.internal` compare equal.
 func boxViewsClean(p string) string {
@@ -92,10 +235,10 @@ func boxViewsFile(p string) bool {
 		!strings.HasSuffix(p, "_test.cs") && path.Base(p) != "package_test_info.cs"
 }
 
-// scanBoxViewStamps returns one finding per own viewed type with no stamp, per stamp on a type its package does not
-// view, and per stamp that names no declaration, over files (tracked path to content). projects holds the
+// scanBoxViewStamps returns one finding per MUST type with no stamp, per stamp outside MAY, and per stamp that names
+// no declaration, over files (tracked path to content), with the MUST, MAY and stamped counts. projects holds the
 // directories with a project file.
-func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findings []string, viewed, stamped int) {
+func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findings []string, must, may, stamped int) {
 	type key struct{ pkg, typ string }
 
 	byPkg := map[string][]string{}
@@ -105,7 +248,73 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 		byPkg[pkg] = append(byPkg[pkg], p)
 	}
 
-	views := map[key]string{}  // own viewed type -> one file that views it
+	// Every struct's fields, by package and by name: an embed or a foreign record is looked up by its name, across
+	// namesakes, which can only widen MAY and narrow MUST.
+	pkgStructs := map[string]map[string]*boxViewsStruct{}
+	byName := map[string][]*boxViewsStruct{}
+
+	for pkg, paths := range byPkg {
+		pkgStructs[pkg] = map[string]*boxViewsStruct{}
+
+		for _, p := range paths {
+			for name, s := range boxViewsStructs(boxViewsComment.ReplaceAllString(files[p], "")) {
+				if have := pkgStructs[pkg][name]; have != nil {
+					for f := range s.fields {
+						have.fields[f] = true
+					}
+
+					have.embeds = append(have.embeds, s.embeds...)
+				} else {
+					pkgStructs[pkg][name] = s
+				}
+			}
+		}
+
+		for name, s := range pkgStructs[pkg] {
+			byName[name] = append(byName[name], s)
+		}
+	}
+
+	// promoted answers the field names Go promotes into a struct of pkg: its embeds' fields, theirs, and so on.
+	promoted := func(pkg string, s *boxViewsStruct) map[string]bool {
+		names, seen := map[string]bool{}, map[*boxViewsStruct]bool{s: true}
+		level := []*boxViewsStruct{s}
+
+		for depth := 0; depth < 6 && len(level) > 0; depth++ {
+			var next []*boxViewsStruct
+
+			for _, owner := range level {
+				for _, spelled := range owner.embeds {
+					name := boxViewsSimpleName(spelled)
+					found := byName[name]
+
+					if own := pkgStructs[pkg][name]; own != nil {
+						found = []*boxViewsStruct{own}
+					}
+
+					for _, e := range found {
+						if !seen[e] {
+							seen[e] = true
+							next = append(next, e)
+
+							// A name the struct also declares stays: the layout folders fold into one package, and
+							// one flavour's struct can declare what another's embed promotes (runtime's siginfo).
+							for f := range e.fields {
+								names[f] = true
+							}
+						}
+					}
+				}
+			}
+
+			level = next
+		}
+
+		return names
+	}
+
+	musts := map[key]string{}  // a type that must be stamped -> one file whose site says so
+	mays := map[key]bool{}     // a type a stamp may sit on
 	stamps := map[key]string{} // stamped type -> one file that stamps it
 
 	for pkg, paths := range byPkg {
@@ -113,9 +322,29 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 
 		aliases := map[string]string{}
 		ownPath := ""
+		addrNames := map[string]string{} // a `.Ꮡf` address site's f -> one file that spells it
+		dotNames := map[string]bool{}    // every `.f` the package spells
 
 		for _, p := range paths {
 			text := boxViewsComment.ReplaceAllString(files[p], "")
+			sites := boxViewsInArg.ReplaceAllString(text, "")
+
+			// The rune ahead of the dot is checked by hand, not matched: matches do not overlap, so a chain,
+			// `Ꮡc.Ꮡsendq.Ꮡfirst`, would lose every second hop to the one before it.
+			for _, m := range boxViewsAddrSite.FindAllStringSubmatchIndex(sites, -1) {
+				if before, _ := utf8.DecodeLastRuneInString(sites[:m[0]]); !unicode.IsLetter(before) && !unicode.IsDigit(before) &&
+					!strings.ContainsRune("_@])>", before) {
+					continue
+				}
+
+				if name := sites[m[2]:m[3]]; addrNames[name] == "" {
+					addrNames[name] = p
+				}
+			}
+
+			for _, m := range boxViewsDotName.FindAllStringSubmatch(sites, -1) {
+				dotNames[m[1]] = true
+			}
 
 			for _, m := range boxViewsAlias.FindAllStringSubmatch(text, -1) {
 				aliases[m[1]] = m[2]
@@ -157,22 +386,82 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 			return "?" + qualifier, name
 		}
 
+		// The records: the own types (by name) and every recorded type's fields, own or foreign, for the shared-name rule.
+		ownRecords := map[string]*boxViewsStruct{}
+		var recordFields []map[string]bool
+
+		for _, p := range paths {
+			if path.Base(p) != "package_info.cs" {
+				continue
+			}
+
+			for _, m := range boxViewsRecord.FindAllStringSubmatch(boxViewsComment.ReplaceAllString(files[p], ""), -1) {
+				name := strings.TrimSpace(strings.SplitN(m[1], "<", 2)[0])
+				qualifier := ""
+
+				if i := strings.LastIndex(name, "."); i >= 0 {
+					qualifier, name = name[:i], name[i+1:]
+				}
+
+				home, typ := resolve(ownPath, qualifier, strings.TrimPrefix(name, "@"))
+				typ = strings.TrimPrefix(typ, "@")
+
+				if home == ownPath && ownPath != "" {
+					s := pkgStructs[pkg][typ]
+
+					if s == nil {
+						s = &boxViewsStruct{fields: map[string]bool{}}
+					}
+
+					ownRecords[typ] = s
+					recordFields = append(recordFields, s.fields)
+				} else {
+					for _, s := range byName[typ] {
+						recordFields = append(recordFields, s.fields)
+					}
+				}
+			}
+		}
+
+		for typ, s := range ownRecords {
+			k := key{pkg, typ}
+
+			for f := range s.fields {
+				site, ok := addrNames[f]
+
+				if !ok {
+					continue
+				}
+
+				mays[k] = true
+				holders := 0
+
+				for _, fields := range recordFields {
+					if fields[f] {
+						holders++
+					}
+				}
+
+				if holders == 1 {
+					musts[k] = site
+				}
+			}
+
+			if !mays[k] {
+				for f := range promoted(pkg, s) {
+					if dotNames[f] {
+						mays[k] = true
+						break
+					}
+				}
+			}
+		}
+
 		for _, p := range paths {
 			text := boxViewsComment.ReplaceAllString(files[p], "")
 
 			if path.Base(p) == "package_info.cs" {
-				for _, m := range boxViewsRecord.FindAllStringSubmatch(text, -1) {
-					name := strings.TrimSpace(strings.SplitN(m[1], "<", 2)[0])
-					qualifier := ""
-
-					if i := strings.LastIndex(name, "."); i >= 0 {
-						qualifier, name = name[:i], name[i+1:]
-					}
-
-					if home, typ := resolve(ownPath, qualifier, strings.TrimPrefix(name, "@")); home == ownPath && ownPath != "" {
-						views[key{pkg, strings.TrimPrefix(typ, "@")}] = p
-					}
-				}
+				// Records are read above.
 			} else if sites := boxViewsSite.FindAllStringSubmatch(text, -1); len(sites) > 0 {
 				fileClass := boxViewsClassPath(text)
 
@@ -183,7 +472,7 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 
 				for _, m := range sites {
 					if home, typ := resolve(fileClass, strings.TrimSuffix(m[1], "."), m[2]); home == fileClass {
-						views[key{pkg, strings.TrimPrefix(typ, "@")}] = p
+						musts[key{pkg, strings.TrimPrefix(typ, "@")}] = p
 					}
 				}
 			}
@@ -206,7 +495,11 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 		}
 	}
 
-	for k, p := range views {
+	for k := range musts {
+		mays[k] = true
+	}
+
+	for k, p := range musts {
 		if _, ok := stamps[k]; !ok {
 			findings = append(findings, k.pkg+": "+k.typ+" is field-viewed by its own package ("+p+") and carries no [GoBoxViews]; "+
 				"its boxes minted before the first of() miss the view slot (a stub's stamp is the converter's, a hand-declared type's is its file's)")
@@ -214,14 +507,14 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 	}
 
 	for k, p := range stamps {
-		if _, ok := views[k]; !ok {
-			findings = append(findings, k.pkg+": "+k.typ+" carries [GoBoxViews] ("+p+") but nothing its package compiles takes a field view of it; "+
-				"every box of it pays the view slot for nothing")
+		if !mays[k] {
+			findings = append(findings, k.pkg+": "+k.typ+" carries [GoBoxViews] ("+p+") but nothing its package compiles takes a field view of it "+
+				"(a [GoFieldAccess] record alone is a field read); every box of it pays the view slot for nothing")
 		}
 	}
 
 	sort.Strings(findings)
-	return findings, len(views), len(stamps)
+	return findings, len(musts), len(mays), len(stamps)
 }
 
 // TestBoxViewsStampEveryOwnViewedType is the guard, over the committed tree.
@@ -250,17 +543,17 @@ func TestBoxViewsStampEveryOwnViewedType(t *testing.T) {
 		files[p] = string(content)
 	}
 
-	findings, viewed, stamped := scanBoxViewStamps(files, projects)
+	findings, must, may, stamped := scanBoxViewStamps(files, projects)
 
-	if viewed == 0 || stamped == 0 {
-		t.Fatalf("%d viewed own types, %d stamps under src/core: wrong root or a broken predicate", viewed, stamped)
+	if must == 0 || may <= must || stamped == 0 {
+		t.Fatalf("%d MUST, %d MAY, %d stamps under src/core: wrong root or a broken predicate", must, may, stamped)
 	}
 
 	for _, finding := range findings {
 		t.Error(finding)
 	}
 
-	t.Logf("%d own field-viewed types, %d stamped", viewed, stamped)
+	t.Logf("%d stamped own types, between %d that must be and %d that may be", stamped, must, may)
 }
 
 // TestBoxViewsStampScannerFires plants each case against one package: a stub stamp, a hand declaration's stamp and a
@@ -275,14 +568,30 @@ func TestBoxViewsStampScannerFires(t *testing.T) {
 			"[assembly: GoFieldAccess(typeof(q_package.Far))]\n" +
 			"[assembly: GoFieldAccess(typeof(go.x.p_package.Namesake))]\n" +
 			"[assembly: GoFieldAccess(typeof(go.p_package.Full))]\n" +
+			"[assembly: GoFieldAccess(typeof(Read))]\n" +
+			"[assembly: GoFieldAccess(typeof(Twin1))]\n" +
+			"[assembly: GoFieldAccess(typeof(Twin2))]\n" +
+			"[assembly: GoFieldAccess(typeof(Outer))]\n" +
 			"namespace go;\n" +
 			"[GoBoxViews] public partial struct Prop {}\n" +
 			"[GoBoxViews] [GoValueClone(\"V\")] public partial struct Boxed {}\n" +
 			"public partial struct Far2 {}\n" +
 			"public partial struct Namesake {}\n" +
-			"[GoBoxViews] public partial struct Full {}\n",
+			"[GoBoxViews] public partial struct Full {}\n" +
+			"public partial struct Read {}\n" +
+			"[GoBoxViews] public partial struct Twin1 {}\n" +
+			"public partial struct Twin2 {}\n" +
+			"[GoBoxViews] public partial struct Outer {}\n",
 		"src/core/p/p.cs": cls + "  x = a.of(Boxed.ᏑV); y = b.of(q_package.Other.ᏑW); z = c.of(Alias.ᏑZ);\n" +
-			"  // w = d.of(Commented.ᏑQ);\n}\n" +
+			"  // w = d.of(Commented.ᏑQ);\n" +
+			"  pp = Ꮡp.ᏑP; ff = f.ᏑF; rr = r.R; tt = t.ᏑS; nn = o.N;\n" +
+			"partial struct Prop {\n    public nint P; // a field\n}\n" +
+			"partial struct Full {\n    internal nint F, G;\n}\n" +
+			"partial struct Read {\n    public nint R;\n}\n" +
+			"partial struct Twin1 {\n    public nint S;\n}\n" +
+			"partial struct Twin2 {\n    public map<@string, nint> M;\n    public nint S;\n}\n" +
+			"partial struct Inner {\n    public nint N;\n}\n" +
+			"partial struct Outer {\n    /*embed*/ public Inner Inner;\n}\n}\n" +
 			"global using Alias = go.q_package.Aliased;\n",
 		"src/core/p/windows/h.cs": "[module: GoManualConversion]\n" + cls + "  v = e.at(Hand.ᏑA, 1); u = f.of(Caller.ᏑB);\n" +
 			"[GoBoxViews]\n[GoType(\"[]byte\")] internal partial struct Hand { }\n}\n",
@@ -311,6 +620,21 @@ func TestBoxViewsStampScannerFires(t *testing.T) {
 		{"a view only in a review sibling", func(f map[string]string) {
 			f["src/core/p/p.cs.auto"] = cls + "  k = g.of(Prop2.ᏑK);\n}\n"
 		}, nil},
+		{"a stamp on a type its package only reads", func(f map[string]string) {
+			f["src/core/p/package_info.cs"] = strings.Replace(f["src/core/p/package_info.cs"], "public partial struct Read", "[GoBoxViews] public partial struct Read", 1)
+		}, []string{"Read carries [GoBoxViews]"}},
+		{"an address site of a shared field name decides neither type", func(f map[string]string) {
+			f["src/core/p/package_info.cs"] = strings.Replace(f["src/core/p/package_info.cs"], "[GoBoxViews] public partial struct Twin1", "public partial struct Twin1", 1)
+		}, nil},
+		{"an address site that is a chain's second hop", func(f map[string]string) {
+			f["src/core/p/p.cs"] = strings.Replace(f["src/core/p/p.cs"], "Ꮡp.ᏑP", "Ꮡc.Ꮡq.ᏑP", 1)
+		}, nil},
+		{"the address site gone", func(f map[string]string) {
+			f["src/core/p/p.cs"] = strings.Replace(f["src/core/p/p.cs"], "Ꮡp.ᏑP", "Ꮡp.P", 1)
+		}, []string{"Prop carries [GoBoxViews]"}},
+		{"the promoted read gone", func(f map[string]string) {
+			f["src/core/p/p.cs"] = strings.Replace(f["src/core/p/p.cs"], "o.N;", "o;", 1)
+		}, []string{"Outer carries [GoBoxViews]"}},
 	}
 
 	for _, c := range cases {
@@ -328,7 +652,7 @@ func TestBoxViewsStampScannerFires(t *testing.T) {
 			}
 		}
 
-		findings, _, _ := scanBoxViewStamps(files, nil)
+		findings, _, _, _ := scanBoxViewStamps(files, nil)
 
 		if len(findings) != len(c.want) {
 			t.Errorf("%s: %d findings, want %d: %v", c.name, len(findings), len(c.want), findings)
