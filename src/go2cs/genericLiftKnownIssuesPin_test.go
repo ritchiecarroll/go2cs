@@ -167,7 +167,9 @@ func TestGenericLiftKnownIssuesArePinned(t *testing.T) {
 
 	for _, pin := range []struct{ shape, emitted string }{
 		{"1. FOUND B: the instantiation names the Go name, not the lift", "var l = new L<nint>(ΔK: 4);"},
-		{"2. a local alias of a generic anonymous struct is a global using", "global using swapped_pairᴛ1 = go.example.com.main_package/swapped_pair<go.K, go.V>;"},
+		// Pin 2 moved with the nested-path render (genericArgumentListStart): the path inside the alias is dotted now,
+		// and the alias still names the function's parameters, which a global using cannot bind.
+		{"2. a local alias of a generic anonymous struct is a global using", "global using swapped_pairᴛ1 = go.example.com.main_package.swapped_pair<go.K, go.V>;"},
 		{"3. NIT 2: the field reached through another local type keeps its Go name", "public nint K;"},
 		{"4. NIT 3: the reused lift takes the reading function's parameter order", "internal static slice<ga_R0<V, K>> gb<V, K>(K k, V v)"},
 		// Pin 5 asserts the two declarations as well as the call: a cure keeps the call line and changes one of them.

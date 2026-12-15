@@ -1412,7 +1412,11 @@ Each shape fails at build time; none builds and then runs differently.
      through the signature registry takes the reading function's parameter order (`new ga_R0<V, K>(k, v)`, CS1503);
      (5) P3's FOUND, the lift `pairs_R0<@string, nint>` against the closed `plain_e`. Each is pinned on its emission by
      TestGenericLiftKnownIssuesArePinned (src/go2cs/genericLiftKnownIssuesPin_test.go); a cure moves the pin and
-     retires its line here. None of them built at the base either, so no consumer can rely on the current emission. -->
+     retires its line here. None of them built at the base either, so no consumer can rely on the current emission.
+     2026-12-15 (P5, L4d seat claude/p5-clientgo-l4d): the nested-path render moved pin 2 without curing it. The alias
+     read `go.example.com.main_package/swapped_pair<go.K, go.V>` (the path left in) and now reads
+     `go.example.com.main_package.swapped_pair<go.K, go.V>`; it still names the function's parameters, so the shape
+     still does not build and its line here stands. -->
 
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
@@ -2110,6 +2114,33 @@ so each type is converted with one choice.
      workaround builds, both by reading, not measured: master records no such pair at all. Pinned by
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
+
+## Another package's generic type converted to its generic interface inside a generic function does not build {#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build}
+
+**Symptom.** A generic function converts another package's generic type, instantiated at the function's own type
+parameter, to that package's generic interface, and the interface's type parameter has a method constraint. This is
+the form a client-go program takes when it registers a handler from a generic helper:
+`func register[T cache.Object](inf cache.TypedSharedIndexInformer[T]) { inf.AddTypedEventHandler(cache.TypedResourceEventHandlerFuncs[T]{...}) }`.
+The converted project fails to build with CS1503 at the cast.
+
+**Cause.** The constraint gives both generic types a shape witness parameter. A cast at a concrete type, such as
+`*v1.Pod`, gets a record and an adapter for that type in the importing package. A cast at the function's own type
+parameter has no such record, so it names the adapter of the concrete casts, which does not take the open type.
+
+In go2cs 1.26.12.1 the concrete casts fail too, as does an alias of such a type (client-go's
+`type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*v1.Pod]`), with CS0305: they name the type without
+its witness. That part is fixed on the master branch for the next release.
+
+**Workaround.** Convert at a concrete type, outside the generic function: build the handler where the type
+argument is known and pass the interface value into the helper. With 1.26.12.1 that form fails as well.
+<!-- 2026-12-15, P5 L4d seat (COORD 20261215T000001Z item 4: cure in L4e, disclose until then). Measured on the
+     scratch probe p5-l4d-probe (consumer generic `register[T cache.Object]`), built from the cure's prototype, whose
+     emission the cure binary at f6d91e5c97 reproduces byte for byte in all four files: CS1503 x1 at the cast,
+     "cannot convert from TypedResourceEventHandlerFuncs<T, TΔObject> to TypedResourceEventHandlerFuncs<go.ж<pod>,
+     ...ObjectΔshapeDyn<...>>". Before the L4d cure the same site read CS0246 x16 in generated adapter code instead.
+     Pinned by TestForeignCarrierOpenCastNamesClosedAdapter (src/go2cs): it asserts the cast names the closed adapter
+     and no open record of the foreign pair exists; L4e's cure turns it red and retires this entry. The workaround is
+     the row WitnessForeignCarrierAlias's own form (casts in main at *pod), which builds and matches Go. -->
 
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)

@@ -1935,6 +1935,9 @@
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/holder/WitnessDynCrossAssembly.holder.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/typed/WitnessDynCrossAssembly.typed.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/user/WitnessDynCrossAssembly.user.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignCarrierAlias/WitnessForeignCarrierAlias.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignCarrierAlias/cache/WitnessForeignCarrierAlias.cache.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignCarrierAlias/lib/WitnessForeignCarrierAlias.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/WitnessForeignMethodHost.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/api/core/v1/WitnessForeignMethodHost.api.core.v1.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/apimachinery/meta/v1/WitnessForeignMethodHost.apimachinery.meta.v1.csproj" />

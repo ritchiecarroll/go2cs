@@ -858,16 +858,27 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 			// atomic.Pointer[Config]). The qualified-name form above omits them, whereas the
 			// local fall-through path keeps them via t.String(); without this, a boxed value
 			// of such a type emits `new sync.atomic_package.Pointer()` (missing <Config>).
+			//
+			// Another package's shape-witness CARRIER takes the same two steps as the local arm below: its erased
+			// positions drop, and its witnesses follow the declared arguments. Without them the alias client-go's
+			// informers declare per resource, `type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*v1.Pod]`,
+			// and the GoImplement record of a cast in the importer named the carrier without its witness (CS0305).
 			if typeArgs := named.TypeArgs(); typeArgs != nil && typeArgs.Len() > 0 {
-				args := make([]string, typeArgs.Len())
+				args := make([]string, 0, typeArgs.Len())
 
 				for i := 0; i < typeArgs.Len(); i++ {
+					if shapeWitnessErasedPosition(named.Origin().Obj(), i) {
+						continue
+					}
+
 					if proxyName, ok := v.constraintProxyArg(named, i); ok {
-						args[i] = proxyName
+						args = append(args, proxyName)
 					} else {
-						args[i] = v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying)
+						args = append(args, v.getFullyQualifiedTypeName(typeArgs.At(i), isUnderlying))
 					}
 				}
+
+				args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, shapeWitnessGoQualified)...)
 
 				return baseName + "[" + strings.Join(args, ", ") + "]"
 			}
@@ -1799,6 +1810,28 @@ func renderCSFullTypeName(typeName string, rootNested bool) string {
 	return renderCSFullTypeNameAs(typeName, rootNested, false)
 }
 
+// genericArgumentListStart is the index where typeName's generic argument list opens, or -1. The renderer re-enters on
+// each argument after rewriting the outer list to `<`/`>`, so an argument's own list opens with either bracket; a
+// channel arrow `<-` opens none. Found by `[` alone, the list of a nested argument was missed, the scan for the package
+// path ran into it, and the path was left unconverted: `lib.Pair[int, lib.Box[*pod]]` rendered
+// `go.a.lib_package.Pair<nint, go.a/lib_package.Box<…>>`, a syntax error (CS1003; TestRenderNestedForeignGenericArguments).
+func genericArgumentListStart(typeName string) int {
+	for i := 0; i < len(typeName); i++ {
+		switch typeName[i] {
+		case '[':
+			return i
+		case '<':
+			if i+1 < len(typeName) && typeName[i+1] == '-' {
+				continue
+			}
+
+			return i
+		}
+	}
+
+	return -1
+}
+
 // convertToCSDeclaredTypeName renders the name of a type the Go source DECLARES (a package-level or
 // function-local TypeName, never a Universe one). Such a name can share a spelling with a basic type
 // the switch below maps (`int`, `string`), or with a C# type keyword it maps (`float`), and it must
@@ -1838,7 +1871,7 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 		// package path ends at the first `.` AFTER the last path `/`, so `io/fs` → `io.fs_package` and
 		// the `.DirEntry` (plus any `[…]` generic args) re-appends. Falls back to the whole-path form
 		// when there is no trailing type (a bare import path).
-		genericStart := strings.IndexByte(typeName, '[')
+		genericStart := genericArgumentListStart(typeName)
 		scanEnd := len(typeName)
 
 		if genericStart != -1 {

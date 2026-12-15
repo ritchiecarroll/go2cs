@@ -372,6 +372,7 @@
     <None Include="$(MSBuildThisFileDirectory)forClauseReAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignAdapterCollision_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignAliasElementAddress_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignCarrierOpenCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignConstraintProxy.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignConstraintProxy_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignFieldConsumer_test.go" />
@@ -875,6 +876,7 @@
     <None Include="$(MSBuildThisFileDirectory)refRootedMethodValueHoist_test.go" />
     <None Include="$(MSBuildThisFileDirectory)refVerdictPublication.go" />
     <None Include="$(MSBuildThisFileDirectory)refVerdictPublication_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)renderNestedGenericArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)repoRoot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)requiresUnsafeMarker_test.go" />
     <None Include="$(MSBuildThisFileDirectory)resolveBuildTags_test.go" />
