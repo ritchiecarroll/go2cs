@@ -242,6 +242,12 @@ const (
 	// parameters: a generic defined type (`type Gen[V any] Lookup[string, V]`), or a type declared in a generic function
 	// over an interface instantiated with that function's type parameters (genericDefinedInterfaceRefusal.go).
 	diagnosticGenericDefinedInterfaceRefused = "GO2CS2024"
+
+	// diagnosticFuncTypeParamRefused: a type parameter whose constraint names a func type (`[F ~func() bool]`,
+	// `interface{ func(int) }`, a union with a func term). No C# constraint makes a type parameter callable, so the
+	// generic declaration would not compile; the conversion is refused, naming the declaration and its type parameter
+	// (funcTypeParamRefusal.go).
+	diagnosticFuncTypeParamRefused = "GO2CS2025"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

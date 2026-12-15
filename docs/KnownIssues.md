@@ -1870,6 +1870,63 @@ type, makes them compile; otherwise, use the workaround below.
      `[1 2]`, `[1 2]`, `8`, `8`, as Go does. Pin:
      TestSiblingConstraintOpenShapesPinned (src/go2cs/approxStringMethodConstraintPin_test.go). -->
 
+## A type parameter constrained to a func type is refused {#func-type-parameter-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2025` where a generic function or type declares a type
+parameter whose constraint names a func type: `func poll[F ~func() (bool, error)](f F)`, `[F interface{ func(int) }]`,
+a func term beside a method (`interface{ ~func() int; M() }`), a union of func types, or a union that holds a func type
+(`int | func()`). The diagnostic names the declaration, the type parameter, the func type and the constraint.
+
+**Cause.** go2cs writes a Go type parameter as a C# type parameter, and no C# constraint makes a type parameter
+callable or names a set of delegate types. The `where` clause go2cs would write lists no constraint, and the body's
+calls of the parameter (`f()`) have nothing to bind, so the package would not build. The conversion is refused rather
+than written to fail at the C# build. A type parameter whose constraint has no type terms (`any`, a method set,
+`comparable`) converts, though its type set holds func types, and so does a generic function that takes a func-typed
+parameter (`func apply[T any](f func(T) T, v T) T`).
+
+**Workaround.** Use the func type in place of the type parameter, `func poll(f func() (bool, error))`, or a named
+func type, `func poll(f ConditionFunc)`. A value of a named func type with the same signature passes to the unnamed
+parameter as it is, as Go assigns it.
+
+**Cure.** go2cs could erase such a type parameter to the delegate type its constraint names, at the declaration and
+at every instantiation, converting each named func argument to it. That is planned for a later release.
+<!-- 2026-12-15, P2, seat claude/p2-go-funclit-typeparam-callee (P3 SF1 on claude/p2-go-funclit-blank-generic; COORD
+     ruling 20261215T000015Z option A, refusal with the erasure cure named here for a later release). Measured at
+     585a26cc85 before the refusal: `func pollT[F ~func() (bool, error)](f F, done chan struct{})` emitted
+     `where F : /* ~func() (bool, error) */ /* ~func() (bool, error) */, new()` with a body `var (ok, err) = f();`, and the
+     converter warned "@getGenericDefinition - unhandled function constraint" (constraintOperations.go); an explicit
+     instantiation `pollT[ConditionFunc](...)` reached the same declaration. Census by the predicate itself
+     (refuseFuncTypeParams over go/packages, a measurement harness, never committed; positive control a six-site probe,
+     6 found): 0 sites in std with tests on linux (972 packages), windows (969) and darwin (970), and 0 in the
+     client-go v0.37.0 closure with tests on linux (922 non-standard packages, none with load errors). Refusal in
+     src/go2cs/funcTypeParamRefusal.go (GO2CS2025), pinned by TestFuncTypeParamRefused (8 refused shapes, 6 admitted). -->
+
+## An approximate pointer constraint does not compile {#an-approximate-pointer-constraint-does-not-compile}
+
+**Symptom.** A converted package fails to build with CS1061 (`'P' does not contain a definition for 'Value'`, or
+`'ValueSlot'`) where a generic function's type parameter has an approximate pointer constraint and the body
+dereferences it: `func viaInt[P ~*int](p P) int { return *p + 1 }`, `[P ~*pair]` with `(*p).A`, or
+`[P ~*func() int]` with `(*p)()`, whose call is lost as well. The converter warns that the "approximate/union/method-carrying
+pointer constraint ... is not erased".
+
+**Cause.** go2cs erases a type parameter whose constraint is one exact pointer term, `[P *int]`: P is `ж<int>`, and
+its dereference converts. An approximate term, `~*int`, is not erased, so P stays a C# type parameter with no
+constraint, and the dereference names a member that type parameter does not have. The element type does not matter.
+
+**Workaround.** Use the exact pointer constraint, `[P *int]`, or the pointer type itself, `func viaInt(p *int) int`,
+to which a value of a defined pointer type over `*int` passes as it is.
+<!-- 2026-12-15, P2, from P3's NIT1 on claude/p2-go-funclit-typeparam-callee (COORD 004649Z: extend the func refusal
+     to a pointer-to-func core if it fits the same predicate cleanly, else disclose it here). It does not fit: the
+     failing shape is the approximate pointer constraint for any element (int, struct, func), which the func-term
+     predicate does not describe, while the exact `[P *func() int]` is erased and converts. Measured on a probe at
+     25ddd95826, converted and built Debug on linux: `viaInt<P>(P p) { return p.Value + 1; }`,
+     `viaStruct<P>(P p) { return (p.Value).A; }` and `viaFunc<P>(P p) { return p.ValueSlot(); }`, with three CS1061
+     errors at main.cs(9,48), (10,52) and (11,49); go run prints `3 5 2`. Census by refuseFuncTypeParams' own harness
+     (go/packages over std with tests): 0 approximate pointer terms on linux, windows and darwin, and 0 in the
+     client-go v0.37.0 closure. A union holding an
+     exact pointer term (crypto/x509's `string | *net.IPNet`, ecdsa's point constraints) is not this issue: those
+     packages build. Pin: TestApproxPointerConstraintKnownIssuePinned (src/go2cs/approxPointerConstraintPin_test.go). -->
+
 ## A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter

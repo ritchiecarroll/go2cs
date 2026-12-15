@@ -46,7 +46,6 @@ func mp(m map[string]int) bool     { return m == nil }
 func ch(c chan int) bool           { return c == nil }
 func tpMap[M ~map[string]int](m M) bool { return m == nil }
 func tpPtr[P *int](p P) bool       { return p == nil }
-func tpFunc[F ~func()](f F) bool   { return f == nil }
 func zero() error                  { return nil }
 
 func main() {
@@ -58,7 +57,6 @@ func main() {
 	_ = ch(nil)
 	_ = tpMap(map[string]int(nil))
 	_ = tpPtr((*int)(nil))
-	_ = tpFunc(func() {})
 	_ = zero()
 }
 `)
@@ -104,14 +102,8 @@ func main() {
 		}
 	}
 
-	// No type parameter takes the interface/func arm, whatever its core: `f == nil` on F would bind no
-	// operator (CS8761), so tpFunc must not read `f == nil`.
-	tpFuncBody := mainCs[strings.Index(mainCs, "tpFunc<F>"):]
-	tpFuncBody = tpFuncBody[:strings.Index(tpFuncBody, "\n}")]
-
-	if strings.Contains(tpFuncBody, "== nil") {
-		t.Errorf("a func-core type parameter must keep its own path, not `== nil`:\n%s", tpFuncBody)
-	}
+	// A func-core type parameter (`[F ~func()]`), which this fixture once held to show it keeps its own path, is
+	// refused at its declaration since GO2CS2025 (funcTypeParamRefusal.go): no C# constraint makes it callable.
 
 	if strings.Contains(mainCs, "default!") {
 		t.Errorf("no emitted `default!` may remain (D1):\n%s", mainCs)

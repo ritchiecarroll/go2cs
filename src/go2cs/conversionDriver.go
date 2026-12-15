@@ -491,6 +491,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticMarkerGlyphIdentifierRefused, refusal)
 		}
 
+		// ...and a type parameter whose constraint names a func type, which no C# constraint makes callable
+		// (funcTypeParamRefusal.go).
+		if refusal := refuseFuncTypeParams(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
+		}
+
 		// Which structs hold their arrays inline (inlineArrayAdmission.go): decided once, from the package's non-test
 		// files, before any file emits. A reinterpret chain whose sides disagree keeps its admitted side out under the
 		// automatic rule (GO2CS2009) and refuses the package when forced (GO2CS2010).
