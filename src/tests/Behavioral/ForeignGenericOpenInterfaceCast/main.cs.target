@@ -46,6 +46,12 @@ internal static lib.Getter<map<@string, T>> keyed<T>(T v) {
 
 internal static lib.Valuer<T> same<T>(T v) { return new lib_PairᴠValuer<T, T>(new lib.Pair<T, T>(Key: v.ΔCopy(), Val: v.ΔCopy())); }
 
+internal static lib.Getter<Func<T>> deferred<T>(T v) {
+    v = v.ΔCopy();
+
+    return new lib_BoxжGetter<Func<T>>(Ꮡ(new lib.Box<Func<T>>(V: [GoFunc("deferred[...].func1")] () => v.ΔCopy())));
+}
+
 internal static void main() {
     var inf = Ꮡ(new cache.Informer<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>());
 
@@ -76,6 +82,7 @@ internal static void main() {
     var evalᴛ5 = same<nint>(9);
     var evalᴛ6 = evalᴛ5.Value();
     fmt.Println("composite", evalᴛ2, evalᴛ4["k"], evalᴛ6);
+    fmt.Println("func", deferred<nint>(5).Get()());
 }
 
 } // end main_package
