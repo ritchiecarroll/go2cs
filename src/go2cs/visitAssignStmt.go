@@ -2088,6 +2088,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				rhsExpr = v.renderTupleResultThroughParens(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
 			} else {
 				rhsExpr = v.convExpr(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
+				// The one `+=` path: a compound assignment's single left side always counts as reassigned, so it reaches
+				// this branch and never the mixed declare-and-reassign branch below, whose token is `=` or `:=`.
 				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 			}
 
@@ -2585,7 +2587,6 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
-				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 				if signedAssignOmitOperand {
 					rhsExpr = ""
@@ -2678,7 +2679,6 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
-					rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 					if signedAssignOmitOperand {
 						rhsExpr = ""
@@ -2850,7 +2850,6 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					rhsExpr := v.convExpr(rhs, v.appendRhsPtrContext(contexts, rhs))
-					rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 					v.emitStringConvAsSString = false
 

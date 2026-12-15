@@ -3344,7 +3344,8 @@ func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) str
 
 // compoundConcatOperand casts the right operand of `lhs += c` as convBinaryExpr casts a concatenation's: `acc += prefix`
 // with `acc partialName` renders `acc = acc + prefix` in C#, and meets the same pair of equally good `+` operators
-// (CS9342). Any other statement, and any operand castNamedUntypedStringConst leaves alone, is returned unchanged.
+// (CS9342). visitAssignStmt calls it on its one `+=` path. Any other statement, and any operand
+// castNamedUntypedStringConst leaves alone, is returned unchanged.
 func (v *Visitor) compoundConcatOperand(assignStmt *ast.AssignStmt, rhs ast.Expr, rhsExpr string) string {
 	if assignStmt.Tok != token.ADD_ASSIGN {
 		return rhsExpr
