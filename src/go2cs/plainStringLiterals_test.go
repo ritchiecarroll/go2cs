@@ -94,7 +94,10 @@ const plainLiteralFixture = "package plit\n\n" +
 	"\t_ = defined + declared + greeting + fromInit\n" +
 	"\treturn \"\"\n" +
 	"}\n\n" +
-	"func word() string { return \"returned word value\" }\n"
+	"func word() string { return \"returned word value\" }\n\n" +
+	"// an interface literal in a generic function: lifted generic when it mentions T, plain when it does not\n" +
+	"func anonT[T any](x interface{ M(v any, t T) int }, t T) { x.M(\"anon with T\", t) }\n\n" +
+	"func anonNoT[T any](x interface{ Put(v any) }, t T) { x.Put(\"anon without T\") }\n"
 
 func convertPlainLiteralFixture(t *testing.T, hoist bool) string {
 	t.Helper()
@@ -219,6 +222,7 @@ func TestPlainLiteralsAtInterceptableAnySlots(t *testing.T) {
 		`show("mixed any and value use");`,
 		`mp.Store("cross package method", (nint)1);`,
 		`sink.Put("interface method any");`,
+		`x.Put("anon without T");`,
 		`show("");`,
 	} {
 		if !strings.Contains(emitted, want) {
@@ -248,6 +252,7 @@ func TestAnySlotsGoInterceptorsCannotReachKeepTheHoist(t *testing.T) {
 		`b.Note(genericTypeAnySlotˢ);`,
 		`lim.When(genericInterfaceAnySlotˢ);`,
 		`pl.When(embeddedGenericInterfaceˢ);`,
+		`x.M(anonWithTˢ, t);`,
 		`l.Log(methodVariadicAnyˢ, (nint)1);`,
 		`.Store(fieldReceiverMethodˢ, (nint)2);`,
 		`slice<any>([compositeAnyElementˢ])`,
@@ -265,6 +270,7 @@ func TestAnySlotsGoInterceptorsCannotReachKeepTheHoist(t *testing.T) {
 		`b.Note("generic type any slot")`,
 		`When("generic interface any slot")`,
 		`When("embedded generic interface any slot")`,
+		`x.M("anon with T"`,
 		`l.Log("method variadic any"`,
 		`Store("field receiver method"`,
 	} {
