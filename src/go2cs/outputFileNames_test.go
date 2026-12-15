@@ -9,6 +9,7 @@
 package main
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -150,18 +151,59 @@ func TestHarnessFileNamesFollowTheConverter(t *testing.T) {
 		"../tools/UpdateTestTargets/Program.cs",
 	}
 
-	byExtension := regexp.MustCompile(`ChangeExtension\([^)]*"\.cs"\)|GetFileNameWithoutExtension\([^)]*\)\}?\.cs`)
+	byExtension := regexp.MustCompile(`ChangeExtension\([^)]*"\.cs"\)|GetFileNameWithoutExtension\([^)]*\)\}?\.cs|Replace\(\s*"\.go"\s*,\s*"\.cs"\s*\)`)
 
+	// Every harness C# file is read, not a list of known ones: a NEW harness that pairs by extension
+	// is the case this guard exists for. A directory holding a go.mod is a converted Go program
+	// (a behavioral row, a performance case), not harness code, and is skipped with build output.
+	for _, root := range []string{"../tests", "../tools"} {
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+
+			if entry.IsDir() {
+				switch entry.Name() {
+				case "bin", "obj", "Generated", ".vs":
+					return filepath.SkipDir
+				}
+
+				if _, statErr := os.Stat(filepath.Join(path, "go.mod")); statErr == nil {
+					return filepath.SkipDir
+				}
+
+				return nil
+			}
+
+			if filepath.Ext(path) != ".cs" || entry.Name() == "ConvertedFileNames.cs" {
+				return nil
+			}
+
+			source, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+
+			for i, line := range strings.Split(string(source), "\n") {
+				if byExtension.MatchString(line) {
+					t.Errorf("%s:%d derives a .cs from a .go by extension; use ConvertedFileNames.CsFileFor: %s", filepath.ToSlash(path), i+1, strings.TrimSpace(line))
+				}
+			}
+
+			return nil
+		})
+
+		if err != nil {
+			t.Fatalf("walk %s: %v", root, err)
+		}
+	}
+
+	// The known pairing sites must still pair through the shared definition; a site that stopped
+	// pairing at all would pass the scan above vacuously.
 	for _, site := range sites {
 		source, err := os.ReadFile(site)
 		if err != nil {
 			t.Fatalf("read %s: %v", site, err)
-		}
-
-		for i, line := range strings.Split(string(source), "\n") {
-			if byExtension.MatchString(line) {
-				t.Errorf("%s:%d derives a .cs from a .go by extension; use ConvertedFileNames.CsFileFor: %s", site, i+1, strings.TrimSpace(line))
-			}
 		}
 
 		if !strings.Contains(string(source), "ConvertedFileNames.CsFileFor(") {
