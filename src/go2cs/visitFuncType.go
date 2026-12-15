@@ -20,7 +20,23 @@ func (v *Visitor) visitFuncType(funcType *ast.FuncType, identType types.Type, na
 	var resultsSignature, parameterSignature string
 
 	resultsSignature, parameterSignature = v.convFuncType(funcType)
+	v.writeFuncTypeDelegate(resultsSignature, parameterSignature, identType, name)
+}
 
+// visitDefinedFuncType handles a DEFINED type over a named func type: btree's `type ItemIterator ItemIteratorG[Item]`,
+// `type Twice Doubler`, `type Stop context.CancelFunc`. It declares a delegate of its own over the underlying
+// signature, substituted, exactly as the type written over the literal `func(item Item) bool` declares. Go converts
+// between it and its base explicitly and assigns a func literal to either, and a C# delegate does both; the wrapper
+// struct this shape used to take is neither callable nor a lambda target (CS0149, CS1660).
+func (v *Visitor) visitDefinedFuncType(signature *types.Signature, identType types.Type, name string) {
+	resultsSignature := v.generateResultSignature(signature)
+	parameterSignature, _ := v.generateParametersSignature(signature, false)
+	v.writeFuncTypeDelegate(resultsSignature, parameterSignature, identType, name)
+}
+
+// writeFuncTypeDelegate writes the delegate declaration of the func type name, whose C# results and parameters are
+// given.
+func (v *Visitor) writeFuncTypeDelegate(resultsSignature, parameterSignature string, identType types.Type, name string) {
 	// The type parameters of a generic defined function type — `type Seq[V any] func(yield
 	// func(V) bool)` (Go 1.23 iter) — live on the NAMED type, not the *ast.FuncType's signature,
 	// so the generic definition must come from identType (as the struct/array paths do). Deriving
