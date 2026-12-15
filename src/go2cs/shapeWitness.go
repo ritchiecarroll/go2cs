@@ -529,6 +529,14 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					if library && fn.Exported() && shapeWitnessRefusedAcross(tps) {
 						intrinsic[fn] = true
 					}
+
+					// CLASS B: a body that selects a method through a pointer-method position reaches it only through a
+					// witness, since erasure leaves the box with no methods (shapeWitnessBodyRefusals refuses it
+					// otherwise). It is witnessed from its own source, so an importer's pointer finds the witness its
+					// own package's conversion names; a body that selects none keeps erasure and its arity.
+					if decl.Body != nil && shapeWitnessSelectsPointerMethod(pkg.TypesInfo, decl.Body, shapeWitnessPointerMethodScope(fn, tps)) {
+						intrinsic[fn] = true
+					}
 				}
 			case *ast.GenDecl:
 				for _, spec := range decl.Specs {
@@ -1211,8 +1219,10 @@ func shapeWitnessPublishedInterfaces(pkg *types.Package, selection map[types.Obj
 			continue
 		}
 
+		// An inline pointer-method constraint is published by its lift (shapeWitnessNamedConstraint), which is how an
+		// importer's witness names it: `shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>`.
 		for _, tp := range decl.tps {
-			if iface, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && types.IsInterface(iface) && shapeWitnessDeclaresInterface(pkg, iface) {
+			if iface := shapeWitnessNamedConstraint(tp); iface != nil && types.IsInterface(iface) && shapeWitnessDeclaresInterface(pkg, iface) {
 				published[iface.Origin().Obj()] = true
 			}
 		}
@@ -1868,8 +1878,22 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 			return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", named.Obj().Name(), iface.Obj().Name())
 		}
 
-		if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
-			return "", fmt.Sprintf("a value witness for %s, a generic constraint of another package, has no canonical form", iface.Obj().Name())
+		generic := iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0
+
+		// A value declared IN the witness home takes the home's generic witness, the one the home's own conversion names
+		// for it (shapeWitnessArg's local arm), so both assemblies name one C# type: `shape.NamedΔshapeOf<shape.OwnVal>`.
+		// Under a generic constraint the home makes that record per instantiation at its own use sites, so an importer's
+		// instantiation has no record to bind unless the home happened to make the same one.
+		if named.Obj().Pkg().Path() == home.Path() {
+			if generic {
+				return "", fmt.Sprintf("the value type %s is declared in %s, the home of %s's witnesses, which names its witness per instantiation of the generic constraint, so another package's instantiation has no canonical form", named.Obj().Name(), home.Path(), iface.Obj().Name())
+			}
+
+			if !render {
+				return ShapeWitnessGenericSuffix, ""
+			}
+
+			return witness(ShapeWitnessGenericSuffix), ""
 		}
 
 		if !render {
@@ -2957,6 +2981,63 @@ func shapeWitnessUnwitnessedPointerMethods(fn *types.Func, scope shapeWitnessSco
 	return unwitnessed
 }
 
+// shapeWitnessMethodThrough reports the type parameter of scope a selector selects a method through, called or not: the
+// one predicate both the selection (shapeWitnessSelectsPointerMethod) and the refusal (shapeWitnessBodyRefusals) read.
+func shapeWitnessMethodThrough(info *types.Info, x *ast.SelectorExpr, scope shapeWitnessScope) (*types.TypeParam, bool) {
+	tv, ok := info.Types[x.X]
+
+	if !ok {
+		return nil, false
+	}
+
+	tp, ok := types.Unalias(tv.Type).(*types.TypeParam)
+
+	if !ok {
+		return nil, false
+	}
+
+	if _, in := scope[tp]; !in {
+		return nil, false
+	}
+
+	selection, ok := info.Selections[x]
+
+	return tp, ok && selection.Kind() == types.MethodVal
+}
+
+// shapeWitnessPointerMethodScope is the positions of tps under the pointer-method idiom, keyed to fn.
+func shapeWitnessPointerMethodScope(fn *types.Func, tps map[int]*types.TypeParam) shapeWitnessScope {
+	scope := shapeWitnessScope{}
+
+	for _, tp := range tps {
+		if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+			scope[tp] = fn.Name()
+		}
+	}
+
+	return scope
+}
+
+// shapeWitnessSelectsPointerMethod reports whether body, function literals included, selects a method through a type
+// parameter of scope.
+func shapeWitnessSelectsPointerMethod(info *types.Info, body *ast.BlockStmt, scope shapeWitnessScope) bool {
+	found := false
+
+	if len(scope) == 0 {
+		return false
+	}
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if x, ok := n.(*ast.SelectorExpr); ok && !found {
+			_, found = shapeWitnessMethodThrough(info, x, scope)
+		}
+
+		return !found
+	})
+
+	return found
+}
+
 // shapeWitnessScopeOf is the witness scope a declaration's syntax sees, for the refusal pass: EVERY selected position of
 // its scope's owner, carrier or not (finding 1), since a selected non-carrier drops T's clause as a carrier does. Only
 // membership matters here, not the witness names.
@@ -3205,11 +3286,9 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope 
 			return true
 		}
 
-		if tp, ok := inScope(x.X, unwitnessed); ok {
-			if selection, ok := info.Selections[x]; ok && selection.Kind() == types.MethodVal {
-				fn := unwitnessed[tp]
-				refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a declaration under the pointer-method idiom is witnessed only where its own package instantiates it with a pointer", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
-			}
+		if tp, ok := shapeWitnessMethodThrough(info, x, unwitnessed); ok {
+			fn := unwitnessed[tp]
+			refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a declaration under the pointer-method idiom is witnessed only where its own package instantiates it with a pointer", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
 
 			return true
 		}
