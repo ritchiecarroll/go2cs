@@ -1896,6 +1896,30 @@ Any other choice of a carrier's parameters (a permutation, a subset, or an inter
 where the type's does) stays unrecorded, as before. Guarded by the `PointerAdapterGenericInterface` behavioral test
 (pointer and value forms, output-compared against `go run`, red at master with CS0246 and CS0029) and by `TestShapeWitnessSameLayout` and
 `TestGenericInterfaceRecordNameWitnessCarrier` in the converter.
+
+**Another package's carrier, named in the importer, carries its witness.** A package that names another package's
+carrier at a concrete type spells the carrier's witness after the declared
+arguments, the same as a carrier of its own. This holds for the record of a cast in the importer and for an alias
+the importer declares. client-go's informers declare an alias per resource,
+`type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*v1.Pod]` (441 in 50 packages), and a program built on
+them converts that struct to `TypedResourceEventHandler[*v1.Pod]`:
+
+<!-- source: src/tests/Behavioral/WitnessForeignCarrierAlias/main.go:17 -->
+```go
+type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*pod]
+```
+
+<!-- source: src/tests/Behavioral/WitnessForeignCarrierAlias/main.cs:1 -->
+```csharp
+global using PodHandlerFuncs = go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<go.ж<go.main_package.pod>, go.WitnessForeignCarrierAlias.cache_package.ObjectΔshapeDyn<go.ж<go.main_package.pod>>>;
+```
+
+The witness is the interface package's dynamic one (`ObjectΔshapeDyn`), since the importer's type is not the
+interface package's own. Before, the qualified spelling of a foreign instantiation listed the declared arguments only,
+so the alias and both records (value and pointer) named a two-parameter type with one argument, CS0305. Guarded by
+the `WitnessForeignCarrierAlias` behavioral test (alias, value and pointer casts, output-compared against
+`go run`, red at the seat base). A cast at the importer's own type parameter, inside a generic function, does not
+build yet ([Known issues](../KnownIssues.md#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build)).
 <!-- 2026-12-13 (adapter-classes seat, cure C): replaced the bullet "An interface over the type parameter
      (`Getter[T]`) cannot be named by `typeof` in its closed form either; that pair is unrecorded, as before." -->
 

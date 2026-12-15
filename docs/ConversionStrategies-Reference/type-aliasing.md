@@ -95,6 +95,15 @@ leave such a name alone.)
 
 **Two imported packages that share a name keep their own aliases, and a reference names its own package's target.** `a/foo` and `b/foo` are both `package foo`, so an alias name both publish (`Alias`, or the rename a method-colliding type is published under, `Kind` for `ΔKind`) has no single `global using`: neither is declared, and each reference resolves through the package go/types says it belongs to. Where a reference can only be written with the file's import qualifier, it spells the TARGET's member, the collision rename included, in every position: a declaration, a func type's parameter and result, a struct field of func type, and a conversion. logrus' `hooks/slog` test imports `log/slog` and logrus' own `hooks/slog`, both `package slog`, whose `Level` types are both renamed `ΔLevel`, so a field `mapper func(logrus.Level) slog.Level` emits `Func<logrus.Level, slog.ΔLevel>`; spelling the Go name, `slog.Level`, names no type (CS0426). (Guarded by `TestSameNamedImportsKeepTheirOwnTypeAliases` and the `SameNameImportAlias` behavioral test.)
 
+**Another package's generic, nested as a type argument at a type that carries a package path, is rendered in full.** The renderer reads a type's Go string and re-enters on each argument once it has rewritten the outer list to `<`/`>`. It found an argument's own list by `[` only, so in `lib.Pair[int, lib.Box[*pod]]` the inner `Box`'s list was missed, the scan for its package path ran into the `pod` path inside it, and the path stayed as written: `go.WitnessForeignCarrierAlias/lib_package.Box<…>`, a syntax error (CS1003) in the line, and the same spelling in the `GoTypeAlias` record importers read. A list now opens at the first `[` or `<` that is not a channel arrow `<-`. The same miss reached a nested argument under a channel, a pointer to a slice, and a func result; a nested argument at a basic type, and every composite at the top, rendered right before and are unmoved.
+
+<!-- source: src/tests/Behavioral/WitnessForeignCarrierAlias/main.cs:2 -->
+```csharp
+global using PodBoxes = go.WitnessForeignCarrierAlias.lib_package.Pair<nint, go.WitnessForeignCarrierAlias.lib_package.Box<go.ж<go.main_package.pod>>>;
+```
+
+An alias of another package's shape-witness carrier names the carrier's witness after its declared arguments, as every other spelling of the type does ([generic constraints](generic-constraints.md#a-conversion-at-a-generic-types-own-type-parameters-is-recorded-by-the-types-definition)). (Guarded by the `WitnessForeignCarrierAlias` behavioral test, red at the seat base, and by `TestRenderNestedForeignGenericArguments` in the converter: five rows that rendered the path unconverted, and six control rows.)
+
 ## Generic Type Aliases
 
 A Go 1.24 generic alias (`type A[T any] = Box[T]`) cannot be a C# `using` alias: a `using` directive cannot declare type parameters (`using A<T> = Box<T>;` is CS1002), and a closed alias cannot take type arguments at a use (CS0307). A Go alias *is* its target (identity, method set, assignability), so the converter renders the target wherever the alias is named:
