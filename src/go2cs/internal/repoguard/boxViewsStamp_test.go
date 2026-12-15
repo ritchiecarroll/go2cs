@@ -758,3 +758,193 @@ func TestBoxViewsStampScannerFires(t *testing.T) {
 		}
 	}
 }
+
+// [GoBoxViews] on the -tests emission's metadata. A -tests convert stamps the TypeAccessibility stubs of
+// package_test_info.cs from the view set of the PRODUCTION files it visits, since a test file records nothing
+// (src/go2cs/boxViewsStamp.go). So a stub there carries the stamp exactly when the production stub of the same type
+// does, in the flavour the row's -tests emission is converted at: windows/amd64 for every committed row
+// (check-tests-no-regression.ps1). A type only test files declare has no production stub and carries none, and so
+// does every stub in package_info_external_test.cs, whose package's types are all declared by test files.
+// boxViewsFile leaves both files out of the production guard above, so without this a stale test-info stamp is seen
+// only by the hosted tests-cnr leg (P3's GBV close, 2026-12-15: crypto/sha3 and net/netip).
+
+// boxViewsTestFlavour is the flavour of the committed -tests emission.
+const boxViewsTestFlavour = "windows-amd64"
+
+// boxViewsTestInfoFile reports whether a tracked path is a -tests metadata file of a converted package.
+func boxViewsTestInfoFile(p string) bool {
+	base := path.Base(p)
+
+	return strings.HasPrefix(p, "src/core/") && !strings.HasPrefix(p, "src/core/golib/") &&
+		(base == "package_test_info.cs" || base == "package_info_external_test.cs")
+}
+
+// boxViewsStubs returns the struct and class stubs a metadata file declares (`... partial struct T {}`), each with
+// whether it carries [GoBoxViews].
+func boxViewsStubs(text string) map[string]bool {
+	stubs := map[string]bool{}
+
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+
+		if !strings.HasSuffix(line, "{}") {
+			continue
+		}
+
+		if m := boxViewsStampDecl.FindStringSubmatch(line); m != nil {
+			stubs[m[1]] = stubs[m[1]] || strings.Contains(line, "[GoBoxViews]")
+		}
+	}
+
+	return stubs
+}
+
+// scanBoxViewsTestInfo returns one finding per test-info stub whose stamp differs from the rule, with the number of
+// stubs compared and of stamps read. files holds the package_info.cs and test metadata files (tracked path to
+// content); projects holds the directories with a project file.
+func scanBoxViewsTestInfo(files map[string]string, projects map[string]bool) (findings []string, compared, stamped int) {
+	production := map[string]map[string]bool{}
+
+	for p, text := range files {
+		if path.Base(p) != "package_info.cs" {
+			continue
+		}
+
+		pkg := boxViewsPackage(p, projects)
+
+		if !boxViewsFileTargets(p, pkg)[boxViewsTestFlavour] {
+			continue
+		}
+
+		if production[pkg] == nil {
+			production[pkg] = map[string]bool{}
+		}
+
+		for name, has := range boxViewsStubs(text) {
+			production[pkg][name] = production[pkg][name] || has
+		}
+	}
+
+	for p, text := range files {
+		if !boxViewsTestInfoFile(p) {
+			continue
+		}
+
+		pkg := boxViewsPackage(p, projects)
+		external := path.Base(p) == "package_info_external_test.cs"
+
+		for name, has := range boxViewsStubs(text) {
+			want := !external && production[pkg][name]
+			compared++
+
+			if has {
+				stamped++
+			}
+
+			switch {
+			case want && !has:
+				findings = append(findings, p+": "+name+" is stamped [GoBoxViews] on its "+boxViewsTestFlavour+" production stub and not here; "+
+					"the -tests convert stamps it from the same view set, so this file is stale")
+			case has && !want:
+				findings = append(findings, p+": "+name+" carries [GoBoxViews] here but not on a "+boxViewsTestFlavour+" production stub; "+
+					"a test file's views never reach a production box")
+			}
+		}
+	}
+
+	sort.Strings(findings)
+	return findings, compared, stamped
+}
+
+// TestBoxViewsStampTestInfoFollowsProduction is the test-info guard, over the committed tree.
+func TestBoxViewsStampTestInfoFollowsProduction(t *testing.T) {
+	root := repoRootFromPackageDir(t)
+	files := map[string]string{}
+	projects := map[string]bool{}
+
+	for _, p := range gitTrackedFiles(t, root) {
+		if strings.HasPrefix(p, "src/core/") && strings.HasSuffix(p, ".csproj") {
+			projects[path.Dir(p)] = true
+		}
+
+		if !boxViewsTestInfoFile(p) && !(boxViewsFile(p) && path.Base(p) == "package_info.cs") {
+			continue
+		}
+
+		content, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
+
+		if err != nil {
+			t.Fatalf("reading %s: %v", p, err)
+		}
+
+		files[p] = string(content)
+	}
+
+	findings, compared, stamped := scanBoxViewsTestInfo(files, projects)
+
+	if compared == 0 {
+		t.Fatalf("no test-info stub under src/core: wrong root or a broken predicate")
+	}
+
+	for _, finding := range findings {
+		t.Error(finding)
+	}
+
+	t.Logf("%d test-info stubs compared with their production stubs, %d stamped", compared, stamped)
+}
+
+// TestBoxViewsStampTestInfoScannerFires plants each case against one package: a stamp the production stub carries
+// must be in the test info, and a stamp on a stub production leaves bare, on a test-only type, on a stub only another
+// flavour stamps, or in the external test package's info is named.
+func TestBoxViewsStampTestInfoScannerFires(t *testing.T) {
+	base := map[string]string{
+		"src/core/p/package_info.cs": "namespace go;\n[GoBoxViews] [GoValueClone(\"s\")] public partial struct Viewed {}\n" +
+			"public partial struct Plain {}\n[GoBoxViews] public partial struct Box<T> {}\n",
+		"src/core/p/linux/package_info.cs": "namespace go;\n[GoBoxViews] internal partial struct linuxOnly {}\n",
+		"src/core/p/package_test_info.cs": "namespace go;\n[GoBoxViews] [GoValueClone(\"s\")] public partial struct Viewed {}\n" +
+			"public partial struct Plain {}\n[GoBoxViews] public partial struct Box<T> {}\n" +
+			"internal partial struct linuxOnly {}\ninternal partial struct testOnly {}\n",
+		"src/core/p/package_info_external_test.cs": "namespace go;\npublic partial struct Viewed {}\n",
+	}
+
+	stamp := func(file, decl string) func(map[string]string) {
+		return func(f map[string]string) { f[file] = strings.Replace(f[file], decl, "[GoBoxViews] "+decl, 1) }
+	}
+
+	cases := []struct {
+		name   string
+		change func(map[string]string)
+		want   []string
+	}{
+		{"every stub follows production", func(map[string]string) {}, nil},
+		{"a production stamp missing from the test info", func(f map[string]string) {
+			f["src/core/p/package_test_info.cs"] = strings.Replace(f["src/core/p/package_test_info.cs"], "[GoBoxViews] [GoValueClone", "[GoValueClone", 1)
+		}, []string{"Viewed is stamped [GoBoxViews] on its windows-amd64 production stub"}},
+		{"a stamp production leaves bare", stamp("src/core/p/package_test_info.cs", "public partial struct Plain"), []string{"Plain carries [GoBoxViews] here"}},
+		{"a stamp on a test-only type", stamp("src/core/p/package_test_info.cs", "internal partial struct testOnly"), []string{"testOnly carries [GoBoxViews] here"}},
+		{"a stamp only another flavour's production carries", stamp("src/core/p/package_test_info.cs", "internal partial struct linuxOnly"), []string{"linuxOnly carries [GoBoxViews] here"}},
+		{"a stamp in the external test package's info", stamp("src/core/p/package_info_external_test.cs", "public partial struct Viewed"), []string{"package_info_external_test.cs: Viewed carries"}},
+	}
+
+	for _, c := range cases {
+		files := map[string]string{}
+
+		for k, v := range base {
+			files[k] = v
+		}
+
+		c.change(files)
+		findings, _, _ := scanBoxViewsTestInfo(files, map[string]bool{"src/core/p": true})
+
+		if len(findings) != len(c.want) {
+			t.Errorf("%s: %d findings, want %d: %v", c.name, len(findings), len(c.want), findings)
+			continue
+		}
+
+		for i, want := range c.want {
+			if !strings.Contains(findings[i], want) {
+				t.Errorf("%s: finding %d does not read %q: %s", c.name, i, want, findings[i])
+			}
+		}
+	}
+}
