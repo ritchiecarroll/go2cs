@@ -52,6 +52,8 @@ func TestGenericDefinedInterfaceRefused(t *testing.T) {
 		{"inside a generic function, over its type parameter", `func f[T any]() { type L Lookup[string, T]; var l L; _ = l }`, []string{"L"}},
 		{"inside a generic function, over a type parameter no method names", `func f[T any]() { type L Unused[T]; var l L; _ = l }`, []string{"L"}},
 		{"inside a generic function, over a type parameter in a composite argument", `func f[T any]() { type L Unused[[]T]; var l L; _ = l }`, []string{"L"}},
+		{"inside a generic function, over a local alias that carries its type parameter", `func f[T any]() { type A = []T; type L Unused[A]; var l L; _ = l }`, []string{"L"}},
+		{"inside a generic function, over a local type that carries its type parameter", `func f[T any]() { type E struct{ v T }; type L Unused[E]; var l L; _ = l }`, []string{"L"}},
 
 		// Near misses: a closed instantiation (the `global using` alias), and every generic declaration that is not a
 		// defined type over a named interface.
@@ -61,6 +63,10 @@ func TestGenericDefinedInterfaceRefused(t *testing.T) {
 		{"inside a generic function, closed", `func f[T any]() { type L Lookup[string, int]; var l L; _ = l }`, nil},
 		{"inside a generic function, closed over an unused parameter", `func f[T any]() { type L Unused[int]; var l L; _ = l }`, nil},
 		{"inside a generic function, plain", `func f[T any]() { type L S; var l L; _ = l }`, nil},
+		{"inside a generic function, over a closed local type", `func f[T any]() { type E struct{ v int }; type L Unused[E]; var l L; _ = l }`, nil},
+		{"a selector named like a type parameter", `func f[TI any]() { type L Unused[lib.TI[int]]; var l L; _ = l }`, nil},
+		{"a field named like a type parameter", `func f[T any]() { type L Unused[struct{ T int }]; var l L; _ = l }`, nil},
+		{"a parameter named like a type parameter", `func f[T any]() { type L Unused[func(T int)]; var l L; _ = l }`, nil},
 		{"a generic interface literal", `type GI[V any] interface{ M(V) }`, nil},
 		{"a generic alias", `type GA[V any] = Lookup[string, V]`, nil},
 		{"a generic type over a struct instantiation", `type GB[V any] Box[V]`, nil},
