@@ -3361,6 +3361,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckShadowedVarMethodCallLHS() => CheckTarget("ShadowedVarMethodCallLHS");
 
     [TestMethod]
+    public void CheckShapeWitnessForeignElement() => CheckTarget("ShapeWitnessForeignElement");
+
+    [TestMethod]
     public void CheckShapeWitnessSamePackage() => CheckTarget("ShapeWitnessSamePackage");
 
     [TestMethod]
