@@ -13,13 +13,15 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
 
-// A Go file whose stem lands in the hand-own companion name space (zap's
-// zapcore/json_encoder_impl_test.go) is emitted under the collision-escaped stem, and every
-// other stem is unchanged; goSourceFileName reads each one back.
+// A Go file whose stem lands in go2cs-gen's non-converted name space (zap's
+// zapcore/json_encoder_impl_test.go, a generated-code repository's table.g.go, a package_info.go) is
+// emitted under the collision-escaped stem, and every other stem is unchanged; goSourceFileName reads
+// each one back.
 func TestGoFileOutputStemEscapesHandOwnNameSpace(t *testing.T) {
 	cases := []struct{ goFile, stem string }{
 		{"json_encoder_impl_test.go", "json_encoder_Δimpl_test"},
@@ -27,6 +29,14 @@ func TestGoFileOutputStemEscapesHandOwnNameSpace(t *testing.T) {
 		{"z_impl.go", "z_Δimpl"},
 		{"Foo_IMPL.go", "Foo_ΔIMPL"},
 		{"dir/sub/eds_impl_test.go", "eds_Δimpl_test"},
+		{"table.g.go", "table.Δg"},
+		{"Table.G.go", "Table.ΔG"},
+		{"package_info.go", "Δpackage_info"},
+		{"Package_Info.go", "ΔPackage_Info"},
+		{"package_test_info.go", "Δpackage_test_info"},
+		{"package_info_internal_test.go", "Δpackage_info_internal_test"},
+		{"package_info_external_test.go", "Δpackage_info_external_test"},
+		{"go2cs_test_host.go", "Δgo2cs_test_host"},
 		// Outside the predicate: unchanged.
 		{"impl.go", "impl"},
 		{"impl_test.go", "impl_test"},
@@ -35,6 +45,12 @@ func TestGoFileOutputStemEscapesHandOwnNameSpace(t *testing.T) {
 		{"simpl.go", "simpl"},
 		{"json_encoder.go", "json_encoder"},
 		{"json_encoder_test.go", "json_encoder_test"},
+		{"g.go", "g"},
+		{"foo_g.go", "foo_g"},
+		{"table.gen.go", "table.gen"},
+		{"package_info_linux.go", "package_info_linux"},
+		{"my_package_info.go", "my_package_info"},
+		{"go2cs_test_host_test.go", "go2cs_test_host_test"},
 	}
 
 	for _, c := range cases {
@@ -48,19 +64,56 @@ func TestGoFileOutputStemEscapesHandOwnNameSpace(t *testing.T) {
 	}
 }
 
-// The guard: NO converted file name may match a hand-own predicate, in ANY of the instruments that
-// hold one -- go2cs-gen's IsConvertedSourceFile (which skips every type in such a file: zap's
-// 117 zapcore errors), the corpus deleting instrument, and the behavioral CNR checker. The suffixes
-// are READ from those sources, so a predicate widened there without this converter following it
-// fails here; and each one must be covered by handOwnCompanionStemSuffixes, or an escape is missing.
+// The guard: NO converted file name may fall where an instrument treats a C# file as NOT converted.
+// go2cs-gen's IsConvertedSourceFile skips every type in such a file (zap's 117 zapcore errors; a
+// table.g.go's types), and a converted package_info.go clobbers the metadata file. The generator's
+// predicate is READ whole -- every EndsWith and every Equals in its body -- and must EQUAL the
+// converter's two lists, so a predicate widened there without this converter following it fails
+// here. The hand-own instruments (the corpus deleting instrument, the CNR checker and the census
+// tools) hold a subset, and each of their suffixes must be covered.
 func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
+	common, err := os.ReadFile("../gen/go2cs-gen/Common.cs")
+	if err != nil {
+		t.Fatalf("read Common.cs: %v", err)
+	}
+
+	body := regexp.MustCompile(`(?s)static bool IsConvertedSourceFile\(.*?\n    \}`).FindString(string(common))
+	if body == "" {
+		t.Fatalf("Common.cs: no IsConvertedSourceFile body -- the predicate moved; re-point this guard")
+	}
+
+	var genSuffixes, genStems []string
+
+	for _, match := range regexp.MustCompile(`EndsWith\("([^"]+)\.cs"`).FindAllStringSubmatch(body, -1) {
+		genSuffixes = append(genSuffixes, match[1])
+	}
+
+	for _, match := range regexp.MustCompile(`Equals\("([^"]+)\.cs"`).FindAllStringSubmatch(body, -1) {
+		genStems = append(genStems, match[1])
+	}
+
+	sameSet := func(a, b []string) bool {
+		a, b = append([]string(nil), a...), append([]string(nil), b...)
+		slices.Sort(a)
+		slices.Sort(b)
+
+		return slices.Equal(a, b)
+	}
+
+	if !sameSet(genSuffixes, nonConvertedStemSuffixes) {
+		t.Errorf("IsConvertedSourceFile rejects suffixes %q; nonConvertedStemSuffixes holds %q", genSuffixes, nonConvertedStemSuffixes)
+	}
+
+	if !sameSet(genStems, nonConvertedStems) {
+		t.Errorf("IsConvertedSourceFile rejects stems %q; nonConvertedStems holds %q", genStems, nonConvertedStems)
+	}
+
 	type instrument struct {
 		path    string
 		pattern *regexp.Regexp
 	}
 
 	instruments := []instrument{
-		{"../gen/go2cs-gen/Common.cs", regexp.MustCompile(`EndsWith\("(_impl[A-Za-z_]*\.cs)"`)},
 		{"../reconvert-deletions.ps1", regexp.MustCompile(`-like '\*(_impl[A-Za-z_]*\.cs)'`)},
 		{"../tests/Behavioral/check-tests-no-regression.ps1", regexp.MustCompile(`-like '\*(_impl[A-Za-z_]*\.cs)'`)},
 		{"refVerdictPublication.go", regexp.MustCompile(`HasSuffix\([^,]+, "(_impl[A-Za-z_]*\.cs)"\)`)},
@@ -68,8 +121,6 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 		{"internal/commentcensus/census.go", regexp.MustCompile(`HasSuffix\([^,]+, "(_impl[A-Za-z_]*\.cs)"\)`)},
 		{"../handown-baseline.ps1", regexp.MustCompile(`EndsWith\('(_impl[A-Za-z_]*\.cs)'\)`)},
 	}
-
-	var suffixes []string
 
 	for _, in := range instruments {
 		source, err := os.ReadFile(in.path)
@@ -83,30 +134,37 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 		}
 
 		for _, match := range found {
-			suffix := match[1]
-			suffixes = append(suffixes, suffix)
-
-			if !isHandOwnCompanionFileName("x" + suffix) {
-				t.Errorf("%s holds hand-own suffix %q, which handOwnCompanionStemSuffixes does not cover", in.path, suffix)
+			if !isNonConvertedFileName("x" + match[1]) {
+				t.Errorf("%s holds hand-own suffix %q, which nonConvertedStemSuffixes does not cover", in.path, match[1])
 			}
 		}
 	}
 
 	goFiles := []string{
 		"json_encoder_impl_test.go", "foo_impl.go", "z_impl.go", "Foo_IMPL.go", "x_Impl_Test.go",
-		"impl.go", "foo_impl_linux.go", "plain.go", "plain_test.go",
+		"table.g.go", "Table.G.go", "package_info.go", "PACKAGE_INFO.go", "package_test_info.go",
+		"package_info_internal_test.go", "package_info_external_test.go", "go2cs_test_host.go",
+		"impl.go", "foo_impl_linux.go", "plain.go", "plain_test.go", "g.go",
 	}
 
 	for _, goFile := range goFiles {
 		output := goFileOutputStem(goFile) + ".cs"
 
-		if isHandOwnCompanionFileName(output) {
-			t.Errorf("%s emits %s, inside the hand-own name space", goFile, output)
+		if isNonConvertedFileName(output) {
+			t.Errorf("%s emits %s, inside the generator's non-converted name space", goFile, output)
 		}
 
-		for _, suffix := range suffixes {
-			if strings.HasSuffix(strings.ToLower(output), strings.ToLower(suffix)) {
-				t.Errorf("%s emits %s, which matches hand-own suffix %q", goFile, output, suffix)
+		lower := strings.ToLower(output)
+
+		for _, suffix := range genSuffixes {
+			if strings.HasSuffix(lower, strings.ToLower(suffix)+".cs") {
+				t.Errorf("%s emits %s, which IsConvertedSourceFile rejects by suffix %q", goFile, output, suffix)
+			}
+		}
+
+		for _, stem := range genStems {
+			if lower == strings.ToLower(stem)+".cs" {
+				t.Errorf("%s emits %s, which IsConvertedSourceFile rejects by name", goFile, output)
 			}
 		}
 	}
@@ -124,19 +182,27 @@ func TestHarnessFileNamesFollowTheConverter(t *testing.T) {
 		t.Fatalf("read the harness definition: %v", err)
 	}
 
-	list := regexp.MustCompile(`HandOwnCompanionStemSuffixes = \[([^\]]*)\]`).FindStringSubmatch(string(shared))
-	if list == nil {
-		t.Fatalf("ConvertedFileNames.cs: no HandOwnCompanionStemSuffixes list -- re-point this guard")
-	}
+	for _, list := range []struct {
+		name      string
+		converter []string
+	}{
+		{"NonConvertedStemSuffixes", nonConvertedStemSuffixes},
+		{"NonConvertedStems", nonConvertedStems},
+	} {
+		literal := regexp.MustCompile(list.name + ` = \[([^\]]*)\]`).FindStringSubmatch(string(shared))
+		if literal == nil {
+			t.Fatalf("ConvertedFileNames.cs: no %s list -- re-point this guard", list.name)
+		}
 
-	var harness []string
+		var harness []string
 
-	for _, quoted := range regexp.MustCompile(`"([^"]*)"`).FindAllStringSubmatch(list[1], -1) {
-		harness = append(harness, quoted[1])
-	}
+		for _, quoted := range regexp.MustCompile(`"([^"]*)"`).FindAllStringSubmatch(literal[1], -1) {
+			harness = append(harness, quoted[1])
+		}
 
-	if strings.Join(harness, ",") != strings.Join(handOwnCompanionStemSuffixes, ",") {
-		t.Errorf("ConvertedFileNames.cs suffixes %q differ from the converter's %q", harness, handOwnCompanionStemSuffixes)
+		if strings.Join(harness, ",") != strings.Join(list.converter, ",") {
+			t.Errorf("ConvertedFileNames.cs %s %q differ from the converter's %q", list.name, harness, list.converter)
+		}
 	}
 
 	if !strings.Contains(string(shared), `CollisionMarker = "Δ"`) {

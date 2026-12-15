@@ -1153,6 +1153,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncWordShapes() => CheckTarget("FuncWordShapes");
 
     [TestMethod]
+    public void CheckGeneratedSuffixGoFile() => CheckTarget("GeneratedSuffixGoFile");
+
+    [TestMethod]
     public void CheckGenericArrayConstraint() => CheckTarget("GenericArrayConstraint");
 
     [TestMethod]
@@ -2516,6 +2519,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPackageAliasRootedTypeArgs() => CheckTarget("PackageAliasRootedTypeArgs");
+
+    [TestMethod]
+    public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
 
     [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");

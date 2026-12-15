@@ -10,19 +10,22 @@
 // ConverterBuildInputs.cs and PlatformExclusive.cs are: the harnesses take no assembly dependency
 // on each other.
 //
-// It mirrors the converter's goFileOutputStem (src/go2cs/outputFileNames.go). A Go stem that lands in
-// the hand-own companion name space (`*_impl`, `*_impl_test`, case-insensitive) takes the
-// converter's collision marker on the colliding token: table_impl.go -> table_Δimpl.cs. Every other
-// stem is unchanged. TestHarnessFileNamesFollowTheConverter (src/go2cs/outputFileNames_test.go) reads
-// this file and fails if its suffix list or marker drifts from the converter's, and fails on any
-// harness site that derives a .cs from a .go by extension change.
+// It mirrors the converter's OutputStem (src/go2cs/internal/outputnames). A Go stem that lands in
+// go2cs-gen's non-converted name space takes the converter's collision marker, case-insensitively:
+// a suffix (`*_impl`, `*_impl_test`, `*.g`) on its token, table_impl.go -> table_Δimpl.cs and
+// table.g.go -> table.Δg.cs; an exact metadata stem on the whole stem, package_info.go ->
+// Δpackage_info.cs. Every other stem is unchanged. TestHarnessFileNamesFollowTheConverter
+// (src/go2cs/outputFileNames_test.go) reads this file and fails if its lists or marker drift from the
+// converter's, and fails on any harness site that derives a .cs from a .go by extension change.
 
 using System;
 using System.IO;
 
 internal static class ConvertedFileNames
 {
-    private static readonly string[] HandOwnCompanionStemSuffixes = ["_impl_test", "_impl"];
+    private static readonly string[] NonConvertedStemSuffixes = ["_impl_test", "_impl", ".g"];
+
+    private static readonly string[] NonConvertedStems = ["package_info", "package_test_info", "package_info_internal_test", "package_info_external_test", "go2cs_test_host"];
 
     private const string CollisionMarker = "Δ";
 
@@ -32,11 +35,17 @@ internal static class ConvertedFileNames
         string name = Path.GetFileName(goFile);
         string stem = name.EndsWith(".go", StringComparison.Ordinal) ? name[..^".go".Length] : name;
 
-        foreach (string suffix in HandOwnCompanionStemSuffixes)
+        foreach (string exact in NonConvertedStems)
+        {
+            if (stem.Equals(exact, StringComparison.OrdinalIgnoreCase))
+                return CollisionMarker + stem;
+        }
+
+        foreach (string suffix in NonConvertedStemSuffixes)
         {
             if (stem.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
             {
-                // The '_' that opens the suffix stays; the marker goes after it, on the token.
+                // The separator that opens the suffix stays; the marker goes after it, on the token.
                 int cut = stem.Length - suffix.Length + 1;
                 return stem[..cut] + CollisionMarker + stem[cut..];
             }
