@@ -404,6 +404,10 @@ func absoluteGo2CSPath(path string) string {
 func singleFileOutputPath(inputFile string, outputArg string) string {
 	name := strings.TrimSuffix(filepath.Base(inputFile), filepath.Ext(inputFile)) + ".cs"
 
+	if filepath.Ext(inputFile) == ".go" {
+		name = goFileOutputStem(inputFile) + ".cs"
+	}
+
 	if len(outputArg) == 0 {
 		return filepath.Join(filepath.Dir(inputFile), name)
 	}

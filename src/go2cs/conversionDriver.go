@@ -564,7 +564,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// L3 package lives in the per-GOOS folder its emission does, so asking flat would
 				// miss the marker and convert over it.
 				outputFileName := platformLayoutPath(packageOutputPath, options.targetPlatform,
-					strings.TrimSuffix(filepath.Base(path), ".go")+".cs")
+					goFileOutputStem(path)+".cs")
 
 				if pair.output != "" {
 					outputFileName = platformLayoutPath(packageOutputPath, options.targetPlatform, pair.output+".cs")
@@ -841,7 +841,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				visitor.visitFile(fileEntry.file)
 
 				var outputFileName string
-				baseName := strings.TrimSuffix(filepath.Base(fileEntry.filePath), ".go")
+				baseName := goFileOutputStem(fileEntry.filePath)
 
 				if fileEntry.outputBase != "" {
 					baseName = fileEntry.outputBase

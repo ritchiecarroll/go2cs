@@ -106,7 +106,7 @@ func packageInputDigest(sourceFiles []string, outputPath, cgoHeader string, opti
 
 	// A hand-owned file stands in for its source's emission (conversionDriver.go), so its own bytes are an input too.
 	for _, source := range sourceFiles {
-		fileName := strings.TrimSuffix(filepath.Base(source), ".go") + ".cs"
+		fileName := goFileOutputStem(source) + ".cs"
 		handOwned := platformLayoutPath(outputPath, options.targetPlatform, fileName)
 
 		if marked, err := containsManualConversionMarker(handOwned); err == nil && marked {

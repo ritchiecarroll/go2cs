@@ -1465,6 +1465,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckImmediatelyInvokedFunc() => CheckTarget("ImmediatelyInvokedFunc");
 
     [TestMethod]
+    public void CheckImplSuffixGoFile() => CheckTarget("ImplSuffixGoFile");
+
+    [TestMethod]
     public void CheckImplicitConvArgumentParameter() => CheckTarget("ImplicitConvArgumentParameter");
 
     [TestMethod]
