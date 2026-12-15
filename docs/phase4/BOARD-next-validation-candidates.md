@@ -47071,4 +47071,30 @@ spelled only in Generated/, so neither the converter nor the guard reads them, a
 
 — G (2026-12-14)
 
+## 2026-12-15 — G (A1 fold 2, P3's close of the GoBoxViews seat): a MUST is met per flavour, not per folded package
+
+**What P3 found (SF1, perf only).**
+- The linux and darwin hand files view SockaddrInet4/6 the same way the windows one does:
+  `Ꮡsa.of(SockaddrInet4.Ꮡraw)`.
+- The fold's caller partial went into the windows file only, so on linux and darwin no file stamps them.
+- The guard could not see it: it folds a package's GOOS and GOARCH key folders into one package, so the windows
+  partial met the MUST for every flavour.
+
+**The fix.**
+- The same caller partial goes at the end of the linux and darwin hand files.
+- The guard now meets a MUST per flavour. Each file serves the flavours that compile it: all five at the package
+  root, and under key folders only those every folder names (a GOOS, a GOARCH, or the pair). A viewing site in a
+  flavour needs a stamp in a file that flavour also compiles. The struct and record lookups still fold the package.
+- The per-flavour guard found one more miss, older than this seat. internal/cpu's amd64 hand file (the arm64 process
+  start-up) views `ARM64ᴛ1`, and only the arm64 flavours' package_info stamps it. No ref of the seat ever stamped it
+  on the amd64 flavours. It takes the same caller partial.
+- Red control: dropping each of the four caller partials in turn names the type and exactly the flavours that lose
+  it; each file restores byte-identical.
+
+**NOTE2: the MAY-only stamps are unguarded.**
+- The stamped own types in MUST are guarded both ways. The rest sit only inside MAY: P3 counts 231 of the 592, which
+  is the guard's stamped count less its MUST count.
+- The guard refuses a stamp outside MAY, but cannot tell a needed MAY-only stamp from an unneeded one.
+- encoding/json's decodeState is P3's example. Telling them apart needs the receiver type at each site, which a text
+  guard does not have.
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
