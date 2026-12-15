@@ -1618,6 +1618,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckKeyedLiteralOmittedEmbed() => CheckTarget("KeyedLiteralOmittedEmbed");
 
     [TestMethod]
+    public void CheckKeywordDirectorySegment() => CheckTarget("KeywordDirectorySegment");
+
+    [TestMethod]
     public void CheckKeywordNamedTypeAlias() => CheckTarget("KeywordNamedTypeAlias");
 
     [TestMethod]
@@ -3584,6 +3587,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSystemCollidingTypeName() => CheckTarget("SystemCollidingTypeName");
+
+    [TestMethod]
+    public void CheckSystemNumericsTypeNames() => CheckTarget("SystemNumericsTypeNames");
 
     [TestMethod]
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");
