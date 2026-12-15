@@ -1771,34 +1771,14 @@ internal class StructTypeTemplate : TemplateBase
         // Its methods are marked IsCrossPackage, which routes their forwarders to the sibling class.
         bool crossPackage = embedGoPackage != EnclosingGoPackageIdentity;
 
-        // Names that must stay resolvable as BARE calls inside the embedding struct's own class.
-        // Go lets a package-level FUNCTION and a METHOD share a name (they live in different
-        // scopes — `LookupHost` and `(*Resolver).LookupHost`), but the emission folds both into
-        // one static package class, imported into the test class via `using static` — and a
-        // same-named forwarder minted INTO that class SHADOWS the import for every bare call
-        // (C# member lookup finds class methods first: net's lookupCustomResolver embeds
-        // *Resolver, and its minted Lookup* forwarders cost 54 CS1501s on plain `LookupHost(host)`
-        // calls). The bare function call has no other spelling the converter emits, while a
-        // promoted-method call always has the explicit hop through the embed — so the function
-        // wins and the colliding forwarder is skipped. (Residual, unmeasured: a Go call of such a
-        // colliding method THROUGH the embedding struct would need the converter's explicit hop.)
-        //
-        // SAME-package only. The collision is with a function of the class the forwarder is minted
-        // INTO, and a cross-package forwarder goes to the sibling class, which holds no functions;
-        // the EMBED's package functions are another class's. Applied across packages the guard
-        // would drop real methods for nothing — time's `Unix`, `After`, `Date`, `UnixMicro` and
-        // `UnixMilli` are package functions and `Time` methods alike.
-        HashSet<string> packageFunctionNames = new(StringComparer.Ordinal);
-
-        foreach (IMethodSymbol packageFunction in crossPackage ? [] : packageClass.GetMembers().OfType<IMethodSymbol>())
-        {
-            if (packageFunction.IsStatic && !packageFunction.IsExtensionMethod &&
-                packageFunction.MethodKind == MethodKind.Ordinary &&
-                Context.Compilation.IsSymbolAccessibleWithin(packageFunction, Context.Compilation.Assembly))
-            {
-                packageFunctionNames.Add(packageFunction.Name);
-            }
-        }
+        // A method may share its name with a package FUNCTION: Go keeps them in different scopes (`LookupHost` and
+        // `(*Resolver).LookupHost`). Forwarders were once minted INTO the package class, which the test class imports
+        // with `using static`, and a same-named forwarder there shadowed every bare call of the function (net's
+        // lookupCustomResolver embeds *Resolver: 54 CS1501 on `LookupHost(host)`), so such methods were skipped. Every
+        // forwarder now goes to the struct's own holder class (`{pkg}ᴛ{Struct}ᴛpkg`), which nothing imports
+        // `using static`: a bare call still finds the function, and a call through the struct binds the forwarder as an
+        // extension. So nothing is skipped, and the method set holds what Go's does
+        // (DESIGN-promoted-forwarder-placement §10). PromotedMetadataEmbedTests compiles both calls.
 
         // The embed's OWN cross-package forwarders live in its public sibling class
         // `{pkg}ᴛ{Struct}ᴛxpkg`, beside its package class in the embed's own assembly. A method
@@ -1813,9 +1793,6 @@ internal class StructTypeTemplate : TemplateBase
 
         foreach ((IMethodSymbol method, bool fromSibling) in candidateMethods)
         {
-            if (packageFunctionNames.Contains(method.Name))
-                continue;
-
             // IsExtensionMethod keeps package-level FUNCTIONS out: a Go `func f(c resolverConfig)`
             // is an ordinary static whose first parameter merely has the embed's type — only the
             // `this`-marked receiver forms are Go METHODS.
