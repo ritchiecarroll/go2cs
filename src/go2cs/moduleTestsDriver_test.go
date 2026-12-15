@@ -498,7 +498,8 @@ func TestExternalTestCopiesAForeignInlineStructWhole(t *testing.T) {
 // TestForeignInlineArrayComparesWithALiteral: x/sys v0.47.0's windows tests compare `guid.Data4 == [8]byte{}`. Data4
 // is an array8<byte>, the literal was spelled array<byte>, and the two have no == between them (CS0019). An array
 // literal compared with an inline array is the member's constructor, as a literal stored into one already is; two
-// inline arrays compare through the member's own operator.
+// inline arrays compare through the member's own operator. A switch on an inline array compares each case with its
+// tag the same way.
 func TestForeignInlineArrayComparesWithALiteral(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -514,6 +515,15 @@ func TestForeignInlineArrayComparesWithALiteral(t *testing.T) {
 		"\tg := lib.GUID{Data4: [8]byte{7}}\n"+
 		"\tif g.Data4 == [8]byte{} || [8]byte{7} != g.Data4 {\n"+
 		"\t\tt.Fatal(g.Data1)\n"+
+		"\t}\n"+
+		"}\n\n"+
+		"func TestSwitches(t *testing.T) {\n"+
+		"\tg := lib.GUID{Data4: [8]byte{7}}\n"+
+		"\tswitch g.Data4 {\n"+
+		"\tcase [8]byte{1}:\n"+
+		"\t\tt.Fatal(1)\n"+
+		"\tcase [8]byte{2, 3}:\n"+
+		"\t\tt.Fatal(2)\n"+
 		"\t}\n"+
 		"}\n")
 
@@ -533,7 +543,9 @@ func TestForeignInlineArrayComparesWithALiteral(t *testing.T) {
 		t.Fatalf("fixture's GUID literal must spell Data4 as lib holds it:\n%s", test)
 	}
 
-	for _, want := range []string{"g.Data4 == new array8<byte>()", "new array8<byte>(7) != g.Data4"} {
+	// A switch on an inline array compares each case with the tag, so an array literal case is the member too.
+	for _, want := range []string{"g.Data4 == new array8<byte>()", "new array8<byte>(7) != g.Data4",
+		"new array8<byte>(1)", "new array8<byte>(2, 3)"} {
 		if !strings.Contains(test, want) {
 			t.Errorf("want %q: an array literal compared with an inline array is the member's constructor, or C# has "+
 				"no == between array8<byte> and array<byte> (CS0019):\n%s", want, test)
