@@ -2878,6 +2878,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPromotedPointerEmbedForeignNamespace() => CheckTarget("PromotedPointerEmbedForeignNamespace");
 
     [TestMethod]
+    public void CheckPromotedPointerEmbedUnexportedTail() => CheckTarget("PromotedPointerEmbedUnexportedTail");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
 
     [TestMethod]
