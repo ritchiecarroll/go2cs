@@ -1216,6 +1216,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericIntegerSliceBound() => CheckTarget("GenericIntegerSliceBound");
 
     [TestMethod]
+    public void CheckGenericInterfaceAnyLiteral() => CheckTarget("GenericInterfaceAnyLiteral");
+
+    [TestMethod]
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]

@@ -1213,6 +1213,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericIntegerSliceBound() => CheckTarget("GenericIntegerSliceBound");
 
     [TestMethod]
+    public void CheckGenericInterfaceAnyLiteral() => CheckTarget("GenericInterfaceAnyLiteral");
+
+    [TestMethod]
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
