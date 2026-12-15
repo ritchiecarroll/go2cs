@@ -47279,4 +47279,37 @@ to 3034-3038).
 
 — P5 (2026-12-15)
 
+## 2026-12-15 — P5 (client-go L4e fold residual, P3 close-check 20261215T091222Z): a func-typed type argument on the foreign open route — CURED, claude/p5-clientgo-l4e-f1
+
+**What P3 found** (close-check of 866122ae8e..999ea18a75, CLOSED + SF1 residual). The fold's eligibility asked
+`typeContainsTypeParams` of the target, which does not see a type parameter inside a FUNC type. So
+`func deferred[U any](u U) lib.Getter[func() U] { return &lib.Box[func() U]{V: ...} }` took the closed route,
+recorded `Box<Func<U>>` with `U` out of scope in an assembly attribute, and named a closed adapter.
+
+**The red arm** (ec5b958f17). The row gains `deferred[T]` (`&Box[func() T]` as `Getter[func() T]`). `go run`
+prints `func 5`. At the fold binary (999ea18a75) the row fails: rc 1, 21 distinct errors (CS0246 x7, CS0426 x7,
+CS0111 x4, CS0579 x2, CS0102 x1).
+
+**The cure** (c0f7e099d4, interfaceConversion.go). The open eligibility reads
+`recordableBase && (targetIsOpenGeneric || mentionsTypeParam(targetType, ...))`. mentionsTypeParam walks
+signatures, so a func type over the parameter now counts. The cast names
+`new lib_BoxжGetter<Func<U>>(Ꮡ(new lib.Box<Func<U>>(...)))` and records only the two definitions.
+`TestForeignGenericOpenInterfaceCastCompositeArguments` gains the func arm: the cast, and no `Func<U>` in
+`package_info.cs`. With the gate set back to typeContainsTypeParams it fails on both (:365 cast missing, :372
+instantiation recorded); restored. 74259b6ae2 commits the cured emission and golden (+7 lines each, CR-stripped
+identical). The row builds and matches `go run`.
+
+**Docs** (c712fb04a5, 9b1f06f22d). generic-constraints.md shows the func arm in both snippets (main.go:33-46,
+main.cs.target:41-53) and names func-typed arguments in the guard sentence. KnownIssues.md adds the func-typed
+shape to the open-conversion symptom. NEWS re-cites the moved KnownIssues lines (3034-3038 to 3037-3041).
+
+**Gates at 9b1f06f22d** (linux; go test and CNR at c712fb04a5, docs-only after):
+- go test -count=1 ./...: all ok except repoguard's TestDocsProvenanceNotesResolve, which named the NEWS note.
+  Re-cited in 9b1f06f22d, and repoguard re-run is ok.
+- docsamples ok.
+- CNR NO REGRESSION, byte-identical across 1684 packages (1665 behavioral, 19 Performance; 13 platform-exclusive
+  skipped).
+- Two-seeded five-flavour std, the fold binary against the residual binary: 0 files differ (357 to 361 converted
+  per target).
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
