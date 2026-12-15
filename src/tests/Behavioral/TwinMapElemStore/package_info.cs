@@ -71,10 +71,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct A {}
-    [GoBoxViews] public partial struct B {}
+    public partial struct B {}
     public partial struct DB {}
     public partial struct E {}
-    [GoBoxViews] public partial struct H {}
+    public partial struct H {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

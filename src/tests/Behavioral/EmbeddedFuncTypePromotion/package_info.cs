@@ -85,7 +85,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct typeDecoder {}
     public partial interface Decoder {}
     public partial interface Pinger {}
-    [GoBoxViews] public partial struct Client {}
+    public partial struct Client {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -73,10 +73,10 @@ public static partial class main_package
     [GoValueClone("items", "last")] internal partial struct boxed<T> {}
     [GoValueClone("grid")] internal partial struct embeds {}
     internal partial struct empty {}
-    [GoBoxViews] [GoValueClone("cells")] internal partial struct grid {}
+    [GoValueClone("cells")] internal partial struct grid {}
     [GoValueClone("board")] internal partial struct nested {}
     [GoValueClone("a", "b")] internal partial struct pair<T> {}
-    [GoBoxViews] internal partial struct point {}
+    internal partial struct point {}
     internal partial struct wrapped {}
     public partial struct IntSlice {}
     public partial struct StrMap {}

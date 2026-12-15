@@ -82,8 +82,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] public partial struct L1 {}
-    [GoBoxViews] public partial struct L2 {}
+    public partial struct L1 {}
+    public partial struct L2 {}
     [GoBoxViews] public partial struct L3 {}
     // </TypeAccessibility>
 

@@ -76,12 +76,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct d {}
-    [GoBoxViews] internal partial struct e {}
+    internal partial struct e {}
     [GoValueClone("v")] internal partial struct g<T> {}
-    [GoBoxViews] internal partial struct gd {}
-    [GoBoxViews] internal partial struct gp<T> {}
-    [GoBoxViews] internal partial struct info {}
-    [GoBoxViews] internal partial struct ld {}
+    internal partial struct gd {}
+    internal partial struct gp<T> {}
+    internal partial struct info {}
+    internal partial struct ld {}
     internal partial struct s {}
     // </TypeAccessibility>
 

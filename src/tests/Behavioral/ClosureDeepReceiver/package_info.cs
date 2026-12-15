@@ -83,7 +83,7 @@ public static partial class main_package
     internal partial struct counter {}
     [GoBoxViews] internal partial struct getter {}
     [GoValueClone("t")] internal partial struct gmid<T> {}
-    [GoBoxViews] internal partial struct gmidE {}
+    internal partial struct gmidE {}
     [GoValueClone("b")] internal partial struct gouter<T> {}
     [GoBoxViews] internal partial struct gtop {}
     [GoBoxViews] internal partial struct holder {}

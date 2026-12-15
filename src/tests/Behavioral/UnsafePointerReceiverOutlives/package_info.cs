@@ -74,7 +74,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct message {}
+    internal partial struct message {}
     internal partial struct pointer {}
     // </TypeAccessibility>
 

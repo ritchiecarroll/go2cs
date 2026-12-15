@@ -73,8 +73,8 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial interface Object {}
     [GoValueClone("Obj")] public partial struct Deleted<T, TΔObject> {}
-    [GoBoxViews] public partial struct Handler<T, TΔObject> {}
-    [GoBoxViews] public partial struct Meta {}
+    public partial struct Handler<T, TΔObject> {}
+    public partial struct Meta {}
     public partial struct Tag {}
     // </TypeAccessibility>
 

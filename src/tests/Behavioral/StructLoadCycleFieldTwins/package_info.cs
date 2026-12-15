@@ -80,14 +80,14 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] [GoValueClone("b")] public partial struct ArrA {}
+    [GoValueClone("b")] public partial struct ArrA {}
     [GoValueClone("arr")] public partial struct ArrB {}
     public partial struct ChanA {}
     public partial struct ChanB {}
     public partial struct DHolder {}
     public partial struct DNode {}
     [GoBoxViews] public partial struct E {}
-    [GoBoxViews] [GoValueClone("v")] public partial struct GKids<T> {}
+    [GoValueClone("v")] public partial struct GKids<T> {}
     [GoValueClone("g")] public partial struct GNode<T> {}
     public partial struct Inner {}
     [GoBoxViews] public partial struct Message {}
@@ -98,10 +98,10 @@ public static partial class main_package
     public partial struct PHolder {}
     [GoBoxViews] public partial struct RKids {}
     public partial struct RNode {}
-    [GoBoxViews] public partial struct SHolder {}
+    public partial struct SHolder {}
     public partial struct SNode {}
     [GoBoxViews] public partial struct Schema {}
-    [GoBoxViews] public partial struct SchemaProps {}
+    public partial struct SchemaProps {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

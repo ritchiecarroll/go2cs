@@ -83,7 +83,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct ctxKey {}
     [GoBoxViews] public partial struct Builder {}
-    [GoBoxViews] public partial struct Conn {}
+    public partial struct Conn {}
     public partial struct Context {}
     public partial struct Reader {}
     public partial struct Writer {}

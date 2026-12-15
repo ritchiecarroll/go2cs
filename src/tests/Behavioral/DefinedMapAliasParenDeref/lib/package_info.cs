@@ -79,7 +79,7 @@ public static partial class lib_package
     // <TypeAccessibility>
     internal partial struct fields {}
     public partial struct Export {}
-    [GoBoxViews] public partial struct Named {}
+    public partial struct Named {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

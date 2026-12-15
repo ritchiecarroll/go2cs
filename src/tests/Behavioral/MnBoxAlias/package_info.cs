@@ -80,15 +80,15 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct acct {}
-    [GoBoxViews] internal partial struct bag {}
-    [GoBoxViews] internal partial struct cell {}
+    internal partial struct bag {}
+    internal partial struct cell {}
     [GoBoxViews] internal partial struct holder {}
     internal partial struct inner {}
     [GoBoxViews] internal partial struct nest {}
-    [GoBoxViews] internal partial struct ptrs {}
+    internal partial struct ptrs {}
     internal partial struct rcell {}
     internal partial struct rholder {}
-    [GoBoxViews] internal partial struct rnest {}
+    internal partial struct rnest {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

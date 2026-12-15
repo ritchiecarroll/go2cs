@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct arr {}
-    [GoBoxViews] internal partial struct counter {}
+    internal partial struct counter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

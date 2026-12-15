@@ -72,7 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct bytes {}
     [GoBoxViews] [GoValueClone("buf")] internal partial struct hasher {}
-    [GoBoxViews] internal partial struct str {}
+    internal partial struct str {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

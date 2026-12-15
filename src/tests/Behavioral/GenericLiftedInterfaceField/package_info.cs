@@ -77,7 +77,7 @@ public static partial class main_package
     internal partial interface newCounter_R0 {}
     internal partial interface newDNS_R0 {}
     internal partial struct constraints<T, V> {}
-    [GoBoxViews] internal partial struct counter {}
+    internal partial struct counter {}
     internal partial struct dnsC {}
     // </TypeAccessibility>
 

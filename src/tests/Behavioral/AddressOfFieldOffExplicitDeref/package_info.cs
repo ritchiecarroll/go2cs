@@ -78,10 +78,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] public partial class PS {}
+    public partial class PS {}
     [GoBoxViews] public partial struct C {}
     [GoBoxViews] [GoValueClone("v")] public partial struct G<T> {}
-    [GoBoxViews] public partial struct Holder {}
+    public partial struct Holder {}
     [GoBoxViews] public partial struct In {}
     [GoBoxViews] [GoValueClone("a")] public partial struct St {}
     [GoBoxViews] public partial struct Sv {}

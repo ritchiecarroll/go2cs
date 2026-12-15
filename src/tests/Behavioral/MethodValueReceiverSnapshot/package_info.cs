@@ -73,7 +73,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface namer {}
-    [GoBoxViews] internal partial struct frame {}
+    internal partial struct frame {}
     [GoBoxViews] internal partial struct holder {}
     // </TypeAccessibility>
 

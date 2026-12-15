@@ -84,7 +84,7 @@ public static partial class main_package
     internal partial struct convertWrapper {}
     internal partial struct w {}
     internal partial struct writeFailer {}
-    [GoBoxViews] internal partial struct writeWrapper {}
+    internal partial struct writeWrapper {}
     public partial interface Both {}
     public partial interface Converter {}
     public partial interface Writer {}

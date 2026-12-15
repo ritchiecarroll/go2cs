@@ -81,7 +81,7 @@ public static partial class main_package
     internal partial interface main_type {}
     public partial interface Node {}
     [GoBoxViews] public partial struct Base {}
-    [GoBoxViews] public partial struct CommonType {}
+    public partial struct CommonType {}
     [GoBoxViews] public partial struct Int {}
     [GoBoxViews] public partial struct Ptr {}
     [GoBoxViews] public partial struct Uint {}

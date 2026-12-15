@@ -72,7 +72,7 @@ public static partial class main_package
     [GoValueClone("ΔA")] public partial struct Arr<A> {}
     [GoValueClone("T")] public partial struct Other<E> {}
     public partial struct Outer {}
-    [GoBoxViews] [GoValueClone("ΔK", "ΔV")] public partial struct Pair<K, V> {}
+    [GoValueClone("ΔK", "ΔV")] public partial struct Pair<K, V> {}
     public partial struct SP {}
     // </TypeAccessibility>
 

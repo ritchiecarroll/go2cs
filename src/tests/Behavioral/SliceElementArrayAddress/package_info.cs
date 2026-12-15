@@ -77,8 +77,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct counter {}
-    [GoBoxViews] internal partial struct holder {}
+    internal partial struct counter {}
+    internal partial struct holder {}
     [GoBoxViews] internal partial struct mid {}
     [GoBoxViews] [GoValueClone("mids")] internal partial struct outer {}
     [GoBoxViews] internal partial struct pmid {}
@@ -104,7 +104,7 @@ public static partial class main_package
     [GoBoxViews] [GoValueClone("f")] public partial struct R {}
     [GoBoxViews] [GoValueClone("E3")] public partial struct R3 {}
     public partial struct Row {}
-    [GoBoxViews] public partial struct S {}
+    public partial struct S {}
     public partial struct Sa {}
     public partial struct Sl {}
     // </TypeAccessibility>

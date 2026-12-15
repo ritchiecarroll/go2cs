@@ -70,7 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct point {}
+    internal partial struct point {}
     [GoBoxViews] internal partial struct row {}
     // </TypeAccessibility>
 

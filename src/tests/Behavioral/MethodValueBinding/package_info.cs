@@ -103,7 +103,7 @@ public static partial class main_package
     internal partial struct buf {}
     internal partial struct holder {}
     internal partial struct node {}
-    [GoBoxViews] internal partial struct pair {}
+    internal partial struct pair {}
     public partial interface G {}
     public partial interface I {}
     [GoValueClone("arr")] public partial struct AC {}
@@ -113,11 +113,11 @@ public static partial class main_package
     public partial struct AW {}
     public partial struct B {}
     public partial struct C {}
-    [GoBoxViews] public partial struct CI {}
+    public partial struct CI {}
     public partial struct F {}
     public partial struct N {}
     public partial struct S {}
-    [GoBoxViews] public partial struct SI {}
+    public partial struct SI {}
     [GoBoxViews] public partial struct V {}
     [GoBoxViews] public partial struct VI {}
     public partial struct VN {}

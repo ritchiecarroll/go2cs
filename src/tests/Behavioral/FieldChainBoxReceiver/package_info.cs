@@ -75,7 +75,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct box {}
-    [GoBoxViews] internal partial struct counter {}
+    internal partial struct counter {}
     [GoBoxViews] internal partial struct deep {}
     [GoBoxViews] internal partial struct holder {}
     [GoBoxViews] internal partial struct mid {}

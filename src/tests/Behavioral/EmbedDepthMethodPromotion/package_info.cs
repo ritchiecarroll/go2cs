@@ -116,7 +116,7 @@ public static partial class main_package
     internal partial struct aBase {}
     [GoBoxViews] internal partial struct aDefault {}
     [GoBoxViews] internal partial struct aIf {}
-    [GoBoxViews] internal partial struct aNode {}
+    internal partial struct aNode {}
     internal partial struct aSide {}
     [GoBoxViews] internal partial struct aStmt {}
     [GoBoxViews] internal partial struct bBoth {}
@@ -124,7 +124,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct bFirst {}
     [GoBoxViews] internal partial struct bFirstOuter {}
     internal partial struct bFlat {}
-    [GoBoxViews] internal partial struct bFlow {}
+    internal partial struct bFlow {}
     [GoBoxViews] internal partial struct bIf {}
     internal partial struct bMid {}
     internal partial struct bNode {}
@@ -133,7 +133,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct bStmt {}
     [GoBoxViews] internal partial struct cBase {}
     [GoBoxViews] internal partial struct cDefault {}
-    [GoBoxViews] internal partial struct cNode {}
+    internal partial struct cNode {}
     [GoBoxViews] internal partial struct cStmt {}
     [GoBoxViews] internal partial struct dAll {}
     internal partial struct dLeft {}
@@ -165,9 +165,9 @@ public static partial class main_package
     internal partial struct gTypeSyntax {}
     internal partial struct gUnion {}
     [GoBoxViews] internal partial struct gVarStmt {}
-    [GoBoxViews] public partial struct gFlowBase {}
-    [GoBoxViews] public partial struct gNode {}
-    [GoBoxViews] public partial struct gVisitor {}
+    public partial struct gFlowBase {}
+    public partial struct gNode {}
+    public partial struct gVisitor {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct @file {}
-    [GoBoxViews] internal partial struct tagErr {}
+    internal partial struct tagErr {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

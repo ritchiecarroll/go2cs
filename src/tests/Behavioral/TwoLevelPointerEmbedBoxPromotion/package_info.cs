@@ -82,7 +82,7 @@ public static partial class main_package
     internal partial struct addr {}
     internal partial struct deadline {}
     internal partial struct handle {}
-    [GoBoxViews] internal partial struct msgPipe {}
+    internal partial struct msgPipe {}
     internal partial struct pipe {}
     [GoBoxViews] internal partial struct rawFile {}
     public partial interface PipeConn {}

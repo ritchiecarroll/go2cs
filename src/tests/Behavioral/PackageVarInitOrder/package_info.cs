@@ -75,8 +75,8 @@ public static partial class main_package
     [GoValueClone("chunks")] internal partial struct holder {}
     internal partial struct kind {}
     internal partial struct label {}
-    [GoBoxViews] internal partial struct reg {}
-    [GoBoxViews] internal partial struct table {}
+    internal partial struct reg {}
+    internal partial struct table {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

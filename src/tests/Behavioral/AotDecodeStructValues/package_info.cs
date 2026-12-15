@@ -93,7 +93,7 @@ public static partial class main_package
     public partial struct gKey {}
     public partial struct gLeaf {}
     public partial struct gMid {}
-    [GoBoxViews] public partial struct gPKey {}
+    public partial struct gPKey {}
     public partial struct genInner {}
     public partial struct jArr {}
     public partial struct jElem {}

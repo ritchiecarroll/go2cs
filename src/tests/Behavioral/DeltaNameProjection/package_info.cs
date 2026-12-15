@@ -108,7 +108,7 @@ public static partial class main_package
     public partial struct Node {}
     public partial struct Outer {}
     public partial struct OuterL {}
-    [GoBoxViews] public partial struct P {}
+    public partial struct P {}
     public partial struct Pair {}
     public partial struct R {}
     public partial struct S {}

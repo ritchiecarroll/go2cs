@@ -75,7 +75,7 @@ public static partial class sinks_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct sink {}
+    internal partial struct sink {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

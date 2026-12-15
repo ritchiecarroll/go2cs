@@ -70,7 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct shake {}
+    internal partial struct shake {}
     public partial interface ShakeHash {}
     // </TypeAccessibility>
 

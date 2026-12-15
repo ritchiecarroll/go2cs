@@ -110,7 +110,7 @@ public static partial class main_package
     public partial interface Animal {}
     public partial interface Incrementer {}
     public partial struct Cat {}
-    [GoBoxViews] public partial struct Counter {}
+    public partial struct Counter {}
     public partial struct Dog {}
     public partial struct JavaProgrammer {}
     public partial struct Llama {}

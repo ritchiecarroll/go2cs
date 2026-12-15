@@ -74,8 +74,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct root {}
-    [GoBoxViews] public partial struct Root {}
+    internal partial struct root {}
+    public partial struct Root {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

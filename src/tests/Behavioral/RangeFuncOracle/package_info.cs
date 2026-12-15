@@ -78,7 +78,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct errorString {}
     internal partial struct terrifyTestCase {}
-    [GoBoxViews] public partial struct T {}
+    public partial struct T {}
     public partial struct TrickyIterator {}
     // </TypeAccessibility>
 

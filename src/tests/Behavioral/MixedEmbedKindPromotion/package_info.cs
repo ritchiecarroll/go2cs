@@ -79,7 +79,7 @@ public static partial class main_package
     internal partial interface greetBumper {}
     internal partial interface greetExtra {}
     internal partial interface greeter {}
-    [GoBoxViews] internal partial struct counter {}
+    internal partial struct counter {}
     internal partial struct hello {}
     internal partial struct holder {}
     internal partial struct mixed {}

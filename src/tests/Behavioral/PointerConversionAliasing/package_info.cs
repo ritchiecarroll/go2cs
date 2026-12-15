@@ -75,10 +75,10 @@ public static partial class main_package
     internal partial struct anonymousNil_a {}
     internal partial struct anonymous_a {}
     [GoBoxViews] [GoLocalName("pair")] internal partial struct fieldAddress_pair {}
-    [GoBoxViews] public partial struct Employee {}
-    [GoBoxViews] public partial struct Person {}
+    public partial struct Employee {}
+    public partial struct Person {}
     public partial struct Staff {}
-    [GoBoxViews] public partial struct Tagged {}
+    public partial struct Tagged {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

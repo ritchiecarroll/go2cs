@@ -70,7 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct cargoHolder {}
+    internal partial struct cargoHolder {}
     internal partial struct main_i {}
     // </TypeAccessibility>
 

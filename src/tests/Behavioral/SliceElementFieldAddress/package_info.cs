@@ -73,7 +73,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct cell {}
     internal partial struct header {}
-    [GoBoxViews] internal partial struct prog {}
+    internal partial struct prog {}
     [GoBoxViews] public partial struct inst {}
     // </TypeAccessibility>
 

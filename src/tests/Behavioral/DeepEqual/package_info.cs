@@ -80,8 +80,8 @@ public static partial class main_package
     internal partial struct namedAny {}
     internal partial struct namedSlices {}
     internal partial struct names {}
-    [GoBoxViews] internal partial struct node {}
-    [GoBoxViews] internal partial struct point {}
+    internal partial struct node {}
+    internal partial struct point {}
     internal partial struct recur {}
     internal partial struct wrap {}
     // </TypeAccessibility>

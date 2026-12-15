@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct item {}
+    internal partial struct item {}
     internal partial struct queue {}
     public partial struct Array {}
     // </TypeAccessibility>

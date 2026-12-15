@@ -74,7 +74,7 @@ public static partial class main_package
     public partial interface Stepper<N> {}
     public partial interface Tree<N> {}
     public partial struct Leaf {}
-    [GoBoxViews] public partial struct Node {}
+    public partial struct Node {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

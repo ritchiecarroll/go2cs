@@ -75,7 +75,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct conn {}
-    [GoBoxViews] internal partial struct tracker {}
+    internal partial struct tracker {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

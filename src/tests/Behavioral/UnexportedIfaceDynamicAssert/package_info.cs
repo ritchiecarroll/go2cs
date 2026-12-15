@@ -76,7 +76,7 @@ public static partial class main_package
     internal partial interface buffersWriter {}
     internal partial struct conn {}
     internal partial struct plainConn {}
-    [GoBoxViews] internal partial struct sink {}
+    internal partial struct sink {}
     internal partial struct valueSink {}
     public partial struct Buffers {}
     public partial struct PlainConn {}

@@ -102,7 +102,7 @@ public static partial class main_package
     [GoBoxViews] public partial struct Outer {}
     [GoBoxViews] public partial struct OuterA {}
     [GoBoxViews] public partial struct OuterI {}
-    [GoBoxViews] public partial struct S {}
+    public partial struct S {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct decodingField {}
-    [GoBoxViews] internal partial struct field {}
+    internal partial struct field {}
     internal partial struct pointerField {}
     // </TypeAccessibility>
 

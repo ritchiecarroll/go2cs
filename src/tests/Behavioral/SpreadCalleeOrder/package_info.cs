@@ -79,7 +79,7 @@ public static partial class main_package
     internal partial struct lpt {}
     internal partial struct pacc {}
     internal partial struct sacc {}
-    [GoBoxViews] internal partial struct tholder {}
+    internal partial struct tholder {}
     internal partial struct tval {}
     // </TypeAccessibility>
 

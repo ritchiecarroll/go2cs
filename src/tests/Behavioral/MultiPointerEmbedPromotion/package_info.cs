@@ -79,9 +79,9 @@ public static partial class main_package
     internal partial interface readWriteCloser {}
     internal partial interface readWriter {}
     internal partial struct duplex {}
-    [GoBoxViews] internal partial struct foreign {}
-    [GoBoxViews] internal partial struct reader {}
-    [GoBoxViews] internal partial struct writer {}
+    internal partial struct foreign {}
+    internal partial struct reader {}
+    internal partial struct writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

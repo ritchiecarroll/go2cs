@@ -80,7 +80,7 @@ public static partial class main_package
     internal partial struct count {}
     internal partial struct label {}
     [GoValueClone("first", "second")] internal partial struct pair<T> {}
-    [GoBoxViews] internal partial struct word {}
+    internal partial struct word {}
     public partial interface Texter {}
     public partial struct Q {}
     public partial struct R {}

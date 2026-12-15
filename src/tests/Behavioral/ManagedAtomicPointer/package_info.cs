@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct lazyProc {}
-    [GoBoxViews] internal partial struct proc {}
+    internal partial struct proc {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

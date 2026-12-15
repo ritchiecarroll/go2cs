@@ -74,7 +74,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct response {}
+    internal partial struct response {}
     public partial struct Counts {}
     public partial struct Header {}
     // </TypeAccessibility>

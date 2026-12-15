@@ -73,7 +73,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] [GoValueClone("entries")] internal partial struct cacheT {}
     [GoBoxViews] [GoValueClone("wbBuf")] internal partial struct pstate {}
-    [GoBoxViews] internal partial struct store {}
+    internal partial struct store {}
     [GoBoxViews] [GoValueClone("buf")] internal partial struct wbBuf {}
     // </TypeAccessibility>
 

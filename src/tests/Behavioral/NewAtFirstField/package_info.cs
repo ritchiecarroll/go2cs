@@ -73,7 +73,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct eface {}
+    internal partial struct eface {}
     [GoBoxViews] internal partial struct fpair {}
     internal partial struct label {}
     [GoBoxViews] internal partial struct named {}

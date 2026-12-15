@@ -73,12 +73,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct header {}
-    [GoBoxViews] internal partial struct view {}
-    [GoBoxViews] internal partial struct Δrecord {}
-    [GoBoxViews] public partial struct MessageInfo {}
+    internal partial struct view {}
+    internal partial struct Δrecord {}
+    public partial struct MessageInfo {}
     public partial struct MessageState {}
     public partial struct Pointer {}
-    [GoBoxViews] public partial struct StringValue {}
+    public partial struct StringValue {}
     [GoBoxViews] public partial struct messageState {}
     // </TypeAccessibility>
 

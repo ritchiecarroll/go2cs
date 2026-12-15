@@ -74,7 +74,7 @@ public static partial class main_package
     public partial interface Keyed {}
     public partial interface Keyed2 {}
     public partial struct ID {}
-    [GoBoxViews] public partial struct Index<K> {}
+    public partial struct Index<K> {}
     public partial struct Pt {}
     // </TypeAccessibility>
 

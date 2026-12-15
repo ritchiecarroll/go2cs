@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface sizer {}
-    [GoBoxViews] internal partial struct config {}
+    internal partial struct config {}
     internal partial struct flat {}
     // </TypeAccessibility>
 

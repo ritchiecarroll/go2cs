@@ -72,7 +72,7 @@ public static partial class main_package
     internal partial struct main_ps {}
     internal partial struct main_type {}
     internal partial struct main_typeᴛ1 {}
-    [GoBoxViews] internal partial struct named {}
+    internal partial struct named {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

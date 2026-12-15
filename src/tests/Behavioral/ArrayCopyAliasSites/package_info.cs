@@ -90,14 +90,14 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct bumpErr {}
     public partial interface F {}
-    [GoBoxViews] [GoValueClone("Arr")] public partial struct A {}
+    [GoValueClone("Arr")] public partial struct A {}
     public partial struct A2 {}
     [GoBoxViews] [GoValueClone("A")] public partial struct AE {}
     [GoValueClone("A")] public partial struct B {}
     [GoValueClone("V")] public partial struct Cell<T> {}
     [GoValueClone("C", "D")] public partial struct CellPair {}
-    [GoBoxViews] [GoValueClone("hits")] public partial struct Counter {}
-    [GoBoxViews] [GoValueClone("a")] public partial struct H {}
+    [GoValueClone("hits")] public partial struct Counter {}
+    [GoValueClone("a")] public partial struct H {}
     public partial struct Holder {}
     public partial struct NA {}
     public partial struct Plain {}

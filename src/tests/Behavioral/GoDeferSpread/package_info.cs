@@ -77,8 +77,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct acc {}
-    [GoBoxViews] internal partial struct conn {}
-    [GoBoxViews] internal partial struct fns {}
+    internal partial struct conn {}
+    internal partial struct fns {}
     internal partial struct hold {}
     internal partial struct holder {}
     internal partial struct user {}

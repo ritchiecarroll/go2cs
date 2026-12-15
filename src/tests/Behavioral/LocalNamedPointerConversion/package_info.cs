@@ -74,7 +74,7 @@ public static partial class main_package
     internal partial class itemPtr {}
     [GoLocalName("sPtr")] internal partial class topLevel_sPtr {}
     [GoLocalName("s")] internal partial struct fromNil_s {}
-    [GoBoxViews] [GoLocalName("s")] internal partial struct inClosure_s {}
+    [GoLocalName("s")] internal partial struct inClosure_s {}
     internal partial struct item {}
     [GoLocalName("s")] internal partial struct topLevel_s {}
     // </TypeAccessibility>

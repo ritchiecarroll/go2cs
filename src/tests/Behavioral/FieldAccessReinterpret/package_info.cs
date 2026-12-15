@@ -83,7 +83,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct reparse {}
+    internal partial struct reparse {}
     internal partial struct tail {}
     [GoBoxViews] [GoValueClone("Path")] internal partial struct Δrecord {}
     // </TypeAccessibility>

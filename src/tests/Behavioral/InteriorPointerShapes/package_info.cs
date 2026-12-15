@@ -72,7 +72,7 @@ public static partial class main_package
     [GoBoxViews] [GoValueClone("arr")] internal partial struct holder {}
     internal partial struct methods {}
     internal partial struct mixed {}
-    [GoBoxViews] internal partial struct pt {}
+    internal partial struct pt {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -74,7 +74,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct leader {}
     internal partial struct nih {}
     [GoBoxViews] internal partial struct ordered {}
-    [GoBoxViews] internal partial struct pair {}
+    internal partial struct pair {}
     internal partial struct ptrEmbed {}
     // </TypeAccessibility>
 

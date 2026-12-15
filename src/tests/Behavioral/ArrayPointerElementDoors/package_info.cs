@@ -82,7 +82,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct hdr {}
+    internal partial struct hdr {}
     [GoLocalName("sixteen")] internal partial struct nativeMemory_sixteen {}
     internal partial struct pair {}
     internal partial struct smallMem {}

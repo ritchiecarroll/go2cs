@@ -74,7 +74,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface readCloser {}
     internal partial interface reader {}
-    [GoBoxViews] internal partial struct conn {}
+    internal partial struct conn {}
     internal partial struct valConn {}
     // </TypeAccessibility>
 

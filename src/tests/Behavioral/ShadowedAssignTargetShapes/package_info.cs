@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct gᴛ1 {}
-    [GoBoxViews] internal partial struct rec {}
+    internal partial struct rec {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

@@ -74,7 +74,7 @@ public static partial class main_package
     [GoBoxViews] public partial struct C {}
     public partial struct Cs {}
     public partial struct Ms {}
-    [GoBoxViews] public partial struct S {}
+    public partial struct S {}
     public partial struct Sl {}
     // </TypeAccessibility>
 

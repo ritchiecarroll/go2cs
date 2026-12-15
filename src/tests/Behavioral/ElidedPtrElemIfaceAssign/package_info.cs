@@ -77,7 +77,7 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial interface Describer {}
     public partial struct Bag {}
-    [GoBoxViews] public partial struct Item {}
+    public partial struct Item {}
     public partial struct List {}
     public partial struct Reg {}
     // </TypeAccessibility>

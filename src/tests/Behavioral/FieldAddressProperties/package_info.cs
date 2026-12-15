@@ -74,7 +74,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct counter {}
     [GoBoxViews] [GoValueClone("First")] internal partial struct pair<T> {}
-    [GoBoxViews] public partial struct Element {}
+    public partial struct Element {}
     [GoBoxViews] public partial struct List {}
     // </TypeAccessibility>
 

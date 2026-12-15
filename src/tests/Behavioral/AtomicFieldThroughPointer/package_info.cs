@@ -73,7 +73,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct atom {}
     [GoBoxViews] internal partial struct holder {}
-    [GoBoxViews] internal partial struct owner {}
+    internal partial struct owner {}
     [GoBoxViews] internal partial struct profile {}
     // </TypeAccessibility>
 

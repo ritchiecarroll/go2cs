@@ -103,7 +103,7 @@ public static partial class main_package
     public partial struct R<U> {}
     public partial struct S {}
     [GoValueClone("Key", "Val")] public partial struct duo<K, V> {}
-    [GoBoxViews] [GoValueClone("A")] public partial struct pair<T> {}
+    [GoValueClone("A")] public partial struct pair<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

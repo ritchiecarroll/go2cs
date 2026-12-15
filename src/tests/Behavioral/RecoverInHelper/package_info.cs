@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct gobError {}
-    [GoBoxViews] internal partial struct guard {}
+    internal partial struct guard {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

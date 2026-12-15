@@ -87,9 +87,9 @@ public static partial class main_package
     internal partial struct @base {}
     internal partial struct counting {}
     internal partial struct fbase {}
-    [GoBoxViews] internal partial struct fcounting {}
+    internal partial struct fcounting {}
     public partial interface Connector {}
-    [GoBoxViews] public partial struct Driver {}
+    public partial struct Driver {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

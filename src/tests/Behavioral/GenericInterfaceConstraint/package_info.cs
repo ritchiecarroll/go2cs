@@ -78,7 +78,7 @@ public static partial class main_package
     public partial interface Figure {}
     public partial interface Round {}
     public partial interface Shape {}
-    [GoBoxViews] public partial struct Circle {}
+    public partial struct Circle {}
     public partial struct Square {}
     // </TypeAccessibility>
 

@@ -72,7 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct tagsOnly_t {}
     internal partial struct toAnonymous_q {}
-    [GoBoxViews] public partial struct Employee {}
+    public partial struct Employee {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

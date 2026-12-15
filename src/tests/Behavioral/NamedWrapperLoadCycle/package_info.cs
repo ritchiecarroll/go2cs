@@ -75,21 +75,21 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] public partial struct AnonA {}
+    public partial struct AnonA {}
     public partial struct AnonA_s {}
     public partial struct AnonB {}
     public partial struct Arr {}
-    [GoBoxViews] [GoValueClone("b")] public partial struct ArrA {}
+    [GoValueClone("b")] public partial struct ArrA {}
     public partial struct Branch {}
     public partial struct Branches {}
     public partial struct Forest<T> {}
-    [GoBoxViews] [GoValueClone("v")] public partial struct GA<T> {}
+    [GoValueClone("v")] public partial struct GA<T> {}
     public partial struct GB<T> {}
-    [GoBoxViews] public partial struct Job {}
+    public partial struct Job {}
     [GoBoxViews] public partial struct Node {}
     public partial struct Nodes {}
     public partial struct Queue {}
-    [GoBoxViews] [GoValueClone("v")] public partial struct Tree<T> {}
+    [GoValueClone("v")] public partial struct Tree<T> {}
     public partial struct Twigs {}
     // </TypeAccessibility>
 

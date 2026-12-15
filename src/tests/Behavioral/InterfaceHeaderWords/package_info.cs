@@ -78,12 +78,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct eface {}
-    [GoBoxViews] internal partial struct ifaceHeader {}
-    [GoBoxViews] internal partial struct info {}
-    [GoBoxViews] internal partial struct message {}
+    internal partial struct eface {}
+    internal partial struct ifaceHeader {}
+    internal partial struct info {}
+    internal partial struct message {}
     internal partial struct messageState {}
-    [GoBoxViews] internal partial struct point {}
+    internal partial struct point {}
     internal partial struct value {}
     public partial struct MessageState {}
     // </TypeAccessibility>

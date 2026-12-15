@@ -77,7 +77,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct @base {}
-    [GoBoxViews] internal partial struct @file {}
+    internal partial struct @file {}
     [GoBoxViews] internal partial struct box {}
     internal partial struct ctxt {}
     [GoBoxViews] internal partial struct derived {}

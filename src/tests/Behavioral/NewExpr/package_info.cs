@@ -72,7 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct cfgᴛ1 {}
     internal partial struct holder {}
-    [GoBoxViews] internal partial struct point {}
+    internal partial struct point {}
     internal partial struct row {}
     // </TypeAccessibility>
 

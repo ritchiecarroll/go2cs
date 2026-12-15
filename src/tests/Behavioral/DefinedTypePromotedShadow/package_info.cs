@@ -74,7 +74,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface counter {}
     internal partial struct bits {}
-    [GoBoxViews] internal partial struct tally {}
+    internal partial struct tally {}
     internal partial struct words {}
     [GoBoxViews] [GoValueClone("Value")] public partial struct Data {}
     [GoBoxViews] [GoValueClone("bits", "marks")] public partial struct data {}

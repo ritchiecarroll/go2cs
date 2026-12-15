@@ -76,7 +76,7 @@ public static partial class main_package
     internal partial struct inner {}
     internal partial struct side {}
     [GoBoxViews] public partial struct DeepHash {}
-    [GoBoxViews] public partial struct Hash {}
+    public partial struct Hash {}
     [GoBoxViews] public partial struct TwinHash {}
     // </TypeAccessibility>
 

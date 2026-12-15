@@ -82,7 +82,7 @@ public static partial class main_package
     internal partial struct dual {}
     internal partial struct reader {}
     internal partial struct shake {}
-    [GoBoxViews] internal partial struct single {}
+    internal partial struct single {}
     internal partial struct valued {}
     // </TypeAccessibility>
 
