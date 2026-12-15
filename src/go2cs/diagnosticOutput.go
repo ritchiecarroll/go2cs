@@ -237,6 +237,12 @@ const (
 	// or an alias of such an alias, or an instantiated generic alias. The emitters for those kinds read the literal's
 	// syntax (definedOverAliasTargetRefusal.go).
 	diagnosticDefinedOverAliasTargetRefused = "GO2CS2023"
+
+	// diagnosticFuncTypeParamRefused: a type parameter whose constraint names a func type (`[F ~func() bool]`,
+	// `interface{ func(int) }`, a union with a func term). No C# constraint makes a type parameter callable, so the
+	// generic declaration would not compile; the conversion is refused, naming the declaration and its type parameter
+	// (funcTypeParamRefusal.go).
+	diagnosticFuncTypeParamRefused = "GO2CS2025"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST
