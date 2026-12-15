@@ -12,8 +12,10 @@ import (
 	"go/build"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestForeignGenericOpenInterfaceCastRecordsDefinitions pins the converter's decision for another package's generic
@@ -371,5 +373,143 @@ func main() {
 		if strings.Contains(info, unwanted) {
 			t.Errorf("package_info.cs records an instantiation at the function's type parameter\n  %s\n%s", unwanted, info)
 		}
+	}
+}
+
+// TestForeignInterfaceCastDoesNotReenterThePackageLock is a NON-generic foreign struct converted to an interface its
+// package does not adapt it to (`var x named = &lib.S{}`), where that package declares a witnessed generic function
+// that instantiates another package's generic one. The cast's branch records the pair under packageLock, and the
+// foreign open route's two names (foreignGenericInterfaceRecordName, openGenericImplementRecordName) were read inside
+// it: each asks shapeWitnessArity, whose first foreign load of lib computes lib's witness selection, which reaches
+// genericFuncSource for gen.Count, which takes packageLock again. sync.Mutex is not re-entrant, so the conversion
+// hung for good ("all goroutines are asleep" from the CLI; crypto/ecdsa's elliptic.CurveParams to Curve, crypto/tls
+// and crypto/x509 under hosted tests-cnr). The names are now read before the lock, and only on the open route.
+// Both drivers reach the branch: the production conversion of the package and its -tests conversion, whose test
+// file makes the same kind of cast. A hung arm panics with every goroutine's stack rather than wait for go test's
+// own deadline.
+func TestForeignInterfaceCastDoesNotReenterThePackageLock(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: loads the fixture module via go/packages")
+	}
+
+	for _, tests := range []bool{false, true} {
+		name := "production"
+
+		if tests {
+			name = "-tests"
+		}
+
+		t.Run(name, func(t *testing.T) {
+			isolateConverterPathGlobals(t)
+
+			root := t.TempDir()
+			moduleDir := filepath.Join(root, "lockreentry")
+
+			writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.com/lockreentry\n\ngo 1.23\n")
+			writeModuleFile(t, filepath.Join(moduleDir, "gen", "gen.go"), `package gen
+
+type Namer interface{ Name() string }
+
+func Count[T Namer](items []T) int {
+	n := 0
+	for _, item := range items {
+		n += len(item.Name())
+	}
+	return n
+}
+`)
+			writeModuleFile(t, filepath.Join(moduleDir, "lib", "lib.go"), `package lib
+
+import "example.com/lockreentry/gen"
+
+type Namer interface{ Name() string }
+
+func Total[T Namer](items []T) int { return gen.Count(items) }
+
+type S struct{ N string }
+
+func (s *S) Name() string { return s.N }
+`)
+			writeModuleFile(t, filepath.Join(moduleDir, "app", "app.go"), `package app
+
+import "example.com/lockreentry/lib"
+
+type named interface{ Name() string }
+
+func First() string {
+	var x named = &lib.S{N: "abc"}
+	return x.Name()
+}
+`)
+			writeModuleFile(t, filepath.Join(moduleDir, "app", "app_test.go"), `package app
+
+import (
+	"testing"
+
+	"example.com/lockreentry/lib"
+)
+
+type labeled interface{ Name() string }
+
+func TestFirst(t *testing.T) {
+	var x labeled = &lib.S{N: "abcd"}
+
+	if First() != "abc" || x.Name() != "abcd" || lib.Total([]*lib.S{{N: "ab"}}) != 2 {
+		t.Fatal("names")
+	}
+}
+`)
+
+			goRoot := build.Default.GOROOT
+
+			if goRoot == "" {
+				goRoot = runtime.GOROOT()
+			}
+
+			options := Options{
+				goRoot:              goRoot,
+				goPath:              build.Default.GOPATH,
+				go2csPath:           filepath.Join(root, "runtime"),
+				targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+				indentSpaces:        4,
+				preferVarDecl:       true,
+				useChannelOperators: true,
+				convertTests:        tests,
+				testAction:          "convert",
+			}
+
+			build.Default.GOROOT = options.goRoot
+			build.Default.GOPATH = options.goPath
+
+			outDir := filepath.Join(root, "out")
+			done := make(chan error, 1)
+
+			go func() { done <- processConversion(filepath.Join(moduleDir, "app"), true, outDir, options) }()
+
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Fatalf("%s conversion: %v", name, err)
+				}
+			case <-time.After(2 * time.Minute):
+				debug.SetTraceback("all")
+				panic("the " + name + " conversion of a foreign pointer-to-interface cast did not finish in 2 minutes: " +
+					"a name read under packageLock re-entered it (see the goroutine holding it below)")
+			}
+
+			appCS := readGenerated(t, filepath.Join(outDir, "app.cs"))
+
+			if want := "new lib_Sжnamed("; !strings.Contains(appCS, want) {
+				t.Errorf("app.cs is missing the local adapter cast %q:\n%s", want, appCS)
+			}
+
+			if tests {
+				testCS := readGenerated(t, filepath.Join(outDir, "app_test.cs"))
+
+				if want := "new lib_Sжlabeled("; !strings.Contains(testCS, want) {
+					t.Errorf("app_test.cs is missing the local adapter cast %q:\n%s", want, testCS)
+				}
+			}
+		})
 	}
 }
