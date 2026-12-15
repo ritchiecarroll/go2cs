@@ -707,7 +707,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// Package-wide, computed once and shared by every file's Visitor — see
 		// callerInliningAnalysis.go. Must run after `files` is fully populated (it walks every
 		// file's declarations) but has no other ordering dependency on the analyses above/below it.
-		needsNoInlining := computeNoInliningClosure(files, packageTypes, info, fixedSkipClosureApplies(packageInputPath, options.goRoot))
+		needsNoInlining := computeNoInliningClosure(files, packageTypes, info, fixedSkipClosureApplies(packageInputPath, options.goRoot), pkg)
 
 		// Go's direct-call rule for recover: which recover() calls take the deferred-call mark and which defers
 		// set it (recoverForms.go). Package-wide, before any file is visited.

@@ -15,6 +15,8 @@ import (
 	"go/types"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // computeNoInliningClosure identifies every package-scope function declaration that must be
@@ -45,7 +47,7 @@ import (
 // frame too far out. Not the standard library: the same rule there measured +189 functions and no std
 // failure needs it (ROOT 3 census, 2026-10-06). Never an init function: the runtime runs it in declaration
 // order, no Go code calls it, and its reported name reads right unmarked -- the same reason std stays out.
-func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types.Info, moduleScope bool) map[types.Object]bool {
+func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types.Info, moduleScope bool, loaded *packages.Package) map[types.Object]bool {
 	seed := map[types.Object]bool{}
 	// forwarderTarget[fn] = the function fn's single statement forwards to, when fn's body has
 	// exactly that shape. Built once per package; the fixed-point loop below only ever reads it.

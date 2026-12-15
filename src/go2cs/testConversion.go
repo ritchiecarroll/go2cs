@@ -3367,7 +3367,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Over allEntries, not prodEntries: a _test.go file can call runtime.Caller/Callers directly
 	// (io/multi_test.go's flatten-depth assertions are the measured case) and needs the same
 	// protection production code does — see callerInliningAnalysis.go.
-	needsNoInlining := computeNoInliningClosure(allEntries, pkg.Types, pkg.TypesInfo, fixedSkipClosureApplies(pkg.Dir, options.goRoot))
+	needsNoInlining := computeNoInliningClosure(allEntries, pkg.Types, pkg.TypesInfo, fixedSkipClosureApplies(pkg.Dir, options.goRoot), pkg)
 
 	// Go's direct-call rule for recover, over the test files as well (recoverForms.go).
 	collectRecoverForms(allEntries, pkg.Types, pkg.TypesInfo)
