@@ -870,6 +870,7 @@
     <None Include="$(MSBuildThisFileDirectory)refRootedMethodValueHoist_test.go" />
     <None Include="$(MSBuildThisFileDirectory)refVerdictPublication.go" />
     <None Include="$(MSBuildThisFileDirectory)refVerdictPublication_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)renderNestedGenericArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)repoRoot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)requiresUnsafeMarker_test.go" />
     <None Include="$(MSBuildThisFileDirectory)resolveBuildTags_test.go" />
