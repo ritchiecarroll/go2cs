@@ -1,13 +1,13 @@
 namespace go;
 
 using fmt = fmt_package;
-using x = KeywordDirectorySegment.array.x_package;
+using x = KeywordDirectorySegment.Δarray.x_package;
 using lib = KeywordDirectorySegment.@case.lib_package;
-using sl = KeywordDirectorySegment.slice.sl_package;
+using sl = KeywordDirectorySegment.Δslice.sl_package;
 using structpb = KeywordDirectorySegment.@struct.structpb_package;
 using KeywordDirectorySegment.@case;
 using KeywordDirectorySegment.@struct;
-using KeywordDirectorySegment.array;
+using KeywordDirectorySegment.Δarray;
 
 partial class main_package {
 

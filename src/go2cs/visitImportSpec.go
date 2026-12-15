@@ -1183,12 +1183,17 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 	// embedded C# keyword is escaped per namespace level (the `in` of gopkg.in → `gopkg.@in`), which is
 	// exactly what the DECLARATION side (getProjectName → getCoreSanitizedIdentifier) has always done —
 	// the two agreeing is what makes a `gopkg.in/*` dependency referenceable from its importers.
+	//
+	// A namespace element also takes the declaring side's golib-reserved rename (importNamespaceElement):
+	// a `slice/` directory is `Δslice` on both sides. The class element keeps getSanitizedImport alone,
+	// since it may already carry the `_package` suffix the rename would otherwise read as reserved.
 	for i, part := range importPathParts {
 		if i == len(importPathParts)-1 {
-			part = part + packageSuffix
+			importPathParts[i] = getSanitizedImport(part + packageSuffix)
+			continue
 		}
 
-		importPathParts[i] = getSanitizedImport(part)
+		importPathParts[i] = importNamespaceElement(part)
 	}
 
 	return strings.Join(importPathParts, ".")

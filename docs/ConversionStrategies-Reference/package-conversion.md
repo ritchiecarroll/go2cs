@@ -527,6 +527,43 @@ package macos. --> <!-- The design is [the sibling-package design note](../phase
 Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, the four exempt shapes, the convergence) and
 the behavioral `SiblingPackageNames` test.
 
+## A directory named like a keyword or a golib name is spelled one way on both sides
+
+**Every import-path element is spelled by one rule on the declaring side and the importing side: a C# keyword takes `@`, a golib-reserved name takes `Δ`.** No Go identifier can be a Go keyword, but a directory can be named `struct` or `case`, and nothing stops one being named `slice` or `array`:
+
+```go
+import (
+	"KeywordDirectorySegment/array/x"         // package x, under a directory named array
+	"KeywordDirectorySegment/case/lib"        // package lib, under a directory named case
+	sl "KeywordDirectorySegment/slice"        // package sl, in a directory named slice
+	structpb "KeywordDirectorySegment/struct" // package structpb, in a directory named struct
+)
+```
+
+<!-- source: src/tests/Behavioral/KeywordDirectorySegment/main.cs.target:4-10 -->
+```csharp
+using x = KeywordDirectorySegment.Δarray.x_package;
+using lib = KeywordDirectorySegment.@case.lib_package;
+using sl = KeywordDirectorySegment.Δslice.sl_package;
+using structpb = KeywordDirectorySegment.@struct.structpb_package;
+using KeywordDirectorySegment.@case;
+using KeywordDirectorySegment.@struct;
+using KeywordDirectorySegment.Δarray;
+```
+
+The package itself declares the same spelling (`namespace go.KeywordDirectorySegment.Δslice;`). The keyword half covers
+the C# keywords that are Go keywords too (`break`, `case`, `continue`, `default`, `else`, `for`, `goto`, `if`,
+`interface`, `return`, `struct`, `switch`), which the identifier escape had left out because no identifier reaches it;
+golang/protobuf's `ptypes/struct` is the real case, and its bare segment was a syntax error at both ends. The reserved
+half is the `Δ` rename `getCoreSanitizedIdentifier` gives a declared namespace element; the import side applies it to
+every namespace element (`importNamespaceElement`), and never to the class element or to an import alias, which keep
+`getSanitizedImport`'s spelling. The contextual keywords `select` and `var` stay bare: both are valid namespace
+segments. <!-- 2026-12-15, atlas class #2 (P6, claude/p6-atlas-naming), with P3's SF1 (the reserved half) folded in.
+Census at go1.26.12: no std or cmd directory is such a segment in a namespace position (cmd/compile/internal/slice
+and builtin are class elements). -->
+Guarded by `TestKeywordDirectorySegmentsAreEscaped`, `TestReservedDirectorySegmentsAgree` and the behavioral
+`KeywordDirectorySegment` test, output-compared vs Go.
+
 ## Generated output path: `$(OutDir)` defers to `$(BaseOutputPath)`
 
 Both project templates (`src/go2cs/csproj-template.xml` and the `-tests` host's `test-csproj-template.xml`) give the generated project a stable default output path:

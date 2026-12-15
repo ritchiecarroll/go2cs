@@ -45,6 +45,31 @@ func TestKeywordDirectorySegmentsAreEscaped(t *testing.T) {
 	}
 }
 
+// TestReservedDirectorySegmentsAgree holds the golib-reserved half of the same root: the declaring side
+// Δ-renames a reserved directory element, so the import side must spell it the same way.
+func TestReservedDirectorySegmentsAgree(t *testing.T) {
+	if got, want := namespaceWithDirectorySegment("go.example", "example/slice", "sl"), "go.example.Δslice"; got != want {
+		t.Errorf("namespaceWithDirectorySegment = %q, want %q", got, want)
+	}
+
+	for _, c := range []struct{ path, suffix, want string }{
+		{"example/array/x", PackageSuffix, "example.Δarray.x_package"},
+		{"example/type/inner/y", PackageSuffix, "example.Δtype.inner.y_package"},
+		{"example/struct/z", PackageSuffix, "example.@struct.z_package"},
+		// The CLASS element keeps its spelling, even when a caller hands it with the suffix already on.
+		{"example/atomic_package", "", "example.atomic_package"},
+	} {
+		if got := convertImportPathToNamespace(c.path, c.suffix); got != c.want {
+			t.Errorf("convertImportPathToNamespace(%q, %q) = %q, want %q", c.path, c.suffix, got, c.want)
+		}
+	}
+
+	// An import ALIAS is spelled by getSanitizedImport, which stays free of the rename.
+	if got := getSanitizedImport("slice"); got != "slice" {
+		t.Errorf("getSanitizedImport(%q) = %q, want it bare", "slice", got)
+	}
+}
+
 // TestSystemNumericsTypeNamesAreQualified holds the System.Numerics half of systemCollidingTypeNames: the
 // csproj template carries a global `using System.Numerics;`, so a bare local Vector in a file-scope
 // record is ambiguous (CS0104, gonum's mat.Vector) unless rooted at the package class.

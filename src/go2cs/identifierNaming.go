@@ -343,11 +343,34 @@ func getCoreSanitizedIdentifier(identifier string) string {
 		return "@" + identifier
 	}
 
-	if reserved.Contains(identifier) || strings.HasSuffix(identifier, PackageSuffix) {
+	if takesShadowPrefix(identifier) {
 		return ShadowVarMarker + identifier
 	}
 
 	return identifier
+}
+
+// takesShadowPrefix reports whether getCoreSanitizedIdentifier Δ-prefixes a sanitized name: a golib-reserved
+// word, or a name ending in the package-class suffix.
+func takesShadowPrefix(identifier string) bool {
+	return reserved.Contains(identifier) || strings.HasSuffix(identifier, PackageSuffix)
+}
+
+// importNamespaceElement renders one NAMESPACE element of an import path (any element but the class one)
+// on the IMPORT side, spelled as the DECLARING side spells it. The declaring side (getProjectName,
+// namespaceWithDirectorySegment) builds each element through getCoreSanitizedIdentifier, which Δ-renames
+// a golib-reserved word; getSanitizedImport, which also spells import ALIASES, does not. So a package in
+// a directory named `slice` declared `namespace go.<mod>.Δslice;` while its importers wrote
+// `<mod>.slice.<pkg>_package`, a namespace that does not exist. The rename lands on the element's last
+// dot-separated part, where getCoreSanitizedIdentifier applies it.
+func importNamespaceElement(element string) string {
+	parts := strings.Split(getSanitizedImport(element), ".")
+
+	if last := parts[len(parts)-1]; takesShadowPrefix(last) {
+		parts[len(parts)-1] = ShadowVarMarker + last
+	}
+
+	return strings.Join(parts, ".")
 }
 
 // removeLeadingSanitizationMarker strips ONE leading "@" keyword-escape marker, recovering the
