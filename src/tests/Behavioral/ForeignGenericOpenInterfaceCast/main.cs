@@ -18,13 +18,13 @@ internal static void register<T, TΔObject>(ж<cache.Informer<T, TΔObject>> Ꮡ
 {
     ref var inf = ref Ꮡinf.DerefOrNull();
 
-    inf.AddHandler(new cache_HandlerFuncsᴠHandler(new cache.HandlerFuncs<T, TΔObject>(
+    inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
         AddFunc: [GoFunc("register[...].func1")] (T obj) => {
             var evalᴛ1 = TΔObject.GetName(obj);
             fmt.Println(tag, "value add", evalᴛ1);
         }
     )));
-    inf.AddHandler(new cache_HandlerFuncsжHandler(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
+    inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
         AddFunc: [GoFunc("register[...].func2")] (T obj) => {
             var evalᴛ2 = TΔObject.GetName(obj);
             fmt.Println(tag, "pointer add", evalᴛ2);
@@ -32,11 +32,11 @@ internal static void register<T, TΔObject>(ж<cache.Informer<T, TΔObject>> Ꮡ
     ))));
 }
 
-internal static lib.Getter<T> wrap<T>(T v) { return new lib_BoxᴠGetter(new lib.Box<T>(V: v.ΔCopy())); }
+internal static lib.Getter<T> wrap<T>(T v) { return new lib_BoxᴠGetter<T>(new lib.Box<T>(V: v.ΔCopy())); }
 
-internal static lib.Getter<T> wrapPointer<T>(T v) { return new lib_BoxжGetter(Ꮡ(new lib.Box<T>(V: v.ΔCopy()))); }
+internal static lib.Getter<T> wrapPointer<T>(T v) { return new lib_BoxжGetter<T>(Ꮡ(new lib.Box<T>(V: v.ΔCopy()))); }
 
-internal static lib.Valuer<V> values<K, V>(K k, V v) { return new lib_PairᴠValuer(new lib.Pair<K, V>(Key: k.ΔCopy(), Val: v.ΔCopy())); }
+internal static lib.Valuer<V> values<K, V>(K k, V v) { return new lib_PairᴠValuer<K, V>(new lib.Pair<K, V>(Key: k.ΔCopy(), Val: v.ΔCopy())); }
 
 internal static void main() {
     var inf = Ꮡ(new cache.Informer<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>());

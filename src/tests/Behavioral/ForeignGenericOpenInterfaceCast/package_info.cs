@@ -36,11 +36,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<T, TΔObject>, go.ForeignGenericOpenInterfaceCast.cache_package.Handler<T, TΔObject>>(Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<,>), typeof(go.ForeignGenericOpenInterfaceCast.cache_package.Handler<,>))]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<,>), typeof(go.ForeignGenericOpenInterfaceCast.cache_package.Handler<,>), Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Box<>), typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Getter<>))]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Box<>), typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Getter<>), Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Pair<,>), typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Valuer<>), InterfaceArguments = new[] { 1 })]
 [assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>, go.ForeignGenericOpenInterfaceCast.cache_package.Handler<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>>(Pointer = true)]
 [assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>, go.ForeignGenericOpenInterfaceCast.cache_package.Handler<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>>]
 [assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.lib_package.Box<@string>, go.ForeignGenericOpenInterfaceCast.lib_package.Getter<@string>>(Pointer = true)]
-[assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.lib_package.Box<T>, go.ForeignGenericOpenInterfaceCast.lib_package.Getter<T>>(Pointer = true)]
 [assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.lib_package.Box<nint>, go.ForeignGenericOpenInterfaceCast.lib_package.Getter<nint>>]
 [assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.lib_package.Pair<@string, bool>, go.ForeignGenericOpenInterfaceCast.lib_package.Valuer<bool>>]
 // </InterfaceImplementations>
