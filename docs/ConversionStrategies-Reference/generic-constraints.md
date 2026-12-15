@@ -448,18 +448,18 @@ since the pair calls the element's methods as extensions. The `using` sits insid
 package in that parent namespace named like a standard one (a local `fmt`) cannot make the package names in the
 file's `[assembly:]` records ambiguous:
 
-<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:12 -->
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:19 -->
 ```go
 func mergeUnique[T keys.Keyed](merged []T, batch *[]T, seen map[keys.Key]bool) []T {
 ```
 
-<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:9-10 -->
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:14-15 -->
 ```csharp
 internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
     where TΔKeyed : struct, keysꓸKeyedΔshape<T>
 ```
 
-<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:42 -->
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:47 -->
 ```csharp
         merged = mergeUnique<keys.Key, keysꓸKeyᴠkeysꓸKeyedΔshape>(merged, ref batch, seen);
 ```

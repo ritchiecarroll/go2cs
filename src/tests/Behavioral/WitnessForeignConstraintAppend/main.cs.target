@@ -1,10 +1,15 @@
 namespace go;
 
 using fmt = fmt_package;
+using lfmt = WitnessForeignConstraintAppend.fmt_package;
 using keys = WitnessForeignConstraintAppend.keys_package;
 using WitnessForeignConstraintAppend;
 
 partial class main_package {
+
+partial struct named /*@string*/;
+
+internal static @string String(this named n) { return lfmt.Label((@string)n); }
 
 internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
     where TΔKeyed : struct, keysꓸKeyedΔshape<T>
@@ -54,6 +59,9 @@ internal static void main() {
     fmt.Println(len(spare), len(grown), spare[..1][0].Target);
 
     fmt.Println(names());
+
+    fmt.Stringer s = ((named)(@string)"w");
+    fmt.Println(s.String());
 }
 
 } // end main_package
