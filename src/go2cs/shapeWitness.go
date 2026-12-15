@@ -3333,19 +3333,22 @@ func shapeWitnessArity(object types.Object) int {
 	return 0
 }
 
-// shapeWitnessArityDelta is how many more C# type parameters than Go ones a declaration has: its witness parameters,
-// less one per erased pointer-method position, whose witness takes the Go parameter's place
-// (shapeWitnessErasedPosition) rather than standing beside it. It is what an open generic name over the declaration
-// counts (`typeof(values<,>)` for `values[T any, P MarkerPtr[T]]`).
+// shapeWitnessArityDelta is how many C# type parameters a declaration has beyond its Go ones: its witness parameters,
+// less one per erased pointer-method position (shapeWitnessErasedPosition). A carrier's witness takes the erased
+// parameter's place rather than standing beside it; a selected declaration that is not a carrier drops the erased
+// parameter with nothing in its place. It is what an open generic name over the declaration counts: `values<,>` for a
+// carrier `values[T any, P MarkerPtr[T]]`, `values<>` for the same declaration selected but not a carrier.
 func shapeWitnessArityDelta(object types.Object) int {
-	delta := shapeWitnessArity(object)
+	decl := shapeWitnessDeclFor(object)
 
-	if delta == 0 {
+	if decl == nil {
 		return 0
 	}
 
-	for _, tp := range shapeWitnessDeclFor(object).tps {
-		if _, erased := pointerMethodCore(tp); erased {
+	delta := shapeWitnessArity(object)
+
+	for i := range decl.tps {
+		if shapeWitnessErasedPosition(object, i) {
 			delta--
 		}
 	}
