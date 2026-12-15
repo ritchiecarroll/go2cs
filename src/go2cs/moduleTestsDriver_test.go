@@ -494,3 +494,49 @@ func TestExternalTestCopiesAForeignInlineStructWhole(t *testing.T) {
 			"declares no ΔClone (CS1061):\n%s", test)
 	}
 }
+
+// TestForeignInlineArrayComparesWithALiteral: x/sys v0.47.0's windows tests compare `guid.Data4 == [8]byte{}`. Data4
+// is an array8<byte>, the literal was spelled array<byte>, and the two have no == between them (CS0019). An array
+// literal compared with an inline array is the member's constructor, as a literal stored into one already is; two
+// inline arrays compare through the member's own operator.
+func TestForeignInlineArrayComparesWithALiteral(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	app := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(app, "go.mod"), "module example.com/icmp\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(app, "lib", "lib.go"), "package lib\n\nimport \"unsafe\"\n\n"+
+		"type GUID struct {\n\tData1 uint32\n\tData4 [8]byte\n}\n\n"+
+		"func FromBytes(b *[12]byte) *GUID { return (*GUID)(unsafe.Pointer(b)) }\n")
+	writeModuleFile(t, filepath.Join(app, "lib", "lib_test.go"), "package lib_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/icmp/lib\"\n)\n\n"+
+		"func TestCompares(t *testing.T) {\n"+
+		"\tg := lib.GUID{Data4: [8]byte{7}}\n"+
+		"\tif g.Data4 == [8]byte{} || [8]byte{7} != g.Data4 {\n"+
+		"\t\tt.Fatal(g.Data1)\n"+
+		"\t}\n"+
+		"}\n")
+
+	if err := runTestClosureFailureModule(t, app); err != nil {
+		t.Fatalf("runModuleTests: %v", err)
+	}
+
+	body, err := os.ReadFile(filepath.Join(root, "out", "src", "example.com", "icmp", "lib", "lib_test.cs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	test := string(body)
+
+	// Vacuity: the struct literal's own Data4 is spelled as the member, so the external test reads lib's record.
+	if !strings.Contains(test, "new array8<byte>(7)") {
+		t.Fatalf("fixture's GUID literal must spell Data4 as lib holds it:\n%s", test)
+	}
+
+	for _, want := range []string{"g.Data4 == new array8<byte>()", "new array8<byte>(7) != g.Data4"} {
+		if !strings.Contains(test, want) {
+			t.Errorf("want %q: an array literal compared with an inline array is the member's constructor, or C# has "+
+				"no == between array8<byte> and array<byte> (CS0019):\n%s", want, test)
+		}
+	}
+}
