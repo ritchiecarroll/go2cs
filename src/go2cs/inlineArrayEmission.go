@@ -137,20 +137,35 @@ func (v *Visitor) markInlineArrayLiteralCompared(binaryExpr *ast.BinaryExpr) {
 		return
 	}
 
-	for _, pair := range [2][2]ast.Expr{{binaryExpr.X, binaryExpr.Y}, {binaryExpr.Y, binaryExpr.X}} {
-		lit, isLit := ast.Unparen(pair[1]).(*ast.CompositeLit)
+	v.markInlineArrayLiteralComparedWith(binaryExpr.X, binaryExpr.Y)
+	v.markInlineArrayLiteralComparedWith(binaryExpr.Y, binaryExpr.X)
+}
 
-		if !isLit || !v.isInlineArrayExpr(pair[0]) {
-			continue
+// markInlineArrayCaseLiterals marks each array literal case of a switch whose tag is an inline array, since every
+// case compares with the tag: `switch g.Data4 { case [8]byte{1}: }` tests `ᴛ == new array8<byte>(1)`.
+func (v *Visitor) markInlineArrayCaseLiterals(tag ast.Expr, caseClauses []*ast.CaseClause) {
+	for _, caseClause := range caseClauses {
+		for _, expr := range caseClause.List {
+			v.markInlineArrayLiteralComparedWith(tag, expr)
+		}
+	}
+}
+
+// markInlineArrayLiteralComparedWith marks other for the member's constructor when it is an array literal and
+// inline is an inline array (isInlineArrayExpr) it is compared with.
+func (v *Visitor) markInlineArrayLiteralComparedWith(inline, other ast.Expr) {
+	lit, isLit := ast.Unparen(other).(*ast.CompositeLit)
+
+	if !isLit || !v.isInlineArrayExpr(inline) {
+		return
+	}
+
+	if array, isArray := types.Unalias(v.info.TypeOf(inline)).Underlying().(*types.Array); isArray && array.Len() > 0 {
+		if v.inlineArrayLiterals == nil {
+			v.inlineArrayLiterals = map[*ast.CompositeLit]*types.Array{}
 		}
 
-		if array, isArray := types.Unalias(v.info.TypeOf(pair[0])).Underlying().(*types.Array); isArray && array.Len() > 0 {
-			if v.inlineArrayLiterals == nil {
-				v.inlineArrayLiterals = map[*ast.CompositeLit]*types.Array{}
-			}
-
-			v.inlineArrayLiterals[lit] = array
-		}
+		v.inlineArrayLiterals[lit] = array
 	}
 }
 
