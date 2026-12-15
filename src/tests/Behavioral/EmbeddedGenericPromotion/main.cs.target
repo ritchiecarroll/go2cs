@@ -59,6 +59,25 @@ partial struct podFirster {
     /*embed*/ internal local<ж<Pod>> local;
 }
 
+partial interface Adder {
+    void Add(nint v);
+    (slice<nint>, error) List(@string prefix);
+}
+
+partial struct ptrIndexer {
+    /*embed*/ public ж<EmbeddedGenericPromotion.lib_package.Indexer<nint>> Indexer;
+}
+
+partial interface Getter {
+    (nint, error) Get(nint i);
+}
+
+partial struct shadowLister {
+    /*embed*/ public EmbeddedGenericPromotion.lib_package.Indexer<nint> Indexer;
+}
+
+internal static (nint, error) Get(this shadowLister s, nint i) { return (-1, default); }
+
 internal static void main() {
     PodLister pl = new podLister(lib.New<ж<Pod>>("default", Ꮡ(new Pod(Name: "a")), Ꮡ(new Pod(Name: "b"))));
     var (pods, _) = pl.List("x");
@@ -88,6 +107,31 @@ internal static void main() {
 
     PodFirster pf = new podFirster(new local<ж<Pod>>(items: [Ꮡ(new Pod(Name: "g"))]));
     fmt.Println(pf.First().Name);
+
+    var il2 = Ꮡ(new intLister(lib.New<nint>("ints2", 1)));
+    il2.of(intLister.ᏑIndexer).Add(2);
+    Adder a = new intListerжAdder(il2);
+    a.Add(3);
+    var (ᴛ1, ᴛ2) = il2.Value.Indexer.List("z");
+    fmt.Println(ᴛ1, ᴛ2);
+    fmt.Println(il2.Label);
+
+    ref var x = ref heap<lib.Indexer<nint>>(lib.New<nint>("ptr", 7), out var Ꮡx);
+    var pi = new ptrIndexer(Ꮡx);
+    pi.Indexer.Value.Add(8);
+    Adder a2 = pi;
+    a2.Add(9);
+    var (v, _) = pi.Indexer.Value.Get(0);
+    var (ᴛ3, ᴛ4) = x.List("p");
+    fmt.Println(ᴛ3, ᴛ4);
+    fmt.Println(pi.Label, v);
+
+    var sh = new shadowLister(lib.New<nint>("sh", 5));
+    var (g1, _) = sh.Get(0);
+    var (g2, _) = sh.Indexer.Get(0);
+    Getter gl = sh;
+    var (g3, _) = gl.Get(0);
+    fmt.Println(g1, g2, g3);
 }
 
 } // end main_package

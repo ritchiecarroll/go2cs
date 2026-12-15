@@ -7,13 +7,16 @@ partial class lib_package {
 partial struct Indexer<T> {
     internal slice<T> items;
     internal @string ns;
+    public @string Label;
 }
 
 public static Indexer<T> New<T>(@string ns, params variadic<T> itemsʗp) {
     var items = itemsʗp.slice();
 
-    return new Indexer<T>(items: items, ns: ns);
+    return new Indexer<T>(items: items, ns: ns, Label: "label:"u8 + ns);
 }
+
+internal static void Add⁔<T>(/*this*/ ref Indexer<T> r, T v) { r.items = append(r.items, v.ΔCopy()); }
 
 internal static (slice<T> ret, error err) List⁔<T>(/*this*/ Indexer<T> r, @string prefix) { return (r.items, default); }
 

@@ -36,12 +36,19 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<intLister, Adder>(Pointer = true)]
+[assembly: GoImplement<intLister, Getter>]
 [assembly: GoImplement<intLister, IntLister>(Pointer = true)]
 [assembly: GoImplement<intLister, IntLister>]
 [assembly: GoImplement<localLister, Firster>]
 [assembly: GoImplement<podFirster, PodFirster>]
 [assembly: GoImplement<podKinds, KindLister>]
 [assembly: GoImplement<podLister, PodLister>]
+[assembly: GoImplement<ptrIndexer, Adder>]
+[assembly: GoImplement<ptrIndexer, Getter>]
+[assembly: GoImplement<ptrIndexer, IntLister>]
+[assembly: GoImplement<shadowLister, Getter>]
+[assembly: GoImplement<shadowLister, IntLister>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,6 +57,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Pod))]
+[assembly: GoFieldAccess(typeof(intLister))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -59,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gAqQIKCgoKCtIKClIKCloKClIKUgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WpSCgoKCgrSCgpSCgpaCgpSClIKUgpiCgoKCkpaCgoKCgoKSloKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,7 +89,11 @@ public static partial class main_package
     internal partial struct podFirster {}
     internal partial struct podKinds {}
     internal partial struct podLister {}
+    internal partial struct ptrIndexer {}
+    internal partial struct shadowLister {}
+    public partial interface Adder {}
     public partial interface Firster {}
+    public partial interface Getter {}
     public partial interface IntLister {}
     public partial interface KindLister {}
     public partial interface PodFirster {}

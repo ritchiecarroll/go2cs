@@ -45,6 +45,21 @@ type PodFirster interface{ First() *Pod }
 // podFirster embeds a same-package generic instantiation at a pointer type.
 type podFirster struct{ local[*Pod] }
 
+type Adder interface {
+	Add(v int)
+	List(prefix string) ([]int, error)
+}
+
+// ptrIndexer embeds the generic struct by POINTER.
+type ptrIndexer struct{ *lib.Indexer[int] }
+
+type Getter interface{ Get(i int) (int, error) }
+
+// shadowLister declares its own Get, which shadows the promoted one.
+type shadowLister struct{ lib.Indexer[int] }
+
+func (s shadowLister) Get(i int) (int, error) { return -1, nil }
+
 func main() {
 	var pl PodLister = podLister{lib.New("default", &Pod{Name: "a"}, &Pod{Name: "b"})}
 	pods, _ := pl.List("x")
@@ -73,4 +88,31 @@ func main() {
 
 	var pf PodFirster = podFirster{local[*Pod]{items: []*Pod{{Name: "g"}}}}
 	fmt.Println(pf.First().Name)
+
+	// A pointer-receiver method promoted through a value embed, on a pointer and through an interface, and a
+	// promoted field.
+	il2 := &intLister{lib.New("ints2", 1)}
+	il2.Add(2)
+	var a Adder = il2
+	a.Add(3)
+	fmt.Println(il2.List("z"))
+	fmt.Println(il2.Label)
+
+	// The pointer embed: the methods and the field reach the shared Indexer.
+	x := lib.New("ptr", 7)
+	pi := ptrIndexer{&x}
+	pi.Add(8)
+	var a2 Adder = pi
+	a2.Add(9)
+	v, _ := pi.Get(0)
+	fmt.Println(x.List("p"))
+	fmt.Println(pi.Label, v)
+
+	// A method the outer struct declares shadows the promoted one, directly and through an interface.
+	sh := shadowLister{lib.New("sh", 5)}
+	g1, _ := sh.Get(0)
+	g2, _ := sh.Indexer.Get(0)
+	var gl Getter = sh
+	g3, _ := gl.Get(0)
+	fmt.Println(g1, g2, g3)
 }

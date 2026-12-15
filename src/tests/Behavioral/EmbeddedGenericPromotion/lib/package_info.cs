@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsaoKaWgoKUggAMFMCmooKClA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwcoqiWloKClIIADBTApqKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedGenericPromotion;
@@ -113,6 +113,7 @@ public static partial class lib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class libᴛIndexer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T>(this ref Indexer<T> r, T v) => lib_package.Add⁔<T>(ref r, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<T> ret, error err) List<T>(this Indexer<T> r, @string prefix) => lib_package.List⁔<T>(r, prefix);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (T, error) Get<T>(this Indexer<T> r, nint i) => lib_package.Get⁔<T>(r, i);
 }

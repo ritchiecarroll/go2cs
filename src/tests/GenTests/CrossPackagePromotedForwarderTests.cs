@@ -67,7 +67,7 @@ public class CrossPackagePromotedForwarderTests
 
                 public partial struct Foreign { }
 
-                public partial struct Box<T> { }
+                public partial struct Box<T> { public T Val; public int Tag; }
 
                 internal partial struct hidden { }
 
@@ -283,6 +283,12 @@ public class CrossPackagePromotedForwarderTests
                 [GoType] partial struct HasPtrBox
                 {
                     public partial ref xa_package.Box<ж<Item>> Box { get; }
+                }
+
+                // Box embedded by POINTER (`struct{ *xa.Box[int] }`).
+                [GoType] partial struct HasBoxPtr
+                {
+                    public partial ref ж<xa_package.Box<int>> Box { get; }
                 }
             }
         }
@@ -545,6 +551,25 @@ public class CrossPackagePromotedForwarderTests
             StringAssert.Contains(generated, $"public static int M(this global::go.main_package.{structName} target) => target.{hop}.M();",
                 $"{structName} keeps its same-package forwarder; a change here is a behavior change to re-measure against Go");
         }
+    }
+
+    [TestMethod]
+    public void AGenericEmbedPromotesItsFieldsAtTheInstantiation()
+    {
+        Run run = GenerateClean(Consumer);
+
+        // Box<T>'s fields are declared over T in metadata; the struct embeds Box<int>, so the promoted accessor
+        // names `int`, and through the pointer embed it descends the box.
+        (string box, _) = Split(GeneratedFor(run, "HasBox"), "mainᴛHasBoxᴛxpkg");
+        StringAssert.Contains(box, "public ref int Val => ref Box.Val;");
+        StringAssert.Contains(box, "public ref int Tag => ref Box.Tag;");
+
+        (string ptrBox, _) = Split(GeneratedFor(run, "HasPtrBox"), "mainᴛHasPtrBoxᴛxpkg");
+        StringAssert.Contains(ptrBox, "public ref global::go.ж<global::go.main_package.Item> Val => ref Box.Val;");
+
+        (string boxPtr, _) = Split(GeneratedFor(run, "HasBoxPtr"), "mainᴛHasBoxPtrᴛxpkg");
+        StringAssert.Contains(boxPtr, "public ref int Val => ref Box.Value.Val;");
+        StringAssert.Contains(boxPtr, "public ref int Tag => ref Box.Value.Tag;");
     }
 
     [TestMethod]

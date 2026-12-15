@@ -7,10 +7,16 @@ import "fmt"
 type Indexer[T any] struct {
 	items []T
 	ns    string
+	Label string
 }
 
 // New builds an Indexer over items.
-func New[T any](ns string, items ...T) Indexer[T] { return Indexer[T]{items: items, ns: ns} }
+func New[T any](ns string, items ...T) Indexer[T] {
+	return Indexer[T]{items: items, ns: ns, Label: "label:" + ns}
+}
+
+// Add appends an item: a pointer-receiver method of the generic struct.
+func (r *Indexer[T]) Add(v T) { r.items = append(r.items, v) }
 
 // List returns every item.
 func (r Indexer[T]) List(prefix string) (ret []T, err error) { return r.items, nil }
