@@ -248,3 +248,12 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- SEAT claude/p2-embedded-generic-promotion — **A struct that embeds another package's generic struct has its
+  methods.** `type podLister struct{ listers.ResourceIndexer[*v1.Pod] }`, as every client-go lister declares it, now
+  has `List` and `Get` and satisfies `PodLister` through them, as in Go. Before, the package failed to build
+  (CS0411 in each lister's interface implementation).
+  <!-- go2cs-gen GetUnderlyingTypeName unwraps a box only at the head of a name (`Indexer<ж<Pod>>` read as `Pod>`);
+       StructTypeTemplate.GetMetadataPromotedMethods binds a cross-package generic embed's methods to its
+       instantiation (ResolveEmbedInstantiation, BindToInstantiation); EmitCrossPackage serves a generic embed of a
+       non-generic struct. Behavioral row EmbeddedGenericPromotion; GenTests CrossPackagePromotedForwarderTests.
+       674 CS0411 in 51 client-go listers packages (P2 pass 5, 2fee9c02ae). -->

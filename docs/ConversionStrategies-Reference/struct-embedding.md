@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2677 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1346 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2754 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1346 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -125,6 +125,33 @@ same package. (Guarded by the `SameNamePackagePromotion` behavioral test, two su
 compared with Go, and by `GenTests/SameNamePackageIdentityTests`.)<!-- 2026-12-13, P2 T36 seat: 1925 CS1929 in the
 client-go closure (P1's re-measure at b8d59ddcc1), 192 of them in k8s.io/api/rbac/v1; the row read 18 CS1929 at
 88a8e5dd5c (Role 8, RoleList 4, Binding 6). -->
+
+**A generic struct from another package promotes its methods at the embedded instantiation.** Go promotes the
+methods of `lib.Indexer[*Pod]` into `type podLister struct{ lib.Indexer[*Pod] }` as it does a non-generic embed's,
+and client-go's listers rest on it: every `podLister` satisfies `PodLister` through `ResourceIndexer[*v1.Pod]`'s
+`List` and `Get` alone. Two things kept the struct from having them, so its interface implementation called
+`this.List(prefix)` and failed to build (CS0411 where the method holder was in scope, CS1061 or CS1929 where it was
+not). The generator's lookup of an embed by name unwrapped a pointer box wherever `ж<` appeared in the name, so
+`Indexer<ж<Pod>>` was looked up as `Pod>` and no embed at a pointer type argument resolved, in the same package or
+another; it now unwraps a box only at the head of the name. And the embed's methods live in its method holder over
+the type's own parameters (`List<T>(this Indexer<T> r, @string prefix)`), while the sibling class's forwarders
+refused any generic embed. The generator now binds each such method to the instantiation the struct embeds, read by
+binding the embed's own spelling inside the struct's body, so the forwarder names the type arguments where the
+declaration named `T`:
+
+<!-- illustration: go2cs-gen output for the EmbeddedGenericPromotion row (generated files are not tracked) -->
+```csharp
+[global::go.GoPromoted] internal static (global::go.slice<global::go.ж<global::go.main_package.Pod>> ret, global::go.error err) List(this global::go.main_package.podLister target, global::go.@string prefix) => target.Indexer.List(prefix);
+```
+
+with its `ж<podLister>` twin beside it. A constrained type parameter binds the same way, with its shape argument
+(`lib.Kinds[*Pod]` is `Kinds<ж<Pod>, ObjectΔshapeDyn<ж<Pod>>>`). A generic ENCLOSING struct is still not served,
+because its forwarders would need its type parameters and their constraints declared again. (Guarded by the
+`EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another package,
+a same-package generic at a pointer type, and run-time method-set assertions, output compared with Go. Also by
+GenTests `CrossPackagePromotedForwarderTests`.)<!-- 2026-12-15, P2 W-L seat: 674 CS0411 in 51
+k8s.io/client-go/listers packages of the client-go closure (pass 5 at the T37 union 2fee9c02ae); the row read 6
+errors at 2fee9c02ae. -->
 
 ## An embedded struct is an INLINE field, so a value copy copies it
 
