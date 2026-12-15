@@ -2663,7 +2663,8 @@ with CS0305 at the conversion, as does an alias of such a type
 function, at the function's own type parameter
 (`func register[T cache.Object](inf cache.TypedSharedIndexInformer[T]) { inf.AddTypedEventHandler(cache.TypedResourceEventHandlerFuncs[T]{...}) }`),
 fails with CS1503 at the cast, or with CS0246 in generated adapter code for a pointer conversion, and so does a
-conversion at a composite of the type parameter (`lib.Box[[]T]{...}` as `lib.Getter[[]T]`) or at one parameter
+conversion at a composite of the type parameter (`lib.Box[[]T]{...}` as `lib.Getter[[]T]`), at a func type over it
+(`&lib.Box[func() T]{...}` as `lib.Getter[func() T]`) or at one parameter
 repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`). A pointer
 conversion at a type the program keeps unexported (`&cache.TypedResourceEventHandlerFuncs[*pod]{...}`) fails with
 CS0051.
@@ -2681,6 +2682,8 @@ an unexported type is internal.
 
 **Workaround.** None in 1.26.12.1 short of avoiding the conversion: implement the interface on a type of your own
 package and convert that.
+<!-- 2026-12-15, P5 L4e fold residual (P3 close-check 20261215T091222Z): the func-typed shape added to the symptom. Red
+     in the row's deferred arm at 999ea18a75 (CS0246 x7, CS0426 x7, CS0111 x4, CS0579 x2, CS0102 x1), green at the cure. -->
 <!-- 2026-12-15, P5 L4e fold (P3 20261215T064758Z SF1, COORD 20261215T070429Z): the composite and repeated-parameter
      shapes added to the symptom and the fix. Pre-existing at c34d79319b and at 866122ae8e alike; red in the
      ForeignGenericOpenInterfaceCast row's nested/keyed/same arms at 866122ae8e (CS0246 x14 with T in package_info.cs,

@@ -1994,7 +1994,7 @@ parameter. The route matches each interface argument to the type argument identi
 arguments are identical it takes the position the definitions implement: `Pair[T, T]` as `Valuer[T]` names the
 second, the parameter `Value` returns.
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.go:33-41 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.go:33-46 -->
 ```go
 // A COMPOSITE of the function's type parameter as the type argument, by value and by pointer, and a type whose two
 // arguments are the same parameter (the interface takes the second).
@@ -2005,11 +2005,17 @@ func keyed[T any](v T) lib.Getter[map[string]T] {
 }
 
 func same[T comparable](v T) lib.Valuer[T] { return lib.Pair[T, T]{Key: v, Val: v} }
+
+// A FUNC type over the function's type parameter as the type argument, by pointer.
+func deferred[T any](v T) lib.Getter[func() T] {
+	return &lib.Box[func() T]{V: func() T { return v }}
+}
 ```
 
-These take the same three records and instantiate the same adapters at their own arguments:
+These take the same three records and instantiate the same adapters at their own arguments, a func type as
+`Func<T>`:
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:41-47 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:41-53 -->
 ```csharp
 internal static lib.Getter<slice<T>> nested<T>(T v) { return new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(V: [v.ΔCopy()])); }
 
@@ -2018,6 +2024,12 @@ internal static lib.Getter<map<@string, T>> keyed<T>(T v) {
 }
 
 internal static lib.Valuer<T> same<T>(T v) { return new lib_PairᴠValuer<T, T>(new lib.Pair<T, T>(Key: v.ΔCopy(), Val: v.ΔCopy())); }
+
+internal static lib.Getter<Func<T>> deferred<T>(T v) {
+    v = v.ΔCopy();
+
+    return new lib_BoxжGetter<Func<T>>(Ꮡ(new lib.Box<Func<T>>(V: [GoFunc("deferred[...].func1")] () => v.ΔCopy())));
+}
 ```
 
 go2cs-gen builds both adapters in the importer, since the other package's struct cannot take the interface as a
@@ -2031,10 +2043,14 @@ gets an internal `cache_HandlerFuncsжHandler`, since a public adapter's constru
 type (CS0051). Before, an open cast recorded nothing and named the closed casts' adapter, which does not take the
 open type (CS1503); in the pointer form the record named `T` out of scope, and the adapter go2cs-gen generated
 from it failed CS0246. Guarded by the `ForeignGenericOpenInterfaceCast` behavioral test (the carrier's value and
-pointer forms, `Box[T]` by value and by pointer, `Pair[K, V]` as `Valuer[V]`, the composite and repeated arguments,
+pointer forms, `Box[T]` by value and by pointer, `Pair[K, V]` as `Valuer[V]`, the composite, func-typed and repeated arguments,
 beside closed controls of each, output-compared against `go run`, red at its base with CS1503, CS0246, CS0111,
 CS0579 and CS0102) and by `TestForeignGenericOpenInterfaceCastRecordsDefinitions` and
 `TestForeignGenericOpenInterfaceCastCompositeArguments` in the converter.
+<!-- 2026-12-15, P5 L4e fold residual (P3 close-check 20261215T091222Z, SF1 residual): the func-typed arm added to both
+     snippets and to the guard sentence. Red at 999ea18a75 with the arm in the row, built on linux: rc 1, CS0246 x7,
+     CS0426 x7, CS0111 x4, CS0579 x2, CS0102 x1 (Box<Func<U>> recorded with U unbound); the eligibility now also takes a
+     closed-looking target that mentions a type parameter. At the cure the row builds and matches go run ("func 5"). -->
 <!-- 2026-12-15, P5 L4e fold (P3 cure read 20261215T064758Z SF1; COORD 20261215T070429Z: extend if the cure generalises):
      replaced "an interface argument that is none of the type's parameters (`Box[[]T]` as `Getter[[]T]`) has no position to
      name and stays unrecorded, as for a local generic", which was also wrong as written: the site took the closed route and
