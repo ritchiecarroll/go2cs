@@ -55,7 +55,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("elem.go", "elem.cs", "AAsSlKCAypQ=")]
+[assembly: GoPositionMap("elem.go", "elem.cs", "AAsSlKCAypS6")]
 // </GoSourcePositionMaps>
 
 namespace go.ShapeWitnessForeignElement;
@@ -74,6 +74,7 @@ public static partial class elem_package
 
     // <TypeAccessibility>
     public partial struct Item {}
+    public partial struct Num {}
     public partial struct Tag {}
     // </TypeAccessibility>
 
@@ -95,6 +96,7 @@ public static partial class elem_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(elem_package.Item)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class elemᴛItem;
+[GoMethodHost(typeof(elem_package.Num)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class elemᴛNum;
 [GoMethodHost(typeof(elem_package.Tag)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class elemᴛTag;
 // </MethodHolders>
 
@@ -106,6 +108,9 @@ public static partial class elem_package
 partial class elemᴛItem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Item i) => elem_package.Name⁔(ref i);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static shape.Named Rename(this ж<Item> Ꮡi, @string s) => elem_package.Rename⁔(Ꮡi, s);
+}
+partial class elemᴛNum {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Get(this Num n) => elem_package.Get⁔(n);
 }
 partial class elemᴛTag {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Tag t) => elem_package.Name⁔(t);

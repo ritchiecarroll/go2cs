@@ -34,6 +34,7 @@ internal static void main() {
     fmt.Println(AreEqual(inst1.OwnValBox(v), shape.OwnValBox(v)));
     var (ᴛ9, ᴛ10) = inst1.Is(shape.OwnValBox(v));
     fmt.Println(ᴛ9, ᴛ10);
+    fmt.Println(inst1.NumGot((elem.Num)21));
 
     fmt.Println(inst1.Describe(p), p.N);
     fmt.Println(inst2.IdentInline(new elem.Item(N: "b")));

@@ -80,4 +80,18 @@ internal static Named Rename⁔(/*this*/ OwnVal v, @string s) { return v + ((Own
 
 public static any OwnValBox(OwnVal v) { return Wrap<OwnVal, NamedΔshapeOf<OwnVal>>(v); }
 
+partial interface Getter<U> {
+    U Get();
+}
+
+partial struct Holder<T, U, TΔGetter>
+    where TΔGetter : struct, GetterΔshape<T, U>
+{
+    public T V;
+}
+
+internal static U Got⁔<T, U, TΔGetter>(/*this*/ Holder<T, U, TΔGetter> h)
+    where TΔGetter : struct, GetterΔshape<T, U>
+{ return TΔGetter.Get(h.V); }
+
 } // end shape_package

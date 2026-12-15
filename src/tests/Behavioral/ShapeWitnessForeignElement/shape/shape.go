@@ -55,3 +55,10 @@ func (v OwnVal) Rename(s string) Named { return v + OwnVal(s) }
 
 // OwnValBox mints Box[OwnVal] in the home package.
 func OwnValBox(v OwnVal) any { return Wrap(v) }
+
+// Getter is a GENERIC constraint; Holder carries a value of another package under it.
+type Getter[U any] interface{ Get() U }
+
+type Holder[T Getter[U], U any] struct{ V T }
+
+func (h Holder[T, U]) Got() U { return h.V.Get() }

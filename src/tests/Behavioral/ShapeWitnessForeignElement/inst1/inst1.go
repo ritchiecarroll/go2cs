@@ -14,6 +14,8 @@ func OwnBox(o *shape.Own) any { return shape.Wrap(o) }
 
 func OwnValBox(v shape.OwnVal) any { return shape.Wrap(v) }
 
+func NumGot(n elem.Num) int { return shape.Holder[elem.Num, int]{V: n}.Got() }
+
 // Is reports whether x holds the same instantiated type this package mints.
 func Is(x any) (string, bool) {
 	switch b := x.(type) {

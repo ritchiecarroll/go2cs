@@ -16,3 +16,8 @@ type Tag string
 func (t Tag) Name() string { return "tag:" + string(t) }
 
 func (t Tag) Rename(s string) shape.Named { return t + Tag(s) }
+
+// Num satisfies shape.Getter[int] as a value.
+type Num int
+
+func (n Num) Get() int { return int(n) * 2 }

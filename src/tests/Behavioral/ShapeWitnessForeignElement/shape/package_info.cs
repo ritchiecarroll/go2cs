@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJY=")]
+[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJYACw6Q")]
 // </GoSourcePositionMaps>
 
 namespace go.ShapeWitnessForeignElement;
@@ -73,10 +73,12 @@ public static partial class shape_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Getter<U> {}
     public partial interface IdentInline_P<S> {}
     public partial interface Named {}
     public partial interface PtrTo<S> {}
     [GoValueClone("V")] public partial struct Box<T, TΔNamed> {}
+    [GoValueClone("V")] public partial struct Holder<T, U, TΔGetter> {}
     public partial struct Own {}
     public partial struct OwnVal {}
     // </TypeAccessibility>
@@ -96,9 +98,12 @@ public static partial class shape_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface GetterΔshape<T, U> { static abstract U Get(T self); }
     public interface IdentInline_PΔshape<T, S> { static abstract @string Name(T self); }
     public interface NamedΔshape<T> { static abstract @string Name(T self); static abstract Named Rename(T self, @string s); }
     public interface PtrToΔshape<T, S> { static abstract @string Name(T self); }
+    public readonly partial struct GetterΔshapeDyn<T, U> : GetterΔshape<T, U> { static global::System.Func<T, U> ᴛGet; public static U Get(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGet, typeof(T), "Get")(self); }
+    public readonly partial struct GetterΔshapeOf<T, U> : GetterΔshape<T, U> where T : Getter<U> { public static U Get(T self) => self.Get(); }
     public readonly partial struct IdentInline_PΔshapeDyn<T, S> : IdentInline_PΔshape<T, S> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct IdentInline_PΔshapeOf<T, S> : IdentInline_PΔshape<T, S> where T : IdentInline_P<S> { public static @string Name(T self) => self.Name(); }
     public readonly partial struct NamedΔshapeDyn<T> : NamedΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); static global::System.Func<T, @string, Named> ᴛRename; public static Named Rename(T self, @string s) => global::go.golib.GoShapeWitness.Bind(ref ᴛRename, typeof(T), "Rename")(self, s); }
@@ -116,6 +121,7 @@ public static partial class shape_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(shape_package.Box<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛBox;
+[GoMethodHost(typeof(shape_package.Holder<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛHolder;
 [GoMethodHost(typeof(shape_package.Own)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛOwn;
 [GoMethodHost(typeof(shape_package.OwnVal)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛOwnVal;
 // </MethodHolders>
@@ -127,6 +133,9 @@ public static partial class shape_package
 // <MethodForwarders>
 partial class shapeᴛBox {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label<T, TΔNamed>(this Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => shape_package.Label⁔<T, TΔNamed>(b);
+}
+partial class shapeᴛHolder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static U Got<T, U, TΔGetter>(this Holder<T, U, TΔGetter> h) where TΔGetter : struct, GetterΔshape<T, U> => shape_package.Got⁔<T, U, TΔGetter>(h);
 }
 partial class shapeᴛOwn {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Own o) => shape_package.Name⁔(ref o);

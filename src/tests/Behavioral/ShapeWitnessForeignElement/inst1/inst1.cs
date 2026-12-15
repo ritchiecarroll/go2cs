@@ -14,6 +14,8 @@ public static any OwnBox(ж<shape.Own> o) { return shape.Wrap<ж<shape.Own>, sha
 
 public static any OwnValBox(shape.OwnVal v) { return shape.Wrap<shape.OwnVal, shape.NamedΔshapeOf<shape.OwnVal>>(v); }
 
+public static nint NumGot(elem.Num n) { return new shape.Holder<elem.Num, nint, shape.GetterΔshapeDyn<elem.Num, nint>>(V: n).Got(); }
+
 public static (@string, bool) Is(any x) {
     switch (x.type()) {
     case shape.Box<ж<elem.Item>, shape.NamedΔshapeDyn<ж<elem.Item>>> b: {

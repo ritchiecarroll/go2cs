@@ -24,4 +24,8 @@ internal static @string Name⁔(/*this*/ Tag t) { return "tag:"u8 + ((@string)t)
 
 internal static shape.Named Rename⁔(/*this*/ Tag t, @string s) { return t + ((Tag)s); }
 
+partial struct Num /*num:nint*/;
+
+internal static nint Get⁔(/*this*/ Num n) { return (nint)n * 2; }
+
 } // end elem_package
