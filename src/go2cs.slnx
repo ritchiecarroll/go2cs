@@ -511,6 +511,9 @@
     <Project Path="tests/Behavioral/CallerLineMultiLine/CallerLineMultiLine.csproj" />
     <Project Path="tests/Behavioral/CallerLineSliceLiterals/CallerLineSliceLiterals.csproj" />
     <Project Path="tests/Behavioral/CallerLineStackLocal/CallerLineStackLocal.csproj" />
+    <Project Path="tests/Behavioral/CallerViaInterface/CallerViaInterface.csproj" />
+    <Project Path="tests/Behavioral/CallerViaInterface/sinklib/CallerViaInterface.sinklib.csproj" />
+    <Project Path="tests/Behavioral/CallerViaInterface/stacklib/CallerViaInterface.stacklib.csproj" />
     <Project Path="tests/Behavioral/CanonicalTypeIdentity/CanonicalTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/CaptureHoistThroughConversion/CaptureHoistThroughConversion.csproj" />
     <Project Path="tests/Behavioral/CaptureModeFieldAddress/CaptureModeFieldAddress.csproj" />
