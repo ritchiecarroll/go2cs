@@ -237,3 +237,7 @@
   A blank discard of an instantiated generic func (`_ = isComparable[K]`) also builds now (it was CS8183).
   <!-- convCallExpr.go markDeferFuncLitArg + typeNameResolution.go discardTargetTypeName; behavioral rows
        GoDeferFuncLitDelegateArg and BlankGenericFuncDiscard; COORD 142734Z; P3 READ 163456Z. -->
+- T37 claude/p2-go-funclit-typeparam-callee — **A type parameter constrained to a func type is refused by name.**
+  `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
+  with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
+  <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->

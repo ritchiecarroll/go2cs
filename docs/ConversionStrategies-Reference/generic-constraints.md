@@ -726,6 +726,14 @@ does. A `select` over such a parameter and a conversion to the plain channel typ
 vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
 and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
 
+## A type parameter constrained to a func type is refused
+
+A type parameter whose constraint names a func type (`[F ~func() (bool, error)]`, `interface{ func(int) }`, a union
+that holds a func type) has no C# form: no constraint makes a C# type parameter callable. Its declaration is refused by
+name with `GO2CS2025` before any file is written, and the func-typed parameter it stands for converts
+([Known issues](../KnownIssues.md#func-type-parameter-refused)). The func term is found by `typeParamFuncTerm`, which
+reads the type set through its named terms, as the slice, map and channel cores are read.
+
 ## A type set is read through its named terms
 Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:
 ```go
