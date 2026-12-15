@@ -55,7 +55,8 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AAoagoKCgoKC")]
 [assembly: GoPositionMap("imported.go", "imported.cs", "AAgalIKCloKCgoKCgg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgoKC")]
+[assembly: GoPositionMap("namedptr.go", "namedptr.cs", "AA0agoKClKKCgpSClIKCgpSClA==")]
 [assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "ABIsgoKCrIKCgoKCpqKCAAUSgoKCgJKogoKAkqaCgoKWgoKCgoKCgoKWgoKClIKUgoKCpoKCgoKCloKCgoKCgg==", "53-53:1;60-60:1")]
 // </GoSourcePositionMaps>
 
@@ -72,6 +73,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial class cellptr {}
+    internal partial class intptr {}
+    internal partial class intptrptr {}
     internal partial struct cell {}
     internal partial struct lazyNode {}
     internal partial struct stringptr {}

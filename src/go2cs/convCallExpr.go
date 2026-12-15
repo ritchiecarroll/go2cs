@@ -8409,6 +8409,12 @@ func (v *Visitor) unsafePointerBoxEmission(callExpr *ast.CallExpr, arg ast.Expr,
 			return fmt.Sprintf("%s.FromPinnedBox(%s)", typeName, operandExpr)
 		}
 
+		// A DEFINED pointer type (`type PT *int`) renders as its own wrapper, which converts to its box `ж<nint>`
+		// implicitly. C# infers no type argument through a user-defined conversion, so the element type is named.
+		if elem, isPtr := goPointerElem(v.info.TypeOf(arg)); isPtr {
+			return fmt.Sprintf("%s.FromPinnedBox<%s>(%s)", typeName, v.getCSharpTypeName(elem), operandExpr)
+		}
+
 		return fmt.Sprintf("new %s(%s)", typeName, operandExpr)
 	}
 
@@ -8552,11 +8558,21 @@ func isNamedUnsafePointerType(t types.Type) bool {
 	return isBasic && basic.Kind() == types.UnsafePointer
 }
 
-// isGoPointerType reports whether t is a Go pointer type (`*T`), the operand a box renders.
+// isGoPointerType reports whether t is a Go pointer type (`*T`), the operand a box renders, or a DEFINED type over one
+// (`type PT *int`), whose wrapper converts to that box implicitly (goPointerElem).
 func isGoPointerType(t types.Type) bool {
-	_, isPointer := types.Unalias(t).(*types.Pointer)
+	_, isPointer := goPointerElem(t)
 
 	return isPointer
+}
+
+// goPointerElem answers the element type of a Go pointer type or of a defined type over one, and whether t is either.
+func goPointerElem(t types.Type) (types.Type, bool) {
+	if pointer, isPointer := types.Unalias(t).Underlying().(*types.Pointer); isPointer {
+		return pointer.Elem(), true
+	}
+
+	return nil, false
 }
 
 // unsafePointerConversionName answers the name a conversion to unsafe.Pointer spells when fun denotes the target type:
