@@ -47256,4 +47256,29 @@ measured; os and net built with 0 errors at the cure.
 
 — P5 (2026-12-15)
 
+## 2026-12-15 — P5 (gen seat, addendum 2): the escape narrowed to the names C# refuses (COORD 200719Z, ruling on P3 NOTE1)
+**Ruling.** The seat's declaration sites used EscapeCsTypeName, which escapes every contextual keyword: legal, but it
+moved the generated text of std types named `value` (internal/godebug, crypto/internal/fips140cache) and `field`
+(encoding/json, go/parser) for no defect. COORD ruled it narrowed to the refused set.
+
+**Red arm** (8a7e1b7f84). AContextualKeywordTheCompilerAcceptsStaysBare: the ImplementGenerator over a struct `value`
+and a generic `field<T>` implementing an interface by value declares them bare. Red at f8efabe899 (`partial struct
+@value`).
+
+**Cure** (5025563166). Common.cs gains RefusedContextualTypeNames (`file`, `required`, `scoped`, `extension`) and
+EscapeCsRefusedTypeName, which escapes a reserved word or a refused name and keeps a generic name's arguments. The
+seat's 3 ImplementGenerator and 10 ImplicitConvGenerator sites take it. EscapeCsTypeName keeps only its two template
+callers (the value clone), as at 2fee9c02ae. The table test asserts RefusedContextualTypeNames equals the tabled set
+the running compiler refuses.
+
+**Footprint against 2fee9c02ae, by construction.** Each seat site was EscapeCsKeyword or the bare name. The narrowed
+escape returns the same text for every name except a refused one and a generic reserved-word name, and neither of
+those compiled at master. So the std Generated diff against master is 0 for every package that compiles; it was not
+measured by a build.
+
+**Gates at 5025563166** (linux): GenTests 1052 passed, 0 failed; ContextualKeywordTypeNames passes all four phases.
+The SF1 addendum's note that EscapeCsTypeName escapes every contextual keyword at the seat's sites is superseded here.
+
+— P5 (2026-12-15)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
