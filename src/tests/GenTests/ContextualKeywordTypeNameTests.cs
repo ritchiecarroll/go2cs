@@ -164,6 +164,57 @@ public class ContextualKeywordTypeNameTests
         Assert.AreEqual(0, errors.Count, $"the generated partials compile: {string.Join("; ", errors)}");
     }
 
+    // A contextual keyword C# ACCEPTS as a type name stays bare: escaping it is legal, but it would move generated text
+    // for no defect (COORD ruling on P3's NOTE1). `value` names a struct in internal/godebug and
+    // crypto/internal/fips140cache, `field` one in encoding/json and go/parser.
+    private const string AcceptedKeywordSource =
+        """
+        using go;
+
+        [assembly: GoImplement<go.main_package.value, go.main_package.sizer>]
+        [assembly: GoImplement<go.main_package.field<string>, go.main_package.sizer>]
+
+        namespace go
+        {
+            public static partial class main_package
+            {
+                internal partial struct value { public int n; }
+
+                internal partial struct field<T> { public T[] items; }
+
+                internal static int size(this value v) => v.n;
+
+                internal static int size<T>(this field<T> f) => f.items.Length;
+
+                internal partial interface sizer
+                {
+                    int size();
+                }
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void AContextualKeywordTheCompilerAcceptsStaysBare()
+    {
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new ImplementGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(Compile(AttributeSource, AcceptedKeywordSource), out Compilation updated, out ImmutableArray<Diagnostic> _);
+
+        GeneratorRunResult run = driver.GetRunResult().Results.Single();
+        Assert.IsNull(run.Exception, $"the generator must not throw: {run.Exception}");
+
+        string generated = string.Join("\n----\n", run.GeneratedSources.Select(source => source.SourceText.ToString()));
+
+        foreach (string name in new[] { "value", "field" })
+        {
+            StringAssert.Contains(generated, $"partial struct {name}", $"the `{name}` partial is declared:\n{generated}");
+            Assert.IsFalse(generated.Contains($"@{name}"), $"`{name}` is a type name C# accepts, so it is not escaped:\n{generated}");
+        }
+
+        List<Diagnostic> errors = Errors(updated);
+        Assert.AreEqual(0, errors.Count, $"the generated partials compile: {string.Join("; ", errors)}");
+    }
+
     // The numeric conversion operators, compiled against the real golib with the TypeGenerator that writes each
     // named numeric's partial: `required(w)` and `scoped(w)` from an EXPORTED `Width` put the operator in the less
     // accessible side (the mixed-accessibility arm), and `required(lib.Width)` from another package's `Width`
