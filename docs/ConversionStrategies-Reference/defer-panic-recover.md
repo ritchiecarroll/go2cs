@@ -1254,18 +1254,22 @@ arguments cannot be inferred (CS0411), or CS1503 once a later argument fixes the
 `go a.SendRequest("hello", false, nil)`, whose last parameter is `[]byte`.
 
 So every untyped `nil` that converts to anything but a pointer is cast to its parameter's type, in both forms. A
-pointer slot keeps golib's visible `nil`:
+pointer slot keeps golib's visible `nil`. `unsafe.Pointer` is not a Go pointer type (`*T`), so it takes the cast as
+well, which is harmless: its C# type converts from `NilType` like the others.
 
 ```go
 go a.send("hello", nil)          // send(name string, payload []byte) (bool, error)
 go b.slots(nil, nil, nil, nil)   // value receiver: map, error, func, chan
+go raw(nil, nil)                 // raw(p unsafe.Pointer, m MyMap) int, with type MyMap map[string]int
 go ptr(nil, 1)                   // ptr(p *int, tag int) error
 ```
-<!-- source: src/tests/Behavioral/GoDeferNilLambdaArg/main.cs.target:53, 58, 66 -->
+<!-- source: src/tests/Behavioral/GoDeferNilLambdaArg/main.cs.target:62, 67, 75, 79 -->
 ```csharp
 goǃ(ᴛ1 => aʗ1.send("hello", ᴛ1), (slice<byte>)(default));
 …
 goǃ((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => bʗ1.slots(ᴛ1, ᴛ2, ᴛ3, ᴛ4), (map<@string, nint>)(default), (error)(default), (Func<nint>)(default), (channel<nint>)(default));
+…
+goǃ((ᴛ1, ᴛ2) => raw(ᴛ1, ᴛ2), (@unsafe.Pointer)(nil), (MyMap)(default));
 …
 goǃ(ᴛ1 => ptr(ᴛ1, 1), nil);
 ```
@@ -1275,8 +1279,8 @@ goǃ(ᴛ1 => ptr(ᴛ1, 1), nil);
      building with 0 errors. A corpus census at master found no lambda-form launch with an eager nil outside a
      pointer slot. -->
 (Guarded by `GoDeferNilLambdaArg`: go and defer, a pointer method with results, a value-receiver method and a
-function with results, nil for a slice, map, error, func and chan, the pointer-slot control and the method-group
-control, output-compared vs Go.)
+function with results, nil for a slice, map, error, func, chan, unsafe.Pointer and a named map type, the pointer-slot
+control and the method-group control, output-compared vs Go.)
 
 ## A PARENTHESIZED func-literal callee is the bare literal
 `go (func() { … })()` (gopkg.in/check.v1's `forkCall`) and `defer (func() { … })()` name the same callee

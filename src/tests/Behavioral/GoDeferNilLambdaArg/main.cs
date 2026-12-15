@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using Δsync = sync_package;
+using @unsafe = unsafe_package;
 
 partial class main_package {
 
@@ -29,6 +30,14 @@ internal static nint count(slice<@string> s, map<nint, bool> m, error e) { GoFra
     defer(Ꮡwg.Done, ref ᒐ);
     fmt.Println("count", s == nil, m == nil, e == nil);
     return len(s) + len(m);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+partial struct MyMap /*map[@string, nint]*/;
+
+internal static nint raw(@unsafe.Pointer p, MyMap m) { GoFrame ᒐ = default; try {
+    defer(Ꮡwg.Done, ref ᒐ);
+    fmt.Println("raw", p == nil, m == nil);
+    return len(m);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static error ptr(ж<nint> p, nint tag) { GoFrame ᒐ = default; try {
@@ -63,6 +72,10 @@ internal static partial void spawn() {
     Ꮡwg.Wait();
 
     Ꮡwg.Add(1);
+    goǃ((ᴛ1, ᴛ2) => raw(ᴛ1, ᴛ2), (@unsafe.Pointer)(nil), (MyMap)(default));
+    Ꮡwg.Wait();
+
+    Ꮡwg.Add(1);
     goǃ(ᴛ1 => ptr(ᴛ1, 1), nil);
     Ꮡwg.Wait();
 
@@ -76,10 +89,11 @@ internal static void deferred() { GoFrame ᒐ = default; try {
     var a = Ꮡ(new conn("da"));
     ref var b = ref heap<conn>(new conn("db"), out var Ꮡb);
 
-    Ꮡwg.Add(5);
+    Ꮡwg.Add(6);
     var aʗ1 = a;
     defer(aʗ1.group, (slice<byte>)(default), (error)(default), ref ᒐ);
     defer(ᴛ1 => ptr(ᴛ1, 2), nil, ref ᒐ);
+    defer(raw, (@unsafe.Pointer)(nil), (MyMap)(default), ref ᒐ);
     defer(count, (slice<@string>)(default), (map<nint, bool>)(default), (error)(default), ref ᒐ);
     var bʗ1 = b;
     defer((ᴛ0, ᴛ1, ᴛ2, ᴛ3, ᴛ4) => ᴛ0.slots(ᴛ1, ᴛ2, ᴛ3, ᴛ4), bʗ1, (map<@string, nint>)(default), (error)(default), (Func<nint>)(default), (channel<nint>)(default), ref ᒐ);

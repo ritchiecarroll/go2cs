@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"sync"
+	"unsafe"
 )
 
 // An untyped nil handed to a go or defer call that converts in the temp-parameter (lambda) form. The form is taken
@@ -31,6 +32,16 @@ func count(s []string, m map[int]bool, e error) int {
 	defer wg.Done()
 	fmt.Println("count", s == nil, m == nil, e == nil)
 	return len(s) + len(m)
+}
+
+// A named nil-able type, and unsafe.Pointer, which is not a Go pointer type (*T) and takes the cast as well.
+type MyMap map[string]int
+
+// A function with results over both: the lambda form.
+func raw(p unsafe.Pointer, m MyMap) int {
+	defer wg.Done()
+	fmt.Println("raw", p == nil, m == nil)
+	return len(m)
 }
 
 // The pointer-slot control: a nil for a pointer keeps golib's nil.
@@ -63,6 +74,10 @@ func spawn() {
 	wg.Wait()
 
 	wg.Add(1)
+	go raw(nil, nil)
+	wg.Wait()
+
+	wg.Add(1)
 	go ptr(nil, 1)
 	wg.Wait()
 
@@ -76,9 +91,10 @@ func deferred() {
 	b := conn{"db"}
 
 	// Deferred calls run last-in first-out, after the line below.
-	wg.Add(5)
+	wg.Add(6)
 	defer a.group(nil, nil)
 	defer ptr(nil, 2)
+	defer raw(nil, nil)
 	defer count(nil, nil, nil)
 	defer b.slots(nil, nil, nil, nil)
 	defer a.send("world", nil)

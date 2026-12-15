@@ -2431,10 +2431,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// (CS0123 — exec_windows DuplicateHandle). Cast it to the parameter's C# type:
 					// ж<T>/interface/slice/map/channel all carry an implicit NilType conversion,
 					// so `(ж<ΔHandle>)(nil)` binds and keeps the visible `nil`. The temp-parameter
-					// (lambda) form, `goǃ(ᴛ1 => f(ᴛ1), arg)`, needs the cast for every parameter that
-					// is not a pointer: a pointer slot renders golib's `nil`, which infers ᴛ1 as NilType
-					// and converts at the call, but every other slot renders the typeless `default`, from
-					// which C# infers nothing (x/crypto ssh's `go a.SendRequest("hello", false, nil)`).
+					// (lambda) form, `goǃ(ᴛ1 => f(ᴛ1), arg)`, casts every parameter but a Go *T: a *T slot
+					// renders golib's `nil`, which infers ᴛ1 as NilType and converts at the call; any other
+					// renders the typeless `default`, from which C# infers nothing (x/crypto ssh's `go
+					// a.SendRequest("hello", false, nil)`). unsafe.Pointer is cast too; it converts from NilType.
 					_, pointerParam := deferParamType.Underlying().(*types.Pointer)
 
 					if !context.renderParams || !pointerParam {
