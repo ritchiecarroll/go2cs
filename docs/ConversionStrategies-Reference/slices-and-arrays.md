@@ -1054,6 +1054,11 @@ func Bytes(m *Mreqn) []byte {
     fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb));
 ```
 
+A literal compared with an inline array is the member's constructor too: `g.Data4 == [8]byte{}` is
+`g.Data4 == new array8<byte>()`, compared by the member's own `==`, and two inline arrays compare the same way.
+Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted struct's field.
+<!-- x/sys v0.47.0's windows tests, TestGUID: CS0019 x1 with the literal spelled as array<T> (P1, 2026-12-15). -->
+
 A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
 error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),
 pinned by `TestInlineArrayForeignNonLiteralStorePinned`), and in the declaring package the admission's face rule still counts a literal store as unspelled, so it keeps
