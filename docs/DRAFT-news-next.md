@@ -248,3 +248,12 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- T38 claude/i9-aot-gc-default — **A Native AOT publish turns concurrent garbage collection off by default.** A
+  converted program published with `PublishAot=true` now collects garbage in the foreground with a larger youngest
+  generation. The TypeScript checker ran its corpus in about a third less time, using a sixth to a quarter more peak
+  memory, and started about a fifth faster; a program with a small heap uses less memory. The cost is longer pauses:
+  the checker's longest pause about doubled, to about 140 ms. A server or an interactive program should set
+  `ConcurrentGarbageCollection=true`, or `DOTNET_gcConcurrent=1` for one run, to have the .NET default back
+  ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
+  <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
+       relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
