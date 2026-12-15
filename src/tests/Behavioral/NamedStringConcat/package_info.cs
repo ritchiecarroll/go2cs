@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -41,6 +44,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(untypedConstArm_holder))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,10 +56,13 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgelAAIBIKWgoKWgpaWgpaCloKW")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgelAAIBIKWgoKWgpaWgpaCloKWlA==")]
+[assembly: GoPositionMap("untypedconst.go", "untypedconst.cs", "AAwagoKU5oKCloKCgoKIhIKCgoKCgpaC")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -65,7 +75,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct fullName {}
     [GoLocalName("rec")] internal partial struct main_rec {}
+    internal partial struct partialName {}
+    [GoLocalName("holder")] internal partial struct untypedConstArm_holder {}
     internal partial struct version {}
     // </TypeAccessibility>
 
@@ -87,4 +100,15 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(main_package.partialName)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛpartialName;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛpartialName {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static fullName fullName(this partialName s) => main_package.fullName⁔(s);
+}
+// </MethodForwarders>
