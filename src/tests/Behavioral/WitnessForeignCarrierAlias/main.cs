@@ -1,5 +1,5 @@
-global using PodHandlerFuncs = go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<go.ж<go.main_package.pod>>;
-global using PodBoxes = go.WitnessForeignCarrierAlias.lib_package.Pair<nint, go.WitnessForeignCarrierAlias/lib_package.Box<go.ж<go.main_package.pod>>>;
+global using PodHandlerFuncs = go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<go.ж<go.main_package.pod>, go.WitnessForeignCarrierAlias.cache_package.ObjectΔshapeDyn<go.ж<go.main_package.pod>>>;
+global using PodBoxes = go.WitnessForeignCarrierAlias.lib_package.Pair<nint, go.WitnessForeignCarrierAlias.lib_package.Box<go.ж<go.main_package.pod>>>;
 
 namespace go;
 

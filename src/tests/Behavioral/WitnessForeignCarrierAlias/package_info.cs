@@ -27,8 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("PodBoxes", "go.WitnessForeignCarrierAlias.lib_package.Pair<nint, go.WitnessForeignCarrierAlias/lib_package.Box<go.ж<go.main_package.pod>>>")]
-[assembly: GoTypeAlias("PodHandlerFuncs", "go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<go.ж<go.main_package.pod>>")]
+[assembly: GoTypeAlias("PodBoxes", "go.WitnessForeignCarrierAlias.lib_package.Pair<nint, go.WitnessForeignCarrierAlias.lib_package.Box<go.ж<go.main_package.pod>>>")]
+[assembly: GoTypeAlias("PodHandlerFuncs", "go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<go.ж<go.main_package.pod>, go.WitnessForeignCarrierAlias.cache_package.ObjectΔshapeDyn<go.ж<go.main_package.pod>>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -38,8 +38,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<ж<pod>>, go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandler<ж<pod>>>(Pointer = true)]
-[assembly: GoImplement<go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<ж<pod>>, go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandler<ж<pod>>>]
+[assembly: GoImplement<go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<ж<pod>, go.WitnessForeignCarrierAlias.cache_package.ObjectΔshapeDyn<ж<pod>>>, go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandler<ж<pod>, go.WitnessForeignCarrierAlias.cache_package.ObjectΔshapeDyn<ж<pod>>>>(Pointer = true)]
+[assembly: GoImplement<go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandlerFuncs<ж<pod>, go.WitnessForeignCarrierAlias.cache_package.ObjectΔshapeDyn<ж<pod>>>, go.WitnessForeignCarrierAlias.cache_package.TypedResourceEventHandler<ж<pod>, go.WitnessForeignCarrierAlias.cache_package.ObjectΔshapeDyn<ж<pod>>>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

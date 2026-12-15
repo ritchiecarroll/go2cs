@@ -4072,6 +4072,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
 
     [TestMethod]
+    public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");
+
+    [TestMethod]
     public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]
