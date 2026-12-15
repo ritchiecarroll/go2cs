@@ -950,3 +950,58 @@ func TestShapeWitnessDeclTypeRootsAQualifierAtANameStartOnly(t *testing.T) {
 		}
 	}
 }
+
+// TestShapeWitnessPairUsingsSitInsideTheNamespace: the using a pair's element methods need goes below package_info.cs's
+// file-scoped namespace declaration, never with the compilation-unit directives, where the [assembly:] records name
+// package classes bare and a holder namespace holding a package named like a standard one made them ambiguous (CS0104;
+// the WitnessForeignConstraintAppend row's fmt sibling). The forwarder pass's directives there stay beside it; a
+// whole-package write drops a using no pair needs any more, and the file reads as it did before; a merging write
+// keeps the one it read before the forwarder pass took the directives out.
+func TestShapeWitnessPairUsingsSitInsideTheNamespace(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	join := func(lines []string) string { return strings.Join(lines, "\n") }
+
+	before := []string{
+		"using go;",
+		"[assembly: GoImplement<named, fmt_package.Stringer>]",
+		"namespace go;",
+		"",
+		"[GoPackage(\"main\")]",
+	}
+
+	shapeWitnessPairNamespaces["go.app"] = true
+	with := applyShapeWitnessPairUsings(append([]string(nil), before...), nil)
+	want := []string{"using go;", "[assembly: GoImplement<named, fmt_package.Stringer>]", "namespace go;", "", "using go.app;", "", "[GoPackage(\"main\")]"}
+
+	if join(with) != join(want) {
+		t.Fatalf("pair using written as:\n%s\nwant:\n%s", join(with), join(want))
+	}
+
+	if again := applyShapeWitnessPairUsings(append([]string(nil), with...), nil); join(again) != join(with) {
+		t.Errorf("a second whole-package write moved the block:\n%s", join(again))
+	}
+
+	forwarded := []string{"namespace go.archive;", "", "using static go.archive.tar_package;", "using io = go.io_package;", "", "[GoPackage(\"tar\")]"}
+	wantForwarded := []string{"namespace go.archive;", "", "using go.app;", "using static go.archive.tar_package;", "using io = go.io_package;", "", "[GoPackage(\"tar\")]"}
+
+	if got := applyShapeWitnessPairUsings(append([]string(nil), forwarded...), nil); join(got) != join(wantForwarded) {
+		t.Errorf("the forwarder pass's directives did not stay beside the pair using:\n%s", join(got))
+	}
+
+	resetShapeWitnessState()
+
+	if unchanged := applyShapeWitnessPairUsings(append([]string(nil), forwarded...), nil); join(unchanged) != join(forwarded) {
+		t.Errorf("a file with no pair using changed:\n%s", join(unchanged))
+	}
+
+	prior := shapeWitnessPairUsingLines(with)
+
+	if merged := applyShapeWitnessPairUsings(append([]string(nil), before...), prior); join(merged) != join(with) {
+		t.Errorf("a merging write with no pair of its own dropped the using it read (%v):\n%s", prior, join(merged))
+	}
+
+	if rebuilt := applyShapeWitnessPairUsings(append([]string(nil), with...), nil); join(rebuilt) != join(before) {
+		t.Errorf("a whole-package write with no pair left kept the using, want the file as it was:\n%s", join(rebuilt))
+	}
+}

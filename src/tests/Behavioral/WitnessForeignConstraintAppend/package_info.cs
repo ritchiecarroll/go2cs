@@ -10,7 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-using go.WitnessForeignConstraintAppend;
 // </ImportedTypeAliases>
 
 using go;
@@ -59,6 +58,8 @@ using static go.main_package;
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using go.WitnessForeignConstraintAppend;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
