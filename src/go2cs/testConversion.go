@@ -3401,8 +3401,13 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Inline arrays (inlineArrayStamp.go): the INTERNAL variant recompiles the production files, so it holds their
 	// structs exactly as the production conversion recorded, applying the recorded rule to the production files and
 	// refusing a record they do not reproduce. Its own -inline-arrays value and its _test.go files never decide. The
-	// EXTERNAL variant declares no production struct and admits nothing.
-	if len(prodEntries) > 0 {
+	// EXTERNAL variant declares no production struct and admits nothing, but it holds another package's admitted structs
+	// as that package does, so it takes an admission that admits nothing and reads their records (inlineArrayHeld). With
+	// none, x/sys's windows tests cloned, compared and sliced windows.GUID's Data4 as an array<byte> it is not (CS1061,
+	// CS0019, CS1503). A standard-library variant still takes none: std holds no array inline (inlineArraysExcluded).
+	if len(prodEntries) == 0 {
+		packageInlineAdmission = computeInlineArrayAdmission(nil, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
+	} else {
 		recorded, ok := readInlineArrayStamp(platformPackageInfoPath(outputPath, options.targetPlatform))
 		stamp, err := inlineArrayTestsStamp(recorded, ok, pkg.PkgPath, options)
 
