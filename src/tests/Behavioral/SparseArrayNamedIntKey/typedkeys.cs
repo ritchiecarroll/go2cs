@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using os = os_package;
 
 partial class main_package {
 
@@ -28,10 +29,20 @@ internal static UntypedInt kUnt => 7;
 
 internal static slice<@string> composite = new golib.SparseArray<@string>{[(int)(errorLog + 1)] = "past error", [(int)infoLog] = "info"}.slice();
 
+internal static array<nint> lenSource = new(3);
+
+[GoLazy] partial class lazyᴛshapedKeys { internal static slice<@string> shapedKeys = new golib.SparseArray<@string>{[(int)((nint)9)] = "conv", [(int)(len(lenSource) + 10)] = "builtin", [(int)os.O_RDWR] = "pkg", [(int)(warningLog + 3)] = "paren"}.slice(); }
+
 internal static void typedKeysArm() {
     fmt.Println(severityName, len(severityName));
     fmt.Println(basicKinds, len(basicKinds));
     fmt.Println(composite, len(composite), composite[fatalLog]);
+    foreach (var (i, name) in range(shapedKeys)) {
+        if (name != ""u8) {
+            fmt.Print(i, "=", name, " ");
+        }
+    }
+    fmt.Println(len(shapedKeys));
 }
 
 } // end main_package

@@ -427,12 +427,17 @@ func (v *Visitor) sparseArrayKey(key ast.Expr, context KeyValueContext) string {
 			// uint32, uint64 and uintptr keys are long, nuint, uint, ulong and golib's uintptr, none of which
 			// narrows to the indexer's int either (CS1503). Each casts directly: a basic kind needs no wrapper
 			// hop, and golib's uintptr converts to int itself. A composite key keeps its symbolic form inside
-			// the parentheses, since its operands are all one C# type. An untyped key renders as an int literal
-			// or an UntypedInt, which the indexer takes, and stays as it is.
+			// the parentheses, since its operands are all one C# type. A name or a selector (`os.O_RDWR`), and a
+			// key that is already one parenthesized group, take no second pair. An untyped key renders as an int
+			// literal or an UntypedInt, which the indexer takes, and stays as it is.
+			//
+			// Go accepts a typed key past int32 (`const huge int = 1 << 31` on a 64-bit target), and the cast then
+			// fails at run time with an OverflowException where it failed to compile before (CS1503). The indexer
+			// is int-wide, and a .NET array cannot hold that many elements in any case.
 			switch basic.Kind() {
 			case types.Int8, types.Uint8, types.Int16, types.Uint16, types.Int32:
 			default:
-				if _, isIdent := key.(*ast.Ident); !isIdent {
+				if !isIdentifierChain(keyExpr) && !isFullyParenthesized(keyExpr) {
 					keyExpr = fmt.Sprintf("(%s)", keyExpr)
 				}
 
