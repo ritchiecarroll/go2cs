@@ -423,6 +423,19 @@
        (docs/phase4/data/test-refs-ext/footprint-1120/). The sqlite reading is linux/amd64 from the module probe;
        the full sqlite conversion with this seat is P5's rerun, not measured by C1. -->
   <!-- 2026-11-23 (P1): landed by train 1, merge 19fd193789 (claude/c1-test-refs-ext a750c69c8c). -->
+- **A module's converted tests build in two more cases.** The tests of a `package main` now reach the
+  program's unexported types: the test project took the program's full import path as its name, while the program
+  is named after the path's last element, as `go build` names it, and grants access only to that name's test
+  project. And a test of another package that reads an array that package holds inline
+  (golang.org/x/sys/windows's `GUID.Data4`) now compiles: the test copies, compares and slices the array as the
+  package holds it, and its project references the assembly that holds such arrays. No standard-library test project
+  changes.
+  <!-- 2026-12-15 (P1): claude/p1-xsys-test-classes off 2fee9c02ae. The atlas test arm's x/sys v0.47.0 classes:
+       unix/internal/mkmerge CS0122 x1 (package_test_info.cs, main_package.codeSet) and windows CS0012 x5 (array8<>
+       in go.arrays) + CS1061 x2 (GUID.ΔClone; behind them CS1503 x4 + CS0019 x1, the external variant reading no
+       foreign inline record). Guards: TestProgramTestAssemblyFollowsTheExecutableName (assemblyIdentity_test.go),
+       TestTestProjectReferencesTheInlineArrayFamily and TestExternalTestCopiesAForeignInlineStructWhole
+       (moduleTestsDriver_test.go), all red at the base. -->
 - **Test comparison: the Go side builds a module that reaches
   `math/big` through a linkname.** The `go test` run that a converted test suite is compared against now drops the
   `math_big_pure_go` tag everywhere except on `math/big`'s own row, so a module that pulls `math/big` by linkname
