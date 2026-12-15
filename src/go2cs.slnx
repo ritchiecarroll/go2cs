@@ -909,6 +909,7 @@
     <Project Path="tests/Behavioral/GoDeferConstArgs/GoDeferConstArgs.csproj" />
     <Project Path="tests/Behavioral/GoDeferFuncLitDelegateArg/GoDeferFuncLitDelegateArg.csproj" />
     <Project Path="tests/Behavioral/GoDeferFuncLitDelegateArg/dflib/go.dflib.csproj" />
+    <Project Path="tests/Behavioral/GoDeferNilLambdaArg/GoDeferNilLambdaArg.csproj" />
     <Project Path="tests/Behavioral/GoDeferSpread/GoDeferSpread.csproj" />
     <Project Path="tests/Behavioral/GoImageCopyThroughView/GoImageCopyThroughView.csproj" />
     <Project Path="tests/Behavioral/GoarchDefaultContext/GoarchDefaultContext.csproj" />

@@ -1357,6 +1357,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGoDeferFuncLitDelegateArg() => CheckTarget("GoDeferFuncLitDelegateArg");
 
     [TestMethod]
+    public void CheckGoDeferNilLambdaArg() => CheckTarget("GoDeferNilLambdaArg");
+
+    [TestMethod]
     public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
 
     [TestMethod]

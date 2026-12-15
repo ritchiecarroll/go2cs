@@ -369,6 +369,10 @@ can pass 2 GB in total; a `[]byte` or a string cannot.
   that long panic with a message that names the limit.
 - Joining strings into one longer than the limit is not checked: it ends the program with a .NET
   `OutOfMemoryException` or `OverflowException`, which `recover` cannot catch.
+- `unsafe.Slice` or `unsafe.String` with a longer length panics with
+  `unsafe.Slice: length N exceeds the maximum slice length of this runtime` (or `unsafe.String: …`), even over memory
+  the program never reads that far into. x/crypto/ssh's test `TestWriteExtendedNoInfiniteLoopOnLargeWrite` views
+  2^32 bytes over a small buffer this way, so it fails here and passes in Go.
 
 Most programs that meet it hold a whole large file, or a decompressor's whole output, in one `[]byte`. **To avoid
 it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
@@ -383,6 +387,12 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
      gcAllowVeryLargeObjects is on by default in .NET and raises the byte total, never the element count. -->
+<!-- 2026-12-15 (G, the CS1929 converter seat claude/g-go-nil-lambda; COORD ruled the ssh miss a platform limit,
+     recorded here measured). unsafe.cs SpanLength refuses any length above int.MaxValue or the managed-span limit for
+     unsafe.Slice and unsafe.String alike. Measured on x/crypto ssh's own tests through `-tests -test-action compare`
+     with the seat's fix: the one miss was this test, C# panic "unsafe.Slice: length 4294967296 exceeds the maximum
+     slice length of this runtime", Go pass (channel_test.go, `unsafe.Slice(&backing[0], int(1<<32))`). -->
+
 
 ## A nugetgo package built on 1.26.10.3 beside the go.* 1.26.11.1 packages fails at restore {#a-nugetgo-package-built-on-126103-beside-the-go-126111-packages-fails-at-restore}
 

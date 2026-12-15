@@ -1242,6 +1242,42 @@ needs neither form, since a block-bodied `Action` lambda always has a natural ty
 sites plus the plain-call control, proven failing-first at master. `DeferGoMethodValueArgs` gained the
 stated result on its one existing unnamed site, `defer run(func() int {…})` → `nint () => {…}`.)
 
+## An untyped `nil` argument of a go or defer call is cast to its parameter's type
+The same inference reads every eager argument, and an untyped `nil` gives it little. Converted, `nil` is golib's
+`nil` (a `NilType`) where its target is a pointer, and the typeless `default` everywhere else: a slice, a map, an
+interface, a func or a channel. A method group needs a cast for either: `NilType` would infer the type parameter as
+`NilType`, which no method group matches (CS0123, `os/exec_windows`' deferred `DuplicateHandle(…, nil, …)`). The
+lambda form, which a callee with results or a value receiver takes, cast nothing, on the reading that `NilType`
+binds through its own conversions. That holds for a pointer slot, where the lambda's parameter is inferred as
+`NilType` and converts at the call inside it. A `default` has no type to infer from, so C# reports that the type
+arguments cannot be inferred (CS0411), or CS1503 once a later argument fixes them. x/crypto ssh's mux test spawns
+`go a.SendRequest("hello", false, nil)`, whose last parameter is `[]byte`.
+
+So every untyped `nil` that converts to anything but a pointer is cast to its parameter's type, in both forms. A
+pointer slot keeps golib's visible `nil`:
+
+```go
+go a.send("hello", nil)          // send(name string, payload []byte) (bool, error)
+go b.slots(nil, nil, nil, nil)   // value receiver: map, error, func, chan
+go ptr(nil, 1)                   // ptr(p *int, tag int) error
+```
+<!-- source: src/tests/Behavioral/GoDeferNilLambdaArg/main.cs.target:53, 58, 66 -->
+```csharp
+goǃ(ᴛ1 => aʗ1.send("hello", ᴛ1), (slice<byte>)(default));
+…
+goǃ((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => bʗ1.slots(ᴛ1, ᴛ2, ᴛ3, ᴛ4), (map<@string, nint>)(default), (error)(default), (Func<nint>)(default), (channel<nint>)(default));
+…
+goǃ(ᴛ1 => ptr(ᴛ1, 1), nil);
+```
+<!-- G, 2026-12-15: the CS1929 test-side family's converter seat (claude/g-go-nil-lambda). Red at 2fee9c02ae on the
+     row: CS1503 x1, CS0411 x2, CS1593 x1 (the last a follow-on of the unbound overload). The x/crypto ssh test
+     project's one CS1929 (mux_test, SendRequest) sat on this launch and was gone with the fix, the project
+     building with 0 errors. A corpus census at master found no lambda-form launch with an eager nil outside a
+     pointer slot. -->
+(Guarded by `GoDeferNilLambdaArg`: go and defer, a pointer method with results, a value-receiver method and a
+function with results, nil for a slice, map, error, func and chan, the pointer-slot control and the method-group
+control, output-compared vs Go.)
+
 ## A PARENTHESIZED func-literal callee is the bare literal
 `go (func() { … })()` (gopkg.in/check.v1's `forkCall`) and `defer (func() { … })()` name the same callee
 as their unparenthesized forms, and emit the same C#. Three places used to test the callee for a func
