@@ -390,7 +390,7 @@ func TestRecurseLocalRefsImportTheAotFoldDefault(t *testing.T) {
 		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), "<GoLibAotTargetsImported>true</GoLibAotTargetsImported>"},
 		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `<IlcFoldIdenticalMethodBodies Condition="'$(PublishAot)' == 'true' and '$(IlcFoldIdenticalMethodBodies)' == ''">false</IlcFoldIdenticalMethodBodies>`},
 		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `BeforeTargets="WriteIlcRspFileForCompilation"`},
-		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `<RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="false" Condition="'@(_GoConcurrentGcChosen)' == '' and '$(_GoConcurrentGcInTemplate)' != 'true'" />`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `<RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="false" Condition="'@(_GoConcurrentGcChosen)' == ''" />`},
 		{filepath.Join(golib, "buildTransitive", "go.lib.targets"), `<Import Project="$(MSBuildThisFileDirectory)go.lib.aot.targets" Condition="'$(GoLibAotTargetsImported)' != 'true'" />`},
 		{filepath.Join(golib, "golib.csproj"), `<None Include="buildTransitive/go.lib.aot.targets" Pack="true" PackagePath="buildTransitive/" />`},
 	} {

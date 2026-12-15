@@ -73,11 +73,10 @@
     live heap is large and fell where it is small (docs/Tuning.md#native-aot-concurrent-gc). So the ILC compile of a
     Native AOT publish gets the System.GC.Concurrent=false runtime knob unless something already chose a value:
     the ConcurrentGarbageCollection property (from the project or the command line; the SDK turns it into the same
-    RuntimeHostConfigurationOption item), a RuntimeHostConfigurationOption item of that name, or a
-    runtimeconfig.template.json that names System.GC.Concurrent. Native AOT does not apply the template (the ILC
-    targets warn that PublishAot does not support it), so such a project gets the .NET default and that warning,
-    never a silent override of what it wrote. A choice always
-    wins: ConcurrentGarbageCollection=true restores the .NET default, and a server or an interactive program that
+    RuntimeHostConfigurationOption item) or a RuntimeHostConfigurationOption item of that name. A
+    runtimeconfig.template.json is NOT a choice: Native AOT never reads it (the ILC targets warn that PublishAot
+    does not support it), so a template that writes System.GC.Concurrent gets this default and that warning, never
+    the reverse of what it wrote. A choice always wins: ConcurrentGarbageCollection=true restores the .NET default, and a server or an interactive program that
     needs short pauses should set it. The environment variable DOTNET_gcConcurrent=1 overrides the compiled knob for
     one run. The default is an ITEM ADDED IN A TARGET THAT RUNS ONLY BEFORE THE ILC RESPONSE FILE IS WRITTEN, never
     the property: the SDK writes the property into runtimeconfig.json in every build, so a project carrying
@@ -103,17 +102,16 @@
        every build and a project with PublishAot in its file ran `dotnet build` under the JIT with concurrent
        collection off. Scratch arms, one project folder each: the property's build wrote the key false and ran
        ConcurrentGC=False, the target's build wrote no key and ran True, its publish read the knob false and ran
-       False, the property true and a direct item each read true, a template naming the key read no knob (with the
-       SDK's unsupported-template warning) and a template naming another key read false. -->
+       False, the property true and a direct item each read true. A first fold also stepped aside for a
+       runtimeconfig.template.json naming the key; P3's NOTE1 (COORD reversed its ruling the same day) found that a
+       template writing false then ran with concurrent collection ON, the opposite of what it wrote, because Native
+       AOT never reads the template. That arm was removed: a template that writes false reads the knob false. -->
   <Target Name="_GoConcurrentGarbageCollectionDefault"
           BeforeTargets="WriteIlcRspFileForCompilation"
           Condition="'$(PublishAot)' == 'true'">
-    <PropertyGroup>
-      <_GoConcurrentGcInTemplate Condition="'$(UserRuntimeConfig)' != '' and Exists('$(UserRuntimeConfig)') and $([System.IO.File]::ReadAllText('$(UserRuntimeConfig)').Contains('System.GC.Concurrent'))">true</_GoConcurrentGcInTemplate>
-    </PropertyGroup>
     <ItemGroup>
       <_GoConcurrentGcChosen Include="@(RuntimeHostConfigurationOption)" Condition="'%(Identity)' == 'System.GC.Concurrent'" />
-      <RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="false" Condition="'@(_GoConcurrentGcChosen)' == '' and '$(_GoConcurrentGcInTemplate)' != 'true'" />
+      <RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="false" Condition="'@(_GoConcurrentGcChosen)' == ''" />
     </ItemGroup>
   </Target>
 

@@ -395,10 +395,10 @@ time:
 | One run of a published program | the environment variable `DOTNET_gcConcurrent=1` |
 
 The setting is compiled into the executable, and the environment variable overrides it for one run. A
-`RuntimeHostConfigurationOption` item named `System.GC.Concurrent` is a choice too. Native AOT does not read
-`runtimeconfig.template.json` (the SDK warns that a publish ignores it); a template that names `System.GC.Concurrent`
-turns this default off, so such a program gets the .NET default. A build, `dotnet run` and a publish without Native
-AOT are unaffected, even with `PublishAot` set in the project file.
+`RuntimeHostConfigurationOption` item named `System.GC.Concurrent` is a choice too. Native AOT ignores
+`runtimeconfig.template.json` (the SDK warns when a publish has one), so a template does not opt out: use the
+`ConcurrentGarbageCollection` property. A build, `dotnet run` and a publish without Native AOT are unaffected, even
+with `PublishAot` set in the project file.
 
 **Under the JIT, turning it off is an option, not the default.** Run under the JIT on `win-x64` with four CPUs, the same
 TypeScript checker took about 30% less time with concurrent collection off, and its peak memory grew by more than
@@ -428,8 +428,11 @@ it because its project file set nothing.
      PublishAot project, one project folder each, SDK 10.0.405, ILC 10.0.16: the property's build wrote
      "System.GC.Concurrent": false and ran ConcurrentGC=False; the target's build wrote no key and ran True; its
      publish read the knob false and ran False; -p:ConcurrentGarbageCollection=true and a direct item each read true
-     and ran True; a template naming the key read no knob and ran True (the SDK's unsupported-template warning
-     printed); a template naming another key read false. test-package-symbols.ps1's AOT arm judges the knob, the
+     and ran True. That fold (7a60cb66c6) also stepped aside for a runtimeconfig.template.json naming the key; P3's
+     NOTE1 found the reverse of what such a template wrote, and COORD reversed its ruling the same day: at 7a60cb66c6 a
+     template writing false read no knob and ran ConcurrentGC=True; with the template arm removed it reads false and
+     runs False, and a template writing true reads false too (the SDK's unsupported-template warning printed in each).
+     test-package-symbols.ps1's AOT arm judges the knob with a template writing false beside the consumer, the
      opt-out and the JIT build's runtimeconfig.json. History: `git log -S` over src/go2cs,
      src/core/golib, src/tests/Performance and this page at 2fee9c02ae finds no commit that set ConcurrentGarbageCollection,
      gcConcurrent or System.GC.Concurrent for a converted program; the one hit, 1e3f492cdb, lists ConcurrentGarbageCollection

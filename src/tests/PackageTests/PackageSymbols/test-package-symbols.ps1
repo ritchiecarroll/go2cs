@@ -29,7 +29,8 @@
                  .dSYM whatever the setting, so it is printed, not judged), and a second publish with
                  -p:NativeDebugSymbols=true keeping them (judged: -g on its .ilc.rsp, and the .pdb or .dbg in its
                  output on Windows and Linux), and concurrent garbage collection off (judged: the .ilc.rsp reads
-                 --runtimeknob:System.GC.Concurrent=false, and true in the second publish, which also sets
+                 --runtimeknob:System.GC.Concurrent=false although a runtimeconfig.template.json beside it writes
+                 false, which Native AOT never reads; and true in the second publish, which also sets
                  -p:ConcurrentGarbageCollection=true), and a JIT build with -p:PublishAot=true writing no
                  System.GC.Concurrent key into its runtimeconfig.json (judged: the default is the ILC compile's
                  alone); the publish wall time and the .pdb it leaves are printed. Under
@@ -223,9 +224,17 @@ if ($Aot -or $AotOnly) {
     Add-Verdict 'AOT' {
         Clear-Build
         $out = Join-Path $work 'out-aot'
+        # P3's NOTE1 (i9, 2026-12-15): Native AOT never reads runtimeconfig.template.json, so a template is not a choice
+        # of concurrent GC. This publish carries one that writes "System.GC.Concurrent": false and must still read the
+        # default's knob, false; a go.lib that stepped aside for a template read no knob line at all. The template is
+        # removed after this publish, before the opt-out publish and the JIT build below.
+        $template = Join-Path $work 'runtimeconfig.template.json'
+        Set-Content -LiteralPath $template -Value '{ "configProperties": { "System.GC.Concurrent": false } }' -Encoding utf8NoBOM
         $wall = [System.Diagnostics.Stopwatch]::StartNew()
         $publishLog = @(Invoke-Dotnet 'AOT' (@('publish', $project, '-c', 'Release', '-r', $rid, '-p:PublishAot=true', '-o', $out, '-clp:PerformanceSummary') + $common))
         $wall.Stop()
+        $templateWarning = @($publishLog | Where-Object { $_ -match 'runtimeconfig\.template\.json that is not supported by PublishAot' }).Count -gt 0
+        Remove-Item -LiteralPath $template -Force
         Write-Host "    AOT: publish wall $([int]$wall.Elapsed.TotalMinutes) min ($([int]$wall.Elapsed.TotalSeconds) s) for $(@(Get-ChildItem (Join-Path $work 'packages') -Directory -Filter 'go.*').Count) go.* package(s)"
         Write-Host "READ (AOT publish wall): $([int]$wall.Elapsed.TotalSeconds) s"
 
@@ -248,11 +257,12 @@ if ($Aot -or $AotOnly) {
         $fold = if ($rsp.Count) { "$(@(Get-Content -LiteralPath $rsp[0].FullName | Where-Object { $_ -like '--methodbodyfolding:*' }) -join ' ')" } else { '' }
         Write-Host "READ (AOT method-body folding): $(if ($fold) { $fold } else { 'no .ilc.rsp line' })"
 
-        # JUDGED below (i9, 2026-12-15; COORD ruling, P3's SF1): this consumer chooses no concurrent-GC setting, so its
-        # publish takes go.lib's default from go.lib.aot.targets, concurrent garbage collection off, which ILC compiles
-        # in as one --runtimeknob:System.GC.Concurrent=false line. A pack made before the default has no such line.
+        # JUDGED below (i9, 2026-12-15; COORD ruling, P3's SF1): this consumer chooses no concurrent-GC setting (its
+        # runtimeconfig.template.json, above, is not a choice), so its publish takes go.lib's default from
+        # go.lib.aot.targets, concurrent garbage collection off, which ILC compiles in as one
+        # --runtimeknob:System.GC.Concurrent=false line. A pack made before the default has no such line.
         $gc = if ($rsp.Count) { "$(@(Get-Content -LiteralPath $rsp[0].FullName | Where-Object { $_ -like '--runtimeknob:System.GC.Concurrent=*' }) -join ' ')" } else { '' }
-        Write-Host "READ (AOT concurrent GC knob): $(if ($gc) { $gc } else { 'no .ilc.rsp line' })"
+        Write-Host "READ (AOT concurrent GC knob, template writing false present): $(if ($gc) { $gc } else { 'no .ilc.rsp line' }); SDK unsupported-template warning: $templateWarning"
 
         # JUDGED below (i9, 2026-11-29): this consumer sets no NativeDebugSymbols, so its publish takes go.lib's default
         # from go.lib.aot.targets, no native debug symbols: ILC is not passed -g, and the linker writes no native symbol
@@ -302,7 +312,7 @@ if ($Aot -or $AotOnly) {
             return "FAIL (AOT): the publish did not take go.lib's fold-off default (read '$(if ($fold) { $fold } else { 'no .ilc.rsp line' })', want '--methodbodyfolding:none')"
         }
         if ($gc -ne '--runtimeknob:System.GC.Concurrent=false') {
-            return "FAIL (AOT): the publish did not take go.lib's concurrent-GC-off default (read '$(if ($gc) { $gc } else { 'no .ilc.rsp line' })', want '--runtimeknob:System.GC.Concurrent=false')"
+            return "FAIL (AOT): the publish, with a runtimeconfig.template.json writing false, did not take go.lib's concurrent-GC-off default (read '$(if ($gc) { $gc } else { 'no .ilc.rsp line' })', want '--runtimeknob:System.GC.Concurrent=false')"
         }
         # The symbols half collects both of its checks, the default and the opt-back-in below, and reports every one that
         # failed, so a red run names each half on its own.
