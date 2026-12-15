@@ -30,6 +30,16 @@ func wrapPointer[T any](v T) lib.Getter[T] { return &lib.Box[T]{V: v} }
 // The interface takes the type's SECOND parameter.
 func values[K comparable, V any](k K, v V) lib.Valuer[V] { return lib.Pair[K, V]{Key: k, Val: v} }
 
+// A COMPOSITE of the function's type parameter as the type argument, by value and by pointer, and a type whose two
+// arguments are the same parameter (the interface takes the second).
+func nested[T any](v T) lib.Getter[[]T] { return lib.Box[[]T]{V: []T{v}} }
+
+func keyed[T any](v T) lib.Getter[map[string]T] {
+	return &lib.Box[map[string]T]{V: map[string]T{"k": v}}
+}
+
+func same[T comparable](v T) lib.Valuer[T] { return lib.Pair[T, T]{Key: v, Val: v} }
+
 func main() {
 	inf := &cache.Informer[*pod]{}
 
@@ -50,4 +60,5 @@ func main() {
 
 	fmt.Println("closed", g.Get(), gp.Get(), pv.Value())
 	fmt.Println("open", wrap(7).Get(), wrapPointer("s").Get(), values("k", 2.5).Value())
+	fmt.Println("composite", nested(4).Get(), keyed("m").Get()["k"], same(9).Value())
 }
