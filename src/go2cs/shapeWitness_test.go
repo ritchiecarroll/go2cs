@@ -370,6 +370,18 @@ var d = a.Default() // ALLOWED foreign-pair
 
 var _ a.Set[val] // ALLOWED foreign-value
 
+type gval[T any] struct{}
+
+func (gval[T]) Name() string { return "" }
+
+var _ a.Set[gval[int]] // REFUSED foreign-generic-value
+
+type fn func() string
+
+func (fn) Name() string { return "" }
+
+var _ a.Set[fn] // REFUSED foreign-func-value
+
 // Cache holds a's carrier over its own T: it carries a witness of its own, kept with a's carrier.
 type Cache[T a.Elem] struct{ s a.Set[T] } // ALLOWED open-t
 
@@ -381,7 +393,9 @@ var _ Cache[val] // ALLOWED open-t-value
 // TestShapeWitnessForeignInstantiations: another package's kept declaration is instantiated with the witness that
 // package's own source names for the pair (COORD's ruling (b)): its pair witness where its instantiations emit one, its
 // dynamic witness otherwise, and a declaration of this package forwarding its own T into it carries a witness of its
-// own. A value argument takes that package's dynamic witness too, which binds the value's own methods.
+// own. A value argument takes that package's dynamic witness too, which binds the value's own methods; a generic
+// value type, which no one pair names, and a func type, which C# declares as a delegate with no generated method set
+// for the witness to bind, stay refused.
 func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	dir := t.TempDir()
 
@@ -401,6 +415,15 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	if refusal != nil {
 		for _, site := range refusal.sites {
 			got[site.position.Line] += site.text + "\n"
+		}
+	}
+
+	for marker, reason := range map[string]string{
+		"REFUSED foreign-generic-value": "is not a non-generic named type",
+		"REFUSED foreign-func-value":    "is a func type",
+	} {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
+			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
 	}
 
