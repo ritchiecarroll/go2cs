@@ -251,7 +251,8 @@
 - SEAT claude/p2-unexported-embed-ptr-recv — **A method promoted through another package's pointer embed and an
   unexported embed below it is called.** client-go's typed `events` embeds `*gentype.ClientWithListAndApply[…]`, whose
   unexported `alsoLister` holds `List`; `e.List(ctx, opts)` now builds and runs as in Go. Before, the package failed
-  to build (CS0117 naming the embed's internal field reference).
+  to build (CS0117 naming the embed's internal field reference). A value-receiver method promoted through such an
+  embed, called or taken as a method value, builds too (it was CS0122).
   <!-- convSelectorExpr.go, the pointer-embed-then-value-tail arm (the census's ptrtail kind) calls the method on the
        pointer embed's box when a tail hop is a foreign unexported embed. Behavioral row
        PromotedPointerEmbedUnexportedTail; census std 0 on three targets, client-go 1 (typed/core/v1). -->
