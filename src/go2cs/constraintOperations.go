@@ -3411,12 +3411,23 @@ func isMethodSetBeyondComparable(iface *types.Interface) bool {
 func typeParamPointerTerms(tp *types.TypeParam) bool {
 	iface, ok := tp.Constraint().Underlying().(*types.Interface)
 
-	return ok && iface.NumMethods() == 0 && interfacePointerTermsOnly(iface, 0)
+	return ok && iface.NumMethods() == 0 && interfacePointerTermsOnly(iface, false, 0)
+}
+
+// typeParamNilablePointerTerms is typeParamPointerTerms with approximate terms admitted: every term of the type set
+// is a pointer, `~*int` and `~*int | ~*string` included. A defined pointer type (`type IntPtr *int`) is then a type
+// argument too, so the parameter is never erased to the pointer, and `p == nil` has no operator to bind (CS8761); the
+// nil comparison asks golib's nilness rule, which answers a ж<T> box and a defined pointer type alike.
+func typeParamNilablePointerTerms(tp *types.TypeParam) bool {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+
+	return ok && iface.NumMethods() == 0 && interfacePointerTermsOnly(iface, true, 0)
 }
 
 // interfacePointerTermsOnly is typeParamPointerTerms' walk: every embedded element is a pointer, a union of
-// non-tilde pointers, or a nested interface of the same kind, and there is at least one term.
-func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
+// pointers (approximate ones only when allowTilde), or a nested interface of the same kind, and there is at least one
+// term.
+func interfacePointerTermsOnly(iface *types.Interface, allowTilde bool, depth int) bool {
 	if depth > 8 || iface.NumEmbeddeds() == 0 {
 		return false
 	}
@@ -3427,7 +3438,7 @@ func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
 			for j := range embedded.Len() {
 				term := embedded.Term(j)
 
-				if _, isPointer := types.Unalias(term.Type()).(*types.Pointer); term.Tilde() || !isPointer {
+				if _, isPointer := types.Unalias(term.Type()).(*types.Pointer); term.Tilde() && !allowTilde || !isPointer {
 					return false
 				}
 			}
@@ -3435,7 +3446,7 @@ func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
 		default:
 			nested, ok := embedded.Underlying().(*types.Interface)
 
-			if !ok || nested.NumMethods() != 0 || !interfacePointerTermsOnly(nested, depth+1) {
+			if !ok || nested.NumMethods() != 0 || !interfacePointerTermsOnly(nested, allowTilde, depth+1) {
 				return false
 			}
 		}
