@@ -38,6 +38,14 @@ internal static lib.Getter<T> wrapPointer<T>(T v) { return new lib_BoxжGetter<T
 
 internal static lib.Valuer<V> values<K, V>(K k, V v) { return new lib_PairᴠValuer<K, V>(new lib.Pair<K, V>(Key: k.ΔCopy(), Val: v.ΔCopy())); }
 
+internal static lib.Getter<slice<T>> nested<T>(T v) { return new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(V: [v.ΔCopy()])); }
+
+internal static lib.Getter<map<@string, T>> keyed<T>(T v) {
+    return new lib_BoxжGetter<map<@string, T>>(Ꮡ(new lib.Box<map<@string, T>>(V: new map<@string, T>{["k"] = v.ΔCopy()})));
+}
+
+internal static lib.Valuer<T> same<T>(T v) { return new lib_PairᴠValuer<T, T>(new lib.Pair<T, T>(Key: v.ΔCopy(), Val: v.ΔCopy())); }
+
 internal static void main() {
     var inf = Ꮡ(new cache.Informer<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>());
 
@@ -61,6 +69,13 @@ internal static void main() {
 
     fmt.Println("closed", g.Get(), gp.Get(), pv.Value());
     fmt.Println("open", wrap<nint>(7).Get(), wrapPointer<@string>((@string)"s").Get(), values<@string, float64>((@string)"k", 2.5D).Value());
+    var evalᴛ1 = nested<nint>(4);
+    var evalᴛ2 = evalᴛ1.Get();
+    var evalᴛ3 = keyed<@string>((@string)"m");
+    var evalᴛ4 = evalᴛ3.Get();
+    var evalᴛ5 = same<nint>(9);
+    var evalᴛ6 = evalᴛ5.Value();
+    fmt.Println("composite", evalᴛ2, evalᴛ4["k"], evalᴛ6);
 }
 
 } // end main_package
