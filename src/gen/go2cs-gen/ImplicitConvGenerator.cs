@@ -292,7 +292,7 @@ public class ImplicitConvGenerator : ISourceGenerator
 
                         if (sourceIsForeign && targetIsLocal)
                         {
-                            hostTypeNameOverride = targetType.Name;
+                            hostTypeNameOverride = EscapeCsTypeName(targetType.Name);
                             rhTypeNameOverride = targetType.ToDisplayString(s_qualifiedFormat);
                         }
                     }
@@ -316,7 +316,7 @@ public class ImplicitConvGenerator : ISourceGenerator
                 !EffectiveScopeIsPublic(targetType, GetSimpleName(targetType.Name, dropCollisionPrefix: true)) &&
                 SymbolEqualityComparer.Default.Equals(targetType.ContainingAssembly, context.Compilation.Assembly))
             {
-                hostTypeNameOverride = targetType.Name;
+                hostTypeNameOverride = EscapeCsTypeName(targetType.Name);
             }
 
             // A mixed-accessibility pair whose LESS accessible side lives in ANOTHER assembly has no
@@ -419,7 +419,9 @@ public class ImplicitConvGenerator : ISourceGenerator
             // class is named through its class, since its bare name resolves only inside its own.
             if (genericHost is null)
             {
-                bool hostIsTarget = hostTypeNameOverride is not null && (hostTypeNameOverride == targetType.Name || hostTypeNameOverride == targetTypeName);
+                // The host name is escaped where a contextual keyword names the type (`@required`), so it is compared escaped too.
+                bool hostIsTarget = hostTypeNameOverride is not null &&
+                    (hostTypeNameOverride == targetType.Name || hostTypeNameOverride == EscapeCsTypeName(targetType.Name) || hostTypeNameOverride == targetTypeName);
                 ITypeSymbol hostType = hostIsTarget ? targetType : sourceType;
                 INamedTypeSymbol? hostHolder = hostType.ContainingType;
 
