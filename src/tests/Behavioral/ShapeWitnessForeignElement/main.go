@@ -30,6 +30,10 @@ func main() {
 	fmt.Println(inst1.OwnBox(o) == inst2.OwnBox(o))
 	fmt.Println(inst1.Is(inst2.OwnBox(o)))
 
+	v := shape.OwnVal("v")
+	fmt.Println(inst1.OwnValBox(v) == shape.OwnValBox(v))
+	fmt.Println(inst1.Is(shape.OwnValBox(v)))
+
 	fmt.Println(inst1.Describe(p), p.N)
 	fmt.Println(inst2.IdentInline(elem.Item{N: "b"}))
 	fmt.Println(inst1.Ident(elem.Item{N: "g"}))

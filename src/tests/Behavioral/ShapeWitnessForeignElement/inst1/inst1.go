@@ -12,6 +12,8 @@ func TagBox(t elem.Tag) any { return shape.Wrap(t) }
 
 func OwnBox(o *shape.Own) any { return shape.Wrap(o) }
 
+func OwnValBox(v shape.OwnVal) any { return shape.Wrap(v) }
+
 // Is reports whether x holds the same instantiated type this package mints.
 func Is(x any) (string, bool) {
 	switch b := x.(type) {
@@ -20,6 +22,8 @@ func Is(x any) (string, bool) {
 	case shape.Box[elem.Tag]:
 		return b.Label(), true
 	case shape.Box[*shape.Own]:
+		return b.Label(), true
+	case shape.Box[shape.OwnVal]:
 		return b.Label(), true
 	}
 	return "", false

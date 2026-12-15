@@ -44,3 +44,14 @@ type Own struct{ N string }
 func (o *Own) Name() string { return "own:" + o.N }
 
 func (o *Own) Rename(s string) Named { o.N += s; return o }
+
+// OwnVal is a VALUE element declared beside the constraint: this package and
+// an importer must name one witness for it, or Box[OwnVal] is two C# types.
+type OwnVal string
+
+func (v OwnVal) Name() string { return "ownval:" + string(v) }
+
+func (v OwnVal) Rename(s string) Named { return v + OwnVal(s) }
+
+// OwnValBox mints Box[OwnVal] in the home package.
+func OwnValBox(v OwnVal) any { return Wrap(v) }
