@@ -41,6 +41,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(lazyNode))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -51,7 +55,8 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AAoagoKCgoKC")]
 [assembly: GoPositionMap("imported.go", "imported.cs", "AAgalIKCloKCgoKCgg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgoI=")]
+[assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "AA8ogoKCpqKCpoKCgpaCgoKCgpaCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +73,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct cell {}
+    internal partial struct lazyNode {}
     internal partial struct stringptr {}
     public partial struct Foreign2 {}
     // </TypeAccessibility>
@@ -80,6 +86,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgoꓸnamedunsafeptr() => builtin.initPackage(typeof(global::go.go.namedunsafeptr.spl_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>

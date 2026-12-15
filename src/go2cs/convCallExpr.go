@@ -6935,6 +6935,16 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 		}
 	}
 
+	// A Go POINTER operand converting to a DEFINED type over unsafe.Pointer is the constructor route's
+	// (convCallExpr's isNamedUnsafePointerType arm), whatever it points at. The pointee peel above
+	// answers for the POINTEE, and a pointee that is itself a pointer, an unsafe.Pointer or a uintptr
+	// converts to such a type, so `impl.Pointer(&x.p)` with `p *T` (protobuf's opaque-API getters, beside
+	// atomic.LoadPointer) was claimed here and cast the box `ж<ж<T>>` to the wrapper (CS0030), while
+	// `impl.Pointer(&x)` over a struct took the constructor route and compiled.
+	if !isPointer && isNamedUnsafePointerType(targetType) && isGoPointerType(originalArgType) {
+		return false, ""
+	}
+
 	// Check if the argument type is convertible to the target type. For an INTERFACE target
 	// the ORIGINAL (pointer) argument type is probed too: a pointer-to-interface conversion —
 	// `image.Image(dst)` with `dst *image.RGBA` (image/draw) — converts through the POINTER's
