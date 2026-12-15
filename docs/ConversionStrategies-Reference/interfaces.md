@@ -778,6 +778,35 @@ members) is `internal`, so no converter-only descent can reach it. The resolutio
   The box is recovered from the first-hop `&embed`-address the `&`-machinery already computes (the text
   before its last `.of(`), so it is correct for every receiver kind without re-deriving it.
 
+**The same rule holds when the chain starts at a POINTER embed.** client-go's typed `events` embeds
+`*gentype.ClientWithListAndApply[…]`, which embeds the unexported `alsoLister[T, L]` by value, and calls the
+pointer-receiver `List` promoted from it. The pointer embed's value already is the box of its type, so the
+converter calls the method on that field whenever any later hop is an unexported embed of a foreign package,
+and the foreign package's own descent shim does the rest; an exported tail keeps the `.of(…)` view:
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:46-50, 66-73 -->
+```csharp
+    e.Client.Add(podAˢ);
+    e.Client.Add(nodeBˢ);
+    e.Client.Add(podCˢ);
+    var evalᴛ1 = e.Client.Count();
+    var evalᴛ2 = e.Client.List();
+…
+    var d = new deepHolder(Ꮡ(new lib.Deep()));
+    d.Deep.Bump();
+    d.Deep.Bump();
+    fmt.Println(d.Deep.Bump());
+
+    var o = new openHolder(Ꮡ(new lib.Open()));
+    o.Open.of(lib.Open.ᏑTally).Plus(2);
+    fmt.Println(o.Open.of(lib.Open.ᏑTally).Plus(3));
+```
+Before, each tail hop was spelled `.of(<Owner>.Ꮡ<field>)` (`e.Client.of(lib.Client<@string>.Ꮡlister).List()`),
+which names the foreign assembly's `internal` field reference: CS0117 (and CS0122 for a hop through an
+unexported type such as `lib.mid`).
+<!-- Seat AL, 2026-12-15 (P2, COORD 150453Z): the census's "ptrtail" kind (P3 132359Z SHOULD 2), left
+     unchanged by board pp. Census: the row 17 sites, std 0 on linux, windows and darwin, client-go v0.37.0 1
+     (typed/core/v1 event_expansion.go `e.List`). The row was red at its base with CS0117 x17 and CS0122 x3. -->
+
 (Guarded by `PromotedEmbedLib`/`PromotedEmbedUser`: `Counter` value-embeds an unexported `common` whose
 exported `Add`/`Report` take `&c.sum` (box-receiver); the user package calls them on a `*Counter` local
 and through a parameter, plus reads the exported `Label` field for contrast — output-compared vs Go.)

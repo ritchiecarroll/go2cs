@@ -248,3 +248,10 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- SEAT claude/p2-unexported-embed-ptr-recv — **A method promoted through another package's pointer embed and an
+  unexported embed below it is called.** client-go's typed `events` embeds `*gentype.ClientWithListAndApply[…]`, whose
+  unexported `alsoLister` holds `List`; `e.List(ctx, opts)` now builds and runs as in Go. Before, the package failed
+  to build (CS0117 naming the embed's internal field reference).
+  <!-- convSelectorExpr.go, the pointer-embed-then-value-tail arm (the census's ptrtail kind) calls the method on the
+       pointer embed's box when a tail hop is a foreign unexported embed. Behavioral row
+       PromotedPointerEmbedUnexportedTail; census std 0 on three targets, client-go 1 (typed/core/v1). -->
