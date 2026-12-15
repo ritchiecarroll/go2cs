@@ -272,7 +272,8 @@ func main() {
 // target name foreignOpenInterfaceAdapterArguments cuts its list from. Before the cure both took the closed route: a
 // record of the instantiation, the function's U in an assembly attribute (CS0246), and a cast naming the closed adapter
 // (CS1503). Pair[U, U] as Valuer[U] has two identical arguments, and the definitions choose the second
-// (InterfaceArguments), the parameter Value returns.
+// (InterfaceArguments), the parameter Value returns. &Box[func() U] as Getter[func() U] takes the same route: a parameter
+// inside a func type once read as no parameter at all, and the cast recorded Box<Func<U>>.
 func TestForeignGenericOpenInterfaceCastCompositeArguments(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -307,8 +308,10 @@ func keyed[U any](x U) lib.Getter[map[string]U] { return &lib.Box[map[string]U]{
 
 func same[U comparable](u U) lib.Valuer[U] { return lib.Pair[U, U]{Key: u, Val: u} }
 
+func deferred[U any](u U) lib.Getter[func() U] { return &lib.Box[func() U]{V: func() U { return u }} }
+
 func main() {
-	println(len(nested(1).Get()), len(keyed("s").Get()), same(2).Value())
+	println(len(nested(1).Get()), len(keyed("s").Get()), same(2).Value(), deferred(3).Get()())
 }
 `)
 
@@ -356,6 +359,7 @@ func main() {
 		"new lib_BoxᴠGetter<slice<U>>(new lib.Box<slice<U>>(",
 		"new lib_BoxжGetter<map<@string, U>>(Ꮡ(new lib.Box<map<@string, U>>(",
 		"new lib_PairᴠValuer<U, U>(new lib.Pair<U, U>(",
+		"new lib_BoxжGetter<Func<U>>(Ꮡ(new lib.Box<Func<U>>(",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing the open cast\n  %s\n%s", want, mainCS)
@@ -363,7 +367,7 @@ func main() {
 	}
 
 	// No record carries the function's type parameter in an assembly attribute (the closed route's old records).
-	for _, unwanted := range []string{"Box<slice<U>>", "Box<map<@string, U>>", "Pair<U, U>"} {
+	for _, unwanted := range []string{"Box<slice<U>>", "Box<map<@string, U>>", "Pair<U, U>", "Func<U>"} {
 		if strings.Contains(info, unwanted) {
 			t.Errorf("package_info.cs records an instantiation at the function's type parameter\n  %s\n%s", unwanted, info)
 		}

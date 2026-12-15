@@ -772,8 +772,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// The type argument may also be a COMPOSITE of the function's type parameters (`Box[[]U]` as `Getter[[]U]`), which
 	// targetIsOpenGeneric does not see: that cast took the closed route and recorded `Box<slice<U>>`, the type parameter
 	// in an assembly attribute again (CS0246), beside a cast naming the closed adapter (CS1503). It takes the open route
-	// (foreignGenericInterfaceRecordName) and no closed record.
-	foreignOpenInterface := v.foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType, targetTypeName, interfaceTypeName, recordableBase && (targetIsOpenGeneric || typeContainsTypeParams(targetType)))
+	// (foreignGenericInterfaceRecordName) and no closed record. The test is mentionsTypeParam, the one that helper
+	// applies to the site, because a parameter can sit inside a func type (`Box[func() U]`), which
+	// typeContainsTypeParams does not walk: that cast recorded `Box<Func<U>>` (CS0246).
+	foreignOpenInterface := v.foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType, targetTypeName, interfaceTypeName, recordableBase && (targetIsOpenGeneric || mentionsTypeParam(targetType, map[types.Type]bool{})))
 
 	if foreignOpenInterface && !pointerTarget {
 		if ifaceRecord, positions, ok := foreignGenericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); ok {
