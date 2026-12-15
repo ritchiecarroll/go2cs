@@ -1679,8 +1679,9 @@ func openGenericImplementRecordName(targetType types.Type, targetTypeName string
 		return "", false
 	}
 
-	// A shape-witness carrier's C# arity counts its witness parameters too (shapeWitness.go).
-	typeParams := named.Origin().TypeParams().Len() + shapeWitnessArity(named.Origin().Obj())
+	// A shape-witness carrier's C# arity counts its witness parameters too, less the erased pointer-method positions
+	// they replace (shapeWitnessArityDelta).
+	typeParams := named.Origin().TypeParams().Len() + shapeWitnessArityDelta(named.Origin().Obj())
 	base, _, hasArgs := strings.Cut(targetTypeName, "<")
 
 	if typeParams == 0 || !hasArgs || base == "" {

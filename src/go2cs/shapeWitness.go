@@ -109,7 +109,18 @@ func resetShapeWitnessState() {
 	shapeWitnessPredictedLifts = map[*types.Interface]string{}
 	shapeWitnessHomeUsings = map[string]string{}
 	shapeWitnessMethodNamespaces = map[string]bool{}
+	shapeWitnessProductionInterfaces = map[*types.TypeName]bool{}
+	shapeWitnessVariantRecorded = map[*types.TypeName]bool{}
 }
+
+// shapeWitnessProductionInterfaces is, in a -tests variant, each witness interface of the package that production's
+// own package_info.cs declares: the constraint of a declaration production selects, and every interface of the package
+// that constraint embeds. The variant's assembly references production's, so the variant declares none of them again;
+// it adds only the pairs and records its own test files' types need. Empty outside a -tests variant.
+var shapeWitnessProductionInterfaces = map[*types.TypeName]bool{}
+
+// shapeWitnessVariantRecorded is each production-declared interface a -tests variant has taken its own records for.
+var shapeWitnessVariantRecorded = map[*types.TypeName]bool{}
 
 // shapeWitnessHomeUsings is the qualifier of each package the package does not import whose witnesses its C# names, by
 // the namespace it resolves to (wrap's Holder naming check's witnesses through lib's Client): package_info.cs's
@@ -312,7 +323,7 @@ func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
 // declarations stay on stage 1's predicate, so zap's and protobuf's keep today's arity).
 func shapeWitnessRefusedAcross(tps map[int]*types.TypeParam) bool {
 	for _, tp := range tps {
-		if _, pointerMethod := pointerMethodCore(tp); !pointerMethod {
+		if _, pointerMethod := pointerMethodCore(tp); !pointerMethod || namedPointerCorePlusMethods(tp) {
 			return true
 		}
 	}
@@ -733,7 +744,17 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 		}
 	}
 
+	// A _test.go file's pointer instantiation does not keep a PRODUCTION declaration whose every position is the
+	// pointer-method idiom spelled inline: production converts it by erasure, the way every importer calls it, and a
+	// -tests variant compiles its tests against that one production declaration, so the tests call it the same way.
+	// (Under a NAMED constraint the declaration is witnessed from its own source instead: shapeWitnessRefusedAcross.)
+	isTestFile := func(pos token.Pos) bool {
+		return pkg.Fset != nil && strings.HasSuffix(pkg.Fset.Position(pos).Filename, "_test.go")
+	}
+
 	for _, file := range files {
+		testFile := isTestFile(file.Pos())
+
 		ast.Inspect(file, func(n ast.Node) bool {
 			ident, ok := n.(*ast.Ident)
 
@@ -751,6 +772,10 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 			decl := selected[origin]
 
 			if decl == nil {
+				return true
+			}
+
+			if testFile && !isTestFile(origin.Pos()) && !shapeWitnessRefusedAcross(decl.tps) {
 				return true
 			}
 
@@ -1349,6 +1374,15 @@ func (v *Visitor) shapeWitnessBaseName(iface *types.Named) string {
 
 	if i := strings.Index(name, "<"); i >= 0 {
 		name = name[:i]
+	}
+
+	// An interface of this package is named bare, which every file of its assembly and of a -tests variant's resolves
+	// (the variant's `global using static` of the production class): it also NAMES declarations (`PΔMarkerPtr`, the
+	// pair `itemжMarkerPtrΔshape`), where the variant's qualified spelling of a production type is no identifier.
+	if obj := iface.Origin().Obj(); obj.Pkg() != nil && v.pkg != nil && obj.Pkg().Path() == v.pkg.Path() {
+		if i := strings.LastIndex(name, "."); i >= 0 {
+			name = name[i+1:]
+		}
 	}
 
 	return name
@@ -2434,6 +2468,17 @@ func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
 		return
 	}
 
+	// A -tests variant references production's declarations of the interface and its witnesses; its own files' types
+	// still take their records (recordShapeWitnessImplementations, which skips production's types there).
+	if shapeWitnessProductionInterfaces[origin.Obj()] {
+		if !shapeWitnessVariantRecorded[origin.Obj()] {
+			shapeWitnessVariantRecorded[origin.Obj()] = true
+			v.recordShapeWitnessImplementations(origin)
+		}
+
+		return
+	}
+
 	witnessInterface, genericWitness := v.shapeWitnessInterfaceDecl(origin)
 	shapeWitnessPairs[key] = witnessInterface
 	shapeWitnessPairs[base+ShapeWitnessGenericSuffix] = genericWitness
@@ -2633,6 +2678,11 @@ func (v *Visitor) recordShapeWitnessImplementations(iface *types.Named) {
 		named, ok := typeName.Type().(*types.Named)
 
 		if !ok || types.IsInterface(named) || !types.Implements(named, ifaceType) {
+			continue
+		}
+
+		// Production's own types are recorded by production's package_info.cs.
+		if shapeWitnessProductionInterfaces[iface.Origin().Obj()] && !isTestFileObject(v.fset, typeName) {
 			continue
 		}
 
@@ -3179,8 +3229,66 @@ func installShapeWitnessSelection(pkg *packages.Package) bool {
 	}
 
 	shapeWitnessDecls = computeShapeWitnessSelection(pkg)
+	shapeWitnessProductionInterfaces = shapeWitnessProductionDeclaredInterfaces(pkg)
 
 	return len(shapeWitnessDecls) > 0
+}
+
+// shapeWitnessProductionDeclaredInterfaces is shapeWitnessProductionInterfaces for pkg: nil for a package with no
+// _test.go file, which is production itself.
+func shapeWitnessProductionDeclaredInterfaces(pkg *packages.Package) map[*types.TypeName]bool {
+	declared := map[*types.TypeName]bool{}
+
+	if pkg.Fset == nil {
+		return declared
+	}
+
+	isTestFile := func(pos token.Pos) bool {
+		return strings.HasSuffix(pkg.Fset.Position(pos).Filename, "_test.go")
+	}
+
+	hasTests := false
+
+	for _, file := range pkg.Syntax {
+		if isTestFile(file.Pos()) {
+			hasTests = true
+			break
+		}
+	}
+
+	if !hasTests {
+		return declared
+	}
+
+	var add func(named *types.Named)
+
+	add = func(named *types.Named) {
+		obj := named.Origin().Obj()
+
+		if obj.Pkg() == nil || obj.Pkg().Path() != pkg.Types.Path() || isTestFile(obj.Pos()) || declared[obj] {
+			return
+		}
+
+		declared[obj] = true
+
+		if iface, ok := named.Underlying().(*types.Interface); ok {
+			for i := range iface.NumEmbeddeds() {
+				if embedded, ok := types.Unalias(iface.EmbeddedType(i)).(*types.Named); ok && types.IsInterface(embedded) {
+					add(embedded)
+				}
+			}
+		}
+	}
+
+	for _, decl := range computeShapeWitnessSelectionFiles(pkg, func(file *ast.File) bool { return !isTestFile(file.Pos()) }) {
+		for _, tp := range decl.tps {
+			if named := shapeWitnessNamedConstraint(tp); named != nil {
+				add(named)
+			}
+		}
+	}
+
+	return declared
 }
 
 // shapeWitnessCallParts is the witness form of a method call through a witnessed type parameter: the static member to
@@ -3223,6 +3331,26 @@ func shapeWitnessArity(object types.Object) int {
 	}
 
 	return 0
+}
+
+// shapeWitnessArityDelta is how many more C# type parameters than Go ones a declaration has: its witness parameters,
+// less one per erased pointer-method position, whose witness takes the Go parameter's place
+// (shapeWitnessErasedPosition) rather than standing beside it. It is what an open generic name over the declaration
+// counts (`typeof(values<,>)` for `values[T any, P MarkerPtr[T]]`).
+func shapeWitnessArityDelta(object types.Object) int {
+	delta := shapeWitnessArity(object)
+
+	if delta == 0 {
+		return 0
+	}
+
+	for _, tp := range shapeWitnessDeclFor(object).tps {
+		if _, erased := pointerMethodCore(tp); erased {
+			delta--
+		}
+	}
+
+	return delta
 }
 
 // shapeWitnessSameLayout reports whether two generic declarations place their shape-witness parameters alike: neither
