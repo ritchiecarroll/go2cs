@@ -47028,4 +47028,47 @@ If either of the first two regresses, the rule is narrowed later, with data.
 
 — G (2026-12-14)
 
+## 2026-12-14 — G (A1 fold, P3's seat read of the GoBoxViews seat): a [GoFieldAccess] record is a field READ, not a view
+
+**What P3 found (SF1, COORD ruled it a fold).**
+- The first cut recorded a view for every [GoFieldAccess] record. A record is also written for a plain `p.f` read or
+  write through a pointer.
+- go2cs-gen serves that read or write with `ref ʗp.Value.f` on a managed box, which calls no `of()`.
+- So types their package only reads through pointers were stamped (bufio Reader, container/list Element, go/ast
+  FuncDecl among them). Each paid the view slot on every box for nothing.
+- The corpus guard counted a record as a view, so its stamp-on-an-unviewed-type case could not see the class.
+
+**The rule now.** A view is recorded where the generated property calls `of()`:
+- the address property `p.Ꮡf`, whose body is `ʗp.of(T.Ꮡf‿)`;
+- a promoted read through the field property, whose walk may take the embeds' accessors, `ʗp.of(T.ᏑE)…` (a layout
+  twin's chain).
+Box-form sites (`.of(T.Ꮡf)`, `.at(T.Ꮡf, i)`) are read from the emitted text as before.
+
+**The guard bounds the stamps from both sides.**
+- MUST be stamped: a box-form site names the type, or an address site `.Ꮡf` names a field only that recorded type has.
+- MAY be stamped: the type is recorded and an address site names one of its fields, or a `.f` site names a field
+  promoted into it. A stamp outside MAY is named.
+- A field name that two recorded types share leaves its site in MAY only; the converter, which has the types, decides
+  it.
+- Over the pre-fold corpus the reworked guard named every over-stamp, all of them converter stubs, and no missing
+  stamp. That run is its real-corpus red.
+
+**More gen spellings that call `of()` (P3's NIT2).** These sit beside ImplementGenerator's embed hops in the known gap,
+spelled only in Generated/, so neither the converter nor the guard reads them, and their types flip lazily:
+- StructTypeTemplate's promoted pointer-method shims, `Ꮡt.of(T.ᏑE).M()`;
+- the reflect field-box table (StructTypeTemplate, and InheritedTypeTemplate for a wrapper that forwards fields), which
+  answers `box.of(S.Ꮡf)` for an addressable `reflect.Value.Field(i)`;
+- FieldAccessGenerator's NativeBox-only promoted chain, which views a native box, not a managed one.
+
+**A stamp a type stops earning (P3's NOTE4).** The stamp pass only adds to the section it is given.
+- A package directory conversion (`-stdlib`, the behavioral and Performance regens) rebuilds TypeAccessibility from
+  scratch, with no merge of the existing entries, so a stale stamp is dropped on the next regen.
+- Only a single-file conversion merges the existing entries, and there a stale stamp survives until the package is
+  next regenerated.
+- Measurement: the fold's A/B seeded both arms from the stamped corpus. The base arm, whose converter has no stamp
+  pass, wrote every TypeAccessibility section unstamped, and the seat arm wrote only the fold's population. Neither
+  arm carried a seeded stamp forward.
+
+— G (2026-12-14)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
