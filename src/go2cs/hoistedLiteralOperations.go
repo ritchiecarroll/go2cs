@@ -1275,7 +1275,14 @@ func (c *hoistCollector) interceptableAnyArgAs(lit *ast.BasicLit, stack []ast.No
 		// the instantiation too, since the method's receiver is the interface that declares it.
 		named, isNamed := types.Unalias(recv.Type()).(*types.Named)
 
-		return !isNamed || named.TypeParams().Len() == 0
+		if !isNamed {
+			// An interface literal is lifted to a declaration of its own, and inside a generic function that
+			// declaration is generic exactly when the literal mentions the function's type parameters
+			// (`interface{ M(v any, t T) int }` becomes `anonT_x<T>`), so its method is a method of a generic type.
+			return len(liftCapturedTypeParams(recv.Type())) == 0
+		}
+
+		return named.TypeParams().Len() == 0
 	}
 
 	return fn.Pkg() != nil && fn.Pkg().Path() != c.pkgPath
