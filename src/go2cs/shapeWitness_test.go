@@ -13,10 +13,12 @@ import (
 	"go/types"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
 
+	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -782,6 +784,205 @@ func TestValues(t *testing.T) { _ = values([]*item{{"x"}}) }
 
 	if !found {
 		t.Fatalf("no divergence refusal named values at its production declaration:\n%v", refusal.sites)
+	}
+}
+
+// shapeWitnessNamedPointerMethodFixture is zap's ObjectValues shape: a pointer-method idiom under a NAMED generic
+// constraint, exported by a library that never instantiates it, whose bodies reach P's methods only through an
+// interface. Inline is the same idiom spelled inline, which erasure carries without a witness.
+const shapeWitnessNamedPointerMethodFixture = `package ov
+
+type Marker interface{ Mark() string }
+
+type MarkerPtr[T any] interface {
+	*T
+	Marker
+}
+
+func Values[T any, P MarkerPtr[T]](xs []T) []string {
+	out := make([]string, 0, len(xs))
+	for i := range xs {
+		var p P = &xs[i]
+		var m Marker = p
+		out = append(out, m.Mark())
+	}
+	return out
+}
+
+type values[T any, P MarkerPtr[T]] []T
+
+func (vs values[T, P]) marks() (out []string) {
+	for i := range vs {
+		var p P = &vs[i]
+		var m Marker = p
+		out = append(out, m.Mark())
+	}
+	return
+}
+
+func Marks[T any, P MarkerPtr[T]](xs []T) []string { return values[T, P](xs).marks() }
+
+func Inline[T any, P interface {
+	*T
+	Marker
+}](xs []T) string {
+	var p P = &xs[0]
+	var m Marker = p
+	return m.Mark()
+}
+`
+
+// TestShapeWitnessNamedPointerMethodIsIntrinsic: an exported library declaration under a NAMED pointer-method
+// constraint is witnessed from its own source (its importers' pointer instantiations have no other route, GO2CS2005
+// ruling 3a), so its arity is the same in production and in a -tests variant whose test instantiates it at a pointer
+// (zap's root tests: GO2CS2013 x2 before). The unexported carrier an exported one forwards into is kept with it; the
+// inline spelling keeps erasure.
+func TestShapeWitnessNamedPointerMethodIsIntrinsic(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/ov\n\ngo 1.23\n",
+		"ov.go":  shapeWitnessNamedPointerMethodFixture,
+		"ov_test.go": `package ov
+
+import "testing"
+
+type item struct{ n string }
+
+func (i *item) Mark() string { i.n += "!"; return i.n }
+
+func TestValues(t *testing.T) {
+	xs := []item{{"a"}, {"b"}}
+	_ = Values(xs)
+	_ = Marks(xs)
+	_ = Inline(xs)
+}
+`,
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+
+	production, internal := loadTestVariantForDir(t, dir)
+
+	if refusal := prepareShapeWitness(production); refusal != nil {
+		t.Fatalf("the production conversion refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+
+	selected := map[string]bool{}
+
+	for object := range shapeWitnessDecls {
+		selected[object.Name()] = true
+	}
+
+	for _, name := range []string{"Values", "values", "Marks"} {
+		if !selected[name] {
+			t.Errorf("production does not witness %s; an importer's pointer instantiation of it would be refused (GO2CS2005)", name)
+		}
+	}
+
+	if selected["Inline"] {
+		t.Error("production witnesses Inline; the inline pointer-method spelling converts by erasure and keeps its arity")
+	}
+
+	if refusal := prepareShapeWitness(internal); refusal != nil {
+		t.Fatalf("the -tests variant refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
+	}
+}
+
+// TestShapeWitnessTestVariantPairsNameProductionsWitness: in a -tests variant, a test file's type instantiating a
+// production witness declaration at a pointer takes a pair that names production's witness interface, and the variant
+// declares no interface production already declares. Before, the pair took the variant's qualified spelling of the
+// production interface as its NAME (`itemжglobal::go.example.ovp_package.MarkerPtrΔshape`) and package_test_info.cs
+// declared the interface and its generic witnesses again under such names: not C#.
+func TestShapeWitnessTestVariantPairsNameProductionsWitness(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/ovp\n\ngo 1.23\n",
+		"ov/ov.go": strings.Replace(shapeWitnessNamedPointerMethodFixture, "package ov\n", "package ov\n", 1) + `
+type own struct{ n string }
+
+func (o *own) Mark() string { return o.n }
+
+var Own = Values([]own{{"o"}})
+`,
+		"ov/ov_test.go": `package ov
+
+import "testing"
+
+type item struct{ n string }
+
+func (i *item) Mark() string { i.n += "!"; return i.n }
+
+func TestValues(t *testing.T) { _ = Values([]item{{"a"}}) }
+`,
+		"ov/ext_test.go": "package ov_test\n\nimport \"testing\"\n\nfunc TestNothing(t *testing.T) {}\n",
+	})
+
+	inputPath := filepath.Join(dir, "ov")
+
+	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: inputPath, Tests: true}, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	production := findProductionPackage(loaded, inputPath)
+	internal, external := findTestVariants(loaded, production)
+
+	if production == nil || internal == nil || external == nil {
+		t.Fatal("the fixture must load a production package and both test variants")
+	}
+
+	outputPath := t.TempDir()
+
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	options := Options{
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		testPackagePath:     production.PkgPath,
+		testPackageName:     production.Name,
+	}
+
+	model := selectTestProjectModel(internal, external)
+
+	if _, err = convertTestVariants(model, production, internal, external, selectCompileExcludedTestFiles(internal, external),
+		inputPath, outputPath, "go", hashset.NewHashSet(supportedTestCapabilities()), options); err != nil {
+		t.Fatalf("convertTestVariants: %v", err)
+	}
+
+	testInfo := strings.ReplaceAll(readGenerated(t, filepath.Join(outputPath, testPackageInfoFileName)), "\r\n", "\n")
+	internalTest := strings.ReplaceAll(readGenerated(t, filepath.Join(outputPath, "ov_test.cs")), "\r\n", "\n")
+
+	start, end := strings.Index(testInfo, "// <"+ShapeWitnessSection+">"), strings.Index(testInfo, "// </"+ShapeWitnessSection+">")
+
+	if start < 0 || end < start {
+		t.Fatalf("package_test_info.cs has no shape-witness section:\n%s", testInfo)
+	}
+
+	section := testInfo[start:end]
+
+	if !strings.Contains(section, "readonly partial struct itemжMarkerPtrΔshape : MarkerPtrΔshape<ж<item>, item>") {
+		t.Errorf("the test type's pair does not name production's witness interface bare:\n%s", section)
+	}
+
+	if strings.Contains(section, "interface ") || strings.Contains(section, "ΔshapeOf<") || strings.Contains(section, "ΔshapeDyn<") {
+		t.Errorf("the variant declares a witness interface or generic witness production already declares:\n%s", section)
+	}
+
+	if strings.Contains(section, "global::") {
+		t.Errorf("a declaration in the variant's section is named through a qualified spelling:\n%s", section)
+	}
+
+	if !strings.Contains(internalTest, "Values<item, itemжMarkerPtrΔshape>(") {
+		t.Errorf("the test's call does not pass its pair:\n%s", internalTest)
 	}
 }
 
