@@ -47226,4 +47226,57 @@ so f23d30d024 and 1cf6146e88 carry it (by reading; not run at those commits); th
 
 — P5 (2026-12-15)
 
+## 2026-12-15 — P5 (client-go L4e fold, COORD 20261215T070429Z): a composite type argument on the foreign open route — CURED, claude/p5-clientgo-l4e-f1
+
+**What P3 found** (cure read 20261215T064758Z, SF1). The L4e cure took the open route only when the interface's
+type arguments were the type's own parameters. A composite of the function's parameter, `lib.Box[[]U]` as
+`lib.Getter[[]U]` or `&lib.Box[map[string]U]`, fell to the closed route: the importer recorded `Box<slice<U>>` in
+an assembly attribute, where `U` is out of scope, and the cast named a closed adapter (CS0246, CS1503).
+Pre-existing at the L4d converter. This entry supersedes the L4e entry's sentence that such a shape keeps the
+earlier emission.
+
+**The red arms** (09ed416183). The row gains `nested[T]` (`Box[[]T]` as `Getter[[]T]`, by value), `keyed[T]`
+(`&Box[map[string]T]` as `Getter[map[string]T]`) and `same[T]` (`Pair[T, T]` as `Valuer[T]`, where the interface's
+argument matches both of the type's arguments). `go run` prints `composite [4] m 9`. At the L4e binary the row
+fails: rc 1, 28 distinct errors (CS0246 x14, `package_info.cs` among them; CS0102 x2, CS0111 x7, CS0579 x4,
+CS8646 x1).
+
+**The cure** (abb93ca184, interfaceConversion.go). `foreignGenericInterfaceRecordName` maps each interface
+argument to a target argument by `types.Identical` at the site, which needs the site to mention a type parameter.
+It then confirms the mapping at the definitions: it instantiates the type's origin at its own parameters, and the
+interface's origin at the parameters in the chosen positions, and asks `types.Implements`. Where two positions are
+identical (`Pair[T, T]`), the search takes the first that the definitions confirm. A shape-witness carrier keeps
+the L4e rule. The open eligibility now covers any target that contains a type parameter, and the closed value
+record is skipped when the open route is taken. The cast names the generic adapter at the site's own arguments:
+`new lib_BoxᴠGetter<slice<U>>(...)`, `new lib_BoxжGetter<map<@string, U>>(...)` and
+`new lib_PairᴠValuer<U, U>(...)`, with `InterfaceArguments = new[] { 1 }` on the Pair record. The new unit test is
+`TestForeignGenericOpenInterfaceCastCompositeArguments`. At the base source it fails on all three records and all
+three casts. The L4e test's slices arm moves to the cured cast. 632993760e commits the cured emission and golden
+(+15 lines in each, CR-stripped identical).
+
+**NIT1** (`foreignOpenInterfaceAdapterArguments` cuts the rendered name at its first `<`). This is kept as it is
+and pinned. The first `<` always opens the target's own argument list, because Go declares no type inside a
+generic type, so a rendered name has no `<` before that list. The function's comment now says so, and the
+composite test asserts the full argument text of all three casts, nested arguments included.
+
+**Docs** (cb5923409d). generic-constraints.md gains the composite paragraph from the golden (main.cs.target:41-47),
+and its limit sentence is narrowed to the witness carrier. The older-versions Known issues entry names the
+composite and repeated shapes. The F2 entry is retitled to cover the value form too (CS8646, `lib_BoxᴠGetter`
+minted twice), with its anchor unchanged. The F2 pin `TestForeignClosedPointerAdaptersShareOneName` gains two value
+conversions and asserts both closed value records and casts. NEWS re-cites the moved KnownIssues lines (3021-3025
+to 3034-3038).
+
+**Gates at cb5923409d.**
+- converter go test (`-count=1 -timeout 30m ./...`): all packages ok, repoguard included, RC 0. docsamples ok.
+- the row: all four phases pass (`run-behavioral.ps1 --filter ForeignGenericOpenInterfaceCast`, run on the cure's
+  converter; the later commits change only comments, tests and docs). CNR at the tip binary: NO REGRESSION, byte-identical across 1684 packages (1665 behavioral, 19 Performance; 13 platform-exclusive skipped
+  by name). Tree clean afterwards.
+- two-seeded `-stdlib`, five flavours, the L4e binary (866122ae8e) against the fold: 0 files differ (357 to 361
+  converted per target in both arms; 2599 artifacts already current, 359 written in each).
+- no gen, golib or corpus source changes, so no gen identity leg was run.
+- predictions, scored as worded: std 0, MET. CNR shows no change outside the committed row, MET. The three arms
+  build and match `go run`, MET. Not measured: go test at the intermediate commits. It was run at cb5923409d only.
+
+— P5 (2026-12-15)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
