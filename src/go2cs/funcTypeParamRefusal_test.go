@@ -40,11 +40,12 @@ func TestFuncTypeParamRefused(t *testing.T) {
 		{"non-func core", `func sum[S ~[]int](s S) int { n := 0; for _, v := range s { n += v }; return n }`, nil},
 		{"any admits funcs but names none", `func box[T any](v T) any { return v }`, nil},
 		{"func-typed value of a type parameter", `func apply[T any](f func(T) T, v T) T { return f(v) }`, nil},
+		{"range over an iter.Seq argument", `func each[E any](s iter.Seq[E]) int { n := 0; for range s { n++ }; return n }`, nil},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			source := "package main\n\n" + c.body + "\n\nfunc main() {}\n"
+			source := "package main\n\nimport \"iter\"\n\nvar _ iter.Seq[int]\n\n" + c.body + "\n\nfunc main() {}\n"
 
 			dir := t.TempDir()
 			writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/ftp\n\ngo 1.24\n", "main.go": source})
