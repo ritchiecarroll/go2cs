@@ -56,7 +56,7 @@ using static go.main_package;
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AAoagoKCgoKC")]
 [assembly: GoPositionMap("imported.go", "imported.cs", "AAgalIKCloKCgoKCgg==")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgoI=")]
-[assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "ABAqgoKCqoKCgoKCpqKCpoKCgpaCgoKCgoKCgpaCgoKCgoI=")]
+[assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "ABIsgoKCrIKCgoKCpqKCAAUSgoKCgJKogoKAkqaCgoKWgoKCgoKCgoKWgoKClIKUgoKCpoKCgoKCloKCgoKCgg==", "53-53:1;60-60:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,5 +89,6 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸgoꓸnamedunsafeptr() => builtin.initPackage(typeof(global::go.go.namedunsafeptr.spl_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"runtime"
+	"sync/atomic"
 	"unsafe"
 
 	spl "go/namedunsafeptr"
@@ -24,12 +25,13 @@ func (x *lazyNode) getNested() *lazyNode {
 	return rv
 }
 
-// getNestedAcrossGC holds the minted Pointer across a collection before loading through it: the Pointer keeps
-// the box it was minted from alive (P3's seat read, NIT1).
+// getNestedAcrossGC holds the minted Pointer across allocation churn and a collection before loading through it
+// (P3's seat read, NIT1). The loaded value cannot show a lost referent: a mint that keeps no box still reads the
+// bytes its storage left behind. The liveness arms below count finalizers instead (G's NOTE).
 func (x *lazyNode) getNestedAcrossGC() *lazyNode {
 	var rv *lazyNode
 	field := pointer(&x.nested)
-	runtime.GC()
+	churn()
 	spl.LoadPtr(field, pointer(&rv))
 	return rv
 }
@@ -37,6 +39,26 @@ func (x *lazyNode) getNestedAcrossGC() *lazyNode {
 func (x *lazyNode) initNested(v *lazyNode) *lazyNode {
 	spl.InitPtr(pointer(&x.nested), pointer(&v))
 	return v
+}
+
+// finalized counts the finalizers that ran on referents a minted pointer still reaches. Go never runs one while
+// the pointer is live, so the count stays 0. A mint that keeps no box lets the referent be collected, and the
+// finalizer then runs.
+var finalized atomic.Int32
+
+// mintNestedField returns the only reference to a fresh node: a Pointer to its nested field.
+func mintNestedField(v *lazyNode) pointer {
+	x := &lazyNode{n: 6}
+	x.initNested(v)
+	runtime.SetFinalizer(x, func(*lazyNode) { finalized.Add(1) })
+	return pointer(&x.nested)
+}
+
+// mintWatched returns the only reference to a fresh cell, as fromNew does, with a finalizer on the cell.
+func mintWatched(n int) stringptr {
+	c := &cell{n: n}
+	runtime.SetFinalizer(c, func(*cell) { finalized.Add(1) })
+	return stringptr(c)
 }
 
 func ptrFieldArm() {
@@ -54,6 +76,28 @@ func ptrFieldArm() {
 	runtime.GC()
 	r := y.getNestedAcrossGC()
 	fmt.Println("ptrfield after GC", r == c, r.n)
+
+	// Liveness: each Pointer below is the only reference to what it points at.
+	field := mintNestedField(c)
+	cells := make([]stringptr, 64)
+	for i := range cells {
+		cells[i] = mintWatched(i)
+	}
+	for i := 0; i < 3; i++ {
+		churn()
+	}
+	lost := 0
+	for i, p := range cells {
+		if (*cell)(p).n != i {
+			lost++
+		}
+	}
+	fmt.Println("ptrfield cells", lost, "finalized", finalized.Load())
+	var rv *lazyNode
+	spl.LoadPtr(field, pointer(&rv))
+	fmt.Println("ptrfield only reference", rv == c, "finalized", finalized.Load())
+	runtime.KeepAlive(field)
+	runtime.KeepAlive(cells)
 
 	// The other pointees the conversion accepts: an unsafe.Pointer, a uintptr and the defined type itself.
 	var up unsafe.Pointer
