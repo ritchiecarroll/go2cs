@@ -78,8 +78,10 @@ func main() {
 	for _, want := range []string{
 		"internal static nint viaInt<P>(P p) { return p.Value + 1; }",    // the known issue: unconstrained P, no Value member
 		"internal static nint viaStruct<P>(P p) { return (p.Value).A; }", // the same for a struct element
-		"internal static nint viaFunc<P>(P p) { return p.ValueSlot(); }", // and for a func element, whose call is lost
-		"internal static nint viaExact(ж<nint> Ꮡp)",                      // control: the exact pointer constraint is erased
+		// partial: a module function that calls through a function value takes the NoInlining partial, so a
+		// runtime.Caller in the callee counts its frame (callerInliningAnalysis.go, THE DYNAMIC-CALL FORWARDER).
+		"internal static partial nint viaFunc<P>(P p) { return p.ValueSlot(); }", // and for a func element, whose call is lost
+		"internal static nint viaExact(ж<nint> Ꮡp)",                              // control: the exact pointer constraint is erased
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("the known issue's emission changed: want %q in main.cs; re-measure docs/KnownIssues.md#an-approximate-pointer-constraint-does-not-compile:\n%s", want, mainCs)

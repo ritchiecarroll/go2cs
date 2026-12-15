@@ -359,7 +359,7 @@ func (v *Visitor) litNoInliningPrefix(funcLit *ast.FuncLit) string {
 		tailCallsObservingValue(v.info, funcLit.Body, v.needsNoInlining)
 
 	if !needsIt {
-		if target := thinForwarderTarget(v.info, v.pkg, funcLit.Body); target != nil {
+		if target := thinForwarderTargetIn(v.info, v.pkg, funcLit.Body, true); target != nil {
 			needsIt = v.needsNoInlining[target]
 		}
 	}

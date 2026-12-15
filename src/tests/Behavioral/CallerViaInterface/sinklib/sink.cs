@@ -16,7 +16,7 @@ partial struct Logger {
 
 public static Logger New(Sink s) { return new Logger(sink: s); }
 
-internal static @string Info⁔(/*this*/ Logger l, @string msg) {
+internal static partial @string Info⁔(/*this*/ Logger l, @string msg) {
     if (l.sink == nil) {
         return "no sink";
     }
@@ -28,14 +28,14 @@ internal static Logger WithCallDepth⁔(/*this*/ Logger l, nint d) {
     return l;
 }
 
-public static @string Emit(Func<@string, @string> f, @string msg) { return f(msg); }
+public static partial @string Emit(Func<@string, @string> f, @string msg) { return f(msg); }
 
 partial struct Core {
     internal nint skip;
 }
 
-internal static @string check⁔(/*this*/ ref Core c, @string msg) { return msg + " "u8 + stacklib.Capture(c.skip + 2); }
+internal static partial @string check⁔(/*this*/ ref Core c, @string msg) { return msg + " "u8 + stacklib.Capture(c.skip + 2); }
 
-internal static @string Info⁔(/*this*/ ref Core c, @string msg) { return c.check(msg); }
+internal static partial @string Info⁔(/*this*/ ref Core c, @string msg) { return c.check(msg); }
 
 } // end sinklib_package

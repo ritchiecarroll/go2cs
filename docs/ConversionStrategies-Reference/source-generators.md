@@ -463,6 +463,42 @@ attribute in its compiled metadata.
   others) read the mark through `keepsOwnFrame` (a ` static partial ` declaration line that ends in a
   body), and `goCreatorFrame_test.go` reads a literal's attribute directly.
 
+## In a module, a call through an interface or a function value keeps its frame
+
+**Rule.**<!-- COORD ruling 2026-12-15 21:32Z on P4's class A seat (runtime.Caller through logr/klog); rule (a)+(b), gated
+on a perf A/B --> Outside the standard library (`fixedSkipClosureApplies`: the package is not under `GOROOT/src`),
+`computeNoInliningClosure` also marks three more shapes, because a logging library reads `runtime.Caller` on the far
+side of a call the converter cannot follow:
+
+* **A dynamic-call forwarder**: a function whose own body (not a nested literal) calls an interface method, a function
+  value, a field of function type or a call result (`makesDynamicCall`), unless the body holds an inline barrier
+  (`hasInlineBarrier`: a loop, a switch or type switch, `select`, `defer`, `go` or a function literal). logr's `Logger.Info` calls
+  `LogSink.Info` this way; with the JIT inlining `Info` into its caller, klog's `runtime.Caller(depth)` named the
+  caller's caller. Built-in calls, conversions and instantiations of a declared generic function are not dynamic.
+* **A caller of a cross-package skip carrier**: a function that calls an imported function which passes its own
+  skip parameter to `runtime.Caller`/`runtime.Callers` (`callsImportedSkipCarrier`). zap's `Logger.check` calls
+  `stacktrace.Capture(skip)`; the zap package has no `runtime.Caller` user of its own, so nothing
+  in it was marked before.
+* **A cross-package thin forwarder**: a thin forwarder (a declared function or a function literal) whose one call is
+  to a marked function of ANOTHER package. The imported package's marks come from the same analysis run over its
+  syntax (`importedNoInliningSet`, cached per package). Without it, a literal calling a marked function in another
+  package was erased by a JIT tail call even though the callee kept its own frame.
+
+The standard library stays out of all three, as it does for the fixed-skip path closure.
+
+**The forwarder frame from go2cs-gen.** A value receiver that implements an interface is reached through a generated
+forwarding member (`InterfaceImplTemplate`: the direct, promoted and static-hop forwards). Go has no such frame, so the
+forwarder carries `[StackTraceHidden]` beside `DebuggerNonUserCode` (`Common.ForwarderAttributes`), the mark golib's
+frame walk already skips. Without it a `runtime.Caller` inside `Info` named the forwarder's line.
+
+**Guards.** Behavioral `CallerViaInterface` (with nested `sinklib` and `stacklib`) runs each case once and then 200
+more times after a pause, so tier-1 code is measured, and compares every line with `go run`: value sink, pointer sink,
+call depth, local value and pointer sinks, a function value and a cross-package `runtime.Callers`. At the base commit
+the value-sink lines named the forwarder and the pointer-sink lines named the wrong frame. Converter unit tests
+`dynamicCallerClosure_test.go` pin the selection (and the standard library's exclusion) for the dynamic-call and
+skip-carrier shapes; GenTests `ValueEmbedBesideInterfaceFieldTests.ForwardingMembersAreHiddenFromTheFrameWalk` pins
+the forwarder attribute.
+
 ## Run-time registrations wait for the first lookup that misses
 
 Some generated code must also be found at run time, through a lookup in a golib registry. Four generators fill one:

@@ -35,9 +35,9 @@ partial interface localSink {
     @string Info(nint depth, @string msg);
 }
 
-internal static @string viaIface(localSink s, @string msg) { return s.Info(0, msg); }
+internal static partial @string viaIface(localSink s, @string msg) { return s.Info(0, msg); }
 
-internal static @string helper(sinklib.Logger l, @string msg) { return l.WithCallDepth(1).Info(msg); }
+internal static partial @string helper(sinklib.Logger l, @string msg) { return l.WithCallDepth(1).Info(msg); }
 
 internal static void run(Func<@string> f) {
     @string first = f();
@@ -55,16 +55,16 @@ internal static void main() {
 
     run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => where(0, "direct"));
     var vlʗ1 = vl;
-    run([GoFunc("main.func2")] () => vlʗ1.Info("value sink"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => vlʗ1.Info("value sink"));
     var plʗ1 = pl;
-    run([GoFunc("main.func3")] () => plʗ1.Info("pointer sink"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => plʗ1.Info("pointer sink"));
     var vlʗ2 = vl;
-    run([GoFunc("main.func4")] () => helper(vlʗ2, "call depth"));
-    run([GoFunc("main.func5")] () => viaIface(new valueSink(@base: 2), "local value"));
-    run([GoFunc("main.func6")] () => viaIface(new ptrSinkжlocalSink(Ꮡ(new ptrSink(@base: 2))), "local pointer"));
-    run([GoFunc("main.func7")] () => sinklib.Emit([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7.1")] (@string msg) => where(2, msg), "func value"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => helper(vlʗ2, "call depth"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => viaIface(new valueSink(@base: 2), "local value"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => viaIface(new ptrSinkжlocalSink(Ꮡ(new ptrSink(@base: 2))), "local pointer"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => sinklib.Emit([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7.1")] (@string msg) => where(2, msg), "func value"));
     var coreʗ1 = core;
-    run([GoFunc("main.func8")] () => coreʗ1.Info("cross-package callers"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => coreʗ1.Info("cross-package callers"));
 }
 
 } // end main_package
