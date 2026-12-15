@@ -1989,21 +1989,58 @@ internal static lib.Getter<T> wrapPointer<T>(T v) { return new lib_BoxжGetter<T
 internal static lib.Valuer<V> values<K, V>(K k, V v) { return new lib_PairᴠValuer<K, V>(new lib.Pair<K, V>(Key: k.ΔCopy(), Val: v.ΔCopy())); }
 ```
 
+A type argument may also be a composite of the function's type parameters, and two of them may be the same
+parameter. The route matches each interface argument to the type argument identical to it, and where two type
+arguments are identical it takes the position the definitions implement: `Pair[T, T]` as `Valuer[T]` names the
+second, the parameter `Value` returns.
+
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.go:33-41 -->
+```go
+// A COMPOSITE of the function's type parameter as the type argument, by value and by pointer, and a type whose two
+// arguments are the same parameter (the interface takes the second).
+func nested[T any](v T) lib.Getter[[]T] { return lib.Box[[]T]{V: []T{v}} }
+
+func keyed[T any](v T) lib.Getter[map[string]T] {
+	return &lib.Box[map[string]T]{V: map[string]T{"k": v}}
+}
+
+func same[T comparable](v T) lib.Valuer[T] { return lib.Pair[T, T]{Key: v, Val: v} }
+```
+
+These take the same three records and instantiate the same adapters at their own arguments:
+
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:41-47 -->
+```csharp
+internal static lib.Getter<slice<T>> nested<T>(T v) { return new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(V: [v.ΔCopy()])); }
+
+internal static lib.Getter<map<@string, T>> keyed<T>(T v) {
+    return new lib_BoxжGetter<map<@string, T>>(Ꮡ(new lib.Box<map<@string, T>>(V: new map<@string, T>{["k"] = v.ΔCopy()})));
+}
+
+internal static lib.Valuer<T> same<T>(T v) { return new lib_PairᴠValuer<T, T>(new lib.Pair<T, T>(Key: v.ΔCopy(), Val: v.ΔCopy())); }
+```
+
 go2cs-gen builds both adapters in the importer, since the other package's struct cannot take the interface as a
 partial: `lib_BoxᴠGetter<T> : lib_package.Getter<T>` holds the `Box<T>` value, `lib_BoxжGetter<T>` holds the
 `ж<Box<T>>`, and each forwards `Get` through `lib`'s extension host (`libᴛBox.Get`). The route is taken only when every
 method the interface requires is declared on the type's definition itself; a promoted method keeps the earlier
-emission, and an interface argument that is none of the type's parameters (`Box[[]T]` as `Getter[[]T]`) has no
-position to name and stays unrecorded, as for a local generic. Closed casts beside the open ones keep their closed
-records and adapters. A closed pointer adapter of another package's generic is scoped `internal` when any of its
+emission, and so does a shape-witness carrier whose interface arguments are not the type's own parameters in their
+order. Closed casts beside the open ones keep their closed records and adapters. A closed pointer adapter of another package's generic is scoped `internal` when any of its
 type arguments, at any depth, is not public: `&cache.HandlerFuncs[*pod]{…}` with the importer's unexported `pod`
 gets an internal `cache_HandlerFuncsжHandler`, since a public adapter's constructor could not take an internal
 type (CS0051). Before, an open cast recorded nothing and named the closed casts' adapter, which does not take the
 open type (CS1503); in the pointer form the record named `T` out of scope, and the adapter go2cs-gen generated
 from it failed CS0246. Guarded by the `ForeignGenericOpenInterfaceCast` behavioral test (the carrier's value and
-pointer forms, `Box[T]` by value and by pointer, `Pair[K, V]` as `Valuer[V]`, beside closed controls of each,
-output-compared against `go run`, red at its base with CS1503, CS0246, CS0111, CS0579 and CS0102) and by
-`TestForeignGenericOpenInterfaceCastRecordsDefinitions` in the converter.
+pointer forms, `Box[T]` by value and by pointer, `Pair[K, V]` as `Valuer[V]`, the composite and repeated arguments,
+beside closed controls of each, output-compared against `go run`, red at its base with CS1503, CS0246, CS0111,
+CS0579 and CS0102) and by `TestForeignGenericOpenInterfaceCastRecordsDefinitions` and
+`TestForeignGenericOpenInterfaceCastCompositeArguments` in the converter.
+<!-- 2026-12-15, P5 L4e fold (P3 cure read 20261215T064758Z SF1; COORD 20261215T070429Z: extend if the cure generalises):
+     replaced "an interface argument that is none of the type's parameters (`Box[[]T]` as `Getter[[]T]`) has no position to
+     name and stays unrecorded, as for a local generic", which was also wrong as written: the site took the closed route and
+     recorded Box<slice<T>> with T in an assembly attribute. Red at 866122ae8e with the three new arms in the row, built on
+     linux: rc 1, CS0246 x14, CS0102 x2, CS0111 x7, CS0579 x4, CS8646 x1. At the fold the row builds and matches go run
+     ("composite [4] m 9"). Local generics keep the identity rule (Value[[]T] stays unrecorded there). -->
 <!-- 2026-12-15, P5 L4e (COORD 20261215T035347Z): replaced the sentence "A cast at the importer's own type parameter,
      inside a generic function, does not build yet ([Known issues](…))". Red per arm at the L4d converter with the
      scope-fixed generator, each arm alone beside the closed controls, built on linux: the carrier by value CS1503 x1,

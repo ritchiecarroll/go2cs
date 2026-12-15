@@ -2058,15 +2058,17 @@ so each type is converted with one choice.
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
-## Two pointer conversions of another package's generic type to its generic interface, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
+## Two conversions of another package's generic type to its generic interface, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
 
-**Symptom.** A package converts pointers to two instantiations of another package's generic type, each to the
-matching instantiation of that package's generic interface:
-`var a lib.Getter[int] = &lib.Box[int]{V: 3}` and `var b lib.Getter[string] = &lib.Box[string]{V: "one"}`. The
-converted project fails to build with CS0102, CS0111 and CS0579 in generated adapter code.
+**Symptom.** A package converts two instantiations of another package's generic type, each to the matching
+instantiation of that package's generic interface, both by pointer
+(`var a lib.Getter[int] = &lib.Box[int]{V: 3}` and `var b lib.Getter[string] = &lib.Box[string]{V: "one"}`) or both
+by value (`lib.Box[int]{V: 1}` and `lib.Box[string]{V: "q"}`). The converted project fails to build with CS0102,
+CS0111 and CS0579 in generated adapter code, and by value also with CS8646.
 
-**Cause.** Each conversion gets its own adapter class, and both are named `lib_BoxжGetter`, from the two generic
-type names without their type arguments. go2cs-gen then declares one class twice.
+**Cause.** Each conversion gets its own adapter class, and both are named from the two generic type names without
+their type arguments, `lib_BoxжGetter` by pointer and `lib_BoxᴠGetter` by value. go2cs-gen then declares one class
+twice.
 
 **Workaround.** Make the conversion inside a generic function over the type argument,
 `func getter[T any](v T) lib.Getter[T] { return &lib.Box[T]{V: v} }`, and call it at each type: that conversion
@@ -2082,6 +2084,10 @@ gets one generic adapter that serves every instantiation. With go2cs 1.26.12.1 t
      adapter beside one closed one (lib_BoxжGetter<T> and lib_BoxжGetter, different arities). Two VALUE conversions of
      one such pair were not measured. Release 1.26.12.1 has the same naming (read at claude/r-release-1.26.12.1,
      60d270a661, not run). -->
+<!-- 2026-12-15, P5 L4e fold, the value form measured for the F2 census: arm ctlval2 (Box[int] and Box[string] by value
+     to Getter[int] and Getter[string], beside one Box[string] pointer cast), built on linux at the L4e cure: rc 1,
+     CS0102 x1, CS0111 x3, CS0579 x2, CS8646 x1; both value casts name lib_BoxᴠGetter. The title was "Two pointer
+     conversions ..."; the anchor is kept. TestForeignClosedPointerAdaptersShareOneName now pins both forms. -->
 
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
@@ -2656,7 +2662,9 @@ with CS0305 at the conversion, as does an alias of such a type
 (`type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*v1.Pod]`). The same conversion inside a generic
 function, at the function's own type parameter
 (`func register[T cache.Object](inf cache.TypedSharedIndexInformer[T]) { inf.AddTypedEventHandler(cache.TypedResourceEventHandlerFuncs[T]{...}) }`),
-fails with CS1503 at the cast, or with CS0246 in generated adapter code for a pointer conversion. A pointer
+fails with CS1503 at the cast, or with CS0246 in generated adapter code for a pointer conversion, and so does a
+conversion at a composite of the type parameter (`lib.Box[[]T]{...}` as `lib.Getter[[]T]`) or at one parameter
+repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`). A pointer
 conversion at a type the program keeps unexported (`&cache.TypedResourceEventHandlerFuncs[*pod]{...}`) fails with
 CS0051.
 
@@ -2668,10 +2676,15 @@ unexported type argument was declared public.
 **Fix.** Re-convert with a go2cs release after 1.26.12.1. The concrete conversion and the alias spell the witness
 (`cache.TypedResourceEventHandlerFuncs<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>`); the conversion inside a generic
 function records the two generic definitions and names one generic adapter
-(`new cache_HandlerFuncsᴠHandler<T, TΔObject>(...)`); the pointer adapter over an unexported type is internal.
+(`new cache_HandlerFuncsᴠHandler<T, TΔObject>(...)`, `new lib_BoxᴠGetter<slice<T>>(...)`); the pointer adapter over
+an unexported type is internal.
 
 **Workaround.** None in 1.26.12.1 short of avoiding the conversion: implement the interface on a type of your own
 package and convert that.
+<!-- 2026-12-15, P5 L4e fold (P3 20261215T064758Z SF1, COORD 20261215T070429Z): the composite and repeated-parameter
+     shapes added to the symptom and the fix. Pre-existing at c34d79319b and at 866122ae8e alike; red in the
+     ForeignGenericOpenInterfaceCast row's nested/keyed/same arms at 866122ae8e (CS0246 x14 with T in package_info.cs,
+     CS0102 x2, CS0111 x7, CS0579 x4, CS8646 x1), green at the fold. -->
 <!-- 2026-12-15, P5 L4d seat (COORD 20261215T000001Z item 4: cure in L4e, disclose until then). Measured on the
      scratch probe p5-l4d-probe (consumer generic `register[T cache.Object]`), built from the cure's prototype, whose
      emission the cure binary at f6d91e5c97 reproduces byte for byte in all four files: CS1503 x1 at the cast,
