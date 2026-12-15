@@ -50,24 +50,14 @@ using static go.main_package;
 [assembly: GoImplicitConv<hertz, convLocal_x>]
 [assembly: GoImplicitConv<hertz, lib.Pitch>]
 [assembly: GoImplicitConv<hertz, other.Pitch>]
-[assembly: GoImplicitConv<laterTempo_r, liftAssign_x>]
-[assembly: GoImplicitConv<laterTempo_r, liftCompare_x>]
-[assembly: GoImplicitConv<laterTempo_r, liftElements_s>]
-[assembly: GoImplicitConv<laterTempo_r, liftRange_x>]
-[assembly: GoImplicitConv<laterTempo_r, liftReceive_x>]
-[assembly: GoImplicitConv<laterTempo_r, liftSwitch_x>]
-[assembly: GoImplicitConv<laterTempo_r, liftTuple_x>]
-[assembly: GoImplicitConv<laterTempo_r, liftVar_x>]
+[assembly: GoImplicitConv<laterBox_V, laterTempo_r>]
+[assembly: GoImplicitConv<laterTempo_r, laterBox_V>]
 [assembly: GoImplicitConv<lib.Note, note>]
 [assembly: GoImplicitConv<lib.Pitch, Hertz>]
 [assembly: GoImplicitConv<lib.Pitch, anonBox_V>]
 [assembly: GoImplicitConv<lib.Pitch, boxed>]
 [assembly: GoImplicitConv<lib.Pitch, convLocal_x>]
 [assembly: GoImplicitConv<lib.Pitch, hertz>]
-[assembly: GoImplicitConv<liftArgument_v, laterBox_V>]
-[assembly: GoImplicitConv<liftArgument_v, laterTempo_r>]
-[assembly: GoImplicitConv<liftField_v, laterBox_V>]
-[assembly: GoImplicitConv<liftSetField_v, laterBox_V>]
 [assembly: GoImplicitConv<note, lib.Note>]
 [assembly: GoImplicitConv<other.Pitch, hertz>]
 // </ImplicitConversions>
@@ -91,7 +81,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA9OAA8glJSClIKCkoKClIKUgpSClJSCgoKCgoKClIKCkoKC+ICAgKKAgICilgAJDICAooCAooKCgpSCgoKUgoKCkoCAooCAooCAooCAooCAooCAooKCgpSCgoKoggAICoKSgICigICigoKClIKCgpSCgoKSgICigICigICigICigICigoKUgoKClIKCgqiCmILIgpSigoKUpoCAgKKCgoKUgoKClIKCgoKUgpKAgKKCgJKUgoKQkpSCgpKkgICigICigoKUgoKUgoKClIKCgpSCgviUgoKCgoKUgoKCgoKCgpSUgoKCgoKClJSCgoKCgoKUlIKCtJSCgoKCqIKUooKClKaUgICAooKCgpSCgoKUgoKCgpSCkoCAooKAkpSCgpCilIKCkqSAgKKAgKKCgpSCgpSCgoKUgoKClIKC+JSCgoKCgpSCgoKCgoKClJSCgoKCgoKUlIKCgoKCgpSUgoK0lIKCgoKogpSklIKUpKaCgoKUkoKCgoKCgoKClIKCgoKCgoKClKaCgoKClIKCgoKCgoKClIKCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoIACAqCgoLmgoKC5oKCgoKC5oKCgoKC5oKCgoL2goKUoqbmgoKClIKm5oKCgpSCpuaCgoLmgoKC5oKCgpSUtpS25qKCpoKmgoKCpqKCpgAJCIKCgoKCgoKCgqaCgoKC", "230-230:1;235-235:1;240-240:1;357-357:1;362-362:1;367-367:1", "", "", "", "302:59,303:9,461:57,462:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA9OAA8glJSClIKCkoKClIKUgpSClJSCgoKCgoKClIKCkoKC+ICAgKKAgICilgAJDICAooCAooKCgpSCgoKUgoKCkoCAooCAooCAooCAooCAooCAooKCgpSCgoKoggAICoKSgICigICigoKClIKCgpSCgoKSgICigICigICigICigICigoKUgoKClIKCgqiCmILIgpSigoKUpoCAgKKCgoKUgoKClIKCgoKUgpKAgKKCgJKUgoKQkpSCgpKkgICigICigoKUgoKUgoKClIKCgpSCgviUgoKCgoKUgoKCgoKCgpSUgoKCgoKClJSCgoKCgoKUlIKCtJSCgoKCqIKUooKClKaUgICAooKCgpSCgoKUgoKCgpSCkoCAooKAkpSCgpCilIKCkqSAgKKAgKKCgpSCgpSCgoKUgoKClIKC+JSCgoKCgpSCgoKCgoKClJSCgoKCgoKUlIKCgoKCgpSUgoK0lIKCgoKogpSklIKUpKaCgoKUkoKCgoKCgoKClIKCgoKCgoKClKaCgoKClIKCgoKCgoKClIKCgoKCgoKClIKCgoKCgoKUgoKCgoKCgoLKgoKCpoKCgqaCgoKCgqaCgoKCgqaCgoKCtoKClKKmpoKCgpSCpqaCgoKUgqamgoKCpoKCgqaCgoKUlLaUtuaigqaCpoKCgqaigqYACQiCgoKCgoKCgoKmgoKCgg==", "230-230:1;235-235:1;240-240:1;357-357:1;362-362:1;367-367:1", "", "", "", "302:59,303:9,461:57,462:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -115,17 +105,6 @@ public static partial class main_package
     internal partial struct laterBox {}
     internal partial struct laterBox_V {}
     internal partial struct laterTempo_r {}
-    internal partial struct liftArgument_v {}
-    internal partial struct liftAssign_x {}
-    internal partial struct liftCompare_x {}
-    internal partial struct liftElements_s {}
-    internal partial struct liftField_v {}
-    internal partial struct liftRange_x {}
-    internal partial struct liftReceive_x {}
-    internal partial struct liftSetField_v {}
-    internal partial struct liftSwitch_x {}
-    internal partial struct liftTuple_x {}
-    internal partial struct liftVar_x {}
     internal partial struct localBox {}
     internal partial struct note {}
     internal partial struct taker {}
