@@ -47097,4 +47097,28 @@ spelled only in Generated/, so neither the converter nor the guard reads them, a
 - The guard refuses a stamp outside MAY, but cannot tell a needed MAY-only stamp from an unneeded one.
 - encoding/json's decodeState is P3's example. Telling them apart needs the receiver type at each site, which a text
   guard does not have.
+## 2026-12-15 — G (A1 fold 3, tests-cnr RED at 02eb4f1749): the four -tests stamps, and a guard on test metadata
+
+**What tests-cnr found.**
+- A -tests conversion stamps the test info's restated stubs from the view set its PRODUCTION files collect, so
+  four stubs moved: sha3's SHA3 and SHAKE, and netip's uint128 and Addr. The committed -tests emission predates the
+  writer.
+- No guard saw it. The production guard skips test metadata, and the tests-cnr report shows the first differing line
+  of each file only.
+
+**The fix.**
+- The four stamps, in the two package_test_info.cs files.
+- `TestBoxViewsStampTestInfoFollowsProduction`: a stub the test info restates carries a stamp exactly when the
+  windows production package_info stamps it (the committed -tests emission is windows/amd64 only), and an external
+  test info carries none.
+- Predicted before the run: 4 stamps in 2 files, 0 in the 3 external test infos. Red at 02eb4f1749: exactly those
+  4 findings. Green after the stamps. A planted-case test makes each finding fire: a missing stamp, a stamp production
+  lacks, a test-only type, a linux-only stamp, an external stamp.
+
+**Disclosure: AOT peak RSS (i9, COORD lifted the hold 2026-12-15).**
+- Median AOT RSS is +13% with the default GC, driven by the seat landing in the high peak mode more often (10/24
+  against 3/24, p=0.049). With concurrent GC off the excess is gone. That arm changed the GC regime (gen0 budget,
+  Batch latency), not background GC alone, so the gap is regime variance, not the stamped types' contents.
+  Allocation and GC counts are equal. The record is i9's growth/PRED-gbv-conc.md.
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
