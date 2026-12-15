@@ -387,8 +387,7 @@ func writeProjectFile(projectFileName string, projectFileContents string, output
 	if outputType == "Exe" {
 		fullName := declaredAssemblyName(string(newContents))
 
-		if idx := strings.LastIndex(fullName, "."); idx >= 0 {
-			lastSegment := fullName[idx+1:]
+		if lastSegment := executableAssemblyName(fullName); lastSegment != fullName {
 			newContents = []byte(strings.ReplaceAll(string(newContents),
 				"<AssemblyName>"+fullName+"</AssemblyName>",
 				"<AssemblyName>"+lastSegment+"</AssemblyName>"))

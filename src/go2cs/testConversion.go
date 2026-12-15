@@ -843,6 +843,9 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// test-only package never writes. One `production`, one predicate, one reading.
 	options.testProductionAbsent = !productionClassEmitted(production)
 
+	// The test assembly is named after the production one (testAssemblyName), and a program's is its last segment.
+	options.testProductionExe = getAssemblyOutputType(production.Types) == "Exe"
+
 	internal, external := findTestVariants(loaded, production)
 	if internal == nil && external == nil {
 		return writeNoTestsManifest(production, inputPath, outputPath, targetParts, options)

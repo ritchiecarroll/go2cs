@@ -99,6 +99,10 @@ type Options struct {
 	// excludes. Negative sense on purpose: the zero value is "production exists", which is every
 	// ordinary package, so no Options built without knowledge of this field changes behavior.
 	testProductionAbsent bool
+	// testProductionExe reports that the package under test builds an executable (getAssemblyOutputType), whose
+	// assembly is named after its last import-path segment, so its test assembly follows that name (testAssemblyName).
+	// DERIVED in processTestConversion; the zero value is a library, every package that is not a program.
+	testProductionExe bool
 	// testProductionInternalsVisible reports whether the COMPILATION this variant emits into may
 	// name production's INTERNAL declarations. It is a property of the test ASSEMBLY, not of the Go
 	// variant, and testVariantOptions — the one place that knows the model AND the variant — is what

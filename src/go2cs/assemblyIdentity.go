@@ -25,13 +25,29 @@ func stdLibAssemblyName(dotted string) string {
 }
 
 // testAssemblyName is a test project's assembly name: the production assembly's, plus ".tests". It must follow the
-// production name, because the production project grants InternalsVisibleTo $(AssemblyName).tests.
+// production name, because the production project grants InternalsVisibleTo $(AssemblyName).tests. A package main
+// builds an executable, which writeProjectFile names after the last import-path segment as `go build` does
+// (x/sys's unix/internal/mkmerge is mkmerge), so its test assembly is mkmerge.tests; a dotted name there falls
+// outside the grant, and the test project cannot reach the package's unexported types (CS0122).
 func testAssemblyName(projectFile, projectName string, options Options) string {
+	if options.testProductionExe {
+		return executableAssemblyName(projectName) + ".tests"
+	}
+
 	if isStdLibProjectEmission(projectFile, options) {
 		return stdLibAssemblyName(projectName) + ".tests"
 	}
 
 	return projectName + ".tests"
+}
+
+// executableAssemblyName is the assembly name of an executable whose full dotted name is dotted: its last segment.
+func executableAssemblyName(dotted string) string {
+	if idx := strings.LastIndex(dotted, "."); idx >= 0 {
+		return dotted[idx+1:]
+	}
+
+	return dotted
 }
 
 // linknameAssemblyName is the assembly a late-bound //go:linkname pull names for pkgPath, in its type name and its
