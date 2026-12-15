@@ -34,6 +34,16 @@ func (h holder[P]) get() int { return (*node)(h.p).v }
 
 func (h holder[P]) same(q *node) bool { return (*node)(h.p) == q }
 
+// Conversions between the type parameter and a named pointer type, and between two such parameters.
+func named[T ~*node](p T) NodePtr { return NodePtr(p) }
+
+func fromNamed[T ~*node](np NodePtr) T { return T(np) }
+
+func across[T ~*node, U ~*node](p T) U { return U(p) }
+
+// A pointer type parameter whose value is the zero value (a nil pointer).
+func isZero[T ~*node](p T) bool { return (*node)(p) == nil }
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -55,6 +65,11 @@ func main() {
 
 	h := holder[NodePtr]{p: np}
 	fmt.Println(h.get(), h.same(n), h.same(&node{v: n.v}))
+
+	fmt.Println((*node)(named(n)) == n, (*node)(fromNamed[*node](np)) == n, (*node)(across[NodePtr, *node](np)).v)
+
+	var zero holder[*node]
+	fmt.Println(zero.same(nil), zero.same(n), isZero(zero.p), isZero(np))
 
 	var nilp NodePtr
 	fmt.Println((*node)(nilp) == nil, wrap[NodePtr](nil) == nil)
