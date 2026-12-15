@@ -1703,6 +1703,38 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			return expr
 		}
 
+		// A method an embedded INTERFACE promotes (`S.Name`, `type S struct{ namer }`) has no static form to cast: it is
+		// the interface value's method, and no forwarder or group names it, so the bare group bound an unrelated
+		// extension of the same name (CS0123) and `(*S).Name` handed it the struct (CS1503). Forward through a lambda
+		// that walks the embed path to the interface field and calls the method there, as a call hops through the field
+		// (`(~c).Context.Done()`): `((Func<S, @string>)((p0) => p0.namer.Name()))`. The walk stops at the first
+		// unexported embed of another package and calls the member go2cs-gen gives the struct it stops at
+		// (hiddenEmbedPromotion.go). A `(*S).Name` receiver reads through the wrapper's nil fault.
+		if path := interfacePromotionPath(sel); path != nil {
+			if fn, ok := sel.Obj().(*types.Func); ok {
+				if sig, ok := fn.Type().(*types.Signature); ok {
+					params := []string{"p0"}
+					args := make([]string, 0, sig.Params().Len())
+
+					for i := 0; i < sig.Params().Len(); i++ {
+						name := fmt.Sprintf("p%d", i+1)
+						params = append(params, name)
+						args = append(args, name)
+					}
+
+					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
+					recv, mark := "p0", ""
+
+					if recvIsPtr {
+						recv, mark = v.methodExpressionWrapperReceiver(sel), v.methodExpressionWrapperMark(sel, true)
+					}
+
+					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, mark, strings.Join(params, ", "),
+						crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)), methodName, strings.Join(args, ", "))
+				}
+			}
+		}
+
 		// A VALUE-receiver method promoted through an embed hop that CROSSES packages (`Stamp.Add`, Stamp embedding
 		// time.Time) has no static form on the receiver type to cast: go2cs-gen promotes no method across packages.
 		// Forward through a lambda that walks the embed path explicitly (crossPackageValuePromotion), before the

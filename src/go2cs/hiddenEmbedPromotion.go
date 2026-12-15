@@ -70,3 +70,38 @@ func (v *Visitor) selectionEndsInHiddenInterface(sel *types.Selection) bool {
 
 	return v.embedFieldHiddenFromHere(last)
 }
+
+// interfacePromotionPath returns the embedded fields a method EXPRESSION walks to the embedded interface whose method it
+// selects, the interface field last (`S.Name` with `type S struct{ namer }`: namer); nil for any other selection.
+func interfacePromotionPath(sel *types.Selection) []*types.Var {
+	if sel == nil || sel.Kind() != types.MethodExpr || len(sel.Index()) < 2 {
+		return nil
+	}
+
+	fn, ok := sel.Obj().(*types.Func)
+
+	if !ok {
+		return nil
+	}
+
+	if sig, ok := fn.Type().(*types.Signature); !ok || sig.Recv() == nil || !types.IsInterface(sig.Recv().Type()) {
+		return nil
+	}
+
+	var path []*types.Var
+
+	owner := sel.Recv()
+
+	for _, idx := range sel.Index()[:len(sel.Index())-1] {
+		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
+
+		if !ok || idx >= structType.NumFields() || !structType.Field(idx).Embedded() {
+			return nil
+		}
+
+		path = append(path, structType.Field(idx))
+		owner = structType.Field(idx).Type()
+	}
+
+	return path
+}

@@ -1462,6 +1462,8 @@
     <Project Path="tests/Behavioral/PromotedPtrMethodValueSet/PromotedPtrMethodValueSet.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/PromotedTargetParam.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/targetlib/PromotedTargetParam.targetlib.csproj" />
+    <Project Path="tests/Behavioral/PromotedInterfaceMethodExpr/PromotedInterfaceMethodExpr.csproj" />
+    <Project Path="tests/Behavioral/PromotedInterfaceMethodExpr/lib/PromotedInterfaceMethodExpr.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedThroughHiddenEmbed/PromotedThroughHiddenEmbed.csproj" />
     <Project Path="tests/Behavioral/PromotedThroughHiddenEmbed/codec/PromotedThroughHiddenEmbed.codec.csproj" />
     <Project Path="tests/Behavioral/PromotedValueEmbedExprRecv/PromotedValueEmbedExprRecv.csproj" />
