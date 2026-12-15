@@ -28,6 +28,20 @@ type deepHolder struct{ *lib.Deep }
 
 type openHolder struct{ *lib.Open }
 
+type outerHolder struct{ *lib.Outer }
+
+type revHolder struct{ *lib.Rev }
+
+type thirdHolder struct{ *lib.Third }
+
+// valueHolder embeds the foreign type by VALUE.
+type valueHolder struct{ lib.Plain }
+
+// local is a LOCAL struct over the foreign type, embedded by pointer: the promotion is generated in this package.
+type local struct{ lib.Plain }
+
+type localHolder struct{ *local }
+
 func main() {
 	e := events{lib.NewClient[string]("events")}
 	e.Add("pod-a")
@@ -58,4 +72,24 @@ func main() {
 	o := openHolder{&lib.Open{}}
 	o.Plus(2)
 	fmt.Println(o.Plus(3))
+
+	// Pointer-receiver methods through the other hop orders, a third package, a local pointer embed and a method value.
+	oh := outerHolder{&lib.Outer{}}
+	oh.Bump()
+	rh := revHolder{&lib.Rev{}}
+	rh.Plus(4)
+	th := thirdHolder{&lib.Third{}}
+	th.Spin()
+	lh := localHolder{&local{}}
+	lh.Bump()
+	bump := p.Bump
+	bump()
+	fmt.Println(oh.Bump(), rh.Plus(5), th.Spin(), lh.Bump(), bump())
+
+	// VALUE-receiver methods promoted through the same unexported embeds.
+	vh := valueHolder{}
+	vh.Bump()
+	read := p.Read
+	p.Bump()
+	fmt.Println(p.Read(), vh.Read(), oh.Read(), th.Peek(), lh.Read(), read(), plainHolder.Read(p))
 }

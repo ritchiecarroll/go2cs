@@ -3,6 +3,8 @@
 // L, C] embeds alsoLister[T, L] by value, and List is `func (l *alsoLister[T, L]) List(...)`.
 package lib
 
+import "PromotedPointerEmbedUnexportedTail/far"
+
 // lister is the unexported value embed of the generic arm.
 type lister[T any] struct{ items []T }
 
@@ -23,6 +25,9 @@ type counter struct{ n int }
 
 func (c *counter) Bump() int { c.n++; return c.n }
 
+// Read is a VALUE-receiver method of the same unexported embed.
+func (c counter) Read() int { return c.n }
+
 // Plain is the non-generic arm's exported type.
 type Plain struct{ counter }
 
@@ -37,3 +42,16 @@ type Tally struct{ total int }
 func (t *Tally) Plus(n int) int { t.total += n; return t.total }
 
 type Open struct{ Tally }
+
+// Outer reaches counter through an EXPORTED value hop first: Outer -> Inner -> counter.
+type Inner struct{ counter }
+
+type Outer struct{ Inner }
+
+// Rev has the unexported hop first and the exported one after it: Rev -> wrap -> Tally.
+type wrap struct{ Tally }
+
+type Rev struct{ wrap }
+
+// Third embeds another package's exported type, whose methods come from that package's unexported embed.
+type Third struct{ far.Shell }

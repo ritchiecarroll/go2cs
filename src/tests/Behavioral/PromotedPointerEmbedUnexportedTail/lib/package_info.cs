@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgSgoIABhDagIAAEhqAgA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAsWgoIABhDagICmABEagIA=")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedPointerEmbedUnexportedTail;
@@ -72,11 +72,16 @@ public static partial class lib_package
     internal partial struct counter {}
     internal partial struct lister<T> {}
     internal partial struct mid {}
+    internal partial struct wrap {}
     public partial struct Client<T> {}
     public partial struct Deep {}
+    public partial struct Inner {}
     public partial struct Open {}
+    public partial struct Outer {}
     public partial struct Plain {}
+    public partial struct Rev {}
     public partial struct Tally {}
+    public partial struct Third {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -111,6 +116,7 @@ partial class libᴛTally {
 }
 partial class libᴛcounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Bump(this ref counter c) => lib_package.Bump⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Read(this counter c) => lib_package.Read⁔(c);
 }
 partial class libᴛlister {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Add<T>(this ref lister<T> l, T v) => lib_package.Add⁔<T>(ref l, v);

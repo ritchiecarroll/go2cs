@@ -34,6 +34,30 @@ partial struct openHolder {
     /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.Open> Open;
 }
 
+partial struct outerHolder {
+    /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.Outer> Outer;
+}
+
+partial struct revHolder {
+    /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.Rev> Rev;
+}
+
+partial struct thirdHolder {
+    /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.Third> Third;
+}
+
+partial struct valueHolder {
+    /*embed*/ public PromotedPointerEmbedUnexportedTail.lib_package.Plain Plain;
+}
+
+partial struct local {
+    /*embed*/ public PromotedPointerEmbedUnexportedTail.lib_package.Plain Plain;
+}
+
+partial struct localHolder {
+    /*embed*/ internal ж<local> local;
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string podAˢ = "pod-a"u8;
 private static readonly @string nodeBˢ = "node-b"u8;
@@ -71,6 +95,25 @@ internal static void main() {
     var o = new openHolder(Ꮡ(new lib.Open()));
     o.Open.of(lib.Open.ᏑTally).Plus(2);
     fmt.Println(o.Open.of(lib.Open.ᏑTally).Plus(3));
+
+    var oh = new outerHolder(Ꮡ(new lib.Outer()));
+    oh.Outer.Bump();
+    var rh = new revHolder(Ꮡ(new lib.Rev()));
+    rh.Rev.Plus(4);
+    var th = new thirdHolder(Ꮡ(new lib.Third()));
+    th.Third.Spin();
+    var lh = new localHolder(Ꮡ(new local()));
+    lh.local.Bump();
+    var bump = Ꮡ(p).Bump;
+    bump();
+    fmt.Println(oh.Outer.Bump(), rh.Rev.Plus(5), th.Third.Spin(), lh.local.Bump(), bump());
+
+    var vh = new valueHolder();
+    vh.Bump();
+    var recvʗ1 = p.Plain.Value.counter;
+    var read = () => recvʗ1.Read();
+    p.Plain.Bump();
+    fmt.Println(p.Plain.Value.counter.Read(), vh.Plain.counter.Read(), oh.Outer.Value.Inner.counter.Read(), th.Third.Value.Shell.ring.Peek(), lh.local.Value.Plain.counter.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.counter.Read()))(p));
 }
 
 } // end main_package

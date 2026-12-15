@@ -1,5 +1,8 @@
 namespace go.PromotedPointerEmbedUnexportedTail;
 
+using far = go.PromotedPointerEmbedUnexportedTail.far_package;
+using go.PromotedPointerEmbedUnexportedTail;
+
 partial class lib_package {
 
 partial struct lister<T> {
@@ -26,6 +29,8 @@ internal static nint Bump⁔(/*this*/ ref counter c) {
     return c.n;
 }
 
+internal static nint Read⁔(/*this*/ counter c) { return c.n; }
+
 partial struct Plain {
     /*embed*/ internal counter counter;
 }
@@ -49,6 +54,26 @@ internal static nint Plus⁔(/*this*/ ref Tally t, nint n) {
 
 partial struct Open {
     /*embed*/ public Tally Tally;
+}
+
+partial struct Inner {
+    /*embed*/ internal counter counter;
+}
+
+partial struct Outer {
+    /*embed*/ public Inner Inner;
+}
+
+partial struct wrap {
+    /*embed*/ public Tally Tally;
+}
+
+partial struct Rev {
+    /*embed*/ internal wrap wrap;
+}
+
+partial struct Third {
+    /*embed*/ public go.PromotedPointerEmbedUnexportedTail.far_package.Shell Shell;
 }
 
 } // end lib_package

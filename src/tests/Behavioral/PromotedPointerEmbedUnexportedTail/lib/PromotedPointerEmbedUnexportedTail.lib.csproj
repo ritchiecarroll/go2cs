@@ -186,6 +186,7 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
+    <ProjectReference Include="../far/PromotedPointerEmbedUnexportedTail.far.csproj" />
   </ItemGroup>
 
 </Project>
