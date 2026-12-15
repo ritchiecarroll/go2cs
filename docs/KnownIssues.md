@@ -1412,7 +1412,11 @@ Each shape fails at build time; none builds and then runs differently.
      through the signature registry takes the reading function's parameter order (`new ga_R0<V, K>(k, v)`, CS1503);
      (5) P3's FOUND, the lift `pairs_R0<@string, nint>` against the closed `plain_e`. Each is pinned on its emission by
      TestGenericLiftKnownIssuesArePinned (src/go2cs/genericLiftKnownIssuesPin_test.go); a cure moves the pin and
-     retires its line here. None of them built at the base either, so no consumer can rely on the current emission. -->
+     retires its line here. None of them built at the base either, so no consumer can rely on the current emission.
+     2026-12-15 (P5, L4d seat claude/p5-clientgo-l4d): the nested-path render moved pin 2 without curing it. The alias
+     read `go.example.com.main_package/swapped_pair<go.K, go.V>` (the path left in) and now reads
+     `go.example.com.main_package.swapped_pair<go.K, go.V>`; it still names the function's parameters, so the shape
+     still does not build and its line here stands. -->
 
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
