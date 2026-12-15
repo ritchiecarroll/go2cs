@@ -2144,6 +2144,9 @@ func (v *Visitor) isU8StringOperand(expr ast.Expr) bool {
 }
 
 func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context PatternMatchExprContext, litContext BasicLitContext) string {
+	// An array literal compared with an inline array is the go.arrays member's constructor (inlineArrayEmission.go).
+	v.markInlineArrayLiteralCompared(binaryExpr)
+
 	// A named struct value compared with an unnamed one casts the unnamed operand
 	// (namedUnnamedStructConversion.go).
 	if compared, ok := v.namedUnnamedStructComparison(binaryExpr); ok {

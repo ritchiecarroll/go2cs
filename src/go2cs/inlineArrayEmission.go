@@ -127,6 +127,33 @@ func (v *Visitor) inlineArrayLiteralStore(assignStmt *ast.AssignStmt, lhs ast.Ex
 	return false
 }
 
+// markInlineArrayLiteralCompared marks, in `x == y` or `x != y`, an array literal compared with an inline array
+// (isInlineArrayExpr) for the member's constructor (inlineArrayLiteral), as inlineArrayLiteralStore does for a store:
+// `g.Data4 == [8]byte{}` is `g.Data4 == new array8<byte>()`, which the member's own == compares. Spelled as golib's
+// array<T> the literal has no == with the member (CS0019, x/sys's windows tests). A non-literal array<T> operand
+// stays unspelled, as a non-literal store does.
+func (v *Visitor) markInlineArrayLiteralCompared(binaryExpr *ast.BinaryExpr) {
+	if binaryExpr.Op != token.EQL && binaryExpr.Op != token.NEQ {
+		return
+	}
+
+	for _, pair := range [2][2]ast.Expr{{binaryExpr.X, binaryExpr.Y}, {binaryExpr.Y, binaryExpr.X}} {
+		lit, isLit := ast.Unparen(pair[1]).(*ast.CompositeLit)
+
+		if !isLit || !v.isInlineArrayExpr(pair[0]) {
+			continue
+		}
+
+		if array, isArray := types.Unalias(v.info.TypeOf(pair[0])).Underlying().(*types.Array); isArray && array.Len() > 0 {
+			if v.inlineArrayLiterals == nil {
+				v.inlineArrayLiterals = map[*ast.CompositeLit]*types.Array{}
+			}
+
+			v.inlineArrayLiterals[lit] = array
+		}
+	}
+}
+
 // structLitField maps the i-th element of a struct literal of type st to the field it initializes (keyed by field name
 // or by position) and the value it stores there, or -1 when the element names no field of st. The emitter and the
 // admission's face rule both read a literal through it, so they agree on which field an element initializes.
