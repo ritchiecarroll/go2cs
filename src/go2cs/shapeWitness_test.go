@@ -10,7 +10,9 @@ package main
 
 import (
 	"fmt"
+	"go/build"
 	"go/types"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -983,6 +985,72 @@ func TestValues(t *testing.T) { _ = Values([]item{{"a"}}) }
 
 	if !strings.Contains(internalTest, "Values<item, itemжMarkerPtrΔshape>(") {
 		t.Errorf("the test's call does not pass its pair:\n%s", internalTest)
+	}
+}
+
+// TestShapeWitnessErasedPositionHolderArity: a witnessed generic type's erased pointer-method position is REPLACED by
+// its witness, so the open name its method holder records counts the Go parameters (`values<,>`), not the Go
+// parameters plus the witness (`values<,,>`, CS0305). Reached once the named spelling's exported declarations are
+// witnessed from their own source (TestShapeWitnessNamedPointerMethodIsIntrinsic).
+func TestShapeWitnessErasedPositionHolderArity(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/ovh\n\ngo 1.23\n")
+	// values' method calls P's method directly, which makes values a carrier.
+	carrier := strings.Replace(shapeWitnessNamedPointerMethodFixture, "var p P = &vs[i]\n\t\tvar m Marker = p\n\t\tout = append(out, m.Mark())",
+		"var p P = &vs[i]\n\t\tout = append(out, p.Mark())", 1)
+
+	if carrier == shapeWitnessNamedPointerMethodFixture {
+		t.Fatal("the fixture's values.marks body moved; this test no longer makes values a carrier")
+	}
+
+	writeModuleFile(t, filepath.Join(appDir, "ov", "ov.go"), carrier)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/ovh/ov"
+
+type item struct{ n string }
+
+func (i *item) Mark() string { return i.n }
+
+func main() { _ = ov.Marks([]item{{"a"}}) }
+`)
+
+	options := Options{
+		goRoot:              build.Default.GOROOT,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	info := ""
+
+	_ = filepath.WalkDir(options.go2csPath, func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() && entry.Name() == "package_info.cs" && filepath.Base(filepath.Dir(path)) == "ov" {
+			info = readGenerated(t, path)
+		}
+
+		return nil
+	})
+
+	if info == "" {
+		t.Fatalf("ov's package_info.cs was not emitted under %s", options.go2csPath)
+	}
+
+	if !strings.Contains(info, "[GoMethodHost(typeof(ov_package.values<,>))") {
+		t.Errorf("values' method holder does not name its two-parameter C# definition:\n%s", info)
 	}
 }
 
