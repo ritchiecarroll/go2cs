@@ -3364,6 +3364,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckShadowedVarMethodCallLHS() => CheckTarget("ShadowedVarMethodCallLHS");
 
     [TestMethod]
+    public void CheckShapeWitnessForeignElement() => CheckTarget("ShapeWitnessForeignElement");
+
+    [TestMethod]
     public void CheckShapeWitnessSamePackage() => CheckTarget("ShapeWitnessSamePackage");
 
     [TestMethod]
