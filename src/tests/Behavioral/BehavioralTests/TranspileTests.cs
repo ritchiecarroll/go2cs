@@ -724,6 +724,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
+    public void CheckDefinedTypeOverGenericInterface() => CheckTarget("DefinedTypeOverGenericInterface");
+
+    [TestMethod]
     public void CheckDefinedTypeOverInstantiation() => CheckTarget("DefinedTypeOverInstantiation");
 
     [TestMethod]

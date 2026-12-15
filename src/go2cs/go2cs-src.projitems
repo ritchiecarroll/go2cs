@@ -945,6 +945,8 @@
     <None Include="$(MSBuildThisFileDirectory)structTwinEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericNamedPointerRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)genericNamedPointerRefusal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericDefinedInterfaceRefusal.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericDefinedInterfaceRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedNamedPointerDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)subtreeLoadGoRoot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)suppressionCompanion_test.go" />

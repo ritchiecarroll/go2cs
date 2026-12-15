@@ -74,7 +74,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	// any`, ×16). An inline EMPTY interface (`type I interface{}`) takes the same route, since it is
 	// the same type set as `any`; any other inline interface DEFINITION (`type X interface{…}`)
 	// still emits a C# interface via the switch (see interfaceAliasRHS).
-	definedOverInterface := !typeSpec.Assign.IsValid() && interfaceAliasRHS(typeSpec.Type, identType.Underlying())
+	definedOverInterface := !typeSpec.Assign.IsValid() && interfaceAliasRHS(typeSpec.Type, identType)
 
 	// Handle type alias (or a defined type over an interface — see above)
 	if typeSpec.Assign.IsValid() || definedOverInterface {
@@ -837,8 +837,16 @@ const DescriptorCarrierSuffix = "\u1D05"
 // interface definition is a real nested C# interface. visitTypeSpec, descriptorCarrierFor and
 // usingAliasTargetType (foreignTypeAliases.go) all ask this one question, so a declaration, its
 // descriptor carrier and an importer's alias always agree.
-func interfaceAliasRHS(rhs ast.Expr, underlying types.Type) bool {
-	iface, isInterface := underlying.(*types.Interface)
+//
+// An INSTANTIATED named interface (`type RateLimiter TypedRateLimiter[any]`, client-go workqueue) is a
+// named type too, with the same method set, and takes the same alias: as a struct wrapper, the
+// conversions go2cs-gen generates between the wrapper and the interface are CS0552 (a user-defined
+// conversion to or from an interface). A `using` alias declares no type parameters, so the
+// instantiation must be CLOSED: a generic declaration (`type L[T any] TypedLimiter[T]`) and a type
+// declared inside a generic function over its parameter are refused by name before emission
+// (GO2CS2024, genericDefinedInterfaceRefusal.go), and this predicate answers false for both.
+func interfaceAliasRHS(rhs ast.Expr, declared types.Type) bool {
+	iface, isInterface := declared.Underlying().(*types.Interface)
 
 	if !isInterface {
 		return false
@@ -847,6 +855,12 @@ func interfaceAliasRHS(rhs ast.Expr, underlying types.Type) bool {
 	switch rhs.(type) {
 	case *ast.Ident, *ast.SelectorExpr:
 		return true
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		if named, isNamed := declared.(*types.Named); isNamed && named.TypeParams().Len() > 0 {
+			return false
+		}
+
+		return !mentionsTypeParam(iface, map[types.Type]bool{})
 	case *ast.InterfaceType:
 		return iface.Empty()
 	}
@@ -895,7 +909,7 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 		return ""
 	}
 
-	if !interfaceAliasRHS(definedTypeSpecRHS(handle, obj.Name()), obj.Type().Underlying()) {
+	if !interfaceAliasRHS(definedTypeSpecRHS(handle, obj.Name()), obj.Type()) {
 		return ""
 	}
 

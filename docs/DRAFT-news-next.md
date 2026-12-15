@@ -230,3 +230,10 @@
        class namespace, at all five same-package tests. Behavioral row SameNamePackagePromotion (18 CS1929 at
        88a8e5dd5c);
        GenTests SameNamePackageIdentityTests. 1925 CS1929 of the client-go closure's 1971 (P1, b8d59ddcc1). -->
+- T37 claude/p2-defined-generic-iface-alias — **A defined type over an instantiated generic interface converts.**
+  `type RateLimiter TypedRateLimiter[any]`, as client-go's `workqueue` declares it, is now the interface it names, as
+  `type Reader io.Reader` is, so values convert between the two both ways. Before, the package failed to build
+  (CS0552). A generic defined type over a named interface (`type Gen[V any] Lookup[string, V]`) is refused by name
+  with the new error `GO2CS2024` (see Known issues).
+  <!-- visitTypeSpec.go interfaceAliasRHS + genericDefinedInterfaceRefusal.go, behavioral row
+       DefinedTypeOverGenericInterface; COORD 122235Z; P3 SHOULD-FIX 1 of 153930Z. -->

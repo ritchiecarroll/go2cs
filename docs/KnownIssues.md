@@ -2155,6 +2155,56 @@ pointer type `*T` directly.
      src/go2cs/genericNamedPointerRefusal.go (GO2CS2022), pinned by TestGenericNamedPointerRefused (3 refused shapes,
      4 admitted). -->
 
+## A generic defined type over a named interface is refused {#generic-defined-interface-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2024` where it declares a generic defined type over a named
+interface, `type Gen[V any] Lookup[string, V]` or `type G[V any] fmt.Stringer`, or declares a type inside a generic
+function over an interface instantiated with that function's type parameters, `type L Lookup[string, T]`. The
+diagnostic names the declaration.
+
+**Cause.** go2cs declares a defined type over a named interface as a `using` alias of that interface, so the two are
+one C# type with one method set, as they are in Go. A `using` alias takes no type parameters, so these declarations
+have no C# form, and the package would not build. The conversion is refused rather than written to fail at the C#
+build. A defined type over a closed instantiation converts (`type Limiter TypedLimiter[any]`), in the same package or
+another, and so does a generic interface literal (`type G[V any] interface{ M(V) }`).
+
+**Workaround.** Declare it as a generic alias, `type Gen[V any] = Lookup[string, V]`, which converts, or use the
+interface directly.
+<!-- 2026-12-14, P2, seat claude/p2-defined-generic-iface-alias (COORD 122235Z), from P3's SHOULD-FIX 1 of 153930Z:
+     the seat's cure makes a closed instantiation a `global using` (interfaceAliasRHS), which cannot carry type
+     parameters. Measured at base 523b7d87e0 (probe, convert only): `type Gen[V any] Lookup[string, V]` emitted
+     `partial struct Gen<V> /*Lookup<@string, V>*/;` (the wrapper whose conversions are CS0552), `type G2[V any]
+     fmt.Stringer` emitted only a `// type` comment while its uses named `G2<nint>`, and `type L Lookup[string, T]`
+     inside `func open[T any]` emitted `internal partial struct open_L /*Lookup<@string, T>*/;` naming an undeclared T.
+     Census of the refused shapes (go/types, scratch tool): 0 in std with tests on linux, windows and darwin (Go
+     1.26.12 GOROOT), 0 in the behavioral corpus, 0 in the client-go v0.37.0 module; a source grep of every k8s.io
+     module in the closure found none either. So no package converted today is refused.
+     Refusal in src/go2cs/genericDefinedInterfaceRefusal.go (GO2CS2024), pinned by TestGenericDefinedInterfaceRefused
+     (6 refused shapes, 8 admitted) and TestInterfaceAliasRHSClosedInstantiation. -->
+
+## Reflection names the interface, not a defined type over it {#defined-interface-reflect-name}
+
+**Symptom.** For a defined type over a named interface, `reflect.TypeFor[Limiter]().Name()` answers the interface's
+name where Go answers the defined type's: with client-go workqueue's `type RateLimiter TypedRateLimiter[any]`, C#
+reports `TypedRateLimiter[interface {}]` where Go reports `RateLimiter`. `String()` and `PkgPath()` follow it, and
+`reflect.TypeOf((*RateLimiter)(nil)).Elem()` answers the same.
+
+**Cause.** go2cs declares such a type as a `using` alias of the interface, so the two are one C# type, as their
+method sets are one in Go, and an alias leaves no name behind at run time. Renaming the type at a direct
+`reflect.TypeFor[X]()` alone would break what Go guarantees and std's reflect `TestTypeFor` checks: that
+`TypeFor[X]()` and the type reached through a pointer to X are one `reflect.Type`.
+
+**Workaround.** Compare reflected types with each other rather than by name, or declare the type as an interface
+literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real C# interface with its own name.
+<!-- 2026-12-14, P2, seat claude/p2-defined-generic-iface-alias: measured by the row DefinedTypeOverGenericInterface
+     at cure b03e209dc0 (C# printed `TypedLimiter[interface {}] Lookup[string,int] gilib.TypedLimiter[int]`
+     where go run printed `Limiter Names main.Ints`); the non-generic `type source io.Reader` shares the cause
+     (interfaces.md, "reflection reports the interface's name"). A direct-TypeFor carrier arm was drafted and
+     dropped: std reflect's TestTypeFor (`type myiface any`, `new(myiface)` against `TypeFor[myiface]()`) passes
+     today because both sides name the interface, and would fail with only one side renamed. Census of direct
+     reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
+     both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0. -->
+
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
 **Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error

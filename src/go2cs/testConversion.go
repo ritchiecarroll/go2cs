@@ -3024,7 +3024,7 @@ func definedOverInterfaceTypeNames(pkg *packages.Package) []string {
 				// The ONE predicate visitTypeSpec emits the `global using` by (interfaceAliasRHS): a
 				// named interface RHS or an inline EMPTY one. A private copy that admitted only the named
 				// forms left `type DecodeHookFunc interface{}` unseeded (mapstructure, CS0426).
-				if interfaceAliasRHS(typeSpec.Type, obj.Type().Underlying()) {
+				if interfaceAliasRHS(typeSpec.Type, obj.Type()) {
 					names = append(names, typeSpec.Name.Name)
 				}
 			}
@@ -3193,6 +3193,11 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	}
 
 	if refusal := refuseDefinedOverAliasTargets(pkg); refusal != nil {
+		refusal.report()
+		return nil, nil, refusal
+	}
+
+	if refusal := refuseGenericDefinedInterfaces(pkg); refusal != nil {
 		refusal.report()
 		return nil, nil, refusal
 	}

@@ -1268,7 +1268,10 @@ func explicitAliasRenamedTypeMember(key, goName string, pkg *types.Package) (str
 
 // explicitAliasTargetIsNoMember reports whether the published TYPE alias entry behind key, from pkg, targets a type
 // that is not a member of the declaring package's class: a C# built-in (`object` from `type Token any`) or a rooted
-// BCL type, which the import loader keeps unqualified (loadImportedTypeAliases).
+// BCL type, which the import loader keeps unqualified (loadImportedTypeAliases), or a CLOSED generic instantiation
+// (`TypedLimiter<object>` from client-go workqueue's `type RateLimiter TypedRateLimiter[any]`), whose last dotted
+// segment is a type expression and not a member name: `lib.RateLimiter` rendered `lib.TypedRateLimiter<@object>`
+// (CS0246).
 func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
 	packageLock.Lock()
 	target, published := importedTypeAliases[key]
@@ -1279,7 +1282,7 @@ func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
 		return false
 	}
 
-	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.")
+	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.") || strings.Contains(target, "<")
 }
 
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.
