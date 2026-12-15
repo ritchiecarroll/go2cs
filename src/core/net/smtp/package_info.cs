@@ -93,7 +93,7 @@ public static partial class smtp_package
     internal partial struct dataCloser {}
     internal partial struct plainAuth {}
     public partial interface Auth {}
-    [GoBoxViews] public partial struct Client {}
+    public partial struct Client {}
     public partial struct ServerInfo {}
     // </TypeAccessibility>
 

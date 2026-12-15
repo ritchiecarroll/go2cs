@@ -90,7 +90,7 @@ public static partial class encodecounter_package
 
     // <TypeAccessibility>
     public partial interface CounterVisitor {}
-    [GoBoxViews] public partial struct CoverageDataWriter {}
+    public partial struct CoverageDataWriter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

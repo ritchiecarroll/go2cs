@@ -106,12 +106,12 @@ public static partial class flate_package
     [GoBoxViews] [GoValueClone("h1", "h2", "buf")] internal partial struct decompressor {}
     [GoValueClone("table")] internal partial struct deflateFast {}
     internal partial struct dictDecoder {}
-    [GoBoxViews] internal partial struct dictWriter {}
+    internal partial struct dictWriter {}
     internal partial struct hcode {}
-    [GoBoxViews] [GoValueClone("bytes", "codegenFreq")] internal partial struct huffmanBitWriter {}
+    [GoValueClone("bytes", "codegenFreq")] internal partial struct huffmanBitWriter {}
     [GoValueClone("chunks")] internal partial struct huffmanDecoder {}
     [GoBoxViews] [GoValueClone("bitCount")] internal partial struct huffmanEncoder {}
-    [GoBoxViews] internal partial struct levelInfo {}
+    internal partial struct levelInfo {}
     internal partial struct literalNode {}
     internal partial struct tableEntry {}
     internal partial struct token {}

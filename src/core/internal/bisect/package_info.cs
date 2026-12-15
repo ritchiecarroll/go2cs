@@ -87,7 +87,7 @@ public static partial class bisect_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct cond {}
+    internal partial struct cond {}
     [GoValueClone("recent")] internal partial struct dedup {}
     internal partial struct parseError {}
     public partial interface Writer {}

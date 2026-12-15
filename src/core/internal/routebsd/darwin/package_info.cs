@@ -108,14 +108,14 @@ public static partial class routebsd_package
     internal partial interface binaryByteOrder {}
     internal partial struct binaryBigEndian {}
     internal partial struct binaryLittleEndian {}
-    [GoBoxViews] internal partial struct wireFormat {}
+    internal partial struct wireFormat {}
     public partial interface Addr {}
     public partial interface Message {}
     public partial struct InetAddr {}
-    [GoBoxViews] public partial struct InterfaceAddrMessage {}
-    [GoBoxViews] public partial struct InterfaceMessage {}
-    [GoBoxViews] public partial struct InterfaceMulticastAddrMessage {}
-    [GoBoxViews] public partial struct LinkAddr {}
+    public partial struct InterfaceAddrMessage {}
+    public partial struct InterfaceMessage {}
+    public partial struct InterfaceMulticastAddrMessage {}
+    public partial struct LinkAddr {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

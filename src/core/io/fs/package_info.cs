@@ -110,7 +110,7 @@ public static partial class fs_package
     public partial interface StatFS {}
     public partial interface SubFS {}
     public partial struct FileMode {}
-    [GoBoxViews] public partial struct PathError {}
+    public partial struct PathError {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

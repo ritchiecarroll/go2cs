@@ -108,7 +108,7 @@ public static partial class context_package
     internal partial struct stopCtx {}
     [GoBoxViews] internal partial struct timerCtx {}
     internal partial struct todoCtx {}
-    [GoBoxViews] internal partial struct valueCtx {}
+    internal partial struct valueCtx {}
     internal partial struct withoutCancelCtx {}
     public partial interface Context {}
     // </TypeAccessibility>

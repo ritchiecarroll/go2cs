@@ -135,10 +135,10 @@ public static partial class parser_package
     // <TypeAccessibility>
     internal partial interface resolveFile_type {}
     internal partial struct bailout {}
-    [GoBoxViews] internal partial struct field {}
+    internal partial struct field {}
     internal partial struct parseIfHeader_semi {}
     [GoBoxViews] internal partial struct parser {}
-    [GoBoxViews] internal partial struct resolver {}
+    internal partial struct resolver {}
     public partial struct Mode {}
     // </TypeAccessibility>
 

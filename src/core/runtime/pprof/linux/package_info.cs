@@ -106,13 +106,13 @@ public static partial class pprof_package
     [GoLocalName("newFunc")] internal partial struct emitLocation_newFunc {}
     internal partial struct keysByCount {}
     internal partial struct labelContextKey {}
-    [GoBoxViews] internal partial struct labelMap {}
+    internal partial struct labelMap {}
     internal partial struct locInfo {}
     internal partial struct memMap {}
     internal partial struct msgOffset {}
     internal partial struct pcDeck {}
     internal partial struct profMap {}
-    [GoBoxViews] internal partial struct profMapEntry {}
+    internal partial struct profMapEntry {}
     [GoBoxViews] [GoValueClone("pb")] internal partial struct profileBuilder {}
     [GoBoxViews] internal partial struct profilesᴛ1 {}
     [GoValueClone("tmp")] internal partial struct protobuf {}
@@ -120,7 +120,7 @@ public static partial class pprof_package
     internal partial struct stackProfile {}
     internal partial struct symbolizeFlag {}
     public partial struct LabelSet {}
-    [GoBoxViews] public partial struct Profile {}
+    public partial struct Profile {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

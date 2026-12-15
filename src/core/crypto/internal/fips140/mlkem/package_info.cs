@@ -99,8 +99,8 @@ public static partial class mlkem_package
     internal partial struct ringElement {}
     [GoBoxViews] [GoValueClone("d", "z", "ρ", "h", "encryptionKey1024", "decryptionKey1024")] public partial struct DecapsulationKey1024 {}
     [GoBoxViews] [GoValueClone("d", "z", "ρ", "h", "encryptionKey", "decryptionKey")] public partial struct DecapsulationKey768 {}
-    [GoBoxViews] [GoValueClone("ρ", "h", "encryptionKey1024")] public partial struct EncapsulationKey1024 {}
-    [GoBoxViews] [GoValueClone("ρ", "h", "encryptionKey")] public partial struct EncapsulationKey768 {}
+    [GoValueClone("ρ", "h", "encryptionKey1024")] public partial struct EncapsulationKey1024 {}
+    [GoValueClone("ρ", "h", "encryptionKey")] public partial struct EncapsulationKey768 {}
     public partial struct fieldElement {}
     // </TypeAccessibility>
 

@@ -126,9 +126,9 @@ public static partial class profile_package
     internal partial struct mapInfo {}
     internal partial struct mappingKey {}
     internal partial struct nodePair {}
-    [GoBoxViews] internal partial struct profileMerger {}
+    internal partial struct profileMerger {}
     internal partial struct sampleKey {}
-    [GoBoxViews] public partial struct Edge {}
+    public partial struct Edge {}
     public partial struct EdgeMap {}
     [GoBoxViews] public partial struct Function {}
     public partial struct Graph {}
@@ -137,7 +137,7 @@ public static partial class profile_package
     [GoBoxViews] public partial struct Location {}
     [GoBoxViews] public partial struct Mapping {}
     [GoBoxViews] public partial struct Node {}
-    [GoBoxViews] public partial struct NodeInfo {}
+    public partial struct NodeInfo {}
     public partial struct NodeMap {}
     public partial struct NodePtrSet {}
     public partial struct NodeSet {}

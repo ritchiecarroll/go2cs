@@ -119,16 +119,16 @@ public static partial class comment_package
     [GoLocalName("score")] internal partial struct wrap_score {}
     public partial interface Block {}
     public partial interface Text {}
-    [GoBoxViews] public partial struct Code {}
+    public partial struct Code {}
     public partial struct Doc {}
-    [GoBoxViews] public partial struct DocLink {}
-    [GoBoxViews] public partial struct Heading {}
+    public partial struct DocLink {}
+    public partial struct Heading {}
     public partial struct Italic {}
-    [GoBoxViews] public partial struct Link {}
-    [GoBoxViews] public partial struct LinkDef {}
-    [GoBoxViews] public partial struct List {}
-    [GoBoxViews] public partial struct ListItem {}
-    [GoBoxViews] public partial struct Paragraph {}
+    public partial struct Link {}
+    public partial struct LinkDef {}
+    public partial struct List {}
+    public partial struct ListItem {}
+    public partial struct Paragraph {}
     public partial struct Parser {}
     public partial struct Plain {}
     public partial struct Printer {}

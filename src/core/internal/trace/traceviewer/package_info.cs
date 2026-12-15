@@ -129,7 +129,7 @@ public static partial class traceviewer_package
     public partial struct TraceConsumer {}
     public partial struct View {}
     public partial struct ViewType {}
-    [GoBoxViews] public partial struct splitter {}
+    public partial struct splitter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

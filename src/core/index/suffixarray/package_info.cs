@@ -86,7 +86,7 @@ public static partial class suffixarray_package
 
     // <TypeAccessibility>
     internal partial struct ints {}
-    [GoBoxViews] public partial struct Index {}
+    public partial struct Index {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

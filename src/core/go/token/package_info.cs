@@ -98,7 +98,7 @@ public static partial class token_package
     public partial struct Pos {}
     public partial struct Position {}
     public partial struct Token {}
-    [GoBoxViews] public partial struct lineInfo {}
+    public partial struct lineInfo {}
     public partial struct serializedFile {}
     // </TypeAccessibility>
 

@@ -105,7 +105,7 @@ public static partial class jpeg_package
     [GoValueClone("buf")] internal partial struct decoder_bytes {}
     [GoValueClone("buf", "quant")] internal partial struct encoder {}
     internal partial struct huffIndex {}
-    [GoBoxViews] [GoValueClone("lut", "vals", "minCodes", "maxCodes", "valsIndices")] internal partial struct huffman {}
+    [GoValueClone("lut", "vals", "minCodes", "maxCodes", "valsIndices")] internal partial struct huffman {}
     internal partial struct huffmanLUT {}
     [GoValueClone("count")] internal partial struct huffmanSpec {}
     internal partial struct processSOS_scan {}

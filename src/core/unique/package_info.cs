@@ -93,7 +93,7 @@ public static partial class unique_package
     [GoBoxViews] internal partial struct canonMap<T> {}
     [GoBoxViews] internal partial struct entry<T> {}
     [GoBoxViews] [GoValueClone("children")] internal partial struct indirect<T> {}
-    [GoBoxViews] internal partial struct node<T> {}
+    internal partial struct node<T> {}
     [GoBoxViews] internal partial struct uniqueMap<T> {}
     public partial struct Handle<T> {}
     // </TypeAccessibility>

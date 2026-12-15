@@ -136,16 +136,16 @@ public static partial class trace_package
 
     // <TypeAccessibility>
     internal partial interface readBatch_r {}
-    [GoBoxViews] [GoLocalName("perP")] internal partial struct MutatorUtilizationV2_perP {}
+    [GoLocalName("perP")] internal partial struct MutatorUtilizationV2_perP {}
     [GoLocalName("procsCount")] internal partial struct MutatorUtilizationV2_procsCount {}
     [GoLocalName("unblockEdge")] internal partial struct RelatedGoroutinesV2_unblockEdge {}
     [GoBoxViews] internal partial struct accumulator {}
     internal partial struct bandUtil {}
     internal partial struct bandUtilHeap {}
     [GoValueClone("args")] internal partial struct baseEvent {}
-    [GoBoxViews] internal partial struct batch {}
+    internal partial struct batch {}
     [GoBoxViews] [GoValueClone("ev")] internal partial struct batchCursor {}
-    [GoBoxViews] internal partial struct cpuSample {}
+    internal partial struct cpuSample {}
     internal partial struct dataTable<EI, E> {}
     internal partial struct edge {}
     [GoBoxViews] internal partial struct evTable {}
@@ -157,9 +157,9 @@ public static partial class trace_package
     [GoBoxViews] internal partial struct generation {}
     internal partial struct goroutineSummary {}
     internal partial struct integrator {}
-    [GoBoxViews] internal partial struct mState {}
+    internal partial struct mState {}
     internal partial struct mmuBand {}
-    [GoBoxViews] internal partial struct mmuSeries {}
+    internal partial struct mmuSeries {}
     [GoBoxViews] [GoValueClone("hist")] internal partial struct mud {}
     internal partial struct ordering {}
     [GoBoxViews] internal partial struct pState {}
@@ -183,7 +183,7 @@ public static partial class trace_package
     internal partial struct userRegion {}
     internal partial struct utilHeap {}
     public partial interface EventDetails<ΔT> {}
-    [GoBoxViews] public partial struct ClockSnapshot {}
+    public partial struct ClockSnapshot {}
     [GoValueClone("@base")] public partial struct Event {}
     [GoValueClone("Details")] public partial struct EventConfig<T> {}
     public partial struct EventKind {}
@@ -217,8 +217,8 @@ public static partial class trace_package
     public partial struct TaskID {}
     public partial struct ThreadID {}
     public partial struct Time {}
-    [GoBoxViews] public partial struct UserRegionSummary {}
-    [GoBoxViews] public partial struct UserTaskSummary {}
+    public partial struct UserRegionSummary {}
+    public partial struct UserTaskSummary {}
     public partial struct UtilFlags {}
     public partial struct UtilWindow {}
     public partial struct Value {}

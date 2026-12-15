@@ -106,11 +106,11 @@ public static partial class xml_package
 
     // <TypeAccessibility>
     internal partial struct fieldFlags {}
-    [GoBoxViews] internal partial struct fieldInfo {}
+    internal partial struct fieldInfo {}
     internal partial struct parentStack {}
-    [GoBoxViews] internal partial struct printer {}
-    [GoBoxViews] internal partial struct stack {}
-    [GoBoxViews] internal partial struct typeInfo {}
+    internal partial struct printer {}
+    internal partial struct stack {}
+    internal partial struct typeInfo {}
     public partial interface Marshaler {}
     public partial interface MarshalerAttr {}
     public partial interface TokenReader {}

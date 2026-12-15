@@ -118,7 +118,7 @@ public static partial class slog_package
     internal partial struct discardHandler {}
     internal partial struct handleState {}
     internal partial struct handlerWriter {}
-    [GoBoxViews] internal partial struct jsonEncoder {}
+    internal partial struct jsonEncoder {}
     internal partial struct kind {}
     internal partial struct timeTime {}
     public partial interface Handler {}
@@ -130,10 +130,10 @@ public static partial class slog_package
     public partial struct Kind {}
     public partial struct Level {}
     [GoBoxViews] public partial struct LevelVar {}
-    [GoBoxViews] public partial struct Logger {}
+    public partial struct Logger {}
     public partial struct MultiHandler {}
     [GoValueClone("front")] public partial struct Record {}
-    [GoBoxViews] public partial struct Source {}
+    public partial struct Source {}
     public partial struct TextHandler {}
     public partial struct Value {}
     // </TypeAccessibility>

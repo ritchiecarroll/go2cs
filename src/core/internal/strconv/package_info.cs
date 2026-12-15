@@ -101,10 +101,10 @@ public static partial class strconv_package
 
     // <TypeAccessibility>
     internal partial struct decimalSlice {}
-    [GoBoxViews] internal partial struct floatInfo {}
+    internal partial struct floatInfo {}
     internal partial struct leftCheat {}
     internal partial struct uint128 {}
-    [GoBoxViews] [GoValueClone("d")] public partial struct @decimal {}
+    [GoValueClone("d")] public partial struct @decimal {}
     public partial struct Error {}
     // </TypeAccessibility>
 

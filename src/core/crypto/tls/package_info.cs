@@ -225,27 +225,27 @@ public static partial class tls_package
     internal partial interface transcriptHash {}
     internal partial struct alert {}
     internal partial struct atLeastReader {}
-    [GoBoxViews] internal partial struct certificateMsg {}
+    internal partial struct certificateMsg {}
     [GoBoxViews] internal partial struct certificateMsgTLS13 {}
-    [GoBoxViews] internal partial struct certificateRequestMsg {}
-    [GoBoxViews] internal partial struct certificateRequestMsgTLS13 {}
+    internal partial struct certificateRequestMsg {}
+    internal partial struct certificateRequestMsgTLS13 {}
     [GoBoxViews] internal partial struct certificateStatusMsg {}
     [GoBoxViews] internal partial struct certificateVerifyMsg {}
-    [GoBoxViews] internal partial struct cipherSuite {}
-    [GoBoxViews] internal partial struct cipherSuiteTLS13 {}
+    internal partial struct cipherSuite {}
+    internal partial struct cipherSuiteTLS13 {}
     [GoBoxViews] internal partial struct clientHandshakeState {}
     internal partial struct clientHandshakeStateTLS13 {}
     [GoBoxViews] internal partial struct clientHelloMsg {}
-    [GoBoxViews] internal partial struct clientKeyExchangeMsg {}
+    internal partial struct clientKeyExchangeMsg {}
     internal partial struct cthWrapper {}
     internal partial struct ecdhKeyExchange {}
-    [GoBoxViews] internal partial struct ecdheKeyAgreement {}
-    [GoBoxViews] internal partial struct echClientContext {}
+    internal partial struct ecdheKeyAgreement {}
+    internal partial struct echClientContext {}
     [GoBoxViews] internal partial struct echConfig {}
     internal partial struct echConfigErr {}
     internal partial struct echExtType {}
-    [GoBoxViews] internal partial struct echServerContext {}
-    [GoBoxViews] internal partial struct encryptedExtensionsMsg {}
+    internal partial struct echServerContext {}
+    internal partial struct encryptedExtensionsMsg {}
     internal partial struct endOfEarlyDataMsg {}
     internal partial struct finishedHash {}
     [GoBoxViews] internal partial struct finishedMsg {}
@@ -253,18 +253,18 @@ public static partial class tls_package
     internal partial struct helloRequestMsg {}
     internal partial struct hybridKeyExchange {}
     [GoBoxViews] internal partial struct keyShare {}
-    [GoBoxViews] internal partial struct keySharePrivateKeys {}
+    internal partial struct keySharePrivateKeys {}
     internal partial struct keyUpdateMsg {}
-    [GoBoxViews] internal partial struct listener {}
+    internal partial struct listener {}
     [GoBoxViews] internal partial struct lruSessionCache {}
-    [GoBoxViews] internal partial struct lruSessionCacheEntry {}
-    [GoBoxViews] internal partial struct newSessionTicketMsg {}
+    internal partial struct lruSessionCacheEntry {}
+    internal partial struct newSessionTicketMsg {}
     [GoBoxViews] internal partial struct newSessionTicketMsgTLS13 {}
     internal partial struct permanentError {}
     internal partial struct policyError {}
-    [GoBoxViews] [GoValueClone("nonce")] internal partial struct prefixNonceAEAD {}
+    [GoValueClone("nonce")] internal partial struct prefixNonceAEAD {}
     [GoBoxViews] internal partial struct pskIdentity {}
-    [GoBoxViews] [GoValueClone("eventArr")] internal partial struct quicState {}
+    [GoValueClone("eventArr")] internal partial struct quicState {}
     internal partial struct rawExtension {}
     internal partial struct recordType {}
     internal partial struct rsaKeyAgreement {}
@@ -273,20 +273,20 @@ public static partial class tls_package
     internal partial struct serverHandshakeStateTLS13 {}
     internal partial struct serverHelloDoneMsg {}
     [GoBoxViews] internal partial struct serverHelloMsg {}
-    [GoBoxViews] internal partial struct serverKeyExchangeMsg {}
+    internal partial struct serverKeyExchangeMsg {}
     [GoValueClone("aesKey", "hmacKey")] internal partial struct ticketKey {}
     internal partial struct timeoutError {}
     [GoBoxViews] internal partial struct weakCertCache {}
-    [GoBoxViews] [GoValueClone("nonceMask")] internal partial struct xorNonceAEAD {}
+    [GoValueClone("nonceMask")] internal partial struct xorNonceAEAD {}
     public partial interface ClientSessionCache {}
     public partial struct AlertError {}
     [GoBoxViews] [GoMemberRecord("PrivateKey", GoMemberFact.Descriptor, typeof(go.crypto_package.PrivateKeyᴅ))] public partial struct Certificate {}
-    [GoBoxViews] public partial struct CertificateRequestInfo {}
+    public partial struct CertificateRequestInfo {}
     public partial struct CertificateVerificationError {}
-    [GoBoxViews] public partial struct CipherSuite {}
+    public partial struct CipherSuite {}
     public partial struct ClientAuthType {}
     public partial struct ClientHelloInfo {}
-    [GoBoxViews] public partial struct ClientSessionState {}
+    public partial struct ClientSessionState {}
     [GoBoxViews] [GoValueClone("SessionTicketKey")] public partial struct Config {}
     [GoBoxViews] [GoValueClone("clientFinished", "serverFinished", "@in", "@out", "tmp")] public partial struct Conn {}
     public partial struct ConnectionState {}
@@ -297,7 +297,7 @@ public static partial class tls_package
     public partial struct QUICConfig {}
     public partial struct QUICConn {}
     public partial struct QUICEncryptionLevel {}
-    [GoBoxViews] public partial struct QUICEvent {}
+    public partial struct QUICEvent {}
     public partial struct QUICEventKind {}
     public partial struct QUICSessionTicketOptions {}
     [GoValueClone("RecordHeader")] public partial struct RecordHeaderError {}

@@ -80,7 +80,7 @@ public static partial class list_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] public partial struct Element {}
+    public partial struct Element {}
     [GoBoxViews] public partial struct List {}
     // </TypeAccessibility>
 

@@ -123,7 +123,7 @@ public static partial class httputil_package
 
     // <TypeAccessibility>
     internal partial interface copyFromBackend_type {}
-    [GoBoxViews] internal partial struct delegateReader {}
+    internal partial struct delegateReader {}
     internal partial struct dumpConn {}
     internal partial struct failureToReadBody {}
     [GoBoxViews] internal partial struct maxLatencyWriter {}
@@ -132,7 +132,7 @@ public static partial class httputil_package
     internal partial struct switchProtocolCopier {}
     public partial interface BufferPool {}
     [GoBoxViews] public partial struct ClientConn {}
-    [GoBoxViews] public partial struct ProxyRequest {}
+    public partial struct ProxyRequest {}
     public partial struct ReverseProxy {}
     [GoBoxViews] public partial struct ServerConn {}
     // </TypeAccessibility>

@@ -100,11 +100,11 @@ public static partial class fstest_package
     internal partial struct fsOnly {}
     internal partial struct fsTester {}
     [GoBoxViews] internal partial struct mapDir {}
-    [GoBoxViews] internal partial struct mapFileInfo {}
+    internal partial struct mapFileInfo {}
     internal partial struct noSub {}
     [GoBoxViews] internal partial struct openMapFile {}
     public partial struct MapFS {}
-    [GoBoxViews] public partial struct MapFile {}
+    public partial struct MapFile {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

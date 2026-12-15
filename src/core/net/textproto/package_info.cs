@@ -102,8 +102,8 @@ public static partial class textproto_package
     public partial struct MIMEHeader {}
     [GoBoxViews] public partial struct Pipeline {}
     public partial struct ProtocolError {}
-    [GoBoxViews] public partial struct Reader {}
-    [GoBoxViews] public partial struct Writer {}
+    public partial struct Reader {}
+    public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

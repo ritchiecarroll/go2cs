@@ -267,10 +267,10 @@ public static partial class syscall_package
     internal partial struct _C_long_long {}
     internal partial struct _C_short {}
     internal partial struct _Gid_t {}
-    [GoBoxViews] internal partial struct anyMessage {}
+    internal partial struct anyMessage {}
     [GoValueClone("name")] internal partial struct ivalue {}
     [GoBoxViews] internal partial struct mmapper {}
-    [GoBoxViews] [GoLocalName("linkLayerAddr")] internal partial struct parseLinkLayerAddr_linkLayerAddr {}
+    [GoLocalName("linkLayerAddr")] internal partial struct parseLinkLayerAddr_linkLayerAddr {}
     public partial interface Conn {}
     public partial interface RawConn {}
     public partial interface RoutingMessage {}
@@ -280,8 +280,8 @@ public static partial class syscall_package
     [GoValueClone("Pad_cgo_0")] public partial struct BpfProgram {}
     public partial struct BpfStat {}
     public partial struct BpfVersion {}
-    [GoBoxViews] public partial struct Cmsghdr {}
-    [GoBoxViews] public partial struct Credential {}
+    public partial struct Cmsghdr {}
+    public partial struct Credential {}
     [GoValueClone("Name", "Pad_cgo_0")] public partial struct Dirent {}
     public partial struct Errno {}
     public partial struct Fbootstraptransfer_t {}
@@ -300,9 +300,9 @@ public static partial class syscall_package
     [GoValueClone("Pad_cgo_0")] public partial struct IfmaMsghdr2 {}
     [GoValueClone("Spec_dst", "Addr")] public partial struct Inet4Pktinfo {}
     [GoValueClone("Addr")] public partial struct Inet6Pktinfo {}
-    [GoBoxViews] [GoValueClone("Header")] public partial struct InterfaceAddrMessage {}
-    [GoBoxViews] [GoValueClone("Header")] public partial struct InterfaceMessage {}
-    [GoBoxViews] [GoValueClone("Header")] public partial struct InterfaceMulticastAddrMessage {}
+    [GoValueClone("Header")] public partial struct InterfaceAddrMessage {}
+    [GoValueClone("Header")] public partial struct InterfaceMessage {}
+    [GoValueClone("Header")] public partial struct InterfaceMulticastAddrMessage {}
     public partial struct Iovec {}
     public partial struct Kevent_t {}
     public partial struct Linger {}
@@ -310,21 +310,21 @@ public static partial class syscall_package
     [GoValueClone("Pad_cgo_0", "Pad_cgo_1")] public partial struct Msghdr {}
     public partial struct ProcAttr {}
     [GoValueClone("Pad_cgo_0")] public partial struct Radvisory_t {}
-    [GoBoxViews] [GoValueClone("Data")] public partial struct RawSockaddr {}
+    [GoValueClone("Data")] public partial struct RawSockaddr {}
     [GoValueClone("Addr", "Pad")] public partial struct RawSockaddrAny {}
-    [GoBoxViews] [GoValueClone("Data")] public partial struct RawSockaddrDatalink {}
+    [GoValueClone("Data")] public partial struct RawSockaddrDatalink {}
     [GoBoxViews] [GoValueClone("Addr", "Zero")] public partial struct RawSockaddrInet4 {}
     [GoBoxViews] [GoValueClone("Addr")] public partial struct RawSockaddrInet6 {}
     [GoValueClone("Path")] public partial struct RawSockaddrUnix {}
     public partial struct Rlimit {}
-    [GoBoxViews] [GoValueClone("Header")] public partial struct RouteMessage {}
+    [GoValueClone("Header")] public partial struct RouteMessage {}
     [GoValueClone("Filler")] public partial struct RtMetrics {}
     [GoValueClone("Pad_cgo_0", "Rmx")] public partial struct RtMsghdr {}
     [GoValueClone("Utime", "Stime")] public partial struct Rusage {}
     public partial struct Signal {}
     [GoBoxViews] [GoValueClone("Data", "raw")] public partial struct SockaddrDatalink {}
-    [GoBoxViews] [GoValueClone("Addr", "raw")] public partial struct SockaddrInet4 {}
-    [GoBoxViews] [GoValueClone("Addr", "raw")] public partial struct SockaddrInet6 {}
+    [GoValueClone("Addr", "raw")] public partial struct SockaddrInet4 {}
+    [GoValueClone("Addr", "raw")] public partial struct SockaddrInet6 {}
     [GoBoxViews] [GoValueClone("raw")] public partial struct SockaddrUnix {}
     public partial struct SocketControlMessage {}
     [GoValueClone("Pad_cgo_0", "Qspare")] public partial struct Stat_t {}

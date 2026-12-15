@@ -169,16 +169,16 @@ public static partial class os_package
     internal partial struct processStatus {}
     internal partial struct rawConn {}
     internal partial struct readdirMode {}
-    [GoBoxViews] internal partial struct root {}
+    internal partial struct root {}
     internal partial struct rootFS {}
     public partial interface Signal {}
     [GoBoxViews] public partial struct File {}
-    [GoBoxViews] public partial struct LinkError {}
+    public partial struct LinkError {}
     public partial struct ProcAttr {}
     [GoBoxViews] public partial struct Process {}
     public partial struct ProcessState {}
-    [GoBoxViews] public partial struct Root {}
-    [GoBoxViews] public partial struct SyscallError {}
+    public partial struct Root {}
+    public partial struct SyscallError {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

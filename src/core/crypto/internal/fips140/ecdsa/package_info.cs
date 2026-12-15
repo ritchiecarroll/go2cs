@@ -105,8 +105,8 @@ public static partial class ecdsa_package
     public partial struct Curve<P> {}
     [GoBoxViews] public partial struct PrivateKey {}
     public partial struct PublicKey {}
-    [GoBoxViews] public partial struct Signature {}
-    [GoBoxViews] public partial struct hmacDRBG {}
+    public partial struct Signature {}
+    public partial struct hmacDRBG {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

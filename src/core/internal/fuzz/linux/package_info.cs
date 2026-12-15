@@ -142,10 +142,10 @@ public static partial class fuzz_package
     internal partial struct minimizeResponse {}
     [GoBoxViews] internal partial struct mutator {}
     internal partial struct noCopy {}
-    [GoBoxViews] internal partial struct pcgRand {}
+    internal partial struct pcgRand {}
     internal partial struct pingResponse {}
     internal partial struct queue {}
-    [GoBoxViews] internal partial struct sharedMem {}
+    internal partial struct sharedMem {}
     [GoBoxViews] internal partial struct sharedMemHeader {}
     internal partial struct sharedMemSys {}
     internal partial struct worker {}

@@ -110,7 +110,7 @@ public static partial class hpke_package
     internal partial struct dhKEMPublicKey {}
     internal partial struct exportOnlyAEAD {}
     internal partial struct hkdfKDF {}
-    [GoBoxViews] internal partial struct hybridKEM {}
+    internal partial struct hybridKEM {}
     internal partial struct hybridPrivateKey {}
     internal partial struct hybridPublicKey {}
     internal partial struct mlkemKEM {}

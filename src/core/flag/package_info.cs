@@ -107,8 +107,8 @@ public static partial class flag_package
     public partial interface Getter {}
     public partial interface Value {}
     public partial struct ErrorHandling {}
-    [GoBoxViews] public partial struct Flag {}
-    [GoBoxViews] public partial struct FlagSet {}
+    public partial struct Flag {}
+    public partial struct FlagSet {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

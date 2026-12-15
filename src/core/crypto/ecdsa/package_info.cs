@@ -96,7 +96,7 @@ public static partial class ecdsa_package
 
     // <TypeAccessibility>
     [GoBoxViews] public partial struct PrivateKey {}
-    [GoBoxViews] public partial struct PublicKey {}
+    public partial struct PublicKey {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

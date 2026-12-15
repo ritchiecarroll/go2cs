@@ -114,14 +114,14 @@ public static partial class json_package
     internal partial struct encOpts {}
     [GoBoxViews] internal partial struct encodeState {}
     internal partial struct encode_ptr {}
-    [GoBoxViews] internal partial struct errorContext {}
-    [GoBoxViews] internal partial struct field {}
+    internal partial struct errorContext {}
+    internal partial struct field {}
     internal partial struct floatEncoder {}
     internal partial struct jsonError {}
     internal partial struct mapEncoder {}
     internal partial struct ptrEncoder {}
     internal partial struct reflectWithString {}
-    [GoBoxViews] internal partial struct scanner {}
+    internal partial struct scanner {}
     internal partial struct sliceEncoder {}
     internal partial struct structEncoder {}
     internal partial struct structFields {}
@@ -141,7 +141,7 @@ public static partial class json_package
     public partial struct RawMessage {}
     public partial struct SyntaxError {}
     public partial struct UnmarshalFieldError {}
-    [GoBoxViews] public partial struct UnmarshalTypeError {}
+    public partial struct UnmarshalTypeError {}
     public partial struct UnsupportedTypeError {}
     public partial struct UnsupportedValueError {}
     // </TypeAccessibility>

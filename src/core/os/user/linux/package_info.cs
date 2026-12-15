@@ -95,7 +95,7 @@ public static partial class user_package
     public partial struct UnknownGroupIdError {}
     public partial struct UnknownUserError {}
     public partial struct UnknownUserIdError {}
-    [GoBoxViews] public partial struct User {}
+    public partial struct User {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

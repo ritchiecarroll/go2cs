@@ -130,13 +130,13 @@ public static partial class doc_package
     internal partial struct methodSet {}
     [GoBoxViews] internal partial struct namedType {}
     [GoBoxViews] internal partial struct reader {}
-    [GoBoxViews] public partial struct Example {}
+    public partial struct Example {}
     [GoBoxViews] public partial struct Func {}
     public partial struct Mode {}
-    [GoBoxViews] public partial struct Note {}
+    public partial struct Note {}
     [GoBoxViews] public partial struct Package {}
     [GoBoxViews] public partial struct Type {}
-    [GoBoxViews] public partial struct Value {}
+    public partial struct Value {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

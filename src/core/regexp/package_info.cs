@@ -102,7 +102,7 @@ public static partial class regexp_package
     // <TypeAccessibility>
     internal partial interface input {}
     [GoBoxViews] internal partial struct bitState {}
-    [GoBoxViews] internal partial struct entry {}
+    internal partial struct entry {}
     internal partial struct inputBytes {}
     internal partial struct inputReader {}
     internal partial struct inputString {}
@@ -111,11 +111,11 @@ public static partial class regexp_package
     internal partial struct lazyFlag {}
     [GoBoxViews] internal partial struct machine {}
     [GoBoxViews] internal partial struct onePassMachine {}
-    [GoBoxViews] internal partial struct onePassProg {}
-    [GoBoxViews] internal partial struct queue {}
+    internal partial struct onePassProg {}
+    internal partial struct queue {}
     internal partial struct queueOnePass {}
-    [GoBoxViews] internal partial struct thread {}
-    [GoBoxViews] public partial struct Regexp {}
+    internal partial struct thread {}
+    public partial struct Regexp {}
     [GoBoxViews] public partial struct onePassInst {}
     // </TypeAccessibility>
 

@@ -143,7 +143,7 @@ public static partial class tar_package
     internal partial struct zeroWriter {}
     public partial interface FileInfoNames {}
     public partial struct Format {}
-    [GoBoxViews] public partial struct Header {}
+    public partial struct Header {}
     [GoBoxViews] [GoValueClone("blk")] public partial struct Reader {}
     [GoBoxViews] [GoValueClone("blk")] public partial struct Writer {}
     // </TypeAccessibility>

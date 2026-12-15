@@ -104,7 +104,7 @@ public static partial class idna_package
     internal partial struct sparseBlocks {}
     internal partial struct valueRange {}
     [GoBoxViews] public partial struct Profile {}
-    [GoBoxViews] public partial struct options {}
+    public partial struct options {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

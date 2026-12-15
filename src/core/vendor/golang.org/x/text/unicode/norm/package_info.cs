@@ -102,7 +102,7 @@ public static partial class norm_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct formInfo {}
+    internal partial struct formInfo {}
     internal partial struct input {}
     internal partial struct insertErr {}
     internal partial struct nfcTrie {}

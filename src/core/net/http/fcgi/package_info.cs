@@ -100,7 +100,7 @@ public static partial class fcgi_package
     [GoBoxViews] internal partial struct conn {}
     internal partial struct envVarsContextKey {}
     internal partial struct header {}
-    [GoBoxViews] [GoValueClone("buf")] internal partial struct request {}
+    [GoValueClone("buf")] internal partial struct request {}
     internal partial struct response {}
     internal partial struct streamWriter {}
     [GoBoxViews] [GoValueClone("buf")] internal partial struct Δrecord {}

@@ -145,45 +145,45 @@ public static partial class dwarf_package
     internal partial struct abbrev {}
     internal partial struct abbrevTable {}
     internal partial struct afield {}
-    [GoBoxViews] internal partial struct buf {}
+    internal partial struct buf {}
     internal partial struct format {}
     internal partial struct lnctForm {}
     internal partial struct typeFixer {}
     [GoBoxViews] internal partial struct typeUnit {}
     [GoBoxViews] internal partial struct typeUnitReader {}
-    [GoBoxViews] internal partial struct unit {}
-    [GoBoxViews] internal partial struct unit5 {}
+    internal partial struct unit {}
+    internal partial struct unit5 {}
     internal partial struct unknownFormat {}
     public partial interface Type {}
     public partial struct AddrType {}
-    [GoBoxViews] public partial struct ArrayType {}
+    public partial struct ArrayType {}
     public partial struct Attr {}
     [GoBoxViews] public partial struct BasicType {}
     public partial struct BoolType {}
     public partial struct CharType {}
     public partial struct Class {}
-    [GoBoxViews] public partial struct CommonType {}
+    public partial struct CommonType {}
     public partial struct ComplexType {}
-    [GoBoxViews] public partial struct Data {}
+    public partial struct Data {}
     public partial struct DecodeError {}
     public partial struct DotDotDotType {}
-    [GoBoxViews] public partial struct Entry {}
-    [GoBoxViews] public partial struct EnumType {}
-    [GoBoxViews] public partial struct EnumValue {}
-    [GoBoxViews] public partial struct Field {}
+    public partial struct Entry {}
+    public partial struct EnumType {}
+    public partial struct EnumValue {}
+    public partial struct Field {}
     public partial struct FloatType {}
-    [GoBoxViews] public partial struct FuncType {}
+    public partial struct FuncType {}
     public partial struct IntType {}
     public partial struct LineEntry {}
     public partial struct LineFile {}
     [GoBoxViews] public partial struct LineReader {}
     public partial struct LineReaderPos {}
     public partial struct Offset {}
-    [GoBoxViews] public partial struct PtrType {}
-    [GoBoxViews] public partial struct QualType {}
+    public partial struct PtrType {}
+    public partial struct QualType {}
     [GoBoxViews] public partial struct Reader {}
     [GoBoxViews] public partial struct StructField {}
-    [GoBoxViews] public partial struct StructType {}
+    public partial struct StructType {}
     public partial struct Tag {}
     [GoBoxViews] public partial struct TypedefType {}
     public partial struct UcharType {}

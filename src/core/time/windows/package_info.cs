@@ -114,14 +114,14 @@ public static partial class time_package
     internal partial struct parseDurationError {}
     internal partial struct rule {}
     internal partial struct ruleKind {}
-    [GoBoxViews] internal partial struct zone {}
-    [GoBoxViews] internal partial struct zoneTrans {}
+    internal partial struct zone {}
+    internal partial struct zoneTrans {}
     public partial struct Duration {}
-    [GoBoxViews] public partial struct Location {}
+    public partial struct Location {}
     public partial struct Month {}
     public partial struct ParseError {}
     public partial struct Time {}
-    [GoBoxViews] public partial struct Timer {}
+    public partial struct Timer {}
     public partial struct Weekday {}
     // </TypeAccessibility>
 

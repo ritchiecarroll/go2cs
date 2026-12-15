@@ -111,11 +111,11 @@ public static partial class multipart_package
     internal partial struct sectionReadCloser {}
     internal partial struct stickyErrorReader {}
     public partial interface File {}
-    [GoBoxViews] public partial struct FileHeader {}
-    [GoBoxViews] public partial struct Form {}
-    [GoBoxViews] public partial struct Part {}
-    [GoBoxViews] public partial struct Reader {}
-    [GoBoxViews] public partial struct Writer {}
+    public partial struct FileHeader {}
+    public partial struct Form {}
+    public partial struct Part {}
+    public partial struct Reader {}
+    public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -106,7 +106,7 @@ public static partial class template_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct common {}
+    internal partial struct common {}
     internal partial struct kind {}
     internal partial struct missingKeyAction {}
     internal partial struct missingValType {}

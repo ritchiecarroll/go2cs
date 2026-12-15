@@ -87,9 +87,9 @@ public static partial class signal_package
 
     // <TypeAccessibility>
     internal partial interface stringer {}
-    [GoBoxViews] [GoValueClone("mask")] internal partial struct handler {}
+    [GoValueClone("mask")] internal partial struct handler {}
     [GoBoxViews] [GoValueClone("@ref")] internal partial struct handlersᴛ1 {}
-    [GoBoxViews] internal partial struct signalCtx {}
+    internal partial struct signalCtx {}
     internal partial struct signalError {}
     internal partial struct stopping {}
     // </TypeAccessibility>

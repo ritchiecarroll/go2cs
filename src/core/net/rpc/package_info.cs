@@ -110,15 +110,15 @@ public static partial class rpc_package
     internal partial struct serviceArray {}
     public partial interface ClientCodec {}
     public partial interface ServerCodec {}
-    [GoBoxViews] public partial struct Call {}
+    public partial struct Call {}
     [GoBoxViews] public partial struct Client {}
-    [GoBoxViews] public partial struct Request {}
-    [GoBoxViews] public partial struct Response {}
+    public partial struct Request {}
+    public partial struct Response {}
     [GoBoxViews] public partial struct Server {}
     public partial struct ServerError {}
     public partial struct debugMethod {}
     [GoBoxViews] public partial struct methodType {}
-    [GoBoxViews] public partial struct service {}
+    public partial struct service {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

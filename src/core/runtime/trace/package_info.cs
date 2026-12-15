@@ -102,7 +102,7 @@ public static partial class trace_package
     [GoBoxViews] [GoValueClone("header")] public partial struct FlightRecorder {}
     public partial struct FlightRecorderConfig {}
     public partial struct Region {}
-    [GoBoxViews] public partial struct Task {}
+    public partial struct Task {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

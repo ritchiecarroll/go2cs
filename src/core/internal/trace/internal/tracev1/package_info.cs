@@ -95,9 +95,9 @@ public static partial class tracev1_package
     internal partial struct parser {}
     [GoLocalName("gdesc")] internal partial struct postProcessTrace_gdesc {}
     [GoLocalName("pdesc")] internal partial struct postProcessTrace_pdesc {}
-    [GoBoxViews] internal partial struct proc {}
+    internal partial struct proc {}
     internal partial struct rawEvent {}
-    [GoBoxViews] [GoValueClone("Args")] public partial struct Event {}
+    [GoValueClone("Args")] public partial struct Event {}
     public partial struct EventDescriptionsᴛ1 {}
     public partial struct EventType {}
     public partial struct Events {}

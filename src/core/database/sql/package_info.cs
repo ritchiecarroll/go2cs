@@ -145,11 +145,11 @@ public static partial class sql_package
     internal partial struct depSet {}
     [GoBoxViews] internal partial struct driverConn {}
     internal partial struct driverResult {}
-    [GoBoxViews] internal partial struct driverStmt {}
+    internal partial struct driverStmt {}
     internal partial struct dsnConnector {}
     public partial interface Result {}
     public partial interface Scanner {}
-    [GoBoxViews] public partial struct ColumnType {}
+    public partial struct ColumnType {}
     [GoBoxViews] public partial struct Conn {}
     [GoBoxViews] public partial struct DB {}
     public partial struct DBStats {}

@@ -116,7 +116,7 @@ public static partial class fmt_package
     [GoBoxViews] internal partial struct ss {}
     internal partial struct ssave {}
     internal partial struct stringReader {}
-    [GoBoxViews] internal partial struct wrapError {}
+    internal partial struct wrapError {}
     internal partial struct wrapErrors {}
     public partial interface Formatter {}
     public partial interface GoStringer {}

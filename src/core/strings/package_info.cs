@@ -105,9 +105,9 @@ public static partial class strings_package
     [GoValueClone("replacements")] internal partial struct byteStringReplacer {}
     [GoBoxViews] [GoValueClone("mapping")] internal partial struct genericReplacer {}
     internal partial struct singleStringReplacer {}
-    [GoBoxViews] [GoValueClone("badCharSkip")] internal partial struct stringFinder {}
+    [GoValueClone("badCharSkip")] internal partial struct stringFinder {}
     internal partial struct stringWriter {}
-    [GoBoxViews] internal partial struct trieNode {}
+    internal partial struct trieNode {}
     public partial struct Builder {}
     public partial struct Reader {}
     [GoBoxViews] public partial struct Replacer {}

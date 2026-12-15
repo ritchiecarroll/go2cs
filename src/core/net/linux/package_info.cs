@@ -251,7 +251,7 @@ public static partial class net_package
     internal partial interface sockaddr {}
     internal partial interface temporary {}
     internal partial interface timeout {}
-    [GoBoxViews] internal partial struct @file {}
+    internal partial struct @file {}
     internal partial struct addrList {}
     internal partial struct addrPortUDPAddr {}
     internal partial struct byName {}
@@ -259,7 +259,7 @@ public static partial class net_package
     internal partial struct byPriorityWeight {}
     [GoBoxViews] internal partial struct byRFC6724Info {}
     internal partial struct canceledError {}
-    [GoBoxViews] internal partial struct conf {}
+    internal partial struct conf {}
     internal partial struct conn {}
     [GoLocalName("dialResult")] internal partial struct dialParallel_dialResult {}
     [GoBoxViews] internal partial struct dnsConfig {}
@@ -267,7 +267,7 @@ public static partial class net_package
     [GoLocalName("result")] internal partial struct goLookupIPCNAMEOrder_result {}
     internal partial struct hostLookupOrder {}
     [GoBoxViews] internal partial struct hostsᴛ1 {}
-    [GoBoxViews] internal partial struct ipAttr {}
+    internal partial struct ipAttr {}
     [GoBoxViews] internal partial struct ipStackCapabilities {}
     [GoBoxViews] internal partial struct ipv6ZoneCache {}
     [GoBoxViews] internal partial struct listenerBacklogCacheᴛ1 {}
@@ -278,7 +278,7 @@ public static partial class net_package
     internal partial struct noReadFrom {}
     internal partial struct noWriteTo {}
     internal partial struct notFoundError {}
-    [GoBoxViews] internal partial struct nssConf {}
+    internal partial struct nssConf {}
     internal partial struct nssCriterion {}
     internal partial struct nssSource {}
     [GoBoxViews] internal partial struct nsswitchConfig {}
@@ -306,31 +306,31 @@ public static partial class net_package
     public partial struct AddrError {}
     [GoBoxViews] public partial struct Buffers {}
     public partial struct DNSConfigError {}
-    [GoBoxViews] public partial struct DNSError {}
+    public partial struct DNSError {}
     public partial struct Dialer {}
     public partial struct Flags {}
     public partial struct HardwareAddr {}
     public partial struct IP {}
-    [GoBoxViews] public partial struct IPAddr {}
+    public partial struct IPAddr {}
     [GoBoxViews] public partial struct IPConn {}
     public partial struct IPMask {}
-    [GoBoxViews] public partial struct IPNet {}
-    [GoBoxViews] public partial struct Interface {}
+    public partial struct IPNet {}
+    public partial struct Interface {}
     public partial struct InvalidAddrError {}
     public partial struct KeepAliveConfig {}
     public partial struct ListenConfig {}
-    [GoBoxViews] public partial struct MX {}
-    [GoBoxViews] public partial struct NS {}
-    [GoBoxViews] public partial struct OpError {}
+    public partial struct MX {}
+    public partial struct NS {}
+    public partial struct OpError {}
     public partial struct ParseError {}
     [GoBoxViews] public partial struct Resolver {}
-    [GoBoxViews] public partial struct SRV {}
-    [GoBoxViews] public partial struct TCPAddr {}
+    public partial struct SRV {}
+    public partial struct TCPAddr {}
     [GoBoxViews] public partial struct TCPConn {}
     public partial struct TCPListener {}
-    [GoBoxViews] public partial struct UDPAddr {}
+    public partial struct UDPAddr {}
     [GoBoxViews] public partial struct UDPConn {}
-    [GoBoxViews] public partial struct UnixAddr {}
+    public partial struct UnixAddr {}
     [GoBoxViews] public partial struct UnixConn {}
     [GoBoxViews] public partial struct UnixListener {}
     public partial struct UnknownNetworkError {}

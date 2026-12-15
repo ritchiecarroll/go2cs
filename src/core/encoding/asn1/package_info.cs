@@ -107,7 +107,7 @@ public static partial class asn1_package
     internal partial struct setEncoder {}
     internal partial struct stringEncoder {}
     internal partial struct tagAndLength {}
-    [GoBoxViews] [GoValueClone("scratch")] internal partial struct taggedEncoder {}
+    [GoValueClone("scratch")] internal partial struct taggedEncoder {}
     public partial struct BitString {}
     public partial struct Enumerated {}
     public partial struct Flag {}

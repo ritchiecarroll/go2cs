@@ -103,10 +103,10 @@ public static partial class syntax_package
     public partial struct Error {}
     public partial struct ErrorCode {}
     public partial struct Flags {}
-    [GoBoxViews] public partial struct Inst {}
+    public partial struct Inst {}
     public partial struct InstOp {}
     public partial struct Op {}
-    [GoBoxViews] public partial struct Prog {}
+    public partial struct Prog {}
     [GoBoxViews] [GoValueClone("Sub0", "Rune0")] public partial struct Regexp {}
     // </TypeAccessibility>
 

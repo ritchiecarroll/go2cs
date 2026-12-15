@@ -129,8 +129,8 @@ public static partial class big_package
     [GoBoxViews] internal partial struct threeOnceᴛ1 {}
     public partial struct Accuracy {}
     public partial struct ErrNaN {}
-    [GoBoxViews] public partial struct Float {}
-    [GoBoxViews] public partial struct Int {}
+    public partial struct Float {}
+    public partial struct Int {}
     [GoBoxViews] public partial struct Rat {}
     public partial struct RoundingMode {}
     public partial struct Word {}

@@ -113,9 +113,9 @@ public static partial class reflect_package
     internal partial interface packIfaceValueIntoEmptyIface_type {}
     [GoValueClone("inRegPtrs", "outRegPtrs")] internal partial struct abiDesc {}
     internal partial struct abiSeq {}
-    [GoBoxViews] internal partial struct abiStep {}
+    internal partial struct abiStep {}
     internal partial struct abiStepKind {}
-    [GoBoxViews] internal partial struct bitVector {}
+    internal partial struct bitVector {}
     internal partial struct cacheKey {}
     internal partial struct common {}
     internal partial struct dummyᴛ1 {}
@@ -127,15 +127,15 @@ public static partial class reflect_package
     [GoValueClone("abid")] internal partial struct layoutType {}
     [GoBoxViews] [GoValueClone("regPtrs")] internal partial struct makeFuncCtxt {}
     [GoValueClone("makeFuncCtxt")] internal partial struct makeFuncImpl {}
-    [GoBoxViews] [GoValueClone("makeFuncCtxt")] internal partial struct methodValue {}
-    [GoBoxViews] internal partial struct nonEmptyInterface {}
+    [GoValueClone("makeFuncCtxt")] internal partial struct methodValue {}
+    internal partial struct nonEmptyInterface {}
     [GoBoxViews] internal partial struct ptrType {}
     [GoBoxViews] internal partial struct rtype {}
     internal partial struct runtimeSelect {}
     internal partial struct sliceType {}
     [GoBoxViews] internal partial struct structType {}
     internal partial struct structTypeUncommon {}
-    [GoBoxViews] internal partial struct visibleFieldsWalker {}
+    internal partial struct visibleFieldsWalker {}
     internal partial struct visit {}
     public partial interface Type {}
     public partial struct ChanDir {}
@@ -146,7 +146,7 @@ public static partial class reflect_package
     public partial struct SelectDir {}
     public partial struct SliceHeader {}
     public partial struct StringHeader {}
-    [GoBoxViews] public partial struct StructField {}
+    public partial struct StructField {}
     public partial struct StructTag {}
     public partial struct Value {}
     public partial struct ValueError {}

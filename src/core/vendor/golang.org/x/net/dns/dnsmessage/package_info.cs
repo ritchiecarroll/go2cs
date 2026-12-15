@@ -129,7 +129,7 @@ public static partial class dnsmessage_package
     [GoValueClone("NS", "MBox")] public partial struct SOAResource {}
     [GoValueClone("Target")] public partial struct SRVResource {}
     [GoValueClone("Target")] public partial struct SVCBResource {}
-    [GoBoxViews] public partial struct SVCParam {}
+    public partial struct SVCParam {}
     public partial struct SVCParamKey {}
     public partial struct TXTResource {}
     public partial struct Type {}

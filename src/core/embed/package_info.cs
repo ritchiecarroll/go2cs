@@ -93,9 +93,9 @@ public static partial class embed_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] [GoValueClone("hash")] internal partial struct @file {}
-    [GoBoxViews] internal partial struct openDir {}
-    [GoBoxViews] internal partial struct openFile {}
+    [GoValueClone("hash")] internal partial struct @file {}
+    internal partial struct openDir {}
+    internal partial struct openFile {}
     public partial struct FS {}
     // </TypeAccessibility>
 

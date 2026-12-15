@@ -86,9 +86,9 @@ public static partial class unicode_package
 
     // <TypeAccessibility>
     internal partial struct foldPair {}
-    [GoBoxViews] [GoValueClone("Delta")] public partial struct CaseRange {}
-    [GoBoxViews] public partial struct Range16 {}
-    [GoBoxViews] public partial struct Range32 {}
+    [GoValueClone("Delta")] public partial struct CaseRange {}
+    public partial struct Range16 {}
+    public partial struct Range32 {}
     public partial struct RangeTable {}
     public partial struct SpecialCase {}
     public partial struct d {}

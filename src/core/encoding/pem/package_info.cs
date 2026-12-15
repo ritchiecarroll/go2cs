@@ -82,7 +82,7 @@ public static partial class pem_package
 
     // <TypeAccessibility>
     [GoValueClone("line")] internal partial struct lineBreaker {}
-    [GoBoxViews] public partial struct Block {}
+    public partial struct Block {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

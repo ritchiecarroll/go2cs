@@ -84,9 +84,9 @@ public static partial class bufio_package
 
     // <TypeAccessibility>
     public partial struct ReadWriter {}
-    [GoBoxViews] public partial struct Reader {}
+    public partial struct Reader {}
     public partial struct Scanner {}
-    [GoBoxViews] public partial struct Writer {}
+    public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -118,12 +118,12 @@ public static partial class zip_package
     // <TypeAccessibility>
     internal partial interface fileInfoDirEntry {}
     internal partial struct checksumReader {}
-    [GoBoxViews] internal partial struct countWriter {}
+    internal partial struct countWriter {}
     internal partial struct dirReader {}
     internal partial struct dirWriter {}
-    [GoBoxViews] internal partial struct directoryEnd {}
-    [GoBoxViews] internal partial struct fileListEntry {}
-    [GoBoxViews] internal partial struct fileWriter {}
+    internal partial struct directoryEnd {}
+    internal partial struct fileListEntry {}
+    internal partial struct fileWriter {}
     [GoBoxViews] internal partial struct header {}
     internal partial struct headerFileInfo {}
     internal partial struct nopCloser {}
@@ -133,7 +133,7 @@ public static partial class zip_package
     internal partial struct readBuf {}
     internal partial struct writeBuf {}
     [GoBoxViews] public partial struct File {}
-    [GoBoxViews] public partial struct FileHeader {}
+    public partial struct FileHeader {}
     [GoBoxViews] public partial struct ReadCloser {}
     [GoBoxViews] public partial struct Reader {}
     public partial struct Writer {}

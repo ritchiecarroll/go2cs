@@ -108,7 +108,7 @@ public static partial class pe_package
     public partial struct Reloc {}
     [GoBoxViews] public partial struct Section {}
     public partial struct SectionHeader {}
-    [GoBoxViews] [GoValueClone("Name")] public partial struct SectionHeader32 {}
+    [GoValueClone("Name")] public partial struct SectionHeader32 {}
     public partial struct StringTable {}
     public partial struct Symbol {}
     // </TypeAccessibility>

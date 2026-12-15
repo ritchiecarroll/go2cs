@@ -118,14 +118,14 @@ public static partial class gob_package
     // <TypeAccessibility>
     internal partial interface gobType {}
     internal partial struct decBuffer {}
-    [GoBoxViews] internal partial struct decEngine {}
-    [GoBoxViews] internal partial struct decInstr {}
-    [GoBoxViews] internal partial struct decoderState {}
+    internal partial struct decEngine {}
+    internal partial struct decInstr {}
+    internal partial struct decoderState {}
     internal partial struct emptyStruct {}
-    [GoBoxViews] [GoValueClone("scratch")] internal partial struct encBuffer {}
-    [GoBoxViews] internal partial struct encEngine {}
-    [GoBoxViews] internal partial struct encInstr {}
-    [GoBoxViews] [GoValueClone("buf")] internal partial struct encoderState {}
+    [GoValueClone("scratch")] internal partial struct encBuffer {}
+    internal partial struct encEngine {}
+    internal partial struct encInstr {}
+    [GoValueClone("buf")] internal partial struct encoderState {}
     internal partial struct eᴛ1 {}
     internal partial struct eᴛ2 {}
     internal partial struct eᴛ3 {}
@@ -135,8 +135,8 @@ public static partial class gob_package
     internal partial struct eᴛ7 {}
     internal partial struct gobError {}
     [GoBoxViews] internal partial struct typeInfo {}
-    [GoBoxViews] internal partial struct userTypeInfo {}
-    [GoBoxViews] internal partial struct wireType {}
+    internal partial struct userTypeInfo {}
+    internal partial struct wireType {}
     public partial interface GobDecoder {}
     public partial interface GobEncoder {}
     public partial struct CommonType {}

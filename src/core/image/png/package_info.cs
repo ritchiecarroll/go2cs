@@ -104,15 +104,15 @@ public static partial class png_package
 
     // <TypeAccessibility>
     internal partial interface opaquer {}
-    [GoBoxViews] [GoValueClone("tmp", "transparent")] internal partial struct decoder {}
+    [GoValueClone("tmp", "transparent")] internal partial struct decoder {}
     internal partial struct interlaceScan {}
     public partial interface EncoderBufferPool {}
     public partial struct CompressionLevel {}
-    [GoBoxViews] public partial struct Encoder {}
+    public partial struct Encoder {}
     [GoValueClone("Value")] public partial struct EncoderBuffer {}
     public partial struct FormatError {}
     public partial struct UnsupportedError {}
-    [GoBoxViews] [GoValueClone("header", "footer", "tmp", "cr")] public partial struct encoder {}
+    [GoValueClone("header", "footer", "tmp", "cr")] public partial struct encoder {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

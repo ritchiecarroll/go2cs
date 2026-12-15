@@ -96,10 +96,10 @@ public static partial class hpack_package
 
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct dynamicTable {}
-    [GoBoxViews] internal partial struct headerFieldTable {}
+    internal partial struct headerFieldTable {}
     internal partial struct incomparable {}
     internal partial struct indexType {}
-    [GoBoxViews] internal partial struct node {}
+    internal partial struct node {}
     internal partial struct pairNameValue {}
     internal partial struct undecodedString {}
     [GoBoxViews] public partial struct Decoder {}

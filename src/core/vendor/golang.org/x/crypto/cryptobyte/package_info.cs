@@ -98,7 +98,7 @@ public static partial class cryptobyte_package
     // <TypeAccessibility>
     public partial interface MarshalingValue {}
     public partial struct BuildError {}
-    [GoBoxViews] public partial struct Builder {}
+    public partial struct Builder {}
     [GoBoxViews] public partial struct String {}
     // </TypeAccessibility>
 

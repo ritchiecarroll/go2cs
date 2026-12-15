@@ -96,7 +96,7 @@ public static partial class rand_package
     [GoBoxViews] [GoValueClone("state", "readBuf")] public partial struct ChaCha8 {}
     public partial struct PCG {}
     public partial struct Rand {}
-    [GoBoxViews] public partial struct Zipf {}
+    public partial struct Zipf {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

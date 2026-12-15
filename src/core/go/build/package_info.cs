@@ -109,8 +109,8 @@ public static partial class build_package
     internal partial struct Import_tried {}
     internal partial struct fileEmbed {}
     internal partial struct fileImport {}
-    [GoBoxViews] internal partial struct fileInfo {}
-    [GoBoxViews] internal partial struct importReader {}
+    internal partial struct fileInfo {}
+    internal partial struct importReader {}
     public partial struct Context {}
     public partial struct Directive {}
     public partial struct ImportMode {}

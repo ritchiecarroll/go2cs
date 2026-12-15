@@ -97,7 +97,7 @@ public static partial class cfile_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct emitState {}
+    internal partial struct emitState {}
     internal partial struct fileType {}
     internal partial struct pkfunc {}
     [GoBoxViews] internal partial struct tstate {}

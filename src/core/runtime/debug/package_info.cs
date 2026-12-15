@@ -89,7 +89,7 @@ public static partial class debug_package
     public partial struct BuildSetting {}
     public partial struct CrashOptions {}
     [GoBoxViews] public partial struct GCStats {}
-    [GoBoxViews] public partial struct Module {}
+    public partial struct Module {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

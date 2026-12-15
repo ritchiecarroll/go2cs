@@ -87,9 +87,9 @@ public static partial class bzip2_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] internal partial struct bitReader {}
+    internal partial struct bitReader {}
     internal partial struct huffmanCode {}
-    [GoBoxViews] internal partial struct huffmanNode {}
+    internal partial struct huffmanNode {}
     internal partial struct huffmanSymbolLengthPair {}
     internal partial struct huffmanTree {}
     internal partial struct moveToFrontDecoder {}

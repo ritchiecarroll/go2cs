@@ -129,14 +129,14 @@ public static partial class template_package
     internal partial struct context {}
     internal partial struct delim {}
     internal partial struct element {}
-    [GoBoxViews] internal partial struct escaper {}
+    internal partial struct escaper {}
     internal partial struct jsCtx {}
     [GoBoxViews] internal partial struct nameSpace {}
-    [GoBoxViews] internal partial struct rangeContext {}
+    internal partial struct rangeContext {}
     internal partial struct state {}
     internal partial struct urlPart {}
     public partial struct CSS {}
-    [GoBoxViews] public partial struct Error {}
+    public partial struct Error {}
     public partial struct ErrorCode {}
     public partial struct HTML {}
     public partial struct HTMLAttr {}

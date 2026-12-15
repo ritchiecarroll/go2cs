@@ -91,7 +91,7 @@ public static partial class sha256_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] [GoValueClone("h", "x")] public partial struct Digest {}
+    [GoValueClone("h", "x")] public partial struct Digest {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

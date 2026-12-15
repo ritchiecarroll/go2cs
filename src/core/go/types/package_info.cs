@@ -336,24 +336,24 @@ public static partial class types_package
     internal partial interface instantiatedType_type {}
     internal partial interface positioner {}
     internal partial struct @object {}
-    [GoBoxViews] internal partial struct _TypeSet {}
-    [GoBoxViews] internal partial struct action {}
-    [GoBoxViews] internal partial struct actionDesc {}
+    internal partial struct _TypeSet {}
+    internal partial struct action {}
+    internal partial struct actionDesc {}
     internal partial struct atPos {}
     internal partial struct bailout {}
-    [GoBoxViews] internal partial struct block {}
+    internal partial struct block {}
     internal partial struct builtinId {}
-    [GoBoxViews] [GoLocalName("methodInfo")] internal partial struct collectObjects_methodInfo {}
+    [GoLocalName("methodInfo")] internal partial struct collectObjects_methodInfo {}
     internal partial struct comparer {}
     internal partial struct constDecl {}
     internal partial struct ctxtEntry {}
     internal partial struct cycleFinder {}
-    [GoBoxViews] internal partial struct declInfo {}
+    internal partial struct declInfo {}
     internal partial struct dotImportKey {}
     internal partial struct embeddedType {}
     internal partial struct environment {}
-    [GoBoxViews] internal partial struct errorDesc {}
-    [GoBoxViews] internal partial struct error_ {}
+    internal partial struct errorDesc {}
+    internal partial struct error_ {}
     internal partial struct exprInfo {}
     internal partial struct exprKind {}
     internal partial struct funcDecl {}
@@ -363,14 +363,14 @@ public static partial class types_package
     internal partial struct ifacePair {}
     internal partial struct importDecl {}
     internal partial struct importKey {}
-    [GoBoxViews] internal partial struct indexedExpr {}
-    [GoBoxViews] internal partial struct instance {}
+    internal partial struct indexedExpr {}
+    internal partial struct instance {}
     [GoValueClone("buf")] internal partial struct instanceLookup {}
     [GoBoxViews] internal partial struct lazyObject {}
     internal partial struct methodSet {}
     internal partial struct monoEdge {}
     internal partial struct monoGraph {}
-    [GoBoxViews] internal partial struct monoVertex {}
+    internal partial struct monoVertex {}
     internal partial struct nodeQueue {}
     internal partial struct nodeSet {}
     internal partial struct objset {}
@@ -390,7 +390,7 @@ public static partial class types_package
     internal partial struct typeDecl {}
     internal partial struct typeError {}
     internal partial struct typeParamsById {}
-    [GoBoxViews] internal partial struct typeWriter {}
+    internal partial struct typeWriter {}
     internal partial struct unifier {}
     internal partial struct unifyMode {}
     internal partial struct valueMap {}
@@ -403,50 +403,50 @@ public static partial class types_package
     public partial interface Type {}
     [GoBoxViews] public partial struct Alias {}
     public partial struct ArgumentError {}
-    [GoBoxViews] public partial struct Array {}
-    [GoBoxViews] public partial struct Basic {}
+    public partial struct Array {}
+    public partial struct Basic {}
     public partial struct BasicInfo {}
     public partial struct BasicKind {}
     [GoBoxViews] public partial struct Builtin {}
-    [GoBoxViews] public partial struct Chan {}
+    public partial struct Chan {}
     public partial struct ChanDir {}
     [GoBoxViews] public partial struct Checker {}
-    [GoBoxViews] public partial struct Config {}
+    public partial struct Config {}
     [GoBoxViews] public partial struct Const {}
     public partial struct Context {}
     public partial struct Error {}
     [GoBoxViews] public partial struct Func {}
     public partial struct ImportMode {}
-    [GoBoxViews] public partial struct Info {}
+    public partial struct Info {}
     public partial struct Initializer {}
     public partial struct Instance {}
-    [GoBoxViews] public partial struct Interface {}
+    public partial struct Interface {}
     [GoBoxViews] public partial struct Label {}
-    [GoBoxViews] public partial struct Map {}
+    public partial struct Map {}
     public partial struct MethodSet {}
     [GoBoxViews] public partial struct Named {}
     public partial struct Nil {}
-    [GoBoxViews] public partial struct Package {}
+    public partial struct Package {}
     [GoBoxViews] public partial struct PkgName {}
-    [GoBoxViews] public partial struct Pointer {}
-    [GoBoxViews] public partial struct Scope {}
-    [GoBoxViews] public partial struct Selection {}
+    public partial struct Pointer {}
+    public partial struct Scope {}
+    public partial struct Selection {}
     public partial struct SelectionKind {}
     [GoBoxViews] public partial struct Signature {}
-    [GoBoxViews] public partial struct Slice {}
+    public partial struct Slice {}
     public partial struct StdSizes {}
-    [GoBoxViews] public partial struct Struct {}
+    public partial struct Struct {}
     public partial struct Term {}
-    [GoBoxViews] public partial struct Tuple {}
+    public partial struct Tuple {}
     public partial struct TypeAndValue {}
     public partial struct TypeList {}
     [GoBoxViews] public partial struct TypeName {}
-    [GoBoxViews] public partial struct TypeParam {}
+    public partial struct TypeParam {}
     public partial struct TypeParamList {}
-    [GoBoxViews] public partial struct Union {}
+    public partial struct Union {}
     [GoBoxViews] public partial struct Var {}
     public partial struct VarKind {}
-    [GoBoxViews] public partial struct term {}
+    public partial struct term {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

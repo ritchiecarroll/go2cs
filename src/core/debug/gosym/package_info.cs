@@ -89,14 +89,14 @@ public static partial class gosym_package
     // <TypeAccessibility>
     internal partial struct funcData {}
     internal partial struct funcTab {}
-    [GoBoxViews] [GoLocalName("stackEnt")] internal partial struct lineFromAline_stackEnt {}
+    [GoLocalName("stackEnt")] internal partial struct lineFromAline_stackEnt {}
     internal partial struct sym {}
     internal partial struct version {}
     public partial struct DecodingError {}
-    [GoBoxViews] public partial struct Func {}
+    public partial struct Func {}
     [GoBoxViews] public partial struct LineTable {}
-    [GoBoxViews] public partial struct Obj {}
-    [GoBoxViews] public partial struct Sym {}
+    public partial struct Obj {}
+    public partial struct Sym {}
     public partial struct Table {}
     public partial struct UnknownFileError {}
     public partial struct UnknownLineError {}

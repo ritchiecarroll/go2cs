@@ -103,7 +103,7 @@ public static partial class syscall_package
     [GoBoxViews] internal partial struct _STARTUPINFOEXW {}
     internal partial struct connectExFuncᴛ1 {}
     [GoBoxViews] [GoValueClone("PathBuffer")] internal partial struct mountPointReparseBuffer {}
-    [GoBoxViews] internal partial struct procThreadAttributeListContainer {}
+    internal partial struct procThreadAttributeListContainer {}
     [GoBoxViews] internal partial struct reparseDataBuffer {}
     [GoBoxViews] [GoValueClone("PathBuffer")] internal partial struct symbolicLinkReparseBuffer {}
     internal partial struct sysLinger {}
@@ -149,8 +149,8 @@ public static partial class syscall_package
     public partial struct Linger {}
     [GoValueClone("Name", "PhysAddr", "Descr")] public partial struct MibIfRow {}
     public partial struct Overlapped {}
-    [GoBoxViews] [GoValueClone("ExeFile")] public partial struct ProcessEntry32 {}
-    [GoBoxViews] public partial struct ProcessInformation {}
+    [GoValueClone("ExeFile")] public partial struct ProcessEntry32 {}
+    public partial struct ProcessInformation {}
     public partial struct Protoent {}
     [GoValueClone("Data")] public partial struct RawSockaddr {}
     [GoValueClone("Addr", "Pad")] public partial struct RawSockaddrAny {}

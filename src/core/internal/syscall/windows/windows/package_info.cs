@@ -102,9 +102,9 @@ public static partial class windows_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] [GoValueClone("csdVersion")] internal partial struct _OSVERSIONINFOEXW {}
+    [GoValueClone("csdVersion")] internal partial struct _OSVERSIONINFOEXW {}
     internal partial struct sendRecvMsgFuncᴛ1 {}
-    [GoBoxViews] [GoLocalName("reparseDataBufferT")] internal partial struct symlinkat_reparseDataBufferT {}
+    [GoLocalName("reparseDataBufferT")] internal partial struct symlinkat_reparseDataBufferT {}
     public partial struct ACCESS_MASK {}
     public partial struct ACL {}
     public partial struct EXPLICIT_ACCESS {}
@@ -137,7 +137,7 @@ public static partial class windows_package
     [GoValueClone("PathBuffer")] public partial struct MountPointReparseBuffer {}
     public partial struct NTStatus {}
     public partial struct NTUnicodeString {}
-    [GoBoxViews] public partial struct OBJECT_ATTRIBUTES {}
+    public partial struct OBJECT_ATTRIBUTES {}
     public partial struct PROCESS_MEMORY_COUNTERS {}
     public partial struct REPARSE_DATA_BUFFER {}
     public partial struct REPARSE_DATA_BUFFER_HEADER {}

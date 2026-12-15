@@ -92,7 +92,7 @@ public static partial class errors_package
     internal partial interface is_type {}
     internal partial interface is_typeᴛ1 {}
     internal partial struct errorString {}
-    [GoBoxViews] internal partial struct joinError {}
+    internal partial struct joinError {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

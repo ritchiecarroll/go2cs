@@ -109,7 +109,7 @@ public static partial class exec_package
     [GoBoxViews] public partial struct Cmd {}
     public partial struct Cmd_cachedLookExtensions {}
     public partial struct Error {}
-    [GoBoxViews] public partial struct ExitError {}
+    public partial struct ExitError {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

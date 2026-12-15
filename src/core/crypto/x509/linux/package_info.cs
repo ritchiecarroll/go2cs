@@ -162,17 +162,17 @@ public static partial class x509_package
     internal partial struct certificate {}
     internal partial struct certificateList {}
     internal partial struct certificateRequest {}
-    [GoBoxViews] internal partial struct chainConstraints {}
+    internal partial struct chainConstraints {}
     internal partial struct constraints<T, V> {}
     internal partial struct distributionPoint {}
-    [GoBoxViews] internal partial struct dnsConstraints {}
+    internal partial struct dnsConstraints {}
     internal partial struct dsaAlgorithmParameters {}
     internal partial struct ecPrivateKey {}
-    [GoBoxViews] internal partial struct emailConstraints {}
+    internal partial struct emailConstraints {}
     internal partial struct extKeyUsageOIDsᴛ1 {}
     internal partial struct ipConstraints {}
     internal partial struct lazyCert {}
-    [GoBoxViews] internal partial struct nameConstraintsSet<T, V> {}
+    internal partial struct nameConstraintsSet<T, V> {}
     [GoLocalName("pkcs10Attribute")] internal partial struct parseCSRExtensions_pkcs10Attribute {}
     internal partial struct parsedURI {}
     internal partial struct pkcs1PrivateKey {}
@@ -180,15 +180,15 @@ public static partial class x509_package
     internal partial struct pkcs8 {}
     internal partial struct pkixPublicKey {}
     internal partial struct policyGraph {}
-    [GoBoxViews] internal partial struct policyGraphNode {}
+    internal partial struct policyGraphNode {}
     internal partial struct policyInformation {}
     internal partial struct potentialParent {}
     internal partial struct pssParameters {}
-    [GoBoxViews] internal partial struct rfc1423Algo {}
+    internal partial struct rfc1423Algo {}
     internal partial struct rfc2821Mailbox {}
     internal partial struct signatureAlgorithmDetailsᴛ1 {}
     internal partial struct sum224 {}
-    [GoBoxViews] public partial struct CertPool {}
+    public partial struct CertPool {}
     [GoBoxViews] public partial struct Certificate {}
     public partial struct CertificateInvalidError {}
     [GoBoxViews] public partial struct CertificateRequest {}

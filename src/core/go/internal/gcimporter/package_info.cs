@@ -100,10 +100,10 @@ public static partial class gcimporter_package
     // <TypeAccessibility>
     internal partial struct derivedInfo {}
     internal partial struct fakeFileSet {}
-    [GoBoxViews] internal partial struct fileInfo {}
+    internal partial struct fileInfo {}
     [GoBoxViews] [GoValueClone("PkgDecoder")] internal partial struct pkgReader {}
     [GoBoxViews] internal partial struct reader {}
-    [GoBoxViews] internal partial struct readerDict {}
+    internal partial struct readerDict {}
     internal partial struct typeInfo {}
     // </TypeAccessibility>
 

@@ -120,7 +120,7 @@ public static partial class pkgbits_package
     [GoBoxViews] public partial struct Encoder {}
     public partial struct Field {}
     public partial struct Index {}
-    [GoBoxViews] [GoValueClone("elemEndsEnds")] public partial struct PkgDecoder {}
+    [GoValueClone("elemEndsEnds")] public partial struct PkgDecoder {}
     [GoBoxViews] [GoValueClone("elems")] public partial struct PkgEncoder {}
     public partial struct RefTableEntry {}
     public partial struct SectionKind {}

@@ -85,7 +85,7 @@ public static partial class ed25519_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoBoxViews] public partial struct Options {}
+    public partial struct Options {}
     public partial struct PrivateKey {}
     public partial struct PublicKey {}
     // </TypeAccessibility>

@@ -119,7 +119,7 @@ public static partial class macho_package
     internal partial struct relocInfo {}
     public partial interface Load {}
     public partial struct Cpu {}
-    [GoBoxViews] public partial struct Dylib {}
+    public partial struct Dylib {}
     public partial struct DylibCmd {}
     [GoBoxViews] public partial struct Dysymtab {}
     public partial struct DysymtabCmd {}
@@ -135,12 +135,12 @@ public static partial class macho_package
     public partial struct Nlist64 {}
     public partial struct Regs386 {}
     public partial struct RegsAMD64 {}
-    [GoBoxViews] public partial struct Reloc {}
+    public partial struct Reloc {}
     public partial struct RelocTypeARM {}
     public partial struct RelocTypeARM64 {}
     public partial struct RelocTypeGeneric {}
     public partial struct RelocTypeX86_64 {}
-    [GoBoxViews] public partial struct Rpath {}
+    public partial struct Rpath {}
     public partial struct RpathCmd {}
     [GoBoxViews] public partial struct Section {}
     [GoValueClone("Name", "Seg")] public partial struct Section32 {}
@@ -151,7 +151,7 @@ public static partial class macho_package
     [GoValueClone("Name")] public partial struct Segment64 {}
     public partial struct SegmentHeader {}
     public partial struct Symbol {}
-    [GoBoxViews] public partial struct Symtab {}
+    public partial struct Symtab {}
     public partial struct SymtabCmd {}
     public partial struct Thread {}
     public partial struct Type {}
