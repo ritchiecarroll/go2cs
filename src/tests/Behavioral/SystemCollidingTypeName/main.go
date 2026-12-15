@@ -28,6 +28,17 @@ func (x *Int32) Add(d int32) *int32 {
 	return &x.v
 }
 
+// Vector and Complex are named like System.Numerics.Vector and System.Numerics.Complex (go-redis v9's
+// `Vector`, gogo/protobuf's `Complex`). The csproj template imports `System.Numerics` as a GLOBAL using,
+// so at file scope a bare reference to either is ambiguous with the System.Numerics type: CS0104.
+type Vector []float32
+
+func (v Vector) describe() string { return fmt.Sprint("vector of ", len(v)) }
+
+type Complex struct{ re, im float64 }
+
+func (c *Complex) describe() string { return fmt.Sprint(c.re, "+", c.im, "i") }
+
 func main() {
 	// Value used as the interface — emits GoImplement<ValueType, message>.
 	var m message = ValueType{unit: "cpu in nanoseconds"}
@@ -47,4 +58,7 @@ func main() {
 	*p += 1
 	fmt.Println(counter.v)
 	fmt.Println(*counter.Add(36))
+
+	show(Vector{1, 2, 3})
+	show(&Complex{re: 1.5, im: -2})
 }

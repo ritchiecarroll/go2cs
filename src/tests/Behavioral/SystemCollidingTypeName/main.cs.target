@@ -27,6 +27,16 @@ public static ж<int32> Add(this ж<Int32> Ꮡx, int32 d) {
     return Ꮡx.Ꮡv;
 }
 
+partial struct Vector /*[]float32*/;
+
+internal static @string describe(this Vector v) { return fmt.Sprint("vector of ", len(v)); }
+
+partial struct Complex {
+    internal float64 re, im;
+}
+
+internal static @string describe(this ref Complex c) { return fmt.Sprint(c.re, "+", c.im, "i"); }
+
 internal static void main() {
     message m = new ValueType(unit: "cpu in nanoseconds");
     show(m);
@@ -43,6 +53,9 @@ internal static void main() {
     p.Value += 1;
     fmt.Println(counter.v);
     fmt.Println(Ꮡcounter.Add(36).Value);
+
+    show(new Vector(new float32[]{1F, 2F, 3F}.slice()));
+    show(new Complexжmessage(Ꮡ(new Complex(re: 1.5D, im: -2D))));
 }
 
 } // end main_package

@@ -56,6 +56,21 @@ var systemCollidingTypeNames = hashset.NewHashSet([]string{
 	"Object", "Predicate", "Progress", "Random", "Range", "SByte", "Single", "Span", "String", "TimeSpan",
 	"TimeZone", "TimeZoneInfo", "Tuple", "Type", "UInt16", "UInt32", "UInt64", "UInt128", "Uri", "ValueType",
 	"Version",
+	// The csproj template also imports `System.Numerics` as a GLOBAL using (csproj-template.xml), so the
+	// same file-scope ambiguity reaches every top-level type of that namespace: go-redis v9's `Vector` and
+	// gogo/protobuf's `Complex` are the measured instances. This is the namespace's WHOLE public surface at
+	// net10.0, not a sample: the 44 names below were read from the runtime's exported types and agree
+	// with the reference pack's documentation file, so a Go type cannot collide with one left out.
+	"BigInteger", "BitOperations", "Complex", "IAdditionOperators", "IAdditiveIdentity",
+	"IBinaryFloatingPointIeee754", "IBinaryInteger", "IBinaryNumber", "IBitwiseOperators",
+	"IComparisonOperators", "IDecrementOperators", "IDivisionOperators", "IEqualityOperators",
+	"IExponentialFunctions", "IFloatingPoint", "IFloatingPointConstants", "IFloatingPointIeee754",
+	"IHyperbolicFunctions", "IIncrementOperators", "ILogarithmicFunctions", "IMinMaxValue",
+	"IModulusOperators", "IMultiplicativeIdentity", "IMultiplyOperators", "INumber", "INumberBase",
+	"IPowerFunctions", "IRootFunctions", "IShiftOperators", "ISignedNumber", "ISubtractionOperators",
+	"ITrigonometricFunctions", "IUnaryNegationOperators", "IUnaryPlusOperators", "IUnsignedNumber",
+	"Matrix3x2", "Matrix4x4", "Plane", "Quaternion", "TotalOrderIeee754Comparer", "Vector", "Vector2",
+	"Vector3", "Vector4",
 })
 
 // rootQualifySubNamespaceTypeRefs prefixes the root namespace ("go.") onto package-qualified type

@@ -2458,12 +2458,16 @@ Guarded by `AnonStructCrossFile`'s `bvars.go`/`yvars.go` (both manifestations, s
 Go declares parameters in the function block, so a body-level `fpath, err := ...` REUSES a literal's `err` parameter. The variable analysis gives literals ONE merged scope (params + body declarations) mirroring real function declarations; a separate param scope had made the `:=` a shadow declaration beside later reuses (CS0841/CS0128, os CopyFS's WalkDir literal). Guarded by `LambdaFunctions` (`probe`).
 
 ## System-colliding local type names are root-qualified in assembly attributes
-A Go package can name one of its own exported types after a top-level C# `System` type — internal/profile's `ValueType`, go/ast's `Object`, bytes' `Buffer`. The `GoImplement`/`GoImplicitConv` assembly attributes generated in `package_info.cs` sit at **file scope**, before the `namespace` line, where both `using System;` (a csproj global using) and `using static go.<pkg>_package;` are active — so a bare `ValueType` is ambiguous between `System.ValueType` and the package type (CS0104). The emitter root-qualifies any bare, dotless type name matching a curated set of `System` top-level names at the package class:
+A Go package can name one of its own exported types after a top-level C# `System` type — internal/profile's `ValueType`, go/ast's `Object`, bytes' `Buffer`. The `GoImplement`/`GoImplicitConv` assembly attributes generated in `package_info.cs` sit at **file scope**, before the `namespace` line, where both `using System;` (a csproj global using) and `using static go.<pkg>_package;` are active — so a bare `ValueType` is ambiguous between `System.ValueType` and the package type (CS0104). The emitter root-qualifies any bare, dotless type name matching a curated set of `System` top-level names at the package class.
 
-<!-- source: src/tests/Behavioral/SystemCollidingTypeName/package_info.cs:39-40 -->
+The csproj template also imports `System.Numerics` as a global using, so the same ambiguity reaches that namespace's top-level types: go-redis v9's `Vector` and gogo/protobuf's `Complex` failed with CS0104 until the set took in all 44 public `System.Numerics` type names at net10.0. That list is the namespace's whole public surface, read from the runtime's exported types and checked against the reference pack, not a sample:
+
+<!-- source: src/tests/Behavioral/SystemCollidingTypeName/package_info.cs:39-42 -->
 ```csharp
+[assembly: GoImplement<go.main_package.Complex, message>(Pointer = true)]
 [assembly: GoImplement<go.main_package.ValueType, message>(Pointer = true)]
 [assembly: GoImplement<go.main_package.ValueType, message>]
+[assembly: GoImplement<go.main_package.Vector, message>]
 ```
 
 Foreign types are always package-qualified already (dotted) and are left untouched; no non-colliding name changes, so every non-colliding attribute emits byte-identically. (Guarded by the `SystemCollidingTypeName` behavioral test.)

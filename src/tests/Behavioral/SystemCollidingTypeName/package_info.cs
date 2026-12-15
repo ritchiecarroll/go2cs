@@ -36,8 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.main_package.Complex, message>(Pointer = true)]
 [assembly: GoImplement<go.main_package.ValueType, message>(Pointer = true)]
 [assembly: GoImplement<go.main_package.ValueType, message>]
+[assembly: GoImplement<go.main_package.Vector, message>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAog2NyigqaEgpiCgoKUlIKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAog2NyiggAEENiUhIKYgoKClJSCgoKClII=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,8 +74,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface message {}
+    public partial struct Complex {}
     public partial struct Int32 {}
     public partial struct ValueType {}
+    public partial struct Vector {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
