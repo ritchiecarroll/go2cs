@@ -47225,4 +47225,35 @@ calls through function values or interfaces.
 
 — P5 (2026-12-15)
 
+## 2026-12-15 — P5 (gen seat, addendum): two more ImplicitConv hosts written bare — P3 SF1, CURED on top of a132e3d780
+**What was wrong.** P3's review of a132e3d780 (SF1) found two arms of the ImplicitConvGenerator that still set the
+operator's host to the symbol's bare name, `targetType.Name`: the mixed-accessibility arm (an exported source
+converted to an unexported local target, hosted on the less accessible side) and the foreign-source numeric arm (a
+named numeric of another package converted to a local one, hosted on the local target). A target named `required` or
+`scoped` declared `partial struct required` (CS9029) or `partial struct scoped` (CS9062).
+
+**Red arm** (0a8411d44a). Two GenTests in ContextualKeywordTypeNameTests, compiled against golib with the
+TypeGenerator: `Width` (exported) to `@required` and `@scoped`, and `lib.Width` (another assembly) to `@required`.
+Both red at a132e3d780.
+
+**Cure** (7f014a490b). Both arms host in `EscapeCsTypeName(targetType.Name)`. The cgo host check (`hostIsTarget`)
+compared the host name against the bare and the generic-argument spellings only, so it also compares the escaped bare
+name, as P3 cautioned; without it a keyword-named host read as the source. 29ff60e42e adds the exported pair to the
+row (`type Width uint32`, `scopedOf(w Width) scoped`) and re-baselines its golden.
+
+**Footprint.** For a name that is not a keyword, EscapeCsTypeName returns it unchanged, so the generator's output
+moves only where a conversion's target is named by a contextual keyword. A census of every GoImplicitConv record in
+src/core and src/tests (168 at 29ff60e42e) finds three that name a contextual keyword on either side, all in this row. The converter is unchanged since a132e3d780,
+where CNR read 1703 packages byte-identical, so CNR was not re-run.
+
+**Gates at 29ff60e42e** (linux): GenTests 1051 passed, 0 failed (1049 plus the two new tests); repoguard ok; the row
+passes all four phases, and with a132e3d780's ImplicitConvGenerator its build fails CS9062 alone.
+
+**P3 NOTE1 (size of the earlier cure).** EscapeCsTypeName escapes every contextual keyword, so the Generated text of a
+type named `field`, `file` or `value` can move. The std types so named: `field` in encoding/json and go/parser, `file`
+in embed, net and os, `value` in crypto/internal/fips140cache and internal/godebug. Their Generated diff is not yet
+measured; os and net built with 0 errors at the cure.
+
+— P5 (2026-12-15)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
