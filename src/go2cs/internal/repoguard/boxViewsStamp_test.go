@@ -228,6 +228,39 @@ func boxViewsPackage(file string, projects map[string]bool) string {
 	return dir
 }
 
+// boxViewsTargets are the flavours a converted package builds for, each a GOOS-GOARCH key.
+var boxViewsTargets = []string{"windows-amd64", "linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"}
+
+// boxViewsFileTargets answers the flavours that compile file, a file of package directory pkg: every one for a file
+// at the package root, and for a file under key folders only the flavours every folder on the way names (a GOOS, a
+// GOARCH or the pair). The package folds its flavours into one for the struct and record lookups; a MUST is met per
+// flavour, since a stamp only one flavour compiles leaves the others' boxes without the view slot.
+func boxViewsFileTargets(file, pkg string) map[string]bool {
+	targets := map[string]bool{}
+
+	for _, t := range boxViewsTargets {
+		targets[t] = true
+	}
+
+	rel := strings.TrimPrefix(path.Dir(file), pkg)
+
+	for _, folder := range strings.Split(strings.Trim(rel, "/"), "/") {
+		if folder == "" {
+			continue
+		}
+
+		for t := range targets {
+			goos, goarch, _ := strings.Cut(t, "-")
+
+			if folder != t && folder != goos && folder != goarch {
+				delete(targets, t)
+			}
+		}
+	}
+
+	return targets
+}
+
 // boxViewsFile reports whether a tracked path is compiled production code of a converted package.
 func boxViewsFile(p string) bool {
 	return strings.HasPrefix(p, "src/core/") && !strings.HasPrefix(p, "src/core/golib/") &&
@@ -313,17 +346,31 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 		return names
 	}
 
-	musts := map[key]string{}  // a type that must be stamped -> one file whose site says so
-	mays := map[key]bool{}     // a type a stamp may sit on
-	stamps := map[key]string{} // stamped type -> one file that stamps it
+	musts := map[key]string{}              // a type that must be stamped -> one file whose site says so
+	mustSites := map[key]map[string]bool{} // ...and every file whose site says so, for the per-flavour check
+	mays := map[key]bool{}                 // a type a stamp may sit on
+	stamps := map[key]string{}             // stamped type -> one file that stamps it
+	stampFiles := map[key][]string{}       // ...and every file that stamps it
+
+	addMust := func(k key, site string) {
+		if musts[k] == "" {
+			musts[k] = site
+		}
+
+		if mustSites[k] == nil {
+			mustSites[k] = map[string]bool{}
+		}
+
+		mustSites[k][site] = true
+	}
 
 	for pkg, paths := range byPkg {
 		sort.Strings(paths)
 
 		aliases := map[string]string{}
 		ownPath := ""
-		addrNames := map[string]string{} // a `.Ꮡf` address site's f -> one file that spells it
-		dotNames := map[string]bool{}    // every `.f` the package spells
+		addrNames := map[string][]string{} // a `.Ꮡf` address site's f -> every file that spells it
+		dotNames := map[string]bool{}      // every `.f` the package spells
 
 		for _, p := range paths {
 			text := boxViewsComment.ReplaceAllString(files[p], "")
@@ -337,8 +384,8 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 					continue
 				}
 
-				if name := sites[m[2]:m[3]]; addrNames[name] == "" {
-					addrNames[name] = p
+				if name := sites[m[2]:m[3]]; len(addrNames[name]) == 0 || addrNames[name][len(addrNames[name])-1] != p {
+					addrNames[name] = append(addrNames[name], p)
 				}
 			}
 
@@ -427,7 +474,7 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 			k := key{pkg, typ}
 
 			for f := range s.fields {
-				site, ok := addrNames[f]
+				sites, ok := addrNames[f]
 
 				if !ok {
 					continue
@@ -443,7 +490,9 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 				}
 
 				if holders == 1 {
-					musts[k] = site
+					for _, site := range sites {
+						addMust(k, site)
+					}
 				}
 			}
 
@@ -472,7 +521,7 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 
 				for _, m := range sites {
 					if home, typ := resolve(fileClass, strings.TrimSuffix(m[1], "."), m[2]); home == fileClass {
-						musts[key{pkg, strings.TrimPrefix(typ, "@")}] = p
+						addMust(key{pkg, strings.TrimPrefix(typ, "@")}, p)
 					}
 				}
 			}
@@ -487,7 +536,9 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 				rest = rest[i+len("[GoBoxViews]"):]
 
 				if d := boxViewsStampDecl.FindStringSubmatch(rest); d != nil {
-					stamps[key{pkg, strings.TrimPrefix(d[1], "@")}] = p
+					k := key{pkg, strings.TrimPrefix(d[1], "@")}
+					stamps[k] = p
+					stampFiles[k] = append(stampFiles[k], p)
 				} else {
 					findings = append(findings, p+": a [GoBoxViews] that stamps no struct or class declaration")
 				}
@@ -503,6 +554,33 @@ func scanBoxViewStamps(files map[string]string, projects map[string]bool) (findi
 		if _, ok := stamps[k]; !ok {
 			findings = append(findings, k.pkg+": "+k.typ+" is field-viewed by its own package ("+p+") and carries no [GoBoxViews]; "+
 				"its boxes minted before the first of() miss the view slot (a stub's stamp is the converter's, a hand-declared type's is its file's)")
+
+			continue
+		}
+
+		// Stamped somewhere: every flavour that compiles a viewing site must also compile a stamp.
+		missing := map[string]string{} // flavour -> one viewing file it compiles
+
+		for site := range mustSites[k] {
+			for t := range boxViewsFileTargets(site, k.pkg) {
+				covered := false
+
+				for _, q := range stampFiles[k] {
+					if boxViewsFileTargets(q, k.pkg)[t] {
+						covered = true
+						break
+					}
+				}
+
+				if !covered && (missing[t] == "" || site < missing[t]) {
+					missing[t] = site
+				}
+			}
+		}
+
+		for t, site := range missing {
+			findings = append(findings, k.pkg+": "+k.typ+" is field-viewed in "+t+" ("+site+") and no file "+t+" compiles stamps it "+
+				"[GoBoxViews]; a stamp only another flavour compiles leaves this flavour's boxes without the view slot")
 		}
 	}
 
@@ -635,6 +713,20 @@ func TestBoxViewsStampScannerFires(t *testing.T) {
 		{"the promoted read gone", func(f map[string]string) {
 			f["src/core/p/p.cs"] = strings.Replace(f["src/core/p/p.cs"], "o.N;", "o;", 1)
 		}, []string{"Outer carries [GoBoxViews]"}},
+		{"a caller partial only the viewing flavour compiles", func(f map[string]string) {
+			delete(f, "src/core/p/p_impl.cs")
+			f["src/core/p/windows/h.cs"] = strings.Replace(f["src/core/p/windows/h.cs"], "\n}\n", "\n[GoBoxViews] partial struct Caller {}\n}\n", 1)
+		}, nil},
+		{"a flavour that views with only another flavour's stamp", func(f map[string]string) {
+			delete(f, "src/core/p/p_impl.cs")
+			f["src/core/p/windows/h.cs"] = strings.Replace(f["src/core/p/windows/h.cs"], "\n}\n", "\n[GoBoxViews] partial struct Caller {}\n}\n", 1)
+			f["src/core/p/linux/l.cs"] = "[module: GoManualConversion]\n" + cls + "  w = f.of(Caller.ᏑB);\n}\n"
+		}, []string{"Caller is field-viewed in linux-amd64", "Caller is field-viewed in linux-arm64"}},
+		{"each viewing flavour with its own stamp", func(f map[string]string) {
+			delete(f, "src/core/p/p_impl.cs")
+			f["src/core/p/windows/h.cs"] = strings.Replace(f["src/core/p/windows/h.cs"], "\n}\n", "\n[GoBoxViews] partial struct Caller {}\n}\n", 1)
+			f["src/core/p/linux/l.cs"] = "[module: GoManualConversion]\n" + cls + "  w = f.of(Caller.ᏑB);\n[GoBoxViews] partial struct Caller {}\n}\n"
+		}, nil},
 	}
 
 	for _, c := range cases {
