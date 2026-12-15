@@ -5147,6 +5147,15 @@ func writeTestProject(projectFile, projectName, namespace, importPath string, mo
 		}
 	}
 
+	// A test that reads a field held inline binds the go.arrays member that holds it (array8<byte>), so it needs the
+	// family's assembly. The package that declares the field references it (writeProjectFile), and
+	// DisableTransitiveProjectReferences keeps that from reaching here: x/sys's windows tests read GUID.Data4 and
+	// failed CS0012 x5. So the test project references the family whenever a project it compiles against does; the
+	// colocated production project is read under every model, since a recompile compiles its sources here.
+	if testProjectNeedsInlineArrayFamily(projectFile, projectName, references.Keys(), options) {
+		references.Add(inlineArrayFamilyProject)
+	}
+
 	// The template's last-resort go2csPath fallback must be a COMPLETE property value: an
 	// $(MSBuildThisFileDirectory)-anchored relative walk-up when one exists, else the absolute
 	// path on its own. filepath.Rel fails across Windows drive letters (an H:\ checkout with the
@@ -8597,6 +8606,38 @@ func testHostLaunchDir(inputPath, outputPath string) string {
 	}
 
 	return outputPath
+}
+
+// testProjectNeedsInlineArrayFamily reports whether a project the test project compiles against references the go.arrays
+// family: one of references, or the colocated production project. The standard library and golib, everything under
+// $(go2csPath)core, never hold an array inline (inlineArraysExcluded), so none of them is read. Under -recurse=nuget the
+// go.lib package carries the family, as it does for the production project.
+func testProjectNeedsInlineArrayFamily(projectFile, projectName string, references []string, options Options) bool {
+	if options.nugetRefs && !options.convertStdLib {
+		return false
+	}
+
+	family := `<ProjectReference Include="` + inlineArrayFamilyProject + `" />`
+	projects := append([]string{projectFileBaseName(projectName) + ".csproj"}, references...)
+
+	for _, reference := range projects {
+		if strings.HasPrefix(reference, "$(go2csPath)core/") {
+			continue
+		}
+
+		path := strings.TrimPrefix(reference, "$(go2csPath)")
+		if path != reference {
+			path = filepath.Join(options.go2csPath, filepath.FromSlash(path))
+		} else if !filepath.IsAbs(path) {
+			path = filepath.Join(filepath.Dir(projectFile), filepath.FromSlash(path))
+		}
+
+		if contents, err := os.ReadFile(path); err == nil && strings.Contains(string(contents), family) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // testAssemblyFileName is the name the test project's build gives its assembly and its published host: the project's

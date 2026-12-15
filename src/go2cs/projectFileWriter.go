@@ -189,6 +189,9 @@ func insertFriendAssemblyAccess(projectFileContents string) string {
 	return projectFileContents[:insertAt] + friendAssemblyAccessGroup + projectFileContents[insertAt:]
 }
 
+// inlineArrayFamilyProject is the go.arrays family's project, which a package that holds arrays inline references.
+const inlineArrayFamilyProject = "$(go2csPath)core/go.arrays/go.arrays.csproj"
+
 // friendAssemblyAccessGroup is the item group insertFriendAssemblyAccess places after the project file's first
 // </PropertyGroup>. The three-target merge reads it too (friendAccessUnion).
 const friendAssemblyAccessGroup = "\r\n\r\n  <!-- Same-package Go tests run in a separate assembly but retain package-private access. -->\r\n  <ItemGroup>\r\n    <InternalsVisibleTo Include=\"$(AssemblyName).tests\" />\r\n    <!-- reflect.StructOf mints synthesized structs into this fixed-name dynamic assembly; a field type that is internal here cannot be loaded from there without the grant. -->\r\n    <InternalsVisibleTo Include=\"go2cs.SynthesizedStructs\" />\r\n  </ItemGroup>"
@@ -437,7 +440,7 @@ func writeProjectFile(projectFileName string, projectFileContents string, output
 		}
 
 		newContents = []byte(strings.Replace(string(newContents), golibReference,
-			golibReference+newline+"    "+`<ProjectReference Include="$(go2csPath)core/go.arrays/go.arrays.csproj" />`, 1))
+			golibReference+newline+"    "+`<ProjectReference Include="`+inlineArrayFamilyProject+`" />`, 1))
 	}
 
 	// The published NuGet package carries its own audit sheet: a validated package's versioned
