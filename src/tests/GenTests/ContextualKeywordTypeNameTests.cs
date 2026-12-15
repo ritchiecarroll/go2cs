@@ -25,14 +25,23 @@ namespace go2cs.Tests;
 [TestClass]
 public class ContextualKeywordTypeNameTests
 {
-    // The converter's own measured table (src/go2cs/csBannedTypeAndAliasNames_test.go, .NET 10 SDK at LangVersion 14).
-    // `extension` is a C# 14 keyword: the Roslyn this test compiles against (the analyzer's 4.14 floor) does not know
-    // it, and the converter Δ-renames a type so named, so it never reaches go2cs-gen bare. Each test below reads the
-    // table through the compiler it runs, so a newer Roslyn adds `extension` back by itself.
-    private static readonly string[] s_bannedTypeNames = ["file", "required", "scoped", "extension"];
+    // The converter's own measured table (src/go2cs/csBannedTypeAndAliasNames_test.go, .NET 10 SDK at LangVersion 14),
+    // each name with the language version that made it a refused type name. `extension` is C# 14: the Roslyn this test
+    // compiles against (the analyzer's 4.14 floor, C# 13) does not refuse it, and the converter Δ-renames a type so
+    // named, so it never reaches go2cs-gen bare. The tests read the table through the compiler they run, so a Roslyn
+    // that knows C# 14 adds `extension` back by itself.
+    private static readonly (string Name, string Since)[] s_bannedTypeNames =
+    [
+        ("file", "CSharp11"),
+        ("required", "CSharp11"),
+        ("scoped", "CSharp11"),
+        ("extension", "CSharp14"),
+    ];
 
     private static IEnumerable<string> BannedNamesThisCompilerKnows() =>
-        s_bannedTypeNames.Where(name => SyntaxFacts.GetContextualKeywordKind(name) != SyntaxKind.None);
+        s_bannedTypeNames
+            .Where(entry => System.Enum.TryParse(entry.Since, out LanguageVersion since) && LanguageVersion.Latest.MapSpecifiedToEffectiveVersion() >= since)
+            .Select(entry => entry.Name);
 
     private static IEnumerable<MetadataReference> CoreReferences()
     {
@@ -42,10 +51,10 @@ public class ContextualKeywordTypeNameTests
         yield return MetadataReference.CreateFromFile(Path.Combine(coreDir, "System.Runtime.dll"));
     }
 
-    private static CSharpCompilation Compile(string source) =>
+    private static CSharpCompilation Compile(params string[] sources) =>
         CSharpCompilation.Create(
             "contextual-keyword-type-names",
-            [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))],
+            sources.Select(source => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest))),
             CoreReferences(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
@@ -85,7 +94,22 @@ public class ContextualKeywordTypeNameTests
         }
     }
 
-    // The root site: a struct named `file` implementing an interface by VALUE, and a generic one named `required`.
+    private const string AttributeSource =
+        """
+        namespace go
+        {
+            [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
+            public class GoImplementAttribute<TStruct, TInterface> : System.Attribute
+            {
+                public bool Promoted { get; set; }
+                public bool Pointer { get; set; }
+            }
+        }
+        """;
+
+    // The root site, shaped as the converter writes package_info.cs (the generator takes the package from the file's
+    // first class): a struct named `file` implementing an interface by VALUE, a generic one named `required`, and a
+    // numeric defined type named `scoped`.
     private const string ValueImplementSource =
         """
         using go;
@@ -96,13 +120,6 @@ public class ContextualKeywordTypeNameTests
 
         namespace go
         {
-            [System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]
-            public class GoImplementAttribute<TStruct, TInterface> : System.Attribute
-            {
-                public bool Promoted { get; set; }
-                public bool Pointer { get; set; }
-            }
-
             public static partial class main_package
             {
                 internal partial struct @file { public int n; }
@@ -129,7 +146,7 @@ public class ContextualKeywordTypeNameTests
     public void AContextualKeywordNamedStructImplementsAnInterfaceByValue()
     {
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new ImplementGenerator());
-        driver = driver.RunGeneratorsAndUpdateCompilation(Compile(ValueImplementSource), out Compilation updated, out ImmutableArray<Diagnostic> _);
+        driver = driver.RunGeneratorsAndUpdateCompilation(Compile(AttributeSource, ValueImplementSource), out Compilation updated, out ImmutableArray<Diagnostic> _);
 
         GeneratorRunResult run = driver.GetRunResult().Results.Single();
         Assert.IsNull(run.Exception, $"the generator must not throw: {run.Exception}");
