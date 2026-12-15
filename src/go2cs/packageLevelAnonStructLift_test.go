@@ -419,3 +419,115 @@ func TestPointerBoxRecordDoesNotForceRecompile(t *testing.T) {
 		})
 	}
 }
+
+// TestFunctionAboveDeclaredTypeAdoptsItsFieldLift pins that a function-local anonymous struct adopts the lift of the
+// identical struct a package-level TYPE declaration nests, when the function is visited FIRST: written above the
+// type in the same file, or in an earlier file. x/crypto's acme pebble_test.go declares `defaultConfig` above
+// `pebbleConfig`, whose `Profiles map[string]struct{ … }` field lifted `pebbleConfig_Profiles` while the
+// function's literal of the same map minted `defaultConfig_type`. Go calls the two one type, and C# refused the
+// literal for the field (CS1503), so the package's test project did not build.
+func TestFunctionAboveDeclaredTypeAdoptsItsFieldLift(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/liftorder\n\ngo 1.23\n")
+	// The same-file arm: the acme shape, the function above the type.
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+func defaultConfig() config {
+	return config{
+		Profiles: map[string]struct {
+			Description string
+			Period      uint64
+		}{
+			"default": {Description: "d", Period: 3600},
+		},
+		Retry: &struct{ Authz, Order int }{3, 5},
+	}
+}
+
+type config struct {
+	Profiles map[string]struct {
+		Description string
+		Period      uint64
+	}
+	Retry *struct{ Authz, Order int }
+}
+
+func main() {
+	c := defaultConfig()
+	fmt.Println(c.Profiles["default"].Period, c.Retry.Order, newLimits().Caps[0].N)
+}
+`)
+	// The cross-file arm: a.go is visited before z.go, which declares the type.
+	writeModuleFile(t, filepath.Join(appDir, "a.go"), `package main
+
+func newLimits() limits {
+	return limits{Caps: []struct{ N int }{{7}}}
+}
+`)
+	writeModuleFile(t, filepath.Join(appDir, "z.go"), `package main
+
+type limits struct {
+	Caps []struct{ N int }
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	converter := NewModuleConverter(options)
+
+	if err := converter.ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	outDir := filepath.Join(options.go2csPath, "src", "example.com", "liftorder")
+	mainCs := readGenerated(t, filepath.Join(outDir, "main.cs"))
+	aCs := readGenerated(t, filepath.Join(outDir, "a.cs"))
+
+	for _, arm := range []struct{ file, text, local, want string }{
+		{"main.cs", mainCs, "partial struct defaultConfig_type", "new map<@string, config_Profiles>{"},
+		{"main.cs", mainCs, "partial struct defaultConfig_typeᴛ1", "Ꮡ(new config_Retry(3, 5))"},
+		{"a.cs", aCs, "partial struct newLimits_type", "Caps: [new(7)]"},
+	} {
+		if strings.Contains(arm.text, arm.local) {
+			t.Errorf("%s: the function above the type must adopt the field's lift, not declare %q:\n%s", arm.file, arm.local, arm.text)
+		}
+
+		if !strings.Contains(arm.text, arm.want) {
+			t.Errorf("%s: want %q, the field's own lift at the function's literal:\n%s", arm.file, arm.want, arm.text)
+		}
+	}
+
+	// The deferred marker resolved: none survives in either file.
+	for name, text := range map[string]string{"main.cs": mainCs, "a.cs": aCs} {
+		if strings.Contains(text, dynamicTypeMarkerPrefix) {
+			t.Errorf("%s: an unresolved dynamic-type marker survived:\n%s", name, text)
+		}
+	}
+}

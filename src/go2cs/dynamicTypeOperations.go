@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"os"
 	"path/filepath"
@@ -221,6 +222,112 @@ func registerDynamicTypeName(signature, csTypeName string) {
 	}
 
 	packageLock.Unlock()
+}
+
+// collectPendingPackageAnonStructLifts records, before any file of this conversion is visited, the
+// signature of every anonymous struct its package-level TYPE declarations will lift and register: one
+// nested in a declared type, as a field or as a map, slice, array, pointer or channel element
+// (`type pebbleConfig struct { Profiles map[string]struct{ … } }` lifts `pebbleConfig_Profiles`).
+//
+// It exists because the registry is filled in VISIT order. A function-local lift reuses a package
+// lift only when the declaration's file has been visited (visitStructType), and a function written
+// above the type in the same file, or in an earlier file, is not. x/crypto's acme pebble_test.go
+// declares `defaultConfig` above `pebbleConfig`, so the literal `map[string]struct{ … }{ … }` lifted
+// its own `defaultConfig_type` and the field kept `pebbleConfig_Profiles`: one Go type, two C#
+// structs, and `map<@string, defaultConfig_type>` does not convert to the field's map (CS1503).
+//
+// Only the shapes whose lift is known to register are collected, so every deferred marker resolves:
+// a nested struct of a non-generic TYPE declaration, outside a func signature, an interface and a
+// type-argument list, whose own lifts take other routes. The declared struct itself is not a lift,
+// an alias's target is left to its alias, and a hand-owned file is left out. Its visit registers
+// like any other, but whether its .cs declares the lift is the hand-owner's choice, so nothing else
+// is pointed at it. Leaving a shape out keeps the old behaviour for it: the local lift mints a
+// second type, the ordering split this pass narrows.
+func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
+	pending := map[string]*ast.StructType{}
+
+	for _, entry := range files {
+		if entry.manualConversion || entry.file == nil {
+			continue
+		}
+
+		for _, decl := range entry.file.Decls {
+			genDecl, ok := decl.(*ast.GenDecl)
+
+			if !ok || genDecl.Tok != token.TYPE {
+				continue
+			}
+
+			for _, spec := range genDecl.Specs {
+				typeSpec, ok := spec.(*ast.TypeSpec)
+
+				if !ok || typeSpec.TypeParams != nil || typeSpec.Assign.IsValid() {
+					continue
+				}
+
+				ast.Inspect(typeSpec.Type, func(node ast.Node) bool {
+					switch node := node.(type) {
+					case *ast.FuncType, *ast.InterfaceType, *ast.IndexExpr, *ast.IndexListExpr:
+						return false
+					case *ast.StructType:
+						if node == typeSpec.Type {
+							return true
+						}
+
+						if st, ok := info.TypeOf(node).(*types.Struct); ok && !isEmptyStructType(st) && !mentionsTypeParam(st, map[types.Type]bool{}) {
+							if _, seen := pending[st.String()]; !seen {
+								pending[st.String()] = node
+							}
+						}
+					}
+
+					return true
+				})
+			}
+		}
+	}
+
+	packageLock.Lock()
+	packagePendingAnonStructLifts = pending
+	packageLock.Unlock()
+}
+
+// declaredAnonStructLiftKey names the lift of a pending declared-type struct (collectPendingPackageAnonStructLifts)
+// by its signature. It is no Go type's text, so it never matches a signature lookup or a published
+// GoDynamicTypeLift, and a marker over it resolves only through lookupDeclaredAnonStructLift.
+func declaredAnonStructLiftKey(signature string) string {
+	return "declared " + signature
+}
+
+// pendingPackageAnonStructLift reports whether signature is a pending declared-type struct whose
+// expression has not been visited yet (its lift name is not recorded).
+func pendingPackageAnonStructLift(signature string) bool {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	_, pending := packagePendingAnonStructLifts[signature]
+	_, visited := packageDeclaredAnonStructLiftNames[declaredAnonStructLiftKey(signature)]
+
+	return pending && !visited
+}
+
+// recordDeclaredAnonStructLift records the name a pending declared-type struct expression lifted to,
+// when node is the expression collectPendingPackageAnonStructLifts chose for signature.
+func recordDeclaredAnonStructLift(node *ast.StructType, signature, name string) {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	if packagePendingAnonStructLifts[signature] == node && name != "" {
+		packageDeclaredAnonStructLiftNames[declaredAnonStructLiftKey(signature)] = name
+	}
+}
+
+// lookupDeclaredAnonStructLift returns the lift recorded under a declaredAnonStructLiftKey, or "".
+func lookupDeclaredAnonStructLift(key string) string {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	return packageDeclaredAnonStructLiftNames[key]
 }
 
 // constraintLiftKey names a generic TYPE's index'th type parameter's inline constraint by its
@@ -1240,8 +1347,9 @@ func resolveDynamicTypeMarkers(outputFileNames []string) {
 }
 
 // lookupAnyDynamicTypeName names a structural signature's lift from the registries the marker resolver consults, in
-// its order: this package's lifts, the production package's (a -tests conversion), then inline-constraint lifts.
-// It answers "" when none holds the signature.
+// its order: this package's lifts, the production package's (a -tests conversion), inline-constraint lifts, then
+// the lifts of declared-type structs a function above them deferred to (declaredAnonStructLiftKey). It answers ""
+// when none holds the signature.
 func lookupAnyDynamicTypeName(signature string) string {
 	if name := lookupDynamicTypeName(signature); name != "" {
 		return name
@@ -1251,7 +1359,11 @@ func lookupAnyDynamicTypeName(signature string) string {
 		return name
 	}
 
-	return lookupConstraintLift(signature)
+	if name := lookupConstraintLift(signature); name != "" {
+		return name
+	}
+
+	return lookupDeclaredAnonStructLift(signature)
 }
 
 // resolvedDynamicTypeText answers text with each dynamic-type marker replaced by the lift the registries name for its

@@ -64,6 +64,15 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 		structSignatureType := v.getType(structType, false)
 
+		// A package-level lift of a struct a function above it is waiting on records the name it took,
+		// whichever return below takes it, for that function's deferred marker to resolve to
+		// (recordDeclaredAnonStructLift ignores every other struct expression).
+		if !v.inFunction && structSignatureType != nil {
+			defer func() {
+				recordDeclaredAnonStructLift(structType, structSignatureType.String(), structTypeName)
+			}()
+		}
+
 		// Structurally IDENTICAL anonymous struct types are ONE Go type: repeated textual
 		// occurrences of `struct{ A Struct }` inside a function must lift to a SINGLE C# type,
 		// or reflect.Type identity splits per occurrence (encoding/binary's TestSizeStructCache
@@ -210,6 +219,29 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					if imported := v.importedStructLift(st); imported != "" {
 						existing, admissible = imported, true
 					}
+				}
+			}
+
+			// The ORDERING residual this block's comment names, closed for the declared-type shapes: the
+			// package-level declaration that lifts this struct is in a file of this conversion and has
+			// not been visited yet. Its lift is the one Go's single type takes, so this site writes the
+			// deferred marker and declares nothing; the marker resolves to that lift after the
+			// file-visit barrier, exactly as if the declaration had come first.
+			// collectPendingPackageAnonStructLifts says which shapes, and why only those. A lift at a call
+			// boundary keeps its own route: it publishes a name of its own, and its accessibility
+			// follows the signature it serves.
+			if !admissible && v.inFunction && !v.liftAtCallBoundary {
+				if signature := structSignatureType.String(); pendingPackageAnonStructLift(signature) {
+					marker := dynamicTypeMarker(declaredAnonStructLiftKey(signature))
+
+					if identType != nil {
+						v.liftedTypeMap[identType] = marker
+					}
+
+					v.liftedTypeMap[structSignatureType] = marker
+					v.liftedAnonStructNames[anonLiftKey] = marker
+
+					return marker
 				}
 			}
 
