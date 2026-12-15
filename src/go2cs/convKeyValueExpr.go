@@ -363,8 +363,9 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 // sparseArrayKey converts a keyed-composite index expression. For an array-backed composite (a
 // `[]T{i: v}` slice/array literal emitted as a SparseArray, int-indexed) a key whose Go type is a
 // DEFINED integer type (e.g. runtime's `type lockRank int`, emitted `[GoType("num:nint")]`) is cast
-// to `int`: such a type does not implicitly narrow to the indexer's int parameter (CS1503). A plain
-// int/untyped-int key, or a real map key, is emitted unchanged.
+// to `int`: such a type does not implicitly narrow to the indexer's int parameter (CS1503). A key of
+// Go's own int, int64, uint, uint32, uint64 or uintptr type takes the same cast when its value is typed
+// (keyHasTypedValue). An untyped key, or a real map key, is emitted unchanged.
 func (v *Visitor) sparseArrayKey(key ast.Expr, context KeyValueContext) string {
 	keyExpr := v.convExpr(key, nil)
 
@@ -420,8 +421,51 @@ func (v *Visitor) sparseArrayKey(key ast.Expr, context KeyValueContext) string {
 					return fmt.Sprintf("(int)%s", keyExpr)
 				}
 			}
+		} else if basic, ok := keyType.(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && v.keyHasTypedValue(key) {
+			// A key of Go's OWN wide integer types reaches C# typed the same way: a constant DECLARED `int`
+			// (`const infoLog int = iota`, grpc's grpclog severities) is a `const nint`, and int64, uint,
+			// uint32, uint64 and uintptr keys are long, nuint, uint, ulong and golib's uintptr, none of which
+			// narrows to the indexer's int either (CS1503). Each casts directly: a basic kind needs no wrapper
+			// hop, and golib's uintptr converts to int itself. A composite key keeps its symbolic form inside
+			// the parentheses, since its operands are all one C# type. An untyped key renders as an int literal
+			// or an UntypedInt, which the indexer takes, and stays as it is.
+			switch basic.Kind() {
+			case types.Int8, types.Uint8, types.Int16, types.Uint16, types.Int32:
+			default:
+				if _, isIdent := key.(*ast.Ident); !isIdent {
+					keyExpr = fmt.Sprintf("(%s)", keyExpr)
+				}
+
+				return fmt.Sprintf("(int)%s", keyExpr)
+			}
 		}
 	}
 
 	return keyExpr
+}
+
+// keyHasTypedValue reports whether a constant composite key carries a TYPED value in C#: it reads a constant declared
+// with a basic type (`infoLog` under `const infoLog int = iota`), or it is built by a call, which a conversion
+// (`int(n)`) or a builtin (`len(a)`) always is. go/types records an untyped constant key at the type its context
+// gives it, so the key's own type cannot tell `infoLog` from `2`; their renderings can (`const nint` against an int
+// literal).
+func (v *Visitor) keyHasTypedValue(key ast.Expr) bool {
+	typed := false
+
+	ast.Inspect(key, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.CallExpr:
+			typed = true
+		case *ast.Ident:
+			if c, ok := v.info.ObjectOf(n).(*types.Const); ok {
+				if basic, ok := c.Type().(*types.Basic); ok && basic.Info()&types.IsUntyped == 0 {
+					typed = true
+				}
+			}
+		}
+
+		return !typed
+	})
+
+	return typed
 }
