@@ -1815,7 +1815,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     lock (variable)
                     {
                         // The words compared are the projections a load and a store take: the held pointer's and old's.
-                        if ((nuint)BaseOf(LoadVariable(variable)).Value != ((old is null || old.IsNull) ? 0 : (nuint)BaseOf(old).Value))
+                        // A NIL held pointer is the zero word, as a nil old is: BaseOf answers the number a pointer
+                        // names, and Nil names none (its Value is a nil dereference). protobuf's opaque-API
+                        // AtomicInitializePointer swaps into an empty lazy field exactly this way, `CAS(&x.f, nil, v)`.
+                        Pointer held = LoadVariable(variable);
+
+                        if ((held.IsNull ? 0 : (nuint)BaseOf(held).Value) != ((old is null || old.IsNull) ? 0 : (nuint)BaseOf(old).Value))
                             return false;
 
                         StoreVariable(variable, @new);
