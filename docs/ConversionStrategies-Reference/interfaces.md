@@ -2182,7 +2182,7 @@ c := interface{ Foo() int }(v{3})
 var d interface{ Foo() int } = v{3}
 ```
 
-<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:14-30 -->
+<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:14-31 -->
 ```csharp
 internal partial interface main_type /*dyn*/ {
     @string String();
