@@ -925,7 +925,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:1975-1983 -->
+<!-- source: src/core/unsafe/unsafe.cs:2025-2033 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1734,7 +1734,7 @@ fmt.Println("var nil:", *(*unsafe.Pointer)(tok) == nil)
 *(*unsafe.Pointer)(tok) = unsafe.Pointer(&b)
 ```
 
-<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:35-39 -->
+<!-- source: src/tests/Behavioral/ReflectPointerWordView/main.cs.target:36-40 -->
 ```csharp
 var p = reflect.New(reflect.TypeOf(Ꮡb));
 @unsafe.Pointer tok = p.UnsafePointer();
@@ -1755,9 +1755,27 @@ would otherwise refuse the slot as one that nothing holds still:
   source, or a live registrant at its number), and nil as nil. Any other store is refused by name;
 - a swap or a compare-and-swap is the load and the store under the variable's lock, comparing projected words.
 
-Limits: a pointer-shaped variable reached at a non-zero offset is not a view (the conversion answers it as
-before), and the NUMBER a load answers for a held map, channel or func is an identity of the boxed value, not the
-address of Go's header, so only its nil test is Go's. <!-- G1, 2026-12-05 (i9, COORD-approved remedy "a word view
+A pointer-shaped FIELD or ELEMENT is the same view, reached through the interior walk `reflect.NewAt` uses: at
+offset 0 of a live registrant (a struct's first field), or at a live token plus an offset, which is how
+json-iterator reaches a field (`unsafe.Pointer(uintptr(ptr) + field.Offset)`). The walk must land exactly on a
+pointer, map, channel or func node; a node typed `unsafe.Pointer` keeps the conversion's own exact alias. A NAMED
+map or channel type (`type Labels map[string]int`) converts to a struct over the map or channel, so its Go kind,
+not its C# shape, makes it a view: its load is nil or not exactly as the map's or channel's is.
+
+Limits: a string or slice field read as one word is not a view, and is refused by name as before; a store of a
+pointer the variable cannot hold is refused by name; and the NUMBER a load answers for a held map, channel or func
+is an identity of the boxed value, not the address of Go's header, so only its nil test is Go's. <!-- Step 2, 2026-12-14 (P5, claude/p5-field-word-view; COORD 20261214T113219Z). The
+first paragraph and the narrowed Limits replace "a pointer-shaped variable reached at a non-zero offset is not a
+view (the conversion answers it as before)". unsafe.cs PointerVariableAt. Measured on AtlasNamedRefusals at the
+cut against master's unsafe.cs as the control: the pointer field at its offset, the map field's nil test, the
+pointer embed and the pointer field through an interface's data word are served at the cut and refused at master;
+the named map field, the string and slice fields and a store of a pointer the field cannot hold refuse at both.
+Named map and channel, same day (COORD 20261214T122302Z item 2, "widen the predicate if Go reads the word and the
+widening is principled"): IsPointerShapedVariable admits a struct whose GoReflect.KindOf is Map or Chan. The named
+map line, refused before the widening on the same scratch probe, reads Go's value after it; the row now serves it
+and a named channel field beside it. A named pointer type stays out: a load projects a pointer's word from the box
+it holds, which such a struct is not. -->
+<!-- G1, 2026-12-05 (i9, COORD-approved remedy "a word view
 at To<unsafe.Pointer>(number) for a live pointer-shaped box at offset 0"). Measured on the probe-addr package: the
 three json-iterator-shaped cases (TestPtrWordViaReflectElem, TestPtrWordViaReflectNew, TestMapWordViaReflectNew)
 panicked "the slot is a native box over Go storage that nothing holds still" at the G2 tip and pass on the cut,

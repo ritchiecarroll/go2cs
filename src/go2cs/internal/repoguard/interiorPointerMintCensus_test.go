@@ -170,8 +170,9 @@ var nativeMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|StructWindow": {1, "carries: the anchor for NativeDerivation.Kept of p, which the arm requires to be C memory alone (HeldSource null, " +
 		"no Go memory named): the view and element doors' native struct window (array-pointer doors, 23.8)"},
 	mintUnsafe + "unsafe.cs|Aliased": {1, "carries: the anchor for NativeDerivation.Kept of the typed pointer the view or element door resolved (array-pointer doors, 4.3 and section 16)"},
-	mintUnsafe + "unsafe.cs|PointerVariableView": {1, "token: the word view of a pointer-, map-, channel- or func-typed variable (G1): the number is the variable's own " +
-		"registered order token, never an address, and the box carries the live variable registered at that exact number as its retainedSource"},
+	mintUnsafe + "unsafe.cs|PointerVariableAt": {1, "token: the word view of a pointer-, map-, channel- or func-typed variable (G1, and P5 step 2 for a field " +
+		"or element): the number is the variable's own registered order token, or a live token plus the field's offset, never an address, and " +
+		"the box carries the live variable the interior walk lands on at that number as its retainedSource"},
 }
 
 // ---- arm 2: two-word pointers

@@ -10,9 +10,16 @@
 //     int field read through a *int, an int64 field read through a *int64 and a MyInt field read through a *MyInt.
 //     A slice read through reflect2's sliceHeader view of the interface's data word is served, and so is a slice
 //     field read through the view of the field's address, at offset 0 or not, with a header store through it.
-//     Three still stop by name: a pointer field read through *unsafe.Pointer, a store through the view of an
+//     A pointer field read through *unsafe.Pointer is served, from the interface's data word and at its offset in a
+//     struct reflect.New made, and so are the nil test of a map field, of a named map field and of a named channel
+//     field, and a pointer embed read the same way. Two still stop by name: a store through the view of an
 //     interface's data word (the word holds a copy of the slice, so the store could not reach the interface), and the
-//     view of the interface variable itself, which Go reads as the interface's two words;
+//     view of the interface variable itself, which Go reads as the interface's two words. Beside the field word view,
+//     three near misses stop by name: a string field and a slice field each read as *unsafe.Pointer, and a store of a
+//     pointer the field cannot hold. A map field's word, of a map or a named map type, still stops when it is held in
+//     a variable and read back through reflect.NewAt (with the converted reflect's nil dereference) and when a word
+//     loaded from another map variable is stored at the field. json-iterator does neither: it hands the word to the
+//     map pulls, which ReflectMapLinknamePull runs over a named map field;
 //   - reflect2's UnsafeStructField.Set calls reflect.typedmemmove, and its map support calls reflect.makemap and
 //     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. All three are forwarded to
 //     bridges in reflect, and the golden pins the forwards; ReflectMapLinknamePull runs the map pulls. The three
@@ -63,6 +70,27 @@ type recPointer struct {
 	P    *int
 	Tags []string
 }
+
+// recFields holds every pointer-shaped field kind json-iterator reads as *unsafe.Pointer at the field's offset, and
+// the shapes beside them: a named map type, a named channel type, a string, a slice and a pointer embed.
+type recFields struct {
+	N int64
+	P *int
+	M map[string]int
+	L Labels
+	C Feed
+	S string
+	B []int
+	*Inner
+}
+
+// Labels is a named map type, the shape of a Kubernetes label set.
+type Labels map[string]int
+
+// Feed is a named channel type.
+type Feed chan int
+
+type Inner struct{ X int }
 
 type eface struct {
 	rtype unsafe.Pointer
@@ -133,8 +161,6 @@ func served(label string, f func() (got, want any)) { pin(label, "", f) }
 func dataOf(p *any) unsafe.Pointer { return (*eface)(unsafe.Pointer(p)).data }
 
 func main() {
-	const pointerWord = "unsafe.Pointer word: the slot is a native box over Go storage"
-
 	ns := []node{{kind: 1, child: 2}, {kind: 2, data: []byte("x")}, {kind: 3}}
 	served("go-toml stride to a later slice element", func() (any, any) {
 		n := &ns[0]
@@ -167,8 +193,69 @@ func main() {
 	five := 5
 	var vp any = recPointer{P: &five, Tags: []string{"a"}}
 	pOff := reflect.TypeOf(recPointer{}).Field(0).Offset
-	pin("json-iterator pointer field read as unsafe.Pointer", pointerWord, func() (any, any) {
+	served("json-iterator pointer field read as unsafe.Pointer", func() (any, any) {
 		return *(*int)(*(*unsafe.Pointer)(add(dataOf(&vp), pOff, "same as non-reflect &v.field"))), 5
+	})
+
+	// The field word view at a field offset (P5 step 2): reflect.New's pointer plus the field's offset, as
+	// json-iterator's OptionalEncoder, OptionalDecoder and map encoders reach it.
+	const arithmetic = "unsafe pointer arithmetic on a managed pointer with no address"
+	const variableStore = "unsafe.Pointer store: the stored pointer names no live Go object"
+	const nilDeref = "invalid memory address or nil pointer dereference"
+	rt := reflect.TypeOf(recFields{})
+	rv := reflect.New(rt)
+	rp := rv.Interface().(*recFields)
+	six := 6
+	rp.P, rp.M, rp.L, rp.C, rp.S, rp.B, rp.Inner = &six, map[string]int{"k": 1}, Labels{"a": 1}, make(Feed), "str", []int{1, 2}, &Inner{X: 3}
+	fieldWord := func(name string) *unsafe.Pointer {
+		f, _ := rt.FieldByName(name)
+		return (*unsafe.Pointer)(add(rv.UnsafePointer(), f.Offset, "same as non-reflect &v.field"))
+	}
+	served("json-iterator pointer field read at its offset", func() (any, any) {
+		return *(*int)(*fieldWord("P")), 6
+	})
+	served("json-iterator map field nil test at its offset", func() (any, any) {
+		return *fieldWord("M") != nil, true
+	})
+	served("named map field nil test at its offset", func() (any, any) {
+		return *fieldWord("L") != nil, true
+	})
+	// A loaded map word held in a variable and read back as the map, and a map word loaded from another variable and
+	// stored at the field: both stop for an unnamed map field too, so a named one is pinned beside it.
+	pin("map word read back through reflect.NewAt", nilDeref, func() (any, any) {
+		w, mf := *fieldWord("M"), rt.Field(2)
+		return fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, unsafe.Pointer(&w)).Elem().Len()), "map[string]int 1"
+	})
+	pin("named map word read back through reflect.NewAt", nilDeref, func() (any, any) {
+		w, lf := *fieldWord("L"), rt.Field(3)
+		return fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, unsafe.Pointer(&w)).Elem().Len()), "main.Labels 1"
+	})
+	pin("map word stored from another variable", variableStore, func() (any, any) {
+		other := map[string]int{"b": 2, "c": 3}
+		*fieldWord("M") = *(*unsafe.Pointer)(unsafe.Pointer(&other))
+		return fmt.Sprint(len(rp.M), rp.M["b"]), "2 2"
+	})
+	pin("named map word stored from another variable", variableStore, func() (any, any) {
+		other := Labels{"b": 2, "c": 3}
+		*fieldWord("L") = *(*unsafe.Pointer)(unsafe.Pointer(&other))
+		return fmt.Sprint(len(rp.L), rp.L["b"]), "2 2"
+	})
+	served("named channel field nil test at its offset", func() (any, any) {
+		return *fieldWord("C") != nil, true
+	})
+	pin("string field read as unsafe.Pointer", arithmetic, func() (any, any) {
+		return *fieldWord("S") == unsafe.Pointer(unsafe.StringData(rp.S)), true
+	})
+	pin("slice field read as unsafe.Pointer", arithmetic, func() (any, any) {
+		return *fieldWord("B") == unsafe.Pointer(unsafe.SliceData(rp.B)), true
+	})
+	served("pointer embed read as unsafe.Pointer", func() (any, any) {
+		return *fieldWord("Inner") == unsafe.Pointer(rp.Inner), true
+	})
+	pin("store of a pointer the field cannot hold", variableStore, func() (any, any) {
+		k := int64(7)
+		*fieldWord("P") = unsafe.Pointer(&k)
+		return unsafe.Pointer(rp.P) == unsafe.Pointer(&k), true
 	})
 
 	var vs any = []int{1, 2, 3}
