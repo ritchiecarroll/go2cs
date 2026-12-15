@@ -1030,6 +1030,30 @@ method-set-constrained generic, calling a constraint method on the parameter and
 walkList-style, values vs Go — and by `TestSliceWideningVerdictPerShape`, one call per proven read and
 per refused write.)
 
+A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls
+a method through the type parameter, or names a generic type over it) and a witness can carry that constraint: a
+named interface of the callee's own package, or of any package for an exported generic of a package other than
+`main`. Its type parameter stays the element itself, the declaration gains a witness parameter, and the
+call passes the caller's slice as it is, so a write either side makes later is seen by the other, as in Go. zap's
+`Objects` is the shape: it converts its values to a slice type and keeps that in the field it returns.
+
+<!-- source: src/tests/Behavioral/WitnessRetainedSlice/lib/lib.go:19-21 -->
+```go
+func Marks[T core.Marker](key string, values []T) Field {
+	return Field{key, marks[T](values)}
+}
+```
+
+<!-- source: src/tests/Behavioral/WitnessRetainedSlice/main.cs:51 -->
+```csharp
+    var f = lib.Marks<ж<item>, lib.coreꓸMarkerΔshapeDyn<ж<item>>>("k", xs);
+```
+
+A value type argument of another package takes the dynamic witness as well (`lib.coreꓸMarkerΔshapeDyn<val>`), which
+binds the value's own methods. A callee proven to read the slice keeps the copy above, which nothing can tell apart
+from the caller's slice. (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another
+package, and a kept slice in one package, each written after the call, values vs Go.)
+
 An **anonymous inline** constraint carrying methods — `func Show[T interface{ Name() string }]`,
 `type Box[T interface{ Name() string }] struct` — is lifted to a named interface, exactly as an
 anonymous parameter interface is, and named `<declaration>_<parameter>` (`Show_T`, `Box_T`;
