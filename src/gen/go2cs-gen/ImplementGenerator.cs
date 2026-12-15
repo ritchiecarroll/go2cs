@@ -586,6 +586,13 @@ public class ImplementGenerator : ISourceGenerator
 
             shadowingMemberNames.UnionWith(PromotedStructFieldNames(structType, shadowingMemberNames));
 
+            // ...and the struct's OWN name: a member may not share its enclosing type's name (CS0542), and Go's does not
+            // conflict at all. go.opentelemetry.io/auto/sdk's `span` embeds noop.Span, whose embedded.Span declares
+            // `span()`; so do its `tracer` and `tracerProvider`, the last one level deeper. The promoted member takes
+            // the explicit form, which is all interface dispatch needs: the unexported method cannot be called by name
+            // from another package, and a same-package call hops through the embedded field.
+            shadowingMemberNames.Add(structType.Name);
+
             // ...and, for each such name, the embedded interface FIELD that carries the method. An explicit member
             // emitted by a partial for ANOTHER interface (one that embeds the promoting interface) forwards there, not
             // to `this.<name>`, which now binds the struct's own field: the records sort by interface spelling, so the

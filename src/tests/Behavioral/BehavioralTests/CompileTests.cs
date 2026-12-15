@@ -2854,6 +2854,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedMethodNamedLikeStruct() => CheckTarget("PromotedMethodNamedLikeStruct");
+
+    [TestMethod]
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]

@@ -2854,6 +2854,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedMethodNamedLikeStruct() => CheckTarget("PromotedMethodNamedLikeStruct");
+
+    [TestMethod]
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]

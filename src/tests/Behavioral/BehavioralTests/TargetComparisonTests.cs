@@ -2857,6 +2857,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedMethodNamedLikeStruct() => CheckTarget("PromotedMethodNamedLikeStruct");
+
+    [TestMethod]
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]
