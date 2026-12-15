@@ -23,8 +23,9 @@ import (
 // a witness carrier (whose witness parameter is counted on both sides) and for an interface that takes a later
 // parameter (InterfaceArguments). Before the cure the value cast named the closed adapter of another instantiation
 // (CS1503) and the pointer cast recorded the instantiation itself, the function's type parameter in an assembly
-// attribute (CS0246). The declining arms keep their routes: a PROMOTED method, an interface argument that is not one
-// of the type's parameters, and the closed casts, whose records stay closed.
+// attribute (CS0246). An interface argument that is a composite of the function's parameter (`Getter[[]T]`) takes the
+// same route (TestForeignGenericOpenInterfaceCastCompositeArguments). The declining arms keep their routes: a PROMOTED
+// method and the closed casts, whose records stay closed.
 func TestForeignGenericOpenInterfaceCastRecordsDefinitions(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -151,6 +152,7 @@ func main() {
 		"new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(",
 		"new lib_BoxжGetter<T>(Ꮡ(new lib.Box<T>(",
 		"new lib_PairᴠValuer<K, V>(new lib.Pair<K, V>(",
+		"new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing the open cast\n  %s\n%s", want, mainCS)
@@ -162,8 +164,8 @@ func main() {
 		t.Errorf("package_info.cs records an instantiation at the function's type parameters\n%s", info)
 	}
 
-	// The declining arms: a promoted method and an interface argument that is not a type parameter take no open record.
-	for _, unwanted := range []string{"typeof(" + cachePkg + "Embedded<,>)", "typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>))"} {
+	// The declining arm: a promoted method takes no open record.
+	for _, unwanted := range []string{"typeof(" + cachePkg + "Embedded<,>)"} {
 		if strings.Contains(info, unwanted) {
 			t.Errorf("package_info.cs records a declined pair as open\n  %s\n%s", unwanted, info)
 		}
@@ -253,6 +255,111 @@ func main() {
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs no longer names the shared closed adapter (cured? retire the Known issues entry)\n  %s\n%s", want, mainCS)
+		}
+	}
+}
+
+// TestForeignGenericOpenInterfaceCastCompositeArguments pins the open route for another package's generic type whose
+// type argument is a COMPOSITE of the function's type parameter (foreignGenericInterfaceRecordName): Box[[]U] as
+// Getter[[]U] by value and &Box[map[string]U] as Getter[map[string]U] by pointer are recorded by both definitions, and
+// each cast names the generic adapter at the site's own arguments, nested ones included, which also pins the rendered
+// target name foreignOpenInterfaceAdapterArguments cuts its list from. Before the cure both took the closed route: a
+// record of the instantiation, the function's U in an assembly attribute (CS0246), and a cast naming the closed adapter
+// (CS1503). Pair[U, U] as Valuer[U] has two identical arguments, and the definitions choose the second
+// (InterfaceArguments), the parameter Value returns.
+func TestForeignGenericOpenInterfaceCastCompositeArguments(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/compositearg\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Getter[T any] interface{ Get() T }
+
+type Box[T any] struct{ V T }
+
+func (b Box[T]) Get() T { return b.V }
+
+type Valuer[V any] interface{ Value() V }
+
+type Pair[K comparable, V any] struct {
+	Key K
+	Val V
+}
+
+func (p Pair[K, V]) Value() V { return p.Val }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/compositearg/lib"
+
+func nested[U any](x U) lib.Getter[[]U] { return lib.Box[[]U]{V: []U{x}} }
+
+func keyed[U any](x U) lib.Getter[map[string]U] { return &lib.Box[map[string]U]{V: map[string]U{"k": x}} }
+
+func same[U comparable](u U) lib.Valuer[U] { return lib.Pair[U, U]{Key: u, Val: u} }
+
+func main() {
+	println(len(nested(1).Get()), len(keyed("s").Get()), same(2).Value())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	appOut := filepath.Join(options.go2csPath, "src", "example.com", "compositearg")
+	mainCS := readGenerated(t, filepath.Join(appOut, "main.cs"))
+	info := readGenerated(t, filepath.Join(appOut, PackageInfoFileName))
+
+	const libPkg = "go.example.com.compositearg.lib_package."
+
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>))]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>), Pointer = true)]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Pair<,>), typeof(" + libPkg + "Valuer<>), InterfaceArguments = new[] { 1 })]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing the open record\n  %s\n%s", want, info)
+		}
+	}
+
+	for _, want := range []string{
+		"new lib_BoxᴠGetter<slice<U>>(new lib.Box<slice<U>>(",
+		"new lib_BoxжGetter<map<@string, U>>(Ꮡ(new lib.Box<map<@string, U>>(",
+		"new lib_PairᴠValuer<U, U>(new lib.Pair<U, U>(",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs is missing the open cast\n  %s\n%s", want, mainCS)
+		}
+	}
+
+	// No record carries the function's type parameter in an assembly attribute (the closed route's old records).
+	for _, unwanted := range []string{"Box<slice<U>>", "Box<map<@string, U>>", "Pair<U, U>"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs records an instantiation at the function's type parameter\n  %s\n%s", unwanted, info)
 		}
 	}
 }
