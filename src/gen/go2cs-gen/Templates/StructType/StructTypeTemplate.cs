@@ -880,19 +880,35 @@ internal class StructTypeTemplate : TemplateBase
             // `go` namespace, and mark the final containing package class as a NESTED type —
             // `ж<@internal.abi_package.Type>` → `go.internal.abi_package+Type` (a converted
             // package is a static class inside the go namespace; its types are nested members).
-            string metadataName = GeneratorExecutionContextExtensions.GetUnderlyingTypeName(typeName)
-                .Replace("global::", "").Replace("@", "");
+            // A generic INSTANTIATION (`lib.Indexer[int]`, value or pointer) has no metadata name of that
+            // spelling: the type is `Indexer`1` and its fields are declared over `T`. Bind the spelling as
+            // the struct declares it instead, which answers the instantiation itself, whose fields already
+            // carry the arguments (`slice<nint> items`), so no substitution is owed on top. Before it a
+            // struct embedding one promoted no FIELD at all, while its methods were (ResolveEmbedInstantiation):
+            // `pi.Label` over `struct{ *lib.Indexer[int] }` was CS1929.
+            INamedTypeSymbol? typeSymbol;
 
-            if (!metadataName.StartsWith("go.", StringComparison.Ordinal))
-                metadataName = $"go.{metadataName}";
+            if (ParseTopLevelTypeArguments(UnboxedEmbedType(typeName)).Count > 0)
+            {
+                typeSymbol = BindEmbedSpelling(typeName) is { IsGenericType: true } bound && !SymbolEqualityComparer.Default.Equals(bound, bound.OriginalDefinition)
+                    ? bound
+                    : null;
+            }
+            else
+            {
+                string metadataName = GeneratorExecutionContextExtensions.GetUnderlyingTypeName(typeName)
+                    .Replace("global::", "").Replace("@", "");
 
-            int lastDot = metadataName.LastIndexOf('.');
+                if (!metadataName.StartsWith("go.", StringComparison.Ordinal))
+                    metadataName = $"go.{metadataName}";
 
-            if (lastDot < 0)
-                yield break;
+                int lastDot = metadataName.LastIndexOf('.');
 
-            INamedTypeSymbol? typeSymbol =
-                Context.Compilation.GetTypeByMetadataName($"{metadataName[..lastDot]}+{metadataName[(lastDot + 1)..]}");
+                if (lastDot < 0)
+                    yield break;
+
+                typeSymbol = Context.Compilation.GetTypeByMetadataName($"{metadataName[..lastDot]}+{metadataName[(lastDot + 1)..]}");
+            }
 
             if (typeSymbol is null)
                 yield break;
@@ -1950,7 +1966,15 @@ internal class StructTypeTemplate : TemplateBase
     // bound as a type inside the enclosing struct's own body, where the converter wrote it, so a type argument
     // spelled by its bare name in the struct's package (`Pod`) binds as it does there. Null when the spelling does
     // not bind to an instantiation of the definition the embed was found as.
-    private INamedTypeSymbol? ResolveEmbedInstantiation(string embedTypeName, INamedTypeSymbol definition)
+    private INamedTypeSymbol? ResolveEmbedInstantiation(string embedTypeName, INamedTypeSymbol definition) =>
+        BindEmbedSpelling(embedTypeName) is { } named && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, definition.OriginalDefinition) &&
+        !SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition)
+            ? named
+            : null;
+
+    // An embed's spelling, pointer box removed, bound as a type inside the enclosing struct's own body. Null when it
+    // does not bind there, or binds to an error type.
+    private INamedTypeSymbol? BindEmbedSpelling(string embedTypeName)
     {
         (StructDeclarationSyntax? root, Compilation? compilation) = Context.GetStructDeclaration(FullyQualifiedStructType);
 
@@ -1961,10 +1985,7 @@ internal class StructTypeTemplate : TemplateBase
         SemanticModel model = compilation.GetSemanticModel(root.SyntaxTree);
         ITypeSymbol? bound = model.GetSpeculativeTypeInfo(root.OpenBraceToken.Span.End, spelling, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
 
-        return bound is INamedTypeSymbol named && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, definition.OriginalDefinition) &&
-               !SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition)
-            ? named
-            : null;
+        return bound is INamedTypeSymbol { TypeKind: not TypeKind.Error } named ? named : null;
     }
 
     // Binds a method of a generic type to one instantiation of it: each of the method's type parameters is the
