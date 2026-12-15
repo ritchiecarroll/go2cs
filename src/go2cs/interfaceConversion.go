@@ -2025,14 +2025,54 @@ func (v *Visitor) typeParamConvertsDynamically(tp *types.TypeParam, interfaceTyp
 // concrete, non-interface element always does, and a type-parameter element does when it converts dynamically. A
 // type parameter's underlying type is its constraint interface, so it once read as an interface and was left bare:
 // `(list, err) = listFn(ctx, opts)` over a witnessed T was CS0266 (client-go's util/consistencydetector).
+//
+// An INTERFACE element does when the single-value conversion would wrap it in a generated adapter: an interface
+// declared in another package, which the slot's interface embeds, is not one of its C# bases, so
+// `(s, err) = lib.Initial()` storing a lib.LongSealer into a local `sealer` was CS0266 where `s = l` converts
+// (quic-go's packet packer). An interface the slot's interface already is in C# (an embed, or one with the same
+// methods spelled through an alias) stays bare.
 func (v *Visitor) tupleElementNeedsInterfaceConversion(declared, actual types.Type) bool {
 	if tp, ok := actual.(*types.TypeParam); ok {
 		return v.typeParamConvertsDynamically(tp, declared)
 	}
 
-	_, actualIsIface := actual.Underlying().(*types.Interface)
+	if _, actualIsIface := actual.Underlying().(*types.Interface); actualIsIface {
+		return v.interfaceElementTakesAdapter(declared, actual)
+	}
 
-	return !actualIsIface
+	return true
+}
+
+// interfaceElementTakesAdapter reports whether convertToInterfaceType would wrap a value of the INTERFACE type
+// actual stored into a slot of the interface type declared: the slot's normalization and early returns, then its
+// decision (interfaceSourceTakesAdapter). It records nothing, so a tuple element that stays bare leaves no
+// [GoImplement] pair behind; the conversion the caller then emits records the pair.
+func (v *Visitor) interfaceElementTakesAdapter(declared, actual types.Type) bool {
+	// A type-parameter slot keeps the value as it is (convertToInterfaceType).
+	if _, isParam := types.Unalias(declared).(*types.TypeParam); isParam {
+		return false
+	}
+
+	interfaceType, targetType := interfaceAliasTarget(types.Unalias(declared)), types.Unalias(actual)
+	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
+
+	if targetTypeName == "" || targetTypeName == "nil" || targetTypeName == "any" {
+		return false
+	}
+
+	if types.Identical(interfaceAliasTarget(interfaceType), interfaceAliasTarget(targetType)) {
+		return false
+	}
+
+	interfaceTypeName := v.interfaceSlotTypeName(interfaceType)
+
+	if constraintInterfaceTakesImplementer(interfaceType) {
+		interfaceTypeName = fmt.Sprintf("%s<%s>", interfaceTypeName, targetTypeName)
+	}
+
+	adapted, _, _ := v.interfaceSourceTakesAdapter(interfaceType, targetType, interfaceTypeName, targetTypeName, false, true)
+
+	return adapted
 }
 
 // interfaceSlotTypeName is the C# name convertToInterfaceTypeSlot gives the interface a value converts TO: a named
@@ -2084,7 +2124,7 @@ func (v *Visitor) interfaceSlotTypeName(interfaceType types.Type) string {
 // (targetType) is an INTERFACE converted to another interface (interfaceType): whether the site wraps it in a
 // generated `<src>ᴠ<iface>` adapter (recordable), and whether that adapter is the one open generic adapter over the
 // source's definition (genericSourceOpen, recorded under genericSourceRecord). An interface the source already
-// inherits in C# takes no adapter. It records nothing, so a caller can ask it ahead of the
+// inherits in C# takes no adapter. It records nothing, so interfaceElementTakesAdapter asks it ahead of the
 // conversion; convertToInterfaceTypeSlot records the pair when it converts.
 func (v *Visitor) interfaceSourceTakesAdapter(interfaceType, targetType types.Type, interfaceTypeName, targetTypeName string, pointerTarget, hasExpr bool) (recordableInterface bool, genericSourceRecord string, genericSourceOpen bool) {
 	targetIsIface, targetIfaceEmpty := isInterface(targetType)

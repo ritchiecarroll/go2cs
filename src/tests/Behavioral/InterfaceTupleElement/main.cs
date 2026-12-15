@@ -11,30 +11,36 @@ partial interface sealer :
 {
 }
 
-internal static (sealer, error) get() { return lib.Initial(); }
+internal static (sealer, error) get() {
+    var (ᴛ1, ᴛ2) = lib.Initial();
+    return (lib_LongSealerᴠsealer.ᐧFrom(ᴛ1), ᴛ2);
+}
 
 internal static @string use(sealer s, error err) { return fmt.Sprint(s.Overhead(), err); }
 
 internal static void main() {
     sealer s = default;
     error err = default;
-    (s, err) = lib.Initial();
+    var (ᴛ3, ᴛ4) = lib.Initial();
+    (s, err) = (lib_LongSealerᴠsealer.ᐧFrom(ᴛ3), ᴛ4);
     fmt.Println("assign", s.Overhead(), err);
 
     sealer d = default;
-    (d, var err2) = lib.Initial();
+    var (ᴛ5, ᴛ6) = lib.Initial();
+    (d, var err2) = (lib_LongSealerᴠsealer.ᐧFrom(ᴛ5), ᴛ6);
     fmt.Println("define", d.Overhead(), err2);
 
     (var r, err) = get();
     fmt.Println("return", r.Overhead(), err);
 
-    var (ᴛ1, ᴛ2) = lib.Initial();
-    fmt.Println("argument", use(lib_LongSealerᴠsealer.ᐧFrom(ᴛ1), ᴛ2));
+    var (ᴛ7, ᴛ8) = lib.Initial();
+    fmt.Println("argument", use(lib_LongSealerᴠsealer.ᐧFrom(ᴛ7), ᴛ8));
 
     ref var c = ref heap<sealer>(out var Ꮡc);
     [GoFunc("main.func1")] error load() {
         error e = default;
-        (Ꮡc.ValueSlot, e) = lib.Initial();
+        var (ᴛ9, ᴛ10) = lib.Initial();
+        (Ꮡc.ValueSlot, e) = (lib_LongSealerᴠsealer.ᐧFrom(ᴛ9), ᴛ10);
         return e;
     }
     fmt.Println("captured", load(), c.Overhead());
@@ -44,7 +50,8 @@ internal static void main() {
     sealer b = lib_LongSealerᴠsealer.ᐧFrom(bᴛ1);
     fmt.Println("var", a.Overhead(), b.Overhead());
 
-    (s, err) = lib.None();
+    var (ᴛ11, ᴛ12) = lib.None();
+    (s, err) = (lib_LongSealerᴠsealer.ᐧFrom(ᴛ11), ᴛ12);
     fmt.Println("nil", s == nil, err);
 
     lib.ShortSealer one = default;
