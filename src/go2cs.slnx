@@ -2031,6 +2031,7 @@
     <Project Path="tests/Behavioral/WitnessForeignCarrierAlias/cache/WitnessForeignCarrierAlias.cache.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignCarrierAlias/lib/WitnessForeignCarrierAlias.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/WitnessForeignConstraintAppend.csproj" />
+    <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/fmt/WitnessForeignConstraintAppend.fmt.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignConstraintAppend/keys/WitnessForeignConstraintAppend.keys.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/WitnessForeignMethodHost.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignMethodHost/api/core/v1/WitnessForeignMethodHost.api.core.v1.csproj" />
