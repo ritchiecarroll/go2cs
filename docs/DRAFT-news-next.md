@@ -251,7 +251,8 @@
 - SEAT claude/p2-embedded-generic-promotion — **A struct that embeds another package's generic struct has its
   methods.** `type podLister struct{ listers.ResourceIndexer[*v1.Pod] }`, as every client-go lister declares it, now
   has `List` and `Get` and satisfies `PodLister` through them, as in Go. Before, the package failed to build
-  (CS0411 in each lister's interface implementation).
+  (CS0411 in each lister's interface implementation). The embedded struct's fields are promoted too, through a value
+  or a pointer embed (`e.Name` over `*gentype.Client[…]`, which was CS1061).
   <!-- go2cs-gen GetUnderlyingTypeName unwraps a box only at the head of a name (`Indexer<ж<Pod>>` read as `Pod>`);
        StructTypeTemplate.GetMetadataPromotedMethods binds a cross-package generic embed's methods to its
        instantiation (ResolveEmbedInstantiation, BindToInstantiation); EmitCrossPackage serves a generic embed of a

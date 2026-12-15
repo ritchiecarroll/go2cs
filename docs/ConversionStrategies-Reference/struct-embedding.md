@@ -145,7 +145,11 @@ declaration named `T`:
 ```
 
 with its `ж<podLister>` twin beside it. A constrained type parameter binds the same way, with its shape argument
-(`lib.Kinds[*Pod]` is `Kinds<ж<Pod>, ObjectΔshapeDyn<ж<Pod>>>`). A generic ENCLOSING struct is still not served,
+(`lib.Kinds[*Pod]` is `Kinds<ж<Pod>, ObjectΔshapeDyn<ж<Pod>>>`). The embed's FIELDS are promoted from the same
+binding: the generator reads them off the constructed type, whose fields already name the type arguments, so
+`type ptrIndexer struct{ *lib.Indexer[int] }` has `ref @string Label => ref Indexer.Value.Label` and `pi.Label`
+reads through the pointer as in Go. (Before, the metadata lookup by the name `Indexer<nint>` found nothing, and the
+struct promoted no field of a generic embed, value or pointer.) A generic ENCLOSING struct is still not served,
 because its forwarders would need its type parameters and their constraints declared again. (Guarded by the
 `EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another package,
 a same-package generic at a pointer type, and run-time method-set assertions, output compared with Go. Also by
