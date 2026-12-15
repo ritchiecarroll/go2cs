@@ -68,6 +68,8 @@ public class WhiteboxPointerEmbedHopTests
                 internal static int List(this ж<lib_package.prodK> Ꮡk) => 7;
 
                 internal static int Lock(this ж<lib_package.prodK> Ꮡk, int passphrase) => passphrase;
+
+                internal static int Count(this ref lib_package.prodK k) => k.N;
             }
         }
         """;
@@ -77,6 +79,7 @@ public class WhiteboxPointerEmbedHopTests
         using go;
 
         [assembly: GoImplement<global::go.example.com.lib_internal_test_package.fake, global::go.example.com.lib_package.K>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.com.lib_internal_test_package.mixed, global::go.example.com.lib_internal_test_package.Counter>(Pointer = true)]
 
         namespace go.example.com
         {
@@ -85,6 +88,25 @@ public class WhiteboxPointerEmbedHopTests
                 internal partial struct fake
                 {
                     public partial ref ж<global::go.example.com.lib_package.prodK> prodK { get; }
+                }
+
+                internal partial interface Reader
+                {
+                    int Read();
+                }
+
+                internal partial interface Counter
+                {
+                    int Count();
+                    int Read();
+                }
+
+                // Mixed embed kinds: the pointer embed is not the only depth-1 promotion source, so each member is
+                // routed to the embed that declares it.
+                internal partial struct mixed
+                {
+                    public partial ref ж<global::go.example.com.lib_package.prodK> prodK { get; }
+                    public Reader Reader;
                 }
             }
         }
@@ -98,9 +120,9 @@ public class WhiteboxPointerEmbedHopTests
         yield return MetadataReference.CreateFromFile(Path.Combine(coreDir, "System.Runtime.dll"));
     }
 
-    // The pointer adapter the generator writes for (fake, K) in a test assembly of the given name; production grants
-    // internals access to "whitebox-hop-test" only.
-    private static string PointerAdapter(string testAssemblyName)
+    // The pointer adapter the generator writes for (structName, interfaceName) in a test assembly of the given name;
+    // production grants internals access to "whitebox-hop-test" only.
+    private static string PointerAdapter(string testAssemblyName, string structName = "fake", string interfaceName = "lib_package.K")
     {
         CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
         CSharpCompilationOptions libraryOptions = new(OutputKind.DynamicallyLinkedLibrary);
@@ -128,7 +150,7 @@ public class WhiteboxPointerEmbedHopTests
 
         List<string> matches = result.Results
             .SelectMany(generator => generator.GeneratedSources)
-            .Where(source => source.HintName.Contains("_package.fake-") && source.HintName.Contains("_package.K") && source.HintName.EndsWith("-ptr.g.cs"))
+            .Where(source => source.HintName.Contains($"_package.{structName}-") && source.HintName.Contains(interfaceName) && source.HintName.EndsWith("-ptr.g.cs"))
             .Select(source => source.SourceText.ToString())
             .ToList();
 
@@ -156,5 +178,17 @@ public class WhiteboxPointerEmbedHopTests
         string adapter = PointerAdapter("ungranted-hop-test");
 
         StringAssert.Contains(adapter, "prodK.Value.List()", "without the grant the internal box method is not read: " + adapter);
+    }
+
+    // With MIXED embed kinds the hop is gated on the members its type declares, and the rest route to the other
+    // embeds. The gate reads a foreign hop's value-receiver methods from metadata; a granted assembly must admit its
+    // internal ones there too, or prodK's Count falls past the hop to the struct box, which has no Count.
+    [TestMethod]
+    public void AGrantedMixedEmbedAdapterRoutesAnInternalValueMethodToTheHop()
+    {
+        string adapter = PointerAdapter("whitebox-hop-test", "mixed", "lib_internal_test_package.Counter");
+
+        StringAssert.Contains(adapter, "prodK.Value.Count()", "the internal value-receiver method routes to the pointer embed: " + adapter);
+        StringAssert.Contains(adapter, "Reader.Read()", "the interface embed's member routes to the interface field: " + adapter);
     }
 }

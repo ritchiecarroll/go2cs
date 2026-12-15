@@ -881,7 +881,9 @@ public class ImplementGenerator : ISourceGenerator
                 if (gateHopElement is not null &&
                     !SymbolEqualityComparer.Default.Equals(gateHopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
                 {
-                    embedHopMemberNames.UnionWith(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(gateHopElement).Keys);
+                    // Read with the current assembly, as the hop's box methods are above: a granted test
+                    // assembly's hop type has internal value methods the gate must route to it.
+                    embedHopMemberNames.UnionWith(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(gateHopElement, syntaxContext.SemanticModel.Compilation.Assembly).Keys);
                 }
             }
 
