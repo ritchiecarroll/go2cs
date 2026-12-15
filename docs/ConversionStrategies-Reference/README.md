@@ -311,6 +311,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Struct Types](struct-types.md)**
   - [Lifted anonymous structs embedding an interface](struct-types.md#lifted-anonymous-structs-embedding-an-interface)
   - [An anonymous struct lifts from ANY depth of its declared type](struct-types.md#an-anonymous-struct-lifts-from-any-depth-of-its-declared-type)
+  - [A defined map type lifts an anonymous key or value, as a defined array lifts its element](struct-types.md#a-defined-map-type-lifts-an-anonymous-key-or-value-as-a-defined-array-lifts-its-element)
   - [A global addressed only by the package's own `_test.go` is still heap-boxed](struct-types.md#a-global-addressed-only-by-the-packages-own-_testgo-is-still-heap-boxed)
   - [Astral rune literals](struct-types.md#astral-rune-literals)
   - [Type-switch default arm binds the interface value](struct-types.md#type-switch-default-arm-binds-the-interface-value)
@@ -390,6 +391,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Adapter accessibility: symbol-OR-name on both sides](interfaces.md#adapter-accessibility-symbol-or-name-on-both-sides)
   - [GoImplement records de-duplicate at attribute emission](interfaces.md#goimplement-records-de-duplicate-at-attribute-emission)
   - [Anonymous interfaces used as an adapter target are lifted package-wide](interfaces.md#anonymous-interfaces-used-as-an-adapter-target-are-lifted-package-wide)
+  - [An anonymous interface written only as a conversion's target lifts, and the cast is parenthesized before a selector or assertion](interfaces.md#an-anonymous-interface-written-only-as-a-conversions-target-lifts-and-the-cast-is-parenthesized-before-a-selector-or-assertion)
   - [Another package's anonymous interface that embeds named interfaces takes that package's lift, and inherits what it embeds](interfaces.md#another-packages-anonymous-interface-that-embeds-named-interfaces-takes-that-packages-lift-and-inherits-what-it-embeds)
   - [An anonymous interface lifted out of a GENERIC declaration binds its type parameters, and each instantiation's concrete lift derives it](interfaces.md#an-anonymous-interface-lifted-out-of-a-generic-declaration-binds-its-type-parameters-and-each-instantiations-concrete-lift-derives-it)
   - [An INITIALIZED var lifts its explicit anonymous declared type too — and a blank name lifts from the GO identifier](interfaces.md#an-initialized-var-lifts-its-explicit-anonymous-declared-type-too--and-a-blank-name-lifts-from-the-go-identifier)

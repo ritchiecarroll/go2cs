@@ -225,6 +225,79 @@ lifts a second, function-scoped name for the same Go type, and a container of it
 conversion to bridge the two. That is the recorded cross-context anonymous-lift identity split, which
 applies equally to the one-level shape and is not closed here.)
 
+## A defined map type lifts an anonymous key or value, as a defined array lifts its element
+
+A defined map type whose key or value is an anonymous struct or interface lifts that component to a
+named type, named after the map with the `ᴛ` suffix, before the map itself is declared. A defined
+array already lifted its element this way; a defined map did not lift anything, so its key and value
+reached the C# declaration and every literal of the type as raw Go text, and the conversion stopped
+with an unresolved dynamic type. Both components lift, so `map[struct{…}]struct{…}` gets two names
+(the first-match walk above still governs a component reached inside a *declaration's* type
+expression).
+
+```go
+func use() int {
+	u := U{"a": {X: 1}}
+	return u["a"].X
+}
+
+type U map[string]struct{ X int }
+
+type B map[struct{ K int }]struct{ V string }
+
+type P map[string]*struct{ Z int }
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:7-16 -->
+```csharp
+internal static nint use() {
+    var u = new U(new map<@string, Uᴛ1>{["a"] = new(X: 1)});
+    return u["a"].X;
+}
+
+partial struct Uᴛ1 /*dyn*/ {
+    public nint X;
+}
+
+partial struct U /*map[@string, Uᴛ1]*/;
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:24-38 -->
+```csharp
+partial struct Bᴛ1 /*dyn*/ {
+    public nint K;
+}
+
+partial struct Bᴛ2 /*dyn*/ {
+    public @string V;
+}
+
+partial struct B /*map[Bᴛ1, Bᴛ2]*/;
+
+partial struct Pᴛ1 /*dyn*/ {
+    public nint Z;
+}
+
+partial struct P /*map[@string, ж<Pᴛ1>]*/;
+```
+
+`use` is declared ABOVE `U`, so its literal is converted before `U`'s declaration records the lift; it
+adopts the declaration's name through the same pending-lift marker as a function above a struct type
+whose field lifts (see [A struct value moves between a named type, an unnamed type and a second lift
+of the unnamed type](#a-struct-value-moves-between-a-named-type-an-unnamed-type-and-a-second-lift-of-the-unnamed-type)). A function-local defined map takes the local naming of a function-local
+defined array: the component is `main_L` and the map `main_Lᴛ1` with `[GoLocalName("L")]`.
+
+**Limit:** a GENERIC defined map, `type G[T any] map[string]struct{ V T }`, does not lift the
+instantiated component of `G[int]`; a generic defined slice of an anonymous struct fails the same way.
+That is a separate class and is not covered here.
+
+Guarded by: `NamedMapAnonElement` (a value, a key, both, a pointer value, an interface value, a
+function above the map and a function-local map, each read back and output-compared with Go), and the
+converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`.
+<!-- 2026-12-15, P6 item D. Red at 6d105ec583: the guard project fails conversion with 7 unresolved dynamic types; a
+     19-shape probe read rc 1 on every map shape. Census, both shapes, std (with tests) and 58 atlas modules on
+     linux/windows/darwin: 0 defined-map sites, so the stdlib -stdlib and -tests footprint is predicted 0. -->
+
 ## A global addressed only by the package's own `_test.go` is still heap-boxed
 A Go pointer to a package-level var aliases that var's real storage, which in C# means the global
 must be backed by a heap box (see [Pointers](pointers.md#pointers)); `packageAddressedGlobals` decides that by

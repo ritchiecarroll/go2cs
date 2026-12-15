@@ -18,6 +18,8 @@ import (
 )
 
 func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string {
+	v.markPostfixBaseIfaceCast(typeAssertExpr.X)
+
 	if typeAssertExpr.Type == nil {
 		return fmt.Sprintf("%s.type()", v.convExpr(typeAssertExpr.X, nil))
 	}

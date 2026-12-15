@@ -2158,6 +2158,65 @@ Guarded by
 Namer })`, file B casts a concrete `*box` to it — the lifted name must flow into the attribute,
 the adapter, and the signature).
 
+## An anonymous interface written only as a conversion's target lifts, and the cast is parenthesized before a selector or assertion
+
+An anonymous interface literal that appears in the package ONLY as the target of a conversion,
+`interface{ String() string }(v)`, lifts to a named `/*dyn*/` interface at the conversion, as one
+written at a declaration does. Without a lift the conversion had no C# type to cast to, and the
+package stopped with an unresolved dynamic type. A literal some other site also writes (a `var`, a
+parameter, a field) keeps that site's lift and name: a pre-pass over the package records which
+literals occur only as conversion targets, and only those lift at the conversion.
+
+A C# cast binds looser than member access, so `(T)(x).M()` would call `M` on `x` and cast the result.
+When a lifted conversion is the base of a selector or a type assertion, the cast is wrapped in
+parentheses; elsewhere it is not.
+
+```go
+fmt.Println(interface{ String() string }(v{1}).String())
+
+s, ok := interface{ String() string }(v{2}).(fmt.Stringer)
+fmt.Println(s, ok)
+
+// A literal another site also writes keeps that site's lift.
+c := interface{ Foo() int }(v{3})
+var d interface{ Foo() int } = v{3}
+```
+
+<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:14-30 -->
+```csharp
+internal partial interface main_type /*dyn*/ {
+    @string String();
+}
+
+internal partial interface main_d /*dyn*/ {
+    nint Foo();
+}
+
+internal static void main() {
+    fmt.Println(((main_type)(new v(1))).String());
+
+    var (s, ok) = ((main_type)(new v(2)))._<fmt.Stringer>(ᐧ);
+    fmt.Println(s, ok);
+
+    var c = (main_d)(new v(3));
+    main_d d = new v(3);
+    fmt.Println(c.Foo(), d.Foo());
+}
+```
+
+A conversion whose literal has no other site and no name of its own takes the function's `_type`
+name, as a lifted type assertion target does. An empty literal, `interface{}(x)`, is `any` and never
+lifts; a literal passed as a call argument was already lifted under the parameter's name.
+
+Guarded by: `ConversionOnlyInterfaceLiteral` (a selector and a type assertion on a conversion-only
+literal, and the shared-literal control, output-compared with Go), `AnonInterfaceConversion`
+(unchanged: its declared literals keep their names), and the converter test
+`TestNamedMapAndConversionOnlyInterfaceLiteralsLift`.
+<!-- 2026-12-15, P6 item D (G's shape). Red at 6d105ec583: the guard project fails conversion with 1 unresolved dynamic
+     type. A first cut that lifted at every conversion renamed AnonInterfaceConversion's main_d to main_type, which is
+     why the conversion-only pre-scan exists. Census over std (with tests) and 58 atlas modules on three GOOS: the only
+     sites are reflect/all_test.go:8695-8696, both call arguments lifted already, so the footprint is predicted 0. -->
+
 ## Another package's anonymous interface that embeds named interfaces takes that package's lift, and inherits what it embeds
 <!-- board (ii), 2026-11-20: goldmark's html.WithWriter returns interface{ renderer.Option; Option }, and a call
      passing that result on as a renderer.Option refused the conversion with "Unresolved dynamic struct type". -->

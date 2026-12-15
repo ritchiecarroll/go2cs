@@ -568,6 +568,7 @@
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
     <Project Path="tests/Behavioral/ConstraintProxyEmbeddedInterface/ConstraintProxyEmbeddedInterface.csproj" />
     <Project Path="tests/Behavioral/Constraints/Constraints.csproj" />
+    <Project Path="tests/Behavioral/ConversionOnlyInterfaceLiteral/ConversionOnlyInterfaceLiteral.csproj" />
     <Project Path="tests/Behavioral/CrashGoroutineCreatedBy/CrashGoroutineCreatedBy.csproj" />
     <Project Path="tests/Behavioral/DeadlockGoroutineBlocks/DeadlockGoroutineBlocks.csproj" />
     <Project Path="tests/Behavioral/CrossPackageArrayZeroValue/CrossPackageArrayZeroValue.csproj" />
@@ -1185,6 +1186,7 @@
     <Project Path="tests/Behavioral/NamedImportInitOrder/reader/NamedImportInitOrder.reader.csproj" />
     <Project Path="tests/Behavioral/NamedImportInitOrder/store/NamedImportInitOrder.store.csproj" />
     <Project Path="tests/Behavioral/NamedImportInitOrder/writer/NamedImportInitOrder.writer.csproj" />
+    <Project Path="tests/Behavioral/NamedMapAnonElement/NamedMapAnonElement.csproj" />
     <Project Path="tests/Behavioral/NamedMapMethodShadow/NamedMapMethodShadow.csproj" />
     <Project Path="tests/Behavioral/NamedMapNestedAssign/NamedMapNestedAssign.csproj" />
     <Project Path="tests/Behavioral/NamedMapRvalueIndexWrite/NamedMapRvalueIndexWrite.csproj" />

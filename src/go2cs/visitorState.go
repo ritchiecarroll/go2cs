@@ -753,6 +753,7 @@ type Visitor struct {
 	sstringHoistedConvExprs map[*ast.CallExpr]string      // Per-func: eligible `string(x)` uses lifted to a shared sstring temp — each emits the temp NAME (see planSStringHoists)
 	sstringHoistsByStmt     map[ast.Stmt][]sstringHoist   // Per-func: hoisted sstring temp decls to inject before a top-level body statement (its anchor)
 	suppressSStringHoist    bool                          // Transient: while rendering a hoisted temp's OWN initializer, ignore sstringHoistedConvExprs so the real `((sstring)x)` view is emitted
+	postfixBaseIfaceCasts   map[*ast.CallExpr]bool        // Anonymous-interface conversions a selector or type assertion reads through: their cast is parenthesized whole (see markPostfixBaseIfaceCast)
 	deadUnsafePointerBoxes  map[*ast.CallExpr]bool        // `unsafe.Pointer(x)` conversions whose wrapper object an enclosing `uintptr(…)` reads straight back — emitted without it (see markDeadUnsafePointerBox)
 	carriedPointerCasts     map[*ast.CallExpr]bool        // `unsafe.Pointer(x)` conversions handed to golib as a POINTER: unsafe.Add's first argument and the P of an arithmetic form (see pointerArithmetic.go)
 	pointerArithmeticBase   *ast.CallExpr                 // the `uintptr(P)` leaf of the arithmetic form being rendered; it renders as pointerArithmeticSentinel

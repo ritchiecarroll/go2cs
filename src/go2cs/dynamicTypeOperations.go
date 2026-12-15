@@ -265,12 +265,6 @@ func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
 					continue
 				}
 
-				// A named map's declaration registers no lift for the struct it holds (`type M map[string]struct{ X int }`
-				// does not convert at master), so a function above it has nothing to adopt and keeps its own.
-				if _, namedMap := typeSpec.Type.(*ast.MapType); namedMap {
-					continue
-				}
-
 				ast.Inspect(typeSpec.Type, func(node ast.Node) bool {
 					switch node := node.(type) {
 					case *ast.FuncType, *ast.InterfaceType, *ast.IndexExpr, *ast.IndexListExpr:
@@ -296,6 +290,79 @@ func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
 	packageLock.Lock()
 	packagePendingAnonStructLifts = pending
 	packageLock.Unlock()
+}
+
+// collectConversionOnlyInterfaceLiterals records, before any file of this conversion is visited, the signature of every
+// non-empty anonymous interface literal its files write ONLY as the target of a conversion,
+// `interface{ String() string }(v{})`. Such a literal reaches no lift site of its own, so the conversion lifts it
+// (convCallExpr). A literal written anywhere else as well, a variable's, a field's, a parameter's or an assertion's type,
+// is left to that site's lift, and the conversion's cast resolves to it through the marker, so the lift keeps the name
+// it has today. A hand-owned file is not visited and is left out, as collectPendingPackageAnonStructLifts leaves it.
+func collectConversionOnlyInterfaceLiterals(files []FileEntry, info *types.Info) {
+	targets := map[*ast.InterfaceType]bool{}
+	elsewhere := map[string]bool{}
+	conversionOnly := map[string]bool{}
+
+	for _, entry := range files {
+		if entry.manualConversion || entry.file == nil {
+			continue
+		}
+
+		ast.Inspect(entry.file, func(node ast.Node) bool {
+			if call, ok := node.(*ast.CallExpr); ok && len(call.Args) == 1 {
+				if literal := interfaceTypeLiteralTarget(call.Fun); literal != nil {
+					targets[literal] = true
+				}
+			}
+
+			return true
+		})
+	}
+
+	for _, entry := range files {
+		if entry.manualConversion || entry.file == nil {
+			continue
+		}
+
+		ast.Inspect(entry.file, func(node ast.Node) bool {
+			literal, ok := node.(*ast.InterfaceType)
+
+			if !ok {
+				return true
+			}
+
+			iface, ok := info.TypeOf(literal).(*types.Interface)
+
+			if !ok || iface.Empty() {
+				return true
+			}
+
+			if signature := iface.String(); targets[literal] {
+				conversionOnly[signature] = true
+			} else {
+				elsewhere[signature] = true
+			}
+
+			return true
+		})
+	}
+
+	for signature := range elsewhere {
+		delete(conversionOnly, signature)
+	}
+
+	packageLock.Lock()
+	packageConversionOnlyInterfaceLiterals = conversionOnly
+	packageLock.Unlock()
+}
+
+// conversionOnlyInterfaceLiteral reports whether signature is a literal collectConversionOnlyInterfaceLiterals found
+// written only as a conversion's target.
+func conversionOnlyInterfaceLiteral(signature string) bool {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	return packageConversionOnlyInterfaceLiterals[signature]
 }
 
 // declaredAnonStructLiftKey names the lift of a pending declared-type struct (collectPendingPackageAnonStructLifts)

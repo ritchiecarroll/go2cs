@@ -1008,6 +1008,20 @@ func (v *Visitor) exprIsValueFieldOfPointerRvalue(expr ast.Expr) bool {
 	}
 }
 
+// markPostfixBaseIfaceCast marks an anonymous-interface conversion that a selector or a type assertion reads through,
+// `interface{ String() string }(v{}).String()`. It renders as the cast `(T)(x)`, on which C# binds the trailing
+// `.String()` or `._<S>()` to `(x)` before the cast, so the conversion parenthesizes its cast whole, as a
+// named-interface conversion's `((S)x)` already is (convCallExpr).
+func (v *Visitor) markPostfixBaseIfaceCast(base ast.Expr) {
+	if call, ok := base.(*ast.CallExpr); ok && len(call.Args) == 1 && interfaceTypeLiteralTarget(call.Fun) != nil {
+		if v.postfixBaseIfaceCasts == nil {
+			v.postfixBaseIfaceCasts = map[*ast.CallExpr]bool{}
+		}
+
+		v.postfixBaseIfaceCasts[call] = true
+	}
+}
+
 // callExprIsTypeConversion reports whether a CallExpr is a Go type CONVERSION (`T(x)`, `(*T)(p)`) —
 // its Fun denotes a TYPE — rather than a genuine function/method call. A conversion renders as a C#
 // cast (`(T)x`), a low-precedence form on which a trailing `.of(…)` would mis-bind to the inner
@@ -1552,6 +1566,8 @@ func (v *Visitor) selectorBasePackageObj(selectorExpr *ast.SelectorExpr) *types.
 }
 
 func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context LambdaContext) string {
+	v.markPostfixBaseIfaceCast(selectorExpr.X)
+
 	// A word read back as a func through a one-func-field struct (funcWordOperations.go, r2).
 	if emission, ok := v.funcWordEmission(selectorExpr); ok {
 		return emission

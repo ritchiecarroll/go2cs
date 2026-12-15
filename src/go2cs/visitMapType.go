@@ -16,7 +16,25 @@ import (
 
 // Handles map types in context of a TypeSpec
 func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name string) {
+	// An anonymous struct or interface the KEY or the VALUE reaches, at any depth of its composition
+	// (`type M map[string]struct{ X int }`, `map[struct{ A, B int }]string`, `map[string]*struct{…}`), is lifted to a
+	// named type first, named after the map as a named array's element is (visitArrayType). Unlifted, the map's
+	// marker and every literal of the map named the raw `struct{…}`, and the conversion refused it as an unresolved
+	// dynamic type (rc 1). The key and the value lift separately, so each takes a name of its own.
+	v.liftDefinedMapComponent(mapType.Key, name)
+	v.liftDefinedMapComponent(mapType.Value, name)
 	v.emitDefinedMapType(v.info.TypeOf(mapType.Key), v.info.TypeOf(mapType.Value), identType, name)
+}
+
+// liftDefinedMapComponent lifts the first anonymous struct (else interface) a defined map's key or value type reaches,
+// as a named struct's field does (visitStructType): extractStructType and extractInterfaceType already exclude the
+// empty struct and the empty interface, which map to EmptyStruct and any.
+func (v *Visitor) liftDefinedMapComponent(component ast.Expr, name string) {
+	if structType, structIdentType := v.extractStructType(component); structType != nil && !v.liftedTypeExists(structType) {
+		v.visitStructType(structType, structIdentType, name, nil, true, nil)
+	} else if interfaceType, interfaceIdentType := v.extractInterfaceType(component); interfaceType != nil && !v.liftedTypeExists(interfaceType) {
+		v.visitInterfaceType(interfaceType, interfaceIdentType, name, nil, true, nil)
+	}
 }
 
 // emitDefinedMapType writes a defined map type's declaration from its key and value types. A defined type over
