@@ -363,7 +363,7 @@ func PosOf[N interface {
 	*S
 	Node
 }, S any](n N) int {
-	return n.Pos() // REFUSED method-call
+	return n.Pos() // CONVERTS method-call through its own witness
 }
 
 func PosValue[N interface {
@@ -372,6 +372,14 @@ func PosValue[N interface {
 }, S any](n N) int {
 	f := n.Pos // REFUSED method-value
 	return f()
+}
+
+func Next[N interface {
+	*S
+	Node
+	Next() N
+}, S any](n N) int {
+	return n.Next().Pos() // REFUSED self-referential
 }
 
 func Witnessed[N interface {
@@ -391,10 +399,13 @@ func Use() { _ = Witnessed[*Lit]() }
 // TestUnwitnessedPointerMethodConvertsToInterface: a value of an UNWITNESSED pointer-method parameter converted to a
 // non-empty interface is the box of an unknown T, which implements nothing in C# statically (CS1503 in the x/text
 // census, through x/tools' inspector.All). It is not refused: it converts through the dynamic type at run time, and
-// the second half reads that emission. A method called or taken as a value through one IS refused by name (GO2CS2013):
-// it is read off the dereferenced T, which has no methods in C# (CS1929, found by the UnwitnessedPointerMethodNearMiss
-// row). The witnessed sibling converts the same way (its clause is dropped as well), and a conversion to an empty
-// interface and a methodless pointer core are not refused.
+// the second half reads that emission. A declaration whose body selects a method through one is WITNESSED from its own
+// source (class B), so nothing in the package need instantiate it: PosOf's call converts, and PosValue's method VALUE
+// is refused for the witness delegate go2cs does not emit. A pointer-method position the witness cannot take (Next's
+// self-referential constraint) stays unwitnessed, and a method through it is refused by name (GO2CS2013): it would be
+// read off the dereferenced T, which has no methods in C# (CS1929, found by the UnwitnessedPointerMethodNearMiss row).
+// The witnessed sibling converts the same way (its clause is dropped as well), and a conversion to an empty interface
+// and a methodless pointer core are not refused.
 func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "upm", unwitnessedPointerMethodFixture)
 	refusal := prepareShapeWitness(pkg)
@@ -407,18 +418,18 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	sort.Strings(selected)
 
-	if fmt.Sprint(selected) != fmt.Sprint([]string{"Witnessed"}) {
-		t.Errorf("selected %v, want only the instantiated Witnessed", selected)
+	if fmt.Sprint(selected) != fmt.Sprint([]string{"PosOf", "PosValue", "Witnessed"}) {
+		t.Errorf("selected %v, want the instantiated Witnessed and the method-selecting PosOf and PosValue", selected)
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds a witnessed conversion to Node and two methods through an unwitnessed parameter")
+		t.Fatal("no site was refused; the fixture holds a method value through a witnessed parameter and a method through an unwitnessed one")
 	}
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
 	reasons := map[string]string{
-		"REFUSED method-call":  "the method n.Pos through the type parameter N of PosOf reaches nothing",
-		"REFUSED method-value": "the method n.Pos through the type parameter N of PosValue reaches nothing",
+		"REFUSED method-value":     "the method value n.Pos through the witnessed type parameter N needs a witness delegate",
+		"REFUSED self-referential": "the method n.Next through the type parameter N of Next reaches nothing",
 	}
 
 	got := map[int]string{}
@@ -437,7 +448,7 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 		delete(got, line)
 	}
 
-	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS witnessed"} {
+	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS witnessed"} {
 		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
 			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
 			delete(got, line)

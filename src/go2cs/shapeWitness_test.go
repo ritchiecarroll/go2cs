@@ -350,6 +350,22 @@ func (s *Set[T]) First() string { return s.all[0].Name() }
 var _ Set[*Item]
 
 func Default() Set[*Item] { return Set[*Item]{} }
+
+// Tag is a value of a's own: a names it with its generic witness, so an importer must too.
+type Tag string
+
+func (Tag) Name() string { return "" }
+
+// Hold is a's carrier under a GENERIC constraint.
+type Getter[U any] interface{ Get() U }
+
+type Hold[T Getter[U], U any] struct{ v T }
+
+func (h Hold[T, U]) Got() U { return h.v.Get() }
+
+type Num int
+
+func (n Num) Get() int { return int(n) }
 `
 
 const shapeWitnessForeignRoot = `package swf
@@ -382,6 +398,16 @@ func (fn) Name() string { return "" }
 
 var _ a.Set[fn] // REFUSED foreign-func-value
 
+var _ a.Set[a.Tag] // ALLOWED home-value
+
+var _ a.Hold[a.Num, int] // REFUSED home-value-generic
+
+type num int
+
+func (n num) Get() int { return int(n) }
+
+var _ a.Hold[num, int] // ALLOWED generic-foreign-value
+
 // Cache holds a's carrier over its own T: it carries a witness of its own, kept with a's carrier.
 type Cache[T a.Elem] struct{ s a.Set[T] } // ALLOWED open-t
 
@@ -393,9 +419,11 @@ var _ Cache[val] // ALLOWED open-t-value
 // TestShapeWitnessForeignInstantiations: another package's kept declaration is instantiated with the witness that
 // package's own source names for the pair (COORD's ruling (b)): its pair witness where its instantiations emit one, its
 // dynamic witness otherwise, and a declaration of this package forwarding its own T into it carries a witness of its
-// own. A value argument takes that package's dynamic witness too, which binds the value's own methods; a generic
-// value type, which no one pair names, and a func type, which C# declares as a delegate with no generated method set
-// for the witness to bind, stay refused.
+// own. A value argument takes that package's dynamic witness too, which binds the value's own methods, under a generic
+// constraint as well; a generic value type, which no one pair names, and a func type, which C# declares as a delegate
+// with no generated method set for the witness to bind, stay refused. A value declared in the witness home takes the
+// home's generic witness, the one the home names for it; under a generic constraint the home names that record per
+// instantiation, so it is refused.
 func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	dir := t.TempDir()
 
@@ -421,13 +449,14 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	for marker, reason := range map[string]string{
 		"REFUSED foreign-generic-value": "is not a non-generic named type",
 		"REFUSED foreign-func-value":    "is a func type",
+		"REFUSED home-value-generic":    "the value type Num is declared in example/swf/a, the home of Getter's witnesses",
 	} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
 	}
 
-	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED open-t", "ALLOWED open-t-value"} {
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED generic-foreign-value"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
 			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
 		}
