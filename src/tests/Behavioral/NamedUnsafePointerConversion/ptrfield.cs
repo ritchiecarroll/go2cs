@@ -3,6 +3,7 @@ global using pointer = go.go.namedunsafeptr.spl_package.Ptr;
 namespace go;
 
 using fmt = fmt_package;
+using runtime = runtime_package;
 using @unsafe = unsafe_package;
 using spl = global::go.go.namedunsafeptr.spl_package;
 
@@ -16,6 +17,14 @@ partial struct lazyNode {
 internal static ж<lazyNode> getNested(this ж<lazyNode> Ꮡx) {
     ref var rv = ref heap<ж<lazyNode>>(out var Ꮡrv);
     spl.LoadPtr(new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡnested)), new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡrv)));
+    return rv;
+}
+
+internal static ж<lazyNode> getNestedAcrossGC(this ж<lazyNode> Ꮡx) {
+    ref var rv = ref heap<ж<lazyNode>>(out var Ꮡrv);
+    pointer field = new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡx.Ꮡnested));
+    runtime.GC();
+    spl.LoadPtr(field, new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡrv)));
     return rv;
 }
 
@@ -37,6 +46,9 @@ internal static void ptrFieldArm() {
     fmt.Println("ptrfield init empty", y.nested == c, w == c);
     w = y.initNested(d);
     fmt.Println("ptrfield init set", y.nested == c, w == c, w.n);
+    runtime.GC();
+    var r = y.getNestedAcrossGC();
+    fmt.Println("ptrfield after GC", r == c, r.n);
 
     ref var up = ref heap<@unsafe.Pointer>(out var Ꮡup);
     @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>((@unsafe.Pointer)new spl.Ptr(@unsafe.Pointer.FromPinnedBox(Ꮡup))), @unsafe.Pointer.FromPinnedBox(d));

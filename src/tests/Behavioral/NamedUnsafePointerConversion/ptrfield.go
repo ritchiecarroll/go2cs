@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"runtime"
 	"unsafe"
 
 	spl "go/namedunsafeptr"
@@ -23,6 +24,16 @@ func (x *lazyNode) getNested() *lazyNode {
 	return rv
 }
 
+// getNestedAcrossGC holds the minted Pointer across a collection before loading through it: the Pointer keeps
+// the box it was minted from alive (P3's seat read, NIT1).
+func (x *lazyNode) getNestedAcrossGC() *lazyNode {
+	var rv *lazyNode
+	field := pointer(&x.nested)
+	runtime.GC()
+	spl.LoadPtr(field, pointer(&rv))
+	return rv
+}
+
 func (x *lazyNode) initNested(v *lazyNode) *lazyNode {
 	spl.InitPtr(pointer(&x.nested), pointer(&v))
 	return v
@@ -40,6 +51,9 @@ func ptrFieldArm() {
 	fmt.Println("ptrfield init empty", y.nested == c, w == c)
 	w = y.initNested(d)
 	fmt.Println("ptrfield init set", y.nested == c, w == c, w.n)
+	runtime.GC()
+	r := y.getNestedAcrossGC()
+	fmt.Println("ptrfield after GC", r == c, r.n)
 
 	// The other pointees the conversion accepts: an unsafe.Pointer, a uintptr and the defined type itself.
 	var up unsafe.Pointer

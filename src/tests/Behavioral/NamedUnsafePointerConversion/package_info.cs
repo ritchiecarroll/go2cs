@@ -56,7 +56,7 @@ using static go.main_package;
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AAoagoKCgoKC")]
 [assembly: GoPositionMap("imported.go", "imported.cs", "AAgalIKCloKCgoKCgg==")]
 [assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgoI=")]
-[assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "AA8ogoKCpqKCpoKCgpaCgoKCgpaCgoKCgoI=")]
+[assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "ABAqgoKCqoKCgoKCpqKCpoKCgpaCgoKCgoKCgpaCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
