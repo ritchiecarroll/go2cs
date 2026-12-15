@@ -20,11 +20,53 @@ import "go/types"
 // struct satisfies). So the emission stops at the struct and names the method there. A method value binds over the
 // struct VALUE, whose copy carries the interface value Go saves.
 //
-// A hidden embed deeper in the path, a struct reached through an unexported foreign embed, is a separate class and
-// keeps its emission.
+// The hidden field need not be the interface itself. In `Handle struct{ decHolder }` with `decHolder struct{ decoderI }`
+// the first hop is already internal, and naming any field past it fails the same way. go2cs-gen gives Handle a member
+// for every method promoted through decHolder, so the emission stops at the FIRST hidden field and names the method on
+// the struct it stops at.
 
 // embedFieldHiddenFromHere reports whether an embedded field is unexported and declared in another package than the
 // one being converted.
 func (v *Visitor) embedFieldHiddenFromHere(field *types.Var) bool {
 	return field != nil && !field.Exported() && field.Pkg() != nil && v.pkg != nil && field.Pkg().Path() != v.pkg.Path()
+}
+
+// pathBeforeHiddenEmbed cuts an embed path at its first field that is hidden from here, so a walk ends at the last
+// struct whose members bind.
+func (v *Visitor) pathBeforeHiddenEmbed(path []*types.Var) []*types.Var {
+	for i, field := range path {
+		if v.embedFieldHiddenFromHere(field) {
+			return path[:i]
+		}
+	}
+
+	return path
+}
+
+// selectionEndsInHiddenInterface reports whether a promoted method belongs to an embedded interface, at whatever
+// depth, whose own field is hidden from here. Only then does nothing on the struct's pointer bind it, and the call
+// names the member go2cs-gen gives the struct. An EXPORTED interface below a hidden struct embed
+// (`Wrapper{inner{shapes.Addrer}}`) binds on the pointer as it stands, through the struct's method-set entry
+// (behavioral SameNameDeepGen and SameNameDeepInterfaceEmbed).
+func (v *Visitor) selectionEndsInHiddenInterface(sel *types.Selection) bool {
+	if sig := methodValueSignature(sel); sig == nil || !types.IsInterface(sig.Recv().Type()) {
+		return false
+	}
+
+	var last *types.Var
+
+	owner := sel.Recv()
+
+	for _, idx := range sel.Index()[:len(sel.Index())-1] {
+		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
+
+		if !ok || idx >= structType.NumFields() {
+			return false
+		}
+
+		last = structType.Field(idx)
+		owner = last.Type()
+	}
+
+	return v.embedFieldHiddenFromHere(last)
 }

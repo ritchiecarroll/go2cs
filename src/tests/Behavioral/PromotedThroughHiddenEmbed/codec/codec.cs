@@ -57,7 +57,17 @@ internal static error Encode⁔(/*this*/ ref encImpl e, any v) {
 
 internal static void MustEncode⁔(/*this*/ ref encImpl e, any v) { _ = e.Encode(v); }
 
+partial struct Handle {
+    /*embed*/ internal decHolder decHolder;
+}
+
+partial struct decHolder {
+    /*embed*/ internal decoderI decoderI;
+}
+
 public static ж<Decoder> NewDecoderString(@string s) { return Ꮡ(new Decoder(new decImplжdecoderI(Ꮡ(new decImpl(src: s))))); }
+
+public static ж<Handle> NewHandle(@string s) { return Ꮡ(new Handle(new decHolder(new decImplжdecoderI(Ꮡ(new decImpl(src: s)))))); }
 
 public static ж<Encoder> NewEncoder(ж<@string> @out) { return Ꮡ(new Encoder(new encImplжencoderI(Ꮡ(new encImpl(@out: @out))))); }
 

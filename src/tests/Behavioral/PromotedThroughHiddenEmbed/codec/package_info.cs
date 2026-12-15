@@ -41,6 +41,8 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement<Decoder, decoderI>(Promoted = true)]
 [assembly: GoImplement<Encoder, encoderI>(Promoted = true)]
+[assembly: GoImplement<Handle, decoderI>(Promoted = true)]
+[assembly: GoImplement<decHolder, decoderI>(Promoted = true)]
 [assembly: GoImplement<decImpl, decoderI>(Pointer = true)]
 [assembly: GoImplement<encImpl, encoderI>(Pointer = true)]
 // </InterfaceImplementations>
@@ -56,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("codec.go", "codec.cs", "AB4ygoKClKaCgriC2ICQopSUlg==")]
+[assembly: GoPositionMap("codec.go", "codec.cs", "AB4ygoKClKaCgriC2ICQogAJDpSUlg==")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedThroughHiddenEmbed;
@@ -75,10 +77,12 @@ public static partial class codec_package
     // <TypeAccessibility>
     internal partial interface decoderI {}
     internal partial interface encoderI {}
+    internal partial struct decHolder {}
     internal partial struct decImpl {}
     internal partial struct encImpl {}
     public partial struct Decoder {}
     public partial struct Encoder {}
+    public partial struct Handle {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

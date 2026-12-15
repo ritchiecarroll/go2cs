@@ -1998,11 +1998,9 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
 		if path := pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
-			// The walk stops short of an unexported embedded interface of another package, and the method group binds
-			// the struct's own promoted member over the struct value (hiddenEmbedPromotion.go).
-			if v.embedFieldHiddenFromHere(path[len(path)-1]) {
-				path = path[:len(path)-1]
-			}
+			// The walk stops short of the first unexported embedded field of another package, and the method group
+			// binds the promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
+			path = v.pathBeforeHiddenEmbed(path)
 
 			if base := v.convExpr(selectorExpr.X, nil); base != "" {
 				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
@@ -2697,7 +2695,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// `(~c).Context.Done()` — deref a pointer local; a deref-aliased param/receiver
 	// already renders as the value alias.
 	if context.isCallExpr {
-		if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 2 {
+		if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) >= 2 {
 			recvType := v.info.TypeOf(selectorExpr.X)
 
 			if ptr, ok := recvType.Underlying().(*types.Pointer); ok {
@@ -2708,7 +2706,12 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				embedField := structType.Field(sel.Index()[0])
 
 				if embedField.Embedded() {
-					if _, isIface := embedField.Type().Underlying().(*types.Interface); isIface {
+					// A deeper path qualifies only when it starts at a hidden foreign embed and ends at an interface embed
+					// hidden as well: `Handle{decHolder{decoderI}}`, where the call names Handle's own promoted member below.
+					_, isIface := embedField.Type().Underlying().(*types.Interface)
+					isIface = isIface && len(sel.Index()) == 2 || v.embedFieldHiddenFromHere(embedField) && v.selectionEndsInHiddenInterface(sel)
+
+					if isIface {
 						xExpr := v.convExpr(selectorExpr.X, nil)
 
 						if _, exprIsPtr := types.Unalias(v.getExprType(selectorExpr.X)).(*types.Pointer); exprIsPtr {

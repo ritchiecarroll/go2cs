@@ -44,7 +44,14 @@ type encImpl struct{ out *string }
 func (e *encImpl) Encode(v any) error { *e.out = fmt.Sprint(v); return nil }
 func (e *encImpl) MustEncode(v any)   { _ = e.Encode(v) }
 
+// Handle reaches the hidden interface through a hidden STRUCT embed first: Handle{decHolder{decoderI}}.
+type Handle struct{ decHolder }
+
+type decHolder struct{ decoderI }
+
 func NewDecoderString(s string) *Decoder { return &Decoder{&decImpl{src: s}} }
+
+func NewHandle(s string) *Handle { return &Handle{decHolder{&decImpl{src: s}}} }
 
 func NewEncoder(out *string) *Encoder { return &Encoder{&encImpl{out: out}} }
 

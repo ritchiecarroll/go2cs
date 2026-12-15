@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<go.PromotedThroughHiddenEmbed.codec_package.Decoder, decoder>(Pointer = true)]
 [assembly: GoImplement<go.PromotedThroughHiddenEmbed.codec_package.Decoder, decoder>]
+[assembly: GoImplement<go.PromotedThroughHiddenEmbed.codec_package.Handle, decoder>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKiqIKCgoKClLbagoKCgpKCgqaCgoKCgoKCgpI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgcgoKUqIKogoKCgoKiqIKCgoKClLaYgoKCkoCCpIKigIKkgoKAgqQACAyCgoKCkoKCpoKCgoKCgoKCkpI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

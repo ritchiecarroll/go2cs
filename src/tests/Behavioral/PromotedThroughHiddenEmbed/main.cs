@@ -41,6 +41,37 @@ internal static (@string, error) methodValues(@string s) {
 
 internal static error apply(Func<any, error> f, any v) { return f(v); }
 
+internal static (@string, nint, error) methodValuesTwoHops(@string s) {
+    var h = codec.NewHandle(s);
+    var decode = h.Value.Decode;
+    ref var x = ref heap(new @string(), out var Ꮡx);
+    ref var y = ref heap(new @string(), out var Ꮡy);
+    {
+        var err = decode(Ꮡx); if (err != nil) {
+            return ("", 0, err);
+        }
+    }
+    var value = h.Value;
+    
+    var valueʗ1 = value;
+    var count = valueʗ1.NumBytesRead;
+    {
+        var err = (~h).Decode(Ꮡy); if (err != nil) {
+            return ("", 0, err);
+        }
+    }
+    decoder asDecoder = new codec_Handleжdecoder(h);
+    ref var z = ref heap(new @string(), out var Ꮡz);
+    {
+        var err = asDecoder.Decode(Ꮡz); if (err != nil) {
+            return ("", 0, err);
+        }
+    }
+    var evalᴛ1 = count();
+    var evalᴛ2 = apply(h.Value.Decode, (nint)1);
+    return (x + y + z, evalᴛ1, evalᴛ2);
+}
+
 partial interface decoder {
     error Decode(any v);
 }
@@ -66,8 +97,10 @@ internal static void main() {
     fmt.Println(codec.NewDecoderString("").Bytes());
     var (ᴛ1, ᴛ2) = methodValues("mv");
     fmt.Println(ᴛ1, ᴛ2);
-    var (ᴛ3, ᴛ4, ᴛ5, ᴛ6) = asInterface("if");
-    fmt.Println(ᴛ3, ᴛ4, ᴛ5, ᴛ6);
+    var (ᴛ3, ᴛ4, ᴛ5) = methodValuesTwoHops("sf");
+    fmt.Println(ᴛ3, ᴛ4, ᴛ5);
+    var (ᴛ6, ᴛ7, ᴛ8, ᴛ9) = asInterface("if");
+    fmt.Println(ᴛ6, ᴛ7, ᴛ8, ᴛ9);
 }
 
 } // end main_package
