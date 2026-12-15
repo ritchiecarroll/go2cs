@@ -1808,6 +1808,10 @@ internal class StructTypeTemplate : TemplateBase
         INamedTypeSymbol? siblingClass = packageClass.ContainingNamespace
             .GetTypeMembers(XpkgClassName(packageClass.Name, embedType.Name)).FirstOrDefault();
 
+        // The lookup above answers with a generic type's DEFINITION; the instantiation the struct embeds is its
+        // spelling, bound where the struct declares it.
+        INamedTypeSymbol? instantiation = crossPackage && embedType.IsGenericType ? ResolveEmbedInstantiation(embedTypeName, embedType) : null;
+
         IEnumerable<(IMethodSymbol method, bool fromSibling)> candidateMethods = GoMethodHosts.PackageMethods(packageClass, embedType).Select(m => (m, false))
             .Concat(siblingClass?.GetMembers().OfType<IMethodSymbol>().Select(m => (m, true)) ?? []);
 
@@ -1843,10 +1847,32 @@ internal class StructTypeTemplate : TemplateBase
             if (!isBoxReceiver && !SymbolEqualityComparer.Default.Equals(receiver.Type.OriginalDefinition, embedType.OriginalDefinition))
                 continue;
 
+            // A cross-package embed that is a generic INSTANTIATION (`lib.Indexer[*Pod]`): the type's methods are
+            // declared over its type PARAMETERS (`List<T>(this Indexer<T> r, …)` in its method holder), and the
+            // forwarder is minted on a struct that has none, so the method is bound to the instantiation's
+            // ARGUMENTS first. Its signature then names `ж<Pod>` where the declaration named `T`, spelled in
+            // full, and its visibility is read off the types the forwarder will really name.
+            // An instantiation the embed's spelling does not resolve to promotes nothing, as before.
+            IMethodSymbol bound = method;
+
+            if (isCross && embedType.IsGenericType)
+            {
+                ITypeSymbol receiverStruct = isBoxReceiver ? ((INamedTypeSymbol)receiver.Type).TypeArguments[0] : receiver.Type;
+
+                if (instantiation is null || BindToInstantiation(method, receiverStruct, instantiation) is not { } constructed)
+                    continue;
+
+                bound = constructed;
+            }
+
             // IsRefRecv comes from the RECEIVER's ref kind here — the shared symbol-based
             // GetMethodInfo sets it from ReturnsByRef, which serves its interface-member callers
-            // but is the wrong question for an extension receiver.
-            MethodInfo info = method.GetMethodInfo() with { IsRefRecv = receiver.RefKind == RefKind.Ref };
+            // but is the wrong question for an extension receiver. A method bound to an
+            // instantiation has no type parameters left to declare.
+            MethodInfo info = bound.GetMethodInfo() with { IsRefRecv = receiver.RefKind == RefKind.Ref };
+
+            if (!ReferenceEquals(bound, method))
+                info = info with { GenericTypes = "", TypeConstraints = [] };
 
             // ToParameterInfos drops a `params` variadic modifier; restore it for the same
             // reason the syntax harvest preserves it (a Go variadic promoted without `params`
@@ -1918,6 +1944,56 @@ internal class StructTypeTemplate : TemplateBase
         boxMethods.RemoveAll(method => valueMethodNames.Contains(method.Name));
 
         return (valueMethods, boxMethods);
+    }
+
+    // The instantiation a generic embed's spelling names (`global::go.go.embedgenlib.lib_package.Indexer<ж<Pod>>`),
+    // bound as a type inside the enclosing struct's own body, where the converter wrote it, so a type argument
+    // spelled by its bare name in the struct's package (`Pod`) binds as it does there. Null when the spelling does
+    // not bind to an instantiation of the definition the embed was found as.
+    private INamedTypeSymbol? ResolveEmbedInstantiation(string embedTypeName, INamedTypeSymbol definition)
+    {
+        (StructDeclarationSyntax? root, Compilation? compilation) = Context.GetStructDeclaration(FullyQualifiedStructType);
+
+        if (root is null || compilation is null || !compilation.ContainsSyntaxTree(root.SyntaxTree))
+            return null;
+
+        TypeSyntax spelling = SyntaxFactory.ParseTypeName(UnboxedEmbedType(embedTypeName));
+        SemanticModel model = compilation.GetSemanticModel(root.SyntaxTree);
+        ITypeSymbol? bound = model.GetSpeculativeTypeInfo(root.OpenBraceToken.Span.End, spelling, SpeculativeBindingOption.BindAsTypeOrNamespace).Type;
+
+        return bound is INamedTypeSymbol named && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, definition.OriginalDefinition) &&
+               !SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition)
+            ? named
+            : null;
+    }
+
+    // Binds a method of a generic type to one instantiation of it: each of the method's type parameters is the
+    // receiver type's argument at some position (a Go method declares no type parameters of its own, so the
+    // method holder's `List<T>(this Indexer<T> r)` takes exactly the type's), and it is replaced by the
+    // instantiation's argument at that position. Null when the method's shape is not that one; a method with no
+    // type parameters binds only when its receiver IS the instantiation (a hand-owned `this Box<int>` extension
+    // is no method of `Box<string>`).
+    private static IMethodSymbol? BindToInstantiation(IMethodSymbol method, ITypeSymbol receiverStruct, INamedTypeSymbol instantiation)
+    {
+        if (receiverStruct is not INamedTypeSymbol receiverType || receiverType.TypeArguments.Length != instantiation.TypeArguments.Length)
+            return null;
+
+        if (method.TypeParameters.Length == 0)
+            return SymbolEqualityComparer.Default.Equals(receiverType, instantiation) ? method : null;
+
+        ITypeSymbol[] arguments = new ITypeSymbol[method.TypeParameters.Length];
+
+        for (int i = 0; i < method.TypeParameters.Length; i++)
+        {
+            int position = receiverType.TypeArguments.IndexOf(method.TypeParameters[i], 0, SymbolEqualityComparer.Default);
+
+            if (position < 0)
+                return null;
+
+            arguments[i] = instantiation.TypeArguments[position];
+        }
+
+        return method.Construct(arguments);
     }
 
     // A recorded parameter carries its DEFAULT in the name slot (see the harvest below), because the
@@ -2205,11 +2281,12 @@ internal class StructTypeTemplate : TemplateBase
     // value embed. Mints nothing when a rule below declines.
     private void EmitCrossPackage(MethodInfo method, string promotedStructType, string promotedMemberName, HashSet<string> structMethodNames)
     {
-        // A GENERIC enclosing struct, or a generic embed, is not served: the forwarder would need
-        // the struct's own type parameters and their constraints re-declared on it. The embed is
-        // asked through its SYMBOL — the pointer box `ж<T>` is unwrapped there, so `*time.Time`
-        // is not mistaken for a generic embed, which a test on the type's spelling does.
-        if (StructName.Contains('<') || Context.FindUnderlyingStructSymbol(promotedStructType) is { TypeArguments.Length: > 0 })
+        // A GENERIC enclosing struct is not served: the forwarder would need the struct's own type
+        // parameters and their constraints re-declared on it. A generic EMBED of a non-generic struct
+        // is (`struct{ lib.Indexer[*Pod] }`, client-go's listers): its methods arrive bound to the
+        // instantiation's arguments (GetMetadataPromotedMethods), so the forwarder names no type
+        // parameter at all, and without it the struct has none of the embed's methods.
+        if (StructName.Contains('<'))
             return;
 
         // A method the struct declares itself shadows every promotion of that name (Go's rule).
