@@ -79,6 +79,7 @@ public class ContextualKeywordTypeNameTests
         }
 
         CollectionAssert.AreEquivalent(BannedNamesThisCompilerKnows().ToList(), refused, $"refused bare as a type name: {string.Join(", ", refused)}");
+        CollectionAssert.AreEquivalent(s_bannedTypeNames.Select(entry => entry.Name).ToList(), RefusedContextualTypeNames.ToList(), "go2cs-gen's escape set is the tabled set");
     }
 
     [TestMethod]
@@ -88,13 +89,18 @@ public class ContextualKeywordTypeNameTests
         {
             Assert.AreEqual(name, EscapeCsKeyword(name), $"`{name}` is not a reserved word, so the reserved-word escape leaves it bare");
 
-            string escaped = EscapeCsTypeName(name);
+            string escaped = EscapeCsRefusedTypeName(name);
             Assert.AreEqual($"@{name}", escaped, $"a type named `{name}` takes the escape");
-            Assert.AreEqual($"@{name}<T>", EscapeCsTypeName($"{name}<T>"), "a generic name escapes its simple name");
+            Assert.AreEqual($"@{name}<T>", EscapeCsRefusedTypeName($"{name}<T>"), "a generic name escapes its simple name");
 
             List<Diagnostic> errors = Errors(Compile($"namespace probe {{ partial struct {escaped} {{ }} partial struct {escaped} {{ }} struct user {{ {escaped} f; }} }}"));
             Assert.AreEqual(0, errors.Count, $"`{escaped}` declares and references: {string.Join("; ", errors)}");
         }
+
+        foreach (string name in new[] { "value", "field", "var", "record", "partial" })
+            Assert.AreEqual(name, EscapeCsRefusedTypeName(name), $"`{name}` is a type name C# accepts, so it stays bare");
+
+        Assert.AreEqual("@fixed", EscapeCsRefusedTypeName("fixed"), "a reserved word takes the escape");
     }
 
     private const string AttributeSource =

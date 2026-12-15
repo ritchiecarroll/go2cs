@@ -849,6 +849,30 @@ public static class Common
         return $"@{typeName}";
     }
 
+    // The contextual keywords C# REFUSES as a type name (`file` CS9056, `required` CS9029, `scoped` CS9062, `extension`
+    // CS9306 at C# 14), the converter's own measured table (csBannedTypeAndAliasNames_test.go). GenTests'
+    // ContextualKeywordTypeNameTests proves it equal to the set the running compiler refuses.
+    public static readonly ImmutableHashSet<string> RefusedContextualTypeNames = ImmutableHashSet.Create("file", "required", "scoped", "extension");
+
+    // A type name the generator reads back from a SYMBOL, which carries the bare name, written where C# needs a legal type
+    // name: a reserved word, and a contextual keyword C# refuses as a type name, take the `@`. Every other contextual
+    // keyword stays bare, as it was before the refused ones were escaped, so the generated text moves only where it did
+    // not compile (`partial struct scoped`). EscapeCsTypeName above escapes every contextual keyword, for a member-start
+    // position. A generic name keeps its type ARGUMENTS unescaped (`@required<T>`).
+    public static string EscapeCsRefusedTypeName(string typeName)
+    {
+        if (string.IsNullOrWhiteSpace(typeName) || typeName.StartsWith("@"))
+            return typeName;
+
+        int angle = typeName.IndexOf('<');
+        string simpleName = angle < 0 ? typeName : typeName.Substring(0, angle);
+
+        if (SyntaxFacts.GetKeywordKind(simpleName) == SyntaxKind.None && !RefusedContextualTypeNames.Contains(simpleName))
+            return typeName;
+
+        return $"@{typeName}";
+    }
+
     // The [GoName] stamp the converter writes on a declaration whose Go name starts with the Δ rename marker
     // (golib's GoNameAttribute): the Go name, or null where the declaration carries none.
     public static string? GetGoNameStamp(ISymbol symbol) =>
