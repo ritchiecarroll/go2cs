@@ -59,7 +59,7 @@ namespace go.AliasPromotedCollidingField;
 
 using static go.AliasPromotedCollidingField.lib_package;
 
-[GoPackage("lib", ImportPath = "go2cs/AliasPromotedCollidingField/lib")]
+[GoPackage("lib")]
 public static partial class lib_package
 {
     // C# nested types declared with no access modifier are always private, and the

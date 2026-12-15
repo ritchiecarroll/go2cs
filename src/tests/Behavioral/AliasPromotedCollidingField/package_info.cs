@@ -75,7 +75,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸAliasPromotedCollidingFieldꓸlib() => builtin.initPackage(typeof(AliasPromotedCollidingField.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
-    [GoInit] internal static void initᴛᴛimportꓸgo2csꓸAliasPromotedCollidingFieldꓸlib() => builtin.initPackage(typeof(AliasPromotedCollidingField.lib_package));
     // </ImportInitializers>
 }

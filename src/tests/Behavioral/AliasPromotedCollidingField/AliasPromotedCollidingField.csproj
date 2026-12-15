@@ -192,7 +192,7 @@
 
   <ItemGroup>
     <AssemblyAttribute Include="go.GoModInfoAttribute">
-      <_Parameter1>path&#9;go2cs/AliasPromotedCollidingField&#10;mod&#9;go2cs/AliasPromotedCollidingField&#9;(devel)&#9;&#10;</_Parameter1>
+      <_Parameter1>path&#9;AliasPromotedCollidingField&#10;mod&#9;AliasPromotedCollidingField&#9;(devel)&#9;&#10;</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 

@@ -1,3 +1,3 @@
-module go2cs/AliasPromotedCollidingField
+module AliasPromotedCollidingField
 
 go 1.23

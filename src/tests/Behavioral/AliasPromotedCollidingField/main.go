@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"go2cs/AliasPromotedCollidingField/lib"
+	"AliasPromotedCollidingField/lib"
 )
 
 // Buffer reaches lib.Buffer through an ALIAS. A promoted method through the colliding embedded
