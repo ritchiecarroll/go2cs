@@ -1769,8 +1769,26 @@ var (ᴛ1, ᴛ2) = makeRelay();
 return (new relayжReporter(ᴛ1), ᴛ2);
 ```
 
-Elements whose actual type is itself an interface are left alone (structural inheritance
-covers those). Guarded by `CrossPkgUser` (`getReporter` forwarding `makeRelay`).
+Guarded by `CrossPkgUser` (`getReporter` forwarding `makeRelay`).
+
+An element whose actual type is itself an interface converts exactly where a single value of it
+would. An element whose interface already is the declared one in C# stays bare: the declared
+interface is one of its embeds, which its declaration lists as a base. An interface declared in
+another package cannot take a local interface that embeds it as a base, so its element takes the
+generated interface adapter, in an assignment as in a forwarded return:
+
+<!-- source: src/tests/Behavioral/InterfaceTupleElement/main.cs:24-25 -->
+```csharp
+var (ᴛ3, ᴛ4) = lib.Initial();
+(s, err) = (lib_LongSealerᴠsealer.ᐧFrom(ᴛ3), ᴛ4);
+```
+
+<!-- 2026-12-15: quic-go v0.59.0's packet packer stores handshake.LongHeaderSealer results into its
+     own sealer interface through `s, err = ...GetInitialSealer()` (CS0266 before). The tuple path
+     asks interfaceElementTakesAdapter, which shares the conversion's decision and records nothing. -->
+Guarded by `InterfaceTupleElement` (an assignment, `:=` onto a declared slot, a forwarded return, a
+call argument, a closure-captured slot, a `var` list and a nil element, beside an identical pair and
+an interface stored into its own embed, which stay bare, vs Go).
 
 The same deconstruction converts a **func** element whose type renders as a different delegate
 than the declared result: a defined func type and its unnamed signature, either way round. Two
