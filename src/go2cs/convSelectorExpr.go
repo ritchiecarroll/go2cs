@@ -1552,6 +1552,10 @@ func (v *Visitor) selectorBasePackageObj(selectorExpr *ast.SelectorExpr) *types.
 }
 
 func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context LambdaContext) string {
+	// The selected operand may be an interface-literal conversion, whose cast must then be wrapped
+	// (interfaceLiteralPostfix.go).
+	v.markInterfaceLiteralPostfixOperand(selectorExpr.X)
+
 	// A word read back as a func through a one-func-field struct (funcWordOperations.go, r2).
 	if emission, ok := v.funcWordEmission(selectorExpr); ok {
 		return emission

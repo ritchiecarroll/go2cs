@@ -1564,6 +1564,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInterfaceKeywordParamNames() => CheckTarget("InterfaceKeywordParamNames");
 
     [TestMethod]
+    public void CheckInterfaceLiteralConversionPostfix() => CheckTarget("InterfaceLiteralConversionPostfix");
+
+    [TestMethod]
     public void CheckInterfaceMapKeyPointer() => CheckTarget("InterfaceMapKeyPointer");
 
     [TestMethod]
@@ -2237,9 +2240,6 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
-
-    [TestMethod]
-    public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
 
     [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
@@ -3208,13 +3208,13 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRingPointerMethods() => CheckTarget("RingPointerMethods");
 
     [TestMethod]
-    public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
-
-    [TestMethod]
     public void CheckRootPackageName() => CheckTarget("RootPackageName");
 
     [TestMethod]
     public void CheckRootPackageNameLib() => CheckTarget("RootPackageNameLib");
+
+    [TestMethod]
+    public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
 
     [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
@@ -3812,6 +3812,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
+
+    [TestMethod]
+    public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
 
     [TestMethod]
     public void CheckUnsafeBuiltinIntegerLen() => CheckTarget("UnsafeBuiltinIntegerLen");

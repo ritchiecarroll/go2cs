@@ -975,6 +975,7 @@
     <Project Path="tests/Behavioral/InterfaceInheritance/InterfaceInheritance.csproj" />
     <Project Path="tests/Behavioral/InterfaceIntraFunction/InterfaceIntraFunction.csproj" />
     <Project Path="tests/Behavioral/InterfaceKeywordParamNames/InterfaceKeywordParamNames.csproj" />
+    <Project Path="tests/Behavioral/InterfaceLiteralConversionPostfix/InterfaceLiteralConversionPostfix.csproj" />
     <Project Path="tests/Behavioral/InterfaceMapKeyPointer/InterfaceMapKeyPointer.csproj" />
     <Project Path="tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.csproj" />
     <Project Path="tests/Behavioral/InterfaceToInterfaceAdapter/InterfaceToInterfaceAdapter.csproj" />

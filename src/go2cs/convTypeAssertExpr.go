@@ -22,6 +22,10 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 		return fmt.Sprintf("%s.type()", v.convExpr(typeAssertExpr.X, nil))
 	}
 
+	// The asserted operand may be an interface-literal conversion, whose cast must then be wrapped
+	// (interfaceLiteralPostfix.go).
+	v.markInterfaceLiteralPostfixOperand(typeAssertExpr.X)
+
 	// An EMPTY-source assertion (`any`) whose expression still carries a RESOLVABLE concrete type
 	// records that declared pairing, so the nominal adapter — the 1.1 ns fast path — is generated
 	// for the type this site actually converts. Nothing is inferred here: the record is the concrete
