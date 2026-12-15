@@ -140,8 +140,10 @@ var shapeWitnessHomeUsings = map[string]string{}
 // C# finds that class only in an enclosing namespace or one a using directive imports. A source file calling the method
 // imports the host's namespace (addMethodPackageNamespaceUsing); package_info.cs declared only alias directives, which
 // import no extension methods, so a witness over another package's pointer in a namespace that does not enclose this
-// package's (client-go tools/cache's v1ꓸObjectMetaжObjectΔshape over metav1) found none (CS1929). Recorded as pairs
-// render, sequentially, so it takes no lock (shapeWitnessPairs).
+// package's (client-go tools/cache's v1ꓸObjectMetaжObjectΔshape over metav1) found none (CS1929). The usings go inside
+// the file-scoped namespace (applyShapeWitnessMethodUsings), never with the compilation-unit directives, where the
+// [assembly:] records name package classes bare. Recorded as pairs render, sequentially, so it takes no lock
+// (shapeWitnessPairs).
 var shapeWitnessMethodNamespaces = map[string]bool{}
 
 // recordShapeWitnessMethodNamespace records the namespace of pkg, whose class hosts a method a pair witness forwards to,
@@ -2907,6 +2909,113 @@ func typeListTypes(list *types.TypeList) []types.Type {
 	}
 
 	return result
+}
+
+// applyShapeWitnessMethodUsings writes a `using` for each namespace whose class hosts a method a pair witness forwards
+// to (shapeWitnessMethodNamespaces) directly below package_info.cs's file-scoped namespace declaration, so it applies
+// inside that namespace only. With the compilation-unit directives it also reached the [assembly:] records, which name
+// package classes bare (`GoImplement<named, fmt_package.Stringer>`): a host namespace that also holds a package of a
+// standard library package's name (`go.app.fmt_package` beside `go.fmt_package`) made the name ambiguous (CS0104).
+// Inside the namespace, a member of it is found before any using, so `fmt_package` there stays the standard one.
+//
+// The lines it owns are the plain namespace usings below the declaration (`using go.app;`, never `using static` or an
+// alias, which the forwarder pass writes there). It writes this run's with prior, the ones a merging write read before
+// the forwarder pass (shapeWitnessMethodUsingLines); a whole-package write passes none, so a using no pair needs any
+// more goes. A file with none and none to write is returned unchanged.
+func applyShapeWitnessMethodUsings(packageInfoLines []string, prior []string) []string {
+	namespaceIndex := packageInfoNamespaceLine(packageInfoLines)
+
+	if namespaceIndex < 0 {
+		return packageInfoLines
+	}
+
+	usings := map[string]bool{}
+	kept := append([]string(nil), packageInfoLines[:namespaceIndex+1]...)
+	removed := false
+
+	for _, line := range packageInfoLines[namespaceIndex+1:] {
+		if isPlainNamespaceUsing(strings.TrimSpace(line)) {
+			removed = true
+			continue
+		}
+
+		kept = append(kept, line)
+	}
+
+	for _, line := range prior {
+		usings[line] = true
+	}
+
+	for namespace := range shapeWitnessMethodNamespaces {
+		usings[fmt.Sprintf("using %s;", namespace)] = true
+	}
+
+	if !removed && len(usings) == 0 {
+		return packageInfoLines
+	}
+
+	sorted := make([]string, 0, len(usings))
+
+	for line := range usings {
+		sorted = append(sorted, line)
+	}
+
+	sort.Strings(sorted)
+
+	// Below the declaration and its blank line; a blank line closes the block unless the file's own usings follow.
+	insertIndex := namespaceIndex + 1
+
+	if insertIndex < len(kept) && strings.TrimSpace(kept[insertIndex]) == "" {
+		insertIndex++
+	}
+
+	// A removed block left its closing blank line behind the declaration's.
+	for removed && insertIndex < len(kept) && strings.TrimSpace(kept[insertIndex]) == "" {
+		kept = append(kept[:insertIndex], kept[insertIndex+1:]...)
+	}
+
+	if len(sorted) == 0 {
+		return kept
+	}
+
+	block := sorted
+
+	if insertIndex >= len(kept) || !strings.HasPrefix(strings.TrimSpace(kept[insertIndex]), "using ") {
+		block = append(block, "")
+	}
+
+	return append(kept[:insertIndex:insertIndex], append(block, kept[insertIndex:]...)...)
+}
+
+// shapeWitnessMethodUsingLines answers the method-host usings below package_info.cs's namespace declaration
+// (applyShapeWitnessMethodUsings).
+func shapeWitnessMethodUsingLines(packageInfoLines []string) []string {
+	namespaceIndex := packageInfoNamespaceLine(packageInfoLines)
+	var lines []string
+
+	if namespaceIndex < 0 {
+		return nil
+	}
+
+	for _, line := range packageInfoLines[namespaceIndex+1:] {
+		if trimmed := strings.TrimSpace(line); isPlainNamespaceUsing(trimmed) {
+			lines = append(lines, trimmed)
+		}
+	}
+
+	return lines
+}
+
+// isPlainNamespaceUsing reports whether a package_info.cs line is a using of a namespace, `using go.app;`, rather than a
+// `using static` of a class or an alias.
+func isPlainNamespaceUsing(trimmed string) bool {
+	if !strings.HasPrefix(trimmed, "using ") || !strings.HasSuffix(trimmed, ";") {
+		return false
+	}
+
+	name := strings.TrimSuffix(strings.TrimPrefix(trimmed, "using "), ";")
+
+	return name != "" && !strings.HasPrefix(name, "static ") && !strings.ContainsAny(name, " =")
 }
 
 // applyShapeWitnessSection writes the package's per-pair witnesses into package_info.cs, inside the package class after
