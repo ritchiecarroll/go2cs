@@ -828,6 +828,44 @@ pkg.Scope().Lookup(name)._<ж<types.TypeName>>().Type();   // binds the public T
 assert-chain receiver and on a constructor-call receiver, output-compared vs Go; CS1061 without the
 fix.)
 
+## A method promoted through another package's UNEXPORTED embedded interface binds the struct's own member
+
+github.com/ugorji/go/codec declares `type Decoder struct{ decoderI }`, whose exported `Decode` comes from an unexported
+embedded interface, and gin's msgpack binding calls `codec.NewDecoderString(s).Decode(obj)`. A call through an
+embedded interface hops through the field (`x.decoderI.Decode(obj)`), but the field is unexported, so it is internal
+to the declaring package's assembly and the hop does not bind from another package (CS0122). go2cs-gen already
+implements the embedded interface on the struct, with a public member per method that forwards to the field, so
+from another package the call names the struct's own member, which forwards to the same field:
+
+<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:10 -->
+```csharp
+    var err = (~codec.NewDecoderString(s)).Decode(obj); if (err != nil) {
+```
+
+The same holds in three other places that named the field:
+
+- A method value through a pointer, `decode := d.Decode`, binds over the struct value, whose copy carries the interface
+  value Go saves when it makes the method value:
+
+<!-- source: src/tests/Behavioral/PromotedThroughHiddenEmbed/main.cs.target:33 -->
+```csharp
+    var decode = d.Value.Decode;
+```
+
+- A value adapter, when the struct meets an interface of the calling package, forwards to `m_value.Decode(v)`.
+  go2cs-gen asks the compilation whether the field is accessible rather than reading its Go name.
+- Within the declaring package, the field is reachable and the hop is kept.
+
+Only the hop through the unexported interface embed changes. A path that reaches a struct through an unexported
+foreign embed is a separate case and keeps its emission.
+<!-- G, 2026-12-15, atlas class #9 (claude/g-atlas-hops), with P3's SF2 (the method value) on the shape read.
+     Measured at base 79fc3d21bb (base converter and base go2cs-gen) on the row as committed; the red-arm counts are
+     in the BOARD entry for the seat. gin's CS0029 at binding/msgpack.cs was a follow-on of its CS0122 (H's
+     reading). -->
+Guarded by: `PromotedThroughHiddenEmbed` (gin's two call shapes, a pointer variable, a value copy, a method value
+on a value and on a pointer, a method value passed as an argument, and the struct as the calling package's
+interface by pointer and by value; values vs Go).
+
 ## A value embed promotes its pointer-receiver methods into the outer POINTER method set
 Go's rule has no exportedness clause: for `type S struct{ E; … }` embedding `E` **by value**, the method
 set of `*S` contains every **pointer**-receiver method of `E`, because `&s.E` is addressable. (The method

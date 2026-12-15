@@ -2872,6 +2872,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedTargetParam() => CheckTarget("PromotedTargetParam");
 
     [TestMethod]
+    public void CheckPromotedThroughHiddenEmbed() => CheckTarget("PromotedThroughHiddenEmbed");
+
+    [TestMethod]
     public void CheckPromotedUnexportedEmbedChain() => CheckTarget("PromotedUnexportedEmbedChain");
 
     [TestMethod]

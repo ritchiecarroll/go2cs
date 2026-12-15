@@ -1805,8 +1805,19 @@ public class ImplementGenerator : ISourceGenerator
                                 .Where(field => field.Members.Contains(valueSimpleName))
                                 .ToList();
 
+                            // A field this compilation cannot reach, an unexported embed of another package (internal to
+                            // its assembly), is not named: the forward goes to the struct's own public promoted member,
+                            // which its own assembly's implementation declares (an empty field; CS0122 otherwise,
+                            // github.com/ugorji/go/codec's Decoder{decoderI} as a consumer's interface).
                             if (valueDeclaringFields.Count == 1)
-                                valuePromotedFieldForwards[valueSimpleName] = valueDeclaringFields[0].FieldName;
+                            {
+                                string fieldName = valueDeclaringFields[0].FieldName;
+                                Compilation valueCompilation = syntaxContext.SemanticModel.Compilation;
+                                bool reachable = valueStructType.GetMembers(fieldName).FirstOrDefault() is not { } valueField ||
+                                    valueCompilation.IsSymbolAccessibleWithin(valueField, valueCompilation.Assembly);
+
+                                valuePromotedFieldForwards[valueSimpleName] = reachable ? fieldName : "";
+                            }
                         }
                     }
                 }

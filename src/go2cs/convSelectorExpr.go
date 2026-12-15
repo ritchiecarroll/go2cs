@@ -1998,6 +1998,12 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
 		if path := pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
+			// The walk stops short of an unexported embedded interface of another package, and the method group binds
+			// the struct's own promoted member over the struct value (hiddenEmbedPromotion.go).
+			if v.embedFieldHiddenFromHere(path[len(path)-1]) {
+				path = path[:len(path)-1]
+			}
+
 			if base := v.convExpr(selectorExpr.X, nil); base != "" {
 				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 			}
@@ -2724,6 +2730,12 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							if needsDeref {
 								xExpr = fmt.Sprintf("(%s%s)", PointerDerefOp, xExpr)
 							}
+						}
+
+						// An unexported embedded field of another package does not bind from here: the call names the
+						// struct's own promoted member instead (hiddenEmbedPromotion.go).
+						if v.embedFieldHiddenFromHere(embedField) {
+							return fmt.Sprintf("%s.%s", xExpr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 
 						// The hop names the FIELD as DECLARED: an interface embedded in a struct of its own simple name
