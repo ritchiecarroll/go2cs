@@ -719,7 +719,7 @@ namespace BehavioralRunner
             {
                 foreach (string go in ProductionGoFiles(pkgPath))
                 {
-                    string cs = Path.ChangeExtension(go, ".cs");
+                    string cs = ConvertedFileNames.CsFileFor(go);
 
                     if (!File.Exists(cs))
                         return false;
@@ -759,7 +759,7 @@ namespace BehavioralRunner
 
                 foreach (string go in ProductionGoFiles(projPath))
                 {
-                    string cs = Path.ChangeExtension(go, ".cs");
+                    string cs = ConvertedFileNames.CsFileFor(go);
                     string target = cs + ".target";
 
                     if (!File.Exists(cs) || !File.Exists(target) || !FilesEqual(cs, target))
@@ -1382,7 +1382,7 @@ namespace BehavioralRunner
 
                 foreach (string go in ProductionGoFiles(projPath))
                 {
-                    string cs = Path.ChangeExtension(go, ".cs");
+                    string cs = ConvertedFileNames.CsFileFor(go);
 
                     if (File.Exists(cs))
                         File.Copy(cs, cs + ".target", overwrite: true);

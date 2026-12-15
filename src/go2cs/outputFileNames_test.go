@@ -62,6 +62,10 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 		{"../gen/go2cs-gen/Common.cs", regexp.MustCompile(`EndsWith\("(_impl[A-Za-z_]*\.cs)"`)},
 		{"../reconvert-deletions.ps1", regexp.MustCompile(`-like '\*(_impl[A-Za-z_]*\.cs)'`)},
 		{"../tests/Behavioral/check-tests-no-regression.ps1", regexp.MustCompile(`-like '\*(_impl[A-Za-z_]*\.cs)'`)},
+		{"refVerdictPublication.go", regexp.MustCompile(`HasSuffix\([^,]+, "(_impl[A-Za-z_]*\.cs)"\)`)},
+		{"refLoweringCensus.go", regexp.MustCompile(`HasSuffix\([^,]+, "(_impl[A-Za-z_]*\.cs)"\)`)},
+		{"internal/commentcensus/census.go", regexp.MustCompile(`HasSuffix\([^,]+, "(_impl[A-Za-z_]*\.cs)"\)`)},
+		{"../handown-baseline.ps1", regexp.MustCompile(`EndsWith\('(_impl[A-Za-z_]*\.cs)'\)`)},
 	}
 
 	var suffixes []string
@@ -103,6 +107,65 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 			if strings.HasSuffix(strings.ToLower(output), strings.ToLower(suffix)) {
 				t.Errorf("%s emits %s, which matches hand-own suffix %q", goFile, output, suffix)
 			}
+		}
+	}
+}
+
+// The harnesses pair a .go with its .cs and .cs.target, and the converter's file name is theirs to
+// follow: hosted behavioral-full went RED on "target mismatch: table_impl.cs" when the runner still
+// derived table_impl.cs while the converter wrote table_Δimpl.cs. Every harness derives the name from
+// ONE definition, src/tests/ConvertedFileNames.cs. This guard reads that file and requires the
+// converter's suffix list and marker. It also refuses any harness site that derives a .cs from a .go
+// by extension change instead.
+func TestHarnessFileNamesFollowTheConverter(t *testing.T) {
+	shared, err := os.ReadFile("../tests/ConvertedFileNames.cs")
+	if err != nil {
+		t.Fatalf("read the harness definition: %v", err)
+	}
+
+	list := regexp.MustCompile(`HandOwnCompanionStemSuffixes = \[([^\]]*)\]`).FindStringSubmatch(string(shared))
+	if list == nil {
+		t.Fatalf("ConvertedFileNames.cs: no HandOwnCompanionStemSuffixes list -- re-point this guard")
+	}
+
+	var harness []string
+
+	for _, quoted := range regexp.MustCompile(`"([^"]*)"`).FindAllStringSubmatch(list[1], -1) {
+		harness = append(harness, quoted[1])
+	}
+
+	if strings.Join(harness, ",") != strings.Join(handOwnCompanionStemSuffixes, ",") {
+		t.Errorf("ConvertedFileNames.cs suffixes %q differ from the converter's %q", harness, handOwnCompanionStemSuffixes)
+	}
+
+	if !strings.Contains(string(shared), `CollisionMarker = "Δ"`) {
+		t.Errorf("ConvertedFileNames.cs does not spell the converter's collision marker Δ")
+	}
+
+	sites := []string{
+		"../tests/Behavioral/BehavioralRunner/Program.cs",
+		"../tests/Behavioral/BehavioralTests/BehavioralTestBase.cs",
+		"../tests/Behavioral/BehavioralTests/TargetComparisonTests.cs",
+		"../tests/Performance/PerformanceRunner/Program.cs",
+		"../tools/UpdateTestTargets/Program.cs",
+	}
+
+	byExtension := regexp.MustCompile(`ChangeExtension\([^)]*"\.cs"\)|GetFileNameWithoutExtension\([^)]*\)\}?\.cs`)
+
+	for _, site := range sites {
+		source, err := os.ReadFile(site)
+		if err != nil {
+			t.Fatalf("read %s: %v", site, err)
+		}
+
+		for i, line := range strings.Split(string(source), "\n") {
+			if byExtension.MatchString(line) {
+				t.Errorf("%s:%d derives a .cs from a .go by extension; use ConvertedFileNames.CsFileFor: %s", site, i+1, strings.TrimSpace(line))
+			}
+		}
+
+		if !strings.Contains(string(source), "ConvertedFileNames.CsFileFor(") {
+			t.Errorf("%s pairs no file through ConvertedFileNames.CsFileFor -- re-point this guard", site)
 		}
 	}
 }
