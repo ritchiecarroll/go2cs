@@ -945,7 +945,9 @@ the slice would pass through a widening copy to `[]Keyed` and that write would b
 (GO2CS2006). Another package's value type takes a value pair the converting package declares
 (`keysꓸKeyᴠkeysꓸKeyedΔshape`), as another package's pointer takes a pointer pair, and `package_info.cs` gains a
 `using` for the element package's parent namespace when the converting package's namespace does not enclose it,
-since the pair calls the element's methods as extensions:
+since the pair calls the element's methods as extensions. The `using` sits inside the file-scoped namespace, so a
+package in that parent namespace named like a standard one (a local `fmt`) cannot make the package names in the
+file's `[assembly:]` records ambiguous:
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:12 -->
 ```go
@@ -964,7 +966,11 @@ internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> 
 ```
 
 (Guarded by `WitnessForeignConstraintAppend`, pointer and value instantiations and the spare-capacity write,
-output-compared against `go run`; red at its base with GO2CS2006 x2.)
+output-compared against `go run`; red at its base with GO2CS2006 x2. Its sibling package `fmt` holds the `using`
+inside the namespace; with it above, `package_info.cs` fails with CS0104.)
+
+This covers generic functions. A generic TYPE under another package's constraint is still witnessed only when a
+library package exports it; elsewhere, instantiating it with a pointer is refused (GO2CS2005).
 
 The body of such a generic takes what its witnessed type parameters need. A value of one converted to a non-empty
 interface has no C# constraint to convert through, so it converts at run time through its dynamic type, the
