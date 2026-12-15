@@ -1157,14 +1157,27 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 						}
 					}
 
-					packageLock.Lock()
-
 					// The open generic-interface pair (foreignOpenInterface, above) records both definitions and names
 					// the generic adapter `cache_HandlerFuncsжHandler<T, TΔObject>`; the instantiation it replaces
-					// carried the function's own type parameters into the assembly attribute.
-					if ifaceRecord, positions, ok := foreignGenericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); foreignOpenInterface && ok {
-						if openRecord, ok := openGenericImplementRecordName(named, targetTypeName); ok {
-							recordGenericInterfaceImplementation(ifaceRecord, PointerPrefix+"<"+openRecord+">", positions)
+					// carried the function's own type parameters into the assembly attribute. Its two names are read
+					// BEFORE the lock, and only on that route: each asks shapeWitnessArity, whose first foreign load
+					// of a package reaches genericFuncSource, which takes packageLock itself. Read under the lock, a
+					// cast through this branch hung the conversion (crypto/ecdsa's elliptic.CurveParams to Curve under
+					// -tests; TestForeignInterfaceCastDoesNotReenterThePackageLock).
+					ifaceRecord, positions, openInterfacePair := "", []int(nil), false
+					openInterfaceRecord, openInterfaceRecordOK := "", false
+
+					if foreignOpenInterface {
+						if ifaceRecord, positions, openInterfacePair = foreignGenericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); openInterfacePair {
+							openInterfaceRecord, openInterfaceRecordOK = openGenericImplementRecordName(named, targetTypeName)
+						}
+					}
+
+					packageLock.Lock()
+
+					if openInterfacePair {
+						if openInterfaceRecordOK {
+							recordGenericInterfaceImplementation(ifaceRecord, PointerPrefix+"<"+openInterfaceRecord+">", positions)
 							openForeignGeneric = true
 						}
 					} else if implementations, exists := interfaceImplementations[interfaceTypeName]; exists {

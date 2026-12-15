@@ -506,7 +506,7 @@ func TestFirst(t *testing.T) {
 			if tests {
 				testCS := readGenerated(t, filepath.Join(outDir, "app_test.cs"))
 
-				if want := "new lib_Sжlabeled("; !strings.Contains(testCS, want) {
+				if want := "lib_Sжlabeled(Ꮡ(new lib.S("; !strings.Contains(testCS, want) {
 					t.Errorf("app_test.cs is missing the local adapter cast %q:\n%s", want, testCS)
 				}
 			}
