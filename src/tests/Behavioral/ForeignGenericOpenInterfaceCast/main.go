@@ -40,6 +40,11 @@ func keyed[T any](v T) lib.Getter[map[string]T] {
 
 func same[T comparable](v T) lib.Valuer[T] { return lib.Pair[T, T]{Key: v, Val: v} }
 
+// A FUNC type over the function's type parameter as the type argument, by pointer.
+func deferred[T any](v T) lib.Getter[func() T] {
+	return &lib.Box[func() T]{V: func() T { return v }}
+}
+
 func main() {
 	inf := &cache.Informer[*pod]{}
 
@@ -61,4 +66,5 @@ func main() {
 	fmt.Println("closed", g.Get(), gp.Get(), pv.Value())
 	fmt.Println("open", wrap(7).Get(), wrapPointer("s").Get(), values("k", 2.5).Value())
 	fmt.Println("composite", nested(4).Get(), keyed("m").Get()["k"], same(9).Value())
+	fmt.Println("func", deferred(5).Get()())
 }
