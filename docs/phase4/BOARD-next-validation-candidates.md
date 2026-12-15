@@ -47312,4 +47312,41 @@ shape to the open-conversion symptom. NEWS re-cites the moved KnownIssues lines 
 - Two-seeded five-flavour std, the fold binary against the residual binary: 0 files differ (357 to 361 converted
   per target).
 
+## 2026-12-15 — P5 (client-go L4e, COORD 140006Z): a foreign pointer-to-interface cast re-entered packageLock — CURED, claude/p5-clientgo-l4e-f1
+
+**What hosted found.** tests-cnr windows on 60910131f7 read crypto/ecdsa, crypto/tls and crypto/x509 NOT MEASURED
+(37 failures in 3 of 243 rows), each `-tests` convert exiting 2 with unresolved ADAPTER markers. Unseated from T38.
+
+**Root.** A self-deadlock, not an emission defect. In convertToInterfaceTypeSlot's no-exported-adapter branch, L4e
+(f23d30d024) read the foreign open route's record names while holding packageLock (interfaceConversion.go:1165).
+Each name asks shapeWitnessArity, whose first foreign load of the struct's package computes that package's witness
+selection, and that reaches genericFuncSource (methodSetConstraintNeed.go:83), which takes packageLock again. Go's
+`sync.Mutex` is not re-entrant. The read ran for every cast through the branch, not only the open route: the
+crypto rows reach it with a non-generic cast (elliptic.CurveParams to Curve).
+
+**Bisect** (crypto/ecdsa `-tests` convert, linux): c34d79319b exit 0; 866122ae8e, 999ea18a75 and 60910131f7 exit 2
+("all goroutines are asleep"). L4e introduced it; the fold and residual inherit it. Master 2fee9c02ae does not
+carry L4e and is clean.
+
+**Red arm** (fc93c34446). TestForeignInterfaceCastDoesNotReenterThePackageLock converts a three-package fixture
+(lib's witnessed generic Total instantiates gen.Count; app casts &lib.S to a local interface in app.go and in
+app_test.go) through the production and the `-tests` driver, each under a 2-minute deadline that panics with
+every goroutine's stack. At the red arm the production arm hangs and the stack names both sites; with only
+interfaceConversion.go restored, the `-tests` arm alone hangs the same way.
+
+**Cure** (7e5754e2ca). The record names are read before packageLock and only when the target is a foreign open
+interface; the lock then covers only the registry reads and writes. Both guard arms pass, and the existing
+foreign-open cast tests are unchanged.
+
+**Gates at 7e5754e2ca** (linux):
+- go test -count=1 -timeout 40m ./...: all ok.
+- tests-cnr, the three rows: NO REGRESSION (ecdsa 3s, tls 79s, x509 22s); all 243 rows: NO REGRESSION, byte for
+  byte CR-stripped (1417s).
+- CNR NO REGRESSION, byte-identical across 1684 packages (1665 behavioral, 19 Performance; 13 platform-exclusive
+  skipped).
+- No two-seeded std emission: the cure reorders a lock and skips a read that had no side effect on any other
+  route. The converter-class set is re-dispatched on hosted.
+
+— P5 (2026-12-15)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
