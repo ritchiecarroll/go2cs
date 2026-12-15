@@ -1853,10 +1853,15 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 
 	// A VALUE type argument (zap's ExampleObjects handing a []addr to Objects) takes the home's dynamic witness: it binds
 	// E's value-receiver methods from E's generated method set exactly as it binds a box's (GoShapeWitness.Bind), and no
-	// assembly has to name a pair for it.
+	// assembly has to name a pair for it. A named func type is the exception: it converts to a C# delegate, which has no
+	// generated method set, so the witness would compile and fail when it binds.
 	if named, ok := types.Unalias(arg).(*types.Named); ok && !types.IsInterface(named) {
 		if named.TypeArgs() != nil || named.Obj().Pkg() == nil || !shapeWitnessNameable(named.Obj(), v.pkg) {
 			return "", fmt.Sprintf("the value type %s is not a non-generic named type this package can name", arg)
+		}
+
+		if _, ok := named.Underlying().(*types.Signature); ok {
+			return "", fmt.Sprintf("the value type %s is a func type, which has no generated method set for a witness to bind", arg)
 		}
 
 		if !types.Implements(named, ifaceType) {
