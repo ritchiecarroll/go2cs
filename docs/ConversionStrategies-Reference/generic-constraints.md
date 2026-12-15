@@ -436,6 +436,35 @@ func New[T api.Object](items ...T) *Lister[T] { return &Lister[T]{items: items} 
     var l = lib.New<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>>(Ꮡ(new api.Node(ID: "n")), Ꮡ(new api.Node(ID: "m")));
 ```
 
+A generic that is not exported, or lives in `main`, is witnessed under another package's constraint by the same
+rule as under its own: when its body needs the constraint's methods and a parameter or result reaches the type
+parameter by aliasing. The shape that needs it appends to a `[]T` it is handed and returns it; the caller assigns
+the result back, and a caller with spare capacity sees the first write through its own slice. Without a witness,
+the slice would pass through a widening copy to `[]Keyed` and that write would be lost, so the converter refused it
+(GO2CS2006). Another package's value type takes a value pair the converting package declares
+(`keysꓸKeyᴠkeysꓸKeyedΔshape`), as another package's pointer takes a pointer pair, and `package_info.cs` gains a
+`using` for the element package's parent namespace when the converting package's namespace does not enclose it,
+since the pair calls the element's methods as extensions:
+
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:12 -->
+```go
+func mergeUnique[T keys.Keyed](merged []T, batch *[]T, seen map[keys.Key]bool) []T {
+```
+
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:9-10 -->
+```csharp
+internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
+    where TΔKeyed : struct, keysꓸKeyedΔshape<T>
+```
+
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:42 -->
+```csharp
+        merged = mergeUnique<keys.Key, keysꓸKeyᴠkeysꓸKeyedΔshape>(merged, ref batch, seen);
+```
+
+(Guarded by `WitnessForeignConstraintAppend`, pointer and value instantiations and the spare-capacity write,
+output-compared against `go run`; red at its base with GO2CS2006 x2.)
+
 The body of such a generic takes what its witnessed type parameters need. A value of one converted to a non-empty
 interface has no C# constraint to convert through, so it converts at run time through its dynamic type, the
 conversion an assertion uses; a nil pointer stays Go's non-nil interface:
