@@ -73,6 +73,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAliasNamespaceShadow() => CheckTarget("AliasNamespaceShadow");
 
     [TestMethod]
+    public void CheckAliasPromotedCollidingField() => CheckTarget("AliasPromotedCollidingField");
+
+    [TestMethod]
     public void CheckAliasReceiverForms() => CheckTarget("AliasReceiverForms");
 
     [TestMethod]

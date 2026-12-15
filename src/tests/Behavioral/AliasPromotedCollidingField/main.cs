@@ -10,9 +10,9 @@ partial class main_package {
 
 internal static void main() {
     var buf = Ꮡ(new Buffer());
-    buf.of(Buffer.ᏑBuffer).WriteString("foo\n");
-    buf.of(Buffer.ᏑBuffer).WriteString("bar\n");
-    fmt.Println(buf.Lines(), buf.of(Buffer.ᏑBuffer).Len());
+    buf.of(Buffer.ᏑΔBuffer).WriteString("foo\n");
+    buf.of(Buffer.ᏑΔBuffer).WriteString("bar\n");
+    fmt.Println(buf.Lines(), buf.of(Buffer.ᏑΔBuffer).Len());
 }
 
 } // end main_package
