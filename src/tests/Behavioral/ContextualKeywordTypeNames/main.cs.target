@@ -41,6 +41,10 @@ internal static @scoped toScoped(width w) { return (@scoped)(int16)w; }
 
 internal static width toWidth(@scoped s) { return (width)(uint32)s; }
 
+partial struct Width /*num:uint32*/;
+
+internal static @scoped scopedOf(Width w) { return (@scoped)(int16)w; }
+
 partial struct table {
     internal array<@file> cells = new(3);
 }
@@ -71,6 +75,7 @@ internal static void main() {
 
     var s = toScoped((width)21);
     fmt.Println("scoped:", s, s.size(), toWidth((@scoped)(s + 1)));
+    fmt.Println("Width:", scopedOf((Width)5), scopedOf((Width)5).size());
 
     var t = new table(cells: array<@file>([new(n: 1), new(n: 2), new(n: 3)]));
     var u = t.ΔClone();

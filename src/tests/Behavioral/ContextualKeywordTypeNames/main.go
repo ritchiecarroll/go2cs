@@ -55,6 +55,12 @@ func toScoped(w width) scoped { return scoped(w) }
 
 func toWidth(s scoped) width { return width(s) }
 
+// Width is EXPORTED, so its conversion to the unexported scoped is hosted on scoped, the less
+// accessible side of the pair: a C# operator is public, and a public type cannot take an internal one.
+type Width uint32
+
+func scopedOf(w Width) scoped { return scoped(w) }
+
 // table holds an array field, so its value copy is a generated deep clone.
 type table struct {
 	cells [3]file
@@ -83,6 +89,7 @@ func main() {
 
 	s := toScoped(width(21))
 	fmt.Println("scoped:", s, s.size(), toWidth(s+1))
+	fmt.Println("Width:", scopedOf(Width(5)), scopedOf(Width(5)).size())
 
 	t := table{cells: [3]file{{n: 1}, {n: 2}, {n: 3}}}
 	u := t

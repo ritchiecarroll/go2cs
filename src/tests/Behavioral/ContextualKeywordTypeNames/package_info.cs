@@ -45,6 +45,7 @@ using static go.main_package;
 
 // <ImplicitConversions>
 [assembly: GoImplicitConv<@scoped, width>(Inverted = true, ValueType = "int16")]
+[assembly: GoImplicitConv<Width, @scoped>(Inverted = true, ValueType = "uint32")]
 [assembly: GoImplicitConv<width, @scoped>(Inverted = true, ValueType = "uint32")]
 // </ImplicitConversions>
 
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABM6lAAKGgAEEJSU3qKCgpSmgoKCgpSCgqSClIKUgoKClA==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABM6lAAKGgAEEJSUvN6igoKUpoKCgoKUgoKkgpSCgpSCgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +81,7 @@ public static partial class main_package
     internal partial struct folder {}
     [GoValueClone("cells")] internal partial struct table {}
     internal partial struct width {}
+    public partial struct Width {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
