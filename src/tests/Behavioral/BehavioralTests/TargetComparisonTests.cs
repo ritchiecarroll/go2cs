@@ -4069,6 +4069,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessDynCrossAssembly() => CheckTarget("WitnessDynCrossAssembly");
 
     [TestMethod]
+    public void CheckWitnessForeignConstraintAppend() => CheckTarget("WitnessForeignConstraintAppend");
+
+    [TestMethod]
     public void CheckWitnessForeignPointerHome() => CheckTarget("WitnessForeignPointerHome");
 
     [TestMethod]
