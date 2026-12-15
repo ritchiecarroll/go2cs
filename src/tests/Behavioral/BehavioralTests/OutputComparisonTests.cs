@@ -2207,9 +2207,6 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
 
     [TestMethod]
-    public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
-
-    [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
 
     [TestMethod]
@@ -3164,10 +3161,10 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRingPointerMethods() => CheckTarget("RingPointerMethods");
 
     [TestMethod]
-    public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
+    public void CheckRootPackageName() => CheckTarget("RootPackageName");
 
     [TestMethod]
-    public void CheckRootPackageName() => CheckTarget("RootPackageName");
+    public void CheckRootedUsingCapture() => CheckTarget("RootedUsingCapture");
 
     [TestMethod]
     public void CheckRuneLiteralContexts() => CheckTarget("RuneLiteralContexts");
@@ -3755,6 +3752,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnnamedParams() => CheckTarget("UnnamedParams");
 
     [TestMethod]
+    public void CheckUnrelatedInstantiationsLoad() => CheckTarget("UnrelatedInstantiationsLoad");
+
+    [TestMethod]
     public void CheckUnsafeBuiltinIntegerLen() => CheckTarget("UnsafeBuiltinIntegerLen");
 
     [TestMethod]
@@ -4010,7 +4010,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWitnessForeignPointerHome() => CheckTarget("WitnessForeignPointerHome");
 
     [TestMethod]
+    public void CheckWitnessFuncArgPosition() => CheckTarget("WitnessFuncArgPosition");
+
+    [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
+    public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
 
     [TestMethod]
     public void CheckWritevIovecSeam() => CheckTarget("WritevIovecSeam");

@@ -1870,11 +1870,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					declared := v.getType(lhsExprs[i], false)
 					actual := tuple.At(i).Type()
 
-					if declared != nil && !types.Identical(declared, actual) {
-						if _, actualIsIface := actual.Underlying().(*types.Interface); !actualIsIface {
-							needsConversion = true
-							break
-						}
+					if declared != nil && !types.Identical(declared, actual) && v.tupleElementNeedsInterfaceConversion(declared, actual) {
+						needsConversion = true
+						break
 					}
 				}
 
@@ -1917,11 +1915,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						actual := tuple.At(i).Type()
 						converted := false
 
-						if lhsTypeIsInterface[i] && declared != nil && !types.Identical(declared, actual) {
-							if _, actualIsIface := actual.Underlying().(*types.Interface); !actualIsIface {
-								result.WriteString(v.convertToInterfaceType(declared, actual, tempNames[i]))
-								converted = true
-							}
+						if lhsTypeIsInterface[i] && declared != nil && !types.Identical(declared, actual) && v.tupleElementNeedsInterfaceConversion(declared, actual) {
+							result.WriteString(v.convertToInterfaceType(declared, actual, tempNames[i]))
+							converted = true
 						}
 
 						if !converted {

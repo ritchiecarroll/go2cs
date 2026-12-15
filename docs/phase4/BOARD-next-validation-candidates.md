@@ -46978,7 +46978,6 @@ hiding seven semantic errors. Two generic value adapters are not found (`onceжV
 
 — P1 (2026-12-13)
 
-
 ## 2026-12-14 — P1 (adapter classes, COORD 20261213T151740Z, T36): client-go's kube-openapi cached and apimachinery's api/meta — CLOSED, claude/p1-adapter-classes
 
 **What stood.** The Dyn cut's closure re-measure (above) left two packages failing on adapter classes. In
@@ -47035,6 +47034,36 @@ adapter class. `list, err = listFn(ctx, opts)` deconstructs a call's `(T, error)
 T is a witnessed parameter whose clause is dropped, and the tuple path skips the dynamic conversion that C1 gives
 a single assignment. It is OPEN as a follow-up. The largest remainder is 1939 CS1929 in k8s.io/api/*/v1 (P2's
 same-name seat).
+
+— P1 (2026-12-14)
+
+## 2026-12-14 — P1 (witnessed T in a tuple's interface slot and as a func argument, COORD 20261214T040102Z): client-go's util/consistencydetector — SEAT READY, claude/p1-witness-tuple-arg
+
+**What stood.** The adapter-classes seat's client-go closure newly reached client-go's util/consistencydetector, which failed
+with one CS0266 at data_consistency_detector.go:87: `list, err = listFn(ctx, listOptions)` with `listFn ListFunc[T]`,
+`T` constrained by `runtime.Object` and witnessed, and `var list runtime.Object`. Two mechanisms, one row each, red at
+the seat base 523b7d87e0:
+
+- **D1, a tuple element into an interface slot.** A tuple assignment or a forwarded return converts each concrete
+  element to the declared interface slot, but a type parameter's underlying type is its constraint interface, so a
+  witnessed `T` read as an interface and was left bare. It now converts when the parameter converts at run time
+  (`typeParamConvertsDynamically`, `tupleElementNeedsInterfaceConversion` in interfaceConversion.go; two sites in
+  visitAssignStmt.go, one in visitReturnStmt.go). Row `WitnessTupleInterfaceSlot`: red with CS0266 x3.
+- **D2, a func argument's result projection.** `funcResultProjectionChecked` lacked the witnessed-parameter skip that
+  `funcResultProjection` has, so an argument of a generic func type was widened to the constraint while the call
+  named `T` and its witness. The check moved into the checked form (constraintOperations.go). Row
+  `WitnessFuncArgPosition`: red with CS1503 x4 and CS0407; the cure also drops a GoImplement record the widening
+  needed.
+
+**Readings at 28c521a6f9.** CNR byte-identical; std two-seeded windows/linux/darwin 0/0/0 files against 523b7d87e0;
+go test ./... ok; both rows pass all four phases, output equal to `go run`. The goldens commit re-sorts five
+out-of-order test-list entries already on master. The client-go closure is re-measured with this seat on top of the
+adapter-classes seat; prediction, written before the run: consistencydetector CS0266 1 -> 0, and nothing else moves
+except the projects it unblocks.
+
+**A prediction scored.** The adapter-classes READY predicted the T36 TypeScript canary at 143/143. That held only with
+the separate GO2CS2006 witness cure for internal/ls, which is not in T36; the canary read 142/143 with internal/ls
+refused, T35's ruled set. The premise was wrong, not the converter.
 
 — P1 (2026-12-14)
 

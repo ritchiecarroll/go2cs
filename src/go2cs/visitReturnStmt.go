@@ -855,7 +855,7 @@ func (v *Visitor) forwardedReturnNeedsConversion(result ast.Expr, resultParams *
 		actual := tuple.At(i).Type()
 
 		if declaredIsIface, _ := isInterface(declared); declaredIsIface && !types.Identical(declared, actual) {
-			if _, actualIsIface := actual.Underlying().(*types.Interface); !actualIsIface {
+			if v.tupleElementNeedsInterfaceConversion(declared, actual) {
 				return tuple, true
 			}
 		}

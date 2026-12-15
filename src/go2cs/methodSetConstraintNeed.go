@@ -223,6 +223,20 @@ func (v *Visitor) methodSetConstraintNeededSeen(fn *types.Func, index int, seen 
 					return false
 				}
 			}
+
+			// A call's RESULT TUPLE spreads its elements into several destinations at once (`r, err =
+			// f()`, `return f()`, `g(f())`): an element that is the parameter converts to its own
+			// destination exactly as a single value does.
+			if tuple, ok := info.TypeOf(expr).(*types.Tuple); ok {
+				targets := methodSetTupleTargetTypes(info, expr, parents, signature, tuple.Len())
+
+				for i := 0; i < tuple.Len() && i < len(targets); i++ {
+					if types.Identical(tuple.At(i).Type(), typeParam) && isNonEmptyMethodInterface(targets[i]) {
+						needed = true
+						return false
+					}
+				}
+			}
 		}
 
 		return true
@@ -379,6 +393,88 @@ func methodSetTargetType(info *types.Info, expr ast.Expr, parents map[ast.Node]a
 	}
 
 	return nil
+}
+
+// methodSetTupleTargetTypes is, per element, the type a multi-value call expression's results are
+// converted TO by their context: the assigned or declared slots, the enclosing function's results, or
+// the parameters of the call the results are passed straight into. A nil entry converts nothing (a
+// slot `:=` newly defines, a blank).
+func methodSetTupleTargetTypes(info *types.Info, expr ast.Expr, parents map[ast.Node]ast.Node, signature *types.Signature, count int) []types.Type {
+	var node ast.Node = expr
+	parent := parents[node]
+
+	for {
+		paren, ok := parent.(*ast.ParenExpr)
+
+		if !ok {
+			break
+		}
+
+		node, parent = paren, parents[paren]
+	}
+
+	targets := make([]types.Type, count)
+
+	switch p := parent.(type) {
+	case *ast.AssignStmt:
+		if len(p.Rhs) != 1 || p.Rhs[0] != node || len(p.Lhs) != count {
+			return nil
+		}
+
+		for i, lhs := range p.Lhs {
+			if ident, ok := lhs.(*ast.Ident); ok && p.Tok == token.DEFINE && info.Defs[ident] != nil {
+				continue
+			}
+
+			targets[i] = info.TypeOf(lhs)
+		}
+	case *ast.ValueSpec:
+		if p.Type == nil || len(p.Values) != 1 || p.Values[0] != node {
+			return nil
+		}
+
+		for i := range targets {
+			targets[i] = info.TypeOf(p.Type)
+		}
+	case *ast.ReturnStmt:
+		results := enclosingResults(p, parents, info, signature)
+
+		if results == nil || len(p.Results) != 1 || p.Results[0] != node || results.Len() != count {
+			return nil
+		}
+
+		for i := range targets {
+			targets[i] = results.At(i).Type()
+		}
+	case *ast.CallExpr:
+		funType, ok := info.Types[p.Fun]
+
+		if !ok || funType.IsType() || len(p.Args) != 1 || p.Args[0] != node {
+			return nil
+		}
+
+		callee, ok := funType.Type.Underlying().(*types.Signature)
+
+		if !ok {
+			return nil
+		}
+
+		params := callee.Params()
+
+		for i := range targets {
+			if callee.Variadic() && i >= params.Len()-1 {
+				if slice, ok := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); ok {
+					targets[i] = slice.Elem()
+				}
+			} else if i < params.Len() {
+				targets[i] = params.At(i).Type()
+			}
+		}
+	default:
+		return nil
+	}
+
+	return targets
 }
 
 // enclosingResults is the result tuple of the function literal or declaration a return belongs to.
