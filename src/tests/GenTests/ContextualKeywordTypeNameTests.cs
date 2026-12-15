@@ -4,6 +4,9 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+extern alias golib;
+
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
@@ -159,5 +162,145 @@ public class ContextualKeywordTypeNameTests
 
         List<Diagnostic> errors = Errors(updated);
         Assert.AreEqual(0, errors.Count, $"the generated partials compile: {string.Join("; ", errors)}");
+    }
+
+    // The numeric conversion operators, compiled against the real golib with the TypeGenerator that writes each
+    // named numeric's partial: `required(w)` and `scoped(w)` from an EXPORTED `Width` put the operator in the less
+    // accessible side (the mixed-accessibility arm), and `required(lib.Width)` from another package's `Width`
+    // relocates it into the local target (the foreign-source arm). Both hosts were declared by the symbol's bare
+    // name, `partial struct required` (CS9029) and `partial struct scoped` (CS9062).
+    private const string NumericPackage =
+        """
+        [assembly: go.GoImplicitConv<go.main_package.Width, go.main_package.@required>(Inverted = true, ValueType = "uint32")]
+        [assembly: go.GoImplicitConv<go.main_package.Width, go.main_package.@scoped>(Inverted = true, ValueType = "uint32")]
+
+        namespace go;
+
+        [GoPackage("main")]
+        public static partial class main_package
+        {
+            partial struct Width /*num:uint32*/;
+            partial struct @required /*num:int32*/;
+            partial struct @scoped /*num:int16*/;
+        }
+        """;
+
+    private const string UpstreamNumericPackage =
+        """
+        namespace go;
+
+        [GoPackage("lib")]
+        public static partial class lib_package
+        {
+            partial struct Width /*num:uint32*/;
+        }
+        """;
+
+    private const string ForeignSourceNumericPackage =
+        """
+        [assembly: go.GoImplicitConv<go.lib_package.Width, go.main_package.@required>(Inverted = true, ValueType = "uint32")]
+
+        namespace go;
+
+        [GoPackage("main")]
+        public static partial class main_package
+        {
+            partial struct @required /*num:int32*/;
+        }
+        """;
+
+    private const string TemplateUsings =
+        """
+        global using static go.builtin;
+        global using System;
+        global using System.Numerics;
+        global using any = System.Object;
+        global using uint8 = System.Byte;
+        global using uint16 = System.UInt16;
+        global using uint32 = System.UInt32;
+        global using uint64 = System.UInt64;
+        global using int8 = System.SByte;
+        global using int16 = System.Int16;
+        global using int32 = System.Int32;
+        global using int64 = System.Int64;
+        global using float32 = System.Single;
+        global using float64 = System.Double;
+        global using complex128 = System.Numerics.Complex;
+        global using rune = System.Int32;
+        global using GoBigConst = System.Numerics.BigInteger;
+        global using GoTagAttribute = System.ComponentModel.DescriptionAttribute;
+        global using GoInitAttribute = System.Runtime.CompilerServices.ModuleInitializerAttribute;
+        """;
+
+    private static List<MetadataReference> GolibReferences()
+    {
+        string trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+
+        List<MetadataReference> references = trusted.Split(Path.PathSeparator).Select(path => (MetadataReference)MetadataReference.CreateFromFile(path)).ToList();
+        references.Add(MetadataReference.CreateFromFile(typeof(golib::go.GoTypeAttribute).Assembly.Location));
+
+        return references;
+    }
+
+    // Runs the TypeGenerator and the ImplicitConvGenerator over one converted package, as a converted project's build
+    // does, and returns the generated conversion sources with the compilation's errors.
+    private static (string generated, List<Diagnostic> errors) RunNumeric(string assemblyName, string package, List<MetadataReference> references)
+    {
+        CSharpParseOptions options = new(LanguageVersion.Latest);
+
+        CSharpCompilation compilation = CSharpCompilation.Create(assemblyName,
+            [CSharpSyntaxTree.ParseText(package, options, path: $"/go2cs/src/{assemblyName}/{assemblyName}.cs"), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: $"/go2cs/src/{assemblyName}/obj/{assemblyName}.GlobalUsings.g.cs")],
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        CSharpGeneratorDriver.Create(new TypeGenerator(), new ImplicitConvGenerator())
+            .WithUpdatedParseOptions(options)
+            .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
+
+        string generated = string.Join("\n----\n", output.SyntaxTrees.Except(compilation.SyntaxTrees)
+            .Select(tree => tree.ToString())
+            .Where(text => text.Contains("implicit operator", StringComparison.Ordinal)));
+
+        return (generated, Errors(output));
+    }
+
+    [TestMethod]
+    public void AContextualKeywordNamedTargetOfAnExportedNumericHostsItsConversion()
+    {
+        (string generated, List<Diagnostic> errors) = RunNumeric("main", NumericPackage, GolibReferences());
+
+        Assert.IsTrue(generated.Length > 0, "no conversion operator was generated");
+
+        foreach (string name in new[] { "required", "scoped" })
+            StringAssert.DoesNotMatch(generated, new System.Text.RegularExpressions.Regex($@"partial struct {name}\b"), $"the `{name}` host is declared escaped:\n{generated}");
+
+        Assert.AreEqual(0, errors.Count, $"the conversions compile: {string.Join("; ", errors)}\n{generated}");
+    }
+
+    [TestMethod]
+    public void AContextualKeywordNamedTargetOfAForeignNumericHostsItsConversion()
+    {
+        List<MetadataReference> references = GolibReferences();
+        CSharpParseOptions options = new(LanguageVersion.Latest);
+
+        CSharpCompilation upstream = CSharpCompilation.Create("lib",
+            [CSharpSyntaxTree.ParseText(UpstreamNumericPackage, options, path: "/go2cs/src/lib/lib.cs"), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: "/go2cs/src/lib/obj/lib.GlobalUsings.g.cs")],
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        CSharpGeneratorDriver.Create(new TypeGenerator())
+            .WithUpdatedParseOptions(options)
+            .RunGeneratorsAndUpdateCompilation(upstream, out Compilation upstreamOutput, out _);
+
+        using MemoryStream image = new();
+        Microsoft.CodeAnalysis.Emit.EmitResult emitted = upstreamOutput.Emit(image);
+        Assert.IsTrue(emitted.Success, $"the upstream package compiles: {string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))}");
+        references.Add(MetadataReference.CreateFromImage(image.ToArray()));
+
+        (string generated, List<Diagnostic> errors) = RunNumeric("main", ForeignSourceNumericPackage, references);
+
+        Assert.IsTrue(generated.Length > 0, "no conversion operator was generated");
+        StringAssert.DoesNotMatch(generated, new System.Text.RegularExpressions.Regex(@"partial struct required\b"), $"the `required` host is declared escaped:\n{generated}");
+        Assert.AreEqual(0, errors.Count, $"the conversion compiles: {string.Join("; ", errors)}\n{generated}");
     }
 }
