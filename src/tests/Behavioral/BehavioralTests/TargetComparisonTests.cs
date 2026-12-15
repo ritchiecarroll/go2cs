@@ -4108,6 +4108,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
 
     [TestMethod]
+    public void CheckWitnessRetainedSlice() => CheckTarget("WitnessRetainedSlice");
+
+    [TestMethod]
     public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
 
     [TestMethod]
