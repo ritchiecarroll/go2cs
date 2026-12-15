@@ -302,6 +302,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]
+    public void CheckBlankGenericFuncDiscard() => CheckTarget("BlankGenericFuncDiscard");
+
+    [TestMethod]
     public void CheckBlankIdentifierCollision() => CheckTarget("BlankIdentifierCollision");
 
     [TestMethod]
@@ -1308,6 +1311,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoDeferConstArgs() => CheckTarget("GoDeferConstArgs");
+
+    [TestMethod]
+    public void CheckGoDeferFuncLitDelegateArg() => CheckTarget("GoDeferFuncLitDelegateArg");
 
     [TestMethod]
     public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");

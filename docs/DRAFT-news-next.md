@@ -237,3 +237,10 @@
   with the new error `GO2CS2024` (see Known issues).
   <!-- visitTypeSpec.go interfaceAliasRHS + genericDefinedInterfaceRefusal.go, behavioral row
        DefinedTypeOverGenericInterface; COORD 122235Z; P3 SHOULD-FIX 1 of 153930Z. -->
+- T37 claude/p2-go-funclit-blank-generic — **A func literal passed to a `go` or `defer` call compiles.**
+  `go wait.PollImmediateUntil(d, func() (bool, error) {…}, stopCh)`, as client-go's certificate rotation writes it,
+  failed to build when the parameter was a named func type (CS1660, CS1503), and so did a literal for an unnamed
+  func type that returns `nil`. The literal is now cast to the named type, or states its declared result type.
+  A blank discard of an instantiated generic func (`_ = isComparable[K]`) also builds now (it was CS8183).
+  <!-- convCallExpr.go markDeferFuncLitArg + typeNameResolution.go discardTargetTypeName; behavioral rows
+       GoDeferFuncLitDelegateArg and BlankGenericFuncDiscard; COORD 142734Z; P3 READ 163456Z. -->

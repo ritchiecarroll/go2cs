@@ -120,7 +120,7 @@ internal static void run(Func<nint> f) { fmt.Println("defer literal argument", f
 internal static void literalArgument(ж<node> Ꮡn) { GoFrame ᒐ = default; try {
     ref var n = ref Ꮡn.DerefOrNull();
 
-    defer(run, [GoFunc("literalArgument.func1")] () => {
+    defer(run, [GoFunc("literalArgument.func1")] nint () => {
         var recvʗ1 = Ꮡn.Value;
         return call(() => recvʗ1.Val());
     }, ref ᒐ);
