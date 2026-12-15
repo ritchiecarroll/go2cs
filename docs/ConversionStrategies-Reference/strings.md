@@ -119,7 +119,7 @@ The converter emits the bare literal only where the generator can intercept the 
 | Call | Why it keeps the field |
 |:--|:--|
 | a func value | its C# call is a delegate invocation, which no interceptor can replace |
-| a generic function, or a method of a generic type, an instantiated generic interface's included (`var l Limiter[any]; l.When("x")`, and a non-generic interface that embeds `Limiter[any]`) | its interceptor would itself be generic; deferred. The row `GenericInterfaceAnyLiteral` pins the interface case |
+| a generic function, or a method of a generic type, an instantiated generic interface's included (`var l Limiter[any]; l.When("x")`, and a non-generic interface that embeds `Limiter[any]`), and an interface literal in a generic function that mentions its type parameter (`interface{ M(v any, t T) int }`, lifted as a generic interface) | its interceptor would itself be generic; deferred. The row `GenericInterfaceAnyLiteral` pins the interface case |
 | a method of a type this package declares, a promoted method, or a method whose receiver is not a plain identifier | the call binds a member go2cs-gen generates in the same compilation (a `ж<T>` receiver forwarder, a promoted forwarder, a field's ref property), and a generator cannot see another generator's output |
 
 A `go` or `defer` argument that stays in the capture list claims no field either: it renders `(@string)"text"` at the site, because the capture list passes it through the launcher's type parameters. A literal outside a call (a `[]any` element, an `any` return, assignment, send or map key) keeps its form too. A function call whose other arguments use generated members is still intercepted: the generator resolves it from its method group, which has one member.
@@ -353,7 +353,7 @@ Every use still reads `trueˢ`, so `FormatBool`'s body is unchanged. In the same
 package converted with `-hoist-literals`), local string constants, package-level string constants and big constants
 take the same pair; a package converted without the flag keeps one field per constant. The converted standard library
 uses the accessor.
-<!-- src/go2cs/hoistedLiteralOperations.go:1761 `func structStaticReadAccessorDecl(`; the measurement:
+<!-- src/go2cs/hoistedLiteralOperations.go:1768 `func structStaticReadAccessorDecl(`; the measurement:
      docs/phase4/DESIGN-jit-inlining-tiering-publish.md section 1. -->
 
 **What hoists:** a returned value; an assignment to a local, parameter or field; a `string` or `...string` argument; an `any` target (argument, result, send, assignment); a standalone map-index key; a conversion to a named string type. A literal used **only** in `any` slots is hoisted pre-boxed, as `static readonly object xˢ = (@string)"…"u8;`, so those uses allocate nothing.
