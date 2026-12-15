@@ -230,3 +230,8 @@
        class namespace, at all five same-package tests. Behavioral row SameNamePackagePromotion (18 CS1929 at
        88a8e5dd5c);
        GenTests SameNamePackageIdentityTests. 1925 CS1929 of the client-go closure's 1971 (P1, b8d59ddcc1). -->
+- SEAT claude/p2-generic-iface-any-literal — **Fixed: a string literal passed to a method of a generic interface
+  did not build.** With `var l Limiter[any]`, a call like `l.When("x")` failed with `GO2CS0005`; the literal now
+  reaches the method as a Go string, as it does for a method of a generic struct.
+  <!-- hoistedLiteralOperations.go interceptableAnyArgAs; behavioral row GenericInterfaceAnyLiteral and the
+       TestAnySlotsGoInterceptorsCannotReachKeepTheHoist pins; COORD FLEET 021515Z. -->
