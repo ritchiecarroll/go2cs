@@ -47097,4 +47097,62 @@ the using. The fold was reverted (4c792dc4f6). Two of my predictions MISSED and 
 
 — P5 (2026-12-14)
 
+## 2026-12-15 — P5 (client-go L4d, COORD 20261215T000001Z): another package's witness carrier named in the importer, and nested foreign generic arguments — CURED, claude/p5-clientgo-l4d
+
+**What stood.** client-go's informer packages name `tools/cache` witness carriers at their own pointer types:
+`type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*apicorev1.Pod]`. That is 441 aliases in 50 informer
+packages, 48 of them in informers/core/v1. Each was emitted without its shape witness argument, so the alias and
+every record that names it are one type argument short (CS0305). The emission is byte-identical at T36 master and
+at f038dbb0d8, so this is pre-existing. Three causes, one seat, stacked on f038dbb0d8 as ruled:
+- **1 and 2, the foreign arm.** `getFullyQualifiedTypeName` gave a type from ANOTHER package neither the witness
+  erasure nor the witness arguments; the local arm has both. Cure (typeNameResolution.go): the foreign arm skips
+  erased positions and appends `shapeWitnessInstanceArgs`, so the alias reads
+  `TypedResourceEventHandlerFuncs<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>`.
+- **The nested-path render.** `renderCSFullTypeNameAs` found the argument list by the first `[` only. A foreign
+  generic nested inside another generic's arguments left its Go path in the C# name (`go.a/b_package.Box`), which
+  is a syntax error (CS1003). It is not witness-specific: plain `lib.Pair[int, lib.Box[*main.T]]` broke too. Cure:
+  `genericArgumentListStart`, the first `[` or a `<` that is not a channel's `<-`.
+
+**Row `WitnessForeignCarrierAlias`** (packages cache, lib, main; one red arm for each cause):
+- red arm, the row converted at f038dbb0d8: rc=1, CS1003 x2 at main.cs:2, the nested `PodBoxes` alias. That parse
+  error masks the rest, so a second arm hand-corrects line 2 alone: CS0305 x5 and CS0246 x17. Cure arm: rc=0,
+  OUTPUT MATCH (`value add a / pointer add a / value delete b / keys
+  key/b,key/b / boxes 1 c`).
+- unit pin `TestRenderNestedForeignGenericArguments`: 11 rows, 5 red at the base (a path nested in a generic, in
+  a witness argument, in a channel, in a func result, in a slice of pointers) and 6 controls that do not move.
+
+**Shape 3, the open cast, is NOT cured here.** Converting another package's generic type to its generic interface
+inside the consumer's OWN generic function (`register[T cache.Object]`) has no foreign open record, and the cast
+names the closed adapter. At f038dbb0d8: CS0246 x16 in generated code. With this cure: CS1503 x1 at the cast
+(probe main.cs(22,97)). Disclosed in KnownIssues ("Another package's generic type converted to its generic
+interface inside a generic function does not build") and pinned by `TestForeignCarrierOpenCastNamesClosedAdapter`
+(its control is red with the pre-cure typeNameResolution.go). COORD ruled it a cure, as seat L4e after this one.
+NIT1 (v) of P3's merge read rides here, in the docs commit, as ruled.
+
+**informers/core/v1, the real package, recurse-converted at the cure tip** from a probe module that imports it
+(380 non-std dependencies): all 48 witness-carrier aliases now carry the witness argument (16 each of `TypedResourceEventHandlerFuncs`,
+`TypedResourceEventHandlerDetailedFuncs` and `TypedFilteringResourceEventHandler`; the other 16 aliases, to
+`TypedIndexers`, take none). The package did NOT compile, because three of its dependencies fail first. 470
+assemblies built; 11 distinct errors, all in those three, and each is a class a T37 seat already owns:
+- util/workqueue: CS0552 x8 distinct, the defined generic interface aliases (P2 workqueue, ed1a8ef179).
+- util/consistencydetector: CS0266 x1, the tuple element of a witnessed `T` (P1 D, 4279041c8e).
+- kube-openapi util/proto: CS0433 x2, `yaml_package` in both yaml.v2 and yaml.v3 (P6 major-version option A).
+tools/cache and informers/core/v1 sit behind those, so whether the 48 aliases compile is read at the T37 union.
+`PodIndexInformer` (`type PodIndexInformer cache.TypedSharedIndexInformer[*apicorev1.Pod]`) is emitted as
+`partial struct PodIndexInformer` with its underlying type in a comment; at the cure that comment gains the same
+witness argument, `cache.ObjectΔshapeDyn<ж<Pod>>`. Read, not compiled, for the same reason.
+
+**Gates at 8bf0f7c06f.**
+- converter go test: one red in the first run, TestGenericLiftKnownIssuesArePinned. The render moved pin 2, the
+  local alias of a generic anonymous struct: `main_package/swapped_pair<go.K, go.V>` now reads
+  `main_package.swapped_pair<go.K, go.V>`. The alias still names the function's parameters, so the shape still does
+  not build. Pin and KI provenance moved in 8bf0f7c06f; re-run green, with docsamples and repoguard.
+- the row: all four phases pass. CNR byte-identical across 1681 packages.
+- two-seeded `-stdlib`, five flavours, f038dbb0d8 against the tip: 0 files differ (357 to 361 converted per
+  target in both arms; 2599 artifacts already equal to the seed, 359 README.md rewritten in each).
+- predictions, scored as worded: std 0, MET. CNR 0 outside the row, MET. MISSED: I predicted no converter test
+  outside my own pins would move, and the render, which is not witness-specific, moved a generic-lift pin.
+
+— P5 (2026-12-15)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
