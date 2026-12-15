@@ -174,3 +174,85 @@ func main() {
 		t.Errorf("package_info.cs is missing the closed record\n  %s\n%s", want, info)
 	}
 }
+
+// TestForeignClosedPointerAdaptersShareOneName pins a Known issue (docs/KnownIssues.md, "Two pointer conversions of
+// another package's generic type to its generic interface, at different type arguments, do not build"). Two closed
+// pointer conversions of one foreign generic, each to its own instantiation of a GENERIC interface (Box[int] as
+// Getter[int], Box[string] as Getter[string]), take one closed record each, and both casts name the one adapter
+// lib_BoxжGetter, which go2cs-gen then mints twice (CS0102, CS0111, CS0579). A cure, whether it records the shared open
+// definition at the closed sites or names each closed adapter per instantiation, changes the casts below: this test
+// then fails, and the entry moves to the issues fixed in older versions.
+func TestForeignClosedPointerAdaptersShareOneName(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/closedpair\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Getter[T any] interface{ Get() T }
+
+type Box[T any] struct{ V T }
+
+func (b Box[T]) Get() T { return b.V }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/closedpair/lib"
+
+func main() {
+	var a lib.Getter[int] = &lib.Box[int]{V: 3}
+	var b lib.Getter[string] = &lib.Box[string]{V: "one"}
+	println(a.Get(), b.Get())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	appOut := filepath.Join(options.go2csPath, "src", "example.com", "closedpair")
+	mainCS := readGenerated(t, filepath.Join(appOut, "main.cs"))
+	info := readGenerated(t, filepath.Join(appOut, PackageInfoFileName))
+
+	const libPkg = "go.example.com.closedpair.lib_package."
+
+	for _, want := range []string{
+		"[assembly: GoImplement<" + libPkg + "Box<nint>, " + libPkg + "Getter<nint>>(Pointer = true)]",
+		"[assembly: GoImplement<" + libPkg + "Box<@string>, " + libPkg + "Getter<@string>>(Pointer = true)]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing the closed record\n  %s\n%s", want, info)
+		}
+	}
+
+	for _, want := range []string{
+		"new lib_BoxжGetter(Ꮡ(new lib.Box<nint>(",
+		"new lib_BoxжGetter(Ꮡ(new lib.Box<@string>(",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs no longer names the shared closed adapter (cured? retire the Known issues entry)\n  %s\n%s", want, mainCS)
+		}
+	}
+}

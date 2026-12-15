@@ -1839,10 +1839,18 @@ One shape keeps its earlier emission:
 - A **foreign** generic whose required method MENTIONS a type parameter keeps one non-generic adapter per
   closed instantiation (`internal/sync.HashTrieMap[any, any]` as sync's `mapInterface`, whose `Load(key K)` an
   adapter open over `K` could not implement as `Load(any)`). Go lets exactly one instantiation satisfy such an
-  interface, so the un-suffixed closed name cannot collide. A promoted method, a generic interface, and a
-  definition that does not implement the interface take this route too. An open conversion of such a pair
-  still records the open instantiation, `GoImplement<…lib_package.Box<T>, Getter>`, which names `T` out of
-  scope.
+  interface, so the un-suffixed closed name cannot collide. A promoted method and a definition that does not
+  implement the interface take this route too. So does a closed conversion to a GENERIC interface, and there
+  the name can collide: `Box[int]` as `Getter[int]` and `Box[string]` as `Getter[string]` both satisfy their
+  interface, and the two pointer adapters are both named `lib_BoxжGetter`, so the package does not build
+  ([Known issues](../KnownIssues.md#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build)).
+  An open conversion to a generic interface takes the open route described below.
+<!-- 2026-12-15, P5 L4e (COORD 20261215T044535Z, FINDING 2): the bullet claimed the closed name "cannot collide" for a
+     generic interface too and closed with "An open conversion of such a pair still records the open instantiation,
+     `GoImplement<…lib_package.Box<T>, Getter>`, which names `T` out of scope", which the L4e cure retires. The
+     collision is measured on the probe arm ctlbox2 (Box[int] and Box[string], pointer casts to Getter[int] and
+     Getter[string]): CS0102 x1, CS0111 x4, CS0579 x2, at the L4d converter and at the cure alike. Pinned by
+     TestForeignClosedPointerAdaptersShareOneName (src/go2cs). -->
 
 A LOCAL generic converted to a generic interface over its OWN type parameters (`Result[T]` as `Value[T]`, a
 `*once[T]` as `Value[T]`, from k8s.io/kube-openapi's pkg/cached) is recorded by BOTH definitions, since
@@ -1918,8 +1926,92 @@ The witness is the interface package's dynamic one (`ObjectΔshapeDyn`), since t
 interface package's own. Before, the qualified spelling of a foreign instantiation listed the declared arguments only,
 so the alias and both records (value and pointer) named a two-parameter type with one argument, CS0305. Guarded by
 the `WitnessForeignCarrierAlias` behavioral test (alias, value and pointer casts, output-compared against
-`go run`, red at the seat base). A cast at the importer's own type parameter, inside a generic function, does not
-build yet ([Known issues](../KnownIssues.md#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build)).
+`go run`, red at the seat base). A cast at the importer's own type parameter, inside a generic function, takes the
+open route of the next paragraph.
+
+**Another package's generic, converted inside a generic function at the function's own type parameters, records
+the two definitions.** A generic function that converts another package's generic type, instantiated at its own
+type parameters, to that package's generic interface gets one generic adapter, minted in the importing package and
+forwarding through the other package's extension host. This is the form a client-go program takes when it
+registers a handler from a generic helper:
+
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.go:16-31 -->
+```go
+func register[T cache.Object](inf *cache.Informer[T], tag string) {
+	inf.AddHandler(cache.HandlerFuncs[T]{
+		AddFunc: func(obj T) { fmt.Println(tag, "value add", obj.GetName()) },
+	})
+	inf.AddHandler(&cache.HandlerFuncs[T]{
+		AddFunc: func(obj T) { fmt.Println(tag, "pointer add", obj.GetName()) },
+	})
+}
+
+// A generic type with no witness, from another package, to its generic interface: by value and by pointer.
+func wrap[T any](v T) lib.Getter[T] { return lib.Box[T]{V: v} }
+
+func wrapPointer[T any](v T) lib.Getter[T] { return &lib.Box[T]{V: v} }
+
+// The interface takes the type's SECOND parameter.
+func values[K comparable, V any](k K, v V) lib.Valuer[V] { return lib.Pair[K, V]{Key: k, Val: v} }
+```
+
+The importer records the two definitions, package-qualified, with the interface's argument positions when they
+are not the type's parameters in order, exactly as a local generic's record does (above):
+
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/package_info.cs:39-43 -->
+```csharp
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<,>), typeof(go.ForeignGenericOpenInterfaceCast.cache_package.Handler<,>))]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<,>), typeof(go.ForeignGenericOpenInterfaceCast.cache_package.Handler<,>), Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Box<>), typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Getter<>))]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Box<>), typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Getter<>), Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Pair<,>), typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Valuer<>), InterfaceArguments = new[] { 1 })]
+```
+
+Each cast names the adapter with the function's own type arguments, the witness included (`TΔObject`, the
+witness of `T cache.Object`):
+
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:21 -->
+```csharp
+    inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
+```
+
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:27 -->
+```csharp
+    inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
+```
+
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:35-39 -->
+```csharp
+internal static lib.Getter<T> wrap<T>(T v) { return new lib_BoxᴠGetter<T>(new lib.Box<T>(V: v.ΔCopy())); }
+
+internal static lib.Getter<T> wrapPointer<T>(T v) { return new lib_BoxжGetter<T>(Ꮡ(new lib.Box<T>(V: v.ΔCopy()))); }
+
+internal static lib.Valuer<V> values<K, V>(K k, V v) { return new lib_PairᴠValuer<K, V>(new lib.Pair<K, V>(Key: k.ΔCopy(), Val: v.ΔCopy())); }
+```
+
+go2cs-gen builds both adapters in the importer, since the other package's struct cannot take the interface as a
+partial: `lib_BoxᴠGetter<T> : lib_package.Getter<T>` holds the `Box<T>` value, `lib_BoxжGetter<T>` holds the
+`ж<Box<T>>`, and each forwards `Get` through `lib`'s extension host (`libᴛBox.Get`). The route is taken only when every
+method the interface requires is declared on the type's definition itself; a promoted method keeps the earlier
+emission, and an interface argument that is none of the type's parameters (`Box[[]T]` as `Getter[[]T]`) has no
+position to name and stays unrecorded, as for a local generic. Closed casts beside the open ones keep their closed
+records and adapters. A closed pointer adapter of another package's generic is scoped `internal` when any of its
+type arguments, at any depth, is not public: `&cache.HandlerFuncs[*pod]{…}` with the importer's unexported `pod`
+gets an internal `cache_HandlerFuncsжHandler`, since a public adapter's constructor could not take an internal
+type (CS0051). Before, an open cast recorded nothing and named the closed casts' adapter, which does not take the
+open type (CS1503); in the pointer form the record named `T` out of scope, and the adapter go2cs-gen generated
+from it failed CS0246. Guarded by the `ForeignGenericOpenInterfaceCast` behavioral test (the carrier's value and
+pointer forms, `Box[T]` by value and by pointer, `Pair[K, V]` as `Valuer[V]`, beside closed controls of each,
+output-compared against `go run`, red at its base with CS1503, CS0246, CS0111, CS0579 and CS0102) and by
+`TestForeignGenericOpenInterfaceCastRecordsDefinitions` in the converter.
+<!-- 2026-12-15, P5 L4e (COORD 20261215T035347Z): replaced the sentence "A cast at the importer's own type parameter,
+     inside a generic function, does not build yet ([Known issues](…))". Red per arm at the L4d converter with the
+     scope-fixed generator, each arm alone beside the closed controls, built on linux: the carrier by value CS1503 x1,
+     by pointer CS0246 x18, CS0111 x4, CS0579 x2, CS0102 x1 and a cascade CS0051; Box[T] by value CS1503 x1, by
+     pointer CS0246 x7, CS0111 x4, CS0579 x2, CS0102 x1; Pair[K, V] as Valuer[V] CS1503 x1. At the cure every arm and
+     all arms together build and match go run. The CS0051 scope fix is the seat's FINDING 1 (closed pointer control
+     &cache.HandlerFuncs[*pod] as Handler[*pod], unexported pod), cured in ImplementGenerator.cs
+     (TypeArgumentsPublic). -->
 <!-- 2026-12-13 (adapter-classes seat, cure C): replaced the bullet "An interface over the type parameter
      (`Getter[T]`) cannot be named by `typeof` in its closed form either; that pair is unrecorded, as before." -->
 
