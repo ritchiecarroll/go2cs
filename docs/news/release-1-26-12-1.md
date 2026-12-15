@@ -436,7 +436,8 @@
        foreign inline record, and then CS0019 x1, `guid.Data4 == [8]byte{}`, a literal compared with an inline
        array). Guards: TestProgramTestAssemblyFollowsTheExecutableName (assemblyIdentity_test.go),
        TestTestProjectReferencesTheInlineArrayFamily, TestExternalTestCopiesAForeignInlineStructWhole and
-       TestForeignInlineArrayComparesWithALiteral (moduleTestsDriver_test.go), each red at its base. -->
+       TestForeignInlineArrayComparesWithALiteral (moduleTestsDriver_test.go), each red at its base; the last one and the
+       InlineArrayFields row also hold a switch on an inline array with literal cases (P3 SF1). -->
 - **Test comparison: the Go side builds a module that reaches
   `math/big` through a linkname.** The `go test` run that a converted test suite is compared against now drops the
   `math_big_pure_go` tag everywhere except on `math/big`'s own row, so a module that pulls `math/big` by linkname

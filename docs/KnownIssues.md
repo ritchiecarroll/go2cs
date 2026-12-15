@@ -1764,16 +1764,22 @@ The rule and its guards are in
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a
 literal into an array field of a struct that another package holds inline: a variable (`m.Multiaddr = arr`), a call
 result (`m.Address = four()`), another such field (`o.Multiaddr = m.Multiaddr`), or a swap of two of them.
+Comparing such a field with an array value other than a literal (`m.Multiaddr == arr`, or `arr` as a switch case
+under `switch m.Multiaddr`) does not build either: CS0019 on `==`.
 
 **Cause.** A package that converts a struct whole through `unsafe.Pointer` (x/sys/unix's `IPMreqn` is one) holds its
 array fields inline, as `array4<byte>` and its kin, so the struct has Go's layout. go2cs writes a store into such a
 field as an in-place copy (`.Assign`, and `.Clone()` for each side of a swap), and the inline array types declare
 neither. A literal store converts and runs: it is written as the field type's constructor,
-`m.Multiaddr = new array4<byte>(...)`.
+`m.Multiaddr = new array4<byte>(...)`. So does a literal compared with the field, and a comparison of two such
+fields, which the inline array types' own `==` compares.
 
 **Workaround.** Store a literal, `m.Multiaddr = [4]byte{arr[0], arr[1], arr[2], arr[3]}`, or copy element by
 element, `for i := range arr { m.Multiaddr[i] = arr[i] }` or `copy(m.Multiaddr[:], arr[:])`. All three build and
 print what Go prints.
+For a comparison, compare with a literal, or element by element.
+<!-- The comparison half: P3 NIT2 on P1's x/sys seat 150919a2f0 (2026-12-15). The go.arrays members declare == only
+     between two of the same member (go2cs-arrays-gen), and no conversion from golib's array<T>. -->
 
 The rule is in
 [the conversion reference](ConversionStrategies-Reference/slices-and-arrays.md#an-array-literal-stored-into-an-inline-array-is-the-members-constructor).

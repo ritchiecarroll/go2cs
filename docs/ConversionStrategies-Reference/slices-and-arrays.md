@@ -1055,9 +1055,15 @@ func Bytes(m *Mreqn) []byte {
 ```
 
 A literal compared with an inline array is the member's constructor too: `g.Data4 == [8]byte{}` is
-`g.Data4 == new array8<byte>()`, compared by the member's own `==`, and two inline arrays compare the same way.
-Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted struct's field.
-<!-- x/sys v0.47.0's windows tests, TestGUID: CS0019 x1 with the literal spelled as array<T> (P1, 2026-12-15). -->
+`g.Data4 == new array8<byte>()`, compared by the member's own `==`, and two inline arrays compare the same way. A
+switch on an inline array compares each case with its tag, so an array literal case is the member's constructor as
+well: `case [4]byte{224, 0, 0, 1}:` under `switch mq.Multiaddr` is `case var ᴛ when ᴛ == new array4<byte>(224, 0, 0, 1)`.
+Comparing an inline array with any other array value (a variable, a call result) has no spelling, as a store of one
+has not (below). Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted
+struct's field and switches on it, and by `InlineArrayFields`, whose `main` compares `mreqn`'s fields with literals in
+both operand orders and switches on one, output-compared vs `go run`.
+<!-- x/sys v0.47.0's windows tests, TestGUID: CS0019 x1 with the literal spelled as array<T> (P1, 2026-12-15). The
+     switch form: P3 SF1 on 150919a2f0; at that tip the row's two literal cases read `ᴛ == array<byte>([…])`, CS0019 x2. -->
 
 A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
 error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),
