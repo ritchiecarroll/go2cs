@@ -29,6 +29,8 @@ const plainLiteralFixture = "package plit\n\n" +
 	"func (b *Box[T]) Note(v any) {}\n\n" +
 	"func Tag[T any](t T, label any) {}\n\n" +
 	"type Sink interface{ Put(v any) }\n\n" +
+	"type Limiter[T any] interface{ When(item T) int }\n\n" +
+	"type Plain interface{ Limiter[any] }\n\n" +
 	"type logger struct{}\n\n" +
 	"func (l *logger) Log(args ...any) {}\n\n" +
 	"func Echo[T any](v T) T { return v }\n\n" +
@@ -60,6 +62,14 @@ const plainLiteralFixture = "package plit\n\n" +
 	"\tvar sink Sink\n" +
 	"\tif sink != nil {\n" +
 	"\t\tsink.Put(\"interface method any\")\n" +
+	"\t}\n" +
+	"\tvar lim Limiter[any]\n" +
+	"\tif lim != nil {\n" +
+	"\t\tlim.When(\"generic interface any slot\")\n" +
+	"\t}\n" +
+	"\tvar pl Plain\n" +
+	"\tif pl != nil {\n" +
+	"\t\tpl.When(\"embedded generic interface any slot\")\n" +
 	"\t}\n" +
 	"\tshow(\"\")\n" +
 	"\tdefer show(\"deferred any value\")\n" +
@@ -225,7 +235,8 @@ func TestPlainLiteralsAtInterceptableAnySlots(t *testing.T) {
 
 // TestAnySlotsGoInterceptorsCannotReachKeepTheHoist: an any slot the generator cannot intercept keeps the
 // pre-boxed field: a func value (a delegate Invoke), a generic function and a method of a generic type (their
-// interceptor would itself be generic, deferred). A composite's any element is not a call, so it takes the
+// interceptor would itself be generic, deferred), an instantiated generic interface's included, called on the
+// interface itself or promoted through a non-generic interface that embeds it (GO2CS0004/0005 otherwise). A composite's any element is not a call, so it takes the
 // pre-boxed field too (seat #51, COORD ruling B; before, it built and boxed a Go string per evaluation). A go
 // or defer argument never reaches a capture list bare (TestGoDeferConstantArgumentsMoveIntoTheThunk).
 func TestAnySlotsGoInterceptorsCannotReachKeepTheHoist(t *testing.T) {
@@ -235,6 +246,8 @@ func TestAnySlotsGoInterceptorsCannotReachKeepTheHoist(t *testing.T) {
 		`f(funcValueAnyˢ);`,
 		`Tag<nint>(1, genericFunctionAnySlotˢ);`,
 		`b.Note(genericTypeAnySlotˢ);`,
+		`lim.When(genericInterfaceAnySlotˢ);`,
+		`pl.When(embeddedGenericInterfaceˢ);`,
 		`l.Log(methodVariadicAnyˢ, (nint)1);`,
 		`.Store(fieldReceiverMethodˢ, (nint)2);`,
 		`slice<any>([compositeAnyElementˢ])`,
@@ -250,6 +263,8 @@ func TestAnySlotsGoInterceptorsCannotReachKeepTheHoist(t *testing.T) {
 		`f("func value any")`,
 		`Tag<nint>(1, "generic function any slot")`,
 		`b.Note("generic type any slot")`,
+		`When("generic interface any slot")`,
+		`When("embedded generic interface any slot")`,
 		`l.Log("method variadic any"`,
 		`Store("field receiver method"`,
 	} {
