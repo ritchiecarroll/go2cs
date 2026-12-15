@@ -69,6 +69,10 @@ var _ = forward(&file{})
 
 func Plain[T Script](s T) string { return s.Text() } // NOT plain parameter
 
+func Reversed[T Script](xs []T) { xs[0], xs[1] = xs[1], xs[0]; xs[0].Text() } // SELECTED written []T parameter
+
+func ReadSlice[T Script](xs []T) string { return xs[0].Text() } // NOT read-only []T parameter
+
 func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // NOT self-referential
 
 func ViaInline[T interface{ Text() string }](s T) []T { s.Text(); return nil } // NOT inline constraint
@@ -218,8 +222,9 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
-// hands its T to (DOWNWARD), and an EXPORTED declaration selected from its own source whatever instantiates it
-// (COORD's ruling (b)), a foreign constraint included -- and none of the NOT ones: a plain parameter, a self-referential
+// hands its T to (DOWNWARD), an EXPORTED declaration selected from its own source whatever instantiates it (COORD's
+// ruling (b)), a foreign constraint included, and a []T parameter the body may write or keep -- and none of the NOT
+// ones: a plain parameter, a []T parameter the body only reads (class B's copy serves it), a self-referential
 // or inline constraint (each EXPORTED, so the declaration-intrinsic keep holds it and only its own rule can exclude it),
 // an unexported foreign constraint, an unexported declaration instantiated only nominally, a helper whose clause is
 // elided (its T binds the box as it is). Each NOT line is a red arm of its own (safety floor 13): loosen its rule and its name joins the set.
@@ -235,7 +240,7 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Span carrier=false", "Spans carrier=true",
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Reversed carrier=true", "Span carrier=false", "Spans carrier=true",
 		"ViaForeign carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
@@ -363,20 +368,20 @@ var _ a.Set[*mine] // ALLOWED foreign-dyn
 
 var d = a.Default() // ALLOWED foreign-pair
 
-var _ a.Set[val] // REFUSED foreign-value
+var _ a.Set[val] // ALLOWED foreign-value
 
 // Cache holds a's carrier over its own T: it carries a witness of its own, kept with a's carrier.
 type Cache[T a.Elem] struct{ s a.Set[T] } // ALLOWED open-t
 
 func (c *Cache[T]) First() string { return c.s.First() }
 
-var _ Cache[val] // REFUSED open-t-value
+var _ Cache[val] // ALLOWED open-t-value
 `
 
 // TestShapeWitnessForeignInstantiations: another package's kept declaration is instantiated with the witness that
 // package's own source names for the pair (COORD's ruling (b)): its pair witness where its instantiations emit one, its
 // dynamic witness otherwise, and a declaration of this package forwarding its own T into it carries a witness of its
-// own. Only what no witness can serve stays refused: a value argument, which no assembly witnesses across packages.
+// own. A value argument takes that package's dynamic witness too, which binds the value's own methods.
 func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	dir := t.TempDir()
 
@@ -399,16 +404,7 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 		}
 	}
 
-	for marker, reason := range map[string]string{
-		"REFUSED foreign-value": "is not a pointer",
-		"REFUSED open-t-value":  "is not a pointer",
-	} {
-		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
-			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
-		}
-	}
-
-	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED open-t"} {
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED open-t", "ALLOWED open-t-value"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
 			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
 		}
