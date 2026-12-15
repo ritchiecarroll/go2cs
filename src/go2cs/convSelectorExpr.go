@@ -2853,6 +2853,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							tailStruct, tailOK := ptr.Elem().Underlying().(*types.Struct)
 							tailFields := make([]*types.Var, 0, len(sel.Index())-2)
 							allValueTail := true
+							foreignUnexportedTail := false
 
 							for _, idx := range sel.Index()[1 : len(sel.Index())-1] {
 								if !tailOK {
@@ -2872,6 +2873,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									break
 								}
 
+								if !hop.Exported() && hop.Pkg() != nil && hop.Pkg() != v.pkg {
+									foreignUnexportedTail = true
+								}
+
 								tailFields = append(tailFields, hop)
 								tailStruct, tailOK = hop.Type().Underlying().(*types.Struct)
 							}
@@ -2887,6 +2892,18 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 
 								hopExpr := fmt.Sprintf("%s.%s", xExpr, v.structFieldMemberName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X))
+
+								// Through an UNEXPORTED value embed of a FOREIGN package the tail's `.of(<Owner>.Ꮡ<field>)` view
+								// names that package's `internal` field reference, invisible from this assembly (CS0117:
+								// client-go's typed/core/v1 `e.List(…)`, events embedding *gentype.ClientWithListAndApply
+								// whose alsoLister holds List). The pointer embed's value already IS the box of its type, and
+								// that type's package generates the public `M(this ж<Owner>)` descent shim at whatever depth
+								// the method is declared (IsValueEmbedBoxRecv), so the call binds on the box itself, as the
+								// all-value arm below and the hand-owned arm above do: `e.ClientWithListAndApply.List(…)`.
+								if foreignUnexportedTail {
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", hopExpr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								}
+
 								owner := ptr.Elem()
 
 								for _, hop := range tailFields {
