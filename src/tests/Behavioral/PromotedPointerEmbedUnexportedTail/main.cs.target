@@ -110,10 +110,10 @@ internal static void main() {
 
     var vh = new valueHolder();
     vh.Bump();
-    var recvʗ1 = p.Plain.Value.counter;
+    var recvʗ1 = p.Plain.Value;
     var read = () => recvʗ1.Read();
     p.Plain.Bump();
-    fmt.Println(p.Plain.Value.counter.Read(), vh.Plain.counter.Read(), oh.Outer.Value.Inner.counter.Read(), th.Third.Value.Shell.ring.Peek(), lh.local.Value.Plain.counter.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.counter.Read()))(p));
+    fmt.Println(p.Plain.Value.Read(), vh.Plain.Read(), oh.Outer.Value.Inner.Read(), th.Third.Value.Shell.Peek(), lh.local.Value.Plain.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.Read()))(p));
 }
 
 } // end main_package

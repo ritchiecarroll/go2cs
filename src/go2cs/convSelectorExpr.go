@@ -505,7 +505,13 @@ func interfaceMethodDeclarers(owner types.Type, iface *types.Interface, name str
 // or an unrelated same-named extension (CS1929; golang-jwt's NumericDate, which embeds time.Time and calls Truncate and
 // Add). The explicit walk, `x.Time.M()`, is itself legal Go and equivalent. A path of same-package hops keeps its
 // generated forwarder, and a pointer-receiver or interface method keeps its own arm.
-func crossPackageValuePromotion(sel *types.Selection) []*types.Var {
+//
+// The walk ends before the first hop the selecting package `from` cannot name: an UNEXPORTED embed of another package
+// (`counter` in `type h struct{ *lib.Plain }` over `type Plain struct{ counter }`). C# keeps that field `internal`
+// (CS0122 on `p.Plain.Value.counter.Read()`), and Go lets the selection through only because the method is promoted;
+// the struct holding that field is declared in the field's own package, which forwards the method on it, so the call
+// binds there: `p.Plain.Value.Read()`. A path ended before it crosses no package is that forwarder's alone (nil).
+func crossPackageValuePromotion(sel *types.Selection, from *types.Package) []*types.Var {
 	if sel == nil || (sel.Kind() != types.MethodVal && sel.Kind() != types.MethodExpr) || len(sel.Index()) < 2 {
 		return nil
 	}
@@ -543,6 +549,10 @@ func crossPackageValuePromotion(sel *types.Selection) []*types.Var {
 
 		if !field.Embedded() || fieldNamed == nil {
 			return nil
+		}
+
+		if !field.Exported() && field.Pkg() != nil && field.Pkg() != from {
+			break
 		}
 
 		// A hop crosses where the struct DECLARING the field and the embedded type are in different packages. That is
@@ -803,7 +813,7 @@ func (v *Visitor) crossPackagePointerPromotionHop(base string, baseIsBox bool, b
 // crossPackagePromotedReceiver applies crossPackagePromotionHop to a selector's rendered receiver when the selector is a
 // crossPackageValuePromotion; the rendering is returned unchanged otherwise.
 func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, rendered string) string {
-	path := crossPackageValuePromotion(v.info.Selections[selectorExpr])
+	path := crossPackageValuePromotion(v.info.Selections[selectorExpr], v.pkg)
 
 	if path == nil {
 		return rendered
@@ -1612,7 +1622,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// no method across packages and the bare call binds nothing (crossPackageValuePromotion). Every other selector,
 	// same-package paths included, is untouched.
 	if context.isCallExpr {
-		if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal && crossPackageValuePromotion(sel) != nil {
+		if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal && crossPackageValuePromotion(sel, v.pkg) != nil {
 			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
 				v.crossPackagePromotedReceiver(selectorExpr, v.convExpr(selectorExpr.X, nil)), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 		}
@@ -1705,7 +1715,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// qualification below turns the method into a foreign static group: `((Func<Stamp, Duration, Time>)((p0, p1)
 		// => p0.Time.Add(p1)))`. A `(*Stamp).Add` receiver reads through the wrapper's nil fault, as the pointer-type
 		// arm below does.
-		if path := crossPackageValuePromotion(sel); path != nil {
+		if path := crossPackageValuePromotion(sel, v.pkg); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
 					params := []string{"p0"}
@@ -3764,7 +3774,7 @@ func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) s
 			return ""
 		}
 
-		return v.declarePackageReceiverCopy(promotionDeref(path[len(path)-1].Type()), v.promotedReceiverCopy(selectorExpr, v.pointerPromotedWalk(selectorExpr, base, path)))
+		return v.declarePackageReceiverCopy(v.promotedReceiverCopyType(selectorExpr, path), v.promotedReceiverCopy(selectorExpr, path, v.pointerPromotedWalk(selectorExpr, base, path)))
 	}
 
 	var tempName, base string
@@ -3785,15 +3795,20 @@ func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) s
 		return ""
 	}
 
-	v.declareReceiverCopy(tempName, v.promotedReceiverCopy(selectorExpr, v.pointerPromotedWalk(selectorExpr, base, path)), nil)
+	v.declareReceiverCopy(tempName, v.promotedReceiverCopy(selectorExpr, path, v.pointerPromotedWalk(selectorExpr, base, path)), nil)
 
 	return tempName
 }
 
 // promotedReceiverCopy appends Go's receiver copy to the walk to a promoted method's embedded value. The copy is the
 // embed the method is declared on, not the outer value methodValueReceiverCopy reads, so the clone is decided by the
-// method's own value receiver type: `f := w.Get` through `W{*C}`, where C holds an array, copies C's array.
-func (v *Visitor) promotedReceiverCopy(selectorExpr *ast.SelectorExpr, walk string) string {
+// method's own value receiver type: `f := w.Get` through `W{*C}`, where C holds an array, copies C's array. A walk that
+// nameablePromotionPath ended early copies the struct it ended at, so the clone is that struct's.
+func (v *Visitor) promotedReceiverCopy(selectorExpr *ast.SelectorExpr, path []*types.Var, walk string) string {
+	if walked := v.nameablePromotionPath(path); len(walked) < len(path) {
+		return appendValueClone(walk, v.promotedReceiverCopyType(selectorExpr, path))
+	}
+
 	if sel := v.info.Selections[selectorExpr]; sel != nil {
 		if method, ok := sel.Obj().(*types.Func); ok {
 			if recv := method.Type().(*types.Signature).Recv(); recv != nil && typeNeedsValueClone(recv.Type()) {
@@ -3811,7 +3826,43 @@ func (v *Visitor) pointerPromotedWalk(selectorExpr *ast.SelectorExpr, base strin
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
-	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, path)
+	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, v.nameablePromotionPath(path))
+}
+
+// nameablePromotionPath ends a promotion walk before its first hop this package cannot name: an UNEXPORTED embed of
+// another package, which C# keeps `internal` (CS0122 on `var recvʗ1 = p.Plain.Value.counter;` for `read := p.Read` over
+// `type h struct{ *lib.Plain }`, `type Plain struct{ counter }`). The struct holding that field is declared in the field's
+// own package, which forwards the method on it, so the walk stops there and the method is called on that struct. Only
+// where every hop from there on is a VALUE embed: a copy of that struct then copies the embed the method is declared on,
+// as Go's binding does, where through a pointer it would share it. The full path otherwise, as before.
+func (v *Visitor) nameablePromotionPath(path []*types.Var) []*types.Var {
+	for i, field := range path {
+		if field.Exported() || field.Pkg() == nil || field.Pkg() == v.pkg {
+			continue
+		}
+
+		for _, rest := range path[i:] {
+			if _, isPtr := types.Unalias(rest.Type()).(*types.Pointer); isPtr {
+				return path
+			}
+		}
+
+		return path[:i]
+	}
+
+	return path
+}
+
+// promotedReceiverCopyType is the Go type of the value a pointerPromotedValuePath method value copies: the embed the
+// method is declared on, or the struct nameablePromotionPath ended the walk at.
+func (v *Visitor) promotedReceiverCopyType(selectorExpr *ast.SelectorExpr, path []*types.Var) types.Type {
+	walked := v.nameablePromotionPath(path)
+
+	if len(walked) == 0 {
+		return promotionDeref(v.info.TypeOf(selectorExpr.X))
+	}
+
+	return promotionDeref(walked[len(walked)-1].Type())
 }
 
 // deferGoPointerPromotedReceiver renders, at the go or defer statement, the embedded value a deferred or spawned call
@@ -3838,7 +3889,7 @@ func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 		return ""
 	}
 
-	return v.promotedReceiverCopy(selectorExpr, v.pointerPromotedWalk(selectorExpr, base, path))
+	return v.promotedReceiverCopy(selectorExpr, path, v.pointerPromotedWalk(selectorExpr, base, path))
 }
 
 // receiverCopySinkExists reports whether a method value's receiver copy has somewhere to be declared: the right operand
