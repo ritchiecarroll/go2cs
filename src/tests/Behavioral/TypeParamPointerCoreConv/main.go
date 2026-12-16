@@ -214,6 +214,35 @@ func (h *pairHolder[T, P]) ptr() P { return P(&h.t) }
 
 func (h *pairHolder[T, P]) same() bool { return h.ptr() == h.ptr() }
 
+// A range over a pointer term beside comparable, approximate and exact: the loop goes through the pointer.
+func rangeCmpTilde[P interface {
+	~*[3]int
+	comparable
+}](p, q P) int {
+	s := 0
+	for _, v := range p {
+		s += v
+	}
+	if p == q {
+		s += 1000
+	}
+	return s
+}
+
+func rangeCmpExact[P interface {
+	*[3]int
+	comparable
+}](p, q P) int {
+	s := 0
+	for i, v := range p {
+		s += i * v
+	}
+	if p != q {
+		s += 2000
+	}
+	return s
+}
+
 // A P where *deep is expected, each by its own path: an argument to a callee that keeps its pointer, a variadic one, an
 // appended value, positional and keyed struct fields and a slice element.
 func plainN(q *deep) *deep { return q }
@@ -304,6 +333,9 @@ func main() {
 	ph := &pairHolder[node, *node]{t: node{v: 3}}
 	(*ph.ptr()).v = 4
 	fmt.Println(pv, pok, ph.t.v, (*ph.ptr()).v, ph.same())
+	rc := [3]int{4, 6, 8}
+	rd := rc
+	fmt.Println(rangeCmpTilde(&rc, &rc), rangeCmpExact(&rc, &rd))
 
 	cn, cv, cqs, ch1, ch2, cds := crossP(dp)
 	fmt.Println(cn == d, cv, len(cqs), cqs[0] == d, ch1.q == d, ch2.q == d, cds[0] == d)
