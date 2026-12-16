@@ -1190,7 +1190,8 @@ public static class StructDeclarationSyntaxExtensions
     /// the pointer sibling of <see cref="GetForeignValueEmbeds"/>. Works for FOREIGN structs (metadata
     /// members) and for resolving a LOCAL struct's FOREIGN hop element, where the syntax-based
     /// <see cref="GetEmbeddedPointerHopNames"/> knows only the member's type TEXT. A Δ-collision-renamed
-    /// element keeps its markerless member name, mirroring the embedded-interface-field detection. A FIELD
+    /// element keeps its markerless member name, mirroring the embedded-interface-field detection; a struct
+    /// named like the type it embeds carries the Δ-marked MEMBER instead (<c>ΔConn</c>). A FIELD
     /// member must also be a Go embed (<see cref="MemberMarkers.IsGoEmbedded"/>, the <c>/*embed*/</c> mark or its
     /// metadata record): a NAMED field <c>Writer *bufio.Writer</c> is spelled the same and promotes nothing.
     /// </summary>
@@ -1212,7 +1213,12 @@ public static class StructDeclarationSyntaxExtensions
 
             if (memberType is { TypeArguments.Length: 1 } named && named.Name == PointerPrefix &&
                 named.TypeArguments[0] is INamedTypeSymbol elementType &&
-                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null) &&
+                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null ||
+                 // A struct named like the type it embeds cannot carry a member of its own name, so the converter
+                 // marks the MEMBER (sqlx's Conn embeds *sql.Conn as ΔConn), exactly as GetForeignValueEmbeds admits
+                 // for a value embed. Unresolved, the hop element's box methods and namespace were both lost: every
+                 // forwarder deref'd to `.Value` or found no using, and bound a local same-named extension (CS1929).
+                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name) &&
                 // A FIELD spelled so is an embed only when marked one: the foreign pointer arm took a named
                 // `Writer *inner.Writer` for the only pointer embed declaring Write and forwarded a promoted Write
                 // to it (Go: `inner 3 named 0`). GetForeignValueEmbeds and FieldAccessGenerator gate the same way.

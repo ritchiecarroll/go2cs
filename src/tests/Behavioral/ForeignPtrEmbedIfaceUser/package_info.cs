@@ -37,8 +37,12 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<ForeignPtrEmbedIfaceLib_package.Pair, combo>(Pointer = true)]
+[assembly: GoImplement<List, lener>(Pointer = true)]
+[assembly: GoImplement<List, lener>]
+[assembly: GoImplement<Writer, flushWriter>(Pointer = true)]
 [assembly: GoImplement<meterBox, accumulator>(Pointer = true)]
 [assembly: GoImplement<meterBox, accumulator>]
+[assembly: GoImplement<sink, lener>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABZChoKCgoKYgoKYgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADGEAZKAgKKUhoKCgoKYgoKYgoKCgpaCgoKCgoKUgoKCgpSC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,7 +74,12 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface accumulator {}
     internal partial interface combo {}
+    internal partial interface flushWriter {}
+    internal partial interface lener {}
     internal partial struct meterBox {}
+    internal partial struct sink {}
+    public partial struct List {}
+    public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -81,5 +90,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸtextꓸtabwriter() => builtin.initPackage(typeof(text.tabwriter_package));
     // </ImportInitializers>
 }
