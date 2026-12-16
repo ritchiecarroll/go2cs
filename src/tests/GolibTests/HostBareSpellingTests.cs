@@ -99,6 +99,32 @@ public class HostBareSpellingTests
     }
 
     [TestMethod]
+    public void AValueFlagWhoseValueIsTwoDashesDoesNotEndTheFlags()
+    {
+        // Go's parseOne hands a value flag the next token whatever it is, so `-skip -- -v` sets skip to "--" and
+        // still reads -v. Failing-first record (2026-12-16, review of dad032a108): the bridge re-derived the
+        // spellings and stopped at "--", left v undefined, and the parse rejected -v (exit 2).
+        // ExitOnError, the real binary's CommandLine, so a rejected -v is the exit status Go would give.
+        flag_package.CommandLine = flag_package.NewFlagSet("guard", flag_package.ExitOnError);
+
+        int exitCode = TestHost.Run(Plain(), ["-skip", "--", "-v"]);
+
+        Assert.AreEqual(0, exitCode, "the parse rejected a -v the host had read");
+        Assert.IsTrue(s_ran, "the test did not run");
+    }
+
+    [TestMethod]
+    public void AFlagsValueIsNotABareSpelling()
+    {
+        // `-skip -v`: -v is skip's value, so Go reads no flag v and the test may define one. Failing-first record
+        // (2026-12-16, review of dad032a108): the bridge counted the value as a spelling and defined v.
+        TestHost.Run(DefinesV(), ["-skip", "-v"]);
+
+        Assert.IsTrue(s_ran, "the test did not run");
+        Assert.IsNull(s_defineError, $"the test's own v collided with the host's: {s_defineError}");
+    }
+
+    [TestMethod]
     public void ABareSpellingTheProcessWasStartedWithStillParses()
     {
         // The other half: a person who starts the binary with the host's bare -v and -count still gets them
