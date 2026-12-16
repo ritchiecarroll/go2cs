@@ -10,26 +10,27 @@ package main
 
 import (
 	"go/ast"
-	"go/types"
 
 	"golang.org/x/tools/go/packages"
 )
 
-// normalizeParenMethodCalls rewrites every call whose function is a PARENTHESIZED method selector, `(o.Read)()`,
-// to the plain call `o.Read()` in the package's syntax, before any analysis or visit reads it.
+// normalizeParenMethodCalls rewrites every call whose function is a PARENTHESIZED name or selector, `(o.Read)()`,
+// `(s.fn)()`, `(fmt.Println)(x)` or `(f)(x)`, to the plain call `o.Read()`, `s.fn()`, `fmt.Println(x)` or `f(x)` in
+// the package's syntax, before any analysis or visit reads it.
 //
 // The two calls are the same in Go: the parentheses select nothing and bind nothing. Left in the tree, the
-// parenthesized form reached the converter as a method VALUE (convParenExpr renders the selector on its own),
+// parenthesized form reached the converter as a VALUE. For a method, convParenExpr rendered the selector on its own,
 // `(() => oʗ1.Read())()`, which C# cannot call (CS0149) and which, past another package's unexported embed, names
-// a field C# keeps internal (CS0122). Unwrapping only where the call is emitted is not enough: the go and defer
+// a field C# keeps internal (CS0122). For a func-typed field or a qualified function, the parentheses reached C#,
+// which reads a parenthesized dotted name before `(` as a cast: `(s.fn)()` is CS1525, `(s.add)(2)` CS0118 and
+// `(strings.ToUpper)("q")` CS0426. Unwrapping only where the call is emitted is not enough: the go and defer
 // lowerings and the receiver-address analysis each recognize the plain form by the call's Fun, so a call emitted
 // plain but analysed as a value disagreed with them (`go (p.Send)(c)` lost its bound lambda; `defer (r.Move)(1)`
 // and `(sb.WriteString)("x")` lost the receiver's box). Rewriting the syntax once makes every pass see one form.
 //
-// Only a method selection (types.MethodVal) is rewritten. A parenthesized func-typed FIELD, `(s.fn)()`, a
-// qualified function, `(fmt.Println)(x)`, and a conversion, `(T)(x)`, keep their parentheses. go/types records the
-// inner selector's type and selection on the selector node itself, so dropping the ParenExpr loses no fact a later
-// pass reads.
+// A conversion, `(T)(x)` or `(pkg.T)(x)`, keeps its parentheses: its callee is a type, and a parenthesized type
+// expression such as `(*T)(x)` is not a name or a selector at all. go/types records the inner expression's type,
+// selection and use on the inner node itself, so dropping the ParenExpr loses no fact a later pass reads.
 func normalizeParenMethodCalls(pkg *packages.Package) {
 	if pkg.TypesInfo == nil {
 		return
@@ -47,15 +48,19 @@ func normalizeParenMethodCalls(pkg *packages.Package) {
 				return true
 			}
 
-			selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+			callee := ast.Unparen(call.Fun)
 
-			if !isSelector {
+			switch callee.(type) {
+			case *ast.SelectorExpr, *ast.Ident:
+			default:
 				return true
 			}
 
-			if selection := pkg.TypesInfo.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
-				call.Fun = selector
+			if value, recorded := pkg.TypesInfo.Types[callee]; !recorded || value.IsType() {
+				return true
 			}
+
+			call.Fun = callee
 
 			return true
 		})

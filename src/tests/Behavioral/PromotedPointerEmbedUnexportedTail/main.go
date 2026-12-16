@@ -181,4 +181,24 @@ func main() {
 	both := b.Both
 	b.Put(1, 40)
 	fmt.Println(c2t(), c2.Total(), both(), b.Both())
+	fs := fnHolder{fn: func() int { return 7 }, add: func(d int) int { return d + 1 }}
+	fo := fnOuter{f: fs}
+	twice := func(d int) int { return d * 2 }
+	fmt.Println((fs.fn)(), (fs.add)(2), (fo.f.add)(3), (strings.ToUpper)("q"), (twice)(4))
+	(fmt.Println)("paren", "func")
+	fmt.Println(deferValue(fs))
+}
+
+// A parenthesized func VALUE is the plain call too: a func-typed field, a qualified function, a local func.
+type fnHolder struct {
+	fn  func() int
+	add func(int) int
+}
+
+type fnOuter struct{ f fnHolder }
+
+func deferValue(fs fnHolder) (out int) {
+	defer (fs.fn)()
+	defer func() { out = (fs.add)(out) }()
+	return 40
 }

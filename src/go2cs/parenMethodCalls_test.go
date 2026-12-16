@@ -10,7 +10,8 @@
 // each function below must emit exactly as its plain twin. Unwrapping the callee only where the call is emitted left
 // the go and defer lowerings and the receiver-address analysis reading the parenthesized form as a method value:
 // `go (p.Send)(c)` lost its bound lambda (CS1503), `defer (r.Move)(1)` and `(sb.WriteString)("x")` lost the
-// receiver's box (CS1503/CS1620, CS1929). A parenthesized func-typed field keeps its parentheses.
+// receiver's box (CS1503/CS1620, CS1929). A parenthesized func VALUE, a func-typed field, a qualified function or
+// a local func variable, reached C# with its parentheses, which C# reads as a cast (CS1525, CS0118, CS0426).
 
 package main
 
@@ -49,7 +50,12 @@ func (p point) Send(c chan<- int, d int) { c <- p.x + d }
 
 type holder struct{ *point }
 
-type fields struct{ fn func() int }
+type fields struct {
+	fn  func() int
+	add func(int) int
+}
+
+type outer struct{ f fields }
 
 func plainGo(p *point, h holder, v point, c chan int) {
 	go p.Send(c, 1)
@@ -89,14 +95,32 @@ func parenBox() string {
 	return sb.String()
 }
 
-func field(f fields) int { return (f.fn)() }
+func plainValues(f fields, o outer, twice func(int) int, c chan int) {
+	fmt.Println(f.fn(), f.add(2), o.f.add(3), strings.ToUpper("q"), twice(4))
+	fmt.Println("paren", "func")
+	defer f.fn()
+	go o.f.add(<-c)
+}
+
+func parenValues(f fields, o outer, twice func(int) int, c chan int) {
+	fmt.Println((f.fn)(), (f.add)(2), (o.f.add)(3), (strings.ToUpper)("q"), (twice)(4))
+	(fmt.Println)("paren", "func")
+	defer (f.fn)()
+	go (o.f.add)(<-c)
+}
 
 func main() {
 	c := make(chan int, 3)
 	p := &point{1, 2}
 	plainGo(p, holder{p}, *p, c)
 	parenGo(p, holder{p}, *p, c)
-	fmt.Println(plainDefer(), parenDefer(), plainBox(), parenBox(), field(fields{func() int { return 7 }}))
+	fmt.Println(plainDefer(), parenDefer(), plainBox(), parenBox())
+	f := fields{func() int { return 7 }, func(d int) int { return d + 1 }}
+	twice := func(d int) int { return d * 2 }
+	c <- 1
+	plainValues(f, outer{f}, twice, c)
+	c <- 1
+	parenValues(f, outer{f}, twice, c)
 }
 `)
 
@@ -138,14 +162,9 @@ func main() {
 		return strings.ReplaceAll(match[1], name, "twin")
 	}
 
-	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}} {
+	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}} {
 		if plain, paren := body(pair[0]), body(pair[1]); plain != paren {
 			t.Errorf("%s must emit as %s:\nplain:\n%s\nparenthesized:\n%s", pair[1], pair[0], plain, paren)
 		}
-	}
-
-	// A func-typed FIELD is a value, not a method: the parentheses stay where Go wrote them.
-	if want := "(f.fn)()"; !strings.Contains(mainCs, want) {
-		t.Errorf("want %q: a parenthesized func-typed field keeps its parentheses:\n%s", want, mainCs)
 	}
 }

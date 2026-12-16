@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0cgpSCgrgAOkSWgpKCmIKC7pSUgoKAkoKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKCgpKCgpKCgoKCkoI=", "82-82:1", "135=PromotedPointerEmbedUnexportedTail/lib.counter.Read;148=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;173=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;176=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;181=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "86:17,187:21,190:21,194:21,196:21", "105:45,106:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0cgpSCgrgAOkSWgpKCmIKC7pSUgoKAkoKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKCgpKCgpKCgoKCkoKCkoKCgoIACxaCkpCS", "82-82:1;184-184:1;184-184:2;186-186:3;202-202:1", "135=PromotedPointerEmbedUnexportedTail/lib.counter.Read;148=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;173=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;176=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;181=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "86:17,187:21,190:21,194:21,196:21,235:17", "105:45,106:9,237:46,238:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,6 +81,8 @@ public static partial class main_package
     internal partial struct chainHolder {}
     internal partial struct deepHolder {}
     internal partial struct events {}
+    internal partial struct fnHolder {}
+    internal partial struct fnOuter {}
     internal partial struct gridHolder {}
     internal partial struct local {}
     internal partial struct localHolder {}

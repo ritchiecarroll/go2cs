@@ -212,6 +212,32 @@ internal static partial void main() {
     var both = () => recvʗ5.Both();
     b.Put(1, 40);
     fmt.Println(c2t(), c2.Chain2.Value.Total(), both(), b.Board.Value.Both());
+
+    var fs = new fnHolder(fn: [GoFunc("main.func1")] () => 7, add: [GoFunc("main.func2")] (nint dΔ1) => dΔ1 + 1);
+    var fo = new fnOuter(f: fs);
+    [GoFunc("main.func3")] nint twice(nint dΔ2) => dΔ2 * 2;
+    fmt.Println(fs.fn(), fs.add(2), fo.f.add(3), strings.ToUpper("q"), twice(4));
+    fmt.Println("paren", "func");
+    fmt.Println(deferValue(fs));
 }
+
+partial struct fnHolder {
+    internal Func<nint> fn;
+    internal Func<nint, nint> add;
+}
+
+partial struct fnOuter {
+    internal fnHolder f;
+}
+
+internal static nint /*out*/ deferValue(fnHolder fs) { nint @out = default; GoFrame ᒐ = default; try {
+    var fsʗ1 = fs;
+    defer(ᴛ0 => ᴛ0(), fsʗ1.fn, ref ᒐ);
+    var fsʗ2 = fs;
+    defer([GoFunc("deferValue.func1")] () => {
+        @out = fsʗ2.add(@out);
+    }, ref ᒐ);
+    @out = 40;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
 
 } // end main_package
