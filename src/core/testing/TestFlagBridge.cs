@@ -85,8 +85,9 @@ namespace go.testing_runtime;
 /// exactly one such definition exists (<c>-v</c>, in <c>cmd/compile/internal/ssa</c>, which is not
 /// converted). The guard is cheap and the package's own flag rightly wins. A test that defines one
 /// while it RUNS is a different case the guard cannot see, so a bare spelling is defined only when the
-/// host's command line names it: klog's calldepth-test calls <c>klog.InitFlags(nil)</c> inside the test,
-/// which defines <c>v</c>, and the pipeline starts the host with <c>-test.*</c> spellings alone.
+/// host's own parse read it as a flag (<see cref="TestOptions.BareSpellings"/>): klog's calldepth-test
+/// calls <c>klog.InitFlags(nil)</c> inside the test, which defines <c>v</c>, and the pipeline starts the
+/// host with <c>-test.*</c> spellings alone.
 /// </para>
 /// </remarks>
 internal static class TestFlagBridge
@@ -238,16 +239,16 @@ internal static class TestFlagBridge
         // definitions exist so the parse recognizes them, exactly as Go's -test.* definitions do.
         // Go's flag package strips one OR two leading dashes, so `--json` finds the name `json`.
         //
-        // Each is defined ONLY when this process was started with it. Go's testing defines no bare
-        // name at all, so a test is free to define one on flag.CommandLine while it runs: klog's
-        // calldepth-test calls klog.InitFlags(nil) inside TestCallDepth, which defines `v`, and a host
-        // that had defined every bare spelling at start turned that into "flag redefined: v" before
-        // any check ran (2026-12-16). The pipeline starts a host with -test.* spellings alone, so
-        // there it defines none; a person who types `-v` still has it parsed. A host that never
-        // announced its command line keeps the whole set, as before.
-        HashSet<string>? started = BareNamesOf(HostCommandLine);
-
-        bool StartedWith(string name) => started is null || started.Contains(name);
+        // Each is defined ONLY when TestOptions.Parse read it as a flag (TestOptions.BareSpellings).
+        // Go's testing defines no bare name at all, so a test is free to define one on
+        // flag.CommandLine while it runs: klog's calldepth-test calls klog.InitFlags(nil) inside
+        // TestCallDepth, which defines `v`, and a host that had defined every bare spelling at start
+        // turned that into "flag redefined: v" before any check ran (2026-12-16). The pipeline starts a
+        // host with -test.* spellings alone, so there it defines none; a person who types `-v` still
+        // has it parsed. The set is the host parse's own, not re-derived from the command line, so it
+        // agrees with what flag.Parse() reads: a value is never a spelling (`-skip -v`), and a value of
+        // "--" does not end the flags (`-skip -- -v`).
+        bool StartedWith(string name) => options.BareSpellings.Contains(name);
 
         if (StartedWith("json"))
             registrar.Bool("json", options.Json, "emit go test -json events on stdout");
@@ -271,37 +272,6 @@ internal static class TestFlagBridge
             registrar.String("shuffle", options.ShuffleValue, "randomize the execution order of tests and benchmarks");
         if (StartedWith("timeout"))
             registrar.Duration("timeout", options.Timeout, "panic test binary after duration `d`");
-    }
-
-    // The flag names a command line spells, as Go's flag package reads them: one or two leading dashes
-    // stripped and the name cut at '='. A token that is not a flag (a value, or a lone "-") names
-    // nothing, and "--" ends the flags, as it does for flag.Parse. Null for a null command line.
-    private static HashSet<string>? BareNamesOf(string[]? commandLine)
-    {
-        if (commandLine is null)
-            return null;
-
-        HashSet<string> names = new(StringComparer.Ordinal);
-
-        foreach (string arg in commandLine)
-        {
-            if (arg == "--")
-                break;
-
-            if (arg.Length < 2 || arg[0] != '-')
-                continue;
-
-            string name = arg[1] == '-' ? arg[2..] : arg[1..];
-            int equals = name.IndexOf('=');
-
-            if (equals >= 0)
-                name = name[..equals];
-
-            if (name.Length > 0)
-                names.Add(name);
-        }
-
-        return names;
     }
 
     /// <summary>
