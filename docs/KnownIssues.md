@@ -1853,12 +1853,13 @@ type, makes them compile; otherwise, use the workaround below.
   called as `ptr(&Box{7}, 1)` with a pointer-receiver `Into`) does not compile (CS0311): the call passes `ж<Box>`
   against `where T : into<K>`, and neither the record nor the pointer proxy a constraint naming only its own type
   parameter gets is written for it. Pass the method as a function value, or instantiate with a value-receiver type.
-- A pointer type argument under an INSTANTIATED generic-interface constraint (`func tpRecv2[S TSink[any]](s S)`,
-  called as `tpRecv2(si)` with `si` a `*sinkImpl` whose `Put` has a pointer receiver) does not compile (CS0311): the
-  call passes `ж<sinkImpl>` against `where S : TSink<any>`. A non-generic constraint (`[S Sink]`) instantiates the
-  parameter at the pointer adapter, `tpRecv<sinkImplжSinkᴾ>(si)`; an instantiated generic interface gets no such
-  type argument. Pass an interface value instead (`var ts TSink[any] = si`, then `tpRecv2(ts)`), which converts,
-  builds and runs as in Go.
+- A pointer type argument under an INSTANTIATED generic-interface constraint (`func tpRecv2[S TSink[any]](s S, item
+  any)`, called as `tpRecv2(si, 1)` with `si` a `*sinkImpl`) does not compile (CS0311): the call passes `ж<sinkImpl>`
+  against `where S : TSink<any>`. The method's receiver does not matter, and an explicit instantiation
+  (`tpRecv2[*sinkImpl]`) or another type argument (`TSink[int]`) fails the same way. A non-generic constraint
+  (`[S Sink]`) instantiates the parameter at the pointer adapter, `tpRecv<sinkImplжSinkᴾ>(si)`; an instantiated
+  generic interface gets no such type argument. Pass an interface value instead (`var ts TSink[any] = si`, then
+  `tpRecv2(ts, 2)`), which converts, builds and runs as in Go.
 
 <!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
      ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
@@ -1885,8 +1886,11 @@ type, makes them compile; otherwise, use the workaround below.
      a type parameter whose constraint is, or embeds, an instantiated generic interface with methods and names no
      other type parameter; tests included): standard library 0 on windows, linux and darwin amd64 (969, 972, 970
      packages); target atlas top 100 0 (100 of 100 modules loaded, 75,368 package loads, 41 with errors). Positive
-     control 3 of 3. Pin: TestClosedGenericConstraintPointerArgumentPinned
-     (src/go2cs/closedGenericConstraintPointerPin_test.go). -->
+     control 3 of 3. P3's read of the seat (094215Z): a value-receiver method, an explicit instantiation and
+     `TSink[int]` fail the same way, and the workaround builds and prints Go's lines at master when the generic body
+     passes a parameter; with a string literal in the instantiated interface's `any` slot it is GO2CS0005 at master,
+     which the GO2CS0005 seat cures (its row arm at 94db49e78d is where the literal form was measured). Pin:
+     TestClosedGenericConstraintPointerArgumentPinned (src/go2cs/closedGenericConstraintPointerPin_test.go). -->
 
 ## A type parameter constrained to a func type is refused {#func-type-parameter-refused}
 

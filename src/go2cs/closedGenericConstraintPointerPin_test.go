@@ -21,8 +21,10 @@ import (
 // (`[S TSink[any]]`), instantiated at a pointer to a struct whose method has a pointer receiver. A non-generic
 // constraint (`[S Sink]`) instantiates S as the pointer adapter, `tpRecv<sinkImplжSinkᴾ>(si)`; the instantiated
 // generic interface gets no adapter, so the call passes the box bare and C# rejects it (CS0311: no implicit reference
-// conversion from ж<sinkImpl> to TSink<object>). Passing an interface value instead (`var ts TSink[any] = si`)
-// converts, builds and runs as in Go. A cure changes the second and third arms.
+// conversion from ж<sinkImpl> to TSink<object>), whatever the method's receiver. Passing an interface value instead
+// (`var ts TSink[any] = si`) converts, builds and runs as in Go. The generic body passes a parameter, not a literal:
+// a literal in the instantiated interface's any slot is GO2CS0005 at master (the GO2CS0005 seat cures it), and the
+// fixture must build at master. A cure changes the second and third arms.
 func TestClosedGenericConstraintPointerArgumentPinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -44,14 +46,14 @@ func (s *sinkImpl) Put(item any) { s.got = append(s.got, item) }
 
 func tpRecv[S Sink](s S) { s.Put("x") }
 
-func tpRecv2[S TSink[any]](s S) { s.Put("y") }
+func tpRecv2[S TSink[any]](s S, item any) { s.Put(item) }
 
 func main() {
 	si := &sinkImpl{}
 	tpRecv(si)
-	tpRecv2(si)
+	tpRecv2(si, 1)
 	var ts TSink[any] = si
-	tpRecv2(ts)
+	tpRecv2(ts, 2)
 	fmt.Println(si.got)
 }
 `)
@@ -87,7 +89,7 @@ func main() {
 	}{
 		{"the non-generic constraint instantiates the pointer adapter", "tpRecv<sinkImplжSinkᴾ>(si);"},
 		{"the closed generic constraint keeps the instantiated interface", "where S : TSink<any>"},
-		{"the pointer argument is passed bare against it", "\n    tpRecv2(si);"},
+		{"the pointer argument is passed bare against it", "\n    tpRecv2(si, (nint)1);"},
 		{"the interface-value workaround goes through the adapter", "TSink<any> ts = new sinkImplжTSink(si);"},
 	} {
 		if !strings.Contains(main, arm.want) {
