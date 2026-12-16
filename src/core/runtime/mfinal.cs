@@ -532,6 +532,13 @@ public static void SetFinalizer(any obj, any finalizer) {
     if (obj is null or NilType) {
         @throw("runtime.SetFinalizer: first argument is nil"u8);
     }
+    // A NIL POINTER names no allocation -- a nil *T, and a defined pointer type's nil (`type PT *int`, whose zero value
+    // holds a null box). Go's findObject finds no span for address 0 and isGoPointerWithoutSpan(nil) is false, so Go
+    // throws here (mfinal.go, SetFinalizer). Registering instead would key the finalizer on the element type's
+    // canonical nil box, which every nil pointer of that type shares (DefinedPointerStorageReinterpret).
+    if (obj is INilPointer { IsNilPointer: true }) {
+        @throw("runtime.SetFinalizer: pointer not in allocated block"u8);
+    }
     // Key the registration on the REFERENT, not on the pointer box. Go finalizes the *object* a
     // pointer points at, and a go2cs pointer box is frequently a per-expression temporary: the
     // canonical `runtime.SetFinalizer(&buf[0], f)` form allocates a fresh ж<byte> for the argument

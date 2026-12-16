@@ -1053,16 +1053,19 @@ internal static class ReinterpretAliasing
     private static readonly ConcurrentDictionary<(Type Root, Type Dst), bool> s_rootAliases = new();
 
     internal static bool Holds(Type src, int srcSize, bool srcRefs, Type dst, int dstSize, bool dstRefs) =>
-        dst.IsValueType &&
-        (src.IsValueType ? dstSize <= srcSize && ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst)) : WrapsReference(dst, src));
+        dst.IsValueType
+            ? src.IsValueType ? dstSize <= srcSize && ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst)) : WrapsReference(dst, src)
+            : src.IsValueType && WrapsReference(src, dst);
 
     // A REFERENCE-typed pointee read as a single-field struct over that same reference type: `(*Pointer)(&up)` with
-    // `type Pointer unsafe.Pointer`, unsafe.Pointer being a class here (NamedUnsafePointerReverseAndNil). The struct's whole
-    // layout is the one object reference the source slot holds, so the view aliases the slot exactly as Go's does, and the
-    // collector sees the same reference through both. Any other pair with a reference-typed side is not a layout this
-    // model can alias, and keeps the routes after the alias arm, where the address route refuses it by name.
-    private static bool WrapsReference(Type dst, Type src) =>
-        UnwrapSingleField(dst) == src;
+    // `type Pointer unsafe.Pointer`, unsafe.Pointer being a class here (NamedUnsafePointerReverseAndNil), and `(*PT)(&ip)`
+    // with `type PT *int`, PT being a struct over ж<nint>. The struct's whole layout is the one object reference the source
+    // slot holds, so the view aliases the slot exactly as Go's does, and the collector sees the same reference through
+    // both. The MIRROR holds for the same reason: the single-field struct read as the reference it wraps, `(**int)(&pt)`
+    // (DefinedPointerStorageReinterpret). Any other pair with a reference-typed side is not a layout this model can alias,
+    // and keeps the routes after the alias arm, where the address route refuses it by name.
+    private static bool WrapsReference(Type wrapper, Type reference) =>
+        UnwrapSingleField(wrapper) == reference;
 
     internal static bool HoldsForRoot(IReinterpretSource root, Type dst, int dstSize, bool dstRefs) =>
         s_rootAliases.GetOrAdd((root.PointeeType, dst),

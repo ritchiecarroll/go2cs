@@ -392,7 +392,7 @@ public static partial class GoReflect
     }
 
     /// <summary>
-    /// A generated named-pointer wrapper (<c>type P *T</c>, a class over a <c>ж&lt;T&gt;</c>): the box type it wraps and
+    /// A generated named-pointer wrapper (<c>type P *T</c>, a struct over a <c>ж&lt;T&gt;</c>): the box type it wraps and
     /// its constructor over that box. A plain <c>ж&lt;T&gt;</c> and <c>unsafe.Pointer</c> are not wrappers.
     /// </summary>
     /// <remarks>
@@ -413,7 +413,7 @@ public static partial class GoReflect
 
     private static (Type BoxType, ConstructorInfo Constructor)? namedPointerWrapperOf(Type type)
     {
-        if (!type.IsClass || typeof(IGoReflectBox).IsAssignableFrom(type) || ContainerInterfaceArguments(type, typeof(IPointer<>)) is null)
+        if (!IsDefinedPointerType(type))
             return null;
 
         ConstructorInfo? constructor = wrapperConstructorOf(type);
@@ -421,6 +421,15 @@ public static partial class GoReflect
 
         return boxType is not null && boxPointeeType(boxType) is not null ? (boxType, constructor!) : null;
     }
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is a generated DEFINED POINTER type (<c>type PT *int</c>): go2cs-gen's struct
+    /// over one box, the only type that implements golib's ICorePointer over ITSELF (<c>PT : ICorePointer&lt;PT, nint&gt;</c>).
+    /// ж&lt;T&gt; implements it over itself too, but is a class, and a golib struct that implements IPointer&lt;T&gt; for
+    /// some other reason names no such TSelf, so neither is read as a defined pointer type.
+    /// </summary>
+    internal static bool IsDefinedPointerType(Type type) =>
+        type.IsValueType && ContainerInterfaceArguments(type, typeof(ICorePointer<,>)) is [{ } self, _] && self == type;
 
     // The single field a generated named-type wrapper carries (`type MyBytesArray0 [0]byte` ->
     // array<byte>), or null for a type that is not a wrapper.
