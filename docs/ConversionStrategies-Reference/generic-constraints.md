@@ -318,10 +318,11 @@ instantiates it, since erasure would read the method off the dereferenced `T`, w
 methods in C#. The declaring package then publishes the dynamic witness of the constraint, the inline one by its lift,
 and a call from another package names it, or the pair the declaring package emits:
 `shape.IdentInline<elem.Item, shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>>(i)`. Only a constraint that
-mentions `PT` itself (`interface{ *T; Next() PT }`) takes no witness, and a method through it stays refused. A method
-of a generic type is not witnessed either: one that selects a method through its receiver's `PT`
-(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) would emit erased (CS1929, CS0411), and is refused by
-name. A deferred
+mentions `PT` itself (`interface{ *T; Next() PT }`) takes no witness, and a method through it stays refused. A generic
+type its own package never instantiates is not witnessed either: each method's receiver keeps `PT` as the type declares
+it (`Size⁔<S, P>(/*this*/ Slot<S, P> s)`), so its methods convert and an importer's instantiation binds them, but `PT`
+there has no `where` clause and so no methods in C#. A method that selects one through it
+(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused by name. A deferred
 call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
@@ -332,8 +333,10 @@ the interface conversions among them, from the declaring package and from an imp
 `TestPointerMethodCoreRecognizesTheIdiom`,
 `TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
 `TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, the method call witnessed from its own
-source, the method value refused, a method through a self-referential constraint refused, and a method of a generic
-type selecting through its receiver's `PT` refused) and
+source, the method value refused, a method through a self-referential constraint refused, a method of a generic
+type selecting through its receiver's `PT` refused, and an unselected generic type's receiver keeping its `PT` beside a
+same-named witnessed parameter) and the `ShapeWitnessForeignElement` behavioral test (`Slot`, instantiated only by an
+importer, values against Go) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
 

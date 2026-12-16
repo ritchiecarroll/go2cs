@@ -393,16 +393,16 @@ func Methodless[P *S, S any](p P) any {
 	return p // ALLOWED methodless core
 }
 
-type Box[S any, N interface {
+type Box[N interface {
 	*S
 	Node
-}] struct{ s S }
+}, S any] struct{ s S }
 
-func (b Box[S, N]) Pos() int {
+func (b Box[N, S]) Pos() int {
 	return N(&b.s).Pos() // REFUSED generic-type-method
 }
 
-func (b Box[S, N]) Size() int {
+func (b Box[N, S]) Size() int {
 	return 1 // ALLOWED generic-type-method selecting none
 }
 
@@ -418,7 +418,8 @@ func Use() { _ = Witnessed[*Lit]() }
 // self-referential constraint) stays unwitnessed, and a method through it is refused by name (GO2CS2013): it would be
 // read off the dereferenced T, which has no methods in C# (CS1929, found by the UnwitnessedPointerMethodNearMiss row).
 // A method of a generic type is refused the same way when it selects a method through its receiver's pointer-method
-// parameter (Box.Pos): the type's witness does not reach a method's body, so it would emit erased (CS1929, CS0411).
+// parameter (Box.Pos): an unselected type keeps that parameter as itself in each receiver, with no witness for its
+// methods. Box.Size, which selects none, converts, and its receiver keeps N though Witnessed's N shares its position.
 // The witnessed sibling converts the same way (its clause is dropped as well), and a conversion to an empty interface
 // and a methodless pointer core are not refused.
 func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
@@ -439,6 +440,24 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	if refusal == nil {
 		t.Fatal("no site was refused; the fixture holds a method value through a witnessed parameter and a method through an unwitnessed one")
+	}
+
+	// Box is never instantiated here, so it owns no witness, and its methods' receiver N stays itself (P3, SF2 on the
+	// class-B fold): Box's N shares Witnessed's name and position, and must not borrow Witnessed's witness, which would
+	// erase it in the receiver only (Size<N, S>(this Box<ж<S>, S>), CS1929 and CS0411 at build).
+	box := pkg.Types.Scope().Lookup("Box").Type().(*types.Named)
+	witnessed := pkg.Types.Scope().Lookup("Witnessed").Type().(*types.Signature)
+
+	for i := range box.NumMethods() {
+		recvN := box.Method(i).Signature().RecvTypeParams().At(0)
+
+		if decl := shapeWitnessDeclOwning(recvN); decl != nil {
+			t.Errorf("Box.%s's receiver %s is owned by %s's witness; Box is not selected", box.Method(i).Name(), recvN.Obj().Name(), decl.obj.Name())
+		}
+	}
+
+	if decl := shapeWitnessDeclOwning(witnessed.TypeParams().At(0)); decl == nil || decl.obj.Name() != "Witnessed" {
+		t.Errorf("Witnessed's own N is not owned by its witness")
 	}
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.

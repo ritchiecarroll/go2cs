@@ -39,4 +39,9 @@ public static @string IdentInline(elem.Item i) { return shape.IdentInline<elem.I
 
 public static @string Ident(elem.Item i) { return shape.Ident<elem.Item, shape.PtrToΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
 
+public static (nint, @string) SlotName(elem.Item i) {
+    ref var s = ref heap<shape.Slot<elem.Item, ж<elem.Item>>>(new shape.Slot<elem.Item, ж<elem.Item>>(V: i), out var Ꮡs);
+    return (s.Size(), Ꮡs.Ptr().Name());
+}
+
 } // end inst1_package

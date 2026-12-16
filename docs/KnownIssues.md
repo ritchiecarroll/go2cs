@@ -2179,7 +2179,7 @@ no method through `PT` keeps the erased form. A method called through a `PT` who
 witness; converting `PT` to the interface and calling the method on the interface value converts there:
 `var q Positioner = p; q.Pos()`. A method of a generic type that calls a method through its receiver's `PT`
 (`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way: the type's methods are not
-witnessed, so write the operation as a generic function under the same constraint.
+witnessed, so write the operation as a generic function under the same constraint. Its other methods convert.
 **Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; or instantiate over a
 non-generic named type of the package that declares the method itself; or make the wider constraint embed the narrower one
 (`type SetGetter[T any] interface{ Setter[T]; Get() string }`).

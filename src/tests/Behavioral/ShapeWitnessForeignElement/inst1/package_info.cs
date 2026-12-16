@@ -50,7 +50,7 @@ using static go.ShapeWitnessForeignElement.inst1_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("inst1.go", "inst1.cs", "AAgSlJSUlJaClKSkpJSmlJQ=")]
+[assembly: GoPositionMap("inst1.go", "inst1.cs", "AAgSlJSUlJaClKSkpJSmlJSUgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.ShapeWitnessForeignElement;

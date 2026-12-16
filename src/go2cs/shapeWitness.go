@@ -82,6 +82,11 @@ var (
 	// shapeWitnessPairOwners is the element each pointer pair name serves, by the name's two Go-level parts, so two
 	// packages' same-named types (two `v1.ObjectMeta`) are refused rather than sharing one witness.
 	shapeWitnessPairOwners = map[shapeWitnessPairKey]types.Object{}
+
+	// shapeWitnessReceiverOwners is the generic type each method's receiver type parameter belongs to: a receiver list
+	// declares copies of its type's parameters, so shapeWitnessDeclOwning reads their owner here rather than matching
+	// a name, which another declaration's parameter can share.
+	shapeWitnessReceiverOwners = map[*types.TypeParam]types.Object{}
 )
 
 // shapeWitnessPairKey is a pointer pair witness's name before rendering: its element's leading name and its constraint.
@@ -103,6 +108,7 @@ type shapeWitnessPair struct {
 
 func resetShapeWitnessState() {
 	shapeWitnessDecls = map[types.Object]*shapeWitnessDecl{}
+	shapeWitnessReceiverOwners = map[*types.TypeParam]types.Object{}
 	shapeWitnessPairs = map[string]string{}
 	shapeWitnessPairOwners = map[shapeWitnessPairKey]types.Object{}
 	shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
@@ -3365,6 +3371,7 @@ func installShapeWitnessSelection(pkg *packages.Package) bool {
 	}
 
 	shapeWitnessDecls = computeShapeWitnessSelection(pkg)
+	shapeWitnessReceiverOwners = shapeWitnessReceiverTypeParamOwners(pkg)
 	shapeWitnessProductionInterfaces = shapeWitnessProductionDeclaredInterfaces(pkg)
 
 	return len(shapeWitnessDecls) > 0
@@ -3772,9 +3779,45 @@ func refuseShapeWitnessTestDivergence(pkg *packages.Package, variant map[types.O
 	return refusal
 }
 
+// shapeWitnessReceiverTypeParamOwners maps each receiver type parameter of a method of a generic type to that type.
+func shapeWitnessReceiverTypeParamOwners(pkg *packages.Package) map[*types.TypeParam]types.Object {
+	owners := map[*types.TypeParam]types.Object{}
+
+	for _, file := range pkg.Syntax {
+		for _, decl := range file.Decls {
+			funcDecl, ok := decl.(*ast.FuncDecl)
+
+			if !ok || funcDecl.Recv == nil {
+				continue
+			}
+
+			fn, ok := pkg.TypesInfo.Defs[funcDecl.Name].(*types.Func)
+
+			if !ok {
+				continue
+			}
+
+			sig := fn.Signature()
+			owner := shapeWitnessReceiverNamed(sig.Recv().Type())
+
+			if owner == nil || sig.RecvTypeParams() == nil {
+				continue
+			}
+
+			for i := range sig.RecvTypeParams().Len() {
+				owners[sig.RecvTypeParams().At(i)] = owner
+			}
+		}
+	}
+
+	return owners
+}
+
 // shapeWitnessDeclOwning is the selected declaration whose witnessed position tp is: by identity for a function's or a
-// type's own list, by name for a generic type's method, whose receiver list declares copies of the type's parameters.
-// Only a pointer-method parameter is asked about (typeParamErased), so a miss costs nothing elsewhere.
+// type's own list, and for a generic type's method, whose receiver list declares copies of the type's parameters, the
+// receiver's own type at the same position. A receiver of a type that is not selected owns nothing, so its pointer-method
+// parameter stays itself, as the type declares it, whatever another declaration's same-named parameter is (P3, SF2 on
+// the class-B fold). Only a pointer-method parameter is asked about (typeParamErased), so a miss costs nothing elsewhere.
 func shapeWitnessDeclOwning(tp *types.TypeParam) *shapeWitnessDecl {
 	if _, ok := pointerMethodCore(tp); !ok {
 		return nil
@@ -3785,7 +3828,29 @@ func shapeWitnessDeclOwning(tp *types.TypeParam) *shapeWitnessDecl {
 			if selected == tp {
 				return decl
 			}
+		}
+	}
 
+	if owner, ok := shapeWitnessReceiverOwners[tp]; ok {
+		if decl := shapeWitnessDecls[owner]; decl != nil {
+			if selected := decl.tps[tp.Index()]; selected != nil {
+				if _, ok := pointerMethodCore(selected); ok {
+					return decl
+				}
+			}
+		}
+
+		return nil
+	}
+
+	// A receiver parameter from syntax the map did not read: the selected generic TYPE whose list holds the same name at
+	// the same position, never a function's.
+	for _, decl := range shapeWitnessDecls {
+		if _, isType := decl.obj.(*types.TypeName); !isType {
+			continue
+		}
+
+		for _, selected := range decl.tps {
 			if selected.Obj().Name() == tp.Obj().Name() && selected.Index() == tp.Index() && selected.Obj().Pkg() == tp.Obj().Pkg() {
 				if _, ok := pointerMethodCore(selected); ok {
 					return decl

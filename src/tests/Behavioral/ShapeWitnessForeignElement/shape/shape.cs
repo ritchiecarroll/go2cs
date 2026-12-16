@@ -94,4 +94,18 @@ internal static U Got⁔<T, U, TΔGetter>(/*this*/ Holder<T, U, TΔGetter> h)
     where TΔGetter : struct, GetterΔshape<T, U>
 { return TΔGetter.Get(h.V); }
 
+public partial interface Slot_P<S> /*dyn*/ {
+    //  Type constraints: *S
+    // Derived operators: none
+    @string Name();
+}
+
+partial struct Slot<S, P> {
+    public S V;
+}
+
+internal static nint Size⁔<S, P>(/*this*/ Slot<S, P> s) { return 1; }
+
+internal static P Ptr⁔<S, P>(/*this*/ ж<Slot<S, P>> Ꮡs) { return (P)(object)(Ꮡs.ᏑV); }
+
 } // end shape_package

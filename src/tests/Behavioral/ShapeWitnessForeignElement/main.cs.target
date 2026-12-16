@@ -35,6 +35,8 @@ internal static void main() {
     var (ᴛ9, ᴛ10) = inst1.Is(shape.OwnValBox(v));
     fmt.Println(ᴛ9, ᴛ10);
     fmt.Println(inst1.NumGot((elem.Num)21));
+    var (ᴛ11, ᴛ12) = inst1.SlotName(new elem.Item(N: "s"));
+    fmt.Println(ᴛ11, ᴛ12);
 
     fmt.Println(inst1.Describe(p), p.N);
     fmt.Println(inst2.IdentInline(new elem.Item(N: "b")));
