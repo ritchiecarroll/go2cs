@@ -81,6 +81,50 @@ func control(a *[4]uint64) {
 	a[0]++
 }
 
+func deferred(a *[25]uint64) {
+	a[0] += 100
+}
+
+func spawned(a *[25]uint64, done chan bool) {
+	a[1] += 1
+	done <- true
+}
+
+func sites(p *[25]uint64) {
+	done := make(chan bool)
+	go spawned(p, done)
+	<-done
+	defer deferred(p)
+}
+
+var shared *[25]uint64
+
+func global(a *[25]uint64) uint64 {
+	return a[2]
+}
+
+func deref(a *[25]uint64) uint64 {
+	return (*a)[5]
+}
+
+func first[T any](a *[25]uint64, t T) uint64 {
+	return a[6]
+}
+
+func pair[T, U any](a *[25]uint64, t T, u U) uint64 {
+	return a[7]
+}
+
+func (d *state) two(a *[25]uint64) uint64 {
+	return a[8]
+}
+
+type box[T any] struct{ t T }
+
+func (b *box[T]) third(a *[25]uint64) uint64 {
+	return a[9]
+}
+
 func (d *state) permute() {
 	var a *[25]uint64
 	if uintptr(unsafe.Pointer(&d.a))%8 != 0 {
@@ -103,6 +147,10 @@ func main() {
 	fmt.Println(sum(p), copied(p), window(p), d.snapshot(p)[0])
 	c := p
 	fmt.Println(tail(c))
+	sites(p)
+	shared = p
+	var c3 = c
+	fmt.Println(global(shared), deref(c3), first[int](p, 1), pair[int, string](p, 1, "s"), (*state).two(d, p), (&box[int]{}).third(p))
 	var m [4]uint64
 	control(&m)
 	fmt.Println(m[0])
@@ -122,6 +170,18 @@ func main() {
 		{"permute", []string{"twice(a);"}},
 		{"snapshot", []string{"return @unsafe.ArrayPointer<uint64>.Load(a);"}},
 		{"tail", []string{"tail(/*[25]*/ ж<array<uint64>> a)", "return a.ElementRef(24);"}},
+		// A defer site, a go site and a package variable: each passes a view, so each callee keeps its box
+		// (P3 seat read 88, MUST-FIX 1: these sites returned before the veto, CS0103 at the tip).
+		{"deferred", []string{"deferred(/*[25]*/ ж<array<uint64>> a)", "a.ElementRef(0) += 100;"}},
+		{"spawned", []string{"spawned(/*[25]*/ ж<array<uint64>> a,", "a.ElementRef(1) += 1;"}},
+		{"global", []string{"global(/*[25]*/ ж<array<uint64>> a)", "return a.ElementRef(2);"}},
+		// The dereference indexed, a var carrier, explicit type arguments, a method expression and a method of
+		// a generic type (SHOULD-FIX 3 and the NOTE shapes).
+		{"deref", []string{"return a.ElementRef(5);"}},
+		{"first<T>", []string{"return a.ElementRef(6);"}},
+		{"pair<T, U>", []string{"return a.ElementRef(7);"}},
+		{"two", []string{"return a.ElementRef(8);"}},
+		{"third<T>", []string{"return a.ElementRef(9);"}},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)
 

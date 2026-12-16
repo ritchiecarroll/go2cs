@@ -2895,15 +2895,42 @@ name: loud, as before.
 3. **A named array type.** `type T [N]E` and `func (t *T) m()` or `func f(t *T)`: `(*T)(unsafe.Pointer(&x.f))` is
    refused by name at the conversion (the same-type view entry), so no view of a named array reaches a receiver or a
    parameter, and a receiver is never reached by the fixed point.
+4. **A view the walk does not carry.** A view a function returns (`mix(d.words())`), a copy the callee makes of a
+   reached parameter (`c := a; c[1] = 7`) and `&(*a)[i]` in a reached callee each render a value read and refuse by
+   name. The walk carries a view through a conversion, a carrier (an assignment, `:=` or `var`, a package variable
+   included) and a reached parameter passed on; a call at a defer or go statement, a call with explicit type
+   arguments, a method expression and a method of a generic type (its declared parameters) are followed.
 
 ### 24.3 Red first, and the readings
 
 **Red at master.** The behavioral row `ArrayViewParameter` converts and builds clean at master 2fee9c02ae and panics
 at its first view call, C# only: `native-backed array … has no array<T> to dereference`. The cut's emission builds
 and prints the eleven lines `go run` prints, byte for byte (linux, base and cut converted from the same tree). The row
-covers each form of the table in 24.1, the copy `c := p`, a view passed on (`twice(a)`), a nil check, and the
-`ReinterpretedArrayBox` arm (a struct whose field is a `[200]byte` beside a string, so the root holds a reference);
-an ordinary array passed to a reached parameter is its managed control.
+covers each form of the table in 24.1, a view passed on (`twice(a)`), a nil check, a `[200]byte` field beside a
+string (`rstate`: the field is an array with storage of its own, so its view is a `NativeArrayBox` like `state`'s),
+and an ordinary array passed to a reached parameter as its managed control.
+
+**Amendment 2026-12-16 (P3 seat read 88, CHANGES).** Three fixes and the arms they owed:
+
+- MUST-FIX 1: `classifyArgShape` returned at a defer or go site and at a package variable before the view veto, so
+  such a position stayed ref-lowered while the callee read through the box (`ref array<uint64> a` with
+  `Ꮡa.ElementRef(0)`, CS0103). Both now ask the view first, through the one predicate the fixed point uses
+  (`arrayViewParamSets.passesView`). Row arms: `sites` passes a view and an ordinary array at a go site, at two defer
+  sites (a carrier and the conversion written in the call) and through the package variable `shared`.
+- SHOULD-FIX 2: the `ReinterpretedArrayBox` arm is `rs`, whose field `w words` is a struct of four words beside a
+  string, so the field's bytes are inside the struct. `probe4` indexes, ranges both ways, loads, stores and reads past
+  the end under recover (Go's index panic). A scratch copy of the emission that printed the box's type read
+  `ReinterpretedArrayBox` for both calls, and printed go run's lines with that line removed (linux, Release).
+- SHOULD-FIX 3: the row pins `(*a)[i]` (`deref`), the copy `c2 := c` and `var c3 = c2`, and a call with explicit type
+  arguments; the unit guard pins each of the new shapes as well.
+- From the NOTES: `staticPackageCallee` now reads `f[T, U](…)`, pairs a method expression's arguments one position
+  on, and answers the declared method of a generic type (`Origin`), so `pair[int, string](view, …)`,
+  `(*state).two(d, view, …)` and `(&box[int]{}).third(view)` are followed. The three shapes it still does not carry
+  are limit 4 of 24.2.
+
+Red first: the row converted by d2c1d72ab7's converter fails CS0103 five times (`deferred`, `spawned`, `global`);
+with the fold it builds and prints the nineteen lines `go run` prints. The unit guard's new arms are red at
+d2c1d72ab7's two analysis files (six arms) and each plant of `(*a)[i]` and the `var` carrier names its arm.
 
 **Guard.** `TestArrayViewParameterReadsThroughItsBox` (`arrayViewParams_test.go`) pins each callee form and the call
 site, beside a ref-lowered control that no view reaches. Made to fail: with the `array-view` veto removed it went

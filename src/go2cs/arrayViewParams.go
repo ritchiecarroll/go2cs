@@ -48,6 +48,24 @@ func (sets *arrayViewParamSets) mayHoldView(obj *types.Var) bool {
 	return sets != nil && obj != nil && (sets.carriers[obj] || sets.params[obj])
 }
 
+// passesView reports whether an argument or a right side may answer a view: a view conversion, or a variable that may
+// hold one. The fixed point below and the ref-lowering classifier read this one predicate.
+func (sets *arrayViewParamSets) passesView(expr ast.Expr, info *types.Info) bool {
+	if isArrayViewConversion(expr, info) {
+		return true
+	}
+
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+
+	if !ok {
+		return false
+	}
+
+	obj, _ := info.Uses[ident].(*types.Var)
+
+	return sets.mayHoldView(obj)
+}
+
 // arrayViewPointerType reports whether t is a pointer to an UNNAMED array whose element holds no reference in
 // go2cs's model: the pointer a view answers for (keptArrayDoorLength's element test).
 func arrayViewPointerType(t types.Type) bool {
@@ -161,21 +179,7 @@ func collectArrayViewParams(syntax []*ast.File, pkg *types.Package, info *types.
 		return sets
 	}
 
-	isViewArg := func(arg ast.Expr) bool {
-		if isArrayViewConversion(arg, info) {
-			return true
-		}
-
-		ident, ok := ast.Unparen(arg).(*ast.Ident)
-
-		if !ok {
-			return false
-		}
-
-		obj, _ := info.Uses[ident].(*types.Var)
-
-		return sets.mayHoldView(obj)
-	}
+	isViewArg := func(arg ast.Expr) bool { return sets.passesView(arg, info) }
 
 	for changed := true; changed; {
 		changed = false
@@ -188,7 +192,7 @@ func collectArrayViewParams(syntax []*ast.File, pkg *types.Package, info *types.
 		}
 
 		for _, call := range calls {
-			callee := staticPackageCallee(call, info)
+			callee, receiverArgs := staticPackageCallee(call, info)
 
 			if callee == nil || callee.Pkg() != pkg || !declared[callee] {
 				continue
@@ -196,7 +200,13 @@ func collectArrayViewParams(syntax []*ast.File, pkg *types.Package, info *types.
 
 			params := callee.Type().(*types.Signature).Params()
 
-			for i, arg := range call.Args {
+			for argIndex, arg := range call.Args {
+				i := argIndex - receiverArgs
+
+				if i < 0 {
+					continue
+				}
+
 				if i >= params.Len() || call.Ellipsis.IsValid() && i == params.Len()-1 {
 					break
 				}
@@ -216,21 +226,45 @@ func collectArrayViewParams(syntax []*ast.File, pkg *types.Package, info *types.
 	return sets
 }
 
-// staticPackageCallee answers the function or method a call names directly, `f(…)`, `pkg.F(…)` or `x.m(…)`, or nil
-// for any other call (a function value, a conversion, a builtin, an interface method has no body to read).
-func staticPackageCallee(call *ast.CallExpr, info *types.Info) *types.Func {
+// staticPackageCallee answers the function or method a call names directly, `f(…)`, `f[T](…)`, `f[T, U](…)`,
+// `pkg.F(…)`, `x.m(…)` or the method expression `(*T).m(x, …)`, or nil for any other call (a function value, a
+// conversion, a builtin, an interface method has no body to read). The answer is the declared function, never an
+// instantiation, so a method of a generic type names the parameters its declaration holds. receiverArgs is 1 for a
+// method expression, whose first argument is the receiver, so call.Args[i+receiverArgs] meets parameter i.
+func staticPackageCallee(call *ast.CallExpr, info *types.Info) (callee *types.Func, receiverArgs int) {
+	var fn *types.Func
+
 	switch fun := ast.Unparen(call.Fun).(type) {
 	case *ast.Ident:
-		fn, _ := info.Uses[fun].(*types.Func)
+		fn, _ = info.Uses[fun].(*types.Func)
+	case *ast.SelectorExpr:
+		fn, _ = info.Uses[fun.Sel].(*types.Func)
+
+		if selection, ok := info.Selections[fun]; ok && selection.Kind() == types.MethodExpr {
+			receiverArgs = 1
+		}
+	case *ast.IndexExpr:
+		fn = indexedFuncName(fun.X, info)
+	case *ast.IndexListExpr:
+		fn = indexedFuncName(fun.X, info)
+	}
+
+	if fn == nil {
+		return nil, 0
+	}
+
+	return fn.Origin(), receiverArgs
+}
+
+// indexedFuncName answers the function an explicit instantiation names, `f` of `f[T]` or `pkg.F` of `pkg.F[T]`.
+func indexedFuncName(x ast.Expr, info *types.Info) *types.Func {
+	switch name := ast.Unparen(x).(type) {
+	case *ast.Ident:
+		fn, _ := info.Uses[name].(*types.Func)
 		return fn
 	case *ast.SelectorExpr:
-		fn, _ := info.Uses[fun.Sel].(*types.Func)
+		fn, _ := info.Uses[name.Sel].(*types.Func)
 		return fn
-	case *ast.IndexExpr:
-		if ident, ok := ast.Unparen(fun.X).(*ast.Ident); ok {
-			fn, _ := info.Uses[ident].(*types.Func)
-			return fn
-		}
 	}
 
 	return nil

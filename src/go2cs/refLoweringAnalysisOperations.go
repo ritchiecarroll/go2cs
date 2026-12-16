@@ -795,6 +795,12 @@ func callIsDeferOrGo(call *ast.CallExpr, parents map[ast.Node]ast.Node) bool {
 // §3.3 emission rows. deferGo wins over every shape row: the site keeps today's boxed emission.
 func (a *refLoweringAnalysis) classifyArgShape(arg ast.Expr, deferGo bool) (shape, detail string) {
 	if deferGo {
+		if a.arrayViews.passesView(arg, a.info) {
+			// A defer or go site keeps its box, but the callee reads a reached parameter through it
+			// (arrayViewParams.go), so the position must keep the box too: the veto, not the boxed row.
+			return refShapeOtherVeto, "array-view"
+		}
+
 		return refShapeDeferGo, ""
 	}
 
@@ -807,15 +813,15 @@ func (a *refLoweringAnalysis) classifyArgShape(arg ast.Expr, deferGo bool) (shap
 		}
 
 		if obj, ok := a.info.Uses[e].(*types.Var); ok {
+			if a.arrayViews.mayHoldView(obj) {
+				// A view may reach it, a package variable as well as a local: a ref-lowered position derefs the box
+				// at the call, which a view has no array<E> to answer (arrayViewParams.go), so the position keeps the box.
+				return refShapeOtherVeto, "array-view"
+			}
+
 			if obj.Parent() != nil && obj.Parent().Parent() == types.Universe {
 				// Package-scope pointer var: carries its box exactly like a local pointer var.
 				return refShapePointerVar, "global"
-			}
-
-			if a.arrayViews.mayHoldView(obj) {
-				// A view may reach it: a ref-lowered position derefs the box at the call, which a view has no
-				// array<E> to answer (arrayViewParams.go), so the position keeps the box.
-				return refShapeOtherVeto, "array-view"
 			}
 		}
 

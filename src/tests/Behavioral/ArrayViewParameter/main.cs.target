@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δsync = sync_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -92,6 +93,96 @@ internal static /*[25]*/ array<uint64> snapshot(this ref rstate r, /*[25]*/ ж<a
     return @unsafe.ArrayPointer<uint64>.Load(a);
 }
 
+partial struct words {
+    internal uint64 a, b, c, d;
+}
+
+partial struct rs {
+    internal words w;
+    internal @string name;
+}
+
+internal static (uint64 s, @string msg) probe4(/*[4]*/ ж<array<uint64>> a, nint past) { uint64 s = default; @string msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("probe4.func1")] () => {
+        var r = recover(); if (r != nil) {
+            msg = fmt.Sprint(r);
+        }
+    }, ref ᒐ);
+    a.ElementRef(1) += 5;
+    a.ElementRef(2) = a.ElementRef(1) * 2;
+    foreach (var (i, x) in @unsafe.ArrayPointer<uint64>.Elements(a, 4)) {
+        s += (uint64)i * x;
+    }
+    foreach (var (_, x) in range(@unsafe.ArrayPointer<uint64>.Load(a))) {
+        s += x;
+    }
+    var v = @unsafe.ArrayPointer<uint64>.Load(a);
+    v[3] = 9;
+    @unsafe.ArrayPointer<uint64>.Store(a, v);
+    s += a.ElementRef(past);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (s, msg); }
+
+internal static void deferred(/*[25]*/ ж<array<uint64>> a) {
+    a.ElementRef(0) += 100;
+}
+
+internal static void spawned(/*[25]*/ ж<array<uint64>> a, ж<Δsync.WaitGroup> wg) {
+    a.ElementRef(1) += 200;
+    wg.Done();
+}
+
+internal static ж<array<uint64>> shared = ж<array<uint64>>.NilBoxOfDims(25L);
+
+internal static uint64 global(/*[25]*/ ж<array<uint64>> a) {
+    a.ElementRef(2) = 300;
+    return a.ElementRef(2) + a.ElementRef(24);
+}
+
+internal static partial void sites(ж<state> d, /*[25]*/ ж<array<uint64>> m, bool useView) { GoFrame ᒐ = default; try {
+    var a = m;
+    if (useView) {
+        a = @unsafe.ArrayPointer<uint64>.Of(d.Ꮡa, 25);
+    }
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(1);
+    goǃ(spawned, a, Ꮡwg);
+    Ꮡwg.Wait();
+    defer(deferred, a, ref ᒐ);
+    defer(deferred, @unsafe.ArrayPointer<uint64>.Of(d.Ꮡa, 25), ref ᒐ);
+    shared = m;
+    if (useView) {
+        shared = @unsafe.ArrayPointer<uint64>.Of(d.Ꮡa, 25);
+    }
+    fmt.Println(global(shared));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static uint64 deref(/*[25]*/ ж<array<uint64>> a) {
+    a.ElementRef(5) = 5;
+    return a.ElementRef(5) + a.ElementRef(6);
+}
+
+internal static uint64 first<T>(/*[25]*/ ж<array<uint64>> a, T t) {
+    return a.ElementRef(0);
+}
+
+internal static uint64 pair<T, U>(/*[25]*/ ж<array<uint64>> a, T t, U u) {
+    return a.ElementRef(1) + a.ElementRef(0);
+}
+
+internal static uint64 two(this ref state d, /*[25]*/ ж<array<uint64>> a, /*[25]*/ ж<array<uint64>> Ꮡm) {
+    ref var m = ref Ꮡm.DerefOrNull();
+
+    return a.ElementRef(24) + m[24];
+}
+
+partial struct box<T> {
+    internal T t;
+}
+
+internal static uint64 third<T>(this ref box<T> b, /*[25]*/ ж<array<uint64>> a) {
+    return a.ElementRef(3);
+}
+
 internal static void permute(this ж<state> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
@@ -141,6 +232,24 @@ internal static void main() {
         r.a[i] = (byte)(i * 3);
     }
     r.run();
+
+    var q = Ꮡ(new rs(w: new words(1, 2, 3, 4), name: "q"));
+    var (ᴛ1, ᴛ2) = probe4(@unsafe.ArrayPointer<uint64>.Of(q.Ꮡw, 4), 3);
+    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = probe4(@unsafe.ArrayPointer<uint64>.Of(q.Ꮡw, 4), 4);
+    fmt.Println(ᴛ3, ᴛ4);
+    fmt.Println(q.w, q.name);
+
+    ref var o = ref heap(new array<uint64>(25), out var Ꮡo);
+    sites(d, Ꮡo, true);
+    sites(d, Ꮡo, false);
+    fmt.Println(d.a[0], d.a[8], d.a[16], d.a[199], o[0], o[1], o[2]);
+
+    var c = @unsafe.ArrayPointer<uint64>.Of(d.Ꮡa, 25);
+    var c2 = c;
+    ж<array<uint64>> c3 = c2;
+    fmt.Println(deref(c2), deref(c3), first(c3, (@string)"s"), pair<nint, @string>(c2, 1, (@string)"s"));
+    fmt.Println(((Func<ж<state>, ж<array<uint64>>, ж<array<uint64>>, uint64>)(main_package.two))(d, c, Ꮡo), (Ꮡ(new box<nint>())).third(c3));
 
     ref var m = ref heap(new array<uint64>(25), out var Ꮡm);
     twice(Ꮡm);

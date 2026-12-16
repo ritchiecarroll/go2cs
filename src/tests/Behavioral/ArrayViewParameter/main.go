@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"sync"
 	"unsafe"
 )
 
@@ -76,7 +77,8 @@ func isNil(a *[25]uint64) bool {
 	return a == nil
 }
 
-// rstate holds a reference, so it has no address to view: the view of its bytes is read again at every access.
+// rstate holds a reference beside a [200]byte field. The field is an array with storage of its own, so the view over
+// it is a native window like state's; rs below is the struct whose field's bytes live inside the struct.
 type rstate struct {
 	a    [200]byte
 	name string
@@ -95,6 +97,100 @@ func (r *rstate) run() {
 
 func (r *rstate) snapshot(a *[25]uint64) [25]uint64 {
 	return *a
+}
+
+// words is a field whose bytes are inside the struct, and rs holds a reference beside it: a view of that field reads
+// and writes the field's live bytes at every access (the reinterpreted kind, design section 19).
+type words struct{ a, b, c, d uint64 }
+
+type rs struct {
+	w    words
+	name string
+}
+
+// probe4 indexes, ranges both ways, loads, stores, and reads past the end under recover.
+func probe4(a *[4]uint64, past int) (s uint64, msg string) {
+	defer func() {
+		if r := recover(); r != nil {
+			msg = fmt.Sprint(r)
+		}
+	}()
+	a[1] += 5
+	(*a)[2] = a[1] * 2
+	for i, x := range a {
+		s += uint64(i) * x
+	}
+	for _, x := range *a {
+		s += x
+	}
+	v := *a
+	v[3] = 9
+	*a = v
+	s += a[past]
+	return s, msg
+}
+
+// deferred and spawned receive the pointer at a defer and a go site.
+func deferred(a *[25]uint64) {
+	a[0] += 100
+}
+
+func spawned(a *[25]uint64, wg *sync.WaitGroup) {
+	a[1] += 200
+	wg.Done()
+}
+
+// shared is a package variable a view is stored in before a call passes it.
+var shared *[25]uint64
+
+func global(a *[25]uint64) uint64 {
+	a[2] = 300
+	return a[2] + a[24]
+}
+
+func sites(d *state, m *[25]uint64, useView bool) {
+	a := m
+	if useView {
+		a = (*[25]uint64)(unsafe.Pointer(&d.a))
+	}
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go spawned(a, &wg)
+	wg.Wait()
+	defer deferred(a)
+	defer deferred((*[25]uint64)(unsafe.Pointer(&d.a)))
+	shared = m
+	if useView {
+		shared = (*[25]uint64)(unsafe.Pointer(&d.a))
+	}
+	fmt.Println(global(shared))
+}
+
+// deref indexes the pointer's dereference.
+func deref(a *[25]uint64) uint64 {
+	(*a)[5] = 5
+	return (*a)[5] + (*a)[6]
+}
+
+// first is generic; pair and second take explicit type arguments.
+func first[T any](a *[25]uint64, t T) uint64 {
+	return a[0]
+}
+
+func pair[T, U any](a *[25]uint64, t T, u U) uint64 {
+	return a[1] + a[0]
+}
+
+// two is a method reached through a method expression.
+func (d *state) two(a *[25]uint64, m *[25]uint64) uint64 {
+	return a[24] + m[24]
+}
+
+// box is a generic type whose method takes the pointer.
+type box[T any] struct{ t T }
+
+func (b *box[T]) third(a *[25]uint64) uint64 {
+	return a[3]
 }
 
 func (d *state) permute() {
@@ -143,6 +239,25 @@ func main() {
 		r.a[i] = byte(i * 3)
 	}
 	r.run()
+
+	// The reinterpreted kind: a view of a field whose bytes are inside a struct that holds a reference.
+	q := &rs{w: words{1, 2, 3, 4}, name: "q"}
+	fmt.Println(probe4((*[4]uint64)(unsafe.Pointer(&q.w)), 3))
+	fmt.Println(probe4((*[4]uint64)(unsafe.Pointer(&q.w)), 4))
+	fmt.Println(q.w, q.name)
+
+	// A defer and a go site, and a package variable, each passing a view or an ordinary array.
+	var o [25]uint64
+	sites(d, &o, true)
+	sites(d, &o, false)
+	fmt.Println(d.a[0], d.a[8], d.a[16], d.a[199], o[0], o[1], o[2])
+
+	// The carriers: a copy of a carrier and a var declaration.
+	c := (*[25]uint64)(unsafe.Pointer(&d.a))
+	c2 := c
+	var c3 = c2
+	fmt.Println(deref(c2), deref(c3), first(c3, "s"), pair[int, string](c2, 1, "s"))
+	fmt.Println((*state).two(d, c, &o), (&box[int]{}).third(c3))
 
 	// The control: an ordinary array through the same functions.
 	var m [25]uint64

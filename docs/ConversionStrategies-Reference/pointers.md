@@ -4591,7 +4591,7 @@ it names. When a package passes one to a `*[N]E` parameter of its own functions,
 that holds it, the converter keeps the parameter a pointer and reads it in place, wherever the caller's pointer
 came from. The shape is `golang.org/x/crypto/sha3`'s, a pointer that is either a fresh array or a view:
 
-<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:16-27 -->
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:17-28 -->
 ```go
 // mix reads and writes every element.
 func mix(a *[25]uint64) {
@@ -4606,7 +4606,7 @@ func twice(a *[25]uint64) {
 	mix(a)
 }
 ```
-<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:100-109 -->
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:196-205 -->
 ```go
 func (d *state) permute() {
 	var a *[25]uint64
@@ -4619,7 +4619,7 @@ func (d *state) permute() {
 	d.n++
 }
 ```
-<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:13-22 -->
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:14-23 -->
 ```csharp
 internal static void mix(/*[25]*/ ж<array<uint64>> a) {
     foreach (var i in range(25)) {
@@ -4632,7 +4632,7 @@ internal static void twice(/*[25]*/ ж<array<uint64>> a) {
     mix(a);
 }
 ```
-<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:95-106 -->
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:186-197 -->
 ```csharp
 internal static void permute(this ж<state> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();

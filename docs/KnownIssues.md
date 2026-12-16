@@ -1764,16 +1764,23 @@ The rule and its guards are in
 A pointer to an array taken over other memory, `(*[25]uint64)(unsafe.Pointer(&d.a))`, has no array value of its own,
 so the converted function that receives it as a `*[25]uint64` reads and writes its elements in place, as Go does:
 an index, a store of the whole array, a load, a range, a slice and an element's address. The converter finds those
-functions by following the calls a package makes to its own functions and methods. Three shapes are not followed:
+functions by following the calls a package makes to its own functions and methods, including calls at a `defer` or
+`go` statement, calls with explicit type arguments, method expressions and methods of generic types. These shapes are
+not followed:
 
 - **A call from another package.** An exported `func F(a *[N]E)` that only another package calls with such a view
   panics on entry ("native-backed array ... has no array<T> to dereference"), where Go reads the array.
 - **An indirect call, or a view stored first.** A call through a function value, a method value or an interface,
   and a view that reaches the function through a struct field or a variable a closure assigns, panic the same way.
-- **A view of a struct that holds a reference.** When the struct the view is taken from holds a reference (a
-  string, a slice, a pointer), the function can index it, load it, store it and range it, but a slice of it and the
-  address of one element panic by name, as they do for the view itself (see
-  [the same-type view entry](#a-same-type-array-view-of-a-struct-field-has-three-limits)).
+- **A view returned by a function, a copy the function makes, or an element's address through the dereference.**
+  `f(d.view())`, `c := a; c[1] = 7` inside the function, and `&(*a)[i]` inside the function panic by name. Write
+  `a[i]` and `&a[i]`, and pass a variable the view is assigned to.
+- **A view of a field whose bytes are inside a struct that holds a reference.** When the field is not an array of its
+  own (a struct of words, a scalar) and the struct around it holds a reference (a string, a slice, a pointer), the
+  function can index the view, load it, store it and range it, but a slice of it and the address of one element panic
+  by name, as they do for the view itself (see
+  [the same-type view entry](#a-same-type-array-view-of-a-struct-field-has-three-limits)). A field that is an array,
+  such as `[200]byte`, has storage of its own and has no such limit.
 
 **Workaround.** Pass the view to a function of the same package, called by name, or copy the array, work on the
 copy and store it back (`v := *p; f(&v); *p = v`).
