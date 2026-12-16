@@ -281,7 +281,7 @@ instantiation, because the constraint's own `*T` term is the argument, so its ty
 (`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
 emitted in `package_info.cs`:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:136-151 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:149-169 -->
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
@@ -304,9 +304,55 @@ or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
 Three uses need a witness go2cs cannot place, and each is refused by name with `GO2CS2013`: a method value taken
 through `PT` (`f := p.Set`), a pointer type argument that is not to a non-generic named type the package can name
-(`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to a generic function whose constraint is
-neither `PT`'s own constraint nor one that constraint embeds. A `PT` converted to a non-empty interface converts at
-run time through its dynamic type, as in the unwitnessed function below.
+(`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to a generic function whose constraint no
+bridge below reaches. A `PT` converted to a non-empty interface converts at run time through its dynamic type, as in
+the unwitnessed function below.
+
+`PT` passed on to a generic function whose constraint `PT`'s own satisfies without being it or embedding it passes a
+**bridge** witness: C# checks a witness interface by name, so the caller's witness cannot stand for the callee's, and
+the bridge is a static witness of the callee's interface that forwards each method to the caller's. `SetGetter[T]`
+lists `Set` without embedding `Setter[T]`:
+
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/forwards.go:26-30 -->
+```go
+func CoverForward[T any, PT SetGetter[T]](s string) string {
+	var v T
+	setOne[T, PT](&v, s)
+	return PT(&v).Get()
+}
+```
+
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/forwards.cs.target:35-42 -->
+```csharp
+public static @string CoverForward<T, PTΔSetGetter>(@string s)
+    /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
+    where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
+{
+    ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
+    setOne<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>>(Ꮡv, s);
+    return PTΔSetGetter.Get(Ꮡv);
+}
+```
+
+The bridge is declared once in `package_info.cs`, generic over the callee interface's own type parameters, so every
+forward between the two interfaces with the same arrangement of type arguments shares it:
+
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:174 -->
+```csharp
+    public readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
+```
+
+The call adds no witness parameter to the caller, and no reflection runs: `W.Set` is a static call on the caller's own
+witness. Two inline constraints spelled the same are one type in Go and two lifts in C# (`inlineSet_PT`,
+`InlineForward_PT`), so a forward between them takes a bridge too. A callee whose type arguments reorder the caller's
+names the positions (`PutterΔshapeViaHolderΔ1Δ0`). The bridge covers two constraints the converting package declares,
+each of whose type arguments is one of the callee constraint's, with the same pointer term, and with every method of
+the callee's in the caller's at an identical signature; any other forward the families of extra witness parameters do
+not take is refused with `GO2CS2013`.
+<!-- 2026-12-16, C1 (claude/c1-note1-rawgo; COORD 20261216T074048Z ruled the pick GO with the Via bridge). Before it
+     the three forwards in PointerMethodConstraint/forwards.go were refused at forwards.go(20,2), (28,2) and (56,9)
+     by the tip converter, and the bridge cure converts, builds and prints Go's 38 lines. shapeWitnessSatisfies
+     takes a bridgeable pair as satisfied, so the families pass mints no extra witness parameter for it. -->
 
 A function its own package never instantiates with a pointer (`inspector.All` in golang.org/x/tools, instantiated
 only by its importers) has no witness when its body selects no method through `PT`, and keeps its erased form: `PT` is
@@ -339,6 +385,8 @@ the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the un
 the interface conversions among them, from the declaring package and from an importing one, values against Go), and by
 `TestPointerMethodCoreRecognizesTheIdiom`,
 `TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
+`TestPointerMethodNarrowerForwardPassesABridge` (the bridges of a narrower named constraint, of two inline constraints
+spelled alike and of a reordering callee, the caller's arity kept, each bridge declared once),
 `TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, the method call witnessed from its own
 source, the method value refused, a method through a self-referential constraint refused, a method of a generic
 type selecting through its receiver's `PT` refused, an unselected generic type's receiver keeping its `PT` beside a
