@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<point, sayer>(Pointer = true)]
+[assembly: GoImplement<point, shower>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,12 +55,12 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 214, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 240, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 371, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 379, 5, 3)]
-[assembly: GoBoundedGoroutine("main.cs", 392, 5, 4)]
-[assembly: GoBoundedGoroutine("main.cs", 401, 5, 5)]
+[assembly: GoBoundedGoroutine("main.cs", 217, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 243, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 430, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 438, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 451, 5, 4)]
+[assembly: GoBoundedGoroutine("main.cs", 460, 5, 5)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -68,7 +70,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUloKCpoKCqABVXIKSpoKSgpSCkpSCgpSCkKKSqIKSgoKUgpKClIKSgpSCkoKUgpKWooKClIKSgpiigoKUgpKClIKSgpSigqyigoKUgpKClIKSgpSigqqCkoKUgpKClIKSgpSikoKmopKCpqKSgqaigoKClKKCgoKWooKCgpaCkoKmgpKCqIKSgpSCkoKUgpKCqoKAkoKSgpSCgJKCkoKUgoKCgpKSgoKCgpKSgpKCkJCCkpKCgoKCgpKSgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "98-98:1;272-272:1;279-279:1;300-300:1", "", "", "195:17,201:17,207:17,214:21,221:17,227:17,233:17,240:21,246:17,252:17,292:17,300:17,308:17,352:17,362:17", "140:39,141:9,347:47,348:9,357:44,358:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUloKCpoKCqABYXIKSpoKSgpSCkpSCgpSCkKKSqIKSgoKUgpKClIKSgpSCkoKUgpKWooKClIKSgpiigoKUgpKClIKSgpSigqyigoKUgpKClIKSgpSigqqCkoKUgpKClIKSgpSikoKmopKCpqKSgqaigoKClKKCgoKWooKCgpaCkoKmgpKCqIKSgpSCkoKUgpKCqKKCgsSC2IKCtJaigoKUgqiCgoKS7IKAkoKqgoCSgpKClIKAkoKSgpSCgoKCkpKCgoKCkpKCkoKQkIKSkoKCgoKCkpKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "98-98:1;308-308:1;316-316:1;323-323:1;344-344:1", "", "", "198:17,204:17,210:17,217:21,224:17,230:17,236:17,243:21,249:17,255:17,295:17,303:17,311:17,352:17,367:17,386:17,389:17,401:17,411:17,421:17", "143:39,144:9,398:56,399:9,406:47,407:9,416:44,417:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,6 +86,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface sayer {}
+    internal partial interface shower {}
     internal partial struct alt {}
     internal partial struct chained {}
     internal partial struct counted {}

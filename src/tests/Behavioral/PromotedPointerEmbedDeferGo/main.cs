@@ -83,6 +83,9 @@ internal static void Report(this alt recvᴛ, nint n) => global::System.Runtime.
 // Go method set entry for 'alt.Reset()', which outer promotes from an embedded field; alt is defined over it.
 internal static void Reset(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Reset();
 
+// Go method set entry for 'alt.Say()', which outer promotes from an embedded field; alt is defined over it.
+internal static nint Say(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Say();
+
 // Go method set entry for 'alt.Show()', which outer promotes from an embedded field; alt is defined over it.
 internal static nint Show(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Show();
 
@@ -343,6 +346,62 @@ internal static void foreignMethodValue(panelHolder ph) {
     f();
 }
 
+internal static void rangeReassignedParameter(ж<point> Ꮡp, slice<ж<point>> ps) { GoFrame ᒐ = default; try {
+    ref var pΔ1 = ref Ꮡp.DerefOrNull();
+
+    defer(() => Ꮡp.Value.Show(), ref ᒐ);
+    var f = () => Ꮡp.Get();
+    foreach (var (_, vᴛ1) in range(ps)) {
+        Ꮡp = vᴛ1;
+        pΔ1 = ref Ꮡp.DerefOrNull();
+
+    }
+    fmt.Println("range", f(), pΔ1.x);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial interface shower {
+    nint Show();
+}
+
+internal static void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
+    defer(() => sΔ1.Show(), ref ᒐ);
+    foreach (var (_, vᴛ1) in range(ss)) {
+        sΔ1 = vᴛ1;
+
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static nint Say(this ж<point> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (Ꮡp == nil) {
+        fmt.Println("say nil");
+        return 0;
+    }
+    fmt.Println("say", p.x);
+    return p.x;
+}
+
+internal static ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r = default; GoFrame ᒐ = default; try {
+    defer(() => r.Say(), ref ᒐ);
+    var f = () => r.Say();
+    var fʗ1 = f;
+    defer(() => fʗ1(), ref ᒐ);
+    r = b;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
+
+partial interface sayer {
+    nint Say();
+}
+
+internal static sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("namedInterfaceResult.func1")] () => {
+        fmt.Println("recovered", recover() != nil);
+    }, ref ᒐ);
+    defer(() => s.Say(), ref ᒐ);
+    s = new pointжsayer(b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
+
 internal static void nilEmbedded() { GoFrame ᒐ = default; try {
     defer([GoFunc("nilEmbedded.func1")] () => {
         fmt.Println("recovered", recover() != nil);
@@ -445,6 +504,10 @@ internal static partial void main() {
     foreignTwoPointers(new panelHolder(lib.NewPanel(1)));
     foreignOnePointer(new panelValue(lib.NewPanel(1).Value));
     foreignMethodValue(new panelHolder(lib.NewPanel(1)));
+    rangeReassignedParameter(Ꮡ(new point(1, 0)), [Ꮡ(new point(2, 0))]);
+    rangeReassignedInterface(new pointжshower(Ꮡ(new point(1, 0))), [new pointжshower(Ꮡ(new point(2, 0)))]);
+    namedResultReturned(Ꮡ(new point(2, 0)));
+    namedInterfaceResult(Ꮡ(new point(2, 0)));
 }
 
 } // end main_package

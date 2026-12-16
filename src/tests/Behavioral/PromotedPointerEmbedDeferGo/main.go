@@ -266,6 +266,50 @@ func foreignMethodValue(ph panelHolder) {
 	f()
 }
 
+// A range clause assigns the parameter too: Go calls Show and Get on the first p.
+func rangeReassignedParameter(p *point, ps []*point) {
+	defer p.Show()
+	f := p.Get
+	for _, p = range ps {
+	}
+	fmt.Println("range", f(), p.x)
+}
+
+type shower interface{ Show() int }
+
+func rangeReassignedInterface(s shower, ss []shower) {
+	defer s.Show()
+	for _, s = range ss {
+	}
+}
+
+// Say is nil-safe, so a call on a nil *point prints; its result makes a deferred call a thunk.
+func (p *point) Say() int {
+	if p == nil {
+		fmt.Println("say nil")
+		return 0
+	}
+	fmt.Println("say", p.x)
+	return p.x
+}
+
+// A return with operands assigns the named result before the deferred calls run: Go binds the nil r at the defer.
+func namedResultReturned(b *point) (r *point) {
+	defer r.Say()
+	f := r.Say
+	defer f()
+	return b
+}
+
+type sayer interface{ Say() int }
+
+// On a nil interface result Go faults at the defer statement itself, before the return assigns it.
+func namedInterfaceResult(b *point) (s sayer) {
+	defer func() { fmt.Println("recovered", recover() != nil) }()
+	defer s.Say()
+	return b
+}
+
 // A nil embedded pointer faults when the deferred call runs, after the statements past the defer; a nil outer
 // faults at the defer statement itself, when Go reads the embed.
 func nilEmbedded() {
@@ -351,4 +395,8 @@ func main() {
 	foreignTwoPointers(panelHolder{lib.NewPanel(1)})
 	foreignOnePointer(panelValue{*lib.NewPanel(1)})
 	foreignMethodValue(panelHolder{lib.NewPanel(1)})
+	rangeReassignedParameter(&point{1, 0}, []*point{{2, 0}})
+	rangeReassignedInterface(&point{1, 0}, []shower{&point{2, 0}})
+	namedResultReturned(&point{2, 0})
+	namedInterfaceResult(&point{2, 0})
 }
