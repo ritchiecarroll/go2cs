@@ -1249,7 +1249,7 @@ public static class StructDeclarationSyntaxExtensions
 
             // The receiver is the type ITSELF (value/ref/in) — NOT the ж<T> box form, which
             // GetForeignBoxReceiverMethodNames covers and which binds on a box hop, not m_box.Value.<embed>.
-            if (SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type) &&
+            if (ReceiverIsType(method, type) &&
                 !methods.ContainsKey(method.Name))
             {
                 methods[method.Name] = method.Parameters[0].RefKind;
@@ -1257,5 +1257,23 @@ public static class StructDeclarationSyntaxExtensions
         }
 
         return methods;
+    }
+
+    // A method's receiver is the type itself. For a closed instantiation of a generic struct
+    // (`lib.ViaPtr<nint>`) the extension is declared over the OPEN receiver, `Name<T>(this ref ViaPtr<T>)`,
+    // and binds by inference: it counts when its receiver is the same definition over the method's own type
+    // parameters, in order.
+    private static bool ReceiverIsType(IMethodSymbol method, INamedTypeSymbol type)
+    {
+        ITypeSymbol receiver = method.Parameters[0].Type;
+
+        if (SymbolEqualityComparer.Default.Equals(receiver, type))
+            return true;
+
+        return type.IsGenericType &&
+               receiver is INamedTypeSymbol { IsGenericType: true } openReceiver &&
+               SymbolEqualityComparer.Default.Equals(openReceiver.OriginalDefinition, type.OriginalDefinition) &&
+               openReceiver.TypeArguments.Length == method.TypeParameters.Length &&
+               openReceiver.TypeArguments.Zip(method.TypeParameters, (argument, parameter) => SymbolEqualityComparer.Default.Equals(argument, parameter)).All(same => same);
     }
 }
