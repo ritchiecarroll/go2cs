@@ -29,7 +29,9 @@ namespace go2cs.Tests;
 /// struct's promoted-method class, and binds a closed <c>Gen&lt;nint&gt;</c> by inference. The by-ref scan compared the
 /// receiver to the CLOSED type, so it missed the method and the adapter passed the readonly copy: CS1620 (NOTE4,
 /// <c>ViaPtr[T]{*Inner}</c> as <c>Namer</c> from another package). Behavioral GenericDefinedForeignShapes is the
-/// end-to-end guard.
+/// end-to-end guard. The same scan decides which members a struct DECLARES beside an embedded interface: a generic
+/// struct's own <c>Name&lt;T&gt;(this W&lt;T&gt;)</c> was missed the same way, and the adapter forwarded <c>Name</c> to the
+/// embedded <c>Namer</c> field, a silent wrong answer.
 /// </remarks>
 [TestClass]
 public class ForeignCopyBoundValueAdapterTests
@@ -77,6 +79,21 @@ public class ForeignCopyBoundValueAdapterTests
                 {
                     public T V;
                 }
+
+                public partial interface Namer
+                {
+                    int Name();
+                }
+
+                // A generic struct that embeds Namer and declares its own Name, which shadows the promoted one.
+                public partial struct W<T>
+                {
+                    public Namer Namer;
+                    public T V;
+                }
+
+                // W's own value-receiver Name, declared over the OPEN receiver.
+                public static int Name<T>(this W<T> target) => 1;
             }
 
             // Gen's promoted-method class, as StructTypeTemplate mints it: each forwarder over the OPEN receiver.
@@ -96,6 +113,7 @@ public class ForeignCopyBoundValueAdapterTests
 
         [assembly: GoImplement<global::go.lib_package.Outer, global::go.main_package.Incer>]
         [assembly: GoImplement<global::go.lib_package.Gen<nint>, global::go.main_package.GenIncer>]
+        [assembly: GoImplement<global::go.lib_package.W<nint>, global::go.main_package.WNamer>]
 
         namespace go;
 
@@ -112,6 +130,11 @@ public class ForeignCopyBoundValueAdapterTests
             {
                 void IncG();
                 int AddG(int delta);
+            }
+
+            internal partial interface WNamer
+            {
+                int Name();
             }
         }
         """;
@@ -192,6 +215,21 @@ public class ForeignCopyBoundValueAdapterTests
         StringAssert.Contains(adapter, "var copy‿ = m_value;");
         StringAssert.Contains(adapter, "global::go.libᴛGenᴛpkg.IncG(ref copy‿);");
         StringAssert.Contains(adapter, "return global::go.libᴛGenᴛpkg.AddG(ref copy‿, delta);");
+    }
+
+    // NOTE4 fold: the own-member scan must find W's own Name over the open receiver, or the adapter forwards to the
+    // embedded interface and the interface call answers with the embedded method: no error, the wrong method.
+    [TestMethod]
+    public void AGenericStructsOwnValueMethodWinsOverItsEmbeddedInterface()
+    {
+        (string adapter, string hintName, Compilation updated) = RunImplementGenerator("-global__go.main_package.WNamer-");
+
+        List<Diagnostic> errors = AdapterErrors(updated, hintName);
+
+        Assert.AreEqual(0, errors.Count, $"the adapter must compile: {string.Join("; ", errors.Select(error => $"{error.Id} {error.GetMessage()}"))}\n{adapter}");
+
+        Assert.IsFalse(adapter.Contains("m_value.Namer.Name()"), $"the adapter must not forward to the embedded interface:\n{adapter}");
+        StringAssert.Contains(adapter, "global::go.lib_package.Name(m_value)");
     }
 
     [TestMethod]

@@ -1,5 +1,6 @@
 namespace go.GenericDefinedForeignShapes;
 
+using fmt = fmt_package;
 using strconv = strconv_package;
 
 partial class gdlib_package {
@@ -41,5 +42,23 @@ partial struct ViaPtr<T> {
     /*embed*/ public ж<Inner> Inner;
     public T V;
 }
+
+partial struct embeddedNamer {
+}
+
+internal static @string Name⁔(/*this*/ embeddedNamer _) { return "embedded"; }
+
+partial struct W<T> {
+    /*embed*/ public Namer Namer;
+    public T V;
+}
+
+internal static @string Name⁔<T>(/*this*/ W<T> w) {
+    w = w.ΔClone();
+
+    return "own:"u8 + fmt.Sprint((w.V.ΔCopy()).OrTypedNilOf());
+}
+
+public static W<T> NewW<T>(T v) { return new W<T>(Namer: new embeddedNamer(), V: v.ΔCopy()); }
 
 } // end gdlib_package

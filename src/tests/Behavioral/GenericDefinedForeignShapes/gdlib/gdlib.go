@@ -1,9 +1,13 @@
-// Package gdlib holds the two generic shapes a consumer package reaches across a
-// package boundary: a generic defined type over a basic type, and a generic struct
-// that promotes a method through an embedded pointer.
+// Package gdlib holds the generic shapes a consumer package reaches across a
+// package boundary: a generic defined type over a basic type, a generic struct
+// that promotes a method through an embedded pointer, and a generic struct whose
+// own method shadows the one its embedded interface promotes.
 package gdlib
 
-import "strconv"
+import (
+	"fmt"
+	"strconv"
+)
 
 // ID is a generic defined type over int. Its C# declaration must carry the
 // type-parameter list, or every use of ID<T> is CS0308.
@@ -43,3 +47,19 @@ type ViaPtr[T any] struct {
 	*Inner
 	V T
 }
+
+type embeddedNamer struct{}
+
+func (embeddedNamer) Name() string { return "embedded" }
+
+// W embeds Namer and declares its own Name, which shadows the promoted one. Its
+// value adapter must see W's own value-receiver Name on the open generic type,
+// or it forwards to the embedded interface and answers "embedded".
+type W[T any] struct {
+	Namer
+	V T
+}
+
+func (w W[T]) Name() string { return "own:" + fmt.Sprint(w.V) }
+
+func NewW[T any](v T) W[T] { return W[T]{Namer: embeddedNamer{}, V: v} }

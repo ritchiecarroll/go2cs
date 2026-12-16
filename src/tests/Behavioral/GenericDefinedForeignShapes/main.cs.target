@@ -37,6 +37,10 @@ internal static void main() {
     fmt.Println(n.Name(), v.V);
     v.Inner.S = "y";
     fmt.Println(n.Name());
+
+    var w = gdlib.NewW<nint>(7);
+    gdlib.Namer wn = new gdlib_WᴠNamer<nint>(w);
+    fmt.Println(wn.Name(), w.Name(), w.Namer.Name());
 }
 
 } // end main_package

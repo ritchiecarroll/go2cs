@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(go.GenericDefinedForeignShapes.gdlib_package.Code<>), typeof(fmt_package.Stringer), Pointer = true)]
 [assembly: GoImplement(typeof(go.GenericDefinedForeignShapes.gdlib_package.Key<,>), typeof(fmt_package.Stringer))]
+[assembly: GoImplement(typeof(go.GenericDefinedForeignShapes.gdlib_package.W<>), typeof(go.GenericDefinedForeignShapes.gdlib_package.Namer))]
 [assembly: GoImplement<go.GenericDefinedForeignShapes.gdlib_package.ViaPtr<nint>, go.GenericDefinedForeignShapes.gdlib_package.Namer>]
 // </InterfaceImplementations>
 
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsigoKUgoKCgpSCgoKUkoKSgpSCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsmgoKUgoKCgpSCgoKUkoKSgpSCgoKClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

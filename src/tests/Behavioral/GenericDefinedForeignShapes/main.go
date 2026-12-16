@@ -3,7 +3,9 @@
 // type parameters and constraints (CS0308 otherwise), and a generic struct that
 // promotes a pointer-receiver method through an embedded pointer, whose value
 // adapter must match the method's receiver against the open generic type
-// (CS1620 otherwise).
+// (CS1620 otherwise). A generic struct whose own method shadows its embedded
+// interface's method must forward to its own method across the package boundary,
+// or the interface call answers with the embedded one.
 package main
 
 import (
@@ -40,4 +42,8 @@ func main() {
 	fmt.Println(n.Name(), v.V)
 	v.Inner.S = "y"
 	fmt.Println(n.Name())
+
+	w := gdlib.NewW(7)
+	var wn gdlib.Namer = w
+	fmt.Println(wn.Name(), w.Name(), w.Namer.Name())
 }

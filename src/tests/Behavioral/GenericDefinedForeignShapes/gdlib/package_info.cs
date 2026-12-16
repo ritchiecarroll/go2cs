@@ -39,7 +39,9 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(W<>), typeof(Namer), Promoted = true)]
 [assembly: GoImplement<Inner, Namer>(Pointer = true)]
+[assembly: GoImplement<embeddedNamer, Namer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,7 +55,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("gdlib.go", "gdlib.cs", "AAgYusqQupSUAAkM")]
+[assembly: GoPositionMap("gdlib.go", "gdlib.cs", "AAkgusqQupSUAAkMAAkYAAYUoKQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericDefinedForeignShapes;
@@ -70,6 +72,7 @@ public static partial class gdlib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct embeddedNamer {}
     public partial interface Namer {}
     public partial struct Code<T> {}
     public partial struct ID<T> {}
@@ -77,6 +80,7 @@ public static partial class gdlib_package
     public partial struct Key<K, V> {}
     public partial struct Small<T> {}
     [GoValueClone("V")] public partial struct ViaPtr<T> {}
+    [GoValueClone("V")] public partial struct W<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -86,6 +90,7 @@ public static partial class gdlib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸstrconv() => builtin.initPackage(typeof(strconv_package));
     // </ImportInitializers>
 }
@@ -101,6 +106,8 @@ public static partial class gdlib_package
 [GoMethodHost(typeof(gdlib_package.ID<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛID;
 [GoMethodHost(typeof(gdlib_package.Inner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛInner;
 [GoMethodHost(typeof(gdlib_package.Key<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛKey;
+[GoMethodHost(typeof(gdlib_package.W<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛW;
+[GoMethodHost(typeof(gdlib_package.embeddedNamer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛembeddedNamer;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -120,5 +127,11 @@ partial class gdlibᴛInner {
 }
 partial class gdlibᴛKey {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String<K, V>(this Key<K, V> k) => gdlib_package.String⁔<K, V>(k);
+}
+partial class gdlibᴛW {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<T>(this W<T> w) => gdlib_package.Name⁔<T>(w);
+}
+partial class gdlibᴛembeddedNamer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this embeddedNamer _) => gdlib_package.Name⁔(_);
 }
 // </MethodForwarders>
