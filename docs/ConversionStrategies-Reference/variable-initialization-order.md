@@ -8,7 +8,7 @@ Go initializes package-level variables in **dependency order** (spec: "within a 
 2. **Cross-file through a function:** syscall's `var Stdin = getStdHandle(STD_INPUT_HANDLE)` — the initializer calls a package *function* whose body reads zsyscall_windows.go's `procGetStdHandle`. Same failure, invisible to a direct-reference scan; dependencies must be resolved transitively through same-package function bodies (and func-literal bodies — an IIFE initializer executes at init time), exactly as Go's own analysis does.
 3. **Same-file forward reference:** `var first = base + 1` declared above `var base = 41` — C# reads `base`'s zero value (silently wrong value, no crash).
 
-**The conversion:** `collectMovedInitVars` (converter: `initOrderOperations.go`) walks `types.Info.InitOrder` — Go's authoritative dependency-sorted initializer list — resolving each initializer's same-package var dependencies transitively through package function/method bodies. An initializer moves when a dependency is cross-file, a same-file forward reference, or **itself moved** (a moved var is only assigned in the ctor, so its dependents can no longer stay field initializers regardless of layout). A moved var is emitted as a **bare field** plus a tiny **init method beside it in its home file** (so the rendered expression keeps that file's using aliases), and a generated `package_init.cs` supplies the package class's **static constructor**, calling the methods in InitOrder:
+**The conversion:** `collectMovedInitVars` (converter: `initOrderOperations.go`) walks `types.Info.InitOrder` — Go's authoritative dependency-sorted initializer list — resolving each initializer's same-package var dependencies transitively through package function/method bodies. The transitive answer is computed once per strongly connected component of the package's call graph (`initOrderReach.go`), so every function in a cycle gets the whole cycle's answer, and no answer depends on which initializer, or which map order, reached a function first (`TestInitOrderRelocationIgnoresVisitOrder`). An initializer moves when a dependency is cross-file, a same-file forward reference, or **itself moved** (a moved var is only assigned in the ctor, so its dependents can no longer stay field initializers regardless of layout). A moved var is emitted as a **bare field** plus a tiny **init method beside it in its home file** (so the rendered expression keeps that file's using aliases), and a generated `package_init.cs` supplies the package class's **static constructor**, calling the methods in InitOrder:
 
 ```go
 // syscall_windows.go
@@ -147,7 +147,7 @@ const TimeFormat = "Mon, 02 Jan 2006 15:04:05 GMT"
 var timeFormats = []string{TimeFormat, time.RFC850, time.ANSIC}
 ```
 
-Read before its initializer runs, `TimeFormat` is the empty `@string`, and `net/http`'s date parsing silently loses its primary format. `collectRefs` records package-scope `*types.Const` references whose emission is an initialized field (`constEmittedAsInitializedField`, keyed off the constant's **value kind** — string always; int, float and complex only where the magnitude escapes to `GoBigConst`), resolved transitively through function bodies on the same memoized graph the var closure uses. A const dependency forces the move under the same two rules a var dependency does: declared in a different file, or later in the same file. A const is of course never itself *relocatable*, so only its declaration site matters.
+Read before its initializer runs, `TimeFormat` is the empty `@string`, and `net/http`'s date parsing silently loses its primary format. `collectRefs` records package-scope `*types.Const` references whose emission is an initialized field (`constEmittedAsInitializedField`, keyed off the constant's **value kind** — string always; int, float and complex only where the magnitude escapes to `GoBigConst`), resolved transitively through function bodies on the same component walk the var closure uses. A const dependency forces the move under the same two rules a var dependency does: declared in a different file, or later in the same file. A const is of course never itself *relocatable*, so only its declaration site matters.
 
 The emission side needed the matching half. Relocation lived only in the **non-constant** initializer arm (`tv.Value == nil`), yet a Go-**constant**-valued initializer is just as order-sensitive in C#: Go folds the value at compile time, but the conversion deliberately keeps the *source expression* for readability, and that expression still reads the field:
 
@@ -217,7 +217,7 @@ the package's static constructor never builds it.
      pinned by src/tests/GenTests/LazyHolderGeneratorTests.cs:165 (`"internal static ref Box _Lu => ref lazyᴛ_Lu._Lu;",`);
      a readonly box's by-value accessor src/gen/go2cs-gen/LazyHolderGenerator.cs:132 (`source.Append($"{memberIndent}{Accessibility(field)} static {type} {fieldName} => {holderName}.{fieldName};\r\n");`).
      The marker: src/core/golib/GoLazyAttribute.cs. Kept out of the ordered ctor:
-     src/go2cs/initOrderOperations.go:342 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
+     src/go2cs/initOrderOperations.go:210 (`if len(initializer.Lhs) == 1 && isLazyPackageVar(initializer.Lhs[0]) {`). -->
 
 **Which initializers are eligible.** Building the value later must not change it, and building it must do nothing
 anyone could see. `lazyInitializerRefusal` accepts:
@@ -315,7 +315,7 @@ per allocation, func literal values, and an address taken before a var's first r
      the list :38 (`var lazyPackageVars = map[string]map[string]bool{`). The refusals: src/go2cs/visitValueSpec.go:863
      (`cannot be built on its first read: %s`), :878 (`its initializer spills a hoisted holder`). The reader's gate, at
      go1.26.10: GOROOT/src/runtime/malloc.go:1039 (`const sizeSpecializedMallocEnabled = goexperiment.SizeSpecializedMalloc`).
-     package_init.cs: src/go2cs/initOrderOperations.go:709 (`func retireStalePackageInitFile(outputDir string) error {`),
+     package_init.cs: src/go2cs/initOrderOperations.go:577 (`func retireStalePackageInitFile(outputDir string) error {`),
      src/go2cs/platformEmit.go:1796 (`func retireUnemittedPackageInitFiles(coreDir string, targets []string, emissions []*platformEmission, emitted map[string]bool) (int, error) {`).
      Guards: src/go2cs/lazyPackageVar_test.go:158 (`func TestLazyPackageVarIsBuiltOnFirstRead(t *testing.T) {`), :502
      (`func TestLazyPackageVarRefusesByName(t *testing.T) {`), :412 (`func TestLazyPackageVarCarriesItsBox(t *testing.T) {`);

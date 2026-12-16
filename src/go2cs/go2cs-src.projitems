@@ -464,6 +464,8 @@
     <None Include="$(MSBuildThisFileDirectory)initChainTestHostAssembly_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderInvisibleCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)initOrderReach.go" />
+    <None Include="$(MSBuildThisFileDirectory)initOrderReach_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderTupleSpec_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initScopeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)initScope_test.go" />

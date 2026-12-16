@@ -151,130 +151,24 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 		}
 	}
 
-	// Transitive closure: all package vars reachable from a function (cycle-safe, memoized).
-	closureCache := map[*types.Func]map[*types.Var]bool{}
-	inProgress := map[*types.Func]bool{}
-
-	var funcClosure func(fn *types.Func) map[*types.Var]bool
-
-	funcClosure = func(fn *types.Func) map[*types.Var]bool {
-		if cached, ok := closureCache[fn]; ok {
-			return cached
-		}
-
-		if inProgress[fn] {
-			return nil // recursion cycle — the outer walk already accumulates these refs
-		}
-
-		directVars, hasBody := funcVarRefs[fn]
-
-		if !hasBody {
-			return nil // imported/bodyless (asm) function — no same-package var deps
-		}
-
-		inProgress[fn] = true
-		result := map[*types.Var]bool{}
-
-		for varObj := range directVars {
-			result[varObj] = true
-		}
-
-		for callee := range funcFuncRefs[fn] {
-			for varObj := range funcClosure(callee) {
-				result[varObj] = true
-			}
-		}
-
-		delete(inProgress, fn)
-		closureCache[fn] = result
-
-		return result
-	}
-
-	// Same transitive closure over the INITIALIZED-FIELD CONSTS a function reaches. A Go constant
+	// Transitive closure over the package's call graph, computed once per strongly connected component
+	// (initOrderReach.go): the package vars a function reaches.
+	//
+	// The INITIALIZED-FIELD CONSTS a function reaches. A Go constant
 	// whose value is a string (`const labelPipe label = "pipe"`), or whose magnitude escapes to
 	// GoBigConst, has neither a C# `const` form nor a property form — it is emitted as a
 	// `static readonly` FIELD (see constEmittedAsInitializedField), so it is subject to exactly
 	// the cross-part field-initializer ordering C# leaves undefined, just like a package var.
-	constClosureCache := map[*types.Func]map[*types.Const]bool{}
-	constInProgress := map[*types.Func]bool{}
-
-	var constClosure func(fn *types.Func) map[*types.Const]bool
-
-	constClosure = func(fn *types.Func) map[*types.Const]bool {
-		if cached, ok := constClosureCache[fn]; ok {
-			return cached
-		}
-
-		if constInProgress[fn] {
-			return nil // recursion cycle — the outer walk already accumulates these refs
-		}
-
-		directConsts, hasBody := funcConstRefs[fn]
-
-		if !hasBody {
-			return nil // imported/bodyless (asm) function — no same-package const deps
-		}
-
-		constInProgress[fn] = true
-		result := map[*types.Const]bool{}
-
-		for constObj := range directConsts {
-			result[constObj] = true
-		}
-
-		for callee := range funcFuncRefs[fn] {
-			for constObj := range constClosure(callee) {
-				result[constObj] = true
-			}
-		}
-
-		delete(constInProgress, fn)
-		constClosureCache[fn] = result
-
-		return result
-	}
-
+	//
 	// Tier C's extra edge: does a function TRANSITIVELY reach a body that reads a hoisted
 	// string-literal field? Those fields are ordinary C# static field initializers declared above
 	// their first-using function, so they are subject to the very cross-part ordering C# leaves
 	// undefined — a package-level var initializer that calls such a function could observe
 	// `default(@string)` ("") instead of the literal. Relocating that initializer into the ordered
 	// static ctor closes the class, because C# runs EVERY static field initializer (all parts)
-	// before any static-ctor body. Same memoized, cycle-safe shape as funcClosure above; keyed on
-	// the same funcFuncRefs graph (see hoistedLiteralOperations.go §4.4).
-	hoistReaderCache := map[*types.Func]bool{}
-	hoistInProgress := map[*types.Func]bool{}
-
-	var readsHoistedClosure func(fn *types.Func) bool
-
-	readsHoistedClosure = func(fn *types.Func) bool {
-		if cached, ok := hoistReaderCache[fn]; ok {
-			return cached
-		}
-
-		if hoistInProgress[fn] {
-			return false // recursion cycle — the outer walk already accumulates this edge
-		}
-
-		hoistInProgress[fn] = true
-		result := funcReadsHoistedLiteral(fn)
-
-		if !result {
-			for callee := range funcFuncRefs[fn] {
-				if readsHoistedClosure(callee) {
-					result = true
-					break
-				}
-			}
-		}
-
-		delete(hoistInProgress, fn)
-		hoistReaderCache[fn] = result
-
-		return result
-	}
-
+	// before any static-ctor body. Keyed on the same funcFuncRefs graph (see
+	// hoistedLiteralOperations.go §4.4).
+	//
 	// Does a function TRANSITIVELY start a goroutine? An initializer that does must not run as a field initializer of
 	// a package outside GOROOT: field initializers run inside the class's type initializer (initPackageVars), and a
 	// goroutine that reads a static of the class waits for that type initializer to finish, so an initializer that waits
@@ -285,38 +179,12 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 	// it calls one that does. A library or test host runs ᴛᴛinit
 	// inside its module initializer, where the read still waits (KnownIssues: package initialization outside the
 	// standard library), and a goroutine started through an interface method or a function value this package calls is
-	// not in this closure. Same memoized, cycle-safe shape as above.
-	goroutineCache := map[*types.Func]bool{}
-	goroutineInProgress := map[*types.Func]bool{}
-
-	var startsGoroutineClosure func(fn *types.Func) bool
-
-	startsGoroutineClosure = func(fn *types.Func) bool {
-		if cached, ok := goroutineCache[fn]; ok {
-			return cached
-		}
-
-		if goroutineInProgress[fn] {
-			return false
-		}
-
-		goroutineInProgress[fn] = true
-		result := funcStartsGoroutine[fn]
-
-		if !result {
-			for callee := range funcFuncRefs[fn] {
-				if startsGoroutineClosure(callee) {
-					result = true
-					break
-				}
-			}
-		}
-
-		delete(goroutineInProgress, fn)
-		goroutineCache[fn] = result
-
-		return result
-	}
+	// not in this closure.
+	reach := computeFuncReach(funcFuncRefs, funcVarRefs, funcConstRefs, funcStartsGoroutine, funcReadsHoistedLiteral)
+	funcClosure := reach.varsOf
+	constClosure := reach.constsOf
+	readsHoistedClosure := reach.readsHoistedOf
+	startsGoroutineClosure := reach.startsGoroutineOf
 
 	fileOf := func(pos token.Pos) string {
 		if pos == token.NoPos {
