@@ -729,6 +729,7 @@ func main() {
 // now names the lift the declaration names. The written instantiation `Tagged[Label, *Label]` renders from the
 // resolved type, so it names only the argument the C# type keeps (it named both, CS0305).
 func TestHomeInstantiatedInlineIdiomTypeConverts(t *testing.T) {
+	isolateConverterPathGlobals(t)
 	takeUnresolvedDynamicTypes()
 
 	lines := convertWithoutComments(t, homeInstantiatedInlineIdiomFixture)
