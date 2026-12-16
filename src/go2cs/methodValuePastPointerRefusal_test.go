@@ -18,6 +18,7 @@ const methodValuePastPointerLib = `package lib
 type counter struct{ n int }
 
 func (c *counter) Bump()   { c.n++ }
+func (c *counter) Next() int { c.n++; return c.n }
 func (c counter) Read() int { return c.n }
 
 // In embeds its unexported embed by pointer.
@@ -104,6 +105,7 @@ func TestMethodValuePastPointerSites(t *testing.T) {
 		{"two bindings", `func main() { p := h{lib.NewIn()}; f, g := p.Read, p.Read; _, _ = f, g }`, 2},
 		{"deferred pointer method", `func main() { p := h{lib.NewIn()}; defer p.Bump() }`, 1},
 		{"go statement of a pointer method", `func main() { p := h{lib.NewIn()}; go p.Bump() }`, 1},
+		{"deferred pointer method with a result", `func main() { p := h{lib.NewIn()}; defer p.Next() }`, 1},
 		{"deferred pointer method through a value embed of the foreign struct", `type hv struct{ lib.In }; func main() { x := &hv{*lib.NewIn()}; defer x.Bump() }`, 1},
 		{"deferred pointer method past a second unexported hop", `type d struct{ *lib.Deep }; func main() { x := d{lib.NewDeep()}; defer x.Bump() }`, 1},
 

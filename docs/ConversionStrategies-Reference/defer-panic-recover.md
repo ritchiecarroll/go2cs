@@ -1576,7 +1576,8 @@ the embedded field now does not move the deferred call, as in Go. A method WITH 
 when the call ran: `op.point = other` after the defer showed the new point where Go shows the original, and a nil
 `op` faulted at the function's exit instead of at the statement. A method on a VALUE embed reached through the pointer
 (`type ptrThenValue struct{ *midv }`, `type midv struct{ point }`) keeps the field-reference emission,
-`vʗ1.midv.of(midv.Ꮡpoint).Move`. Where the walk would name another package's unexported embed, which C# keeps
+`vʗ1.midv.of(midv.Ꮡpoint).Move`, and with a result its thunk takes that address as `ᴛ0` at the statement,
+`defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.midv.of(midv.Ꮡpoint), ref ᒐ)`; before, `op.midv = other` after the defer moved it. Where the walk would name another package's unexported embed, which C# keeps
 `internal`, the conversion is refused by name (GO2CS2026, see
 [Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused)): `defer h.Inc()` over `type h struct{
 *lib.PtrIn }`, `type PtrIn struct{ *counter }`.

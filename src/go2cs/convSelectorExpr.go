@@ -3674,6 +3674,41 @@ func pointerPromotedBoxPath(sel *types.Selection) []*types.Var {
 	return path
 }
 
+// pointerMethodBelowPointerEmbed reports a POINTER-receiver method promoted onto a VALUE embed that lies below an embed
+// of pointer type: `op.Show` over `type ptrThenValue struct{ *midv }`, `type midv struct{ point }`, with `Show` on
+// `*point`. Go takes the value's address through that pointer where the method value, or the deferred or spawned call,
+// is bound, so a later write of the pointer embed does not move it. A path whose only pointer is the receiver
+// expression itself is not here: the capture copy of the expression already holds that pointer.
+func pointerMethodBelowPointerEmbed(sel *types.Selection) bool {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return false
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); !isPtrRecv {
+		return false
+	}
+
+	path := promotedPathCrossingPointer(sel)
+
+	if len(path) < 2 {
+		return false
+	}
+
+	if _, lastIsPtr := types.Unalias(path[len(path)-1].Type()).(*types.Pointer); lastIsPtr {
+		return false
+	}
+
+	for _, field := range path[:len(path)-1] {
+		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
+			return true
+		}
+	}
+
+	return false
+}
+
 // valuePromotedValuePath reports a value method promoted through value embeds only (selection depth 2 or more, no
 // pointer on the path or in the receiver expression). A copy of the outer receiver copies the embed the method is
 // declared on, so the receiver temp that serves a direct method serves this one unchanged.

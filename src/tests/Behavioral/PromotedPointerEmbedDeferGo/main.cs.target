@@ -193,26 +193,26 @@ internal static partial void spawnedResult(ж<outer> Ꮡop, ж<point> other, cha
 internal static void valueEmbedViaPointer(ж<ptrThenValue> Ꮡop, ж<midv> other) { GoFrame ᒐ = default; try {
     ref var op = ref Ꮡop.DerefOrNull();
 
-    defer(() => Ꮡop.Value.midv.of(midv.Ꮡpoint).Show(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.midv.of(midv.Ꮡpoint), ref ᒐ);
     op.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void valueEmbedViaElement(slice<ptrThenValue> vs, ж<midv> other) { GoFrame ᒐ = default; try {
     var vsʗ1 = vs;
-    defer(() => vsʗ1[0].midv.of(midv.Ꮡpoint).Show(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), vsʗ1[0].midv.of(midv.Ꮡpoint), ref ᒐ);
     vs[0].midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void valueEmbedWrittenThrough(ptrThenValue v) { GoFrame ᒐ = default; try {
     var vʗ1 = v;
-    defer(() => vʗ1.midv.of(midv.Ꮡpoint).Show(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), vʗ1.midv.of(midv.Ꮡpoint), ref ᒐ);
     v.midv.point = new point(9, 0);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void spawnedValueEmbed(ж<ptrThenValue> Ꮡop, ж<midv> other, channel<nint> c) {
     ref var op = ref Ꮡop.DerefOrNull();
 
-    goǃ(ᴛ1 => Ꮡop.Value.midv.of(midv.Ꮡpoint).Ping(ᴛ1), c.AsSendOnly());
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Ping(ᴛ1), Ꮡop.Value.midv.of(midv.Ꮡpoint), c.AsSendOnly());
     op.midv = other;
 }
 

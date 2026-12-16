@@ -934,8 +934,10 @@ func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 	// A pointer method promoted through an embedded pointer is called on that pointer, which Go evaluates at the
 	// statement on any receiver expression, an identifier too: its capture copy shares a pointer that holds the embed
 	// (`defer op.Get()` with `op *outer`, or `m.Get()` two pointer embeds down). The method group binds it
-	// (pointerPromotedBoxGroup); the lambda form takes it as the snapshot (deferGoPointerPromotedReceiver).
-	if pointerPromotedBoxPath(selection) != nil {
+	// (pointerPromotedBoxGroup); the lambda form takes it as the snapshot (deferGoPointerPromotedReceiver). So is a
+	// pointer method on a VALUE embed below a pointer embed, called on that value's address: `defer op.Show()` with
+	// `type ptrThenValue struct{ *midv }`, `type midv struct{ point }` takes `Ꮡop.Value.midv.of(midv.Ꮡpoint)` there.
+	if pointerPromotedBoxPath(selection) != nil || pointerMethodBelowPointerEmbed(selection) {
 		if sig, isSig := selection.Obj().Type().(*types.Signature); isSig {
 			return &lateReceiver{sig: sig, x: selectorExpr.X}
 		}

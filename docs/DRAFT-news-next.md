@@ -273,6 +273,7 @@
   it ran, printing `5 107` where Go prints `12 100`. A promoted method with a result, `defer op.Show()`, built
   everywhere but read the embed when the call ran, through a pointer outer, an element or a second pointer embed,
   and a nil outer faulted at exit rather than at the statement; it now binds the pointer at the statement as well.
+  So does a method with a result on a value embed below a pointer embed, which read the pointer embed late.
   Past another package's unexported embed it builds where Go
   promotes an exported pointer embed through it, and is otherwise refused by name (GO2CS2026).
   A parenthesized instantiated generic, `(gen[int])(9)`, is now the plain call too; it was CS0119, or CS1002
@@ -283,4 +284,5 @@
        keeps runtime mfinal.cs.auto's echoed `unsafe.Sizeof((any)(nil))`). P3 170100Z SF1-SF2 fold: the walk
        takes nameablePromotionPath; methodValuePastPointerRefusal.go refuses the rest; four row arms added.
        Reviewer read of b65a06da5d (COORD 174302Z): the result-method shape takes the ᴛ0 snapshot through
-       deferGoLateReceiver and deferGoPointerPromotedReceiver; nil arms; unit pin promotedPointerBoxGroup_test.go. -->
+       deferGoLateReceiver and deferGoPointerPromotedReceiver; nil arms; unit pin promotedPointerBoxGroup_test.go.
+       Follow-up branch claude/p2-promoted-value-embed-defer (COORD 183434Z): pointerMethodBelowPointerEmbed. -->

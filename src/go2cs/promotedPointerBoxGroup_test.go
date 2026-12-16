@@ -10,7 +10,8 @@
 // through an embedded pointer is made on that pointer, which Go evaluates at the statement. A void method binds the
 // pointer's box method group; a method with a result takes the pointer as the thunk's `ᴛ0`. Before, the group bound
 // the outer value (CS1503, CS1620, CS1615, or CS1113 at arity zero), and the thunk of a method with a result read the
-// embed when it ran (`() => Ꮡop.Value.Show()`), so a write to the embed after the statement moved the call.
+// embed when it ran (`() => Ꮡop.Value.Show()`), so a write to the embed after the statement moved the call. A method on
+// a VALUE embed below a pointer embed takes that value's address as `ᴛ0` the same way.
 
 package main
 
@@ -63,6 +64,14 @@ func resultTwoPointers(t twoPtr) { defer t.Show() }
 
 func resultGo(op *outer) { go op.Show() }
 
+type midv struct{ point }
+
+type ptrThenValue struct{ *midv }
+
+func valueBelowPointer(op *ptrThenValue) { defer op.Show() }
+
+func valueBelowPointerElement(vs []ptrThenValue) { defer vs[0].Show() }
+
 func main() {}
 `)
 
@@ -101,6 +110,8 @@ func main() {}
 		"defer(ᴛ0 => ᴛ0.Show(), osʗ1[0].point, ref ᒐ);",
 		"defer(ᴛ0 => ᴛ0.Show(), tʗ1.outer.Value.point, ref ᒐ);",
 		"goǃ(ᴛ0 => ᴛ0.Show(), op.Value.point);",
+		"defer(ᴛ0 => ᴛ0.Show(), op.Value.midv.of(midv.Ꮡpoint), ref ᒐ);",
+		"defer(ᴛ0 => ᴛ0.Show(), vsʗ1[0].midv.of(midv.Ꮡpoint), ref ᒐ);",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("missing %s in:\n%s", want, mainCs)

@@ -1245,7 +1245,8 @@ through a pointer embed that lies past an unexported embed of another package: `
 `type In struct{ *counter }` in `lib` and `Read` declared on `counter`. The diagnostic names the binding, the method,
 the unexported embed and the pointer embed. A deferred or `go` statement's call of a POINTER-receiver method promoted
 through a pointer embed past such an embed is refused the same way: `defer h.Inc()` over `type h struct{ *lib.PtrIn }`,
-with `type PtrIn struct{ *counter }` in `lib` and `Inc` declared on `*counter`.
+with `type PtrIn struct{ *counter }` in `lib` and `Inc` declared on `*counter`, and so is one that returns a result,
+`defer h.N()`, whose earlier closure form built but read the pointer when the deferred call ran.
 
 **Cause.** Go binds a copy of the value the method is declared on, reached through the pointers when the binding
 runs, so a later write through the pointer does not change what the bound method reads. That value is reached only
