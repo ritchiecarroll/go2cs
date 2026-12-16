@@ -10,7 +10,7 @@ partial struct P {
 
 public static @string Show(this ref P p) { return fmt.Sprint("P", p.n); }
 
-partial class PP /*ж<P>*/;
+partial struct PP /*ж<P>*/;
 
 partial interface Shower {
     @string Show();

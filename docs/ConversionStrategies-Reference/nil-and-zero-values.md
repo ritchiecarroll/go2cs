@@ -506,11 +506,11 @@ on the return path).
 
 ## A named pointer type crosses into `any` as its own typed nil
 
-A Go defined pointer type (`type P *T`) becomes a generated wrapper class, and the zero value of a
-class is a null reference. So wherever a value of a named pointer type enters an empty interface,
-the converter turns a null wrapper into the type's canonical typed nil, the same instance a `P(nil)`
-conversion yields. The interface then holds dynamic type `P` as Go's does: `x != nil` is true,
-`x.(P)` succeeds with a nil result, `%T` prints `main.P` and a type switch takes `case P`.
+A Go defined pointer type (`type P *T`) becomes a generated struct over its `ж<T>` box, and the zero
+value of that struct is a `P` that holds no box: it is already the type's typed nil, the same value
+a `P(nil)` conversion yields. So a value of a named pointer type enters an empty interface bare, and
+the interface holds dynamic type `P` as Go's does: `x != nil` is true, `x.(P)` succeeds with a nil
+result, `%T` prints `main.P` and a type switch takes `case P`.
 
 ```go
 type T struct{ n int }
@@ -534,30 +534,29 @@ func main() {
 <!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:101-110 -->
 ```csharp
     P p = default;
-    any x = (p ?? (P)nil);
+    any x = p;
     report("assign P", x);
 
     IP ip = default;
-    any y = (ip ?? (IP)nil);
+    any y = ip;
     report("assign IP", y);
 
     ж<T> up = default;
     any z = up.OrTypedNil();
 ```
 
-`(P)nil` is the wrapper's public conversion from `nil`, which answers the type's canonical typed nil
-(`NilInstance`), so the form holds for a named pointer type of another package too. The unnamed
-`*T` beside it takes the [pointer arm](#a-pointer-crossing-into-an-interface-carries-its-static-type-however-the-pointer-was-produced)
-(`.OrTypedNil()`, `ж<T>.NilBox`); the wrapper is not a `ж<T>`, so that accessor cannot serve it.
+The unnamed `*T` beside it is different: `ж<T>` is a class, so its nil is a null reference that
+would box as Go's nil interface, and it takes the
+[pointer arm](#a-pointer-crossing-into-an-interface-carries-its-static-type-however-the-pointer-was-produced)
+(`.OrTypedNil()`, `ж<T>.NilBox`).
 
-**Every boxing slot takes it**: an assignment, a return, an argument, a map value, an `[]any`
-element, a struct-literal `any` field, a map miss, a struct field and a slice element. A rendering
-that cannot be null passes through bare: a conversion of nil or of an address, such as `P(nil)` or
-`P(&t)`.
+**No boxing slot needs a form of its own**, for a named pointer type of this package or of another:
+an assignment, a return, an argument, a map value, an `[]any` element, a struct-literal `any` field,
+a map miss, a struct field and a slice element all pass the value bare.
 
 **A value of type-parameter type** boxed inside a generic body takes golib's `OrTypedNilOf`, which
-decides per type argument; for a named pointer type argument it answers the same `NilInstance`. An
-ERASED pointer-core parameter (`[P *T]`) is not one: it renders as its pointer's `ж<T>` and takes the
+decides per type argument. A named pointer type argument is a struct, so it is never null and boxes
+as itself. An ERASED pointer-core parameter (`[P *T]`) renders as its pointer's `ж<T>` and takes the
 pointer arm, `p.OrTypedNil()` ([generic-constraints](generic-constraints.md)).
 
 <!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:37 -->
@@ -565,8 +564,8 @@ pointer arm, `p.OrTypedNil()` ([generic-constraints](generic-constraints.md)).
 internal static any boxE<E>(E e) {
 ```
 
-**Limits.** A named `unsafe.Pointer` (`type UP unsafe.Pointer`) is a generated struct, cannot be
-null, and takes nothing. A named pointer type has no methods, so it never reaches a non-empty
+**Limits.** A named `unsafe.Pointer` (`type UP unsafe.Pointer`) is a generated struct too, and
+likewise takes nothing. A named pointer type has no methods, so it never reaches a non-empty
 interface.
 
 Guarded by: the `NamedPointerNilInterface` behavioral test (every slot above, named and unnamed,
@@ -574,6 +573,11 @@ through `== nil`, `%T`, `%v`, three assertions and a type switch, output-compare
 <!-- i9, 2026-11-24, R's board row of 2026-11-23: before the converter arm, 17 of the guard's 22 lines differed from Go
 (every named-pointer row read nil=true, %T=<nil>, case nil; the comma-ok assertion failed; x==x2 read false). With the
 converter arm and without the golib arm, exactly the two generic named-pointer rows still differed. -->
+<!-- R, 2026-12-16 (defined pointer as a struct, option A): the wrapper became a struct over its box, whose default is
+the typed nil, so the converter's `(p ?? (P)nil)` coalesce was removed from every boxing slot. The re-transpiled guard
+dropped all 28 of its coalesce sites and stays output-equal to `go run`. Before, this section described the wrapper
+class and its NilInstance. -->
+
 
 ## Pointer-to-interface assignment through selector fields
 A selector assignment whose LHS field is an interface (`h.d = s`) uses the type of the **whole selector expression**, not just the selected identifier name, when deciding whether to wrap the RHS in an interface adapter. If the RHS is a pointer-typed identifier, the adapter receives the pointer box so a dereferenced value alias is not copied into a pointer-only implementation. The generated form matches other pointer-to-interface conversion sites:

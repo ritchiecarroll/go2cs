@@ -70,9 +70,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial class PP {}
     public partial interface Shower {}
     public partial struct P {}
+    public partial struct PP {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -8,7 +8,7 @@ public partial struct node {
     internal nint v;
 }
 
-partial class NodePtr /*ж<node>*/;
+partial struct NodePtr /*ж<node>*/;
 
 internal static nint value<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
@@ -108,7 +108,7 @@ public partial struct deep {
     internal inner @in;
 }
 
-partial class DeepPtr /*ж<deep>*/;
+partial struct DeepPtr /*ж<deep>*/;
 
 internal static ж<nint> addrField<P>(P p)
     where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>

@@ -44,7 +44,7 @@ partial struct SP {
 
 public static nint M(this SP s) { return 0; }
 
-/*[4]*/ partial class P /*ж<array<nint>>*/;
+/*[4]*/ partial struct P /*ж<array<nint>>*/;
 
 partial struct holder {
     internal ж<map</*[2]*/ array<int32>, bool>> pm;
@@ -111,9 +111,9 @@ internal static void main() {
     fmt.Println("defined pointer type:");
     P p = default;
     var pʗ1 = p;
-    line("var p P", [GoFunc("main.func22")] () => reflect.TypeOf((pʗ1 ?? (P)nil)).String());
+    line("var p P", [GoFunc("main.func22")] () => reflect.TypeOf(pʗ1).String());
     var pʗ2 = p;
-    line("var p P elem len", [GoFunc("main.func23")] () => reflect.TypeOf((pʗ2 ?? (P)nil)).Elem().Len());
+    line("var p P elem len", [GoFunc("main.func23")] () => reflect.TypeOf(pʗ2).Elem().Len());
     line("TypeFor[P] elem len", [GoFunc("main.func24")] () => reflect.TypeFor<P>().Elem().Len());
     line("P(&[4]int{..}) elem len", [GoFunc("main.func25")] () => reflect.TypeOf(new P(Ꮡ(array<nint>([1, 2, 3, 4])))).Elem().Len());
     line("P(nil) elem len", [GoFunc("main.func26")] () => reflect.TypeOf((P)nil).Elem().Len());

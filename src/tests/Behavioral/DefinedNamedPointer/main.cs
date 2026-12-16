@@ -15,15 +15,15 @@ public partial struct pair {
     internal @string b;
 }
 
-partial class P /*ж<pair>*/;
+partial struct P /*ж<pair>*/;
 
-partial class P2 /*ж<pair>*/;
+partial struct P2 /*ж<pair>*/;
 
-partial class P3 /*ж<pair>*/;
+partial struct P3 /*ж<pair>*/;
 
-partial class X /*ж<pair>*/;
+partial struct X /*ж<pair>*/;
 
-partial class B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
+partial struct B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
 
 partial struct eface {
     internal @unsafe.Pointer rtype;
@@ -59,7 +59,7 @@ internal static void main() {
 
     @try("1 P2(nil) in any", [GoFunc("main.func1")] () => {
         P2 n2 = default;
-        any v = (n2 ?? (P2)nil);
+        any v = n2;
         var (q, ok) = v._<P2>(ᐧ);
         return fmt.Sprint(reflect.TypeOf(v), " ", ok, " ", q == nil);
     });
@@ -80,7 +80,7 @@ internal static void main() {
     @try("4 P3 (depth 2) over a live pointer", [GoFunc("main.func4")] () => {
         var r = new P3((ж<pair>)new P2(ppʗ3));
         r.A = 5;
-        any v = (r ?? (P3)nil);
+        any v = r;
         var (_, ok) = v._<P3>(ᐧ);
         return fmt.Sprint(reflect.TypeOf(v), " ", ok, " ", (ж<pair>)(r) == ppʗ3, " ", Ꮡp.Value.A);
     });
@@ -104,7 +104,7 @@ internal static void main() {
     @try("8 %T through an interface", [GoFunc("main.func8")] () => {
         P2 n2 = default;
         var evalᴛ1 = lib.New(1);
-        return fmt.Sprintf("%T %T %T %T %T"u8, (any)new P(ppʗ5), (any)new P2(ppʗ5), (any)new P3((ж<pair>)new P2(ppʗ5)), (any)(n2 ?? (P2)nil), (any)(new B((ж<lib.T>)evalᴛ1) ?? (B)nil));
+        return fmt.Sprintf("%T %T %T %T %T"u8, (any)new P(ppʗ5), (any)new P2(ppʗ5), (any)new P3((ж<pair>)new P2(ppʗ5)), (any)n2, (any)new B((ж<lib.T>)evalᴛ1));
     });
     var ppʗ6 = pp;
     @try("9 depth 2 straight to and from P", [GoFunc("main.func9")] () => {
@@ -119,14 +119,14 @@ internal static void main() {
         b.N = 7;
         var back = new lib.P((ж<lib.T>)b);
         B nb = default;
-        any v = (b ?? (B)nil);
+        any v = b;
         var (_, ok) = v._<B>(ᐧ);
         return fmt.Sprint(lp.N, " ", back == lp, " ", ok, " ", nb == nil, " ", new lib.P((ж<lib.T>)nb) == nil);
     });
     var ppʗ7 = pp;
     @try("11 P2 through the interface header", [GoFunc("main.func11")] () => {
         P2 n2 = default;
-        @unsafe.Pointer word = unpackEFace((n2 ?? (P2)nil)).rtype;
+        @unsafe.Pointer word = unpackEFace(n2).rtype;
         var (q, ok) = packEFace(word, @unsafe.Pointer.FromPinnedBox(ppʗ7))._<P2>(ᐧ);
         q.A = 9;
         var evalᴛ2 = (ж<pair>)(q) == ppʗ7;

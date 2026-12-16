@@ -65,11 +65,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial class P {}
-    public partial class PM {}
-    public partial class PP {}
-    public partial class PS {}
     public partial struct M {}
+    public partial struct P {}
+    public partial struct PM {}
+    public partial struct PP {}
+    public partial struct PS {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

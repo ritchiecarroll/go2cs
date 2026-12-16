@@ -81,8 +81,8 @@ public static partial class main_package
     internal partial struct exactHolder<P, T> {}
     internal partial struct holder<P> {}
     internal partial struct inner {}
-    public partial class DeepPtr {}
-    public partial class NodePtr {}
+    public partial struct DeepPtr {}
+    public partial struct NodePtr {}
     public partial struct deep {}
     public partial struct node {}
     // </TypeAccessibility>

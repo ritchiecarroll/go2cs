@@ -66,8 +66,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class myPtr {}
-    internal partial class myWidePtr {}
     internal partial struct fieldsA {}
     internal partial struct fieldsRenamed {}
     internal partial struct fieldsShort {}
@@ -82,8 +80,10 @@ public static partial class main_package
     internal partial struct myKeyMap {}
     internal partial struct myMap {}
     internal partial struct myOtherBytes {}
+    internal partial struct myPtr {}
     internal partial struct myWideArray {}
     internal partial struct myWideMap {}
+    internal partial struct myWidePtr {}
     internal partial struct namedFieldsA {}
     internal partial struct speaker {}
     // </TypeAccessibility>

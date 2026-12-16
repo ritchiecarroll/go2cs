@@ -4,21 +4,29 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial class IntPtr /*ж<nint>*/;
+partial struct IntPtr /*ж<nint>*/;
 
 public partial struct node {
     internal nint v;
 }
 
-partial class NodePtr /*ж<node>*/;
+partial struct NodePtr /*ж<node>*/;
 
-internal static bool isNil<T>(T p) { return GoReflect.IsNilGoValue(p); }
+internal static bool isNil<T>(T p)
+    where T : /* ~*int */ ICorePointer<T, nint>
+{ return GoReflect.IsNilGoValue(p); }
 
-internal static bool notNil<T>(T p) { return !GoReflect.IsNilGoValue(p); }
+internal static bool notNil<T>(T p)
+    where T : /* ~*int */ ICorePointer<T, nint>
+{ return !GoReflect.IsNilGoValue(p); }
 
-internal static T none<T>() { return default; }
+internal static T none<T>()
+    where T : /* ~*int */ ICorePointer<T, nint>
+{ return default; }
 
-internal static bool assigned<T>(T p) {
+internal static bool assigned<T>(T p)
+    where T : /* ~*int */ ICorePointer<T, nint>
+{
     T z = default;
     if (GoReflect.IsNilGoValue(p)) {
         z = p;
@@ -28,7 +36,9 @@ internal static bool assigned<T>(T p) {
 
 internal static bool either<T>(T p) { return !GoReflect.IsNilGoValue(p); }
 
-internal static @string kind<T>(T p) {
+internal static @string kind<T>(T p)
+    where T : /* ~*go2cs/TypeParamPointerCoreNil.node */ ICorePointer<T, node>
+{
     switch (p) {
     case var ᴛ when AreEqual(ᴛ, default): {
         return "nil";
@@ -52,13 +62,19 @@ internal static bool anyNil<T>(T p) {
     return !GoReflect.IsNilGoValue(p);
 }
 
-internal static bool parenNil<T>(T p) { return GoReflect.IsNilGoValue(p) || GoReflect.IsNilGoValue(p); }
+internal static bool parenNil<T>(T p)
+    where T : /* ~*int */ ICorePointer<T, nint>
+{ return GoReflect.IsNilGoValue(p) || GoReflect.IsNilGoValue(p); }
 
-partial struct holder<P> {
+partial struct holder<P>
+    where P : /* ~*int */ ICorePointer<P, nint>
+{
     internal P p;
 }
 
-internal static bool empty<P>(this holder<P> h) { return GoReflect.IsNilGoValue(h.p); }
+internal static bool empty<P>(this holder<P> h)
+    where P : /* ~*int */ ICorePointer<P, nint>
+{ return GoReflect.IsNilGoValue(h.p); }
 
 internal static void main() {
     ref var x = ref heap<nint>(out var Ꮡx);

@@ -70,10 +70,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class recp {}
     internal partial struct outer {}
     internal partial struct rec {}
     internal partial struct rec2 {}
+    internal partial struct recp {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
