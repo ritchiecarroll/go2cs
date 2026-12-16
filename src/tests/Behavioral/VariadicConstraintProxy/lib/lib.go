@@ -19,6 +19,23 @@ func Names[T Namer](xs ...T) string {
 // Tagged has a plain parameter before the variadic ...T.
 func Tagged[T Namer](tag string, xs ...T) string { return tag + ":" + Names(xs...) }
 
+// Mix has T both as a plain parameter and in its variadic ...T.
+func Mix[T Namer](first T, rest ...T) string {
+	s := first.Name() + "+"
+	for _, x := range rest {
+		s += x.Name()
+	}
+	return s
+}
+
+// IsNil reports whether its variadic slice is nil: a nil spread stays nil, an empty one does not, and no arguments is nil.
+func IsNil[T Namer](xs ...T) bool {
+	if len(xs) > 0 {
+		_ = xs[0].Name()
+	}
+	return xs == nil
+}
+
 // Count calls no method through T, so its clause is elided and T binds the box.
 func Count[T Namer](xs ...T) int { return len(xs) }
 

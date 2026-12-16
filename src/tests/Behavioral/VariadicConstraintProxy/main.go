@@ -22,6 +22,11 @@ func main() {
 	fmt.Println(lib.Names(items...))
 	fmt.Println(lib.Names(items[1:]...))
 	fmt.Println(lib.Tagged("m", x, y))
+	fmt.Println(lib.Mix(x, items...), lib.Mix(y))
+
+	// A nil spread passes nil, an empty spread passes an empty slice, and no arguments pass nil.
+	var none []*item
+	fmt.Println(lib.Names(none...), lib.IsNil(none...), lib.IsNil(items[:0]...), lib.IsNil[*item]())
 
 	// The elided clause binds the box: an explicit instantiation with no arguments, one argument, and a spread.
 	fmt.Println(lib.Count[*item](), lib.Count(x), lib.Count(items...))

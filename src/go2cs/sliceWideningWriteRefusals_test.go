@@ -65,7 +65,7 @@ func TestSliceWideningWriteRefusedThroughTheCommandLine(t *testing.T) {
 		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "repro.go", "(19,10): error GO2CS2006: reverse(...) receives all as []N; reverse may write it: an element is assigned at repro.go:13")
+	requireStderrLine(t, stderr, dir, "repro.go", "(19,10): error GO2CS2006: reverse(...) receives all as []N; reverse may write it or keep it past the call: an element is assigned at repro.go:13")
 }
 
 // TestSliceWideningReadOnlyCalleeStillConverts: the same program with a callee that only ranges over the slice
@@ -179,6 +179,18 @@ func sortedBy[N Named](ns []N, less func(a, b N) bool) {
 }
 func boxWrite[N Named](ns []N, x N) { ns[0] = x }
 
+func kept[N Named](ns []N) func() string      { return func() string { return ns[0].Name() } }
+func keptSpread[N Named](ns ...N) func() string { return func() string { return ns[0].Name() } }
+func spawns[N Named](ns []N)                   { go func() { _ = ns[0].Name() }() }
+func spawnsCall[N Named](ns []N)               { go walk(ns) }
+func invokedRead[N Named](ns []N)              { func() { _ = ns[0].Name() }() }
+func deferredRead[N Named](ns []N)             { defer func() { _ = ns[0].Name() }() }
+func names[N Named](ns ...N) {
+	for _, n := range ns {
+		_ = n.Name()
+	}
+}
+
 func sites(all, other []*item, one *item) {
 	walk(all) // shape:walk
 	reverse(all) // shape:reverse
@@ -210,6 +222,16 @@ func sites(all, other []*item, one *item) {
 	_ = keptReslice(all) // shape:keptReslice
 	sortedBy(all, func(a, b *item) bool { return a.n < b.n }) // shape:sortedBy
 	boxWrite(all, one) // shape:boxWrite
+	_ = kept(all) // shape:kept
+	_ = keptSpread(all...) // shape:keptSpread
+	spawns(all) // shape:spawns
+	spawnsCall(all) // shape:spawnsCall
+	invokedRead(all) // shape:invokedRead
+	deferredRead(all) // shape:deferredRead
+	defer walk(all) // shape:deferred
+	go walk(all) // shape:spawned
+	defer names(all...) // shape:deferredSpread
+	defer func() { walk(all) }() // shape:deferredClosure
 }
 `
 
@@ -246,6 +268,16 @@ var sliceWideningShapes = []struct{ shape, arg, write string }{
 	{"sent", "all", "it is used where a read is not proven at fx.go:"},
 	{"keptReslice", "all", "it is resliced and the reslice kept at fx.go:"},
 	{"sortedBy", "all", "an element is assigned at fx.go:"},
+	{"kept", "all", "it is captured by a closure at fx.go:"},
+	{"keptSpread", "all", "it is captured by a closure at fx.go:"},
+	{"spawns", "all", "it is used in a go statement at fx.go:"},
+	{"spawnsCall", "all", "it is used in a go statement at fx.go:"},
+	{"invokedRead", "all", ""},
+	{"deferredRead", "all", ""},
+	{"deferred", "all", "in a defer statement: the widened copy is made when the statement runs"},
+	{"spawned", "all", "in a go statement: the widened copy is made when the statement runs"},
+	{"deferredSpread", "all", "in a defer statement: the widened copy is made when the statement runs"},
+	{"deferredClosure", "all", ""},
 }
 
 // sliceWideningUnexamined is each site the gate must NOT examine: the call copies nothing there (class B's elided
@@ -319,8 +351,9 @@ func TestSliceWideningVerdictPerShape(t *testing.T) {
 }
 
 // The trigger-agreement fixture: read-only callees only, so the package converts, reached through every call form
-// the converter treats differently (a local and a foreign callee, an explicit instantiation, a defer, a go statement,
-// a closure).
+// the converter treats differently (a local and a foreign callee, an explicit instantiation, a deferred closure, a go
+// statement's closure, a closure). A call a defer or go statement runs directly is refused (its copy is made when the
+// statement runs and read later), so those forms reach the widening through a closure, which widens when it runs.
 var sliceWideningAgreementFixture = map[string]string{
 	"go.mod": "module example/agree\n\ngo 1.24\n",
 	"a/a.go": `package a
@@ -353,8 +386,8 @@ func calls(all []*item) {
 	_ = walk(all)
 	a.Walk(all)
 	_ = walk[*item](all)
-	defer a.Walk(all)
-	go a.Walk(all)
+	defer func() { a.Walk(all) }()
+	go func() { a.Walk(all) }()
 	func() { _ = walk(all) }()
 }
 `,

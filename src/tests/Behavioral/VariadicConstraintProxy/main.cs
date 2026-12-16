@@ -26,6 +26,10 @@ internal static void main() {
     fmt.Println(lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(items, elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
     fmt.Println(lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(items[1..], elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
     fmt.Println(lib.Tagged<itemжNamerᴾ>("m", x, y));
+    fmt.Println(lib.Mix<itemжNamerᴾ>(x, builtin.widen<ж<item>, itemжNamerᴾ>(items, elemᴛ1 => new itemжNamerᴾ(elemᴛ1)).ꓸꓸꓸ), lib.Mix<itemжNamerᴾ>(y));
+
+    slice<ж<item>> none = default;
+    fmt.Println(lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(none, elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(none, elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(items[..0], elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>());
 
     fmt.Println(lib.Count<ж<item>>(), lib.Count(x), lib.Count(items.ꓸꓸꓸ));
 

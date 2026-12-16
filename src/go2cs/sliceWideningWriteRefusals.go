@@ -118,7 +118,7 @@ type sliceWideningRefusal struct {
 }
 
 func (refusal *sliceWideningRefusal) Error() string {
-	return fmt.Sprintf("package %s passes a slice through the element-wise []N widening to a callee that may write it (%d site(s)); see the %s diagnostics",
+	return fmt.Sprintf("package %s passes a slice through the element-wise []N widening where the copy may not stay the caller's slice (%d site(s)); see the %s diagnostics",
 		refusal.pkgPath, len(refusal.sites), diagnosticSliceWideningRefused)
 }
 
@@ -129,7 +129,8 @@ func (refusal *sliceWideningRefusal) report() {
 	}
 }
 
-// refuseSliceWideningWrites finds every widened argument whose callee may write it. It returns nil when there is none.
+// refuseSliceWideningWrites finds every widened argument whose callee may write it or keep it past the call, and every
+// widened call a defer or go statement runs later. It returns nil when there is none.
 func refuseSliceWideningWrites(pkg *packages.Package) *sliceWideningRefusal {
 	var refused []sliceWideningSite
 
@@ -159,8 +160,19 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 
 	var sites []sliceWideningSite
 
+	// A call a defer or go statement runs: its arguments, the widened copy among them, are evaluated when the statement
+	// runs and the call reads them later, after writes of the caller's that the copy does not see.
+	later := map[*ast.CallExpr]string{}
+
 	for _, file := range pkg.Syntax {
 		ast.Inspect(file, func(node ast.Node) bool {
+			switch stmt := node.(type) {
+			case *ast.DeferStmt:
+				later[stmt.Call] = "defer"
+			case *ast.GoStmt:
+				later[stmt.Call] = "go"
+			}
+
 			callExpr, ok := node.(*ast.CallExpr)
 
 			if !ok {
@@ -179,6 +191,20 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 
 				var write string
 
+				if keyword, ok := later[callExpr]; ok {
+					name := types.ExprString(callExpr.Fun)
+
+					if callee != nil {
+						name = analysis.funcName(callee)
+					}
+
+					site.text = fmt.Sprintf("%s(...) receives %s as []%s in a %s statement: the widened copy is made when the statement runs, and the call reads it later, after writes to %s that the copy does not see",
+						name, site.arg, tp.Obj().Name(), keyword, site.arg)
+
+					sites = append(sites, site)
+					continue
+				}
+
 				if callee == nil {
 					write = "it is not a declared function, so its use of the slice is not known"
 				} else {
@@ -187,7 +213,7 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 
 				if write != "" {
 					name := analysis.funcName(callee)
-					site.text = fmt.Sprintf("%s(...) receives %s as []%s; %s may write it: %s",
+					site.text = fmt.Sprintf("%s(...) receives %s as []%s; %s may write it or keep it past the call: %s",
 						name, site.arg, tp.Obj().Name(), name, write)
 				}
 
@@ -341,6 +367,12 @@ func (analysis *sliceWriteAnalysis) classify(fn *types.Func, index int) (string,
 
 		if ident, ok := node.(*ast.Ident); ok && info.Uses[ident] == param {
 			useWrite, useLow := analysis.useWrite(info, stack)
+
+			// A write is named before a read that is kept past the call: both refuse, and the write is the sharper reason.
+			if useWrite == "" {
+				useWrite = analysis.keptPastCall(stack)
+			}
+
 			write = useWrite
 			low = min(low, useLow)
 		}
@@ -424,6 +456,28 @@ func loadedPackageInGraph(root *packages.Package, target *types.Package) *packag
 	}
 
 	return nil
+}
+
+// keptPastCall is "" when the use of the parameter at the top of stack runs during the call, else how it may run after
+// the call returns: inside a go statement, or inside a closure that is not called where it is written. A use that runs
+// later reads the widened copy after the caller's writes that the copy does not see (Go's closure reads them).
+func (analysis *sliceWriteAnalysis) keptPastCall(stack []ast.Node) string {
+	for k := len(stack) - 2; k >= 0; k-- {
+		switch node := stack[k].(type) {
+		case *ast.GoStmt:
+			return "it is used in a go statement at " + analysis.at(node)
+		case *ast.FuncLit:
+			if k > 0 {
+				if call, ok := stack[k-1].(*ast.CallExpr); ok && call.Fun == node {
+					continue
+				}
+			}
+
+			return "it is captured by a closure at " + analysis.at(node) + " that may run after the call returns"
+		}
+	}
+
+	return ""
 }
 
 // useWrite is "" when the use of the parameter at the top of stack is proven a read, else what it is, with the cycle
@@ -576,7 +630,7 @@ func (analysis *sliceWriteAnalysis) callArgWrite(info *types.Info, call *ast.Cal
 		write, low := analysis.classify(origin, argIndex)
 
 		if write != "" {
-			return fmt.Sprintf("it is passed to %s at %s, which may write it: %s", analysis.funcName(origin), analysis.at(call), write), noCycleDepth
+			return fmt.Sprintf("it is passed to %s at %s, which may write it or keep it past the call: %s", analysis.funcName(origin), analysis.at(call), write), noCycleDepth
 		}
 
 		return "", low

@@ -342,3 +342,28 @@ shape-witness position, which this route already skips. Predicted footprint: the
 Guarded by `TestGenericCallNonSelfProxyAtAVariadicPosition` and the behavioral row `VariadicConstraintProxy`
 (listed arguments, a spread slice and a subslice, a plain parameter first, both packages' pointer types, an explicit
 instantiation with no arguments, and an elided clause whose spread shares the caller's slice).
+
+**Fold before READY (2026-12-16, the account-A review).** A spread was a CS0311 at the base, so a stale copy here was
+a loud shape turned silent. GO2CS2006 proved the callee does not write the copy, but not that nothing reads it after
+the caller writes. `f := Later(items...); items[0] = z; f()` prints z in Go and x from the copy. The same holds for
+`defer Print(items...)` (the copy is made at the statement) and `go Wait(done, out, items...)`, and at the base for
+the plain `[]T` form (`LaterS(items)`). GO2CS2006 now also refuses, by name, for both forms:
+- a use of the parameter that may run after the call returns: inside a closure not called where it is written
+  ("it is captured by a closure at …"), or inside a `go` statement ("it is used in a go statement at …"). A write
+  in the same use is named first. The verdict follows the parameter through declared callees, as before.
+- a widened call that a `defer` or `go` statement runs ("… in a defer statement: the widened copy is made when the
+  statement runs …"). A deferred closure that makes the call widens when it runs and converts.
+The diagnostic's verb is now "may write it or keep it past the call". Census (std on all 5 targets, production and
+tests; client-go `tools/cache`): 4 widened sites, all `go/ast.walkList`, all read-only, 0 refused; client-go 0
+widened sites. Behavioral: 12 widened slice sites, 0 refused. Predicted footprint: none outside this row.
+
+Not covered, and reported for a ruling: a write to the caller's slice DURING the call. A callback the callee calls,
+another goroutine the callee blocks on, or a method of an element can write `items[0]` while the callee holds the
+copy, and the callee's next read sees the old element. Go's `walkList` is reachable this way (a visitor that replaces
+`n.List[i]` mid-walk). A precise refusal of that class reaches nearly every widening; the cure is a view in place of
+the copy.
+
+Pins added to the row: `Mix(x, items...)` (T both a plain parameter and the variadic ...T) and a nil spread
+(`Names(none...)`, `IsNil(none...)` true, `IsNil(items[:0]...)` false, `IsNil[*item]()` true), so nil and empty
+stay distinct through `builtin.widen`. `TestSliceWideningVerdictPerShape` holds the keep, go, defer and spread
+shapes, and the shapes that stay converting.

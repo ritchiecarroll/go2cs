@@ -32,6 +32,29 @@ public static @string Tagged<T>(@string tag, params variadic<T> xsʗp)
     return tag + ":"u8 + Names(xs.ꓸꓸꓸ);
 }
 
+public static @string Mix<T>(T first, params variadic<T> restʗp)
+    where T : Namer
+{
+    var rest = restʗp.sslice();
+
+    @string s = first.Name() + "+"u8;
+    foreach (var (_, x) in range(rest)) {
+        s += x.Name();
+    }
+    return s;
+}
+
+public static bool IsNil<T>(params variadic<T> xsʗp)
+    where T : Namer
+{
+    var xs = xsʗp.slice();
+
+    if (len(xs) > 0) {
+        _ = xs[0].Name();
+    }
+    return xs == nil;
+}
+
 public static nint Count<T>(params variadic<T> xsʗp) {
     var xs = xsʗp.sslice();
 

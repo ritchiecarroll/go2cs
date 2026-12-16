@@ -999,7 +999,13 @@ slice and nothing more: ranging over it, `len`, `cap`, a `nil` comparison, readi
 as `copy`'s source or `append`'s spread source, or handing it to a declared function that is itself
 proven to read it. Any other use refuses the package before a file is written, with
 [`GO2CS2006`](../DiagnosticCodes.md) naming the call and the callee's first unproven use
-(`sliceWideningWriteRefusals.go`). `convertToInterfaceType` supplies the adapter reference and the
+(`sliceWideningWriteRefusals.go`). A read must also happen during the call: the copy does not see the
+caller's later writes, which Go's callee would. So a read inside a closure that may run after the call
+returns (one not called where it is written), or inside a `go` statement, is refused too
+(`func Later[T Namer](xs ...T) func() string { return func() string { return xs[0].Name() } }`), and so
+is a widened call that a `defer` or `go` statement runs, whose copy is made when the statement runs
+(`defer Print(items...)`). A deferred call converts when it reaches the widening through a closure
+(`defer func() { Print(items...) }()`), which widens when it runs. `convertToInterfaceType` supplies the adapter reference and the
 `GoImplement` recording, exactly as at scalar `*T→iface` call sites. (Guarded by
 `GenericInterfaceConstraint` — pointer, interface, and embedded-interface instantiations of a
 method-set-constrained generic, calling a constraint method on the parameter and widening
