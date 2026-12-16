@@ -182,6 +182,7 @@ func main() {
 	fmt.Println(pn1.s, pn2.s)
 
 	erasedValues()
+	erasedTypeArgs()
 
 	// an erased pointer-core parameter into an interface
 	v := &ev{n: 1}
