@@ -3331,6 +3331,14 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	}
 
 	if len(selected) == 0 {
+		// The variant converts nothing, but its caller still merges this variant's metadata into the
+		// anchor files, and that merge re-derives every rooted spelling from the namespace maps
+		// resetPackageState just emptied. Left empty, rootNamespaceShadowed answers false for an
+		// assembly whose closure does carry a `go.go` namespace, and the bridge unit's using block is
+		// rewritten without its `global::` (spf13/viper: an external variant of one unselected Example,
+		// CS0234 on package_info_internal_test.cs). The maps describe the assembly, not the files.
+		computeImportAliasRenames(allEntries, pkg.Types, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), true)
+
 		return nil, hashset.HashSet[string]{}, nil
 	}
 
