@@ -1774,7 +1774,9 @@ not followed:
   and a view that reaches the function through a struct field or a variable a closure assigns, panic the same way.
 - **A view returned by a function, a copy the function makes, or an element's address through the dereference.**
   `f(d.view())`, `c := a; c[1] = 7` inside the function, and `&(*a)[i]` inside the function panic by name. Write
-  `a[i]` and `&a[i]`, and pass a variable the view is assigned to.
+  `a[i]` and `&a[i]`, and pass a variable that is assigned the conversion itself
+  (`v := (*[N]E)(unsafe.Pointer(&d.f))`). A variable assigned a view that a function returns (`v := d.view()`) is not
+  followed and panics the same way.
 - **A view of a field whose bytes are inside a struct that holds a reference.** When the field is not an array of its
   own (a struct of words, a scalar) and the struct around it holds a reference (a string, a slice, a pointer), the
   function can index the view, load it, store it and range it, but a slice of it and the address of one element panic

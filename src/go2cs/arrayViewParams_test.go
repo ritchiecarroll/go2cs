@@ -97,6 +97,15 @@ func sites(p *[25]uint64) {
 	defer deferred(p)
 }
 
+// deferredConv is reached only by the conversion written in siteConv's defer call.
+func deferredConv(a *[25]uint64) {
+	a[0] += 200
+}
+
+func siteConv(d *state) {
+	defer deferredConv((*[25]uint64)(unsafe.Pointer(&d.a)))
+}
+
 var shared *[25]uint64
 
 func global(a *[25]uint64) uint64 {
@@ -148,6 +157,7 @@ func main() {
 	c := p
 	fmt.Println(tail(c))
 	sites(p)
+	siteConv(d)
 	shared = p
 	var c3 = c
 	fmt.Println(global(shared), deref(c3), first[int](p, 1), pair[int, string](p, 1, "s"), (*state).two(d, p), (&box[int]{}).third(p))
@@ -175,6 +185,8 @@ func main() {
 		{"deferred", []string{"deferred(/*[25]*/ ж<array<uint64>> a)", "a.ElementRef(0) += 100;"}},
 		{"spawned", []string{"spawned(/*[25]*/ ж<array<uint64>> a,", "a.ElementRef(1) += 1;"}},
 		{"global", []string{"global(/*[25]*/ ж<array<uint64>> a)", "return a.ElementRef(2);"}},
+		// The conversion written in the defer call, with no carrier reaching the callee (P3 close-check, SHOULD-FIX 1).
+		{"deferredConv", []string{"deferredConv(/*[25]*/ ж<array<uint64>> a)", "a.ElementRef(0) += 200;"}},
 		// The dereference indexed, a var carrier, explicit type arguments, a method expression and a method of
 		// a generic type (SHOULD-FIX 3 and the NOTE shapes).
 		{"deref", []string{"return a.ElementRef(5);"}},

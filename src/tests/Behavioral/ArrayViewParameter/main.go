@@ -264,4 +264,17 @@ func main() {
 	twice(&m)
 	fmt.Println(m[0], m[24], sum(&m))
 	fmt.Println(copyRange(&m), liveRange(&m), window(&m), m[3])
+
+	// A conversion written in the defer call itself, its callee reached no other way.
+	siteConv(d)
+	fmt.Println(d.a[0], d.a[1])
+}
+
+// deferredConv is reached only by the conversion written in siteConv's defer call.
+func deferredConv(a *[25]uint64) {
+	a[0] += 200
+}
+
+func siteConv(d *state) {
+	defer deferredConv((*[25]uint64)(unsafe.Pointer(&d.a)))
 }

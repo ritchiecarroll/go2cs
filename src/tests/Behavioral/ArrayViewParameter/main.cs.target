@@ -256,6 +256,17 @@ internal static void main() {
     var evalᴛ3 = sum(Ꮡm);
     fmt.Println(m[0], m[24], evalᴛ3);
     fmt.Println(copyRange(Ꮡm), liveRange(Ꮡm), window(Ꮡm), m[3]);
+
+    siteConv(d);
+    fmt.Println(d.a[0], d.a[1]);
 }
+
+internal static void deferredConv(/*[25]*/ ж<array<uint64>> a) {
+    a.ElementRef(0) += 200;
+}
+
+internal static void siteConv(ж<state> d) { GoFrame ᒐ = default; try {
+    defer(deferredConv, @unsafe.ArrayPointer<uint64>.Of(d.Ꮡa, 25), ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package
