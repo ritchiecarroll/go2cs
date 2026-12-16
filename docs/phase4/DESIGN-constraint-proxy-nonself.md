@@ -372,3 +372,22 @@ Pins added to the row: `Mix(x, items...)` (T both a plain parameter and the vari
 (`Names(none...)`, `IsNil(none...)` true, `IsNil(items[:0]...)` false, `IsNil[*item]()` true), so nil and empty
 stay distinct through `builtin.widen`. `TestSliceWideningVerdictPerShape` holds the keep, go, defer and spread
 shapes, and the shapes that stay converting.
+
+**2026-12-16, the callback predicate inverted (COORD 21:30Z, ruled arm A + (i) at 22:04Z).** A reviewer close-check
+of `52f8283b0a` found nine call shapes the parameter-name match missed, each converting where Go prints z: `g := f;
+g()`, `g := v.Visit; g()`, `(f)()`, `o.F()` on a value or pointer, `for _, f := range fs { f() }`, `m["k"]()`,
+`v.(Visitor).Visit()`, `Visitor.Visit(v)`, and `f()` with `F ~func()` a type parameter. The predicate is now inverted:
+before a later read of the widened slice, any call refuses except a conversion, a builtin, a function literal, a
+declared function (generic or not), a method of a concrete type, and a method of the slice's own element type, called
+on an element or through a local whose every assignment is one (`f := T.String`, `g := x.Name`; never a parameter,
+never a local whose address is taken). Exempt as well: a closure whose only uses are `_ = h`, reads of only `len` or
+`cap` (including a range with no element variable), and reads in the call's own arguments. A `defer f()` or `go f()`
+before a read refuses with its own text; the order the two run in is not checked. Over-refusal is accepted until the
+golib view (`DESIGN-widen-view.md`) cures the copy. A literal that reads the slice and is handed to a declared function
+(`sort.Slice`) is already refused as kept past the call.
+
+Census before the cut with the final predicate (arm A, element methods exempt): std on 5 targets 4 sites, 0 refused;
+client-go `tools/cache` 0 sites; behavioral 16 sites, 0 refused. Arm B (the element's methods counted as caller code)
+refused 13 of the 16 behavioral sites, every one calling only element methods. Under arm A without (i),
+`TypeParamMethodExpression`'s `f := T.String` refused. `TestSliceWideningVerdictPerShape` holds the nine shapes and
+the exemptions both ways. Eleven plants each remove one arm and turn exactly that arm's shapes red.

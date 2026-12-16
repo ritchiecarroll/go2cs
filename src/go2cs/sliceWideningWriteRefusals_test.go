@@ -200,6 +200,78 @@ func callbackLoop[N Named](ns []N, v visitor) {
 	}
 }
 func callbackAfter[N Named](ns []N, f func()) { _ = ns[0].Name(); f() }
+func callbackLoopRead[N Named](ns []N, v visitor) {
+	for _, x := range ns {
+		v.Visit()
+		_ = x.Name()
+	}
+}
+
+type opts struct{ F func() }
+type concrete struct{}
+
+func (concrete) Do() {}
+
+var hook = func() {}
+
+func helper() {}
+
+func localFunc[N Named](ns []N, f func()) string      { g := f; g(); return ns[0].Name() }
+func methodValue[N Named](ns []N, v visitor) string   { g := v.Visit; g(); return ns[0].Name() }
+func parenCall[N Named](ns []N, f func()) string      { (f)(); return ns[0].Name() }
+func fieldCall[N Named](ns []N, o opts) string        { o.F(); return ns[0].Name() }
+func ptrFieldCall[N Named](ns []N, o *opts) string    { o.F(); return ns[0].Name() }
+func mapFunc[N Named](ns []N, m map[string]func()) string { m["k"](); return ns[0].Name() }
+func assertMethod[N Named](ns []N, v any) string      { v.(visitor).Visit(); return ns[0].Name() }
+func methodExpr[N Named](ns []N, v visitor) string    { visitor.Visit(v); return ns[0].Name() }
+func packageFunc[N Named](ns []N) string              { hook(); return ns[0].Name() }
+func deferredCallback[N Named](ns []N, f func()) string { defer f(); return ns[0].Name() }
+func spawnedCallback[N Named](ns []N, f func()) string  { go f(); return ns[0].Name() }
+func typeParamFunc[N Named, F ~func()](ns []N, f F) string { f(); return ns[0].Name() }
+func rangeFuncs[N Named](ns []N, fs []func()) string {
+	for _, f := range fs {
+		f()
+	}
+	return ns[0].Name()
+}
+func unusedClosure[N Named](ns []N, f func()) string { h := func() { f() }; _ = h; return ns[0].Name() }
+func concreteMethod[N Named](ns []N, c concrete) string { c.Do(); return ns[0].Name() }
+func declaredFunc[N Named](ns []N) string { helper(); return ns[0].Name() }
+func argumentRead[N Named](ns []N, f func(string)) { f(ns[0].Name()) }
+func elemMethodExpr[N Named](ns []N) {
+	f := N.Name
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
+func elemMethodValue[N Named](ns []N, one N) string { g := one.Name; _ = g(); return ns[0].Name() }
+func elemMethodMixed[N Named](ns []N, other func(N) string) {
+	f := N.Name
+	if other != nil {
+		f = other
+	}
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
+func elemMethodParam[N Named](ns []N, f func(N) string) {
+	f = N.Name
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
+func sortCallback[N Named](ns []N, less func(a, b N) bool) {
+	out := make([]int, len(ns))
+	sort.Slice(out, func(i, j int) bool { return less(ns[i], ns[j]) && ns[i].Name() != "" })
+}
+func takeAddr[N Named](p *func(N) string) { _ = p }
+func elemMethodAddr[N Named](ns []N) {
+	f := N.Name
+	takeAddr(&f)
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
 func elementTyped[N Named](first N, rest []N) string { return first.Name() + rest[0].Name() }
 
 func sites(all, other []*item, one *item) {
@@ -246,6 +318,30 @@ func sites(all, other []*item, one *item) {
 	_ = callbackRead(all, func() {}) // shape:callbackRead
 	callbackLoop(all, nil) // shape:callbackLoop
 	callbackAfter(all, func() {}) // shape:callbackAfter
+	callbackLoopRead(all, nil) // shape:callbackLoopRead
+	_ = localFunc(all, nil) // shape:localFunc
+	_ = methodValue(all, nil) // shape:methodValue
+	_ = parenCall(all, nil) // shape:parenCall
+	_ = fieldCall(all, opts{}) // shape:fieldCall
+	_ = ptrFieldCall(all, nil) // shape:ptrFieldCall
+	_ = mapFunc(all, nil) // shape:mapFunc
+	_ = assertMethod(all, nil) // shape:assertMethod
+	_ = methodExpr(all, nil) // shape:methodExpr
+	_ = packageFunc(all) // shape:packageFunc
+	_ = deferredCallback(all, nil) // shape:deferredCallback
+	_ = spawnedCallback(all, nil) // shape:spawnedCallback
+	_ = typeParamFunc(all, func() {}) // shape:typeParamFunc
+	_ = rangeFuncs(all, nil) // shape:rangeFuncs
+	_ = unusedClosure(all, nil) // shape:unusedClosure
+	_ = concreteMethod(all, concrete{}) // shape:concreteMethod
+	_ = declaredFunc(all) // shape:declaredFunc
+	argumentRead(all, nil) // shape:argumentRead
+	sortCallback(all, func(a, b *item) bool { return a.n < b.n }) // shape:sortCallback
+	elemMethodExpr(all) // shape:elemMethodExpr
+	_ = elemMethodValue(all, one) // shape:elemMethodValue
+	elemMethodMixed(all, nil) // shape:elemMethodMixed
+	elemMethodParam(all, nil) // shape:elemMethodParam
+	elemMethodAddr(all) // shape:elemMethodAddr
 	_ = elementTyped(one, all) // shape:elementTyped
 }
 `
@@ -294,8 +390,32 @@ var sliceWideningShapes = []struct{ shape, arg, write string }{
 	{"deferredSpread", "all", "in a defer statement: the widened copy is made when the statement runs"},
 	{"deferredClosure", "all", ""},
 	{"callbackRead", "all", "it calls f at fx.go:"},
-	{"callbackLoop", "all", "it calls v.Visit at fx.go:"},
+	{"callbackLoop", "all", ""},
 	{"callbackAfter", "all", ""},
+	{"callbackLoopRead", "all", "it calls v.Visit at fx.go:"},
+	{"localFunc", "all", "it calls g at fx.go:"},
+	{"methodValue", "all", "it calls g at fx.go:"},
+	{"parenCall", "all", "it calls (f) at fx.go:"},
+	{"fieldCall", "all", "it calls o.F at fx.go:"},
+	{"ptrFieldCall", "all", "it calls o.F at fx.go:"},
+	{"mapFunc", "all", `it calls m["k"] at fx.go:`},
+	{"assertMethod", "all", "it calls v.(visitor).Visit at fx.go:"},
+	{"methodExpr", "all", "it calls visitor.Visit at fx.go:"},
+	{"packageFunc", "all", "it calls hook at fx.go:"},
+	{"deferredCallback", "all", "it defers a call to f at fx.go:"},
+	{"spawnedCallback", "all", "it starts f in a go statement at fx.go:"},
+	{"typeParamFunc", "all", "it calls f at fx.go:"},
+	{"rangeFuncs", "all", "it calls f at fx.go:"},
+	{"unusedClosure", "all", ""},
+	{"concreteMethod", "all", ""},
+	{"declaredFunc", "all", ""},
+	{"argumentRead", "all", ""},
+	{"sortCallback", "all", "it is captured by a closure at fx.go:"},
+	{"elemMethodExpr", "all", ""},
+	{"elemMethodValue", "all", ""},
+	{"elemMethodMixed", "all", "it calls f at fx.go:"},
+	{"elemMethodParam", "all", "it calls f at fx.go:"},
+	{"elemMethodAddr", "all", "it calls f at fx.go:"},
 	{"elementTyped", "all", ""},
 }
 
