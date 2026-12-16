@@ -345,6 +345,62 @@ the same row's address, field-dereference, assignability and `len` arms, values 
 `q.OrTypedNil()` into P, and assigned a bare P to ж<deep>. The erased `&(*p).v` lost its write at master. A len or
 cap operand that calls or receives keeps Go's evaluation and reads `(x?.Box).Value`, as a named array pointer does. -->
 
+A `range` over such a `P` goes through its pointer, as one over a `*[3]int` does. The loop reads the interface's
+`Value`, which names the array rather than a copy of it, so a write through `p` during the loop is seen by the value
+variable; the erased `[P *[3]int]` ranges over its deref alias. A range that keeps at most the index iterates the
+constant length and never reads `p`, so it is fine over a nil `p`, as in Go:
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.go:128-145 -->
+```go
+func sumRange[P ~*[3]int](p P) int {
+	s := 0
+	for i := range p {
+		s += i
+	}
+	for _, v := range p {
+		s += v
+	}
+	for i, v := range p {
+		(*p)[2] = 10
+		s += i * v
+	}
+	n := 0
+	for range p {
+		n++
+	}
+	return s*10 + n
+}
+```
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:190-209 -->
+```csharp
+internal static nint sumRange<P>(P p)
+    where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
+{
+    nint s = 0;
+    foreach (var i in range(3)) {
+        s += i;
+    }
+    foreach (var (_, v) in range(p.Value)) {
+        s += v;
+    }
+    foreach (var (i, v) in range(p.Value)) {
+        (p.Value)[2] = 10;
+        s += i * v;
+    }
+    nint n = 0;
+    foreach (var _ᴛ1 in range(3)) {
+        n++;
+    }
+    return s * 10 + n;
+}
+```
+
+(Guarded by the same row's range arms: approximate, erased, a named pointer argument and a nil one, values vs
+Go.)<!-- 2026-12-16 (P1, COORD order 13:25Z, NOTE 4): at 2a1a215ca3 all six loops of these arms were
+emitted as C# comments with a WARNING each, and the run exited 0. visitRangeStmt unwrapped a pointer operand by its
+underlying type, which for a type parameter is its constraint. -->
+
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
 Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one
