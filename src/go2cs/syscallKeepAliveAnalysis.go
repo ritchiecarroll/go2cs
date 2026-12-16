@@ -245,6 +245,7 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	funcExpr := v.convExpr(callExpr.Fun, []ExprContext{calleeIdentContext})
 
 	args := make([]string, len(callExpr.Args))
+	temps := make(map[int]string)
 
 	for i, arg := range callExpr.Args {
 		source := pointerDerivedArgSource(v.info, arg)
@@ -286,7 +287,12 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 
 		v.pendingSyscallKeepAlive = append(v.pendingSyscallKeepAlive, tempName)
 		args[i] = fmt.Sprintf("(uintptr)%s", tempName)
+		temps[i] = tempName
 	}
+
+	// A Win32 OVERLAPPED argument, and the handle observers, take the user-owned IOCP door
+	// (overlappedDoor.go).
+	v.applyOverlappedDoor(callExpr, args, temps)
 
 	// The hoisted-decls convention is a LEADING newline+indent per entry (see visitExprStmt's own
 	// comment on its hoistBuf), so the statement that follows — assembled by the caller from this
@@ -472,7 +478,7 @@ func (v *Visitor) drainSyscallKeepAlive() {
 	}
 
 	for _, name := range dedupeKeepAliveNames(v.pendingSyscallKeepAlive) {
-		v.outputBuilder.WriteString(fmt.Sprintf("%s%sSystem.GC.KeepAlive(%s);", v.newline, v.indent(v.indentLevel), name))
+		v.outputBuilder.WriteString(fmt.Sprintf("%s%s%s", v.newline, v.indent(v.indentLevel), keepAliveStatement(name)))
 	}
 
 	v.pendingSyscallKeepAlive = nil
