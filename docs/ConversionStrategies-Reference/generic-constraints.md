@@ -317,7 +317,7 @@ func value[T ~*node](p T) int { return (*node)(p).v }
 func wrap[T ~*node](q *node) T { return T(q) }
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:13-19 -->
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:14-20 -->
 ```csharp
 internal static nint value<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
@@ -364,7 +364,7 @@ func (h derefHolder[P]) read() int { return (*h.p).v }
 func (h derefHolder[P]) write(d deep) { *h.p = d }
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:113-141 -->
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:114-142 -->
 ```csharp
 internal static ж<nint> addrField<P>(P p)
     where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
@@ -439,7 +439,7 @@ func sumRange[P ~*[3]int](p P) int {
 }
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:227-246 -->
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:228-247 -->
 ```csharp
 internal static nint sumRange<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>

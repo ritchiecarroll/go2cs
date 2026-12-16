@@ -46,6 +46,7 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(arrOuter))]
 [assembly: GoFieldAccess(typeof(deep))]
 [assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(node))]
@@ -59,7 +60,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlIKClJSCgpSCgoKCpIKUgpSUgpSClIKCgtKClIKCgoKygpSCgrSCgoKCgoKCgtSCgoLEgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaCgpSUgoKUgoKCgqSClIKUlIKUgpSCgoLSgpSCgoKCsoKUgoK0goKCgoKCgoLUgoKCxIKCgqKCgpSCgoKCgICSgoKAgJKAgJKCgoKCgg==", "377-377:1;380-380:2;381-381:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +79,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct approxCmpHolder<P> {}
+    [GoValueClone("arr")] internal partial struct arrHolder {}
+    [GoValueClone("@in")] internal partial struct arrOuter {}
+    internal partial struct cell {}
     internal partial struct cmpHolder<P> {}
     internal partial struct derefHolder<P> {}
     internal partial struct exactDerefHolder<P, T> {}
@@ -85,6 +89,7 @@ public static partial class main_package
     internal partial struct holder<P> {}
     internal partial struct inner {}
     [GoValueClone("t")] internal partial struct pairHolder<T, P> {}
+    internal partial struct plainHolder {}
     public partial class ArrPtr {}
     public partial class DeepPtr {}
     public partial class NodePtr {}
