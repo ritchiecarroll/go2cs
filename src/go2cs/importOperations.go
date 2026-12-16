@@ -140,6 +140,11 @@ func getProjectName(importPath string, options Options) (string, string) {
 				// case it was ever needed for.
 				truncatedFallback := ""
 
+				// The nearest command above the package names it when no module root is found, even after a
+				// folder with no Go files below that command set a shorter fallback first: the command stopped the
+				// walk before, so its name is the one a tree with no go.mod kept.
+				commandFallback := false
+
 				for {
 					parentDir := filepath.Dir(currentPath)
 
@@ -184,13 +189,16 @@ func getProjectName(importPath string, options Options) (string, string) {
 						// httpmiddleware = go.github.com.prometheus.client_golang.examples.middleware.
 						// httpmiddleware_package;`, a namespace nothing declared (CS0234). The go.mod above, when
 						// there is one, names it by its import path like every other package of the module; a
-						// command tree with no module root keeps the name this arm produced.
-						if truncatedFallback == "" {
+						// command tree with no module root keeps the name this arm produced, whatever fallback a
+						// folder with no Go files below it set (`tool/gap/sub` stays `tool.gap.sub`, not `sub`).
+						if !commandFallback {
 							if relPath := getRelativePath(importPath, currentPath); relPath != "" {
 								truncatedFallback = filepath.Base(currentPath) + "." + relPath
 							} else {
 								truncatedFallback = filepath.Base(currentPath)
 							}
+
+							commandFallback = true
 						}
 
 						lastGoFilePath = currentPath

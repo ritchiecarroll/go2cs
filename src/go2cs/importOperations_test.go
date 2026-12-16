@@ -378,6 +378,9 @@ func TestProjectNameBelowACommandIsItsImportPath(t *testing.T) {
 	write(filepath.Join("mod", "mw", "nested", "pkg", "pkg.go"), "package pkg\n")
 	write(filepath.Join("loose", "tool", "main.go"), "package main\n")
 	write(filepath.Join("loose", "tool", "sub", "sub.go"), "package sub\n")
+	write(filepath.Join("loose", "tool", "gap", "sub", "sub.go"), "package sub\n")
+	write(filepath.Join("loose", "tool", "lib", "lib.go"), "package lib\n")
+	write(filepath.Join("loose", "tool", "lib", "gap", "x", "x.go"), "package x\n")
 
 	cases := []struct {
 		dir    string
@@ -392,6 +395,10 @@ func TestProjectNameBelowACommandIsItsImportPath(t *testing.T) {
 		{filepath.Join(root, "mod", "mw", "nested", "pkg"), "example.com.nested.pkg", RootNamespace + ".example.com.nested"},
 		// No module root above the command: the command's directory still names the package.
 		{filepath.Join(root, "loose", "tool", "sub"), "tool.sub", RootNamespace},
+		// No module root, and a folder with no Go files between the command and the package: the command still
+		// names it, as it did when it stopped the walk (P3 seat read 92, SHOULD-FIX 1).
+		{filepath.Join(root, "loose", "tool", "gap", "sub"), "tool.gap.sub", RootNamespace + ".tool.gap"},
+		{filepath.Join(root, "loose", "tool", "lib", "gap", "x"), "tool.lib.gap.x", RootNamespace + ".tool.lib.gap"},
 	}
 
 	for _, tc := range cases {
