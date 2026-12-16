@@ -185,6 +185,43 @@ internal static nint sizeP<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 { return 3; }
 
+partial interface Cmp {
+}
+
+internal static void incAny(ж<nint> Ꮡp)
+    /* where T : *int (erased: T renders as ж<nint>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p += 1;
+}
+
+internal static nint readAny<T>(T p)
+    where T : /* interface{~*go2cs/TypeParamPointerCoreConv.node; any} */ ICorePointer<T, node>
+{
+    return (p?.Box).Value.v + (p.Value).v;
+}
+
+partial struct cmpHolder<P>
+    where P : /* interface{*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node>
+{
+    internal P p;
+}
+
+internal static nint read⁔<P>(/*this*/ cmpHolder<P> c)
+    where P : /* interface{*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node>
+{ return (c.p.Value).v; }
+
+partial struct approxCmpHolder<P>
+    where P : /* interface{~*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node>
+{
+    internal P p;
+}
+
+internal static nint read⁔<P>(/*this*/ approxCmpHolder<P> c)
+    where P : /* interface{~*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node>
+{ return (c.p.Value).v + (c.p?.Box).Value.v; }
+
 /*[3]*/ partial class ArrPtr /*ж<array<nint>>*/;
 
 internal static nint sumRange<P>(P p)
@@ -296,14 +333,21 @@ internal static void main() {
     var (pa, pq, pr) = toPlainP(dp);
     fmt.Println(pa, pq == d, pr == d, backP(dp) == d);
     fmt.Println(sizeP(Ꮡ(array<nint>([1, 2, 3]))));
+    ref var x = ref heap<nint>(4, out var Ꮡx);
+    incAny(Ꮡx);
+    var evalᴛ12 = readAny(n);
+    var evalᴛ13 = readAny(np);
+    var evalᴛ14 = new cmpHolder<ж<node>>(p: n).read();
+    var evalᴛ15 = new approxCmpHolder<NodePtr>(p: np).read();
+    fmt.Println(x, evalᴛ12, evalᴛ13, evalᴛ14, evalᴛ15);
 
     ref var ra = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡra);
     fmt.Println(sumRange(Ꮡra), ra[2]);
     ref var rb = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡrb);
-    var evalᴛ12 = sumRange(new ArrPtr(Ꮡrb));
-    var evalᴛ13 = sumRangeExact(Ꮡ(array<nint>([1, 2, 3])));
-    var evalᴛ14 = sumKeys<ArrPtr>(nil);
-    fmt.Println(evalᴛ12, rb[2], evalᴛ13, evalᴛ14);
+    var evalᴛ16 = sumRange(new ArrPtr(Ꮡrb));
+    var evalᴛ17 = sumRangeExact(Ꮡ(array<nint>([1, 2, 3])));
+    var evalᴛ18 = sumKeys<ArrPtr>(nil);
+    fmt.Println(evalᴛ16, rb[2], evalᴛ17, evalᴛ18);
 }
 
 } // end main_package

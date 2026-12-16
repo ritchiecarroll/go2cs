@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQuqKCgpSClIKClIKClKbCgoKUqKKCgpSmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKClIKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUpoKClJSCgpSCgoKCpIKUgpSUgpSClIKCgtKClIKCgoKygpSCgrSCgoKCgoKCgtSCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +76,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct approxCmpHolder<P> {}
+    internal partial struct cmpHolder<P> {}
     internal partial struct derefHolder<P> {}
     internal partial struct exactDerefHolder<P, T> {}
     internal partial struct exactHolder<P, T> {}
@@ -84,6 +86,7 @@ public static partial class main_package
     public partial class ArrPtr {}
     public partial class DeepPtr {}
     public partial class NodePtr {}
+    public partial interface Cmp {}
     public partial struct deep {}
     public partial struct node {}
     // </TypeAccessibility>
@@ -106,6 +109,8 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(main_package.approxCmpHolder<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛapproxCmpHolder;
+[GoMethodHost(typeof(main_package.cmpHolder<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛcmpHolder;
 [GoMethodHost(typeof(main_package.derefHolder<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛderefHolder;
 // </MethodHolders>
 
@@ -114,6 +119,12 @@ public static partial class main_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class mainᴛapproxCmpHolder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint read<P>(this approxCmpHolder<P> c) where P : /* interface{~*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node> => main_package.read⁔<P>(c);
+}
+partial class mainᴛcmpHolder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint read<P>(this cmpHolder<P> c) where P : /* interface{*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node> => main_package.read⁔<P>(c);
+}
 partial class mainᴛderefHolder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint read<P>(this derefHolder<P> h) where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep> => main_package.read⁔<P>(h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void write<P>(this derefHolder<P> h, deep d) where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep> => main_package.write⁔<P>(h, d);

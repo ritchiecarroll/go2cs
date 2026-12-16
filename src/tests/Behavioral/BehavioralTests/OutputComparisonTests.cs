@@ -3632,6 +3632,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamPointerCoreConv() => CheckTarget("TypeParamPointerCoreConv");
 
     [TestMethod]
+    public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
+
+    [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
 
     [TestMethod]

@@ -2258,10 +2258,12 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 	// POINTERS joined for TypeScript's checker (catalogue C4): a type parameter whose type set is all
 	// plain pointer terms and is NOT erased (`[T *ast.Node | *ast.Symbol | *Type]`, or a generic TYPE's
 	// `[P *T]`) has no family interface to constrain on, and its nil pointer arrives as C# null OR as
-	// the typed-nil box, so the check is golib's one nilness rule (typeParamPointerTerms).
+	// the typed-nil box, so the check is golib's one nilness rule (typeParamPointerTerms). APPROXIMATE pointer terms
+	// (`[T ~*int]`) take the same check: a defined pointer type is then a type argument, so T is never erased and
+	// `p == default` had nothing to bind either (typeParamNilablePointerTerms).
 	if isEqualityComparison {
 		nilCompareOperand := func(operand ast.Expr, other ast.Expr) (string, bool) {
-			if ident, ok := other.(*ast.Ident); !ok || ident.Name != "nil" {
+			if ident, ok := ast.Unparen(other).(*ast.Ident); !ok || ident.Name != "nil" {
 				return "", false
 			}
 
@@ -2275,7 +2277,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				return v.convExpr(operand, nil) + ".IsNil", true
 			}
 
-			if typeParamPointerTerms(tp) && !v.typeIsErasedPointerCore(tp) || typeParamChanCore(tp) != nil {
+			if typeParamNilablePointerTerms(tp) && !v.typeIsErasedPointerCore(tp) || typeParamChanCore(tp) != nil {
 				return "GoReflect.IsNilGoValue(" + v.convExpr(operand, nil) + ")", true
 			}
 

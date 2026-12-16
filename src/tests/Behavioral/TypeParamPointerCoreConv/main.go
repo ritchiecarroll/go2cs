@@ -122,6 +122,38 @@ func backP[P ~*deep](p P) *deep { return p }
 // len of a pointer-to-array type parameter.
 func sizeP[P ~*[3]int](p P) int { return len(p) }
 
+// A pointer term beside an element that adds no term (any, comparable, or a named interface of comparable) leaves
+// the type set as it is: the exact term on a function is erased as [T *int] is, and the others take ICorePointer.
+type Cmp interface{ comparable }
+
+func incAny[T interface {
+	*int
+	any
+}](p T) {
+	*p += 1
+}
+
+func readAny[T interface {
+	~*node
+	any
+}](p T) int {
+	return (*node)(p).v + (*p).v
+}
+
+type cmpHolder[P interface {
+	*node
+	Cmp
+}] struct{ p P }
+
+func (c cmpHolder[P]) read() int { return (*c.p).v }
+
+type approxCmpHolder[P interface {
+	~*node
+	Cmp
+}] struct{ p P }
+
+func (c approxCmpHolder[P]) read() int { return (*c.p).v + (*node)(c.p).v }
+
 // range over a pointer-to-array type parameter: through the pointer, so the array is not copied.
 type ArrPtr *[3]int
 
@@ -216,6 +248,9 @@ func main() {
 	pa, pq, pr := toPlainP(dp)
 	fmt.Println(pa, pq == d, pr == d, backP(dp) == d)
 	fmt.Println(sizeP(&[3]int{1, 2, 3}))
+	x := 4
+	incAny(&x)
+	fmt.Println(x, readAny(n), readAny(np), cmpHolder[*node]{p: n}.read(), approxCmpHolder[NodePtr]{p: np}.read())
 
 	ra := [3]int{1, 2, 3}
 	fmt.Println(sumRange(&ra), ra[2])

@@ -259,6 +259,10 @@
        note). The text: KnownIssues.md "Goroutines on a shared pool of threads (M:N) are experimental". GO2CS0016 is
        not listed here: it is the GoFrame rule, reported in every build (Upgrading, above). -->
 - **Fixes.**
+  - A type parameter whose type set is all pointers and approximate, such as `[T ~*int]`, compares with `nil`
+    (`p == nil`, `p != nil`) and compiles; it read `p == default`, which C# refuses on a type parameter.
+    <!-- 2026-12-15 (P1): claude/p1-typeparam-pointer-nil off 2fee9c02ae; behavioral TypeParamPointerCoreNil, CS8761 x6
+         at its base. The exact pointer union already took GoReflect.IsNilGoValue. -->
   - A deferred call that writes through a slice, an element pointer or an
     `unsafe` view of a named array result, taken before `return v`, now changes the value the function returns, as in
     Go. A function literal's named array result that escapes in a function with a `defer` has its storage, where every
