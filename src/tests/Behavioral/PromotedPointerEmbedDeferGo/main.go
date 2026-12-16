@@ -142,6 +142,29 @@ func spawnedResult(op *outer, other *point, c chan int) {
 	op.point = other
 }
 
+// A method declared on a VALUE embed below a pointer embed is called on that value's address, which Go takes at the
+// statement through the pointer: a later write of the pointer embed does not move the call, while a write through it
+// to the value is seen, since the address is the same.
+func valueEmbedViaPointer(op *ptrThenValue, other *midv) {
+	defer op.Show()
+	op.midv = other
+}
+
+func valueEmbedViaElement(vs []ptrThenValue, other *midv) {
+	defer vs[0].Show()
+	vs[0].midv = other
+}
+
+func valueEmbedWrittenThrough(v ptrThenValue) {
+	defer v.Show()
+	v.midv.point = point{9, 0}
+}
+
+func spawnedValueEmbed(op *ptrThenValue, other *midv, c chan int) {
+	go op.Ping(c)
+	op.midv = other
+}
+
 // A nil embedded pointer faults when the deferred call runs, after the statements past the defer; a nil outer
 // faults at the defer statement itself, when Go reads the embed.
 func nilEmbedded() {
@@ -208,4 +231,9 @@ func main() {
 	fmt.Println("ping", <-c)
 	nilEmbedded()
 	nilOuter()
+	valueEmbedViaPointer(&ptrThenValue{&midv{point{1, 0}}}, &midv{point{2, 0}})
+	valueEmbedViaElement([]ptrThenValue{{&midv{point{1, 0}}}}, &midv{point{2, 0}})
+	valueEmbedWrittenThrough(ptrThenValue{&midv{point{1, 0}}})
+	spawnedValueEmbed(&ptrThenValue{&midv{point{1, 0}}}, &midv{point{2, 0}}, c)
+	fmt.Println("ping", <-c)
 }
