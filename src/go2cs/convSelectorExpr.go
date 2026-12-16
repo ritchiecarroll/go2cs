@@ -2021,7 +2021,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// hides a field below it (`fv := ov.Decode` over lib's `Handle{ holder }`): the method group binds the member
 	// go2cs-gen gives the struct the walk stops at, over that struct's value, once (hiddenInterfaceCutMember).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
-		if member, ok := v.hiddenInterfaceCutMember(selectorExpr); ok {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, false); ok {
 			return member
 		}
 	}
@@ -2186,39 +2186,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// for the compile milestone and the simple receivers observed (documented).
 		if funcObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Func); ok {
 			if sig, ok := funcObj.Type().(*types.Signature); ok && sig.Params().Len() > 0 {
-				var paramDecls, paramUses strings.Builder
+				paramDecls, paramUses := v.methodValueLambdaParams(sig)
 
-				for i := 0; i < sig.Params().Len(); i++ {
-					if i > 0 {
-						paramDecls.WriteString(", ")
-						paramUses.WriteString(", ")
-					}
-
-					name := fmt.Sprintf("p%d", i+1)
-
-					// A VARIADIC method's tail carries the `params ꓸꓸꓸT` convention through the
-					// forwarding lambda, exactly as a declared function's does. Rendering it as the
-					// plain `slice<T>` the signature stores froze the value at fixed arity: `errorf
-					// := t.Errorf` emitted `(@string p1, slice<any> p2) => …`, so Go's loose-argument
-					// calls through the value were CS1593 ("does not take 3 arguments") and CS1503
-					// (a bare `n` against `slice<any>`) — slices' TestGrow/TestConcat, and the same
-					// arity-mismatch family the explicit parameters themselves were introduced for.
-					// The receiving `params ꓸꓸꓸany` parameter binds the forwarded Span directly, so
-					// the call inside the lambda is unchanged.
-					if sig.Variadic() && i == sig.Params().Len()-1 {
-						if sliceType, isSlice := sig.Params().At(i).Type().Underlying().(*types.Slice); isSlice {
-							paramDecls.WriteString(fmt.Sprintf("params %s %s", v.variadicParamType(sliceType.Elem()), name))
-							paramUses.WriteString(name)
-							continue
-						}
-					}
-
-					paramDecls.WriteString(fmt.Sprintf("%s %s", convertToCSTypeName(v.getAliasQualifiedTypeName(sig.Params().At(i).Type(), false)), name))
-					paramUses.WriteString(name)
-				}
-
-				return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), boundRecv,
-					v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses.String())
+				return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls, boundRecv,
+					v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses)
 			}
 		}
 
@@ -2712,7 +2683,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// member go2cs-gen gives it there, `o.Value.Handle.Decode()` (hiddenEmbedPromotion.go). The arm below takes the
 	// path whose FIRST hop is hidden.
 	if context.isCallExpr {
-		if member, ok := v.hiddenInterfaceCutMember(selectorExpr); ok {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, true); ok {
 			return member
 		}
 	}
@@ -4197,4 +4168,41 @@ func (v *Visitor) valueFieldsDownToIndex(expr ast.Expr) (*ast.IndexExpr, bool) {
 			return nil, false
 		}
 	}
+}
+
+// methodValueLambdaParams renders a forwarding lambda's parameters for a method value of signature sig: the explicitly
+// typed declarations (fresh pN names) and the arguments that pass them on.
+func (v *Visitor) methodValueLambdaParams(sig *types.Signature) (string, string) {
+	var paramDecls, paramUses strings.Builder
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		if i > 0 {
+			paramDecls.WriteString(", ")
+			paramUses.WriteString(", ")
+		}
+
+		name := fmt.Sprintf("p%d", i+1)
+
+		// A VARIADIC method's tail carries the `params ꓸꓸꓸT` convention through the
+		// forwarding lambda, exactly as a declared function's does. Rendering it as the
+		// plain `slice<T>` the signature stores froze the value at fixed arity: `errorf
+		// := t.Errorf` emitted `(@string p1, slice<any> p2) => …`, so Go's loose-argument
+		// calls through the value were CS1593 ("does not take 3 arguments") and CS1503
+		// (a bare `n` against `slice<any>`) — slices' TestGrow/TestConcat, and the same
+		// arity-mismatch family the explicit parameters themselves were introduced for.
+		// The receiving `params ꓸꓸꓸany` parameter binds the forwarded Span directly, so
+		// the call inside the lambda is unchanged.
+		if sig.Variadic() && i == sig.Params().Len()-1 {
+			if sliceType, isSlice := sig.Params().At(i).Type().Underlying().(*types.Slice); isSlice {
+				paramDecls.WriteString(fmt.Sprintf("params %s %s", v.variadicParamType(sliceType.Elem()), name))
+				paramUses.WriteString(name)
+				continue
+			}
+		}
+
+		paramDecls.WriteString(fmt.Sprintf("%s %s", convertToCSTypeName(v.getAliasQualifiedTypeName(sig.Params().At(i).Type(), false)), name))
+		paramUses.WriteString(name)
+	}
+
+	return paramDecls.String(), paramUses.String()
 }

@@ -29,8 +29,12 @@ import (
 // struct's interface promotions. A method D declares itself is not promoted and has no entry, and an unexported method
 // of another package cannot be named from here, as for any cross-package promotion.
 //
-// Not covered: a generic defined type or base (the base's forwarders are generic over its own parameters), and a type
-// declared in a function body (no method holder).
+// A base that is a generic instantiation (`type D Gn[int]`, `type DG lib.Gen[int]`) takes entries as any other base:
+// it is a closed type to see the receiver as, the walk reads the instantiation's fields, and the base's own promoted
+// member is a member of that closed type. Before, D had no entry, so a struct embedding D lost the method silently
+// (go2cs-gen ranked another embed's) or bound nothing (CS1929).
+//
+// Not covered: a generic defined type, and a type declared in a function body (no method holder).
 func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, identType types.Type) {
 	named, base, ok := v.definedTypeEntryTypes(typeSpec, identType)
 
@@ -125,7 +129,7 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 // definedTypeEntryTypes answers the defined type and the named struct it is defined over when typeSpec declares one that
 // takes Go method set entries (emitDefinedTypePromotedForwarders): a package-level, non-generic `type D Base` over a
-// non-generic named struct.
+// named struct, non-generic or an instantiation of a generic one.
 func (v *Visitor) definedTypeEntryTypes(typeSpec *ast.TypeSpec, identType types.Type) (named, base *types.Named, ok bool) {
 	if v.inFunction || typeSpec.Assign.IsValid() {
 		return nil, nil, false
@@ -143,7 +147,8 @@ func (v *Visitor) definedTypeEntryTypes(typeSpec *ast.TypeSpec, identType types.
 
 	base, ok = types.Unalias(v.info.TypeOf(typeSpec.Type)).(*types.Named)
 
-	if !ok || base.TypeParams().Len() > 0 || base.TypeArgs().Len() > 0 {
+	// A generic base is taken only as an instantiation (TypeParams stays set on one, so TypeArgs decides).
+	if !ok || base.TypeParams().Len() > base.TypeArgs().Len() {
 		return nil, nil, false
 	}
 

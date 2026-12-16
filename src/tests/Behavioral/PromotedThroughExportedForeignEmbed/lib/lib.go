@@ -46,3 +46,9 @@ type namer interface{ Name() string }
 type Hidden struct{ namer }
 
 func NewHidden(s string) Hidden { return Hidden{named(s)} }
+
+// Gen is an exported generic struct over the unexported interface embed: DG, defined over Gen[int] in main, takes
+// the Decode that Gen promotes through it.
+type Gen[T any] struct{ decoderI }
+
+func NewGen[T any](s string) Gen[T] { return Gen[T]{dec{s}} }

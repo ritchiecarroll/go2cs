@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Gen<>), typeof(decoderI), Promoted = true)]
 [assembly: GoImplement<Box, Namer>(Promoted = true)]
 [assembly: GoImplement<Handle, decoderI>(Promoted = true)]
 [assembly: GoImplement<Hidden, Namer>]
@@ -64,7 +65,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwQ2Jaiguz+AAkOAA0W")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwQ2Jaiguz+AAkOAA0W3A==")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedThroughExportedForeignEmbed;
@@ -90,6 +91,7 @@ public static partial class lib_package
     public partial interface Decoder {}
     public partial interface Namer {}
     public partial struct Box {}
+    public partial struct Gen<T> {}
     public partial struct Handle {}
     public partial struct Hidden {}
     // </TypeAccessibility>

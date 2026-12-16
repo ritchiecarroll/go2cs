@@ -78,6 +78,43 @@ type A9 struct {
 	Gn[int]
 }
 
+// B4 embeds D, a defined type over the generic instantiation Gn[int]: Go gives D the Decode that Gn promotes from X,
+// so B4 calls X's. The converter wrote no method set entry for D, so B4's adapters forwarded to Handle's and a
+// direct call bound nothing (CS1929). B5 is the non-generic twin, AX embeds the alias XA directly, and NB keeps the
+// alias beside a foreign method: the forwards that assume one value embed do not apply to it.
+type D Gn[int]
+
+type B4 struct {
+	lib.Handle
+	D
+}
+
+type D5 L
+
+type B5 struct {
+	lib.Handle
+	D5
+}
+
+type AX struct {
+	lib.Handle
+	XA
+}
+
+type NB struct {
+	netip.Addr
+	XA
+}
+
+// BG embeds DG, defined over another package's instantiation lib.Gen[int]: Go calls the Decode that Gen promotes
+// through its hidden embed (depth 2), not Handle's (depth 3). DG's entry calls Gen's own member.
+type DG lib.Gen[int]
+
+type BG struct {
+	lib.Handle
+	DG
+}
+
 func main() {
 	o := &Outer{lib.NewHandle("p")}
 	ov := Outer{lib.NewHandle("v")}
@@ -167,4 +204,21 @@ func main() {
 	na := NA{netip.AddrFrom4([4]byte{192, 0, 2, 1}), Gn[int]{}}
 	var nas, nap fmt.Stringer = na, &na
 	fmt.Println(na.String(), nas.String(), nap.String(), na.Decode())
+	b4 := B4{lib.NewHandle("b4"), D{}}
+	b5 := B5{lib.NewHandle("b5"), D5{}}
+	ax := AX{lib.NewHandle("ax"), XA{}}
+	var b4d, b4pd lib.Decoder = b4, &b4
+	var b5d, b5pd lib.Decoder = b5, &b5
+	var axd, axpd lib.Decoder = ax, &ax
+	b4f, b5f, axf := b4.Decode, b5.Decode, ax.Decode
+	fmt.Println(b4.Decode(), b4d.Decode(), b4pd.Decode(), b4f())
+	fmt.Println(b5.Decode(), b5d.Decode(), b5pd.Decode(), b5f())
+	fmt.Println(ax.Decode(), axd.Decode(), axpd.Decode(), axf())
+	nb := NB{netip.AddrFrom4([4]byte{198, 51, 100, 7}), XA{}}
+	var nbs, nbp fmt.Stringer = nb, &nb
+	fmt.Println(nb.String(), nbs.String(), nbp.String(), nb.Decode())
+	bg := BG{lib.NewHandle("bg"), DG(lib.NewGen[int]("dg"))}
+	var bgd, bgpd lib.Decoder = bg, &bg
+	bgf := bg.Decode
+	fmt.Println(bg.Decode(), bgd.Decode(), bgpd.Decode(), bgf(), bg.DG.Decode())
 }

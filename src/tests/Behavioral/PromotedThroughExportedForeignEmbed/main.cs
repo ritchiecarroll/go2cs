@@ -89,6 +89,46 @@ partial struct A9 {
     /*embed*/ public Gn<nint> Gn;
 }
 
+partial struct D /*Gn<nint>*/;
+
+// Go method set entry for 'D.Decode()', which Gn promotes from an embedded field; D is defined over it.
+public static @string Decode(this D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, Gn<nint>>(ref recvᴛ).X.Decode();
+
+partial struct B4 {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public D D;
+}
+
+partial struct D5 /*L*/;
+
+// Go method set entry for 'D5.Decode()', which L promotes from an embedded field; D5 is defined over it.
+public static @string Decode(this D5 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D5, L>(ref recvᴛ).X.Decode();
+
+partial struct B5 {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public D5 D5;
+}
+
+partial struct AX {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public XA XA;
+}
+
+partial struct NB {
+    /*embed*/ public net.netip_package.Addr Addr;
+    /*embed*/ public XA XA;
+}
+
+partial struct DG /*global::go.PromotedThroughExportedForeignEmbed.lib_package.Gen<nint>*/;
+
+// Go method set entry for 'DG.Decode()', which Gen promotes from an embedded field; DG is defined over it.
+public static @string Decode(this DG recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DG, lib.Gen<nint>>(ref recvᴛ).Decode();
+
+partial struct BG {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public DG DG;
+}
+
 internal static void main() {
     var o = Ꮡ(new Outer(lib.NewHandle("p")));
     var ov = new Outer(lib.NewHandle("v"));
@@ -196,6 +236,33 @@ internal static void main() {
     ref var na = ref heap<NA>(new NA(netip.AddrFrom4(array<byte>([192, 0, 2, 1])), new Gn<nint>()), out var Ꮡna);
     fmt.Stringer nas = na, nap = new NAжStringer(Ꮡna);
     fmt.Println(na.Addr.String(), nas.String(), nap.String(), na.Decode());
+    ref var b4 = ref heap<B4>(new B4(lib.NewHandle("b4"), new D(new Gn<nint>())), out var Ꮡb4);
+    ref var b5 = ref heap<B5>(new B5(lib.NewHandle("b5"), new D5(new L())), out var Ꮡb5);
+    ref var ax = ref heap<AX>(new AX(lib.NewHandle("ax"), new XA()), out var Ꮡax);
+    lib.Decoder b4d = b4, b4pd = new B4жDecoder(Ꮡb4);
+    lib.Decoder b5d = b5, b5pd = new B5жDecoder(Ꮡb5);
+    lib.Decoder axd = ax, axpd = new AXжDecoder(Ꮡax);
+    
+    var b4ʗ1 = b4;
+    var b4f = () => b4ʗ1.Decode();
+    
+    var b5ʗ1 = b5;
+    var b5f = () => b5ʗ1.Decode();
+    
+    var axʗ1 = ax;
+    var axf = () => axʗ1.Decode();
+    fmt.Println(b4.Decode(), b4d.Decode(), b4pd.Decode(), b4f());
+    fmt.Println(b5.Decode(), b5d.Decode(), b5pd.Decode(), b5f());
+    fmt.Println(ax.Decode(), axd.Decode(), axpd.Decode(), axf());
+    ref var nb = ref heap<NB>(new NB(netip.AddrFrom4(array<byte>([198, 51, 100, 7])), new XA()), out var Ꮡnb);
+    fmt.Stringer nbs = nb, nbp = new NBжStringer(Ꮡnb);
+    fmt.Println(nb.Addr.String(), nbs.String(), nbp.String(), nb.Decode());
+    ref var bg = ref heap<BG>(new BG(lib.NewHandle("bg"), (DG)lib.NewGen<nint>("dg")), out var Ꮡbg);
+    lib.Decoder bgd = bg, bgpd = new BGжDecoder(Ꮡbg);
+    
+    var bgʗ1 = bg;
+    var bgf = () => bgʗ1.DG.Decode();
+    fmt.Println(bg.DG.Decode(), bgd.Decode(), bgpd.Decode(), bgf(), bg.DG.Decode());
 }
 
 } // end main_package

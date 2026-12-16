@@ -109,9 +109,9 @@ func promotionStructPath(sel *types.Selection) []*types.Var {
 // past an EXPORTED embed of another package that hides a field below it (`type Outer struct{ lib.Handle }` over lib's
 // `Handle{ holder }`, `holder{ decoderI }`): the walk stops at the struct above the first hidden field and names the
 // member go2cs-gen gives it there, `o.Value.Handle.Decode`. A call appends its arguments; a method value binds the
-// group once, over the struct value. Not ok when the FIRST hop is hidden (the interface-hop arm takes that path) or
+// group once, over the struct value, or forwards through a lambda where the walk stops at a type of this package. Not ok when the FIRST hop is hidden (the interface-hop arm takes that path) or
 // when nothing on the path is hidden.
-func (v *Visitor) hiddenInterfaceCutMember(selectorExpr *ast.SelectorExpr) (string, bool) {
+func (v *Visitor) hiddenInterfaceCutMember(selectorExpr *ast.SelectorExpr, isCall bool) (string, bool) {
 	sel := v.info.Selections[selectorExpr]
 
 	if sel == nil || sel.Kind() != types.MethodVal || !v.selectionEndsInHiddenInterface(sel) {
@@ -133,8 +133,19 @@ func (v *Visitor) hiddenInterfaceCutMember(selectorExpr *ast.SelectorExpr) (stri
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 	receiver := crossPackagePromotionHop(v.convExpr(selectorExpr.X, nil), xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, cut)
+	member := fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 
-	return fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))), true
+	// A method VALUE whose walk stops at a type of this package (`type DG lib.Gen[int]`, embedded) names DG's method
+	// set entry, an extension, and a value type's extension makes no method group (CS1113): it forwards through a
+	// lambda over the same receiver.
+	if named := promotionNamed(cut[len(cut)-1].Type()); !isCall && named != nil && named.Obj().Pkg() == v.pkg {
+		if sig, ok := sel.Type().(*types.Signature); ok {
+			paramDecls, paramUses := v.methodValueLambdaParams(sig)
+			return fmt.Sprintf("(%s) => %s(%s)", paramDecls, member, paramUses), true
+		}
+	}
+
+	return member, true
 }
 
 // interfacePromotionPath returns the embedded fields a method EXPRESSION walks to the embedded interface whose method it

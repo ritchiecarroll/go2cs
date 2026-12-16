@@ -63,4 +63,10 @@ partial struct Hidden {
 
 public static Hidden NewHidden(@string s) { return new Hidden((named)s); }
 
+partial struct Gen<T> {
+    /*embed*/ internal decoderI decoderI;
+}
+
+public static Gen<T> NewGen<T>(@string s) { return new Gen<T>(new dec(s)); }
+
 } // end lib_package

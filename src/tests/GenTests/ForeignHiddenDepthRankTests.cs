@@ -272,6 +272,8 @@ public class ForeignHiddenDepthRankTests
         Assert.AreEqual(1, refusals.Count, $"one GO2CS0003 for Unranked's Decode; saw: {string.Join(" | ", diagnostics.Select(diagnostic => $"{diagnostic.Id} {diagnostic.GetMessage()}"))}");
         Assert.AreEqual(DiagnosticSeverity.Error, refusals[0].Severity, "the refusal keeps the build red");
         StringAssert.Contains(refusals[0].GetMessage(), "'Decode'", "the refusal names the member");
+        StringAssert.Contains(refusals[0].GetMessage(), "through 'Far'", "the refusal names the foreign embed");
+        StringAssert.Contains(refusals[0].GetMessage(), "through 'M.L.X'", "the refusal names the local embed it could not rank");
     }
 
     [TestMethod]
@@ -285,10 +287,12 @@ public class ForeignHiddenDepthRankTests
         Assert.IsFalse(shallow.Contains("m_box.Value.Far.Decode()"), $"Shallow: Go calls X's Decode, not Far's\n{shallow}");
     }
 
+    // The walk gives the member up, so the adapter calls the struct's own Decode, the member the converter writes along
+    // Go's selection (`Gn.X`, `L6.XA`); the behavioral row PromotedThroughExportedForeignEmbed checks its value.
     [TestMethod]
-    [DataRow("ShallowGeneric")]
-    [DataRow("ShallowAlias")]
-    public void AGenericOrAliasEmbedOneLevelBelowTheForeignStructIsTheShallowerOne(string structName)
+    [DataRow("ShallowGeneric", "=> m_box.Decode();")]
+    [DataRow("ShallowAlias", "=> m_box.Decode();")]
+    public void AGenericOrAliasEmbedOneLevelBelowTheForeignStructIsTheShallowerOne(string structName, string call)
     {
         (Dictionary<string, string> sources, ImmutableArray<Diagnostic> diagnostics) = Run();
 
@@ -296,14 +300,16 @@ public class ForeignHiddenDepthRankTests
 
         string adapter = PointerAdapter(sources, structName);
         Assert.IsFalse(adapter.Contains("m_box.Value.Far.Decode()"), $"{structName}: Go calls X's Decode, not Far's\n{adapter}");
+        StringAssert.Contains(adapter, call, $"{structName}: the adapter hands Decode to the struct's own member\n{adapter}");
     }
 
+    // The refusal names both embeds it could not rank, as the walk spells them.
     [TestMethod]
-    [DataRow("UnrankedGeneric")]
-    [DataRow("UnrankedAlias")]
-    [DataRow("TwoForeign")]
-    [DataRow("ForeignBelow")]
-    public void AMemberTheWalkCannotRankIsRefused(string structName)
+    [DataRow("UnrankedGeneric", "'MGeneric.Gn.X'")]
+    [DataRow("UnrankedAlias", "'MAlias.L6.XA'")]
+    [DataRow("TwoForeign", "'Far2'")]
+    [DataRow("ForeignBelow", "'L2.Far2'")]
+    public void AMemberTheWalkCannotRankIsRefused(string structName, string rival)
     {
         (_, ImmutableArray<Diagnostic> diagnostics) = Run();
 
@@ -312,6 +318,8 @@ public class ForeignHiddenDepthRankTests
         Assert.AreEqual(1, refusals.Count, $"one GO2CS0003 for {structName}'s Decode; saw: {string.Join(" | ", diagnostics.Select(diagnostic => $"{diagnostic.Id} {diagnostic.GetMessage()}"))}");
         Assert.AreEqual(DiagnosticSeverity.Error, refusals[0].Severity, "the refusal keeps the build red");
         StringAssert.Contains(refusals[0].GetMessage(), "'Decode'", "the refusal names the member");
+        StringAssert.Contains(refusals[0].GetMessage(), "through 'Far'", "the refusal names the foreign embed");
+        StringAssert.Contains(refusals[0].GetMessage(), $"through {rival}", "the refusal names the embed it could not rank against");
     }
 
     [TestMethod]

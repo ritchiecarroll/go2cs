@@ -43,6 +43,14 @@ using static go.main_package;
 [assembly: GoImplement<A6, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<A9, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<A9, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<AX, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<AX, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<B4, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<B4, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<B5, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<B5, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<BG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<BG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
@@ -53,6 +61,8 @@ using static go.main_package;
 [assembly: GoImplement<H, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 [assembly: GoImplement<NA, fmt_package.Stringer>(Pointer = true)]
 [assembly: GoImplement<NA, fmt_package.Stringer>]
+[assembly: GoImplement<NB, fmt_package.Stringer>(Pointer = true)]
+[assembly: GoImplement<NB, fmt_package.Stringer>]
 [assembly: GoImplement<Outer, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<Outer, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<PtrH, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
@@ -82,7 +92,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACxMAC5WgoKClOKClIKClIKUgoKUgpaCooKYgoKigoKWgoKCgoKCgoKUgoKCopSCgoKCgpSCgoKilIKCgoKClIKCgoKCggAIAoKClIKC", "", "86=PromotedThroughExportedForeignEmbed/lib.holder.N;146=main.X.Decode;162=main.X.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACxMAFagAYKCgpTigpSCgpSClIKClIKWgqKCmIKCooKCloKCgoKCgoKClIKCgqKUgoKCgoKUgoKCopSCgoKCgpSCgoKCgoIACAKCgpSCgoKCgoKCgoIACAKCgoKCgoKCgqI=", "", "123=PromotedThroughExportedForeignEmbed/lib.holder.N;183=main.X.Decode;199=main.X.Decode;213=main.X.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -101,14 +111,22 @@ public static partial class main_package
     public partial struct A3 {}
     public partial struct A6 {}
     public partial struct A9 {}
+    public partial struct AX {}
+    public partial struct B4 {}
+    public partial struct B5 {}
+    public partial struct BG {}
     public partial struct Both {}
     public partial struct BoxOuter {}
+    public partial struct D {}
+    public partial struct D5 {}
+    public partial struct DG {}
     public partial struct Gn<T> {}
     public partial struct H {}
     public partial struct L {}
     public partial struct L6 {}
     public partial struct Mid9 {}
     public partial struct NA {}
+    public partial struct NB {}
     public partial struct Outer {}
     public partial struct PtrH {}
     public partial struct PtrOuter {}
