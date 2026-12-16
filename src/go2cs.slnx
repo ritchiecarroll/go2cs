@@ -340,6 +340,7 @@
     <Project Path="tests/Behavioral/AdapterStructSideCollisionSingle/b/util/AdapterStructSideCollisionSingle.b.util.csproj" />
     <Project Path="tests/Behavioral/AliasStructToInterface/AliasStructToInterface.csproj" />
     <Project Path="tests/Behavioral/AliasStructToInterfaceLib/AliasStructToInterfaceLib.csproj" />
+    <Project Path="tests/Behavioral/AliasedForeignErrorField/AliasedForeignErrorField.csproj" />
     <Project Path="tests/Behavioral/AliasedImportRenamedMember/AliasedImportRenamedMember.csproj" />
     <Project Path="tests/Behavioral/AnonIfaceThroughPointerAdapter/AnonIfaceThroughPointerAdapter.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceCrossFile/AnonInterfaceCrossFile.csproj" />
