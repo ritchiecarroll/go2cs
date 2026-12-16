@@ -161,6 +161,26 @@ public static void Set(this ref Num n, @string s) {
     n = (Num)x;
 }
 
+public partial interface Tagged_PT<T> /*dyn*/ {
+    //  Type constraints: *T
+    // Derived operators: none
+    void Set(@string _);
+}
+
+partial struct Tagged<T>
+    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+{
+    internal T v;
+}
+
+internal static nint Size⁔<T>(/*this*/ Tagged<T> t)
+    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+{ return 1; }
+
+internal static ж<T> Ptr⁔<T>(/*this*/ ж<Tagged<T>> Ꮡt)
+    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+{ return Ꮡt.Ꮡv; }
+
 internal static void shapes() {
     var evalᴛ1 = Make<Ref, RefжSetterΔshape>("abcd");
     var evalᴛ2 = Make<Label, LabelжSetterΔshape>("m");
@@ -177,6 +197,9 @@ internal static void shapes() {
     fmt.Println(Deferred<Label, LabelжSetterΔshape>("d"), InGoroutine<Ref, RefжSetterΔshape>("goes"));
     fmt.Println(Describe<Named, NamedжDescribe_PTΔshape>("i"));
     fmt.Println(New<Num, NumжSetterΔshape>("42"), New<Ref, RefжSetterΔshape>("both"));
+    ref var tg = ref heap<Tagged<Label>>(new Tagged<Label>(v: new Label(L: "k")), out var Ꮡtg);
+    Ꮡtg.Ptr().Set("tagged");
+    fmt.Println(tg.Size(), tg.v);
 }
 
 } // end main_package
