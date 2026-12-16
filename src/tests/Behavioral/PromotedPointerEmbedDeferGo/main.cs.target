@@ -243,26 +243,27 @@ internal static partial void spawnedValueEmbed(ж<ptrThenValue> Ꮡop, ж<midv> 
 
 internal static void twoPointersThenValue(twoPtrValue t, ж<midv> other) { GoFrame ᒐ = default; try {
     var tʗ1 = t;
-    defer(ᴛ0 => ᴛ0.Show(), tʗ1, ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ);
     t.ptrThenValue.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void pointerValuePointerValue(pvpv p, ж<midv> other) { GoFrame ᒐ = default; try {
     var pʗ1 = p;
-    defer(ᴛ0 => ᴛ0.Show(), pʗ1, ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), pʗ1.valueBelow.Value.ptrThenValue.midv, ref ᒐ);
     p.valueBelow.ptrThenValue.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void twoPointersThenValueVoid(twoPtrValue t, ж<midv> other) { GoFrame ᒐ = default; try {
     var tʗ1 = t;
-    defer(tʗ1.Report, (nint)77, ref ᒐ);
+    defer(tʗ1.ptrThenValue.Value.midv.Report, (nint)77, ref ᒐ);
     t.ptrThenValue.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void methodValueViaPointer(ж<outer> Ꮡop, ж<point> other) {
     ref var op = ref Ꮡop.DerefOrNull();
 
-    var f = () => Ꮡop.Get();
+    var recvʗ1 = op.point;
+    var f = () => recvʗ1.Get();
     op.point = other;
     fmt.Println("value", f());
 }
@@ -270,7 +271,8 @@ internal static void methodValueViaPointer(ж<outer> Ꮡop, ж<point> other) {
 internal static void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<midv> other) {
     ref var vp = ref Ꮡvp.DerefOrNull();
 
-    var f = () => Ꮡvp.Get();
+    var recvʗ1 = vp.midv;
+    var f = () => recvʗ1.Get();
     vp.midv = other;
     fmt.Println("value", f());
 }
@@ -278,7 +280,8 @@ internal static void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<midv> ot
 internal static void methodValueReassignedParameter(ж<point> Ꮡp, ж<point> other) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var f = () => Ꮡp.Get();
+    var recvʗ1 = Ꮡp;
+    var f = () => recvʗ1.Get();
     Ꮡp = other; p = ref Ꮡp.DerefOrNull();
     fmt.Println("value", f(), p.x);
 }
@@ -286,7 +289,7 @@ internal static void methodValueReassignedParameter(ж<point> Ꮡp, ж<point> ot
 internal static void reassignedParameter(ж<point> Ꮡp, ж<point> other) { GoFrame ᒐ = default; try {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    defer(() => Ꮡp.Value.Show(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
     Ꮡp = other; p = ref Ꮡp.DerefOrNull();
     _ = Ꮡp;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -302,37 +305,40 @@ internal static void reassignedPromotedParameter(ж<outer> Ꮡop, ж<outer> othe
 internal static void reassignedValueTailParameter(ж<midv> Ꮡp, ж<midv> other) { GoFrame ᒐ = default; try {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    defer(() => Ꮡp.of(midv.Ꮡpoint).Show(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
     Ꮡp = other; p = ref Ꮡp.DerefOrNull();
     _ = Ꮡp;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void methodValueOfValue(outer o, ж<point> other) {
-    var f = Ꮡ(o).Get;
+    var recvʗ1 = o.point;
+    var f = recvʗ1.Get;
     o.point = other;
     fmt.Println("value", f());
 }
 
 internal static void methodValueOfValueBelowPointer(ptrThenValue t, ж<midv> other) {
-    var f = Ꮡ(t).Get;
+    var recvʗ1 = t.midv;
+    var f = recvʗ1.Get;
     t.midv = other;
     fmt.Println("value", f());
 }
 
 internal static void foreignTwoPointers(panelHolder ph) { GoFrame ᒐ = default; try {
     var phʗ1 = ph;
-    defer(phʗ1.Say, ref ᒐ);
+    defer(phʗ1.Panel.Value.Frame.Say, ref ᒐ);
     ph.Panel.Value.Reframe(2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void foreignOnePointer(panelValue pv) { GoFrame ᒐ = default; try {
     var pvʗ1 = pv;
-    defer(pvʗ1.Say, ref ᒐ);
+    defer(pvʗ1.Panel.Frame.Say, ref ᒐ);
     pv.Panel.Reframe(2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void foreignMethodValue(panelHolder ph) {
-    var f = Ꮡ(ph).Say;
+    var recvʗ1 = ph.Panel.Value.Frame;
+    var f = recvʗ1.Say;
     ph.Panel.Value.Reframe(2);
     f();
 }

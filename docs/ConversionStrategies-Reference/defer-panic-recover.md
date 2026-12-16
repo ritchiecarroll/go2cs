@@ -1291,7 +1291,7 @@ a cast: `(f.fn)()` was CS1525, `(f.add)(2)` CS0118, and `(strings.ToUpper)("q")`
 generic reached C# as `(gen<nint>)<nint>(9)`, CS0119, and `(two[string, int])("k", 1)` was CS1002 and CS1525.
 Each now emits as its plain twin:
 
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 194, 199 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 195, 200 -->
 ```csharp
     defer(Ꮡr.Move, (nint)100, ref ᒐ);
 …
@@ -1577,15 +1577,39 @@ when the call ran: `op.point = other` after the defer showed the new point where
 `op` faulted at the function's exit instead of at the statement. A method on a VALUE embed reached through the pointer
 (`type ptrThenValue struct{ *midv }`, `type midv struct{ point }`) keeps the field-reference emission,
 `vʗ1.midv.of(midv.Ꮡpoint).Move`, and with a result its thunk takes that address as `ᴛ0` at the statement,
-`defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.midv.of(midv.Ꮡpoint), ref ᒐ)`; before, `op.midv = other` after the defer moved it. Where the walk would name another package's unexported embed, which C# keeps
-`internal`, the conversion is refused by name (GO2CS2026, see
-[Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused)): `defer h.Inc()` over `type h struct{
-*lib.PtrIn }`, `type PtrIn struct{ *counter }`.
+`defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.midv.of(midv.Ꮡpoint), ref ᒐ)`; before, `op.midv = other` after the defer moved it.
+
+These are one rule: Go evaluates the method value, and so its FINAL receiver, at the `defer`, `go` or method-value
+expression, through every pointer on the selector path. A value embed below the LAST pointer lies at a fixed place in
+that pointer's pointee, so the converted call binds the last pointer's box and calls the method's promoted forwarder on
+it, which reaches the value Go's call does. Past a second pointer embed the call's own walk did not reach the value (it
+called the outer struct's forwarder, which read every pointer when the deferred call ran), so the box is handed over
+explicitly: `defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ)` for `defer t.Show()` over
+`type twoPtrValue struct{ *ptrThenValue }`, and the void form with an argument binds that box's group,
+`defer(tʗ1.ptrThenValue.Value.midv.Report, (nint)77, ref ᒐ)`, which was CS1503. A method value binds the same box at
+the binding: `var recvʗ1 = op.point;` and then `var f = () => recvʗ1.Get();` for `f := op.Get`, and
+`var recvʗ1 = o.point;` with `var f = recvʗ1.Get;` on a VALUE receiver variable `o`, where `Ꮡ(o).Get` read `o.point`
+at each call. A receiver variable the function re-points is read at the statement too: a parameter, receiver or named
+result assigned or addressed anywhere in the function, or a package variable, so `defer p.Show(); p = other` is
+`defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ)`, where the thunk read `Ꮡp` when it ran. A local needs nothing: the capture copy
+already holds the value it had at the statement. Past another package's unexported VALUE embed the walk names the
+exported pointer Go promotes through it, `phʗ1.Panel.Value.Frame.Say` for `defer ph.Say()` over
+`type Panel struct{ rim }`, `type rim struct{ *Frame }`, `type Frame struct{ Spot }`, and an unexported value embed
+below the last pointer is the forwarder's to walk, `var recvʗ1 = p.Plain;` for `bump := p.Bump` over
+`type Plain struct{ counter }`.
+
+Where the walk to the last pointer would name another package's unexported embed, which C# keeps `internal`, the
+conversion is refused by name (GO2CS2026, see
+[Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused)): `defer h.Inc()` or `f := h.Inc` over
+`type h struct{ *lib.PtrIn }`, `type PtrIn struct{ *counter }`, and `defer x.Add()` over `type Row struct{ *cell }`,
+`type cell struct{ Tally }` with `Add` on `*Tally`.
 (Guarded by the `PromotedPointerEmbedDeferGo` behavioral test: value, pointer, two-deep, mixed, foreign, renamed,
 defined-type and promoted-past-unexported outers, a value embed after the pointer, methods with results through a
-pointer, an element and two pointer embeds, a nil embed and a nil outer, deferred and spawned, and a reassignment after
-the defer, output-compared vs Go; the emitted forms by `TestAPromotedPointerMethodIsBoundToItsEmbeddedPointer`; the
-refused forms by `TestMethodValuePastPointerSites`.)
+pointer, an element and two pointer embeds, a value embed below two pointers, the void form with an argument, a nil
+embed and a nil outer, deferred and spawned, method values through a pointer, of a value variable and below a pointer,
+a re-pointed parameter, and a path past another package's unexported value embed, output-compared vs Go; the emitted
+forms by `TestAPromotedPointerMethodIsBoundToItsEmbeddedPointer`; the refused forms by
+`TestMethodValuePastPointerSites`.)
 
 The same box-method-group emission also covers a **value receiver** whose type is exactly the pointer-receiver's pointee — `defer b.deck.reset()` (runtime/pprof; also database/sql, log/slog), where `deck pcDeck` is a value FIELD reached through a nested selector and `reset` has a `*pcDeck` receiver, so Go auto-takes `&b.deck`. The original arm required the receiver be an already-pointer *ident*; the value case renders `&receiver` through the shared address machinery (the same `&ast.UnaryExpr{AND}` → `convUnaryExpr` synthesis used elsewhere) — a boxed base gives the aliasing field-ref `Ꮡb.of(profileBuilder.Ꮡdeck)`, an escaping value local gives its box `Ꮡx`, a plain value gives the `Ꮡ(value)` copy — then binds the method: `defer(Ꮡb.of(builder.Ꮡc).reset, ref ᒐ)` for `defer b.c.reset()`, the `ж<T>` overload captured at defer time and mutating the real field. (pprof's own `defer b.deck.reset()` passes the gates of the [receiver-call lowering](#a-deferred-receiver-field-call-with-no-arguments-is-lowered-into-the-frames-finally) and is emitted into the frame's `finally` instead.) <!-- src/tests/Behavioral/DeferValueFieldPtrReceiver/main.cs.target:21 `defer(Ꮡb.Ꮡc.reset, ref ᒐ);`; src/core/runtime/pprof/proto.cs:684 `finally { if (ᒐd1) Ꮡb.DerefOrNull().deck.reset(); ᒐ.Run(); }` --> Gated the same way (void result, a NAMED value type whose RecvGenerator box overload exists, matching the pointee exactly so a promoted/embedded method is excluded). (Guarded by the `DeferValueFieldPtrReceiver` behavioral test — a pointer receiver deferring `b.c.reset()` on a value field, and a pointer local deferring the same in a closure, with the reset observed through the same box after return, output-compared vs Go.)
 

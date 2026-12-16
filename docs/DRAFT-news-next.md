@@ -274,6 +274,11 @@
   everywhere but read the embed when the call ran, through a pointer outer, an element or a second pointer embed,
   and a nil outer faulted at exit rather than at the statement; it now binds the pointer at the statement as well.
   So does a method with a result on a value embed below a pointer embed, which read the pointer embed late.
+  One rule now covers every such binding: a deferred or spawned call, or a method value, binds its final receiver
+  at the statement through every pointer on the path, as Go evaluates it. Past two pointer embeds, in a method
+  value through a pointer or on a value variable (`f := o.Get`), and on a parameter the function re-points
+  (`defer p.Show(); p = other`), the converted code read a pointer when the call ran and moved the call; a void
+  method with an argument past two pointers was CS1503.
   Past another package's unexported embed it builds where Go
   promotes an exported pointer embed through it, and is otherwise refused by name (GO2CS2026).
   A parenthesized instantiated generic, `(gen[int])(9)`, is now the plain call too; it was CS0119, or CS1002
@@ -285,4 +290,6 @@
        takes nameablePromotionPath; methodValuePastPointerRefusal.go refuses the rest; four row arms added.
        Reviewer read of b65a06da5d (COORD 174302Z): the result-method shape takes the ᴛ0 snapshot through
        deferGoLateReceiver and deferGoPointerPromotedReceiver; nil arms; unit pin promotedPointerBoxGroup_test.go.
-       Follow-up branch claude/p2-promoted-value-embed-defer (COORD 183434Z): pointerMethodBelowPointerEmbed. -->
+       Follow-up branch claude/p2-promoted-value-embed-defer (COORD 183434Z): pointerMethodBelowPointerEmbed.
+       Uniform rule (COORD 191851Z, 195716Z): pointerMethodFinalBox binds the last pointer's box at every defer,
+       go and method-value site; GO2CS2026 extends to a method value and to a value below an unexported pointer. -->

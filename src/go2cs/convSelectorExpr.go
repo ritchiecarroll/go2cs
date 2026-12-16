@@ -2068,6 +2068,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// declares (CS0103). The lambda, in turn, called the [GoRecv] ж<T>
 							// extension with a struct VALUE receiver (CS1929 / CS1501 — net's
 							// `poll.CloseFunc = sw.Closesocket`, six hook installs).
+							// A method promoted through a pointer EMBED binds past that pointer: Go evaluates the final receiver
+							// here, so `f := o.Show; o.point = other` keeps calling the first point, where a group over `Ꮡ(o)`
+							// would read o.point at each call. The group is over the box of the last pointer on the path
+							// (hoistPointerPromotedReceiver), declared at the statement.
+							if promotedTemp := v.hoistPointerPromotedReceiver(selectorExpr); promotedTemp != "" {
+								return fmt.Sprintf("%s.%s", promotedTemp, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+							}
+
 							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
@@ -2224,6 +2232,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
 					if recvType := v.getType(selectorExpr.X, false); recvType != nil {
 						if _, alreadyPtr := types.Unalias(recvType).(*types.Pointer); !alreadyPtr {
+							// A method promoted through a pointer EMBED binds past that pointer: Go evaluates the final receiver
+							// here, so `f := o.Show; o.point = other` keeps calling the first point, where a group over `Ꮡ(o)`
+							// would read o.point at each call. The group is over the box of the last pointer on the path
+							// (hoistPointerPromotedReceiver), declared at the statement.
+							if promotedTemp := v.hoistPointerPromotedReceiver(selectorExpr); promotedTemp != "" {
+								return fmt.Sprintf("%s.%s", promotedTemp, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+							}
+
 							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
@@ -3439,10 +3455,22 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 	// A box-ref local is not either, but the box-ref arm above has already copied it. A LOCAL whose value Go copies by
 	// a clone (an array, or a struct holding one) takes the temp whatever its capture: the capture's snapshot is a C#
 	// struct copy that shares the arrays, so a later write to the local reached the call (methodValueReceiverCopy).
-	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.methodValueReceiverCopyType(selectorExpr) == nil {
+	// A parameter, receiver or named result the function re-points is read by the wrapper when called as well
+	// (liveReceiverRootChanges): `f := p.Get; p = other` called Get on other. It takes the temp.
+	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.methodValueReceiverCopyType(selectorExpr) == nil && !v.liveReceiverRootChanges(ident) {
 		if varObj, ok := v.info.ObjectOf(ident).(*types.Var); !ok || !v.identReadLiveInLambda(ident) || v.isLambdaBoxRefVar(varObj) {
 			return rendered
 		}
+	}
+
+	// A re-pointed POINTER variable that renders as its pointee (a pointer parameter's deref alias) is bound by its box,
+	// as Go binds the pointer: the pointee's copy would take the method's writes.
+	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.exprIsDerefAliasedPointer(ident) && v.liveReceiverRootChanges(ident) {
+		v.lambdaCapture.detectingCaptures = false
+		tempName := v.getCapturedVarName(receiverTempPrefix)
+		v.declareReceiverCopy(tempName, v.pointerIdentBox(ident), nil)
+
+		return tempName
 	}
 
 	if tempName := v.hoistReceiverTemp(selectorExpr.X, false, selectorExpr); tempName != "" {
@@ -3450,6 +3478,14 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 	}
 
 	return rendered
+}
+
+// pointerIdentBox renders a pointer variable as its box (`Ꮡp`), not as the deref alias a pointer parameter reads as.
+func (v *Visitor) pointerIdentBox(ident *ast.Ident) string {
+	ptrContext := DefaultIdentContext()
+	ptrContext.isPointer = true
+
+	return v.convIdent(ident, ptrContext)
 }
 
 // receiverExprIsAutoDerefdPointee reports whether a method value's receiver EXPRESSION is
@@ -3830,7 +3866,11 @@ func promotedPathCrossingPointer(sel *types.Selection) []*types.Var {
 func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) string {
 	path := pointerPromotedValuePath(v.info.Selections[selectorExpr])
 
-	if path == nil || !v.receiverCopySinkExists() {
+	if path == nil {
+		return v.hoistPointerMethodFinalBox(selectorExpr)
+	}
+
+	if !v.receiverCopySinkExists() {
 		return ""
 	}
 
@@ -3863,6 +3903,56 @@ func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) s
 	}
 
 	v.declareReceiverCopy(tempName, v.promotedReceiverCopy(selectorExpr, path, v.pointerPromotedWalk(selectorExpr, base, path)), nil)
+
+	return tempName
+}
+
+// hoistPointerMethodFinalBox declares the box a POINTER method value promoted through a pointer is bound to, its final
+// receiver walked from the receiver expression (pointerMethodFinalBox): `var recvʗ1 = op.point;` for `f := op.Get` over
+// `type outer struct{ *point }`, which the wrapper calls the method on, so a later `op.point = other` does not reach the
+// func value, as in Go. Returns the temp's name; "" when the selection is not one, or the box has nowhere to be declared.
+func (v *Visitor) hoistPointerMethodFinalBox(selectorExpr *ast.SelectorExpr) string {
+	sel := v.info.Selections[selectorExpr]
+	sig := methodValueSignature(sel)
+
+	if sig == nil || !v.receiverCopySinkExists() || v.pointerMethodFinalBox(selectorExpr, true) == "" {
+		return ""
+	}
+
+	// A path whose only pointer is the receiver expression itself binds the same box while that expression does: only a
+	// receiver variable a later write can re-point needs it read here (`f := t.Errorf` on a parameter t that is never
+	// written keeps its wrapper).
+	if promotedPointerEmbedCount(promotedPathCrossingPointer(sel)) == 0 {
+		if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !isIdent || !v.liveReceiverRootChanges(ident) {
+			return ""
+		}
+	}
+
+	if v.packageReceiverCopySink() {
+		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(sel, v.info.TypeOf(selectorExpr.X)), v.pointerMethodFinalBox(selectorExpr, true))
+	}
+
+	var tempName, base string
+
+	switch {
+	case v.lambdaCapture != nil:
+		v.lambdaCapture.detectingCaptures = false
+		tempName = v.getCapturedVarName(receiverTempPrefix)
+		base = v.convExprAtHoistSite(selectorExpr.X)
+	case v.shortCircuitPrefix != nil && !v.inFunction:
+		tempName = v.shortCircuitTempName(receiverTempPrefix)
+		base = v.convExpr(selectorExpr.X, nil)
+	default:
+		return ""
+	}
+
+	box := v.pointerMethodFinalBoxFrom(selectorExpr, base, true)
+
+	if box == "" {
+		return ""
+	}
+
+	v.declareReceiverCopy(tempName, box, nil)
 
 	return tempName
 }
@@ -4007,8 +4097,25 @@ func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 	path := pointerPromotedValuePath(v.info.Selections[selectorExpr])
 
 	if path == nil {
-		// A pointer method promoted through an embedded pointer is called on that pointer (pointerPromotedBox).
-		return v.pointerPromotedBox(selectorExpr)
+		// A pointer method promoted through a pointer is called on its final receiver, the box at the end of the path
+		// (pointerMethodFinalBox), walked from the receiver variable itself when a later write can re-point it.
+		ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident)
+		liveRoot := isIdent && v.liveReceiverRootChanges(ident)
+
+		if box := v.pointerMethodFinalBox(selectorExpr, liveRoot); box != "" || !liveRoot {
+			return box
+		}
+
+		// A pointer method called directly on a re-pointed pointer variable snapshots the pointer, its box: the call's
+		// own receiver text is the pointee a pointer parameter's deref alias reads as (`Ꮡp.Value`), whose copy would
+		// take the method's writes.
+		if sel := v.info.Selections[selectorExpr]; sel != nil && len(sel.Index()) == 1 && v.exprIsDerefAliasedPointer(ident) {
+			if sig, isSig := sel.Obj().Type().(*types.Signature); isSig && sig.Recv() != nil && recvIsPointerOrInterface(sig, v.info.TypeOf(ident)) && !types.IsInterface(sig.Recv().Type()) {
+				return v.pointerIdentBox(ident)
+			}
+		}
+
+		return ""
 	}
 
 	base := v.convExpr(selectorExpr.X, nil)

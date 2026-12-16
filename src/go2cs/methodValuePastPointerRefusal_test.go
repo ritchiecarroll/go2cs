@@ -48,6 +48,27 @@ type inner struct{ *counter }
 type Deep struct{ inner }
 
 func NewDeep() *Deep { return &Deep{inner{&counter{}}} }
+
+// Row's unexported embed is itself the last pointer, and Tally is a value below it: Row -> *cell -> Tally.
+type cell struct{ Tally }
+
+type Row struct{ *cell }
+
+func NewRow() *Row { return &Row{&cell{}} }
+
+// Panel reaches the exported pointer Frame past the unexported value hop rim, and Spot is a value below it:
+// Panel -> rim -> *Frame -> Spot.
+type Spot struct{ at int }
+
+func (s *Spot) Nudge() { s.at++ }
+
+type Frame struct{ Spot }
+
+type rim struct{ *Frame }
+
+type Panel struct{ rim }
+
+func NewPanel() *Panel { return &Panel{rim{&Frame{}}} }
 `
 
 func writeMethodValuePastPointerModule(t *testing.T, mainSource string) string {
@@ -108,6 +129,11 @@ func TestMethodValuePastPointerSites(t *testing.T) {
 		{"deferred pointer method with a result", `func main() { p := h{lib.NewIn()}; defer p.Next() }`, 1},
 		{"deferred pointer method through a value embed of the foreign struct", `type hv struct{ lib.In }; func main() { x := &hv{*lib.NewIn()}; defer x.Bump() }`, 1},
 		{"deferred pointer method past a second unexported hop", `type d struct{ *lib.Deep }; func main() { x := d{lib.NewDeep()}; defer x.Bump() }`, 1},
+		{"method value of a pointer method", `func main() { p := h{lib.NewIn()}; f := p.Bump; _ = f }`, 1},
+		{"pointer method value as an argument", `func use(f func()) {}; func main() { p := h{lib.NewIn()}; use(p.Bump) }`, 1},
+		{"deferred pointer method on a value below an unexported pointer", `type r struct{ *lib.Row }; func main() { x := r{lib.NewRow()}; defer x.Add() }`, 1},
+		{"go statement of a pointer method on a value below an unexported pointer", `type r struct{ *lib.Row }; func main() { x := r{lib.NewRow()}; go x.Add() }`, 1},
+		{"method value of a pointer method on a value below an unexported pointer", `type r struct{ *lib.Row }; func main() { x := &r{lib.NewRow()}; f := x.Add; _ = f }`, 1},
 
 		// Converts.
 		{"plain call", `func main() { p := h{lib.NewIn()}; _ = p.Read() }`, 0},
@@ -116,6 +142,9 @@ func TestMethodValuePastPointerSites(t *testing.T) {
 		{"exported field promoted past the hop", `type c struct{ *lib.Chain }; func main() { x := c{lib.NewChain()}; f := x.Total; defer x.Total(); _ = f }`, 0},
 		{"plain call of a pointer method", `func main() { p := h{lib.NewIn()}; p.Bump() }`, 0},
 		{"deferred pointer method past an exported field Go promotes", `type c struct{ *lib.Chain }; func main() { x := c{lib.NewChain()}; defer x.Add(); go x.Add() }`, 0},
+		{"pointer method on a value below a pointer Go promotes past the hop", `type p2 struct{ *lib.Panel }; func main() { x := p2{lib.NewPanel()}; defer x.Nudge(); go x.Nudge(); f := x.Nudge; _ = f }`, 0},
+		{"pointer method on another package's unexported value below the last pointer", `type pl struct{ *lib.Plain }; func main() { x := pl{&lib.Plain{}}; defer x.Bump(); go x.Bump(); f := x.Bump; _ = f }`, 0},
+		{"method value of a pointer method on a value below an unexported pointer, called", `type r struct{ *lib.Row }; func main() { x := r{lib.NewRow()}; x.Add() }`, 0},
 		{"deferred pointer method through the own package's unexported embed", `type own struct{ n int }; func (o *own) Inc() { o.n++ }; type w struct{ *own }; func main() { x := w{&own{}}; defer x.Inc() }`, 0},
 		{"own package's unexported embed", `type own struct{ n int }; func (o own) Get() int { return o.n }; type w struct{ *own }; func main() { x := w{&own{}}; f := x.Get; _ = f }`, 0},
 	}
@@ -171,5 +200,25 @@ func TestDeferredPointerMethodPastPointerText(t *testing.T) {
 
 	if line := refusal.sites[0].position.Line; line != 9 {
 		t.Errorf("refused at line %d, want 9 (the deferred selector)", line)
+	}
+}
+
+// TestPointerMethodValuePastPointerText pins the diagnostic of a pointer method VALUE past the unexported embed: Go binds
+// the pointer at the binding, and the func literal it suggests reads it at the call.
+func TestPointerMethodValuePastPointerText(t *testing.T) {
+	source := "package main\n\nimport \"example/mvp/lib\"\n\ntype h struct{ *lib.In }\n\nfunc main() {\n\tp := h{lib.NewIn()}\n\tf := p.Bump\n\t_ = f\n}\n"
+	refusal := refuseMethodValuesPastPointer(loadProductionForDir(t, writeMethodValuePastPointerModule(t, source)))
+
+	if refusal == nil || len(refusal.sites) != 1 {
+		t.Fatalf("f := p.Bump binds the *counter past lib's unexported embed; want 1 refused site, got %v", refusal)
+	}
+
+	want := "the method value p.Bump binds *example/mvp/lib.counter.Bump, a pointer method promoted through example/mvp/lib's unexported pointer embed counter, which go2cs does not convert: " +
+		"Go binds the *example/mvp/lib.counter it reaches, and the converted code cannot name example/mvp/lib's unexported embed to read that pointer; " +
+		"call the method inside a func literal instead (`func() { p.Bump(...) }`), which reads the pointer at the call rather than at the binding " +
+		"(docs/KnownIssues.md#method-value-past-unexported-embed-refused)"
+
+	if got := refusal.sites[0].text; got != want {
+		t.Errorf("diagnostic text\n got: %s\nwant: %s", got, want)
 	}
 }

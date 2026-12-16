@@ -11,7 +11,9 @@
 // pointer's box method group; a method with a result takes the pointer as the thunk's `ᴛ0`. Before, the group bound
 // the outer value (CS1503, CS1620, CS1615, or CS1113 at arity zero), and the thunk of a method with a result read the
 // embed when it ran (`() => Ꮡop.Value.Show()`), so a write to the embed after the statement moved the call. A method on
-// a VALUE embed below a pointer embed takes that value's address as `ᴛ0` the same way.
+// a VALUE embed below a pointer embed takes that value's address as `ᴛ0` the same way, and past two pointer embeds, or in
+// a method value, the box of the LAST pointer, whose pointee holds the value at a fixed place: Go evaluates every
+// pointer on the path at the statement, the receiver variable's own pointer too when the function re-points it.
 
 package main
 
@@ -72,6 +74,20 @@ func valueBelowPointer(op *ptrThenValue) { defer op.Show() }
 
 func valueBelowPointerElement(vs []ptrThenValue) { defer vs[0].Show() }
 
+type twoPtrValue struct{ *ptrThenValue }
+
+func twoPointersValue(t twoPtrValue) { defer t.Show() }
+
+func twoPointersValueVoid(t twoPtrValue) { defer t.Move(3) }
+
+func methodValueOfValue(o outer) { f := o.Show; o.point = nil; _ = f }
+
+func methodValueOfPointer(op *outer) { f := op.Show; op.point = nil; _ = f }
+
+func methodValueBelowTwoPointers(t twoPtrValue) { f := t.Show; t.ptrThenValue = nil; _ = f }
+
+func reassignedPointer(p, q *point) { defer p.Show(); p = q; _ = p }
+
 func main() {}
 `)
 
@@ -112,6 +128,12 @@ func main() {}
 		"goǃ(ᴛ0 => ᴛ0.Show(), op.Value.point);",
 		"defer(ᴛ0 => ᴛ0.Show(), op.Value.midv.of(midv.Ꮡpoint), ref ᒐ);",
 		"defer(ᴛ0 => ᴛ0.Show(), vsʗ1[0].midv.of(midv.Ꮡpoint), ref ᒐ);",
+		"defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ);",
+		"defer(tʗ1.ptrThenValue.Value.midv.Move, (nint)3, ref ᒐ);",
+		"var recvʗ1 = o.point;",
+		"var recvʗ1 = op.point;",
+		"var recvʗ1 = t.ptrThenValue.Value.midv;",
+		"defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("missing %s in:\n%s", want, mainCs)
