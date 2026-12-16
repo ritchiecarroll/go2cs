@@ -2764,6 +2764,34 @@ from another map variable and stored at the field; json-iterator does neither.
      v0.37.0 list json-iterator as an indirect dependency, whose run-time reach is not measured, so the entry does
      not name them. The scheduled cures are P5's T34 items; the W1 text is amended when they land. -->
 
+## A generic callee can miss a write made to a widened `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
+
+**Symptom.** A generic function declares a `[]N` or `...N` parameter, `N` constrained by a method-set interface, and
+is called with a `[]*T`. During the call something writes an element of the caller's slice, and the callee then reads
+that element: Go reads the new element, the converted program the old one, so its output differs from Go's, with no
+diagnostic. go2cs refuses the call by name ([`GO2CS2006`](DiagnosticCodes.md)) where the callee keeps the slice past
+the call, or itself calls a function its caller supplies (a func-typed parameter, or a method of an interface-typed
+parameter) before reading the slice again. These writes it does not see, and the program converts and differs:
+- a callback the callee hands to another function, which calls it. `go/ast`'s `walkList(v, list)`: `Walk` calls
+  `v.Visit`, so a visitor that replaces `n.List[i]` mid-walk is not seen by the rest of the walk. And a callee that
+  hands a comparison to a sort (`sortedNames(items, cmp)`), whose `cmp` writes the caller's slice;
+- a package variable that holds the caller's slice, written by anything the callee calls, an element's method among
+  them; and another goroutine writing it while the callee waits.
+
+**Cause.** go2cs passes such an argument as an element-wise copy (`builtin.widen`). Each element of the copy is an
+adapter over the caller's pointer, so a method call reaches the same object, but the copy is a new slice, and a write
+to the caller's slice after the copy is made does not reach it.
+
+**Workaround.** Declare the parameter as `[]*T`, so the caller's slice is passed as it is, or copy the slice
+explicitly before the call, so that in Go too the write does not reach what the callee reads.
+<!-- 2026-12-16 (C1, cut A fold, COORD 20261216T191243Z ruling (b), 20261216T195622Z direct): measured at a07c4dd647 with a probe whose callee
+     calls a func parameter that writes items[0] (Apply(items, f), ApplyV(f, items...)): Go printed z, the converted
+     program x. The callback that the callee itself calls is now refused by name (callbackBeforeRead,
+     sliceWideningWriteRefusals.go); the cases above are what that check cannot see. Census of the reach, before the
+     cut: std on 5 targets has 4 widened sites, all go/ast walkList, each reachable through Walk's v.Visit; client-go
+     tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
+     seat. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.

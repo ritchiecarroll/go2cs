@@ -191,6 +191,17 @@ func names[N Named](ns ...N) {
 	}
 }
 
+type visitor interface{ Visit() }
+
+func callbackRead[N Named](ns []N, f func()) string { f(); return ns[0].Name() }
+func callbackLoop[N Named](ns []N, v visitor) {
+	for range ns {
+		v.Visit()
+	}
+}
+func callbackAfter[N Named](ns []N, f func()) { _ = ns[0].Name(); f() }
+func elementTyped[N Named](first N, rest []N) string { return first.Name() + rest[0].Name() }
+
 func sites(all, other []*item, one *item) {
 	walk(all) // shape:walk
 	reverse(all) // shape:reverse
@@ -232,6 +243,10 @@ func sites(all, other []*item, one *item) {
 	go walk(all) // shape:spawned
 	defer names(all...) // shape:deferredSpread
 	defer func() { walk(all) }() // shape:deferredClosure
+	_ = callbackRead(all, func() {}) // shape:callbackRead
+	callbackLoop(all, nil) // shape:callbackLoop
+	callbackAfter(all, func() {}) // shape:callbackAfter
+	_ = elementTyped(one, all) // shape:elementTyped
 }
 `
 
@@ -278,6 +293,10 @@ var sliceWideningShapes = []struct{ shape, arg, write string }{
 	{"spawned", "all", "in a go statement: the widened copy is made when the statement runs"},
 	{"deferredSpread", "all", "in a defer statement: the widened copy is made when the statement runs"},
 	{"deferredClosure", "all", ""},
+	{"callbackRead", "all", "it calls f at fx.go:"},
+	{"callbackLoop", "all", "it calls v.Visit at fx.go:"},
+	{"callbackAfter", "all", ""},
+	{"elementTyped", "all", ""},
 }
 
 // sliceWideningUnexamined is each site the gate must NOT examine: the call copies nothing there (class B's elided

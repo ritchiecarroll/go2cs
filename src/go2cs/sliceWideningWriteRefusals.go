@@ -215,6 +215,10 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 					name := analysis.funcName(callee)
 					site.text = fmt.Sprintf("%s(...) receives %s as []%s; %s may write it or keep it past the call: %s",
 						name, site.arg, tp.Obj().Name(), name, write)
+				} else if callback := analysis.callbackBeforeRead(callee.Origin(), i); callback != "" {
+					name := analysis.funcName(callee)
+					site.text = fmt.Sprintf("%s(...) receives %s as []%s; %s runs code its caller supplies and then reads the copy, which a write that code makes to %s does not reach: %s",
+						name, site.arg, tp.Obj().Name(), name, site.arg, callback)
 				}
 
 				sites = append(sites, site)
@@ -649,4 +653,131 @@ func isNilOperand(info *types.Info, expr ast.Expr) bool {
 func isZeroLiteral(expr ast.Expr) bool {
 	literal, ok := expr.(*ast.BasicLit)
 	return ok && literal.Kind == token.INT && literal.Value == "0"
+}
+
+// callbackBeforeRead is "" when fn reads its parameter index without first running code its caller supplies, else the
+// first such call with the read it precedes. Code the caller supplies is a func-typed parameter called, or a method
+// called on a parameter whose type is an interface or a type parameter, other than the element's own type (whose
+// methods are the elements' methods). The call precedes a read that is later in the source, or in a loop that holds
+// both. During that call the caller's code can write the caller's slice, and the widened copy would not see it, so the
+// callee's read after it would differ from Go's. Only fn's own calls are examined: a callback fn hands to another
+// function, an element's method, or a package variable can reach the slice too, and are disclosed instead
+// (docs/KnownIssues.md).
+func (analysis *sliceWriteAnalysis) callbackBeforeRead(fn *types.Func, index int) string {
+	decl, info := analysis.source(fn)
+
+	if decl == nil || decl.Body == nil || info == nil {
+		return ""
+	}
+
+	params := fn.Type().(*types.Signature).Params()
+
+	if index >= params.Len() {
+		return ""
+	}
+
+	slice := params.At(index)
+	sliceType, ok := slice.Type().Underlying().(*types.Slice)
+
+	if !ok {
+		return ""
+	}
+
+	elem := sliceType.Elem()
+	supplied := map[types.Object]bool{}
+
+	for i := 0; i < params.Len(); i++ {
+		if param := params.At(i); i != index && !types.Identical(param.Type(), elem) && callerSuppliesCode(param.Type()) {
+			supplied[param] = true
+		}
+	}
+
+	if len(supplied) == 0 {
+		return ""
+	}
+
+	type callback struct {
+		call  *ast.CallExpr
+		loops []ast.Node
+	}
+
+	var callbacks []callback
+	var reads, stack []ast.Node
+
+	ast.Inspect(decl.Body, func(node ast.Node) bool {
+		if node == nil {
+			stack = stack[:len(stack)-1]
+			return false
+		}
+
+		stack = append(stack, node)
+
+		if ident, ok := node.(*ast.Ident); ok && info.Uses[ident] == slice {
+			reads = append(reads, ident)
+		}
+
+		if call, ok := node.(*ast.CallExpr); ok && supplied[calledParam(info, call)] {
+			var loops []ast.Node
+
+			for _, enclosing := range stack {
+				switch enclosing.(type) {
+				case *ast.ForStmt, *ast.RangeStmt:
+					loops = append(loops, enclosing)
+				}
+			}
+
+			callbacks = append(callbacks, callback{call, loops})
+		}
+
+		return true
+	})
+
+	for _, cb := range callbacks {
+		for _, read := range reads {
+			if read.Pos() > cb.call.Pos() {
+				return fmt.Sprintf("it calls %s at %s before it reads the slice at %s", types.ExprString(cb.call.Fun), analysis.at(cb.call), analysis.at(read))
+			}
+
+			for _, loop := range cb.loops {
+				if read.Pos() >= loop.Pos() && read.End() <= loop.End() {
+					return fmt.Sprintf("it calls %s at %s in a loop that reads the slice at %s", types.ExprString(cb.call.Fun), analysis.at(cb.call), analysis.at(read))
+				}
+			}
+		}
+	}
+
+	return ""
+}
+
+// callerSuppliesCode reports whether a parameter of type t carries code its caller chooses: a function, or a value
+// whose methods are dispatched dynamically (an interface with methods, or a type parameter constrained by one).
+func callerSuppliesCode(t types.Type) bool {
+	if typeParam, ok := t.(*types.TypeParam); ok {
+		iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+		return ok && iface.NumMethods() > 0
+	}
+
+	switch underlying := t.Underlying().(type) {
+	case *types.Signature:
+		return true
+	case *types.Interface:
+		return underlying.NumMethods() > 0
+	}
+
+	return false
+}
+
+// calledParam is the object a call invokes directly or calls a method on, when the callee expression is an identifier
+// or a selector on one; nil otherwise.
+func calledParam(info *types.Info, call *ast.CallExpr) types.Object {
+	switch fun := call.Fun.(type) {
+	case *ast.Ident:
+		return info.Uses[fun]
+	case *ast.SelectorExpr:
+		if ident, ok := fun.X.(*ast.Ident); ok {
+			return info.Uses[ident]
+		}
+	}
+
+	return nil
 }

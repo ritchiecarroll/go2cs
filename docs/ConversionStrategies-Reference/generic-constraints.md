@@ -1005,7 +1005,11 @@ returns (one not called where it is written), or inside a `go` statement, is ref
 (`func Later[T Namer](xs ...T) func() string { return func() string { return xs[0].Name() } }`), and so
 is a widened call that a `defer` or `go` statement runs, whose copy is made when the statement runs
 (`defer Print(items...)`). A deferred call converts when it reaches the widening through a closure
-(`defer func() { Print(items...) }()`), which widens when it runs. `convertToInterfaceType` supplies the adapter reference and the
+(`defer func() { Print(items...) }()`), which widens when it runs. The callee may also not run code its caller
+supplies (call a func-typed parameter, or a method of an interface-typed parameter) and then read the slice again
+(`Apply(items, func() { items[0] = z })`): a write that code makes to the caller's slice would not reach the copy.
+What that check cannot see, a callback handed on to another function or a write through an element's method or a
+package variable, is a [known issue](../KnownIssues.md#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call). `convertToInterfaceType` supplies the adapter reference and the
 `GoImplement` recording, exactly as at scalar `*T→iface` call sites. (Guarded by
 `GenericInterfaceConstraint` — pointer, interface, and embedded-interface instantiations of a
 method-set-constrained generic, calling a constraint method on the parameter and widening

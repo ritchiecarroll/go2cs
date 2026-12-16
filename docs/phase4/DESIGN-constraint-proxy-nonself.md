@@ -357,11 +357,16 @@ The diagnostic's verb is now "may write it or keep it past the call". Census (st
 tests; client-go `tools/cache`): 4 widened sites, all `go/ast.walkList`, all read-only, 0 refused; client-go 0
 widened sites. Behavioral: 12 widened slice sites, 0 refused. Predicted footprint: none outside this row.
 
-Not covered, and reported for a ruling: a write to the caller's slice DURING the call. A callback the callee calls,
-another goroutine the callee blocks on, or a method of an element can write `items[0]` while the callee holds the
-copy, and the callee's next read sees the old element. Go's `walkList` is reachable this way (a visitor that replaces
-`n.List[i]` mid-walk). A precise refusal of that class reaches nearly every widening; the cure is a view in place of
-the copy.
+A write to the caller's slice DURING the call is the remaining class: a callback the callee calls, another goroutine
+the callee blocks on, or a method of an element can write `items[0]` while the callee holds the copy, and the
+callee's next read sees the old element (`Apply(items, func() { items[0] = z })` printed x where Go prints z, at
+a07c4dd647). COORD ruled (b), loud now, and (c), a view in place of the copy, as the cure. GO2CS2006 now also refuses
+a callee that itself calls a func-typed parameter, or a method of a parameter whose type is an interface or a type
+parameter, before a later read of the slice (later in the source, or in a loop holding both): "… runs code its caller
+supplies and then reads the copy …". A parameter of the element's own type is excluded: its methods are the
+elements' methods. Census before the cut, with the cut's predicate: 0 sites in std x5, client-go and behavioral. The
+same predicate followed through a callback handed on reaches all 4 go/ast walkList sites and the class-B rows, so
+that reach is disclosed in KnownIssues instead of refused.
 
 Pins added to the row: `Mix(x, items...)` (T both a plain parameter and the variadic ...T) and a nil spread
 (`Names(none...)`, `IsNil(none...)` true, `IsNil(items[:0]...)` false, `IsNil[*item]()` true), so nil and empty
