@@ -281,7 +281,7 @@ instantiation, because the constraint's own `*T` term is the argument, so its ty
 (`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
 emitted in `package_info.cs`:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:150-170 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:163-183 -->
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
@@ -337,7 +337,7 @@ public static @string CoverForward<T, PTΔSetGetter>(@string s)
 The bridge is declared once in `package_info.cs`, generic over the callee interface's own type parameters, so every
 forward between the two interfaces with the same arrangement of type arguments shares it:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:175 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:188 -->
 ```csharp
     public readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
 ```
@@ -390,7 +390,11 @@ name from it: `[GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> 
 `main.Box[main.Label,*main.Label]` as Go does, and `Tagged[Label, *Label]` prints `main.Tagged[main.Label,*main.Label]`.
 A `Box` instantiated where `PT` reaches it through a bridge (`Box<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>>`)
 is named from the same stamp, so no witness or bridge appears in the name.
-`%v` prints no type name; `%#v` does, through the same name.
+`%v` prints no type name; `%#v` does, through the same name. A generic func type becomes a delegate, which has no
+record, so the delegate's own declaration carries the stamp: `[GoTypeArgs("T", "*T")] public delegate T FnOf<T>(T _)`
+prints `main.FnOf[main.Num,*main.Num]`.
+<!-- Delegate stamp: 2026-12-16, C1, folding P3 SEAT READ 85 SHOULD-FIX 1 (before it %T of a non-nil
+     Fn[Num, *Num] printed main.Fn[main.Num]). -->
 <!-- 2026-12-16, C1 (claude/c1-typename; COORD 20261216T103551Z ruled GO with the stamp). Before it %T printed
      main.Tagged[main.Label] and main.Box[main.Label,main.LabelжSetterΔshape] (the retired Known issues entry
      #pointer-method-type-name). The stamp is emitted only where a parameter is erased (goTypeArgsAttr,

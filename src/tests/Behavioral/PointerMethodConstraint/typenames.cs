@@ -17,6 +17,7 @@ internal static void typeNames() {
     var (_, ok) = a._<Tagged<Label>>(ᐧ);
     fmt.Println(ok);
     fmt.Println(bridgedNames<Tally, TallyжSetGetterΔshape>());
+    stampedForms();
 }
 
 internal static @string bridgedNames<T, PTΔSetGetter>()
@@ -26,6 +27,69 @@ internal static @string bridgedNames<T, PTΔSetGetter>()
     Box<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>> b = default;
     Tagged<T> t = builtin.GoZero<Tagged<T>, T>();
     return fmt.Sprintf("%T %T"u8, b, t);
+}
+
+[GoTypeArgs("T", "*T")] public delegate T FnOf<T>(T _)
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */
+;
+partial struct SliceOf<T> /*[]T*/
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */;
+partial struct ArrayOf<T> /*[2]T*/
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */;
+partial struct MapOf<T> /*map[@string, T]*/
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */;
+partial struct ChanOf<T> /*chan T*/
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */;
+partial struct OverTagged<T> /*Tagged<T>*/
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */;
+partial struct OverBox<T, PTΔSetter> /*Box<T, PTΔSetter>*/
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */
+    where PTΔSetter : struct, SetterΔshape<ж<T>, T>;
+partial struct Rec<Δrecord>
+    /* where PR : Setter[record] (erased: PR renders as ж<Δrecord>) */
+{
+    internal Δrecord v;
+}
+partial struct Uni<Δunion>
+    /* where PU : Setter[union] (erased: PU renders as ж<Δunion>) */
+{
+    internal Δunion v;
+}
+partial struct Two<A, B>
+    /* where PA : Setter[A] (erased: PA renders as ж<A>) */
+    /* where PB : Setter[B] (erased: PB renders as ж<B>) */
+{
+    internal A a;
+    internal B b;
+}
+partial struct Beside<U, T>
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */
+{
+    internal U u;
+    internal T v;
+}
+
+partial struct Tag /*@string*/;
+
+public static @string String(this Tag t) { return (@string)t; }
+
+partial struct Mixed<T, U>
+    /* where PT : Setter[T] (erased: PT renders as ж<T>) */
+    where U : fmt.Stringer
+{
+    internal T v;
+    internal U u;
+}
+
+internal static void stampedForms() {
+    FnOf<Num> fn = [GoFunc("stampedForms.func1")] (Num n) => n;
+    fmt.Printf("%T\n"u8, (fn).OrTypedNilFunc());
+    fmt.Printf("%T %T\n"u8, new SliceOf<Num>(new Num[]{}.slice()), new ArrayOf<Num>(new Num[2].array()));
+    fmt.Printf("%T %T\n"u8, new MapOf<Num>(new map<@string, Num>{}), new ChanOf<Num>(0));
+    fmt.Printf("%T %T\n"u8, new OverTagged<Label>(new Tagged<Label>()), new OverBox<Label, LabelжSetterΔshape>(new Box<Label, LabelжSetterΔshape>()));
+    fmt.Printf("%T %T\n"u8, new Rec<Num>(), new Uni<Label>());
+    fmt.Printf("%T\n"u8, new Two<Num, Label>());
+    fmt.Printf("%T %T\n"u8, new Beside<@string, Num>(), new Mixed<Num, Tag>());
 }
 
 } // end main_package

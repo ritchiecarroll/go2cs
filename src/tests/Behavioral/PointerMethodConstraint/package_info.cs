@@ -46,6 +46,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Count, Resetter>(Pointer = true)]
+[assembly: GoImplement<Tag, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -68,7 +69,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:17")]
-[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgqqygoI=")]
+[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKqsoKCACw0AAkOgoKCgoKCgoI=", "62-62:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -101,18 +102,30 @@ public static partial class main_package
     public partial interface Stamper<T> {}
     public partial interface Tagged_PT<T> {}
     public partial interface ViaInlineAlias_PT<T> {}
+    [GoTypeArgs("T", "*T")] public partial struct ArrayOf<T> {}
+    [GoTypeArgs("U", "T", "*T")] [GoValueClone("u", "v")] public partial struct Beside<U, T> {}
     [GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> {}
     public partial struct Cell {}
+    [GoTypeArgs("T", "*T")] public partial struct ChanOf<T> {}
     public partial struct Count {}
     [GoTypeArgs("T", "*T")] public partial struct Holder<T, PTΔSetter> {}
     public partial struct Label {}
+    [GoTypeArgs("T", "*T")] public partial struct MapOf<T> {}
+    [GoTypeArgs("T", "*T", "U")] [GoValueClone("v", "u")] public partial struct Mixed<T, U> {}
     public partial struct Named {}
     public partial struct Num {}
+    [GoTypeArgs("T", "*T")] public partial struct OverBox<T, PTΔSetter> {}
+    [GoTypeArgs("T", "*T")] public partial struct OverTagged<T> {}
+    [GoTypeArgs("Δrecord", "*Δrecord")] [GoValueClone("v")] public partial struct Rec<Δrecord> {}
     public partial struct Ref {}
     public partial struct Signal {}
+    [GoTypeArgs("T", "*T")] public partial struct SliceOf<T> {}
     public partial struct Stamp {}
+    public partial struct Tag {}
     [GoTypeArgs("T", "*T")] [GoValueClone("v")] public partial struct Tagged<T> {}
     public partial struct Tally {}
+    [GoTypeArgs("A", "*A", "B", "*B")] [GoValueClone("a", "b")] public partial struct Two<A, B> {}
+    [GoTypeArgs("Δunion", "*Δunion")] [GoValueClone("v")] public partial struct Uni<Δunion> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

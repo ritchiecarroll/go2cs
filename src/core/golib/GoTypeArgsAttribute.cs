@@ -18,7 +18,7 @@ namespace go;
 /// a pointer to one (<c>"*T"</c>). Golib reads the stamp when it prints an instantiated type's name, so
 /// <c>Box&lt;Label, LabelжSetterΔshape&gt;</c> prints as Go's <c>Box[main.Label,*main.Label]</c>.
 /// </summary>
-[AttributeUsage(AttributeTargets.Struct | AttributeTargets.Class | AttributeTargets.Interface, Inherited = false)]
+[AttributeUsage(AttributeTargets.Struct | AttributeTargets.Class | AttributeTargets.Interface | AttributeTargets.Delegate, Inherited = false)]
 [EditorBrowsable(EditorBrowsableState.Never)] public sealed class GoTypeArgsAttribute(params string[] args) : Attribute
 {
     /// <summary>The Go type arguments, in order: a C# type parameter's name, or <c>*</c> before one.</summary>
