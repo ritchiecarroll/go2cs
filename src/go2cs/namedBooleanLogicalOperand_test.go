@@ -21,7 +21,10 @@ import (
 // takes its left side alone: gonum/mat's `(isUpper && i > j) || (!isUpper && i < j)`, with
 // `type TriKind bool`, rendered `(bool)i > j` and failed CS0030 ("Cannot convert type 'nint' to
 // 'bool'"). An operand that renders whole in parentheses already, and a plain identifier, keep
-// their form.
+// their form. A one-line raw string beside the comparison renders as a verbatim string (`@"\"`), where a
+// backslash escapes nothing, and a multi-line one as a raw string; the paren scanner reads each by its own
+// rule, so P3's `f && (s+<raw backslash>) != ("a\"b"+t)` is not taken for one parenthesized group
+// (2026-12-16; it rendered `(bool)(s + @"\"u8) != …` and failed CS0030).
 func TestNamedBoolLogicalOperandsCastTheWholeComparison(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	root := t.TempDir()
@@ -45,8 +48,14 @@ func chain(a, b TriKind, n int) TriKind {
 	return a && b && n > 0 || n < -5
 }
 
+func verbatim(f TriKind, s, t string) TriKind { return f && (s+`+"`\\`"+`) != ("a\"b"+t) }
+
+func multiLine(f TriKind, s, t string) TriKind {
+	return f && (s+`+"`x\n\"y`"+`) != ("g\"h"+t)
+}
+
 func main() {
-	fmt.Println(inTriangle(true, 2, 1), chain(true, true, 1))
+	fmt.Println(inTriangle(true, 2, 1), chain(true, true, 1), verbatim(true, "", ""), multiLine(true, "", ""))
 }
 `)
 
@@ -81,13 +90,15 @@ func main() {
 		"(bool)((TriKind)(!(bool)upper))  &&  (bool)(i < j)",
 		"(bool)((TriKind)((bool)a  &&  (bool)b))  &&  (bool)(n > 0)",
 		"(bool)(n < -5)",
+		`(bool)((s + @"\"u8) != ("a\"b"u8 + t))`,
+		`(bool)((s + """`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("main.cs lacks %q\n%s", want, mainCs)
 		}
 	}
 
-	for _, refused := range []string{"(bool)i >", "(bool)i <", "(bool)n >", "(bool)n <"} {
+	for _, refused := range []string{"(bool)i >", "(bool)i <", "(bool)n >", "(bool)n <", `(bool)(s + @"\"u8) !=`, `(bool)(s + """`} {
 		if strings.Contains(mainCs, refused) {
 			t.Errorf("main.cs casts the comparison's left side alone (%q)\n%s", refused, mainCs)
 		}
