@@ -36,12 +36,22 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 [assembly: GoImplement<BoxOuter, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<BoxOuter, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 [assembly: GoImplement<H, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<H, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 [assembly: GoImplement<Outer, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<Outer, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<PtrH, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<PtrH, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
+[assembly: GoImplement<PtrOuter, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<PtrOuter, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<Wrap, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<Wrap, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -59,7 +69,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABgsgoKClOKClIKClIKUgoKUgpaCooKYgoKigoI=", "", "27=PromotedThroughExportedForeignEmbed/lib.holder.N")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACVAgoKClOKClIKClIKUgoKUgpaCooKYgoKigoKWgoKCgoKCgoKUgoKCopSCgoKCgg==", "", "37=PromotedThroughExportedForeignEmbed/lib.holder.N")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,10 +85,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Both {}
     public partial struct BoxOuter {}
     public partial struct H {}
     public partial struct Outer {}
+    public partial struct PtrH {}
     public partial struct PtrOuter {}
+    public partial struct Wrap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

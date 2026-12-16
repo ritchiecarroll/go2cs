@@ -1415,23 +1415,22 @@ public class ImplementGenerator : ISourceGenerator
                     }
                 }
 
-                // LAST, for a member no arm above bound (it would fall to the bare `m_box` default): a single value embed
-                // of ANOTHER assembly that holds the member only as a public INSTANCE method, the promoted-interface member
-                // go2cs-gen wrote in that assembly for a method Go promotes through a field the embed's package does not
-                // export (`Handle struct{ holder }` over `holder struct{ decoderI }`, `Hidden struct{ namer }`). Nothing past
-                // the embed binds from here (CS0122), so the forward stops at it and calls its member, as the converter's
-                // own call site does: `m_box.Value.Handle.Decode()`.
-                if (structDecl?.GetEmbeddedValueHopNames(compilation!) is [var foreignHop] &&
-                    ResolveValueEmbedType(structType, foreignHop.Name) is INamedTypeSymbol foreignHopType &&
-                    !SymbolEqualityComparer.Default.Equals(foreignHopType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) &&
-                    PublicInstanceMethodNames(foreignHopType) is HashSet<string> foreignHopMembers)
+                // LAST, for a member no arm above bound (it would fall to the bare `m_box` default): a member Go promotes
+                // through another assembly's exported struct over fields that assembly does not export (`Handle struct{
+                // holder }` over `holder struct{ decoderI }`, `Hidden struct{ namer }`). Nothing past that struct binds from
+                // here (CS0122), so the forward walks to it and calls the instance member go2cs-gen wrote there, as the
+                // converter's own call site does: `m_box.Value.Handle.Decode()`, `m_box.Value.Outer.Handle.Decode()`.
+                if (structType is INamedTypeSymbol walkType)
                 {
                     foreach (MethodInfo method in methods)
                     {
                         string simpleName = GetSimpleName(method.Name);
 
-                        if (!forwardReceivers.ContainsKey(simpleName) && foreignHopMembers.Contains(simpleName))
-                            forwardReceivers[simpleName] = $"m_box.Value.{foreignHop.Name}";
+                        if (!forwardReceivers.ContainsKey(simpleName) &&
+                            ForeignInstanceMemberPath(walkType, simpleName.TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly) is string foreignPath)
+                        {
+                            forwardReceivers[simpleName] = $"m_box.Value.{foreignPath}";
+                        }
                     }
                 }
 
@@ -2029,9 +2028,8 @@ public class ImplementGenerator : ISourceGenerator
                                              ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
                     ? ValueEmbedHolderClasses(holderHopType)
                     : null,
-                ValueEmbedHopInstanceMethods = embedHop is null && (structDecl?.GetEmbeddedValueHopNames(compilation!) is [var instanceHop]) && instanceHop.TypeName.Contains('.') &&
-                                               ResolveValueEmbedType(structType, instanceHop.Name) is INamedTypeSymbol instanceHopType
-                    ? PublicInstanceMethodNames(instanceHopType)
+                ForeignInstancePaths = structType is INamedTypeSymbol instanceWalkType
+                    ? ForeignInstanceMemberPaths(instanceWalkType, partialMethods, syntaxContext.SemanticModel.Compilation.Assembly)
                     : null,
                 UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
             }
@@ -3389,6 +3387,91 @@ public class ImplementGenerator : ISourceGenerator
 
         return names.Count == 0 ? null : names;
     }
+
+    // The members of methods that ForeignInstanceMemberPath finds a path for, by name with the path, or null when none.
+    private static Dictionary<string, string>? ForeignInstanceMemberPaths(INamedTypeSymbol structType, IEnumerable<MethodInfo> methods, IAssemblySymbol current)
+    {
+        Dictionary<string, string> paths = new(StringComparer.Ordinal);
+
+        foreach (MethodInfo method in methods)
+        {
+            string name = GetSimpleName(method.Name).TrimStart('@');
+
+            if (!paths.ContainsKey(name) && ForeignInstanceMemberPath(structType, name, current) is string path)
+                paths[name] = path;
+        }
+
+        return paths.Count == 0 ? null : paths;
+    }
+
+    // The value-embed path from structType to the struct of ANOTHER assembly that holds member as a public instance
+    // method -- the member go2cs-gen wrote in that assembly for a method Go promotes through fields it does not export
+    // -- or null. It walks as Go's promotion does, one depth at a time: a struct of this assembly is walked into
+    // (`Wrap struct{ Outer }` over `Outer struct{ lib.Handle }`), a foreign one is not (its fields past it may be
+    // unexported), and two embeds of one struct are both walked (`struct{ lib.Handle; lib.Hidden }`). A depth where the
+    // member is declared any other way (a Go method, an embedded interface field, a pointer embed) or found twice ends
+    // the walk with null, since Go's selector names that member there or is ambiguous; the other arms handle the first,
+    // and Go rejects the second. The converter's own call site walks the same way (hiddenInterfaceCutMember).
+    private static string? ForeignInstanceMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        // A null path is a struct reached through a pointer embed: this walk does not spell that hop.
+        List<(string? Path, INamedTypeSymbol Type)> level = [("", structType)];
+        HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default) { structType };
+
+        while (level.Count > 0)
+        {
+            List<string?> found = [];
+            bool declaredOtherwise = false;
+            List<(string?, INamedTypeSymbol)> next = [];
+
+            foreach ((string? path, INamedTypeSymbol type) in level)
+            {
+                if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.Members.Contains(member)))
+                    declaredOtherwise = true;
+
+                foreach ((string name, INamedTypeSymbol embed) in StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(type))
+                {
+                    string? embedPath = path is null ? null : path.Length == 0 ? name : $"{path}.{name}";
+
+                    if (DeclaresGoMethod(embed, member))
+                        declaredOtherwise = true;
+                    else if (!SymbolEqualityComparer.Default.Equals(embed.ContainingAssembly, current))
+                    {
+                        if (PublicInstanceMethodNames(embed)?.Contains(member) is true)
+                            found.Add(embedPath);
+                    }
+                    else if (seen.Add(embed))
+                        next.Add((embedPath, embed));
+                }
+
+                foreach ((string _, INamedTypeSymbol element) in StructDeclarationSyntaxExtensions.GetPointerEmbeds(type))
+                {
+                    if (DeclaresGoMethod(element, member) || PublicInstanceMethodNames(element)?.Contains(member) is true)
+                        declaredOtherwise = true;
+                    else if (SymbolEqualityComparer.Default.Equals(element.ContainingAssembly, current) && seen.Add(element))
+                        next.Add((null, element));
+                }
+            }
+
+            if (found.Count > 0 || declaredOtherwise)
+                return found is [string single] && !declaredOtherwise ? single : null;
+
+            level = next;
+        }
+
+        return null;
+    }
+
+    // Whether type declares a Go method named member: a static of its package class, method holders or promoted-method
+    // class whose receiver is the type or its box.
+    private static bool DeclaresGoMethod(INamedTypeSymbol type, string member) =>
+        type.ContainingType is INamedTypeSymbol packageClass &&
+        GoMethodHosts.PackageMethods(packageClass, type, member).Any(method => method is { IsStatic: true, Parameters.Length: > 0 } &&
+            SymbolEqualityComparer.Default.Equals(GoReceiverElement(method.Parameters[0].Type).OriginalDefinition, type.OriginalDefinition));
+
+    // The receiver type a Go method's first parameter names: the element of a box `ж<T>`, or the type itself.
+    private static ITypeSymbol GoReceiverElement(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "ж", TypeArguments: [var element] } ? element : type;
 
     private static INamedTypeSymbol? ResolveValueEmbedType(ITypeSymbol structType, string embedName) =>
         structType.GetMembers(embedName)

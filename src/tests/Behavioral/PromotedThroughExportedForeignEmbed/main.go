@@ -19,6 +19,16 @@ type BoxOuter struct{ lib.Box }
 
 type H struct{ lib.Hidden }
 
+type PtrH struct{ *lib.Hidden }
+
+// Wrap reaches Handle one local level deeper; Both embeds two foreign structs, each over hidden fields.
+type Wrap struct{ Outer }
+
+type Both struct {
+	lib.Handle
+	lib.Hidden
+}
+
 func main() {
 	o := &Outer{lib.NewHandle("p")}
 	ov := Outer{lib.NewHandle("v")}
@@ -56,4 +66,28 @@ func main() {
 	var hn lib.Namer = hv
 	var hpn lib.Namer = hp
 	fmt.Println(hv.Name(), hp.Name(), name(), H.Name(hv), (*H).Name(hp), hn.Name(), hpn.Name())
+
+	// The pointer-embed forms, as values and pointers of the interface, and a method value of each.
+	var pd lib.Decoder = po
+	var ppd lib.Decoder = &po
+	pf := po.Decode
+	hh := lib.NewHidden("ph")
+	ph := PtrH{&hh}
+	var phn lib.Namer = ph
+	var phpn lib.Namer = &ph
+	pn := ph.Name
+	fmt.Println(pd.Decode(), ppd.Decode(), pf(), ph.Name(), phn.Name(), phpn.Name(), pn())
+
+	w := Wrap{Outer{lib.NewHandle("w")}}
+	var wd lib.Decoder = w
+	var wpd lib.Decoder = &w
+	wf := w.Decode
+	fmt.Println(w.Decode(), w.N(), wd.Decode(), wpd.Decode(), wf())
+
+	bo := Both{lib.NewHandle("both"), lib.NewHidden("both")}
+	var bn lib.Namer = bo
+	var bpn lib.Namer = &bo
+	var bd lib.Decoder = bo
+	var bpd lib.Decoder = &bo
+	fmt.Println(bo.Name(), bo.Decode(), bn.Name(), bpn.Name(), bd.Decode(), bpd.Decode())
 }
