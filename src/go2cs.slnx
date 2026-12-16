@@ -511,6 +511,9 @@
     <Project Path="tests/Behavioral/CallerLineMultiLine/CallerLineMultiLine.csproj" />
     <Project Path="tests/Behavioral/CallerLineSliceLiterals/CallerLineSliceLiterals.csproj" />
     <Project Path="tests/Behavioral/CallerLineStackLocal/CallerLineStackLocal.csproj" />
+    <Project Path="tests/Behavioral/CallerViaCallDepth/CallerViaCallDepth.csproj" />
+    <Project Path="tests/Behavioral/CallerViaCallDepth/kloglike/CallerViaCallDepth.kloglike.csproj" />
+    <Project Path="tests/Behavioral/CallerViaCallDepth/logr/github.com.go-logr.logr.csproj" />
     <Project Path="tests/Behavioral/CallerViaInterface/CallerViaInterface.csproj" />
     <Project Path="tests/Behavioral/CallerViaInterface/sinklib/CallerViaInterface.sinklib.csproj" />
     <Project Path="tests/Behavioral/CallerViaInterface/stacklib/CallerViaInterface.stacklib.csproj" />
