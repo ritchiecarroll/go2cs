@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<cell, stringer>(Pointer = true)]
+[assembly: GoImplement<derived, namer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -49,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsc2AAOGIKCgqaSloKClKiClKSUpoKClJKSkoKC", "31-35:1;62-62:1;63-63:2;64-64:3;65-65:4;66-66:5;67-67:6", "", "", "", "34:39,35:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsk2AAKFNgADRKCgoKmkpaCgpSogpSklKiWlIKClJKSkoKClIKUkpKSgg==", "46-50:1;83-83:1;84-84:2;85-85:3;86-86:4;87-87:5;88-88:6;93-93:7;94-94:8;95-95:9;96-96:10;97-97:11", "", "", "", "50:39,51:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,6 +69,9 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface namer {}
     internal partial interface stringer {}
+    internal partial struct @base {}
+    internal partial struct cell {}
+    internal partial struct derived {}
     internal partial struct inner {}
     internal partial struct outer {}
     internal partial struct point {}

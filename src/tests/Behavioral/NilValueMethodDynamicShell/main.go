@@ -6,6 +6,10 @@ package main
 // ("value method main.T.M called using nil *T pointer"); for a method T promotes from an embedded field, it
 // dereferences the embed and faults ("invalid memory address or nil pointer dereference"). The assertions sit in
 // //go:noinline functions so Go keeps the dynamic call. A non-nil pointer and a plain value are the controls.
+//
+// cell and derived are converted to an interface in the SOURCE too, by a call to a //go:noinline function that takes
+// the interface: that call keeps Go's wrapper, and it makes go2cs record the pair, so a later assertion from any
+// reaches the same adapter the source conversion uses rather than a shell built at run time.
 
 import "fmt"
 
@@ -22,6 +26,17 @@ type outer struct {
 	inner
 	tag string
 }
+
+type cell struct{ v int }
+
+func (c cell) String() string { return fmt.Sprint("cell ", c.v) }
+
+type base struct{ n int }
+
+func (b base) Name() string { return fmt.Sprint("base ", b.n) }
+
+// derived promotes Name from base.
+type derived struct{ base }
 
 type stringer interface{ String() string }
 
@@ -55,6 +70,12 @@ func viaSwitch(v any) string {
 	return "neither"
 }
 
+//go:noinline
+func callStatic(s stringer) string { return s.String() }
+
+//go:noinline
+func callNamer(n namer) string { return n.Name() }
+
 func main() {
 	var np *point
 	var no *outer
@@ -65,4 +86,13 @@ func main() {
 	try("declared, non-nil", func() string { return viaAssert(&point{1, 2}) })
 	try("declared, value", func() string { return viaAssert(point{3, 4}) })
 	try("promoted, non-nil", func() string { return viaSwitch(&outer{inner: inner{5}, tag: "t"}) })
+
+	var nc *cell
+	var nd *derived
+
+	try("declared, nil, source conversion", func() string { return callStatic(nc) })
+	try("declared, nil, assertion after a source conversion", func() string { return viaAssert(nc) })
+	try("promoted, nil, source conversion", func() string { return callNamer(nd) })
+	try("declared, non-nil, source conversion", func() string { return callStatic(&cell{6}) })
+	try("promoted, non-nil, source conversion", func() string { return callNamer(&derived{base{7}}) })
 }

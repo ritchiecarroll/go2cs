@@ -22,6 +22,22 @@ partial struct outer {
     internal @string tag;
 }
 
+partial struct cell {
+    internal nint v;
+}
+
+internal static @string String(this cell c) { return fmt.Sprint("cell ", c.v); }
+
+partial struct @base {
+    internal nint n;
+}
+
+internal static @string Name(this @base b) { return fmt.Sprint("base ", b.n); }
+
+partial struct derived {
+    /*embed*/ internal @base @base;
+}
+
 partial interface stringer {
     @string String();
 }
@@ -58,6 +74,10 @@ internal static partial @string viaSwitch(any v) {
     return "neither";
 }
 
+internal static partial @string callStatic(stringer s) { return s.String(); }
+
+internal static partial @string callNamer(namer n) { return n.Name(); }
+
 internal static void main() {
     ж<point> np = default;
     ж<outer> no = default;
@@ -71,6 +91,18 @@ internal static void main() {
     @try("declared, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => viaAssert(Ꮡ(new point(1, 2))));
     @try("declared, value", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => viaAssert(new point(3, 4)));
     @try("promoted, non-nil", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => viaSwitch(Ꮡ(new outer(inner: new inner(5), tag: "t"))));
+
+    ж<cell> nc = default;
+    ж<derived> nd = default;
+
+    var ncʗ1 = nc;
+    @try("declared, nil, source conversion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => callStatic(new cellжstringer(ncʗ1)));
+    var ncʗ2 = nc;
+    @try("declared, nil, assertion after a source conversion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => viaAssert(ncʗ2.OrTypedNil()));
+    var ndʗ1 = nd;
+    @try("promoted, nil, source conversion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => callNamer(new derivedжnamer(ndʗ1)));
+    @try("declared, non-nil, source conversion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func10")] () => callStatic(new cellжstringer(Ꮡ(new cell(6)))));
+    @try("promoted, non-nil, source conversion", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => callNamer(new derivedжnamer(Ꮡ(new derived(new @base(7))))));
 }
 
 } // end main_package

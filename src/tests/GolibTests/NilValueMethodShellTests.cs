@@ -53,6 +53,14 @@ public class NilValueMethodShellTests
     }
 
     [TestMethod]
+    public void TheObjectShellTreatsANullTargetAsANilPointer()
+    {
+        // Failing-first record (2026-12-16, review of f7aa6b6b56 NIT 3): GoShellBinding.Invoke tested INilPointer only,
+        // so a C# null target reached the pointee getter and raised a reflection error, not Go's panic.
+        Assert.AreEqual(Panicwrap, ErrorText(ObjectShell(typeof(ж<nilshell_package.Code>), null!)));
+    }
+
+    [TestMethod]
     public void TheObjectShellFaultsForAPromotedValueMethodThroughANilPointer()
     {
         Assert.AreEqual(Fault, ErrorText(ObjectShell(typeof(ж<nilshell_package.Wrap>), global::go.ж<nilshell_package.Wrap>.NilBox)));
