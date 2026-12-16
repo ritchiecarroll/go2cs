@@ -1,0 +1,217 @@
+// overlappedDoor_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// Guards the converter half of the user-owned IOCP door (overlappedDoor.go; golib's GoOverlappedDoor):
+// which funnel calls route an OVERLAPPED through the door, in which role, and what each leaves after the
+// call. One function per role, each named for it, plus the controls the rule must leave alone: a pointer
+// argument that is not an OVERLAPPED, and a proc the door does not know.
+//
+// The fixture declares its own procs, as fsnotify and go-winio do, so it reaches the rule the way a
+// third-party package does. It is cross-targeted to windows/amd64 because SyscallN exists only there.
+
+package main
+
+import (
+	"go/build"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+const overlappedDoorGo = `package main
+
+import (
+	"fmt"
+	"syscall"
+	"unsafe"
+)
+
+var (
+	modkernel32 = syscall.NewLazyDLL("kernel32.dll")
+
+	procReadDirectoryChangesW              = modkernel32.NewProc("ReadDirectoryChangesW")
+	procGetQueuedCompletionStatus          = modkernel32.NewProc("GetQueuedCompletionStatus")
+	procPostQueuedCompletionStatus         = modkernel32.NewProc("PostQueuedCompletionStatus")
+	procGetOverlappedResult                = modkernel32.NewProc("GetOverlappedResult")
+	procCancelIoEx                         = modkernel32.NewProc("CancelIoEx")
+	procCreateIoCompletionPort             = modkernel32.NewProc("CreateIoCompletionPort")
+	procSetFileCompletionNotificationModes = modkernel32.NewProc("SetFileCompletionNotificationModes")
+	procCloseHandle                        = modkernel32.NewProc("CloseHandle")
+	procGetFileSize                        = modkernel32.NewProc("GetFileSize")
+)
+
+type watch struct {
+	ov   syscall.Overlapped
+	path string
+}
+
+// SUBMIT - an *Overlapped argument; the buffer before it is retained.
+func submit(handle syscall.Handle, buf *byte, buflen uint32, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procReadDirectoryChangesW.Addr(), uintptr(handle), uintptr(unsafe.Pointer(buf)), uintptr(buflen), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// DEQUEUE - a **T whose first field is an Overlapped.
+func dequeue(port syscall.Handle, qty *uint32, key *uintptr, w **watch) error {
+	r1, _, e1 := syscall.SyscallN(procGetQueuedCompletionStatus.Addr(), uintptr(port), uintptr(unsafe.Pointer(qty)), uintptr(unsafe.Pointer(key)), uintptr(unsafe.Pointer(w)), 0xFFFFFFFF)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// POST - PostQueuedCompletionStatus hands the kernel a token.
+func post(port syscall.Handle, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procPostQueuedCompletionStatus.Addr(), uintptr(port), 0, 0, uintptr(unsafe.Pointer(ov)))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// HARVEST - GetOverlappedResult looks the record up and may release it.
+func harvest(handle syscall.Handle, ov *syscall.Overlapped, done *uint32) error {
+	r1, _, e1 := syscall.SyscallN(procGetOverlappedResult.Addr(), uintptr(handle), uintptr(unsafe.Pointer(ov)), uintptr(unsafe.Pointer(done)), 0)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// LOOKUP - CancelIoEx looks the record up and releases nothing.
+func cancel(handle syscall.Handle, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procCancelIoEx.Addr(), uintptr(handle), uintptr(unsafe.Pointer(ov)))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// OBSERVERS - the handle's port, its completion modes in both funnel forms, and its close.
+func associate(handle syscall.Handle, port syscall.Handle) error {
+	r0, _, e1 := syscall.SyscallN(procCreateIoCompletionPort.Addr(), uintptr(handle), uintptr(port), 0, 0)
+	if r0 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func modesN(handle syscall.Handle, flags uint8) error {
+	r1, _, e1 := syscall.SyscallN(procSetFileCompletionNotificationModes.Addr(), uintptr(handle), uintptr(flags))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func modesCounted(handle syscall.Handle, flags uint8) error {
+	r1, _, e1 := syscall.Syscall(procSetFileCompletionNotificationModes.Addr(), 2, uintptr(handle), uintptr(flags), 0)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func closeIt(handle syscall.Handle) error {
+	r1, _, e1 := syscall.SyscallN(procCloseHandle.Addr(), uintptr(handle))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// CONTROL - a pointer argument that is not an OVERLAPPED, on a proc the door does not know.
+func control(handle syscall.Handle, high *uint32) uint32 {
+	r0, _, _ := syscall.SyscallN(procGetFileSize.Addr(), uintptr(handle), uintptr(unsafe.Pointer(high)))
+	return uint32(r0)
+}
+
+func main() {
+	var w *watch
+	fmt.Println(submit, dequeue, post, harvest, cancel, associate, modesN, modesCounted, closeIt, control, w)
+}
+`
+
+func TestOverlappedDoorRouting(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/overlappeddoor\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), overlappedDoorGo)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "windows/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "overlappeddoor", "main.cs")), "\r\n", "\n")
+	door := overlappedDoorClass + "."
+
+	cases := []struct {
+		function string
+		want     []string
+	}{
+		{"submit", []string{door + "Submit(", ", (uintptr)handle, default, ", door + "Submitted("}},
+		{"dequeue", []string{door + "Dequeue("}},
+		{"post", []string{door + "Post(", door + "Submitted("}},
+		{"harvest", []string{door + "Lookup(", door + "Harvested("}},
+		{"cancel", []string{door + "Lookup("}},
+		{"associate", []string{door + "NoteAssociated((uintptr)handle);"}},
+		{"modesN", []string{door + "NoteCompletionModes((uintptr)handle, (byte)(nuint)((uintptr)flags));"}},
+		{"modesCounted", []string{door + "NoteCompletionModes((uintptr)handle, (byte)(nuint)((uintptr)flags));"}},
+		{"closeIt", []string{door + "NoteClosed((uintptr)handle);"}},
+	}
+
+	for _, c := range cases {
+		body := emittedFunction(t, mainCs, c.function)
+
+		for _, want := range c.want {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: the emission must carry %q:\n%s", c.function, want, body)
+			}
+		}
+	}
+
+	// A lookup releases nothing, so CancelIoEx leaves no harvest after the call.
+	if body := emittedFunction(t, mainCs, "cancel"); strings.Contains(body, door+"Harvested(") {
+		t.Errorf("cancel: CancelIoEx must not harvest:\n%s", body)
+	}
+
+	// The control keeps today's emission: its pointer routes through the keepalive temp alone.
+	if body := emittedFunction(t, mainCs, "control"); strings.Contains(body, door) || !strings.Contains(body, "(uintptr)ᴋ") {
+		t.Errorf("control: a pointer that is not an OVERLAPPED must keep its keepalive temp and never reach the door:\n%s", body)
+	}
+}

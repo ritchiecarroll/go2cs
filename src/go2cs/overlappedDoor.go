@@ -185,6 +185,7 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 	}
 
 	handle := "default"
+	handleIndex := -1
 	routine := "default"
 	overlappedIndex := -1
 	var dequeueTemps []string
@@ -210,6 +211,7 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 
 		if handle == "default" && handleTyped(v.info, arg) {
 			handle = args[i]
+			handleIndex = i
 		} else if routine == "default" && mentionsRoutine(arg) {
 			routine = args[i]
 		}
@@ -221,8 +223,9 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 			v.queueOverlappedDoorStatement(fmt.Sprintf("%s.NoteAssociated(%s);", overlappedDoorClass, handle))
 		}
 	case "SetFileCompletionNotificationModes":
-		if handle != "default" && len(args) > 2 {
-			v.queueOverlappedDoorStatement(fmt.Sprintf("%s.NoteCompletionModes(%s, (byte)(nuint)(%s));", overlappedDoorClass, handle, args[2]))
+		// The flags are the argument after the handle, in SyscallN's form and in Syscall's (which counts first).
+		if handleIndex != -1 && handleIndex+1 < len(args) {
+			v.queueOverlappedDoorStatement(fmt.Sprintf("%s.NoteCompletionModes(%s, (byte)(nuint)(%s));", overlappedDoorClass, handle, args[handleIndex+1]))
 		}
 	case "CloseHandle":
 		if handle != "default" {
