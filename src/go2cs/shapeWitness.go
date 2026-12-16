@@ -2902,7 +2902,7 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 			}
 
 			if len(scope) > 0 || len(unwitnessed) > 0 {
-				shapeWitnessBodyRefusals(pkg, funcDecl.Body, scope, unwitnessed, refuse)
+				shapeWitnessBodyRefusals(pkg, funcDecl.Body, scope, unwitnessed, funcDecl.Recv != nil, refuse)
 			}
 		}
 	}
@@ -2953,17 +2953,29 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 // that a plain generic function declares and its witness scope lacks: THE PREDICATE did not keep the function, because
 // nothing in its package instantiates it with a pointer. Each is still erased to its box (pointerCoreConstraint, which
 // does not consult the selection), so with no witness its methods reach nothing (golang.org/x/tools' inspector.All).
+// A method of a generic type answers the same for its receiver's type parameters (`func (b Box[S, P]) Do()`): the
+// type's own witness does not reach them, so a method selected through one reaches nothing either. Each entry names
+// the declaring function, or for a method its receiver's type.
 func shapeWitnessUnwitnessedPointerMethods(fn *types.Func, scope shapeWitnessScope) shapeWitnessScope {
 	sig := fn.Signature()
+	tps, owner := sig.TypeParams(), fn.Name()
 
-	if sig.Recv() != nil || sig.TypeParams() == nil {
+	if sig.Recv() != nil {
+		tps = sig.RecvTypeParams()
+
+		if named := shapeWitnessReceiverNamed(sig.Recv().Type()); named != nil {
+			owner = named.Name()
+		}
+	}
+
+	if tps == nil {
 		return nil
 	}
 
 	var unwitnessed shapeWitnessScope
 
-	for i := range sig.TypeParams().Len() {
-		tp := sig.TypeParams().At(i)
+	for i := range tps.Len() {
+		tp := tps.At(i)
 
 		if _, in := scope[tp]; in {
 			continue
@@ -2974,7 +2986,7 @@ func shapeWitnessUnwitnessedPointerMethods(fn *types.Func, scope shapeWitnessSco
 				unwitnessed = shapeWitnessScope{}
 			}
 
-			unwitnessed[tp] = fn.Name() // the declaring function, which the refusals name
+			unwitnessed[tp] = owner // the declaring function or receiver type, which the refusals name
 		}
 	}
 
@@ -3247,7 +3259,7 @@ func shapeWitnessSubstituted(named *types.Named, typeArgs *types.TypeList) *type
 // through one, called or not, is refused by name, since the emission reads it off the dereferenced T, which has no
 // methods in C# (CS1929). A value of one converted to a non-empty interface takes the same dynamic conversion, where
 // the box's dynamic type binds *T's methods from its own assembly.
-func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope shapeWitnessScope, unwitnessed shapeWitnessScope, refuse func(token.Pos, string, ...any)) {
+func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope shapeWitnessScope, unwitnessed shapeWitnessScope, method bool, refuse func(token.Pos, string, ...any)) {
 	info := pkg.TypesInfo
 	called := map[*ast.SelectorExpr]bool{}
 
@@ -3288,6 +3300,13 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope 
 
 		if tp, ok := shapeWitnessMethodThrough(info, x, unwitnessed); ok {
 			fn := unwitnessed[tp]
+
+			if method {
+				refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods into a method of the generic type %s. A generic function under the same constraint is witnessed where its own package instantiates it with a pointer; a method of a generic type under the pointer-method idiom is not", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn)
+
+				return true
+			}
+
 			refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a declaration under the pointer-method idiom is witnessed only where its own package instantiates it with a pointer", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
 
 			return true

@@ -393,6 +393,19 @@ func Methodless[P *S, S any](p P) any {
 	return p // ALLOWED methodless core
 }
 
+type Box[S any, N interface {
+	*S
+	Node
+}] struct{ s S }
+
+func (b Box[S, N]) Pos() int {
+	return N(&b.s).Pos() // REFUSED generic-type-method
+}
+
+func (b Box[S, N]) Size() int {
+	return 1 // ALLOWED generic-type-method selecting none
+}
+
 func Use() { _ = Witnessed[*Lit]() }
 `
 
@@ -404,6 +417,8 @@ func Use() { _ = Witnessed[*Lit]() }
 // is refused for the witness delegate go2cs does not emit. A pointer-method position the witness cannot take (Next's
 // self-referential constraint) stays unwitnessed, and a method through it is refused by name (GO2CS2013): it would be
 // read off the dereferenced T, which has no methods in C# (CS1929, found by the UnwitnessedPointerMethodNearMiss row).
+// A method of a generic type is refused the same way when it selects a method through its receiver's pointer-method
+// parameter (Box.Pos): the type's witness does not reach a method's body, so it would emit erased (CS1929, CS0411).
 // The witnessed sibling converts the same way (its clause is dropped as well), and a conversion to an empty interface
 // and a methodless pointer core are not refused.
 func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
@@ -428,8 +443,9 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
 	reasons := map[string]string{
-		"REFUSED method-value":     "the method value n.Pos through the witnessed type parameter N needs a witness delegate",
-		"REFUSED self-referential": "the method n.Next through the type parameter N of Next reaches nothing",
+		"REFUSED method-value":        "the method value n.Pos through the witnessed type parameter N needs a witness delegate",
+		"REFUSED self-referential":    "the method n.Next through the type parameter N of Next reaches nothing",
+		"REFUSED generic-type-method": "the method N(&b.s).Pos through the type parameter N of Box reaches nothing",
 	}
 
 	got := map[int]string{}
