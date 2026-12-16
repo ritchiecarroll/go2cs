@@ -248,3 +248,9 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- SEAT claude/p2-exported-field-type-args — **An exported field may name an unexported type as a type argument.**
+  A field such as `Pods lib.Box[*pod]`, or an embed of `lib.Box[*pod]` as client-go's listers write it, failed to
+  build when `pod` was unexported (CS0052, and CS0050, CS0051, CS0053 in the generated accessors). The type is now
+  made public, as it already was when the field named it directly.
+  <!-- typeAccessibilityOperations.go collectUnexportedNamedTypes TypeArgs; behavioral row
+       ExportedFieldTypeArgUnexported; COORD 002741Z (NOTE1). -->

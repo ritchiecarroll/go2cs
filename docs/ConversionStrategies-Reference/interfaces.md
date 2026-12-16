@@ -1166,6 +1166,19 @@ public `map[uint16]func() *hkdfState` var whose func result exposes an unexporte
 `[]func(*cfg)` var whose func parameter exposes another, output-compared vs Go; both fail CS0052 without
 the publicize.)
 
+**An exported field or var publicizes the unexported types in a generic instantiation's type arguments.** The same
+walk descends into a named type's TYPE ARGUMENTS, whether the generic is this package's or another's: a field
+`Pods lib.Box[*pod]` is the public `lib.Box<ж<pod>> Pods`, so `pod` must be public, and go2cs-gen's public field
+accessor, field token and constructor over the field name it too (CS0050, CS0051, CS0053). An embed of an instantiation
+is the same field (`type Outer struct{ lib.Box[*pod] }`, client-go's exported listers over a generic indexer of their
+own resource type). The signature walk, `collectSignatureTypes`, already descended into type arguments, so an exported
+func returning `lib.Box[item]` was served before. (Guarded by the `ExportedFieldTypeArgUnexported` behavioral test:
+a direct field, a slice, a map value through this package's own generic, both arguments of it, an embed and a package
+var, output-compared vs Go; red with CS0052 x11, CS0050 x5, CS0051 x5 and CS0053 x1 without the descent.)
+<!-- Seat NOTE1, 2026-12-16 (COORD 002741Z order: W-L, then NOTE1). Census by go/types over std on windows, linux and
+     darwin: 0 exported fields or vars whose type names an own-package unexported type inside a type argument; positive
+     control the row, 6 of 6. -->
+
 **A publicized wrapper reaches through an UNNAMED composite RHS to its element type.** A defined type whose generated wrapper is emitted `public` (exported, or unexported-but-publicized) exposes its written RHS through the wrapper's `Value`/ctor/indexer/operators, so an unexported RHS type must be publicized too. This holds not just for a NAMED RHS (`type EncoderBuffer encoder`) but for an UNNAMED composite RHS whose ELEMENT is an unexported named type: `type ringElement [256]fieldElement` exposes `fieldElement` through the array-wrapper's indexer/`Value`/`ToSpan`, so `fieldElement` must be publicized (crypto/internal/fips140/mlkem, which Go 1.24 named crypto/internal/mlkem768; CS0050/CS0051/CS0053/CS0054/CS0056/CS0057). `collectPublicizedWrapperRHS` therefore feeds the RHS unconditionally to the pointer/slice/array/map/chan-peeling walk (`collectUnexportedNamedTypes`) rather than gating on a named RHS. The walk has no `*types.Struct` case, so a struct RHS stays a no-op — an exported field of an unexported struct-field type is the CS0052 domain and is intentionally left internal. (Guarded by the `NamedArrayWrapper` extension — an exported `Grid [3]unit` over an unexported `unit`, output vs Go.)
 
 **A package-level literal struct reached only as a VALUE publicizes its exported fields' types.** The
