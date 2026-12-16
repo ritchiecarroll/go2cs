@@ -118,6 +118,10 @@ func resetLoadScopedCaches() {
 	importedNoInliningSetsLock.Lock()
 	importedNoInliningSets = map[*types.Package]map[types.Object]bool{}
 	importedNoInliningSetsLock.Unlock()
+
+	importedCallDepthCarrierSetsLock.Lock()
+	importedCallDepthCarrierSets = map[*types.Package]map[types.Object][]callDepthCarrier{}
+	importedCallDepthCarrierSetsLock.Unlock()
 }
 
 // collectCaptureModeMethods records every non-generic pointer-receiver method whose body

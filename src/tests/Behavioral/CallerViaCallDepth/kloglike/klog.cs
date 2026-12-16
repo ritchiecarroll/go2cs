@@ -22,7 +22,7 @@ internal static partial void infoS(logr.Logger logger, nint depth, @string msg, 
     logger.WithCallDepth(depth + 2).Info(msg, keysAndValues.ꓸꓸꓸ);
 }
 
-internal static void InfoS⁔(/*this*/ Verbose v, @string msg, params ꓸꓸꓸany keysAndValuesʗp) {
+internal static partial void InfoS⁔(/*this*/ Verbose v, @string msg, params ꓸꓸꓸany keysAndValuesʗp) {
     var keysAndValues = keysAndValuesʗp;
 
     if (v.enabled) {
@@ -30,7 +30,7 @@ internal static void InfoS⁔(/*this*/ Verbose v, @string msg, params ꓸꓸꓸa
     }
 }
 
-internal static void InfoSDepth⁔(/*this*/ Verbose v, nint depth, @string msg, params ꓸꓸꓸany keysAndValuesʗp) {
+internal static partial void InfoSDepth⁔(/*this*/ Verbose v, nint depth, @string msg, params ꓸꓸꓸany keysAndValuesʗp) {
     var keysAndValues = keysAndValuesʗp;
 
     if (v.enabled) {
@@ -44,7 +44,7 @@ public static partial void Helper(logr.Logger logger, @string msg, params ꓸꓸ
     logger.WithCallDepth(1).Info(msg, keysAndValues.ꓸꓸꓸ);
 }
 
-public static void Ping(logr.Logger logger, nint depth, nint n, @string msg) {
+public static partial void Ping(logr.Logger logger, nint depth, nint n, @string msg) {
     if (n > 0) {
         Pong(logger, depth + 1, n - 1, msg);
         return;
@@ -52,7 +52,7 @@ public static void Ping(logr.Logger logger, nint depth, nint n, @string msg) {
     infoS(logger, depth, msg);
 }
 
-public static void Pong(logr.Logger logger, nint depth, nint n, @string msg) {
+public static partial void Pong(logr.Logger logger, nint depth, nint n, @string msg) {
     if (n > 0) {
         Ping(logger, depth + 1, n - 1, msg);
         return;

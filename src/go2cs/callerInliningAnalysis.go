@@ -347,6 +347,17 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 		seed[obj] = true
 	}
 
+	// THE CALL-DEPTH WINDOW (moduleScope only; COORD ruling 2026-12-16, arm A4' of P4's class A seat): a frame
+	// count that reaches its sink through logr's (Logger).WithCallDepth instead of runtime.Caller -- see
+	// callDepthAnalysis. Before the fixed point, so a thin forwarder to a marked frame chains as usual.
+	if moduleScope {
+		_, callDepthSeeds := callDepthAnalysis(files, pkg, info, loaded, callers)
+
+		for _, obj := range callDepthSeeds {
+			seed[obj] = true
+		}
+	}
+
 	// THE CROSS-PACKAGE THIN FORWARDER (moduleScope only; P4's class A seat): the fixed point below follows a
 	// forwarder to a SAME-package target only, so a thin forwarder to a function ANOTHER package marks -- logr's
 	// Logger.Info, zap's Logger.Info -- was left free for the optimizing JIT to inline or, in tail position, to
@@ -1906,6 +1917,323 @@ func importedNoInliningSet(loaded *packages.Package, owner *types.Package) map[t
 	importedNoInliningSetsLock.Lock()
 	importedNoInliningSets[owner] = set
 	importedNoInliningSetsLock.Unlock()
+
+	return set
+}
+
+// THE CALL-DEPTH WINDOW (moduleScope only; COORD ruling 2026-12-16, arm A4' of P4's class A seat). logr's
+// (Logger).WithCallDepth(x) tells the sink to report the frame x above the function calling it, so that function
+// and the x-1 frames above it are counted, exactly as runtime.Caller(x) counts them -- but the count reaches the
+// sink through a field the sink stores, which no per-package walk follows, so none of the arms above sees it. klog
+// is the measured case: Verbose.InfoS hands infoS a 0, infoS passes depth+2 to WithCallDepth, and the +2 counts
+// InfoS's own frame; InfoS is small, the Release TieredCompilation=0 JIT inlined it into its caller, and the
+// reported line moved one frame out (textlogger TestTextloggerOutput/klog-backend 60 FAIL, 5 with
+// DOTNET_JitNoInline=1; klogr's sink.Info -> Verbose.InfoSDepth the same, two frames out). ONE NAMED API: the
+// sink is github.com/go-logr/logr's Logger.WithCallDepth by package path and name, as callsTestingDecorator names
+// testing's decorators; logr is the logging interface the client-go closure uses.
+//
+// A callDepthCarrier records that a declaration hands its parameter `index`, plus a constant, to such a count:
+// called with argument a (taken as >= 0, as a depth is), it skips a + offset frames above itself. WithCallDepth is
+// the carrier {0, 0}. Carriers chain through same-package calls and, through importedCallDepthCarriers, across
+// packages (klogr's sink calls klog's InfoSDepth). Census over the client-go closure: +43 marked declarations
+// (2,425 -> 2,468), all on klog's, apimachinery's and client-go rest's logging and crash paths; the standard library
+// is out by moduleScope.
+type callDepthCarrier struct {
+	index  int
+	offset int64
+}
+
+// callDepthOffsetCap bounds a carrier's offset, so a chain that cycles while adding to the depth (`Ping(d+2)` ->
+// `Pong(d+2)` -> `Ping`) reaches a fixed point: every round of the fixed point either adds a carrier or raises an
+// offset, and neither can happen without bound.
+const callDepthOffsetCap = 16
+
+// isCallDepthSink reports whether callee is logr's (Logger).WithCallDepth.
+func isCallDepthSink(callee *types.Func) bool {
+	if callee == nil || callee.Pkg() == nil || callee.Pkg().Path() != "github.com/go-logr/logr" || callee.Name() != "WithCallDepth" {
+		return false
+	}
+
+	sig, ok := callee.Type().(*types.Signature)
+
+	if !ok || sig.Recv() == nil {
+		return false
+	}
+
+	named, ok := types.Unalias(sig.Recv().Type()).(*types.Named)
+
+	return ok && named.Obj().Name() == "Logger"
+}
+
+// callDepthLowerBound is the least value expr can take as a frame count: a constant is itself, a sum adds its sides,
+// anything else (a parameter, a field, a call) is taken as 0, its least meaningful value.
+func callDepthLowerBound(info *types.Info, expr ast.Expr) int64 {
+	expr = ast.Unparen(expr)
+
+	if value := info.Types[expr].Value; value != nil {
+		if k, exact := constant.Int64Val(value); exact && k > 0 {
+			return k
+		}
+
+		return 0
+	}
+
+	if binary, ok := expr.(*ast.BinaryExpr); ok && binary.Op == token.ADD {
+		return callDepthLowerBound(info, binary.X) + callDepthLowerBound(info, binary.Y)
+	}
+
+	return 0
+}
+
+// callDepthParamArg matches expr against `p`, `p + k`, `k + p` or `p - k` for a parameter p of the enclosing
+// declaration (params maps each to its index) and returns p's index and k.
+func callDepthParamArg(info *types.Info, expr ast.Expr, params map[*types.Var]int) (int, int64, bool) {
+	expr = ast.Unparen(expr)
+
+	param := func(e ast.Expr) (int, bool) {
+		ident, ok := ast.Unparen(e).(*ast.Ident)
+
+		if !ok {
+			return 0, false
+		}
+
+		v, ok := info.Uses[ident].(*types.Var)
+
+		if !ok {
+			return 0, false
+		}
+
+		index, ok := params[v]
+
+		return index, ok
+	}
+
+	constOf := func(e ast.Expr) (int64, bool) {
+		if value := info.Types[ast.Unparen(e)].Value; value != nil {
+			return constant.Int64Val(value)
+		}
+
+		return 0, false
+	}
+
+	if index, ok := param(expr); ok {
+		return index, 0, true
+	}
+
+	binary, ok := expr.(*ast.BinaryExpr)
+
+	if !ok {
+		return 0, 0, false
+	}
+
+	switch binary.Op {
+	case token.ADD:
+		if index, ok := param(binary.X); ok {
+			if k, ok := constOf(binary.Y); ok {
+				return index, k, true
+			}
+		}
+
+		if index, ok := param(binary.Y); ok {
+			if k, ok := constOf(binary.X); ok {
+				return index, k, true
+			}
+		}
+	case token.SUB:
+		if index, ok := param(binary.X); ok {
+			if k, ok := constOf(binary.Y); ok {
+				return index, -k, true
+			}
+		}
+	}
+
+	return 0, 0, false
+}
+
+// callDepthAnalysis computes the package's call-depth carriers (a fixed point over same-package calls, seeded by
+// WithCallDepth and by the carriers of imported packages) and, when callers is non-nil, the declarations the
+// CALL-DEPTH WINDOW marks: every declaration whose own call to a carrier skips at least its own frame, and its
+// same-package callers within the rest of the skipped depth.
+func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, loaded *packages.Package, callers map[types.Object]map[types.Object]bool) (map[types.Object][]callDepthCarrier, []types.Object) {
+	type decl struct {
+		obj    types.Object
+		body   *ast.BlockStmt
+		params map[*types.Var]int
+	}
+
+	var decls []decl
+
+	for _, entry := range files {
+		if entry.file == nil {
+			continue
+		}
+
+		for _, d := range entry.file.Decls {
+			fn, ok := d.(*ast.FuncDecl)
+
+			if !ok || fn.Name == nil || fn.Body == nil {
+				continue
+			}
+
+			obj, ok := info.ObjectOf(fn.Name).(*types.Func)
+
+			if !ok {
+				continue
+			}
+
+			sig := obj.Type().(*types.Signature)
+			params := map[*types.Var]int{}
+
+			for i := 0; i < sig.Params().Len(); i++ {
+				if sig.Variadic() && i == sig.Params().Len()-1 {
+					continue
+				}
+
+				if p := sig.Params().At(i); !paramReassigned(info, fn.Body, p) {
+					params[p] = i
+				}
+			}
+
+			decls = append(decls, decl{obj: obj, body: fn.Body, params: params})
+		}
+	}
+
+	carriers := map[types.Object][]callDepthCarrier{}
+
+	carriersOf := func(callee *types.Func) []callDepthCarrier {
+		if isCallDepthSink(callee) {
+			return []callDepthCarrier{{index: 0, offset: 0}}
+		}
+
+		if callee.Pkg() == pkg {
+			return carriers[callee.Origin()]
+		}
+
+		return importedCallDepthCarriers(loaded, callee.Pkg())[callee.Origin()]
+	}
+
+	// visit calls fn for every call d's own body (not a nested literal) makes to a carrier.
+	visit := func(d decl, fn func(call *ast.CallExpr, carrier callDepthCarrier)) {
+		ast.Inspect(d.body, func(n ast.Node) bool {
+			if _, isLit := n.(*ast.FuncLit); isLit {
+				return false
+			}
+
+			call, ok := n.(*ast.CallExpr)
+
+			if !ok {
+				return true
+			}
+
+			callee, ok := namedFunction(info, call.Fun).(*types.Func)
+
+			if !ok || callee.Pkg() == nil {
+				return true
+			}
+
+			for _, carrier := range carriersOf(callee) {
+				if carrier.index < len(call.Args) && !(call.Ellipsis.IsValid() && carrier.index == len(call.Args)-1) {
+					fn(call, carrier)
+				}
+			}
+
+			return true
+		})
+	}
+
+	for changed := true; changed; {
+		changed = false
+
+		for _, d := range decls {
+			visit(d, func(call *ast.CallExpr, carrier callDepthCarrier) {
+				index, k, ok := callDepthParamArg(info, call.Args[carrier.index], d.params)
+
+				if !ok {
+					return
+				}
+
+				offset := k + carrier.offset - 1
+
+				if offset > callDepthOffsetCap {
+					offset = callDepthOffsetCap
+				}
+
+				for i, existing := range carriers[d.obj] {
+					if existing.index == index {
+						if offset > existing.offset {
+							carriers[d.obj][i].offset = offset
+							changed = true
+						}
+
+						return
+					}
+				}
+
+				carriers[d.obj] = append(carriers[d.obj], callDepthCarrier{index: index, offset: offset})
+				changed = true
+			})
+		}
+	}
+
+	if callers == nil {
+		return carriers, nil
+	}
+
+	var seeds []types.Object
+
+	for _, d := range decls {
+		var deepest int64
+
+		visit(d, func(call *ast.CallExpr, carrier callDepthCarrier) {
+			if skipped := callDepthLowerBound(info, call.Args[carrier.index]) + carrier.offset; skipped > deepest {
+				deepest = skipped
+			}
+		})
+
+		if deepest >= 1 {
+			seeds = append(seeds, d.obj)
+			seeds = append(seeds, callersWithinDepth(d.obj, deepest-1, callers)...)
+		}
+	}
+
+	return carriers, seeds
+}
+
+// importedCallDepthCarrierSets caches, per imported package of the current load, its call-depth carriers.
+var (
+	importedCallDepthCarrierSets     = map[*types.Package]map[types.Object][]callDepthCarrier{}
+	importedCallDepthCarrierSetsLock sync.Mutex
+)
+
+// importedCallDepthCarriers is owner's call-depth carriers as its own conversion computes them; nil for a package
+// outside moduleScope (the standard library) or one whose syntax the load does not carry.
+func importedCallDepthCarriers(loaded *packages.Package, owner *types.Package) map[types.Object][]callDepthCarrier {
+	if loaded == nil || owner == nil {
+		return nil
+	}
+
+	importedCallDepthCarrierSetsLock.Lock()
+	set, cached := importedCallDepthCarrierSets[owner]
+	importedCallDepthCarrierSetsLock.Unlock()
+
+	if cached {
+		return set
+	}
+
+	if source := loadedPackageSource(loaded, owner); source != nil && source.TypesInfo != nil && len(source.Syntax) == len(source.CompiledGoFiles) &&
+		fixedSkipClosureApplies(source.Dir, build.Default.GOROOT) {
+		var files []FileEntry
+
+		for i, file := range source.Syntax {
+			files = append(files, newFileEntry(file, source.CompiledGoFiles[i], false))
+		}
+
+		set, _ = callDepthAnalysis(files, source.Types, source.TypesInfo, source, nil)
+	}
+
+	importedCallDepthCarrierSetsLock.Lock()
+	importedCallDepthCarrierSets[owner] = set
+	importedCallDepthCarrierSetsLock.Unlock()
 
 	return set
 }

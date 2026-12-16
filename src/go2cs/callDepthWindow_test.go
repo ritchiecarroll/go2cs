@@ -19,8 +19,12 @@
 package main
 
 import (
+	"go/ast"
+	"go/types"
 	"path/filepath"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 const callDepthLogrFixture = `package logr
@@ -260,5 +264,70 @@ func TestCallDepthWindowIsKeyedOnLogr(t *testing.T) {
 		if marked[name] {
 			t.Errorf("%s: marked through a WithCallDepth that is not logr's (marked set %v)", name, marked)
 		}
+	}
+}
+
+// A carrier chain that cycles while adding to the depth terminates, with both offsets at the cap.
+func TestCallDepthCarrierCycleStopsAtTheCap(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "module")
+
+	callDepthModule(t, dir, "github.com/go-logr/logr")
+
+	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, "./kloglike")
+
+	if err != nil || len(loaded) != 1 || len(loaded[0].Errors) > 0 {
+		t.Fatalf("fixture load: err=%v packages=%d", err, len(loaded))
+	}
+
+	pkg := loaded[0]
+
+	var files []FileEntry
+
+	for i, file := range pkg.Syntax {
+		files = append(files, newFileEntry(file, pkg.CompiledGoFiles[i], false))
+	}
+
+	carriers, _ := callDepthAnalysis(files, pkg.Types, pkg.TypesInfo, pkg, nil)
+
+	offsets := map[string]map[int]int64{}
+
+	for _, file := range pkg.Syntax {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+
+			if !ok {
+				continue
+			}
+
+			obj, _ := pkg.TypesInfo.Defs[fn.Name].(*types.Func)
+
+			for _, carrier := range carriers[obj] {
+				if offsets[fn.Name.Name] == nil {
+					offsets[fn.Name.Name] = map[int]int64{}
+				}
+
+				offsets[fn.Name.Name][carrier.index] = carrier.offset
+			}
+		}
+	}
+
+	want := map[string]map[int]int64{
+		"infoS":      {1: 1},                  // depth+2 to WithCallDepth
+		"InfoSDepth": {0: 0},                  // depth straight to infoS
+		"Ping":       {1: callDepthOffsetCap}, // the cycle, capped
+		"Pong":       {1: callDepthOffsetCap},
+	}
+
+	for name, params := range want {
+		for index, offset := range params {
+			if got, ok := offsets[name][index]; !ok || got != offset {
+				t.Errorf("%s param %d: offset %v (present %v), want %d (all %v)", name, index, got, ok, offset, offsets)
+			}
+		}
+	}
+
+	if _, ok := offsets["reassigned"]; ok {
+		t.Errorf("reassigned: a reassigned depth is a carrier (all %v)", offsets)
 	}
 }

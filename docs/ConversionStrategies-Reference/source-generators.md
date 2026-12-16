@@ -486,6 +486,34 @@ side of a call the converter cannot follow:
 
 The standard library stays out of all three, as it does for the fixed-skip path closure.
 
+**A frame count carried by logr's `WithCallDepth`.**<!-- COORD ruling 2026-12-16 05:35Z, arm A4' of P4's class A seat;
+the broader arm A4 (mark every caller of an imported marked function) was measured at +1,989 marks in the client-go
+closure for 1 klog test and withdrawn --> A fourth shape, also outside the standard library only. logr's
+`(Logger).WithCallDepth(x)` makes the sink report the frame `x` levels above the function that calls it, so that
+function and the `x - 1` frames above it are counted, as `runtime.Caller(x)` counts them. The count reaches the sink
+through a field the sink stores, so none of the arms above sees it. klog's `Verbose.InfoS` hands `infoS` a 0, and
+`infoS` calls `logger.WithCallDepth(depth+2).Info(...)`: the `+2` counts `InfoS`'s own frame. `InfoS` is small, the
+JIT inlined it into its caller, and the reported line moved one frame out. `callDepthAnalysis` handles it this way:
+
+* A function that passes `p`, `p + k` or `p - k` of its own parameter `p` to such a count is a **carrier**. Its
+  offset is the number of frames above it the count skips when `p` is 0. `WithCallDepth` itself is the carrier with
+  offset 0. Carriers chain through same-package calls by a fixed point, and across packages through a per-package
+  cache (`importedCallDepthCarriers`), so klogr's sink, which calls klog's `InfoSDepth`, is covered. A parameter the
+  body reassigns, or the variadic one, carries nothing. An offset is capped at 16 (`callDepthOffsetCap`), so a chain
+  that adds to the depth while it cycles still reaches a fixed point.
+* A call to a carrier skips `lower bound of the argument + offset` frames above the callee. A constant counts as
+  itself, a sum adds its sides, and anything else counts as 0, the least depth there can be. When that is at least 1,
+  the caller keeps its frame, and so do its same-package callers within the rest of that depth
+  (`callersWithinDepth`). The frame the sink reports is not marked, as for `runtime.Caller`.
+
+**This keys one named API**: `Logger.WithCallDepth` of the package `github.com/go-logr/logr`, by import path and
+method name, in the way `callsTestingDecorator` keys `testing`'s decorators. logr is the logging interface the
+Kubernetes client closure uses. A method of the same name in any other package selects nothing. Census over the
+client-go closure (645 packages, 43,949 declarations): 2,425 marked declarations before, 2,468 with this shape. All
+43 new marks are on logging and crash paths: klog's `Verbose` methods and wrappers, klogr's sink, apimachinery's
+`HandleCrash` family, and client-go `rest.Request`'s `Do`, `DoRaw`, `Watch`, `Stream` and `transformResponse`. In
+klog v2.140.0's converted tests, 217 tests that differed from `go test` now match, and none newly differ.
+
 **The forwarder frame from go2cs-gen.** A value receiver that implements an interface is reached through a generated
 forwarding member (`InterfaceImplTemplate`: the direct, promoted and static-hop forwards). Go has no such frame, so the
 forwarder carries `[StackTraceHidden]` beside `DebuggerNonUserCode` (`Common.ForwarderAttributes`), the mark golib's
@@ -497,7 +525,11 @@ call depth, local value and pointer sinks, a function value and a cross-package 
 the value-sink lines named the forwarder and the pointer-sink lines named the wrong frame. Converter unit tests
 `dynamicCallerClosure_test.go` pin the selection (and the standard library's exclusion) for the dynamic-call and
 skip-carrier shapes; GenTests `ValueEmbedBesideInterfaceFieldTests.ForwardingMembersAreHiddenFromTheFrameWalk` pins
-the forwarder attribute.
+the forwarder attribute. Behavioral `CallerViaCallDepth` (with nested `kloglike` and a stand-in `logr` module at
+its real import path, wired by a `go.mod` replace) runs with TieredCompilation off and pins the call-depth window. At
+its base commit the klogr-shaped `bridge` line named the wrong frame and the cycling `Ping`/`Pong` chain could not
+resolve one. Converter unit tests `callDepthWindow_test.go` pin the selection, its exclusion from the standard
+library, the import-path key, and the cap on a cycling chain.
 
 ## Run-time registrations wait for the first lookup that misses
 

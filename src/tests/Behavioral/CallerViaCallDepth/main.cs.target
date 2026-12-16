@@ -37,7 +37,7 @@ partial interface infoer {
     void Info(logr.Logger logger, @string msg, params ꓸꓸꓸany keysAndValuesʗp);
 }
 
-internal static void Info(this ref bridge b, logr.Logger logger, @string msg, params ꓸꓸꓸany keysAndValuesʗp) {
+internal static partial void Info(this ref bridge b, logr.Logger logger, @string msg, params ꓸꓸꓸany keysAndValuesʗp) {
     var keysAndValues = keysAndValuesʗp;
 
     kloglike.V(logger).InfoSDepth(b.depth + 1, msg, keysAndValues.ꓸꓸꓸ);
