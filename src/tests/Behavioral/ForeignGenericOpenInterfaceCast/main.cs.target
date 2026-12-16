@@ -69,9 +69,9 @@ internal static void main() {
     register<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>(inf, "open");
     inf.Add(Ꮡ(new pod(name: "a")));
 
-    lib.Getter<nint> g = new lib_BoxᴠGetter(new lib.Box<nint>(V: 1));
-    lib.Getter<@string> gp = new lib_BoxжGetter(Ꮡ(new lib.Box<@string>(V: "one")));
-    lib.Valuer<bool> pv = new lib_PairᴠValuer(new lib.Pair<@string, bool>(Key: "k", Val: true));
+    lib.Getter<nint> g = new lib_BoxᴠGetter<nint>(new lib.Box<nint>(V: 1));
+    lib.Getter<@string> gp = new lib_BoxжGetter<@string>(Ꮡ(new lib.Box<@string>(V: "one")));
+    lib.Valuer<bool> pv = new lib_PairᴠValuer<@string, bool>(new lib.Pair<@string, bool>(Key: "k", Val: true));
 
     fmt.Println("closed", g.Get(), gp.Get(), pv.Value());
     fmt.Println("open", wrap<nint>(7).Get(), wrapPointer<@string>((@string)"s").Get(), values<@string, float64>((@string)"k", 2.5D).Value());
