@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.math.rand.rand_package;
+using static go.math.rand.v2.rand_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -76,9 +76,9 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("math/rand/v2/zipf.go", "zipf.cs", "ABo2graCvuKCgpSCgoKCgoKCgqKqwoKUlIKCgoKCgpSCpg==")]
 // </GoSourcePositionMaps>
 
-namespace go.math.rand;
+namespace go.math.rand.v2;
 
-using static go.math.rand.rand_package;
+using static go.math.rand.v2.rand_package;
 
 [GoPackage("rand", ImportPath = "math/rand/v2")]
 public static partial class rand_package

@@ -1279,7 +1279,10 @@ func explicitAliasRenamedTypeMember(key, goName string, pkg *types.Package) (str
 
 // explicitAliasTargetIsNoMember reports whether the published TYPE alias entry behind key, from pkg, targets a type
 // that is not a member of the declaring package's class: a C# built-in (`object` from `type Token any`) or a rooted
-// BCL type, which the import loader keeps unqualified (loadImportedTypeAliases).
+// BCL type, which the import loader keeps unqualified (loadImportedTypeAliases), or a CLOSED generic instantiation
+// (`TypedLimiter<object>` from client-go workqueue's `type RateLimiter TypedRateLimiter[any]`), whose last dotted
+// segment is a type expression and not a member name: `lib.RateLimiter` rendered `lib.TypedRateLimiter<@object>`
+// (CS0246).
 func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
 	packageLock.Lock()
 	target, published := importedTypeAliases[key]
@@ -1290,7 +1293,7 @@ func explicitAliasTargetIsNoMember(key string, pkg *types.Package) bool {
 		return false
 	}
 
-	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.")
+	return isCSharpBuiltinTypeName(target) || strings.HasPrefix(target, "System.") || strings.Contains(target, "<")
 }
 
 // getRefParameterTypeName renders t as the C#-shaped spelling a `ref` parameter position needs.
@@ -1663,8 +1666,11 @@ func (v *Visitor) exprIsMethodGroup(expr ast.Expr) bool {
 // isDiscarded).
 func (v *Visitor) discardTargetTypeName(expr ast.Expr) string {
 	switch expr.(type) {
-	case *ast.Ident, *ast.SelectorExpr:
-		// A bare func/method reference. A func-typed VARIABLE reaching here is already a
+	case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
+		// A bare func/method reference, or an explicit instantiation of a generic one
+		// (`_ = isComparable[K]`, client-go's cache_go118.go, which Go writes to check that K is
+		// comparable): fixing the type arguments still leaves a method group. A func-typed
+		// VARIABLE, or an index of a map or slice of funcs, reaching here is already a
 		// delegate-typed C# expression and needs no cast.
 		if !v.exprIsMethodGroup(expr) {
 			return ""

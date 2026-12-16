@@ -77,6 +77,7 @@ func resetPackageState(pkg *packages.Package) {
 	importedTypeAliasNamespacedKeys = make(map[string]bool)
 	ambiguousImportedTypeAliases = hashset.NewHashSet([]string{})
 	importedPointerImplements = hashset.HashSet[string]{}
+	importedPointerAdapterPrefixes = make(map[string]string)
 	importedValueImplements = hashset.HashSet[string]{}
 	importedForeignInterfaceImplementKeys = hashset.HashSet[string]{}
 	importedRefPrimaries = hashset.HashSet[string]{}
@@ -106,7 +107,7 @@ func resetPackageState(pkg *packages.Package) {
 	invertedImplicitConversions = make(map[string]hashset.HashSet[string])
 	indirectImplicitConversions = make(map[string]hashset.HashSet[string])
 	conversionPackageUsings = make(map[string]string)
-	ambiguousPackageQualifiers = ambiguousImportQualifiers(pkg)
+	importQualifierPaths = importQualifierPathsOf(pkg)
 	numericConversions = make(map[string]map[string]string)
 	indirectNumericConversions = make(map[string]map[string]string)
 	nameCollisions = make(map[string]bool)
@@ -149,6 +150,7 @@ func resetPackageState(pkg *packages.Package) {
 	packageHoistNames = make(map[string]hoistSeed)
 	packageHoistedLocalConsts = make(map[*types.Const]bool)
 	packageImportAliasRenames = make(map[string]string)
+	spellAmbiguousPackageQualifiers()
 	packageChildNamespaces = make(map[string]bool)
 	packageQualifiedNamespaces = make(map[string]bool)
 	packageImportLeadingSegments = make(map[string]bool)

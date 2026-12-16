@@ -289,7 +289,10 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
 
             ref TElem getFieldRef(object structPtr)
             {
-                ж<T> typedPtr = (ж<T>)structPtr;
+                // For() is the only way to this wrapper, and both For() calls build a FieldRefBox with `this`, a ж<T>, as
+                // the source (repoguard's fieldRefCasts). So structPtr is a ж<T>.
+                System.Diagnostics.Debug.Assert(structPtr is ж<T>, "the field-ref wrapper is only built with a ж<T> source");
+                ж<T> typedPtr = Unsafe.As<ж<T>>(structPtr);
 
                 return ref fieldRefFunc(ref typedPtr.Value);
             }

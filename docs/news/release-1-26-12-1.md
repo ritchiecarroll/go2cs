@@ -618,6 +618,22 @@
        a9e098be0c, GoBreakFloor 1.26.11.2 in src/core/golib/buildTransitive/go.lib.targets). The rule:
        docs/ConversionStrategies-Reference (the variadic sections). Not in the 2026-11-23 draft, whose header said
        wall E had not landed. -->
+- **A major-version package keeps its version in its namespace.** A package whose import path ends in a major
+  version, as `math/rand/v2` or `gopkg.in/yaml.v3` do, converts to its package class in a namespace that keeps the
+  version: `math/rand/v2` is `rand_package` in `namespace go.math.rand.v2`, where it was `go.math.rand`. Two majors of
+  one module declare the same package name, and a program may reference both (Kubernetes' client-go reaches two
+  majors of a YAML library); without the version they were one fully qualified type in two assemblies, and the
+  build failed with CS0433. C# source written by hand against `go.math.rand.v2` writes
+  `go.math.rand.v2.rand_package`; the NuGet package keeps its id, `go.math.rand.v2`. One public signature outside the
+  package moves with it: `crypto/ecdsa`'s generated adapter `rand_ChaCha8жReader`, whose constructor takes a pointer
+  to `ChaCha8`, now takes it from `go.math.rand.v2`. The break floor, 1.26.12.1, already stops an assembly built
+  against an earlier release.
+  <!-- 2026-12-14 (P6): COORD ruling A (inbox/P6 20261214T122314Z), branch claude/p6-major-version-siblings, converter
+       commit beec1e9f99; the guard row VersionedImportSiblings. The rule: docs/ConversionStrategies-Reference
+       (struct-types.md, "Major-version import directories"; package-conversion.md, the sibling-namespace table).
+       Published packages it moves: go.math.rand.v2 (CompatibilitySuppressions.xml beside it) and, among nugetgo's,
+       golang-jwt/jwt/v5, whose rebuild joins the post-publish nugetgo wave. math/rand and math/rand/v2 never
+       collided: their classes were math.rand_package and math.rand.rand_package. -->
 - **`for range` over an iterator function is a direct call.** `for v := range seq` converts to a call of `seq` with
   the loop body as its `yield` function, as Go's compiler lowers it. One public signature changes: `net/http/httptest`'s
   `ResponseRecorder.Result` loses its `ref` form. Rebuild an assembly built against it.
@@ -1014,6 +1030,7 @@ changes the announcement names.
 | 58124df9a9, cb6def82a2 | A Go variadic parameter is `go.variadic<T>`, not `System.Span<T>`; `f(s...)` hands the callee the caller's slice, so its writes are kept. The break floor is 1.26.11.2. |
 | *the 1.26.12.1 refresh* | The release ships as 1.26.12.1, built from Go 1.26.12, Go's December 2026 security release, so the break floor is 1.26.12.1 rather than 1.26.11.2. |
 | d62a18c559 | A defined func type is a delegate of its own. |
+| beec1e9f99 | A major-version package keeps its version in its namespace: `math/rand/v2` is `rand_package` in `go.math.rand.v2`. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |

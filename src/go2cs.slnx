@@ -383,6 +383,10 @@
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />
+    <Project Path="tests/Behavioral/ForeignAdapterNameCollision/objs/ForeignAdapterNameCollision.objs.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterSameNamePackage/ForeignAdapterSameNamePackage.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterSameNamePackage/json/ForeignAdapterSameNamePackage.json.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasElementAddress/ForeignAliasElementAddress.csproj" />
@@ -464,6 +468,7 @@
     <Project Path="tests/Behavioral/ReceiverShadowsImport/ReceiverShadowsImport.csproj" />
     <Project Path="tests/Behavioral/BigUntypedConstComparison/BigUntypedConstComparison.csproj" />
     <Project Path="tests/Behavioral/BitwiseUntypedConst/BitwiseUntypedConst.csproj" />
+    <Project Path="tests/Behavioral/BlankGenericFuncDiscard/BlankGenericFuncDiscard.csproj" />
     <Project Path="tests/Behavioral/BlankIdentifierCollision/BlankIdentifierCollision.csproj" />
     <Project Path="tests/Behavioral/BlankImportSideEffects/BlankImportSideEffects.csproj" />
     <Project Path="tests/Behavioral/BlankImportSideEffects/jpeglike/BlankImportSideEffects.jpeglike.csproj" />
@@ -563,6 +568,7 @@
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
     <Project Path="tests/Behavioral/ConstraintProxyEmbeddedInterface/ConstraintProxyEmbeddedInterface.csproj" />
     <Project Path="tests/Behavioral/Constraints/Constraints.csproj" />
+    <Project Path="tests/Behavioral/ContextualKeywordTypeNames/ContextualKeywordTypeNames.csproj" />
     <Project Path="tests/Behavioral/CrashGoroutineCreatedBy/CrashGoroutineCreatedBy.csproj" />
     <Project Path="tests/Behavioral/DeadlockGoroutineBlocks/DeadlockGoroutineBlocks.csproj" />
     <Project Path="tests/Behavioral/CrossPackageArrayZeroValue/CrossPackageArrayZeroValue.csproj" />
@@ -660,6 +666,8 @@
     <Project Path="tests/Behavioral/DefinedTypeOverLiteralAlias/lib/DefinedTypeOverLiteralAlias.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/DefinedTypeOverForeignStruct.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/ptlike/DefinedTypeOverForeignStruct.ptlike.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverGenericInterface/DefinedTypeOverGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverGenericInterface/gilib/go.gilib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInstantiation/DefinedTypeOverInstantiation.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInstantiation/instlib/go.instlib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInterface/DefinedTypeOverInterface.csproj" />
@@ -855,6 +863,8 @@
     <Project Path="tests/Behavioral/GenericMapArgPointerImpl/GenericMapArgPointerImpl.csproj" />
     <Project Path="tests/Behavioral/GenericMethodReflect/GenericMethodReflect.csproj" />
     <Project Path="tests/Behavioral/GenericNamedArrayType/GenericNamedArrayType.csproj" />
+    <Project Path="tests/Behavioral/GenericNamedFuncArg/GenericNamedFuncArg.csproj" />
+    <Project Path="tests/Behavioral/GenericNamedFuncArg/iterlib/GenericNamedFuncArg.iterlib.csproj" />
     <Project Path="tests/Behavioral/GenericNegation/GenericNegation.csproj" />
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/GenericHolderForeignConstraint.csproj" />
     <Project Path="tests/Behavioral/GenericHolderForeignConstraint/iterators/GenericHolderForeignConstraint.iterators.csproj" />
@@ -903,6 +913,8 @@
     <Project Path="tests/Behavioral/GoCallVariations/GoCallVariations.csproj" />
     <Project Path="tests/Behavioral/GoDeferBoxedInterfaceArg/GoDeferBoxedInterfaceArg.csproj" />
     <Project Path="tests/Behavioral/GoDeferConstArgs/GoDeferConstArgs.csproj" />
+    <Project Path="tests/Behavioral/GoDeferFuncLitDelegateArg/GoDeferFuncLitDelegateArg.csproj" />
+    <Project Path="tests/Behavioral/GoDeferFuncLitDelegateArg/dflib/go.dflib.csproj" />
     <Project Path="tests/Behavioral/GoDeferSpread/GoDeferSpread.csproj" />
     <Project Path="tests/Behavioral/GoImageCopyThroughView/GoImageCopyThroughView.csproj" />
     <Project Path="tests/Behavioral/GoarchDefaultContext/GoarchDefaultContext.csproj" />
@@ -1604,6 +1616,7 @@
     <Project Path="tests/Behavioral/SameNamedPackageAliases/SameNamedPackageAliases.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/a/util/SameNamedPackageAliases.a.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/b/util/SameNamedPackageAliases.b.util.csproj" />
+    <Project Path="tests/Behavioral/SameNamedPackageAliases/c/util/SameNamedPackageAliases.c.util.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/flags/SameNamedPackageAliases.flags.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/SamePackageImplementNoWitness.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/ledger/SamePackageImplementNoWitness.ledger.csproj" />
@@ -1906,6 +1919,11 @@
     <Project Path="tests/Behavioral/VendoredPathModuleImport/text/transform/golang.org.x.text.transform.csproj" />
     <Project Path="tests/Behavioral/VersionedImport/VersionedImport.csproj" />
     <Project Path="tests/Behavioral/VersionedImport/vlib/vlib.v2.csproj" />
+    <Project Path="tests/Behavioral/VersionedImportSiblings/VersionedImportSiblings.csproj" />
+    <Project Path="tests/Behavioral/VersionedImportSiblings/vslib2/vslib.v2.csproj" />
+    <Project Path="tests/Behavioral/VersionedImportSiblings/vslib3/vslib.v3.csproj" />
+    <Project Path="tests/Behavioral/VersionedImportSiblings/ylib2/ylib.v2.csproj" />
+    <Project Path="tests/Behavioral/VersionedImportSiblings/ylib3/ylib.v3.csproj" />
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />
@@ -1934,10 +1952,14 @@
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/cache/WitnessForeignPointerHome.cache.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/meta/WitnessForeignPointerHome.meta.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/nest/WitnessForeignPointerHome/deep/WitnessForeignPointerHome.nest.WitnessForeignPointerHome.deep.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncArgPosition/WitnessFuncArgPosition.csproj" />
+    <Project Path="tests/Behavioral/WitnessFuncArgPosition/lib/WitnessFuncArgPosition.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/WitnessKeptBody.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/api/WitnessKeptBody.api.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/check/WitnessKeptBody.check.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/lib/WitnessKeptBody.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/WitnessTupleInterfaceSlot.csproj" />
+    <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/lib/WitnessTupleInterfaceSlot.lib.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />
     <Project Path="tests/Behavioral/WsaProtocolInfo/WsaProtocolInfo.csproj" />
     <Project Path="tests/Behavioral/WsaSendtoRoundTrip/WsaSendtoRoundTrip.csproj" />

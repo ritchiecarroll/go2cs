@@ -479,7 +479,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 
 	qualifyLocalTypeRef := func(name string) string {
 		// The strip runs AFTER rooting: a record's rendered name arrives WITHOUT the root prefix
-		// (`math.rand.rand_package.PCG`), and rootQualifySubNamespaceTypeRefs is what supplies the
+		// (`math.rand.v2.rand_package.PCG`), and rootQualifySubNamespaceTypeRefs is what supplies the
 		// `go.` the local-class prefixes are expressed with. The ambiguity qualification runs LAST,
 		// so a name both `-tests` variant classes declare converges on ONE canonical spelling
 		// whichever form the record arrived in (bare from its own variant, class-qualified and

@@ -74,7 +74,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	// any`, ×16). An inline EMPTY interface (`type I interface{}`) takes the same route, since it is
 	// the same type set as `any`; any other inline interface DEFINITION (`type X interface{…}`)
 	// still emits a C# interface via the switch (see interfaceAliasRHS).
-	definedOverInterface := !typeSpec.Assign.IsValid() && interfaceAliasRHS(typeSpec.Type, identType.Underlying())
+	definedOverInterface := !typeSpec.Assign.IsValid() && interfaceAliasRHS(typeSpec.Type, identType)
 
 	// Handle type alias (or a defined type over an interface — see above)
 	if typeSpec.Assign.IsValid() || definedOverInterface {
@@ -410,6 +410,17 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	// Over an alias of a slice, array, map or channel that the hop above could not follow (definedAliasTypeExpr.go).
 	if !typeSpec.Assign.IsValid() && v.emitDefinedOverAliasTarget(typeSpec.Type, identType, name) {
 		return
+	}
+
+	// A defined type over a named FUNC type is a delegate of its own (visitDefinedFuncType).
+	if !typeSpec.Assign.IsValid() {
+		switch typeSpec.Type.(type) {
+		case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
+			if signature, ok := identType.Underlying().(*types.Signature); ok {
+				v.visitDefinedFuncType(signature, identType, name)
+				return
+			}
+		}
 	}
 
 	switch typeSpecType := typeSpec.Type.(type) {
@@ -826,8 +837,16 @@ const DescriptorCarrierSuffix = "\u1D05"
 // interface definition is a real nested C# interface. visitTypeSpec, descriptorCarrierFor and
 // usingAliasTargetType (foreignTypeAliases.go) all ask this one question, so a declaration, its
 // descriptor carrier and an importer's alias always agree.
-func interfaceAliasRHS(rhs ast.Expr, underlying types.Type) bool {
-	iface, isInterface := underlying.(*types.Interface)
+//
+// An INSTANTIATED named interface (`type RateLimiter TypedRateLimiter[any]`, client-go workqueue) is a
+// named type too, with the same method set, and takes the same alias: as a struct wrapper, the
+// conversions go2cs-gen generates between the wrapper and the interface are CS0552 (a user-defined
+// conversion to or from an interface). A `using` alias declares no type parameters, so the
+// instantiation must be CLOSED: a generic declaration (`type L[T any] TypedLimiter[T]`) and a type
+// declared inside a generic function over its parameter are refused by name before emission
+// (GO2CS2024, genericDefinedInterfaceRefusal.go), and this predicate answers false for both.
+func interfaceAliasRHS(rhs ast.Expr, declared types.Type) bool {
+	iface, isInterface := declared.Underlying().(*types.Interface)
 
 	if !isInterface {
 		return false
@@ -836,8 +855,149 @@ func interfaceAliasRHS(rhs ast.Expr, underlying types.Type) bool {
 	switch rhs.(type) {
 	case *ast.Ident, *ast.SelectorExpr:
 		return true
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		if named, isNamed := declared.(*types.Named); isNamed && named.TypeParams().Len() > 0 {
+			return false
+		}
+
+		return !mentionsTypeParam(iface, map[types.Type]bool{}) && !instantiationArgsMentionTypeParam(rhs, declared)
 	case *ast.InterfaceType:
 		return iface.Empty()
+	}
+
+	return false
+}
+
+// instantiationArgsMentionTypeParam reports whether the type ARGUMENTS of a defined type's instantiated RHS name a
+// type parameter, which only a type declared inside a generic function can see. The interface's method set is not
+// enough to ask: `type L I[T]` over `type I[T any] interface{ M() string }` mentions T in no method, yet renders
+// `I<T>`, which a `global using` alias cannot name. The arguments are resolved in the declaring scope, so the
+// question needs no type info and answers alike for a declaration and for its importer. An argument names the
+// parameter directly (`I[T]`, `I[[]T]`) or through a local type that carries it (`type A = []T; type L I[A]`, or
+// `type E struct{ v T }; type L I[E]`, which the converter lifts as a generic `E<T>`). Only identifiers in a type
+// position are resolved: a selector's package-qualified name (`lib.TI`), a struct field's name and a func parameter's
+// name are names of other things that may be spelled like a type parameter.
+func instantiationArgsMentionTypeParam(rhs ast.Expr, declared types.Type) bool {
+	named, isNamed := declared.(*types.Named)
+
+	if !isNamed || named.Obj().Pkg() == nil {
+		return false
+	}
+
+	scope := named.Obj().Parent()
+	pkgScope := named.Obj().Pkg().Scope()
+
+	if scope == nil || scope == pkgScope {
+		return false
+	}
+
+	var args []ast.Expr
+
+	switch index := ast.Unparen(rhs).(type) {
+	case *ast.IndexExpr:
+		args = []ast.Expr{index.Index}
+	case *ast.IndexListExpr:
+		args = index.Indices
+	}
+
+	found := false
+
+	var visit func(ast.Node) bool
+
+	visit = func(node ast.Node) bool {
+		if found {
+			return false
+		}
+
+		switch n := node.(type) {
+		case *ast.SelectorExpr:
+			// `lib.TI`: only the package name is resolved here; TI is a member of lib.
+			ast.Inspect(n.X, visit)
+			return false
+		case *ast.Field:
+			// A field's or a parameter's name is not a type; only its type is.
+			ast.Inspect(n.Type, visit)
+			return false
+		case *ast.Ident:
+			if _, obj := scope.LookupParent(n.Name, n.Pos()); obj != nil {
+				if typeName, ok := obj.(*types.TypeName); ok {
+					found = localTypeCarriesTypeParam(typeName.Type(), pkgScope, 0)
+				}
+			}
+		}
+
+		return !found
+	}
+
+	for _, arg := range args {
+		ast.Inspect(arg, visit)
+	}
+
+	return found
+}
+
+// localTypeCarriesTypeParam reports whether t is a type parameter or is built from one, looking through aliases and
+// into the structure of the named types declared inside a function (pkgScope is their package's scope; a package-level
+// or imported named type carries a type parameter only in its type arguments). Bounded, since a local type can name
+// itself.
+func localTypeCarriesTypeParam(t types.Type, pkgScope *types.Scope, depth int) bool {
+	if t == nil || depth > 8 {
+		return false
+	}
+
+	next := func(inner types.Type) bool { return localTypeCarriesTypeParam(inner, pkgScope, depth+1) }
+
+	switch shape := t.(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Alias:
+		return next(shape.Rhs())
+	case *types.Pointer:
+		return next(shape.Elem())
+	case *types.Slice:
+		return next(shape.Elem())
+	case *types.Array:
+		return next(shape.Elem())
+	case *types.Chan:
+		return next(shape.Elem())
+	case *types.Map:
+		return next(shape.Key()) || next(shape.Elem())
+	case *types.Struct:
+		for i := range shape.NumFields() {
+			if next(shape.Field(i).Type()) {
+				return true
+			}
+		}
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{shape.Params(), shape.Results()} {
+			for i := range tuple.Len() {
+				if next(tuple.At(i).Type()) {
+					return true
+				}
+			}
+		}
+	case *types.Interface:
+		for i := range shape.NumEmbeddeds() {
+			if next(shape.EmbeddedType(i)) {
+				return true
+			}
+		}
+
+		for i := range shape.NumExplicitMethods() {
+			if next(shape.ExplicitMethod(i).Type()) {
+				return true
+			}
+		}
+	case *types.Named:
+		for i := range shape.TypeArgs().Len() {
+			if next(shape.TypeArgs().At(i)) {
+				return true
+			}
+		}
+
+		if parent := shape.Obj().Parent(); parent != nil && parent != pkgScope && parent != types.Universe {
+			return next(shape.Underlying())
+		}
 	}
 
 	return false
@@ -884,7 +1044,7 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 		return ""
 	}
 
-	if !interfaceAliasRHS(definedTypeSpecRHS(handle, obj.Name()), obj.Type().Underlying()) {
+	if !interfaceAliasRHS(definedTypeSpecRHS(handle, obj.Name()), obj.Type()) {
 		return ""
 	}
 

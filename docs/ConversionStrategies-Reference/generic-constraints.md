@@ -472,6 +472,29 @@ func (c *Client[T, L]) First() api.Object { return c.items[0] }
 { return ((any)(c.items[0].ΔCopy()).OrTypedNilOf())?._<api.Object>(); }
 ```
 
+A multi-value call stored into interface slots converts the same way, element by element. The call's results are
+taken into temporaries first, so the witnessed element converts at run time and the others pass as they are, in a
+tuple assignment and in a forwarded return alike:
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.go:29 -->
+```go
+	return s.List()
+```
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:34-35 -->
+```csharp
+    var (ᴛ3, ᴛ4) = s.List();
+    return (((any)(ᴛ3).OrTypedNilOf())?._<Object>(), ᴛ4);
+```
+
+A witnessed position is never projected to its constraint. A func-typed argument whose result is the witnessed type
+parameter passes as it is, since the call names the type argument itself beside its witness:
+
+<!-- source: src/tests/Behavioral/WitnessFuncArgPosition/main.cs:23 -->
+```csharp
+    fmt.Println(lib.First<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(fn));
+```
+
 A witnessed type parameter handed to another generic of the same package (gentype's `Client` embedding the
 unexported `alsoLister` and handing it its type parameters) witnesses that generic at the position too. An interface
 type argument that is the constraint, or embeds it, takes the generic witness, whose calls dispatch through the
@@ -748,6 +771,14 @@ does. A `select` over such a parameter and a conversion to the plain channel typ
 vs Go.)<!-- 2026-12-01 (R, P6's C2, COORD 07:46:56Z): census 0 sites in the standard library on five targets with tests
 and in the nine nugetgo modules, otel, logrus and testify; the two IChannel<T> defaults were accepted as additive. -->
 
+## A type parameter constrained to a func type is refused
+
+A type parameter whose constraint names a func type (`[F ~func() (bool, error)]`, `interface{ func(int) }`, a union
+that holds a func type) has no C# form: no constraint makes a C# type parameter callable. Its declaration is refused by
+name with `GO2CS2025` before any file is written, and the func-typed parameter it stands for converts
+([Known issues](../KnownIssues.md#func-type-parameter-refused)). The func term is found by `typeParamFuncTerm`, which
+reads the type set through its named terms, as the slice, map and channel cores are read.
+
 ## A type set is read through its named terms
 Every question the converter asks of a type parameter's set (is it integer, numeric with a float, string, string or `[]byte`, a slice, a map) is answered from the set's terms as Go forms them. A term that is itself a named constraint, as in golang.org/x/exp/constraints (`type Integer interface{ Signed | Unsigned }`, `type Number interface{ Integer | Float }`), or an embedded one (`interface{ Ints }`), gives its own terms; `comparable` and a method-only interface give none. So `Number` reads as a numeric set with a float, exactly as `~int | ~float64` does:
 ```go
@@ -997,6 +1028,29 @@ type parameter, since a generic TYPE instantiated at a value type with no such c
 FUNCTION's clause is emitted only where its body needs it (`methodSetConstraintNeeded`), and the
 record follows the clause: `errors.AsType[E error]` drops it, so `AsType[alert]` records nothing. An
 instantiated GENERIC constraint is left to `recordClosedConstraintImplementation`, below.
+
+The body needs the clause wherever it converts the type parameter to a method-set interface, and an
+element of a call's results converts like a single value: assigned into slots, declared by a typed
+`var`, returned from the function, or passed straight on as a call's arguments. A body that reaches T
+only that way keeps the clause:
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.go:55-58 -->
+```go
+func ReachAssign[T Reacher](f func() (T, error)) string {
+	var r Reacher
+	var err error
+	r, err = f()
+```
+
+<!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:64-69 -->
+```csharp
+public static @string ReachAssign<T>(Func<(T, error)> f)
+    where T : Reacher
+{
+    Reacher r = default;
+    error err = default;
+    (r, err) = f();
+```
 
 A **value** instantiation of a **generic** method-set constraint — `Sum[A Adder[A]]` at `vec` —
 satisfies `where A : Adder<A>` only as `vec : Adder<vec>`, a base go2cs-gen declares from a

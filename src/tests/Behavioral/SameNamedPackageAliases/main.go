@@ -5,6 +5,7 @@ import (
 
 	first "SameNamedPackageAliases/a/util"
 	second "SameNamedPackageAliases/b/util"
+	third "SameNamedPackageAliases/c/util"
 	"SameNamedPackageAliases/flags"
 )
 
@@ -16,4 +17,6 @@ func main() {
 	fmt.Printf("%v %T\n", k1, k1)
 	fmt.Printf("%v %T\n", k2, k2)
 	fmt.Printf("%v %T %v %T\n", m1, m1, m2, m2)
+	k3, m3 := b.Third(first.Kind(7), third.Mode(2))
+	fmt.Printf("%v %T %v %T\n", k3, k3, m3, m3)
 }

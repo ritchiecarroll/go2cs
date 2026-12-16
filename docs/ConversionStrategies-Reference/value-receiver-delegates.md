@@ -642,6 +642,18 @@ A package named func type whose underlying signature matches is preferred over t
 
 Routing the named-type case through the *declaration* branch instead would be worse than a missing cast: `stateFn _ = lexText;` declares a local literally named `_`, which turns every other discard in the same scope into an assignment to it (CS0841 before it, CS0123/CS0029 after) and collides outright with a second one (CS0128). The blank test therefore short-circuits every declaration arm, not just the `var` one. (Guarded by the `BlankIdentifierCollision` extension — all seven RHS shapes plus the func-typed-variable and `:=`-named-delegate controls, proven failing-first at 11 diagnostics in 7 classes.)
 
+An **explicit instantiation** of a generic func is the same method group with its type arguments fixed, so it takes the same cast. client-go's `cache_go118.go` writes `_ = isComparable[K]` to check that `K` is comparable:
+
+<!-- source: src/tests/Behavioral/BlankGenericFuncDiscard/main.cs:22-23, 32 -->
+```csharp
+_ = (Action)(isComparable<K>);
+_ = (Func<K, nint, @string>)(pair<K, nint>);
+…
+_ = (Func<slice<nint>, nint, nint>)(slices.Index<slice<nint>, nint>);
+```
+
+(Guarded by `BlankGenericFuncDiscard`: one and two type arguments, inside a generic body and at concrete types, and another package's generic func, proven failing-first at CS8183 x6.)
+
 ## Two `unsafe.Pointer`s compare as BOXES, not as addresses
 `unsafe.Pointer` is the one Go pointer that *carries* an address rather than *being* one, and its C# form says so: golib's `Pointer : ж<uintptr>`, whose `Value` **is** the address. That makes it the one type where the box and its value are both plausible comparands, and Go's rule picks the box — `p == q` is pointer identity.
 

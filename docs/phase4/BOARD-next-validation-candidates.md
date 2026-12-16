@@ -46978,7 +46978,6 @@ hiding seven semantic errors. Two generic value adapters are not found (`onceжV
 
 — P1 (2026-12-13)
 
-
 ## 2026-12-14 — P1 (adapter classes, COORD 20261213T151740Z, T36): client-go's kube-openapi cached and apimachinery's api/meta — CLOSED, claude/p1-adapter-classes
 
 **What stood.** The Dyn cut's closure re-measure (above) left two packages failing on adapter classes. In
@@ -47035,6 +47034,36 @@ adapter class. `list, err = listFn(ctx, opts)` deconstructs a call's `(T, error)
 T is a witnessed parameter whose clause is dropped, and the tuple path skips the dynamic conversion that C1 gives
 a single assignment. It is OPEN as a follow-up. The largest remainder is 1939 CS1929 in k8s.io/api/*/v1 (P2's
 same-name seat).
+
+— P1 (2026-12-14)
+
+## 2026-12-14 — P1 (witnessed T in a tuple's interface slot and as a func argument, COORD 20261214T040102Z): client-go's util/consistencydetector — SEAT READY, claude/p1-witness-tuple-arg
+
+**What stood.** The adapter-classes seat's client-go closure newly reached client-go's util/consistencydetector, which failed
+with one CS0266 at data_consistency_detector.go:87: `list, err = listFn(ctx, listOptions)` with `listFn ListFunc[T]`,
+`T` constrained by `runtime.Object` and witnessed, and `var list runtime.Object`. Two mechanisms, one row each, red at
+the seat base 523b7d87e0:
+
+- **D1, a tuple element into an interface slot.** A tuple assignment or a forwarded return converts each concrete
+  element to the declared interface slot, but a type parameter's underlying type is its constraint interface, so a
+  witnessed `T` read as an interface and was left bare. It now converts when the parameter converts at run time
+  (`typeParamConvertsDynamically`, `tupleElementNeedsInterfaceConversion` in interfaceConversion.go; two sites in
+  visitAssignStmt.go, one in visitReturnStmt.go). Row `WitnessTupleInterfaceSlot`: red with CS0266 x3.
+- **D2, a func argument's result projection.** `funcResultProjectionChecked` lacked the witnessed-parameter skip that
+  `funcResultProjection` has, so an argument of a generic func type was widened to the constraint while the call
+  named `T` and its witness. The check moved into the checked form (constraintOperations.go). Row
+  `WitnessFuncArgPosition`: red with CS1503 x4 and CS0407; the cure also drops a GoImplement record the widening
+  needed.
+
+**Readings at 28c521a6f9.** CNR byte-identical; std two-seeded windows/linux/darwin 0/0/0 files against 523b7d87e0;
+go test ./... ok; both rows pass all four phases, output equal to `go run`. The goldens commit re-sorts five
+out-of-order test-list entries already on master. The client-go closure is re-measured with this seat on top of the
+adapter-classes seat; prediction, written before the run: consistencydetector CS0266 1 -> 0, and nothing else moves
+except the projects it unblocks.
+
+**A prediction scored.** The adapter-classes READY predicted the T36 TypeScript canary at 143/143. That held only with
+the separate GO2CS2006 witness cure for internal/ls, which is not in T36; the canary read 142/143 with internal/ls
+refused, T35's ruled set. The premise was wrong, not the converter.
 
 — P1 (2026-12-14)
 
@@ -47346,6 +47375,103 @@ foreign-open cast tests are unchanged.
   skipped).
 - No two-seeded std emission: the cure reorders a lock and skips a read that had no side effect on any other
   route. The converter-class set is re-dispatched on hosted.
+
+— P5 (2026-12-15)
+
+## 2026-12-15 — P5 (gen seat, COORD 104055Z item 2 / 131530Z): a contextual-keyword type name in go2cs-gen (CS9056) — CURED, claude/p5-gen-keyword-names
+
+**What was wrong.** C# refuses `file` (CS9056), `required` (CS9029) and `scoped` (CS9062) as a type name. The
+converter writes each as `@file` everywhere (identifierNaming.go), but go2cs-gen reads a type's name back from its
+symbol, which carries the bare name, and its reserved-word escape (EscapeCsKeyword) leaves a contextual keyword bare.
+So the value-receiver interface partial (`partial struct file : sizer`, the InterfaceImplTemplate {{StructName}}
+site COORD named) and the conversion host (`partial struct scoped`) did not compile. `extension` is a fourth member
+at C# 14; the converter Δ-renames it, and the Roslyn GenTests compiles against (4.14) does not refuse it.
+
+**Red arm** (86d2fb5ff7). New row ContextualKeywordTypeNames: a struct `file` (value and pointer receivers,
+embedded, an array element), a generic `required[T]`, a numeric `scoped` converted both ways. At 2fee9c02ae its
+build reds four times: ImplementGenerator CS9056/CS9029/CS9062, ImplicitConvGenerator CS9062. GenTests
+ContextualKeywordTypeNameTests: the set the running compiler refuses equals the converter's table, each escapes and
+compiles escaped, and ImplementGenerator over a `@file` value implementation compiles (red at base).
+
+**Cure** (82d12fee33). Every site that writes a DECLARATION from a symbol name takes EscapeCsTypeName (Common.cs),
+which escapes a contextual keyword and keeps a generic name's arguments: ImplementGenerator 1657/1889/1898,
+ImplicitConvGenerator 124/125/229/429/484/489/517. The commit names each swept site left as it is (already escaped,
+package-class names, ValueText sites a keyword struct cannot reach, qualified or expression positions).
+shadowing.md corrects the line that said the generator carried the `@` through. 57915310c2 adds the golden, the
+four test entries and the solution registration; 93a354776c re-cites one provenance line the cure moved.
+
+**Gates at 93a354776c** (linux):
+- go test -count=1 ./...: all ok after the re-cite (repoguard named the moved line first).
+- GenTests: 1049 passed, 0 failed, 0 skipped.
+- CNR: NO REGRESSION, 1703 packages byte-identical (1684 behavioral, 19 Performance; 13 platform-exclusive skipped).
+- Full behavioral suite, six slices with bin/obj purged between them (1364 projects, the sum of the slices): all
+  four phases pass; Output 1335 compared, 0 failed; 8 NOT COMPARED, none of them this seat's (no
+  `[GoTestMatchingConsoleOutput]` at master). The new row compared in slice 1.
+- A two-package probe (interface `file` embedded and implemented across packages, numeric `required`, `type scoped`
+  with value and pointer methods) built red at base and runs equal to `go run .` with the cure.
+
+**Lesson from the L4e lock cure** (a95c52fd17, P3 NOTE1, recorded here by COORD 163334Z). A converter call made while
+packageLock is held must not reach shapeWitness*, lookupConstraintLift or genericFuncSource: each can take
+packageLock again, and Go's `sync.Mutex` is not re-entrant, so the convert hangs or dies "all goroutines are asleep".
+The cheap check is P3's scan: list every Lock..Unlock region and every `defer packageLock.Unlock()` function, and
+walk a name-based call graph from each callee to any function that locks. It reads names only, so it does not see
+calls through function values or interfaces.
+
+— P5 (2026-12-15)
+
+## 2026-12-15 — P5 (gen seat, addendum): two more ImplicitConv hosts written bare — P3 SF1, CURED on top of a132e3d780
+**What was wrong.** P3's review of a132e3d780 (SF1) found two arms of the ImplicitConvGenerator that still set the
+operator's host to the symbol's bare name, `targetType.Name`: the mixed-accessibility arm (an exported source
+converted to an unexported local target, hosted on the less accessible side) and the foreign-source numeric arm (a
+named numeric of another package converted to a local one, hosted on the local target). A target named `required` or
+`scoped` declared `partial struct required` (CS9029) or `partial struct scoped` (CS9062).
+
+**Red arm** (0a8411d44a). Two GenTests in ContextualKeywordTypeNameTests, compiled against golib with the
+TypeGenerator: `Width` (exported) to `@required` and `@scoped`, and `lib.Width` (another assembly) to `@required`.
+Both red at a132e3d780.
+
+**Cure** (7f014a490b). Both arms host in `EscapeCsTypeName(targetType.Name)`. The cgo host check (`hostIsTarget`)
+compared the host name against the bare and the generic-argument spellings only, so it also compares the escaped bare
+name, as P3 cautioned; without it a keyword-named host read as the source. 29ff60e42e adds the exported pair to the
+row (`type Width uint32`, `scopedOf(w Width) scoped`) and re-baselines its golden.
+
+**Footprint.** For a name that is not a keyword, EscapeCsTypeName returns it unchanged, so the generator's output
+moves only where a conversion's target is named by a contextual keyword. A census of every GoImplicitConv record in
+src/core and src/tests (168 at 29ff60e42e) finds three that name a contextual keyword on either side, all in this row. The converter is unchanged since a132e3d780,
+where CNR read 1703 packages byte-identical, so CNR was not re-run.
+
+**Gates at 29ff60e42e** (linux): GenTests 1051 passed, 0 failed (1049 plus the two new tests); repoguard ok; the row
+passes all four phases, and with a132e3d780's ImplicitConvGenerator its build fails CS9062 alone.
+
+**P3 NOTE1 (size of the earlier cure).** EscapeCsTypeName escapes every contextual keyword, so the Generated text of a
+type named `field`, `file` or `value` can move. The std types so named: `field` in encoding/json and go/parser, `file`
+in embed, net and os, `value` in crypto/internal/fips140cache and internal/godebug. Their Generated diff is not yet
+measured; os and net built with 0 errors at the cure.
+
+— P5 (2026-12-15)
+
+## 2026-12-15 — P5 (gen seat, addendum 2): the escape narrowed to the names C# refuses (COORD 200719Z, ruling on P3 NOTE1)
+**Ruling.** The seat's declaration sites used EscapeCsTypeName, which escapes every contextual keyword: legal, but it
+moved the generated text of std types named `value` (internal/godebug, crypto/internal/fips140cache) and `field`
+(encoding/json, go/parser) for no defect. COORD ruled it narrowed to the refused set.
+
+**Red arm** (8a7e1b7f84). AContextualKeywordTheCompilerAcceptsStaysBare: the ImplementGenerator over a struct `value`
+and a generic `field<T>` implementing an interface by value declares them bare. Red at f8efabe899 (`partial struct
+@value`).
+
+**Cure** (5025563166). Common.cs gains RefusedContextualTypeNames (`file`, `required`, `scoped`, `extension`) and
+EscapeCsRefusedTypeName, which escapes a reserved word or a refused name and keeps a generic name's arguments. The
+seat's 3 ImplementGenerator and 10 ImplicitConvGenerator sites take it. EscapeCsTypeName keeps only its two template
+callers (the value clone), as at 2fee9c02ae. The table test asserts RefusedContextualTypeNames equals the tabled set
+the running compiler refuses.
+
+**Footprint against 2fee9c02ae, by construction.** Each seat site was EscapeCsKeyword or the bare name. The narrowed
+escape returns the same text for every name except a refused one and a generic reserved-word name, and neither of
+those compiled at master. So the std Generated diff against master is 0 for every package that compiles; it was not
+measured by a build.
+
+**Gates at 5025563166** (linux): GenTests 1052 passed, 0 failed; ContextualKeywordTypeNames passes all four phases.
+The SF1 addendum's note that EscapeCsTypeName escapes every contextual keyword at the seat's sites is superseded here.
 
 — P5 (2026-12-15)
 

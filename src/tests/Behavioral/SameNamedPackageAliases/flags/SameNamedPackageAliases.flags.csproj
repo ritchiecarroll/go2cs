@@ -188,6 +188,7 @@
 
     <ProjectReference Include="../a/util/SameNamedPackageAliases.a.util.csproj" />
     <ProjectReference Include="../b/util/SameNamedPackageAliases.b.util.csproj" />
+    <ProjectReference Include="../c/util/SameNamedPackageAliases.c.util.csproj" />
   </ItemGroup>
 
 </Project>

@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 namespace go;
 
-using rand = go.math.rand.rand_package;
+using rand = go.math.rand.v2.rand_package;
 using slices = slices_package;
 using static sort_package;
 using strconv = strconv_package;
 using stringspkg = strings_package;
 using testing = testing_package;
-using go.math.rand;
+using go.math.rand.v2;
 using sort = sort_package;
 using static go.sort_internal_test_package;
 using strings = strings_package;

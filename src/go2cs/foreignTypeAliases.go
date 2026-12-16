@@ -209,7 +209,7 @@ func usingAliasTargetType(pkg *packages.Package, obj *types.TypeName) (types.Typ
 	// inline EMPTY interface (`type I interface{}`), which is `any`'s type set.
 	rhs := definedTypeSpecRHS(pkg, obj.Name())
 
-	if !interfaceAliasRHS(rhs, obj.Type().Underlying()) {
+	if !interfaceAliasRHS(rhs, obj.Type()) {
 		return nil, false
 	}
 

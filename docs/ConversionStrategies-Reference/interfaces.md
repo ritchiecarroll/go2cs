@@ -1529,7 +1529,8 @@ The same holds over a package's own interface, through a chain of any length and
 
 One C# type has two edges Go does not share. A generic instantiated at each (`Box[Solid]` and `Box[Shape]`) is one
 C# type where Go has two, so an assertion between them that Go refuses can succeed. And reflection reports the
-interface's name for a value of the defined type.
+interface's name for a value of the defined type, and for `reflect.TypeFor` of it
+([Known issues](../KnownIssues.md#defined-interface-reflect-name)).
 (Guarded by the `DefinedInterfaceOverNamed` behavioral test, output-compared against `go run`.)
 <!-- 2026-12-01, wall 7 (moby/go-archive's breakoutError). Three sites named the defined type by its Go name:
 interfaceConversion recorded `GoImplement<breakoutError, error>` and wrapped the identity in `breakoutErrorᴠerror`,

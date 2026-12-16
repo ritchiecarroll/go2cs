@@ -52,11 +52,13 @@ func TestImportedPackageClassFollowsPackageName(t *testing.T) {
 			expected:   "encoding.json_package",
 		},
 		{
-			name:       "stdlib major-version directory follows the package name",
+			// The version segment stays: two majors of one path declare one name (go.yaml.in/yaml/v2 and
+			// /v3 are both `package yaml`), so dropping it would make them one class.
+			name:       "stdlib major-version directory keeps its version segment",
 			importPath: "math/rand/v2",
 			pkgName:    "rand",
 			pkgDir:     filepath.Join(goRootSrc, "math", "rand", "v2"),
-			expected:   "math.rand.rand_package",
+			expected:   "math.rand.v2.rand_package",
 		},
 		{
 			// The directory stays in the namespace: a name that differs from its directory other than
@@ -86,14 +88,15 @@ func TestImportedPackageClassFollowsPackageName(t *testing.T) {
 }
 
 // The major-version convention is the FALLBACK for when the import graph has no entry, and it has
-// to keep working there — a /vN directory hosts the parent-named package.
+// to keep working there — a /vN directory hosts the parent-named package, beneath its version segment
+// as the declaration side composes it.
 func TestMajorVersionFallbackAppliesWithoutGraphMetadata(t *testing.T) {
 	saved := importPackageDirs
 	defer func() { importPackageDirs = saved }()
 
 	importPackageDirs = map[string]importedPackageMeta{}
 
-	const expected = "math.rand.rand_package"
+	const expected = "math.rand.v2.rand_package"
 
 	if actual := convertImportPathToNamespace("math/rand/v2", PackageSuffix); actual != expected {
 		t.Errorf("convertImportPathToNamespace(\"math/rand/v2\") = %q, want %q with no graph entry",
@@ -117,10 +120,10 @@ func TestPackageClassPathAgreesWithTheImportAlias(t *testing.T) {
 		{"myapp", "myapp", "myapp"},                               // slashless, named for the module
 		{"fmt", "fmt", "fmt"},                                     // the stdlib's own slashless shape
 		{"myapp", "Myapp", "Myapp"},                               // case only: the tail is replaced, as for a slashed path
-		{"clock.v2", "clock", "clock"},                            // slashless name.vN: the tail is replaced, as for gopkg.in/yaml.v3
+		{"clock.v2", "clock", "clock.v2/clock"},                   // slashless name.vN: keeps the segment, as gopkg.in/yaml.v3 does
 		{"example.com/myapp", "clock", "example.com/myapp/clock"}, // slashed control
-		{"gopkg.in/yaml.v3", "yaml", "gopkg.in/yaml"},             // name.vN control
-		{"math/rand/v2", "rand", "math/rand/rand"},                // /vN control
+		{"gopkg.in/yaml.v3", "yaml", "gopkg.in/yaml.v3/yaml"},     // name.vN: keeps the version segment
+		{"math/rand/v2", "rand", "math/rand/v2/rand"},             // /vN: keeps the version segment
 		{"github.com/json-iterator/go", "jsoniter", "github.com/json-iterator/go/jsoniter"},
 	}
 

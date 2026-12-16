@@ -1078,12 +1078,21 @@ func applyExportedTypeAliases(results [][2]string, info PackageInfo) {
 
 	// The alias TARGET names the imported package's converted CLASS — `go.<N>_package` where N is
 	// info.PackageName with its final segment replaced by the Go package NAME. The two agree except
-	// for a major-version path tail: math/rand/v2's class path is math.rand.rand (class
+	// for a major-version path tail, which stays as a namespace segment with the name beneath it
+	// (packageKeepsDirectorySegment): math/rand/v2's class path is math.rand.v2.rand (class
 	// rand_package), while the path-derived math.rand.v2 targets the nonexistent v2_package
-	// (CS0426). info.PackageName itself stays path-formed — it also names the referenced .csproj.
+	// (CS0426). A name.vN tail (gopkg.in/yaml.v3, path-formed gopkg.in.yaml.v3) ends in the same
+	// vN segment here. A package NAMED for its vN tail (k8s.io/api/autoscaling/v2 is `package v2`)
+	// keeps no extra segment (packageKeepsDirectorySegment is false), so its class stays
+	// k8s.io.api.autoscaling.v2_package and the tail is replaced, as for any other package; the
+	// append is decided by the namespace's own predicate. info.PackageName itself stays path-formed —
+	// it also names the referenced .csproj.
 	classPath := info.PackageName
 
-	if idx := strings.LastIndex(classPath, "."); idx != -1 {
+	if idx := strings.LastIndex(classPath, "."); idx != -1 && majorVersionSegmentRegex.MatchString(classPath[idx+1:]) &&
+		packageKeepsDirectorySegment(classPath[idx+1:], info.RootPackageName) {
+		classPath = classPath + "." + info.RootPackageName
+	} else if idx != -1 {
 		classPath = classPath[:idx+1] + info.RootPackageName
 	} else {
 		classPath = info.RootPackageName
@@ -1292,7 +1301,7 @@ func withoutForeignStructRecords(lines []string, importPath string) []string {
 	}
 
 	// Compared without the `go.` root, which a record may or may not carry (`global::go.image_package`,
-	// `go.go.ast_package`). The renderer names a multi-segment path's class (`math/rand/v2` -> `go.math.rand.
+	// `go.go.ast_package`). The renderer names a multi-segment path's class (`math/rand/v2` -> `go.math.rand.v2.
 	// rand_package`) but reads a single-segment one as a type, so that class is spelled directly.
 	unrooted := func(class string) string { return strings.TrimPrefix(class, RootNamespace+".") }
 	ownClass := importPath + PackageSuffix
@@ -1343,11 +1352,26 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 	{
 		pairs := parseExportedPointerImplementLines(lines)
 
+		// The declaring package's generator names each adapter over THIS record set: where two records compose one
+		// name (one struct, two interfaces sharing a simple name), it puts each foreign interface's package into the
+		// name. Its importers must spell the same class, and their own records never include the pair, so the
+		// collision is read here. k8s.io/client-go/dynamic cast *Unstructured to runtime.Object and metav1.Object,
+		// composed UnstructuredжObject, and unstructured had minted Unstructuredжruntime_Object and
+		// Unstructuredжv1_Object (CS0426 x7). The lines are already this package's own structs
+		// (withoutForeignStructRecords), the same group the generator forms for them.
+		colliding := adapterNameCollisionSet(pairs)
+
 		packageLock.Lock()
 
 		for _, pair := range pairs {
 			key := implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName)
 			importedPointerImplements.Add(key)
+
+			if colliding[adapterGroupKey(pair[0], pair[1])] {
+				if prefix := adapterInterfacePackagePrefix(stripAdapterInterfaceTypeArgs(pair[1])); prefix != "" {
+					importedPointerAdapterPrefixes[key] = prefix
+				}
+			}
 
 			if implementRecordNamesForeignInterface(pair[1], importPath) {
 				importedForeignInterfaceImplementKeys.Add(key)

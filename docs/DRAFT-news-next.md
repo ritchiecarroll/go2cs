@@ -230,3 +230,21 @@
        class namespace, at all five same-package tests. Behavioral row SameNamePackagePromotion (18 CS1929 at
        88a8e5dd5c);
        GenTests SameNamePackageIdentityTests. 1925 CS1929 of the client-go closure's 1971 (P1, b8d59ddcc1). -->
+- T37 claude/p2-defined-generic-iface-alias — **A defined type over an instantiated generic interface converts.**
+  `type RateLimiter TypedRateLimiter[any]`, as client-go's `workqueue` declares it, is now the interface it names, as
+  `type Reader io.Reader` is, so values convert between the two both ways. Before, the package failed to build
+  (CS0552). A generic defined type over a named interface (`type Gen[V any] Lookup[string, V]`) is refused by name
+  with the new error `GO2CS2024` (see Known issues).
+  <!-- visitTypeSpec.go interfaceAliasRHS + genericDefinedInterfaceRefusal.go, behavioral row
+       DefinedTypeOverGenericInterface; COORD 122235Z; P3 SHOULD-FIX 1 of 153930Z. -->
+- T37 claude/p2-go-funclit-blank-generic — **A func literal passed to a `go` or `defer` call compiles.**
+  `go wait.PollImmediateUntil(d, func() (bool, error) {…}, stopCh)`, as client-go's certificate rotation writes it,
+  failed to build when the parameter was a named func type (CS1660, CS1503), and so did a literal for an unnamed
+  func type that returns `nil`. The literal is now cast to the named type, or states its declared result type.
+  A blank discard of an instantiated generic func (`_ = isComparable[K]`) also builds now (it was CS8183).
+  <!-- convCallExpr.go markDeferFuncLitArg + typeNameResolution.go discardTargetTypeName; behavioral rows
+       GoDeferFuncLitDelegateArg and BlankGenericFuncDiscard; COORD 142734Z; P3 READ 163456Z. -->
+- T37 claude/p2-go-funclit-typeparam-callee — **A type parameter constrained to a func type is refused by name.**
+  `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
+  with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
+  <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->

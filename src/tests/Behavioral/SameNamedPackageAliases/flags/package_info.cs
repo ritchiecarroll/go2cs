@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using cutil = go.SameNamedPackageAliases.c.util_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -43,6 +44,7 @@ using System.Runtime.CompilerServices;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<Bools, cutil.Mode>(Inverted = true, ValueType = "uint64")]
 [assembly: GoImplicitConv<Bools, global::go.SameNamedPackageAliases.a.util_package.Kind>(Inverted = true, ValueType = "uint64")]
 [assembly: GoImplicitConv<Bools, global::go.SameNamedPackageAliases.b.util_package.Kind>(Inverted = true, ValueType = "uint64")]
 // </ImplicitConversions>
@@ -57,11 +59,13 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("first.go", "first.cs", "AAkWlg==")]
 [assembly: GoPositionMap("second.go", "second.cs", "AAkM")]
+[assembly: GoPositionMap("third.go", "third.cs", "AAkUgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.SameNamedPackageAliases;
 
 using static go.SameNamedPackageAliases.flags_package;
+using cutil = go.SameNamedPackageAliases.c.util_package;
 
 [GoPackage("flags")]
 public static partial class flags_package
@@ -105,5 +109,6 @@ partial class flagsᴛBools {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static global::go.SameNamedPackageAliases.a.util_package.Kind First(this Bools b, global::go.SameNamedPackageAliases.a.util_package.Kind k) => flags_package.First⁔(b, k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (global::go.SameNamedPackageAliases.a.util_package.Kind, A2) Mix(this Bools b, global::go.SameNamedPackageAliases.a.util_package.Kind x, A2 y) => flags_package.Mix⁔(b, x, y);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static global::go.SameNamedPackageAliases.b.util_package.Kind Second(this Bools b, global::go.SameNamedPackageAliases.b.util_package.Kind k) => flags_package.Second⁔(b, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (global::go.SameNamedPackageAliases.a.util_package.Kind, cutil.Mode) Third(this Bools b, global::go.SameNamedPackageAliases.a.util_package.Kind k, cutil.Mode m) => flags_package.Third⁔(b, k, m);
 }
 // </MethodForwarders>

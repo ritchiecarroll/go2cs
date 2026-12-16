@@ -62,6 +62,7 @@
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)appendOfMake_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)approxPointerConstraintPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)approxStringMethodConstraintPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)archExclusive_test.go" />
     <None Include="$(MSBuildThisFileDirectory)argParse_test.go" />
@@ -369,6 +370,7 @@
     <None Include="$(MSBuildThisFileDirectory)fixtureWritesTracked_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foldedShiftOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)forClauseReAlias_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignAdapterCollision_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignAliasElementAddress_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignConstraintProxy.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignConstraintProxy_test.go" />
@@ -388,6 +390,8 @@
     <None Include="$(MSBuildThisFileDirectory)funcLitNamedNumericLiteralArm_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcResultProjection_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcTypeAssert_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal.go" />
+    <None Include="$(MSBuildThisFileDirectory)funcTypeParamRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)funcWordOperations_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMapChan_test.go" />
@@ -581,6 +585,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\deployCoreStagesGenInputs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\developmentStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\elidedConstraints_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fieldRefCasts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fixturesCurrent_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fleetIdentifierCensus_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\golibGrowSlice_test.go" />
@@ -946,6 +951,8 @@
     <None Include="$(MSBuildThisFileDirectory)structTwinEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericNamedPointerRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)genericNamedPointerRefusal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericDefinedInterfaceRefusal.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericDefinedInterfaceRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedNamedPointerDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)subtreeLoadGoRoot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)suppressionCompanion_test.go" />

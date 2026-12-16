@@ -18,7 +18,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
-    <RootNamespace>go.math.rand</RootNamespace>
+    <RootNamespace>go.math.rand.v2</RootNamespace>
     <AssemblyName>go.math.rand.v2.tests</AssemblyName>
     <Product>go2cs</Product>
     <Description>$(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>

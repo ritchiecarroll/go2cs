@@ -251,3 +251,122 @@ func main() {
 		t.Errorf("CONTROL: describeVia<E> instantiates a cross-package callee that uses E as an error and must keep `where E : error`, got %q", got)
 	}
 }
+
+// A call's RESULT TUPLE spreads into several destinations at once, and an element that is the parameter
+// converts to its own destination exactly as a single value does: `e, ok = f()` into an `error` slot needs
+// `where E : error` as much as `e = x` does. The scan once read only single-valued expressions, so a body
+// that reached E solely through a tuple lost its clause and its conversion failed to compile (CS0266 at
+// `(e, ok) = f()`). Arms: assignment, `:=` onto a declared slot, a forwarded return, a typed var spec, and
+// the tuple passed straight on as arguments. CONTROLS: an all-new `:=`, a blank, and an empty-interface
+// slot convert nothing that needs the clause.
+func TestMethodSetConstraintFollowsATuplesElementPositions(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/mstuple\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type MyErr struct{ code int }
+
+func (e *MyErr) Error() string { return fmt.Sprint("code ", e.code) }
+
+func viaAssign[E error](f func() (E, bool)) bool {
+	var e error
+	var ok bool
+	e, ok = f()
+	return e != nil && ok
+}
+
+func viaDefine[E error](f func() (E, bool)) bool {
+	var e error
+	e, ok := f()
+	return e != nil && ok
+}
+
+func viaReturn[E error](f func() (E, bool)) (error, bool) { return f() }
+
+func viaVar[E error](f func() (E, E)) bool {
+	var a, b error = f()
+	return a != nil && b != nil
+}
+
+func viaArg[E error](f func() (E, bool)) bool { return both(f()) }
+
+func both(e error, ok bool) bool { return e != nil && ok }
+
+func defines[E error](f func() (E, bool)) bool {
+	e, ok := f()
+	_ = e
+	return ok
+}
+
+func blank[E error](f func() (E, bool)) bool {
+	var ok bool
+	_, ok = f()
+	return ok
+}
+
+func empty[E error](f func() (E, bool)) bool {
+	var a any
+	var ok bool
+	a, ok = f()
+	return a != nil && ok
+}
+
+func main() {
+	fmt.Println(defines(func() (*MyErr, bool) { return &MyErr{1}, true }))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	cs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "mstuple", "main.cs"))
+
+	clause := func(function string) string {
+		match := regexp.MustCompile(`(?s)` + function + `<E>\([^\r\n]*?\)\s*(where E : [^\r\n{]*)?\s*\{`).FindStringSubmatch(cs)
+
+		if match == nil {
+			t.Fatalf("the fixture no longer emits %s<E>:\n%s", function, cs)
+		}
+
+		return match[1]
+	}
+
+	for _, function := range []string{"viaAssign", "viaDefine", "viaReturn", "viaVar", "viaArg"} {
+		if got := clause(function); got != "where E : error" {
+			t.Errorf("%s<E> converts a tuple element E to error and must keep `where E : error`, got %q", function, got)
+		}
+	}
+
+	for _, function := range []string{"defines", "blank", "empty"} {
+		if got := clause(function); got != "" {
+			t.Errorf("CONTROL: %s<E> converts no tuple element E to error and must drop the clause, got %q", function, got)
+		}
+	}
+}

@@ -470,6 +470,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticDefinedOverAliasTargetRefused, refusal)
 		}
 
+		// ...and a defined type over a named interface whose `using` alias would need type parameters
+		// (genericDefinedInterfaceRefusal.go).
+		if refusal := refuseGenericDefinedInterfaces(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticGenericDefinedInterfaceRefused, refusal)
+		}
+
 		// ...and an assembly function go2cs forwards to a managed body, declared with another signature than
 		// that body answers (asmForwardBodies.go).
 		if refusal := refuseAsmForwardSignatures(pkg); refusal != nil {
@@ -482,6 +489,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		if refusal := refuseMarkerGlyphIdentifiers(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticMarkerGlyphIdentifierRefused, refusal)
+		}
+
+		// ...and a type parameter whose constraint names a func type, which no C# constraint makes callable
+		// (funcTypeParamRefusal.go).
+		if refusal := refuseFuncTypeParams(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
 		}
 
 		// Which structs hold their arrays inline (inlineArrayAdmission.go): decided once, from the package's non-test

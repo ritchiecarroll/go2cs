@@ -45,6 +45,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(eface))]
 [assembly: GoFieldAccess(typeof(hiter))]
+[assembly: GoFieldAccess(typeof(holder))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8uoqaCABQutra2tra2toKCmoKCgoKCqIKCgoKCgpSCpoaCgoKClIKCgpaCgpSCgpKCgqSCgoKUgoKClIKUgg==", "131-137:1;132-135:1.1", "", "126=Invoke/1/1/6", "", "127:46,128:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8uoqaCABQutra2tra2AAoYgoKalIKCgoKCqJSCgoKCgoKUgqaGgoKCgpSCgoKWgoKUgoKSgoKkgoKClIKCgpSClIKYgoKCgoKCgoKClIKCgoI=", "144-150:1;145-148:1.1", "", "137=Invoke/1/1/6", "", "138:46,139:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +73,8 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct eface {}
     internal partial struct hiter {}
+    internal partial struct holder {}
+    public partial struct Labels {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

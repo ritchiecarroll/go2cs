@@ -18,6 +18,7 @@ func main() {
 	variableWords()
 	mapAndChanWords()
 	funcWords()
+	fieldWords()
 }
 
 // The elements of an array of pointers, through Value.Addr: read, then written with a pointer and with nil.
@@ -71,4 +72,43 @@ func funcWords() {
 	fmt.Println("func nil:", *(*unsafe.Pointer)(f.UnsafePointer()) == nil)
 	f.Elem().Set(reflect.ValueOf(func() int { return 3 }))
 	fmt.Println("func set:", *(*unsafe.Pointer)(f.UnsafePointer()) != nil)
+}
+
+// Rec's pointer-shaped fields at their Go offsets: what json-iterator's OptionalEncoder, OptionalDecoder and map
+// encoders do with `unsafe.Add(ptr, field.Offset)` over a struct reflect made. P sits at offset 0, the struct's own
+// number; Q, M and F sit at a token plus an offset.
+type Rec struct {
+	P *T
+	N int64
+	Q *T
+	M map[string]int
+	F func() int
+}
+
+func fieldWords() {
+	t := reflect.TypeOf(Rec{})
+	r := reflect.New(t)
+	base := r.UnsafePointer()
+	word := func(name string) *unsafe.Pointer {
+		f, _ := t.FieldByName(name)
+		return (*unsafe.Pointer)(unsafe.Add(base, f.Offset))
+	}
+	rec := r.Interface().(*Rec)
+
+	fmt.Println("field nil:", *word("P") == nil, *word("Q") == nil, *word("M") == nil, *word("F") == nil)
+
+	x, y := &T{4}, &T{5}
+	*word("P") = unsafe.Pointer(x)
+	*word("Q") = unsafe.Pointer(y)
+	fmt.Println("field written:", rec.P.N, rec.Q.N, rec.P == x, rec.Q == y)
+
+	(*T)(*word("Q")).N = 6
+	fmt.Println("field through:", y.N, (*T)(*word("P")).N)
+
+	rec.M = map[string]int{"k": 1}
+	rec.F = func() int { return 2 }
+	fmt.Println("field set:", *word("M") != nil, *word("F") != nil)
+
+	*word("Q") = nil
+	fmt.Println("field cleared:", rec.Q == nil, rec.P == x, rec.N)
 }
