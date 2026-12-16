@@ -50,9 +50,10 @@ original once, and reflect's call through a nil `*T` raises Go's panicwrap text
 The two interface shells built at run time, for a type assertion or type switch from `any`, keep the same rule
 when they call a value method through the `*T` they hold: go2cs-gen's typed shell reads the pointee through
 `GoReflect.ValueMethodPointee` with the method its binder bound, and golib's object shell (the Native AOT tier,
-`GoShellBinding.Invoke`) checks for nil the same way. A nil `*T` is panicwrap's text for a method `T` declares and the
-nil-pointer fault for one it promotes, as Go's wrapper gives. (Guarded by the `NilValueMethodDynamicShell` behavioral
-test, GolibTests `NilValueMethodShellTests` and GenTests
+`GoShellBinding.Invoke`) checks for nil the same way, as does golib's `error<T>`, the shell the JIT builds first for
+the built-in `error`. A nil `*T` is panicwrap's text for a method `T` declares and the nil-pointer fault for one it
+promotes, as Go's wrapper gives. (Guarded by the `NilValueMethodDynamicShell` behavioral test, GolibTests
+`NilValueMethodShellTests` and `ErrorObjectShellTests.ANilBoxWithAValueReceiverErrorPanicsWithGosWrapperText`, and GenTests
 `InterfaceTypeTemplateTests.TheByValueArmReadsAPointerThroughGoReflectsNilRule`.) A conversion written in the source
 keeps the nil-pointer text: [Known issues](../KnownIssues.md#a-value-method-through-a-nil-pointer-can-panic-with-the-nil-pointer-text).
 <!-- the call: src/go2cs/convSelectorExpr.go valueMethodHasBoxTwin; the twin: src/gen/go2cs-gen/RecvGenerator.cs (the
