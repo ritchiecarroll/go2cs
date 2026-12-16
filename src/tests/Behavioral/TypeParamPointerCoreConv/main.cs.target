@@ -99,6 +99,92 @@ internal static exactHolder<P, T> set<P, T>(this exactHolder<P, T> h, ж<T> q)
     return h;
 }
 
+partial struct inner {
+    internal nint v;
+}
+
+public partial struct deep {
+    internal nint v;
+    internal inner @in;
+}
+
+partial class DeepPtr /*ж<deep>*/;
+
+internal static ж<nint> addrField<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p?.Box).Ꮡv; }
+
+internal static ж<deep> addrSelf<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p?.Box).nilcheck(); }
+
+internal static ж<nint> addrNested<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p?.Box).Ꮡin.Ꮡv; }
+
+internal static ж<nint> addrExact(ж<deep> p)
+    /* where P : *deep (erased: P renders as ж<deep>) */
+{ return p.Ꮡv; }
+
+partial struct derefHolder<P>
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{
+    internal P p;
+}
+
+internal static nint read⁔<P>(/*this*/ derefHolder<P> h)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (h.p.Value).v; }
+
+internal static void write⁔<P>(/*this*/ derefHolder<P> h, deep d)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ h.p.Value = d; }
+
+partial struct exactDerefHolder<P, T>
+    where P : /* *T */ ICorePointer<P, T>
+{
+    internal P p;
+}
+
+internal static T get<P, T>(this exactDerefHolder<P, T> h)
+    where P : /* *T */ ICorePointer<P, T>
+{ return h.p.ValueSlot.ΔCopy(); }
+
+internal static nint useP<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p.Value).v; }
+
+internal static nint callUseP<P>(ж<deep> q)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return useP<P>(P.FromBox(q)); }
+
+internal static (derefHolder<P>, slice<P>) literalsP<P>(ж<deep> q)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{
+    var ps = slice<P>([P.FromBox(q)]);
+    ps = append(ps, P.FromBox(q));
+    return (new derefHolder<P>(P.FromBox(q)), ps);
+}
+
+internal static nint plainDeep(ref deep q) { return q.v; }
+
+internal static (nint, ж<deep>, ж<deep>) toPlainP<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{
+    ж<deep> q = (p?.Box);
+    ж<deep> r = default;
+    r = (p?.Box);
+    return (plainDeep(ref (p?.Box).DerefOrNull()), q, r);
+}
+
+internal static ж<deep> backP<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p?.Box); }
+
+internal static nint sizeP<P>(P p)
+    where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
+{ return 3; }
+
 internal static void main() {
     var n = Ꮡ(new node(v: 7));
     var np = new NodePtr(n);
@@ -141,6 +227,30 @@ internal static void main() {
     fmt.Println(evalᴛ3, evalᴛ4.v, ((ж<node>)(evalᴛ5)).Value.v, evalᴛ6 == nil);
     var e = new exactHolder<ж<node>, node>().set(n);
     fmt.Println(e.p == n, e.p.v);
+
+    var d = Ꮡ(new deep(v: 1));
+    var dp = new DeepPtr(d);
+    addrField(d).Value = 10;
+    addrNested(dp).Value = 20;
+    var evalᴛ7 = addrSelf(d);
+    var evalᴛ8 = evalᴛ7 == d;
+    var evalᴛ9 = addrSelf(dp);
+    fmt.Println(d.v, d.@in.v, evalᴛ8, evalᴛ9 == d);
+    addrExact(d).Value = 70;
+    fmt.Println(d.v);
+
+    var dh = new derefHolder<DeepPtr>(p: dp);
+    dh.write(new deep(v: 30));
+    var evalᴛ10 = dh.read();
+    var evalᴛ11 = new exactDerefHolder<ж<deep>, deep>(p: d).get();
+    fmt.Println(evalᴛ10, d.v, evalᴛ11.v);
+
+    fmt.Println(callUseP<DeepPtr>(d));
+    var (lh, lps) = literalsP<DeepPtr>(d);
+    fmt.Println(len(lps), (ж<deep>)(lps[1]) == d, lh.read());
+    var (pa, pq, pr) = toPlainP(dp);
+    fmt.Println(pa, pq == d, pr == d, backP(dp) == d);
+    fmt.Println(sizeP(Ꮡ(array<nint>([1, 2, 3]))));
 }
 
 } // end main_package
