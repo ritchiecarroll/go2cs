@@ -103,6 +103,7 @@ var golibNamespaceTypes = nameSet(
 	"GoTestMatchingConsoleOutputAttribute",
 	"GoTwinForwarderAttribute",
 	"GoTypeAliasAttribute",
+	"GoTypeArgsAttribute",
 	"GoTypeAttribute",
 	"GoTypeOps",
 	"GoTypeRegistry",

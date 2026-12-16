@@ -177,7 +177,7 @@ func (v *Visitor) emitDefinedArrayType(csTypeName, goTypeName string, eltType ty
 	// type-wide to the generated array-backed partial (whose element type may require them).
 	typeParams, constraints := v.getGenericDefinition(identType)
 
-	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
+	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
 	v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", keyDimsComment(definedContainerKeyDims(identType)), namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	v.writeCommentString(target, comment, commentAnchor+typeLenDeviation)
 	v.writePendingTypeComment(target, identType)

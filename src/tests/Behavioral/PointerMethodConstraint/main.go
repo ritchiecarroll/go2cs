@@ -117,4 +117,5 @@ func main() {
 	helpers()
 	ifaces()
 	forwards()
+	typeNames()
 }

@@ -1302,7 +1302,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	v.writeStringLn(target, "}")
 
 	if recordAbsorbs {
-		v.recordTypeAccessibility("struct", structTypeName, typeParams, access, localNameAttr+valueCloneAttr+memberRecords.String())
+		v.recordTypeAccessibility("struct", structTypeName, typeParams, access, localNameAttr+v.goTypeArgsAttr(identType)+valueCloneAttr+memberRecords.String())
 	}
 
 	// A package-level struct's forwarders are its methods, so they go into its method holder beside the methods

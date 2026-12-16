@@ -149,6 +149,7 @@ internal static void main() {
     helpers();
     ifaces();
     forwards();
+    typeNames();
 }
 
 } // end main_package

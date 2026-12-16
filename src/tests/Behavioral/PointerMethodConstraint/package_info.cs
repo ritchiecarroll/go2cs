@@ -66,8 +66,9 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("forwards.go", "forwards.cs", "AAwQuAAIBriCgqqygoLqgICAogAOGtKCptKCgqaCgoI=")]
 [assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiyggAIBrimgoKCgoKCgpKSooKC", "73-73:1", "", "", "41:15")]
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:17")]
+[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgqqygoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -100,17 +101,17 @@ public static partial class main_package
     public partial interface Stamper<T> {}
     public partial interface Tagged_PT<T> {}
     public partial interface ViaInlineAlias_PT<T> {}
-    public partial struct Box<T, PTΔSetter> {}
+    [GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> {}
     public partial struct Cell {}
     public partial struct Count {}
-    public partial struct Holder<T, PTΔSetter> {}
+    [GoTypeArgs("T", "*T")] public partial struct Holder<T, PTΔSetter> {}
     public partial struct Label {}
     public partial struct Named {}
     public partial struct Num {}
     public partial struct Ref {}
     public partial struct Signal {}
     public partial struct Stamp {}
-    [GoValueClone("v")] public partial struct Tagged<T> {}
+    [GoTypeArgs("T", "*T")] [GoValueClone("v")] public partial struct Tagged<T> {}
     public partial struct Tally {}
     // </TypeAccessibility>
 

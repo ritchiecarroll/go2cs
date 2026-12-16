@@ -211,7 +211,7 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds three refused shapes")
+		t.Fatal("no site was refused; the fixture holds five refused shapes")
 	}
 
 	reasons := map[string]string{
@@ -933,5 +933,95 @@ func TestHomeInstantiatedInlineIdiomTypeConverts(t *testing.T) {
 
 	if t.Failed() {
 		t.Logf("main.cs:\n%s", main)
+	}
+}
+
+// A generic type declared through the pointer-method idiom carries Go's type-parameter list in its record, since its C#
+// type parameters are not Go's: the erased form drops PT and the witnessed form holds a witness there. A type with no
+// erased parameter, and a type nothing instantiates (which keeps its PT), carry no stamp.
+func TestPointerMethodTypeArgsAreStamped(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/pttypeargs\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type Label struct{ L string }
+
+func (l *Label) Set(s string) { l.L = s }
+
+type Setter[T any] interface {
+	*T
+	Set(string)
+}
+
+type Tagged[T any, PT interface {
+	*T
+	Set(string)
+}] struct{ v T }
+
+type Box[T any, PT Setter[T]] struct{ items []T }
+
+func (b *Box[T, PT]) Put(s string) {
+	var v T
+	PT(&v).Set(s)
+	b.items = append(b.items, v)
+}
+
+type Reversed[PT Setter[T], T any] struct{ v T }
+
+type Unused[T any, PT Setter[T]] struct{ v T }
+
+type Plain[T any] struct{ v T }
+
+func main() {
+	var b Box[Label, *Label]
+	b.Put("x")
+	fmt.Printf("%T %T %T %T\n", Tagged[Label, *Label]{}, b, Reversed[*Label, Label]{}, Plain[int]{})
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	info := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "pttypeargs", "package_info.cs"))
+
+	for _, arm := range []struct{ name, want string }{
+		{"the erased form", `[GoTypeArgs("T", "*T")] [GoValueClone("v")] public partial struct Tagged<T> {}`},
+		{"the witnessed form", `[GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> {}`},
+		{"a pointer parameter before its element", `[GoTypeArgs("*T", "T")] [GoValueClone("v")] public partial struct Reversed<T> {}`},
+	} {
+		if !strings.Contains(info, arm.want) {
+			t.Errorf("%s: missing %s in\n%s", arm.name, arm.want, info)
+		}
+	}
+
+	if n := strings.Count(info, "GoTypeArgs("); n != 3 {
+		t.Errorf("%d stamps, want 3 (none on Unused or Plain):\n%s", n, info)
 	}
 }
