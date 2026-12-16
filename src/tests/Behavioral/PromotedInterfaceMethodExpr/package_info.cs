@@ -37,10 +37,14 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<D, namer>(Promoted = true)]
+[assembly: GoImplement<O, ops>(Promoted = true)]
 [assembly: GoImplement<P, namer>(Promoted = true)]
+[assembly: GoImplement<Q, go.PromotedInterfaceMethodExpr.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<S, namer>(Promoted = true)]
 [assembly: GoImplement<Stringer, fmt_package.Stringer>(Promoted = true)]
+[assembly: GoImplement<byLen, sort_package.Interface>(Promoted = true)]
 [assembly: GoImplement<impl, namer>]
+[assembly: GoImplement<opsImpl, ops>]
 [assembly: GoImplement<str, fmt_package.Stringer>]
 [assembly: GoImplement<wrap, namer>(Promoted = true)]
 // </InterfaceImplementations>
@@ -56,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEoggAWIMSCgoKCgpaCgpSCgpSmgvKCgoKmgoCSgoKUgoCSgoKUgoKCgg==", "67-67:1;73-73:1", "", "", "", "81:48,82:9,89:46,90:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABMqggAWIAAJFKKClKYAEBSCgoKCgpaCgpSCgpSmgvKCgoKmgoKCgoKClIKCgoKUgoKmgoCSgoKUgoCSgoKUgoCSgoKUgoKCgoKC", "112-112:1;118-118:1;124-124:1", "", "", "", "133:51,134:9,141:48,142:9,149:46,150:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,11 +77,16 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface namer {}
+    internal partial interface ops {}
+    internal partial struct byLen {}
     internal partial struct impl {}
+    internal partial struct opsImpl {}
     internal partial struct str {}
     internal partial struct wrap {}
     public partial struct D {}
+    public partial struct O {}
     public partial struct P {}
+    public partial struct Q {}
     public partial struct S {}
     public partial struct Stringer {}
     // </TypeAccessibility>
@@ -90,5 +99,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
     // </ImportInitializers>
 }

@@ -800,6 +800,21 @@ func (v *Visitor) crossPackagePointerPromotionHop(base string, baseIsBox bool, b
 	return expr
 }
 
+// methodExpressionLambdaParams names a method expression's lambda parameters and the arguments it forwards: the receiver
+// is p0, and the method's own parameters p1..pn are passed through in order.
+func methodExpressionLambdaParams(sig *types.Signature) (params, args []string) {
+	params = []string{"p0"}
+	args = make([]string, 0, sig.Params().Len())
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		name := fmt.Sprintf("p%d", i+1)
+		params = append(params, name)
+		args = append(args, name)
+	}
+
+	return params, args
+}
+
 // crossPackagePromotedReceiver applies crossPackagePromotionHop to a selector's rendered receiver when the selector is a
 // crossPackageValuePromotion; the rendering is returned unchanged otherwise.
 func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, rendered string) string {
@@ -1662,14 +1677,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if _, isInterface := types.Unalias(sel.Recv()).Underlying().(*types.Interface); isInterface {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					// wrapperRecv: a nil receiver faults IN the wrapper, as Go's does, raised as the
 					// wrapper's own panic (the emitter's marker runtime.Callers keeps the frame on).
@@ -1713,14 +1721,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if path := interfacePromotionPath(sel); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
 					recv, mark := "p0", ""
@@ -1744,14 +1745,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if path := crossPackageValuePromotion(sel); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
 					recv, mark := "p0", ""
@@ -1774,14 +1768,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if path := crossPackagePointerPromotion(sel); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
 					recv := "p0"
@@ -1827,14 +1814,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						}
 					}
 
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					recv := "p0"
 
@@ -1883,14 +1863,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				_, declRecvIsPointer := types.Unalias(sig.Recv().Type()).(*types.Pointer)
 
 				if exprRecvIsPointer && !declRecvIsPointer && !packageDirectBoxReceiverMethods[fn.Origin()] {
-					params := []string{"p0"}
-					args := []string{v.methodExpressionWrapperReceiver(sel) + ".Value"}
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
+					args = append([]string{v.methodExpressionWrapperReceiver(sel) + ".Value"}, args...)
 
 					return fmt.Sprintf("((%s)(%s(%s) => %s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, true), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
 				}

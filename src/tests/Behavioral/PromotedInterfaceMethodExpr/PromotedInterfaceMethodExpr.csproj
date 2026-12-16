@@ -187,6 +187,7 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/sort/sort.csproj" />
     <ProjectReference Include="lib/PromotedInterfaceMethodExpr.lib.csproj" />
   </ItemGroup>
 

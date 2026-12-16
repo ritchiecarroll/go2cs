@@ -1,8 +1,10 @@
 namespace go;
 
 using fmt = fmt_package;
+using sort = sort_package;
 using lib = PromotedInterfaceMethodExpr.lib_package;
 using PromotedInterfaceMethodExpr;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
@@ -41,6 +43,37 @@ partial struct str /*@string*/;
 
 internal static @string String(this str s) { return (@string)s; }
 
+partial interface ops {
+    nint Sum(nint @base, params ꓸꓸꓸnint xsʗp);
+    (@string, nint) Split(@string s);
+}
+
+partial struct opsImpl {
+}
+
+internal static nint Sum(this opsImpl _, nint @base, params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.sslice();
+
+    foreach (var (_, x) in range(xs)) {
+        @base += x;
+    }
+    return @base;
+}
+
+internal static (@string, nint) Split(this opsImpl _, @string s) { return (s[..1], len(s)); }
+
+partial struct O {
+    /*embed*/ internal ops ops;
+}
+
+partial struct byLen {
+    /*embed*/ public sort_package.Interface Interface;
+}
+
+partial struct Q {
+    /*embed*/ public ж<PromotedInterfaceMethodExpr.lib_package.Open> Open;
+}
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string renamedˢ = "renamed"u8;
 
@@ -77,6 +110,33 @@ internal static void crossPackage() {
     fmt.Println(((Func<lib.Shown, @string>)((p0) => p0.Namer.Name()))(sh), ((Func<ж<lib.Shown>, @string>)([GoWrapper("(*Shown).Name", "PromotedInterfaceMethodExpr/lib")] (p0) => builtin.wrapperRecv(p0).Value.Namer.Name()))(Ꮡsh));
 }
 
+internal static void shapes() {
+    ref var o = ref heap<O>(new O(new opsImpl()), out var Ꮡo);
+    Funcꓸꓸꓸ<O, nint, nint, nint> sum = ((Funcꓸꓸꓸ<O, nint, nint, nint>)((p0, p1, p2) => p0.ops.Sum(p1, p2)));
+    fmt.Println(sum(o, 1), sum(o, 1, 2, 3), ((Funcꓸꓸꓸ<ж<O>, nint, nint, nint>)([GoWrapper("(*O).Sum")] (p0, p1, p2) => builtin.wrapperRecv(p0).Value.ops.Sum(p1, p2)))(Ꮡo, 1, slice<nint>([4, 5]).ꓸꓸꓸ));
+    var (head, n) = ((Func<O, @string, (@string, nint)>)((p0, p1) => p0.ops.Split(p1)))(o, "hello");
+    var (ph, pn) = ((Func<ж<O>, @string, (@string, nint)>)([GoWrapper("(*O).Split")] (p0, p1) => builtin.wrapperRecv(p0).Value.ops.Split(p1)))(Ꮡo, "xy");
+    fmt.Println(head, n, ph, pn);
+
+    ref var l = ref heap<byLen>(new byLen(new sort.StringSlice(new @string[]{"b", "a", "c"}.slice())), out var Ꮡl);
+    fmt.Println(((Func<byLen, nint>)((p0) => p0.Interface.Len()))(l), ((Func<byLen, nint, nint, bool>)((p0, p1, p2) => p0.Interface.Less(p1, p2)))(l, 0, 1), ((Func<ж<byLen>, nint, nint, bool>)([GoWrapper("(*byLen).Less")] (p0, p1, p2) => builtin.wrapperRecv(p0).Value.Interface.Less(p1, p2)))(Ꮡl, 1, 0));
+    ((Action<ж<byLen>, nint, nint>)([GoWrapper("(*byLen).Swap")] (p0, p1, p2) => builtin.wrapperRecv(p0).Value.Interface.Swap(p1, p2)))(Ꮡl, 0, 1);
+    ((Action<byLen, nint, nint>)((p0, p1, p2) => p0.Interface.Swap(p1, p2)))(l, 1, 2);
+    fmt.Println(l.Interface);
+
+    ref var op = ref heap<lib.Open>(lib.NewOpen("q"), out var Ꮡop);
+    ref var q = ref heap<Q>(new Q(Ꮡop), out var Ꮡq);
+    fmt.Println(((Func<Q, @string>)((p0) => p0.Open.Value.Name()))(q), ((Func<ж<Q>, @string, @string>)([GoWrapper("(*Q).Greet")] (p0, p1) => builtin.wrapperRecv(p0).Value.Open.Value.Greet(p1)))(Ꮡq, "z"));
+}
+
+internal static void nilPointerEmbed() { GoFrame ᒐ = default; try {
+    defer([GoFunc("nilPointerEmbed.func1")] () => {
+        fmt.Println("recovered:", recover() != nil);
+    }, ref ᒐ);
+    Q q = new(nil);
+    fmt.Println(((Func<Q, @string>)((p0) => p0.Open.Value.Name()))(q));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 internal static void nilInterface() { GoFrame ᒐ = default; try {
     defer([GoFunc("nilInterface.func1")] () => {
         fmt.Println("recovered:", recover() != nil);
@@ -96,6 +156,8 @@ internal static void nilPointer() { GoFrame ᒐ = default; try {
 internal static void main() {
     local();
     crossPackage();
+    shapes();
+    nilPointerEmbed();
     nilInterface();
     nilPointer();
 }
