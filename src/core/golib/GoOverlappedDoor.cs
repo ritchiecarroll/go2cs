@@ -84,6 +84,10 @@ public static class GoOverlappedDoor
     [ThreadStatic] private static int t_lastError;
     [ThreadStatic] private static Ticket? t_ticket;
 
+    // A ticket is written and consumed within one funnel statement; one a fault left behind would hold its record and
+    // retains until this thread's next submit, so a pooled thread drops it before its next goroutine.
+    private static readonly bool s_ticketReset = GoroutineThreadState.Register(static () => t_ticket = null);
+
     /// <summary>Records the last-error value of the system call that just returned on this thread.</summary>
     /// <remarks>Set by the Windows funnel (syscall's <c>syscalln</c>) for every call, read by the reports below.</remarks>
     public static void NoteFunnelError(int lastError) => t_lastError = lastError;
@@ -516,7 +520,25 @@ public static class GoOverlappedDoor
 
         public abstract void CopyIn(bool full);
         public abstract void CopyBack();
-        public abstract ж<TDst>? As<TDst>();
+
+        // The Go pointer a dequeue of type *TDst stands for: the key itself, or the struct it is the first field of,
+        // walked as Go's container_of reads it ((*watch)(unsafe.Pointer(ov)) when ov is &w.ov). Non-virtual, so no
+        // generic virtual method reaches Native AOT (GenericVirtualMethodGuardTests); a TDst neither the key nor a
+        // first-field parent of it answers null, and the slot keeps the native address, whose cast is refused by name.
+        public ж<TDst>? As<TDst>()
+        {
+            object? current = Key;
+
+            for (int depth = 0; current is not null && depth < 16; depth++)
+            {
+                if (current is ж<TDst> found)
+                    return found.IsNilPointer || found.IsNative ? null : found;
+
+                current = (current as IFirstFieldView)?.FirstFieldParent;
+            }
+
+            return null;
+        }
 
         // Collected with its Go value. A block still owed packets is parked for them; any other is freed.
         ~Record()
@@ -578,8 +600,5 @@ public static class GoOverlappedDoor
             Unsafe.WriteUnaligned(ref target, block[0] == Sentinel ? 0 : block[0]);
             Unsafe.WriteUnaligned(ref Unsafe.Add(ref target, IntPtr.Size), block[1]);
         }
-
-        public override ж<TDst>? As<TDst>() =>
-            m_key is ж<TDst> same ? same : m_key.Reinterpret<K, TDst>() is { IsNilPointer: false, IsNative: false } view ? view : null;
     }
 }
