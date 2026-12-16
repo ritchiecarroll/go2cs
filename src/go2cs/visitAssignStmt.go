@@ -425,27 +425,15 @@ func wholeExprIsCastOfType(expr, castType string) bool {
 
 // balancedCloseIndex returns the index of the `)` closing the `(` at openIdx, or -1 when the
 // parentheses do not balance before the end of expr. Parens inside a char/string literal
-// (`(rune)'('`) are skipped so a paren CHARACTER does not perturb the depth.
+// (`(rune)'('`) are skipped so a paren CHARACTER does not perturb the depth; csharpLiteralEnd reads
+// each literal by its own C# rule, so a Go raw string's verbatim form (`@"\"`) ends where C# ends it.
 func balancedCloseIndex(expr string, openIdx int) int {
 	depth := 0
 
 	for i := openIdx; i < len(expr); i++ {
 		switch expr[i] {
 		case '\'', '"':
-			// Skip the literal's contents. C# escapes an embedded quote as `\'`/`\"`, so honor
-			// the backslash escape.
-			quote := expr[i]
-
-			for i++; i < len(expr); i++ {
-				if expr[i] == '\\' {
-					i++ // skip the escaped character
-					continue
-				}
-
-				if expr[i] == quote {
-					break
-				}
-			}
+			i = csharpLiteralEnd(expr, i)
 		case '(':
 			depth++
 		case ')':
@@ -458,6 +446,47 @@ func balancedCloseIndex(expr string, openIdx int) int {
 	}
 
 	return -1
+}
+
+// csharpLiteralEnd returns the index of the quote that closes the C# string or character literal opening at
+// text[start], or len(text) when it does not close. Each form ends by its own rule: a regular literal at its first
+// unescaped quote; a verbatim string (`@"…"`, `$@"…"`, `@$"…"`), which is how a one-line Go raw string renders, at a
+// quote that is not doubled, since a backslash escapes nothing there; a raw string (three or more quotes, how a
+// multi-line Go raw string renders) at the next run of as many quotes. Reading every literal by the regular rule
+// ran `@"\"` past its end, and the parens after it then balanced the wrong way.
+func csharpLiteralEnd(text string, start int) int {
+	quote := text[start]
+	verbatim := quote == '"' && (start > 0 && text[start-1] == '@' || start > 1 && text[start-1] == '$' && text[start-2] == '@')
+
+	// A verbatim string whose text begins with a quote opens with three (`@"""q"`), so verbatim is decided first.
+	if quote == '"' && !verbatim {
+		run := 0
+
+		for start+run < len(text) && text[start+run] == '"' {
+			run++
+		}
+
+		if run >= 3 {
+			if end := strings.Index(text[start+run:], strings.Repeat(`"`, run)); end >= 0 {
+				return start + run + end + run - 1
+			}
+
+			return len(text)
+		}
+	}
+
+	for i := start + 1; i < len(text); i++ {
+		switch {
+		case verbatim && text[i] == '"' && i+1 < len(text) && text[i+1] == '"':
+			i++
+		case !verbatim && text[i] == '\\':
+			i++
+		case text[i] == quote:
+			return i
+		}
+	}
+
+	return len(text)
 }
 
 // nativeIntConstCastType returns the C# native-integer type (`uintptr`/`nuint`/`nint`) a computed

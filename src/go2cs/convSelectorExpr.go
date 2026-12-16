@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // convExprInLambdaContext renders expr with conversionInLambda forced on, so a deref-aliased
@@ -4060,35 +4061,17 @@ func isElementAliasBox(addr string) bool {
 }
 
 // skipCSharpLiteral returns the index of the closing quote of the string or character literal that opens at
-// runes[start]: a regular literal ends at its first unescaped quote, a verbatim string (`@"…"`) at a quote that is not
-// doubled, and a raw string (`"""…"""`) at the next run of three quotes. An unterminated literal runs to the end.
+// runes[start], or len(runes) when it does not close. It is csharpLiteralEnd (visitAssignStmt.go), the one reading of
+// the C# literal forms, over runes.
 func skipCSharpLiteral(runes []rune, start int) int {
-	quote := runes[start]
-	verbatim := quote == '"' && start > 0 && runes[start-1] == '@'
+	text := string(runes)
+	end := csharpLiteralEnd(text, len(string(runes[:start])))
 
-	// A verbatim string whose text begins with a quote opens with three (`@"""q"`), so verbatim is decided first.
-	if quote == '"' && !verbatim && start+2 < len(runes) && runes[start+1] == '"' && runes[start+2] == '"' {
-		for i := start + 3; i+2 < len(runes); i++ {
-			if runes[i] == '"' && runes[i+1] == '"' && runes[i+2] == '"' {
-				return i + 2
-			}
-		}
-
+	if end >= len(text) {
 		return len(runes)
 	}
 
-	for i := start + 1; i < len(runes); i++ {
-		switch {
-		case verbatim && runes[i] == '"' && i+1 < len(runes) && runes[i+1] == '"':
-			i++
-		case !verbatim && runes[i] == '\\':
-			i++
-		case runes[i] == quote:
-			return i
-		}
-	}
-
-	return len(runes)
+	return utf8.RuneCountInString(text[:end])
 }
 
 // isGenericNameRune reports whether r can end the name a generic argument list follows (`at<`, `array<`, `ж<`).
