@@ -111,7 +111,9 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 					vars[obj] = true
 				}
 			case *types.Func:
-				funcs[obj] = true
+				// A method of a generic type used through an instantiation is recorded as the INSTANTIATED method, a
+				// different object from the declaration the call graph is keyed on (info.Defs): key it by its origin.
+				funcs[obj.Origin()] = true
 			case *types.Const:
 				// Only a package-scope const that is emitted as an INITIALIZED FIELD carries an
 				// initialization-order hazard; a real C# `const` is folded by the compiler, and a

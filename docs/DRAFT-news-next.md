@@ -248,3 +248,12 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- SEAT claude/p6-init-order-scc — **Fixed: a package variable could be initialized before a variable it reads.**
+  When a variable's initializer reached a variable of another file only through functions that call each other
+  (`var W = q`, with `q` and `p` calling each other), or through a method of a generic type (`var B = box[int]{}.get()`),
+  the conversion sometimes kept it a field initializer, which C# may run first. Whether it did depended on map order
+  and on which initializer was read first. Such a variable is now always initialized in Go's order, in the package's
+  init.
+  <!-- initOrderReach.go computeFuncReach (one answer per call-graph component) and initOrderOperations.go collectRefs
+       (callees keyed by Origin); pinned by TestInitOrderRelocationIgnoresVisitOrder. COORD 132621Z; the account-A
+       reviewer's NIT 1 (CLEAR WITH NITS, COORD 192253Z): `var F = func() int { return even(2) }` moves outside std. -->

@@ -45,11 +45,91 @@ var V = 7
 `,
 }
 
-// TestInitOrderRelocationIgnoresVisitOrder runs collectMovedInitVars over every rotation of the fixture's InitOrder,
-// several times each (map order varies per run), and asserts one answer: W reads V of another file through its
-// callee, so W is relocated. Before the component walk, the rotations that put E's initializer first left W a field
-// initializer, because walking p cached q's partial answer (empty) and W's question read the cache.
+// initOrderEntryFixture: two more ways into a cycle (reviewer NITs on the SCC seat). F holds a closure that enters
+// odd <-> even, and G is a method value whose method enters down <-> up; both cycles read V of another file. E calls
+// odd first, so the walk meets even while odd is still open: a stable old memo kept F a field initializer.
+var initOrderEntryFixture = map[string]string{
+	"a.go": `package cyc
+
+var E = odd(1)
+
+var F = func() int { return even(2) }
+
+func odd(n int) int {
+	if n == 0 {
+		return V
+	}
+	return even(n - 1)
+}
+
+func even(n int) int {
+	if n == 0 {
+		return 0
+	}
+	return odd(n - 1)
+}
+
+type ctr struct{}
+
+func (ctr) down(n int) int { return up(n) }
+
+func up(n int) int {
+	if n == 0 {
+		return V
+	}
+	return ctr{}.down(n - 1)
+}
+
+var G = ctr{}.down
+`,
+	"v.go": `package cyc
+
+var V = 7
+`,
+}
+
+// initOrderGenericMethodFixture: B calls a method of a generic type through an instantiation, and R calls a function
+// whose body does. go/types records the INSTANTIATED method at the use, a different *types.Func from the declaration
+// the call graph is keyed on, so before the Origin key neither initializer saw that get reads V of another file.
+var initOrderGenericMethodFixture = map[string]string{
+	"a.go": `package cyc
+
+type box[T any] struct{ v T }
+
+func (b box[T]) get() int { return V }
+
+var B = box[int]{}.get()
+
+func r() int { return box[string]{}.get() }
+
+var R = r()
+`,
+	"v.go": `package cyc
+
+var V = 7
+`,
+}
+
+// TestInitOrderRelocationIgnoresVisitOrder runs collectMovedInitVars over every rotation of each fixture's InitOrder,
+// several times each (map order varies per run), and asserts one answer per var. In the cycle fixture W reads V of
+// another file through its callee, so W is relocated. Before the component walk, the rotations that put E's
+// initializer first left W a field initializer, because walking p cached q's partial answer (empty) and W's question
+// read the cache.
 func TestInitOrderRelocationIgnoresVisitOrder(t *testing.T) {
+	for _, arm := range []struct {
+		name      string
+		fixture   map[string]string
+		wantMoved map[string]bool
+	}{
+		{"cycle", initOrderCycleFixture, map[string]bool{"V": false, "E": true, "W": true}},
+		{"closure and method value", initOrderEntryFixture, map[string]bool{"V": false, "E": true, "F": true, "G": true}},
+		{"generic type method", initOrderGenericMethodFixture, map[string]bool{"V": false, "B": true, "R": true}},
+	} {
+		t.Run(arm.name, func(t *testing.T) { checkInitOrderRelocation(t, arm.fixture, arm.wantMoved) })
+	}
+}
+
+func checkInitOrderRelocation(t *testing.T, fixture map[string]string, wantMoved map[string]bool) {
 	// resetPackageState below names the fixture's package; leave the converter's globals as they were found.
 	isolateConverterPathGlobals(t)
 	t.Cleanup(func() { resetPackageState(&packages.Package{}) })
@@ -58,7 +138,7 @@ func TestInitOrderRelocationIgnoresVisitOrder(t *testing.T) {
 	var files []*ast.File
 
 	for _, name := range []string{"a.go", "v.go"} {
-		file, err := parser.ParseFile(fset, name, initOrderCycleFixture[name], 0)
+		file, err := parser.ParseFile(fset, name, fixture[name], 0)
 
 		if err != nil {
 			t.Fatal(err)
@@ -85,12 +165,11 @@ func TestInitOrderRelocationIgnoresVisitOrder(t *testing.T) {
 
 	original := append([]*types.Initializer(nil), info.InitOrder...)
 
-	if len(original) != 3 {
-		t.Fatalf("fixture must have three initializers, has %d", len(original))
+	if len(original) != len(wantMoved) {
+		t.Fatalf("fixture must have %d initializers, has %d", len(wantMoved), len(original))
 	}
 
 	scope := pkg.Scope()
-	wantMoved := map[string]bool{"V": false, "E": true, "W": true}
 
 	for rotation := range original {
 		info.InitOrder = append(append([]*types.Initializer(nil), original[rotation:]...), original[:rotation]...)
