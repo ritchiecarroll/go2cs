@@ -203,6 +203,12 @@ type IntGetter interface{ Get() int }
 type Box[T any] struct{ V T }
 
 func (b Box[T]) Get() T { return b.V }
+
+type Aggregation interface{ privateAggregation() }
+
+type Hist[N int64 | float64] struct{ Count N }
+
+func (Hist[N]) privateAggregation() {}
 `)
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
@@ -214,7 +220,9 @@ func main() {
 	var c lib.Getter[int] = lib.Box[int]{V: 1}
 	var d lib.Getter[string] = lib.Box[string]{V: "q"}
 	var e lib.IntGetter = lib.Box[int]{V: 2}
-	println(a.Get(), b.Get(), c.Get(), d.Get(), e.Get())
+	var f lib.Aggregation = lib.Hist[int64]{Count: 3}
+	var g lib.Aggregation = lib.Hist[float64]{Count: 2.5}
+	println(a.Get(), b.Get(), c.Get(), d.Get(), e.Get(), f != nil, g != nil)
 }
 `)
 
@@ -251,6 +259,8 @@ func main() {
 	for _, want := range []string{
 		"[assembly: GoImplement(typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>))]",
 		"[assembly: GoImplement(typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>), Pointer = true)]",
+		// The struct-value arm to a NON-generic interface (otel's metricdata Histogram as Aggregation).
+		"[assembly: GoImplement(typeof(" + libPkg + "Hist<>), typeof(" + libPkg + "Aggregation))]",
 		// The control: the argument-dependent pair keeps its closed record.
 		"[assembly: GoImplement<" + libPkg + "Box<nint>, " + libPkg + "IntGetter>]",
 	} {
@@ -259,7 +269,7 @@ func main() {
 		}
 	}
 
-	for _, unwanted := range []string{"Box<nint>, " + libPkg + "Getter<nint>>", "Box<@string>, " + libPkg + "Getter<@string>>"} {
+	for _, unwanted := range []string{"Box<nint>, " + libPkg + "Getter<nint>>", "Box<@string>, " + libPkg + "Getter<@string>>", "GoImplement<" + libPkg + "Hist<"} {
 		if strings.Contains(info, unwanted) {
 			t.Errorf("package_info.cs still records a closed instantiation of the open pair\n  %s\n%s", unwanted, info)
 		}
@@ -271,6 +281,8 @@ func main() {
 		"new lib_BoxᴠGetter<nint>(new lib.Box<nint>(",
 		"new lib_BoxᴠGetter<@string>(new lib.Box<@string>(",
 		"new lib_BoxᴠIntGetter(new lib.Box<nint>(",
+		"new lib_HistᴠAggregation<int64>(new lib.Hist<int64>(",
+		"new lib_HistᴠAggregation<float64>(new lib.Hist<float64>(",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing the cast\n  %s\n%s", want, mainCS)
@@ -397,6 +409,206 @@ func main() {
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing the cast\n  %s\n%s", want, mainCS)
+		}
+	}
+}
+
+// TestForeignClosedInstantiationsKeptOnTheClosedRoute pins the closed conversions the F2 cure leaves on the closed
+// route, each of which still collides when two instantiations meet (docs/KnownIssues.md, "Two closed conversions of
+// another package's generic type that stay on the closed route still do not build"). Each pair records two closed
+// instantiations and both casts name one non-generic adapter, which go2cs-gen then declares twice (CS0102, CS0111,
+// CS0579, CS8646): an argument-dependent pair (Entry[string, int] and Entry[string, bool] as Keyed, `Key() K` against
+// `Key() string`), an interface instantiated with the type's argument (Fixed[int] as Conv[int, int], Fixed[string] as
+// Conv[string, int]), a method promoted from an embedded STRUCT by value, by pointer, through an embedded pointer and
+// at depth 2, and a shape-witness carrier by value (Funcs[*pod] and Funcs[*svc] as Agg, whose Count calls T's ID). A
+// fifth class fails differently: an interface whose type parameter no method names (Same[int, int] as Tagged[int]
+// beside Same[string, bool] as Tagged[bool]) takes the open cast, but the two sites map the parameter to different
+// positions, the record is dropped as a conflict, and the open adapter is never minted (CS0246). The
+// carrier is held by the value gate's shapeWitnessArity condition (interfaceConversion.go): its C# definition carries
+// a witness parameter the instantiation's Go arguments do not name, so the open adapter would be spelled with one type
+// argument against two. A cure of any class changes its casts and turns this test red.
+func TestForeignClosedInstantiationsKeptOnTheClosedRoute(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/keptclosed\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Keyed interface{ Key() string }
+
+type Entry[K comparable, V any] struct {
+	K K
+	V V
+}
+
+func (e Entry[K, V]) Key() K { return e.K }
+
+type Conv[T, R any] interface{ Do(T) R }
+
+type Fixed[T any] struct{ N int }
+
+func (f Fixed[T]) Do(T) int { return f.N }
+
+type Named interface{ Name() string }
+
+type Inner struct{ S string }
+
+func (i Inner) Name() string { return i.S }
+
+type Wrap[T any] struct {
+	Inner
+	V T
+}
+
+type PtrWrap[T any] struct {
+	*Inner
+	V T
+}
+
+type Mid[T any] struct{ Wrap[T] }
+
+type Agent interface{ ID() string }
+
+type Agg interface{ Count() int }
+
+type Funcs[T Agent] struct{ Items []T }
+
+func (f Funcs[T]) Count() int {
+	n := 0
+	for _, it := range f.Items {
+		if it.ID() != "" {
+			n++
+		}
+	}
+	return n
+}
+
+type Tagged[T any] interface{ Tag() string }
+
+type Same[A, B any] struct{}
+
+func (Same[A, B]) Tag() string { return "same" }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/keptclosed/lib"
+
+type pod struct{}
+
+func (*pod) ID() string { return "pod" }
+
+type svc struct{}
+
+func (*svc) ID() string { return "svc" }
+
+func main() {
+	var a1 lib.Keyed = lib.Entry[string, int]{K: "a1"}
+	var a2 lib.Keyed = lib.Entry[string, bool]{K: "a2"}
+	var b1 lib.Conv[int, int] = lib.Fixed[int]{N: 1}
+	var b2 lib.Conv[string, int] = lib.Fixed[string]{N: 2}
+	var c1 lib.Named = lib.Wrap[int]{Inner: lib.Inner{S: "c1"}}
+	var c2 lib.Named = lib.Wrap[string]{Inner: lib.Inner{S: "c2"}}
+	var c3 lib.Named = &lib.Wrap[int]{Inner: lib.Inner{S: "c3"}}
+	var c4 lib.Named = &lib.Wrap[string]{Inner: lib.Inner{S: "c4"}}
+	var c5 lib.Named = lib.PtrWrap[int]{Inner: &lib.Inner{S: "c5"}}
+	var c6 lib.Named = lib.PtrWrap[string]{Inner: &lib.Inner{S: "c6"}}
+	var c7 lib.Named = lib.Mid[int]{Wrap: lib.Wrap[int]{Inner: lib.Inner{S: "c7"}}}
+	var c8 lib.Named = lib.Mid[string]{Wrap: lib.Wrap[string]{Inner: lib.Inner{S: "c8"}}}
+	var d1 lib.Agg = lib.Funcs[*pod]{Items: []*pod{{}}}
+	var d2 lib.Agg = lib.Funcs[*svc]{}
+	var e1 lib.Tagged[int] = lib.Same[int, int]{}
+	var e2 lib.Tagged[bool] = lib.Same[string, bool]{}
+	println(a1.Key(), a2.Key(), b1.Do(0), b2.Do(""), c1.Name(), c2.Name(), c3.Name(), c4.Name())
+	println(c5.Name(), c6.Name(), c7.Name(), c8.Name(), d1.Count(), d2.Count(), e1.Tag(), e2.Tag())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	appOut := filepath.Join(options.go2csPath, "src", "example.com", "keptclosed")
+	mainCS := readGenerated(t, filepath.Join(appOut, "main.cs"))
+	info := readGenerated(t, filepath.Join(appOut, PackageInfoFileName))
+
+	const libPkg = "go.example.com.keptclosed.lib_package."
+
+	for _, want := range []string{
+		"[assembly: GoImplement<" + libPkg + "Entry<@string, nint>, " + libPkg + "Keyed>]",
+		"[assembly: GoImplement<" + libPkg + "Entry<@string, bool>, " + libPkg + "Keyed>]",
+		"[assembly: GoImplement<" + libPkg + "Fixed<nint>, " + libPkg + "Conv<nint, nint>>]",
+		"[assembly: GoImplement<" + libPkg + "Fixed<@string>, " + libPkg + "Conv<@string, nint>>]",
+		"[assembly: GoImplement<" + libPkg + "Wrap<nint>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "Wrap<@string>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "Wrap<nint>, " + libPkg + "Named>(Pointer = true)]",
+		"[assembly: GoImplement<" + libPkg + "Wrap<@string>, " + libPkg + "Named>(Pointer = true)]",
+		"[assembly: GoImplement<" + libPkg + "PtrWrap<nint>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "PtrWrap<@string>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "Mid<nint>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "Mid<@string>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "Funcs<ж<pod>, " + libPkg + "AgentΔshapeDyn<ж<pod>>>, " + libPkg + "Agg>]",
+		"[assembly: GoImplement<" + libPkg + "Funcs<ж<svc>, " + libPkg + "AgentΔshapeDyn<ж<svc>>>, " + libPkg + "Agg>]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing the closed record\n  %s\n%s", want, info)
+		}
+	}
+
+	for _, unwanted := range []string{"typeof(" + libPkg + "Funcs<>)", "typeof(" + libPkg + "Funcs<,>)"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs records the witness carrier by its definition\n  %s\n%s", unwanted, info)
+		}
+	}
+
+	// The phantom interface parameter: the casts name the open adapter, but the two sites fill Tagged's T from
+	// different positions of Same (either one at Same[int, int], only B at Same[string, bool]), so the record is
+	// dropped as a conflict and go2cs-gen never mints lib_SameᴠTagged (CS0246).
+	if strings.Contains(info, libPkg+"Same<") {
+		t.Errorf("package_info.cs records the phantom-parameter pair\n%s", info)
+	}
+
+	for _, want := range []string{
+		"new lib_EntryᴠKeyed(new lib.Entry<@string, nint>(",
+		"new lib_EntryᴠKeyed(new lib.Entry<@string, bool>(",
+		"new lib_FixedᴠConv(new lib.Fixed<nint>(",
+		"new lib_FixedᴠConv(new lib.Fixed<@string>(",
+		"new lib_WrapᴠNamed(new lib.Wrap<nint>(",
+		"new lib_WrapᴠNamed(new lib.Wrap<@string>(",
+		"new lib_WrapжNamed(Ꮡ(new lib.Wrap<nint>(",
+		"new lib_WrapжNamed(Ꮡ(new lib.Wrap<@string>(",
+		"new lib_PtrWrapᴠNamed(new lib.PtrWrap<nint>(",
+		"new lib_PtrWrapᴠNamed(new lib.PtrWrap<@string>(",
+		"new lib_MidᴠNamed(new lib.Mid<nint>(",
+		"new lib_MidᴠNamed(new lib.Mid<@string>(",
+		"new lib_FuncsᴠAgg(new lib.Funcs<ж<pod>, lib.AgentΔshapeDyn<ж<pod>>>(",
+		"new lib_FuncsᴠAgg(new lib.Funcs<ж<svc>, lib.AgentΔshapeDyn<ж<svc>>>(",
+		"new lib_SameᴠTagged<nint, nint>(new lib.Same<nint, nint>(",
+		"new lib_SameᴠTagged<@string, bool>(new lib.Same<@string, bool>(",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs is missing the closed cast\n  %s\n%s", want, mainCS)
 		}
 	}
 }
