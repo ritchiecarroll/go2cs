@@ -53,7 +53,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("gdlib.go", "gdlib.cs", "AAgYurqQupSUAAkM")]
+[assembly: GoPositionMap("gdlib.go", "gdlib.cs", "AAgYusqQupSUAAkM")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericDefinedForeignShapes;
@@ -71,11 +71,11 @@ public static partial class gdlib_package
 
     // <TypeAccessibility>
     public partial interface Namer {}
-    public partial struct Code {}
-    public partial struct ID {}
+    public partial struct Code<T> {}
+    public partial struct ID<T> {}
     public partial struct Inner {}
-    public partial struct Key {}
-    public partial struct Small {}
+    public partial struct Key<K, V> {}
+    public partial struct Small<T> {}
     [GoValueClone("V")] public partial struct ViaPtr<T> {}
     // </TypeAccessibility>
 
