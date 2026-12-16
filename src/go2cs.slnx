@@ -1328,6 +1328,7 @@
     <Project Path="tests/Behavioral/NilPtrIdentityLib/NilPtrIdentityLib.csproj" />
     <Project Path="tests/Behavioral/NilReceiverNormalization/NilReceiverNormalization.csproj" />
     <Project Path="tests/Behavioral/NilSliceConversion/NilSliceConversion.csproj" />
+    <Project Path="tests/Behavioral/NilValueMethodDynamicShell/NilValueMethodDynamicShell.csproj" />
     <Project Path="tests/Behavioral/NilVarNamedFuncConv/NilVarNamedFuncConv.csproj" />
     <Project Path="tests/Behavioral/NilZeroArrayPointer/NilZeroArrayPointer.csproj" />
     <Project Path="tests/Behavioral/NoinlineDirectiveFrame/NoinlineDirectiveFrame.csproj" />
