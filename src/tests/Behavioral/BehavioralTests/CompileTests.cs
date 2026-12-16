@@ -4072,6 +4072,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
 
     [TestMethod]
+    public void CheckWindowsIocpAsyncBufferLifetime() => CheckTarget("WindowsIocpAsyncBufferLifetime");
+
+    [TestMethod]
+    public void CheckWindowsIocpContainerOf() => CheckTarget("WindowsIocpContainerOf");
+
+    [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]
