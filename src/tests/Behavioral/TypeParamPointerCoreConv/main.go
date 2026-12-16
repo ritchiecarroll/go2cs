@@ -193,6 +193,27 @@ func sumKeys[P ~*[3]int](p P) int {
 	return s
 }
 
+// The common spelling of a pointer term beside comparable: a pointer to another type parameter.
+func setPair[T any, P interface {
+	*T
+	comparable
+}](t T) (T, bool) {
+	var a T
+	p := P(&a)
+	*p = t
+	q := P(new(T))
+	return *p, p != q && p != nil
+}
+
+type pairHolder[T any, P interface {
+	*T
+	comparable
+}] struct{ t T }
+
+func (h *pairHolder[T, P]) ptr() P { return P(&h.t) }
+
+func (h *pairHolder[T, P]) same() bool { return h.ptr() == h.ptr() }
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -256,4 +277,9 @@ func main() {
 	fmt.Println(sumRange(&ra), ra[2])
 	rb := [3]int{1, 2, 3}
 	fmt.Println(sumRange(ArrPtr(&rb)), rb[2], sumRangeExact(&[3]int{1, 2, 3}), sumKeys[ArrPtr](nil))
+
+	pv, pok := setPair[int](5)
+	ph := &pairHolder[node, *node]{t: node{v: 3}}
+	(*ph.ptr()).v = 4
+	fmt.Println(pv, pok, ph.t.v, (*ph.ptr()).v, ph.same())
 }
