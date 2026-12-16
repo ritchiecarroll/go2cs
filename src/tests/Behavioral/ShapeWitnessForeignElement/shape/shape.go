@@ -62,3 +62,15 @@ type Getter[U any] interface{ Get() U }
 type Holder[T Getter[U], U any] struct{ V T }
 
 func (h Holder[T, U]) Got() U { return h.V.Get() }
+
+// Slot is a generic type under the inline idiom that this package never instantiates: only an importer does. Its
+// pointer-method parameter shares IdentInline's name and position, and each method's receiver keeps it as the type
+// declares it.
+type Slot[S any, P interface {
+	*S
+	Name() string
+}] struct{ V S }
+
+func (s Slot[S, P]) Size() int { return 1 }
+
+func (s *Slot[S, P]) Ptr() P { return &s.V }

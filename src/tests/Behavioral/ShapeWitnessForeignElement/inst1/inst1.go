@@ -36,3 +36,8 @@ func Describe(p *elem.Item) string { return shape.Describe(p) }
 func IdentInline(i elem.Item) string { return shape.IdentInline(i) }
 
 func Ident(i elem.Item) string { return shape.Ident(i) }
+
+func SlotName(i elem.Item) (int, string) {
+	s := shape.Slot[elem.Item, *elem.Item]{V: i}
+	return s.Size(), s.Ptr().Name()
+}
