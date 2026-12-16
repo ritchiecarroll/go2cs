@@ -347,8 +347,11 @@ witness. Two inline constraints spelled the same are one type in Go and two lift
 `InlineForward_PT`), so a forward between them takes a bridge too. A callee whose type arguments reorder the caller's
 names the positions (`PutterΔshapeViaHolderΔ1Δ0`). The bridge covers two constraints the converting package declares,
 each of whose type arguments is one of the callee constraint's, with the same pointer term, and with every method of
-the callee's in the caller's at an identical signature; any other forward the families of extra witness parameters do
-not take is refused with `GO2CS2013`.
+the callee's in the caller's at an identical signature. The signatures are compared with both constraints at the
+callee's own type parameters, since the bridge is declared over them, so a method that matches only at this
+instantiation is refused: `Conv(string) string` against a callee's `Conv(A) A` called at `A = string`, or a caller that
+passes one type argument at two of the callee's positions. Any other forward the families of extra witness parameters
+do not take is refused with `GO2CS2013`.
 <!-- 2026-12-16, C1 (claude/c1-note1-rawgo; COORD 20261216T074048Z ruled the pick GO with the Via bridge). Before it
      the three forwards in PointerMethodConstraint/forwards.go were refused at forwards.go(20,2), (28,2) and (56,9)
      by the tip converter, and the bridge cure converts, builds and prints Go's 38 lines. shapeWitnessSatisfies
@@ -384,7 +387,7 @@ Guarded by the `PointerMethodConstraint` behavioral test (both spellings and eve
 the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the unwitnessed refusals that do convert,
 the interface conversions among them, from the declaring package and from an importing one, values against Go), and by
 `TestPointerMethodCoreRecognizesTheIdiom`,
-`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
+`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the five refusals, by their reasons),
 `TestPointerMethodNarrowerForwardPassesABridge` (the bridges of a narrower named constraint, of two inline constraints
 spelled alike and of a reordering callee, the caller's arity kept, each bridge declared once),
 `TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, the method call witnessed from its own

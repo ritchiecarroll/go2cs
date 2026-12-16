@@ -2731,7 +2731,8 @@ func shapeWitnessBridge(enclosing, iface *types.Named, pkg *types.Package) (shap
 		return shapeWitnessBridgePlan{}, false
 	}
 
-	// The witness's self is the erased PT, the pointer both constraints name.
+	// The witness's self is the erased PT, the pointer both constraints name. This comparison is defensive: no Go
+	// reaches it, since a forward to a constraint without the pointer term is refused before a bridge is sought.
 	calleeTerm, calleeHasTerm := interfacePointerTermBesideMethods(calleeType, 0)
 	callerTerm, callerHasTerm := interfacePointerTermBesideMethods(callerType, 0)
 

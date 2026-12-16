@@ -2169,6 +2169,11 @@ converted to a non-empty interface converts, through its dynamic type):
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
   embeds, where the two constraints are not both the converting package's own, or where a type argument of `PT`'s
   constraint is none of the callee constraint's: from `[T any, PT Labeled[T, string]]` to `[T any, PT Setter[T]]`.
+  It is refused too where the callee's methods match `PT`'s only at this instantiation, since a bridge is declared
+  over the callee constraint's own type parameters and must hold at every instantiation: from
+  `[T any, PT ConvPlus[T]]`, whose `Conv(string) string` is the callee's `Conv(A) A` at `A = string`, to
+  `[T any, PT Conv[string, T]]`; or with a repeated type argument, from `[X comparable, T any, PT VK[X, X, T]]` to
+  `[K comparable, V any, T any, PT KV[K, V, T]]`.
   The same forward between two constraints of the converting package whose type arguments line up converts through
   a bridge witness: from `[T any, PT SetGetter[T]]` to `[T any, PT Setter[T]]`, where `SetGetter` lists `Set`
   without embedding `Setter`, or between two inline constraints spelled the same
