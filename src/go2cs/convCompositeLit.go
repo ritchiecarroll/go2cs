@@ -112,7 +112,8 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 							}
 						}
 					}
-				} else if ok := isPointer(fieldType); ok {
+				} else if ok := isPointer(fieldType) || v.typeIsErasedPointerCore(fieldType); ok {
+					// An erased type-parameter field (`slotOf[P, T]{p}`) is the pointer type itself.
 					callContext.argTypeIsPtr[i] = true
 				}
 			}
@@ -821,10 +822,12 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		// the VALUE alias into a `ж<CommentGroup>[]` array (go/ast addComment, CS0029). Gated
 		// to bare idents of pointer type: keyed elements (maps) and address-of/composite
 		// elements manage their own pointer rendering.
-		if _, ok := elementType.Underlying().(*types.Pointer); ok {
+		// An ERASED type parameter is a pointer type on either side: `[]P{p}` and `[]*T{p}` with `p P` under an
+		// erased `[P *T]` take the box too.
+		if _, ok := elementType.Underlying().(*types.Pointer); ok || v.typeIsErasedPointerCore(elementType) {
 			for i, elt := range compositeLit.Elts {
 				if ident, ok := elt.(*ast.Ident); ok {
-					if _, isPtr := types.Unalias(v.getType(ident, false)).(*types.Pointer); isPtr {
+					if _, isPtr := v.paramPointerType(v.getType(ident, false)); isPtr {
 						callContext.argTypeIsPtr[i] = true
 					}
 				}

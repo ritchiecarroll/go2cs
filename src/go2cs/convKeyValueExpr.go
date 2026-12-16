@@ -58,7 +58,8 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 			if fieldObj := v.info.Uses[keyIdent]; fieldObj != nil {
 				structFieldType = fieldObj.Type()
 
-				if _, isPtr := types.Unalias(fieldObj.Type()).(*types.Pointer); isPtr {
+				// An erased type-parameter field (`slotOf[P, T]{p: p}`) is the pointer type itself (paramPointerType).
+				if _, isPtr := v.paramPointerType(fieldObj.Type()); isPtr {
 					identContext := DefaultIdentContext()
 					identContext.isPointer = true
 					valueContexts = []ExprContext{identContext}
@@ -96,8 +97,9 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 	// conversion below.
 	if context.source == MapSource && context.compositeType != nil {
 		if mapType, ok := types.Unalias(context.compositeType).Underlying().(*types.Map); ok {
-			if _, elemIsPtr := mapType.Elem().Underlying().(*types.Pointer); elemIsPtr {
-				if _, valIsPtr := types.Unalias(v.getExprType(keyValueExpr.Value)).(*types.Pointer); valIsPtr {
+			// An erased type parameter is a pointer type on either side (`map[int]P{1: p}`).
+			if _, elemIsPtr := mapType.Elem().Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(mapType.Elem()) {
+				if _, valIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Value)); valIsPtr {
 					identContext := DefaultIdentContext()
 					identContext.isPointer = true
 					valueContexts = []ExprContext{identContext}
@@ -300,8 +302,8 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 		// array-backed, so the sparseArrayKey int-cast path never applies here.)
 		if context.compositeType != nil {
 			if mapType, ok := types.Unalias(context.compositeType).Underlying().(*types.Map); ok {
-				if _, keyIsPtr := mapType.Key().Underlying().(*types.Pointer); keyIsPtr {
-					if _, exprIsPtr := types.Unalias(v.getExprType(keyValueExpr.Key)).(*types.Pointer); exprIsPtr {
+				if _, keyIsPtr := mapType.Key().Underlying().(*types.Pointer); keyIsPtr || v.typeIsErasedPointerCore(mapType.Key()) {
+					if _, exprIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Key)); exprIsPtr {
 						keyIdentContext := DefaultIdentContext()
 						keyIdentContext.isPointer = true
 						keyExpr = v.convExpr(keyValueExpr.Key, []ExprContext{keyIdentContext})
