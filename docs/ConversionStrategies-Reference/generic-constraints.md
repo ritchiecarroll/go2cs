@@ -642,7 +642,10 @@ internal static error MarshalArray⁔<T, P>(/*this*/ objectValues<T, P> os, ж<E
 
 - A `*T` bound for `P`, whether declared, assigned, returned, stored in a field or converted with `P(&x)`, is cast
   through `object`. The cast cannot fail and changes no reference. It is applied once wherever two routes meet the same
-  value. A methodless `[P *T]` on a generic type takes the same cast.
+  value. A methodless `[P *T]` on a generic type is instead constrained to `ICorePointer<P, T>`
+  ([above](#a-pointer-type-set-with-one-core-type-converts-through-icorepointer)), so a `*T` bound for it is
+  `P.FromBox(v)`.<!-- 2026-12-16 (P1, COORD 032755Z): the holder's field set was (P)(object)(v) until the FromBox
+  arm; PointerCoreTypeDynamic/marsh lib.cs re-baselined with it. -->
 - A `P` bound for a non-empty interface takes the run-time conversion an assertion uses. It reads `ж<T>`'s method set
   when it runs, so the importer's pointer-receiver methods are found there. Go's conversion cannot fail, since the
   constraint names the interface.
@@ -662,7 +665,7 @@ instantiates at a pointer.
 Guarded by the `PointerCoreTypeDynamic` behavioral test (two packages: element pointers that alias the importer's
 slice, the interface argument, a `P` return, `P(&x)`, the typed-nil interface, `any`, and a `[P *T]` holder; values
 against Go) and by `TestUnerasedPointerCoreValuesConvert` in `pointerCoreTypeDynamic_test.go` (zap's named spelling,
-each value use's emission, and no double cast).
+each value use's emission, the holder's `P.FromBox`, and no double cast or double `FromBox`).
 
 ## An integer named-numeric wrapper implements the integer operator interfaces
 
