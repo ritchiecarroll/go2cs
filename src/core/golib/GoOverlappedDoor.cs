@@ -46,7 +46,8 @@ namespace go.golib;
 /// <para>
 /// THE COUNT. A record counts the submissions whose completion will reach a dequeue or a harvest, and
 /// holds the submissions' other pointer arguments until it returns to zero. A pending submission counts
-/// one. A synchronous success counts one only when Windows will queue a packet for it (the handle is on
+/// one, and so does a success that QUEUED the operation (ReadDirectoryChangesW returns nonzero when its
+/// read is queued, with STATUS_PENDING in the status word). A synchronous success counts one only when Windows will queue a packet for it (the handle is on
 /// a port, FILE_SKIP_COMPLETION_PORT_ON_SUCCESS is not set, and hEvent's low bit is clear), learned from
 /// the CreateIoCompletionPort and SetFileCompletionNotificationModes wrappers, which report here. A
 /// failure that queued nothing counts none. A dequeue or a completed harvest takes one; the count never
@@ -58,6 +59,8 @@ namespace go.golib;
 /// is freed when its record is collected, unless packets are still owed to it: then the block is PARKED
 /// (32 bytes, nothing else retained) until those packets are dequeued, and each such dequeue answers nil
 /// for the overlapped, because the Go value it stood for is gone (fsnotify's Remove; docs/Limitations.md).
+/// A freed block is quarantined for the next 64 frees rather than returned to the allocator, so a packet
+/// the count did not see finds a tombstone that answers nil, never a newer record at the same address.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -79,6 +82,13 @@ public static class GoOverlappedDoor
     private static readonly ConditionalWeakTable<object, List<Record>> s_roots = new();
     private static readonly Dictionary<nuint, BlockState> s_byAddress = new();
     private static readonly ConcurrentDictionary<nuint, byte> s_handles = new();
+
+    // Freed blocks are quarantined, not returned to the allocator, for the next QuarantineSize frees: a
+    // packet still owed to one (an operation the count did not see) then finds a tombstone that answers
+    // nil, never a new record that took the same address. 32 bytes each.
+    private const int QuarantineSize = 64;
+    private static readonly Queue<nuint> s_quarantine = new();
+    private static readonly HashSet<nuint> s_tombstones = [];
     private static int s_used;
 
     [ThreadStatic] private static int t_lastError;
@@ -193,25 +203,28 @@ public static class GoOverlappedDoor
                 return;
             }
 
-            if (error == ErrorIoPending)
+            nuint status = *(nuint*)record.State.Address;
+
+            // In flight: the call returned pending, or it returned SUCCESS with the operation queued, which
+            // ReadDirectoryChangesW does (fsnotify's only read). A queued success leaves kernelbase's
+            // STATUS_PENDING in the status word, or the door's sentinel when nothing wrote it; with another
+            // submission already in flight the word is not this call's, so a success counts whatever the
+            // completion modes say. Counting one that will never complete costs a parked block; missing one
+            // frees a block and its buffers under the kernel.
+            if (error == ErrorIoPending || (error == 0 && (ticket.CountBefore > 0 || status == Sentinel || status == StatusPending)))
             {
                 record.State.Count++;
                 record.Retains.AddRange(ticket.Retains);
                 return;
             }
 
-            nuint status = *(nuint*)record.State.Address;
-
             // Nothing was issued: the call failed before the kernel took the block (its status word is
             // still the door's sentinel, or kernelbase's STATUS_PENDING with an error that is not pending).
-            if (ticket.CountBefore == 0 && (status == Sentinel || status == StatusPending))
-                return;
-
-            if (ticket.CountBefore > 0 && error != 0)
+            if (ticket.CountBefore > 0 || status == Sentinel || status == StatusPending)
                 return;
 
             // Completed synchronously: the kernel is done with the block and the buffers.
-            uint ntstatus = ticket.CountBefore == 0 ? (uint)status : 0;
+            uint ntstatus = (uint)status;
             record.CopyBack();
 
             if (PacketFollowsSynchronousCompletion(record, ntstatus))
@@ -345,7 +358,14 @@ public static class GoOverlappedDoor
         lock (s_gate)
         {
             if (!s_byAddress.TryGetValue(dequeued.NativeAddress, out BlockState? state))
+            {
+                // A packet for a block the door already freed: its Go value is gone, so it answers nil
+                // and touches no record (the address is quarantined, so no live record can hold it).
+                if (s_tombstones.Contains(dequeued.NativeAddress))
+                    slot.Value = ж<T>.NilBox;
+
                 return;
+            }
 
             state.Record.TryGetTarget(out Record? record);
             Release(state, record);
@@ -428,22 +448,13 @@ public static class GoOverlappedDoor
             if (!s_roots.TryGetValue(root, out List<Record>? found))
                 return null;
 
-            foreach (Record record in found)
-            {
-                if (record.Key.Equals(key))
-                    return record;
-            }
-
-            return null;
+            return Find(found, key);
         }
 
         List<Record> records = s_roots.GetValue(root, static _ => []);
 
-        foreach (Record record in records)
-        {
-            if (record.Key.Equals(key))
-                return record;
-        }
+        if (Find(records, key) is { } existing)
+            return existing;
 
         Record created = create();
         records.Add(created);
@@ -451,6 +462,27 @@ public static class GoOverlappedDoor
         Volatile.Write(ref s_used, 1);
 
         return created;
+    }
+
+    // The live record for key. One whose block is freed or parked has met its finalizer, and Go handed its
+    // object back (runtime.SetFinalizer): it is dropped, so a lookup misses and a submit takes a new block.
+    private static Record? Find(List<Record> records, object key)
+    {
+        for (int i = 0; i < records.Count; i++)
+        {
+            Record record = records[i];
+
+            if (!record.Key.Equals(key))
+                continue;
+
+            if (record.State.Address != 0 && !record.State.Parked)
+                return record;
+
+            records.RemoveAt(i);
+            return null;
+        }
+
+        return null;
     }
 
     private static void Release(BlockState state, Record? record)
@@ -482,8 +514,16 @@ public static class GoOverlappedDoor
             return;
 
         s_byAddress.Remove(state.Address);
-        NativeMemory.Free((void*)state.Address);
+        s_tombstones.Add(state.Address);
+        s_quarantine.Enqueue(state.Address);
         state.Address = 0;
+
+        if (s_quarantine.Count > QuarantineSize)
+        {
+            nuint oldest = s_quarantine.Dequeue();
+            s_tombstones.Remove(oldest);
+            NativeMemory.Free((void*)oldest);
+        }
     }
 
     // What a record's address entry holds: the block and its count, reachable whether or not the record is.

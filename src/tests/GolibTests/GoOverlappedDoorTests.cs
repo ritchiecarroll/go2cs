@@ -615,7 +615,9 @@ public class GoOverlappedDoorTests
         uintptr handle = NextHandle();
         SubmitQueued(key, handle, 0x103);
 
-        return GoOverlappedDoor.Lookup(key, handle);
+        // TryLookup, not Lookup: a Lookup's ticket would hold the record on this thread until its next door call.
+        GoOverlappedDoor.TryLookup(key, handle, out uintptr address);
+        return address;
     }
 
     [TestMethod]

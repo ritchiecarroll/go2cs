@@ -471,9 +471,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * A packet still queued when its Go value is collected keeps its 32-byte block until the packet is dequeued. That
     dequeue returns a nil `*Overlapped`, where Go returns the address of memory the program no longer holds. A
     program that drops a watch with a cancelled read still queued and never dequeues again keeps 32 bytes per packet.
+    A request that returns success with its status not yet written counts as queued, so its block is kept the same way.
   * The struct around an `OVERLAPPED` is found only when the `OVERLAPPED` is its first field. Stepping back from a
     later field with `unsafe.Add` is refused by name.
-  * A completion routine (`ReadFileEx`, or `ReadDirectoryChangesW` with a non-zero routine) is refused by name.
+  * A completion routine (`ReadFileEx`, `ReadDirectoryChangesW` with a non-zero routine, or a non-nil `croutine` to
+    `WSASend`, `WSARecv`, `WSASendTo` or `WSARecvFrom`) is refused by name.
+  * The handle is the call's first argument, whatever its Go type is called. A call go2cs routes this way whose first
+    argument is missing or a pointer stops the conversion with an error that names the call.
   * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
     The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
     `GetOverlappedResult` reports the operation complete.
@@ -484,13 +488,18 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * Whether a request that succeeds at once also queues a packet depends on what go2cs saw of the handle:
     `CreateIoCompletionPort`, `SetFileCompletionNotificationModes` and `CloseHandle` called through `syscall` or
     `golang.org/x/sys/windows`. A handle associated another way, or closed another way and its value reused, can
-    keep a packet's block too long or free it too early. Freed early, that packet's dequeue is refused by name.
+    keep a packet's block too long or free it too early. A freed block is not returned to the allocator until 64 more
+    have been freed, so a packet that arrives for it in that time dequeues as a nil `*Overlapped`, never as another
+    operation's. Those 64 blocks hold 2 KB. A packet that arrives later still may find its address reused.
   * `syscall.ReadFile` and `syscall.WriteFile` with a program's own `OVERLAPPED` still pass the Go value's own address.
 <!-- Seat 1 of the user-owned IOCP handoff, branch claude/h-iocp-handoff (H), COORD's GO of 2026-12-16 after P3's three
      design reads. golib: src/core/golib/GoOverlappedDoor.cs; converter: src/go2cs/overlappedDoor.go; hand-owned lookups
      in syscall's and internal/syscall/windows's zsyscall_windows_wsa_impl.cs. The rows WindowsIocpContainerOf,
      WindowsIocpAsyncBufferLifetime, WindowsIocpRearmUnderCancel (with its Remove arm) and WindowsIocpTwoOverlappeds
      measure the round trip; GolibTests' GoOverlappedDoorTests measure each cell of the count and each refusal.
+     P3's close-check of 3bb37ce813 added the queued success (ReadDirectoryChangesW returns nonzero with STATUS_PENDING
+     in Internal: measured on Windows, error 0 and status 0x103, 3 of 3), the quarantine of freed blocks, the handle by
+     position, the croutine *byte routine, and dropping a record whose block a finalizer freed or parked.
      The 32 bytes are the block of Internal, InternalHigh, Offset, OffsetHigh and hEvent on a 64-bit host. The last
      edge is seat 2's: those two arms are hand-owned for the poller and reach the door only through it. -->
 

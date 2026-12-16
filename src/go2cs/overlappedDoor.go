@@ -142,16 +142,36 @@ func pointerDerivedOperand(info *types.Info, arg ast.Expr) ast.Expr {
 	return conv.Args[0]
 }
 
-// handleTyped reports whether a funnel argument is `uintptr(h)` (or h itself) for h of a named
-// type called Handle.
-func handleTyped(info *types.Info, arg ast.Expr) bool {
-	if conv, ok := arg.(*ast.CallExpr); ok && len(conv.Args) == 1 && exprNamesType(info, conv.Fun, "", "uintptr") {
-		arg = conv.Args[0]
+// funnelFirstParam is the index of the procedure's first parameter among a funnel call's arguments:
+// SyscallN(trap, a1, ...) passes it second, Syscall/Syscall6/Syscall9/...(trap, nargs, a1, ...) third.
+func funnelFirstParam(callExpr *ast.CallExpr) int {
+	name := ""
+
+	switch fun := callExpr.Fun.(type) {
+	case *ast.Ident:
+		name = fun.Name
+	case *ast.SelectorExpr:
+		name = fun.Sel.Name
 	}
 
-	named, ok := info.TypeOf(arg).(*types.Named)
+	if name == "SyscallN" {
+		return 1
+	}
 
-	return ok && named.Obj().Name() == "Handle"
+	return 2
+}
+
+// overlappedDoorNeedsHandle: the calls that need the handle their first parameter names: every submit and lookup,
+// and the three observers. A post and a dequeue name a port, which the door does not track.
+func overlappedDoorNeedsHandle(proc string, submitsOrLooksUp bool) bool {
+	switch proc {
+	case "CreateIoCompletionPort", "SetFileCompletionNotificationModes", "CloseHandle":
+		return true
+	case "PostQueuedCompletionStatus":
+		return false
+	}
+
+	return submitsOrLooksUp
 }
 
 // mentionsRoutine reports whether a funnel argument names a completion routine (mkwinsyscall
@@ -184,9 +204,13 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 		return
 	}
 
-	handle := "default"
-	handleIndex := -1
+	// A spread argument list hides every position; the door cannot route what it cannot see.
+	if callExpr.Ellipsis.IsValid() {
+		return
+	}
+
 	routine := "default"
+	routineIndex := -1
 	overlappedIndex := -1
 	var dequeueTemps []string
 
@@ -201,20 +225,32 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 			if ptr, ok := types.Unalias(t).(*types.Pointer); ok {
 				if isOverlappedType(ptr.Elem(), false) && overlappedIndex == -1 {
 					overlappedIndex = i
+					continue
 				} else if inner, ok := types.Unalias(ptr.Elem()).(*types.Pointer); ok && isOverlappedType(inner.Elem(), true) {
 					dequeueTemps = append(dequeueTemps, temps[i])
+					continue
 				}
 			}
-
-			continue
 		}
 
-		if handle == "default" && handleTyped(v.info, arg) {
-			handle = args[i]
-			handleIndex = i
-		} else if routine == "default" && mentionsRoutine(arg) {
+		// x/sys passes the routine as croutine *byte, pointer-derived, so the name is asked of every argument.
+		if routine == "default" && mentionsRoutine(arg) {
 			routine = args[i]
+			routineIndex = i
 		}
+	}
+
+	// The handle is the procedure's first parameter, by position, whatever its Go type is named: a
+	// syscall.Handle, a raw uintptr from os.File.Fd(), or a package's own handle type.
+	handle := "default"
+	handleIndex := funnelFirstParam(callExpr)
+
+	if overlappedDoorNeedsHandle(proc, overlappedIndex != -1) {
+		if handleIndex >= len(args) || handleIndex == overlappedIndex || pointerDerivedOperand(v.info, callExpr.Args[handleIndex]) != nil {
+			panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot find the handle of a %s call (its first parameter is missing or a pointer); docs/Limitations.md, user-owned IOCP", proc))
+		}
+
+		handle = args[handleIndex]
 	}
 
 	switch proc {
@@ -249,7 +285,7 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 			var retains []string
 
 			for i := 1; i < len(callExpr.Args); i++ {
-				if other, ok := temps[i]; ok && i != overlappedIndex {
+				if other, ok := temps[i]; ok && i != overlappedIndex && i != routineIndex {
 					retains = append(retains, other)
 				}
 			}
