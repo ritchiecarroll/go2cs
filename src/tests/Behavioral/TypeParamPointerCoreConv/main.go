@@ -214,6 +214,25 @@ func (h *pairHolder[T, P]) ptr() P { return P(&h.t) }
 
 func (h *pairHolder[T, P]) same() bool { return h.ptr() == h.ptr() }
 
+// A P where *deep is expected, each by its own path: an argument to a callee that keeps its pointer, a variadic one, an
+// appended value, positional and keyed struct fields and a slice element.
+func plainN(q *deep) *deep { return q }
+
+func plainV(qs ...*deep) int { return len(qs) }
+
+type plainHolder struct{ q *deep }
+
+func crossP[P ~*deep](p P) (*deep, int, []*deep, plainHolder, plainHolder, []*deep) {
+	var qs []*deep
+	qs = append(qs, p)
+	return plainN(p), plainV(p, p), qs, plainHolder{p}, plainHolder{q: p}, []*deep{p}
+}
+
+// len and cap of an erased pointer-to-array parameter, and of a call that returns one with a core pointer type.
+func sizeExact[P *[3]int](p P) (int, int) { return len(p), cap(p) }
+
+func sizeCall[P ~*[3]int](f func() P) int { return len(f()) + cap(f()) }
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -282,4 +301,11 @@ func main() {
 	ph := &pairHolder[node, *node]{t: node{v: 3}}
 	(*ph.ptr()).v = 4
 	fmt.Println(pv, pok, ph.t.v, (*ph.ptr()).v, ph.same())
+
+	cn, cv, cqs, ch1, ch2, cds := crossP(dp)
+	fmt.Println(cn == d, cv, len(cqs), cqs[0] == d, ch1.q == d, ch2.q == d, cds[0] == d)
+	calls := 0
+	sl, sc := sizeExact(&[3]int{})
+	sn := sizeCall(func() ArrPtr { calls++; return &rb })
+	fmt.Println(sl, sc, sn, calls)
 }
