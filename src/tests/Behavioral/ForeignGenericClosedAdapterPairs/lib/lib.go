@@ -40,3 +40,38 @@ func Kind(a Aggregation) string {
 	}
 	return "other"
 }
+
+// Closer is reached by PROMOTION: Pipe embeds it, so Duplex's and Tail's Close is promoted from the embedded
+// interface field (the google.golang.org/grpc GenericClientStream shape, which embeds ClientStream).
+type Closer interface{ Close() string }
+
+type Duplex[Req, Res any] interface {
+	Send(Req)
+	Recv() Res
+	Closer
+}
+
+type Tail[Res any] interface {
+	Recv() Res
+	Closer
+}
+
+type Pipe[Req, Res any] struct {
+	Closer
+	sent []Req
+	next Res
+}
+
+func (p *Pipe[Req, Res]) Send(r Req) { p.sent = append(p.sent, r) }
+
+func (p *Pipe[Req, Res]) Recv() Res { return p.next }
+
+func (p *Pipe[Req, Res]) Sent() int { return len(p.sent) }
+
+// Named's only method is promoted too, by value: the non-generic twin.
+type Named interface{ Name() string }
+
+type Labeled[N int64 | float64] struct {
+	Named
+	V N
+}

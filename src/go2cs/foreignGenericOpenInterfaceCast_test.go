@@ -278,6 +278,129 @@ func main() {
 	}
 }
 
+// TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion pins the closed-site open route when a method the
+// interface requires is PROMOTED from an embedded interface field: google.golang.org/grpc's GenericClientStream embeds
+// ClientStream, so BidiStreamingClient's CloseSend reaches the struct through the embed. go2cs-gen's adapter forwards
+// a promoted member through the box's value (`m_box.Value.CloseSend()`) on the open route exactly as on the closed
+// one, so the promotion does not tie the adapter to one instantiation, and two closed instantiations of the pair
+// composed one closed class twice. The value twin is a non-generic interface whose only method is promoted.
+func TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/promotedpair\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type Closer interface{ Close() string }
+
+type Duplex[Req, Res any] interface {
+	Send(Req)
+	Recv() Res
+	Closer
+}
+
+type Tail[Res any] interface {
+	Recv() Res
+	Closer
+}
+
+type Pipe[Req, Res any] struct {
+	Closer
+	next Res
+}
+
+func (p *Pipe[Req, Res]) Send(r Req) {}
+
+func (p *Pipe[Req, Res]) Recv() Res { return p.next }
+
+type Named interface{ Name() string }
+
+type Labeled[N int64 | float64] struct {
+	Named
+	V N
+}
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/promotedpair/lib"
+
+type shut struct{}
+
+func (shut) Close() string { return "closed" }
+
+func (shut) Name() string { return "named" }
+
+func main() {
+	var a lib.Duplex[int, string] = &lib.Pipe[int, string]{Closer: shut{}}
+	var b lib.Duplex[bool, int] = &lib.Pipe[bool, int]{Closer: shut{}}
+	var c lib.Tail[string] = &lib.Pipe[int, string]{Closer: shut{}}
+	var d lib.Named = lib.Labeled[int64]{Named: shut{}}
+	var e lib.Named = lib.Labeled[float64]{Named: shut{}}
+	println(a.Close(), b.Close(), c.Close(), d.Name(), e.Name())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	appOut := filepath.Join(options.go2csPath, "src", "example.com", "promotedpair")
+	mainCS := readGenerated(t, filepath.Join(appOut, "main.cs"))
+	info := readGenerated(t, filepath.Join(appOut, PackageInfoFileName))
+
+	const libPkg = "go.example.com.promotedpair.lib_package."
+
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(" + libPkg + "Pipe<,>), typeof(" + libPkg + "Duplex<,>), Pointer = true)]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Pipe<,>), typeof(" + libPkg + "Tail<>), Pointer = true, InterfaceArguments = new[] { 1 })]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Labeled<>), typeof(" + libPkg + "Named))]",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs is missing the record\n  %s\n%s", want, info)
+		}
+	}
+
+	for _, unwanted := range []string{"GoImplement<" + libPkg + "Pipe<", "GoImplement<" + libPkg + "Labeled<"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs still records a closed instantiation of the open pair\n  %s\n%s", unwanted, info)
+		}
+	}
+
+	for _, want := range []string{
+		"new lib_PipeжDuplex<nint, @string>(",
+		"new lib_PipeжDuplex<bool, nint>(",
+		"new lib_PipeжTail<nint, @string>(",
+		"new lib_LabeledᴠNamed<int64>(",
+		"new lib_LabeledᴠNamed<float64>(",
+	} {
+		if !strings.Contains(mainCS, want) {
+			t.Errorf("main.cs is missing the cast\n  %s\n%s", want, mainCS)
+		}
+	}
+}
+
 // TestForeignGenericOpenInterfaceCastCompositeArguments pins the open route for another package's generic type whose
 // type argument is a COMPOSITE of the function's type parameter (foreignGenericInterfaceRecordName): Box[[]U] as
 // Getter[[]U] by value and &Box[map[string]U] as Getter[map[string]U] by pointer are recorded by both definitions, and

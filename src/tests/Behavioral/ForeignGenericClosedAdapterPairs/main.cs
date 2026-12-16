@@ -23,6 +23,27 @@ internal static void main() {
     lib.Receiver<@string> r = new lib_StreamжReceiver<nint, @string>(si);
     lib.Receiver<float64> s = new lib_StreamжReceiver<bool, float64>(sb);
     fmt.Println("receiver", r.Recv() == ""u8, s.Recv());
+
+    var pi = Ꮡ(new lib.Pipe<nint, @string>(Closer: new shut("pi")));
+    var pb = Ꮡ(new lib.Pipe<bool, float64>(Closer: new shut("pb")));
+    lib.Duplex<nint, @string> u = new lib_PipeжDuplex(pi);
+    lib.Duplex<bool, float64> w = new lib_PipeжDuplex(pb);
+    lib.Tail<@string> t = new lib_PipeжTail(pi);
+    u.Send(7);
+    w.Send(false);
+    fmt.Println("duplex", u.Close(), w.Close(), t.Close(), pi.Sent(), pb.Sent(), t.Recv() == ""u8);
+
+    lib.Named n = new lib_LabeledᴠNamed(new lib.Labeled<int64>(Named: new shut("int64"), V: 4));
+    lib.Named m = new lib_LabeledᴠNamed(new lib.Labeled<float64>(Named: new shut("float64"), V: 0.5D));
+    fmt.Println("named", n.Name(), m.Name());
 }
+
+partial struct shut {
+    internal @string id;
+}
+
+internal static @string Close(this shut s) { return s.id + " closed"u8; }
+
+internal static @string Name(this shut s) { return s.id; }
 
 } // end main_package

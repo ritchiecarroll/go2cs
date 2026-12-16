@@ -39,6 +39,13 @@ using static go.main_package;
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Hist<>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Aggregation))]
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Bidi<,>), Pointer = true)]
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Receiver<>), Pointer = true, InterfaceArguments = new[] { 1 })]
+[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Labeled<float64>, go.ForeignGenericClosedAdapterPairs.lib_package.Named>]
+[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Labeled<int64>, go.ForeignGenericClosedAdapterPairs.lib_package.Named>]
+[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<bool, float64>, go.ForeignGenericClosedAdapterPairs.lib_package.Duplex<bool, float64>>(Pointer = true)]
+[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<nint, @string>, go.ForeignGenericClosedAdapterPairs.lib_package.Duplex<nint, @string>>(Pointer = true)]
+[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<nint, @string>, go.ForeignGenericClosedAdapterPairs.lib_package.Tail<@string>>(Pointer = true)]
+[assembly: GoImplement<shut, go.ForeignGenericClosedAdapterPairs.lib_package.Closer>]
+[assembly: GoImplement<shut, go.ForeignGenericClosedAdapterPairs.lib_package.Named>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgShIKCloKCgoKCgoKWgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgShIKCloKCgoKCgoKWgoKWgoKCgoKCgpaCguqU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +75,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct shut {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

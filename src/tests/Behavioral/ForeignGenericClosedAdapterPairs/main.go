@@ -26,4 +26,25 @@ func main() {
 	var r lib.Receiver[string] = si
 	var s lib.Receiver[float64] = sb
 	fmt.Println("receiver", r.Recv() == "", s.Recv())
+
+	// Two closed instantiations, by pointer, whose interfaces need a method PROMOTED from an embedded interface.
+	pi := &lib.Pipe[int, string]{Closer: shut{"pi"}}
+	pb := &lib.Pipe[bool, float64]{Closer: shut{"pb"}}
+	var u lib.Duplex[int, string] = pi
+	var w lib.Duplex[bool, float64] = pb
+	var t lib.Tail[string] = pi
+	u.Send(7)
+	w.Send(false)
+	fmt.Println("duplex", u.Close(), w.Close(), t.Close(), pi.Sent(), pb.Sent(), t.Recv() == "")
+
+	// The value twin: two closed instantiations to a non-generic interface whose only method is promoted.
+	var n lib.Named = lib.Labeled[int64]{Named: shut{"int64"}, V: 4}
+	var m lib.Named = lib.Labeled[float64]{Named: shut{"float64"}, V: 0.5}
+	fmt.Println("named", n.Name(), m.Name())
 }
+
+type shut struct{ id string }
+
+func (s shut) Close() string { return s.id + " closed" }
+
+func (s shut) Name() string { return s.id }

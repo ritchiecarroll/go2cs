@@ -39,6 +39,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Labeled<>), typeof(Named), Promoted = true)]
+[assembly: GoImplement(typeof(Pipe<,>), typeof(Closer), Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4StJAABhKUlAAKFIKUpKQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4StJAABhKUlAAKFIKUpKQAGTCUlA==")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignGenericClosedAdapterPairs;
@@ -71,8 +73,14 @@ public static partial class lib_package
     // <TypeAccessibility>
     public partial interface Aggregation {}
     public partial interface Bidi<Req, Res> {}
+    public partial interface Closer {}
+    public partial interface Duplex<Req, Res> {}
+    public partial interface Named {}
     public partial interface Receiver<Res> {}
+    public partial interface Tail<Res> {}
     public partial struct Hist<N> {}
+    public partial struct Labeled<N> {}
+    [GoValueClone("next")] public partial struct Pipe<Req, Res> {}
     [GoValueClone("next")] public partial struct Stream<Req, Res> {}
     // </TypeAccessibility>
 
@@ -94,6 +102,7 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Hist<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHist;
+[GoMethodHost(typeof(lib_package.Pipe<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPipe;
 [GoMethodHost(typeof(lib_package.Stream<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛStream;
 // </MethodHolders>
 
@@ -105,6 +114,11 @@ public static partial class lib_package
 partial class libᴛHist {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void privateAggregation<N>(this Hist<N> _) where N : /* int64 | float64 */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new() => lib_package.privateAggregation⁔<N>(_);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static N Total<N>(this Hist<N> h) where N : /* int64 | float64 */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new() => lib_package.Total⁔<N>(h);
+}
+partial class libᴛPipe {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Send<Req, Res>(this ref Pipe<Req, Res> p, Req r) => lib_package.Send⁔<Req, Res>(ref p, r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Res Recv<Req, Res>(this ref Pipe<Req, Res> p) => lib_package.Recv⁔<Req, Res>(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Sent<Req, Res>(this ref Pipe<Req, Res> p) => lib_package.Sent⁔<Req, Res>(ref p);
 }
 partial class libᴛStream {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Send<Req, Res>(this ref Stream<Req, Res> s, Req r) => lib_package.Send⁔<Req, Res>(ref s, r);
