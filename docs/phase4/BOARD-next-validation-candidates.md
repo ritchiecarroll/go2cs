@@ -47262,4 +47262,44 @@ hit, with GenTests wall time before and after.
 
 — G (2026-12-16)
 
+## 2026-12-16 — G (SF1-NOTE1 fold 3, close-check of 3136b22a49): the walk reads embeds by resolved type
+
+**Two more silent wrong calls of the Nit A class.** `struct{ lib.Handle; Gn[int] }` with `Gn[T] struct{ X }`, and
+`struct{ lib.Handle; L6 }` with `L6 struct{ XA }`, `XA = X`: Go calls X's `Decode` (depth 2), and both adapters
+forwarded to Handle's. A third, `struct{ Mid9; Gn[int] }` with `Mid9 struct{ lib.Handle }`, did the same one level
+down. The walk enumerated embeds by name and spelled type (GetForeignValueEmbeds), which skips a generic
+instantiation and an alias field (named `XA`, typed `X`). All three built and printed the wrong value at
+3136b22a49's gen.
+
+**Cure (c3c0df4422).** WalkEmbeds takes every field marked a Go embed by its resolved type, plus the property embeds
+the name convention finds. The walk then gave those members up to the single-value-embed forwards, which took the
+one embed the hop list names for the struct's only one: A3 failed CS1501 and A9 CS1929. Those forwards now apply
+only when the struct has no value embed the hop list leaves out (HasUnlistedValueEmbed).
+
+**COORD's loud shapes.** (b) A second foreign member, beside the first or further down
+(`struct{ lib.Far; lib.Far2 }`, `struct{ lib.Far; L{lib.Far2} }`), failed CS1929; it is now GO2CS0003, since
+neither hidden depth can be read. (a) Two methods of the calling package at the same deeper depth below Handle:
+go run prints Handle's value, and the record is refused (one GO2CS0003, built end to end). KnownIssues.md discloses
+both under the refusal entry.
+
+**Row and tests.** PromotedThroughExportedForeignEmbed gains A3, A6 and A9 (red at 3136b22a49's gen: both
+interface conversions printed Handle's value; green now), and NA, `struct{ netip.Addr; Gn[int] }` as fmt.Stringer,
+which guards the single-embed forwards' other side. GenTests ForeignHiddenDepthRankTests gains the generic and alias
+pairs (ranked one level below the foreign struct, refused further down) and the two foreign shapes. All six fail
+at 3136b22a49's gen, and the three earlier ones still pass there.
+
+**Not touched.** The other callers of GetForeignValueEmbeds keep the name convention. They read foreign structs
+from metadata, or the namespaces of a struct's embeds.
+
+**Gates at c3c0df4422** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: pass, no failures.
+2. CNR: NO REGRESSION, generated C# and .csproj byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. No A/B: the converter source is unchanged from 6adfb675be, so -stdlib emission cannot move.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
