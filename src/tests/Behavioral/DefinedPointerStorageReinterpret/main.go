@@ -37,4 +37,6 @@ func main() {
 	arm("reverse read", func() string { return fmt.Sprint(*(*(*PT)(unsafe.Pointer(&ip)))) })
 	arm("reverse write", func() string { *(*PT)(&ip) = &m; r := *ip; ip = &n; return fmt.Sprint(r) })
 	arm("alias seen", func() string { q := (**int)(&pt); pt = &m; r := **q; pt = &n; return fmt.Sprint(r) })
+
+	finalizerArm()
 }
