@@ -42,10 +42,12 @@ var NonConvertedStems = []string{
 // reads them):
 //
 //   - a stem SUFFIX: `<package>.cgo.cs`, the cgo bindings file (cgoRoute.go);
-//   - an exact STEM: `package_init.cs`, the ordered package initializer (initOrderOperations.go).
+//   - an exact STEM: `package_init.cs`, the ordered package initializer (initOrderOperations.go),
+//     and its -tests variants `package_init_internal_test.cs` / `package_init_external_test.cs`
+//     (testConversion.go, built by Sprintf from the variant kind).
 var ConverterWrittenStemSuffixes = []string{".cgo"}
 
-var ConverterWrittenStems = []string{"package_init"}
+var ConverterWrittenStems = []string{"package_init", "package_init_internal_test", "package_init_external_test"}
 
 // reservedStems and reservedStemSuffixes are every name a converted file must not take: the
 // generator's non-converted names and the converter's own.

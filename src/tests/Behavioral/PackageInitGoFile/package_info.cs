@@ -49,8 +49,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAgOgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAgOgoI=")]
 [assembly: GoPositionMap("package_init.go", "Δpackage_init.cs", "2pSCpoI=")]
+[assembly: GoPositionMap("tab.cgo.go", "tab.Δcgo.cs", "AAgSgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +67,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Tab {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

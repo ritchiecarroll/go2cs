@@ -31,7 +31,7 @@ internal static class ConvertedFileNames
     // Names the converter writes itself (the cgo bindings file, the ordered package initializer).
     private static readonly string[] ConverterWrittenStemSuffixes = [".cgo"];
 
-    private static readonly string[] ConverterWrittenStems = ["package_init"];
+    private static readonly string[] ConverterWrittenStems = ["package_init", "package_init_internal_test", "package_init_external_test"];
 
     private static readonly string[] ReservedStems = [.. NonConvertedStems, .. ConverterWrittenStems];
 

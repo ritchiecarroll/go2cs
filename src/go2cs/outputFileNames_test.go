@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -40,6 +41,8 @@ func TestGoFileOutputStemEscapesHandOwnNameSpace(t *testing.T) {
 		{"package_init.go", "Δpackage_init"},
 		{"Package_Init.go", "ΔPackage_Init"},
 		{"sqlite.cgo.go", "sqlite.Δcgo"},
+		{"package_init_internal_test.go", "Δpackage_init_internal_test"},
+		{"package_init_external_test.go", "Δpackage_init_external_test"},
 		// Outside the predicate: unchanged.
 		{"impl.go", "impl"},
 		{"impl_test.go", "impl_test"},
@@ -138,6 +141,17 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 	writtenStems := readWriter("initOrderOperations.go", regexp.MustCompile(`const PackageInitFileName = "([^"]+)\.cs"`))
 	writtenSuffixes := readWriter("cgoRoute.go", regexp.MustCompile(`packageName\+"(\.[A-Za-z]+)\.cs"`))
 
+	// The -tests initializer's name is FORMATTED, not literal: read the format and the variant kinds
+	// it is formatted with, and expand them.
+	formats := readWriter("testConversion.go", regexp.MustCompile(`initFileName := fmt\.Sprintf\("([^"]+)\.cs", variantKind\)`))
+	kinds := readWriter("testConversion.go", regexp.MustCompile(`variantKind :?= "([a-z]+)"`))
+
+	for _, format := range formats {
+		for _, kind := range kinds {
+			writtenStems = append(writtenStems, fmt.Sprintf(format, kind))
+		}
+	}
+
 	if !sameSet(writtenStems, converterWrittenStems) {
 		t.Errorf("the converter writes stems %q; converterWrittenStems holds %q", writtenStems, converterWrittenStems)
 	}
@@ -183,6 +197,7 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 		"table.g.go", "Table.G.go", "package_info.go", "PACKAGE_INFO.go", "package_test_info.go",
 		"package_info_internal_test.go", "package_info_external_test.go", "go2cs_test_host.go",
 		"package_init.go", "Package_Init.go", "sqlite.cgo.go",
+		"package_init_internal_test.go", "package_init_external_test.go",
 		"impl.go", "foo_impl_linux.go", "plain.go", "plain_test.go", "g.go",
 	}
 
