@@ -3151,8 +3151,7 @@ that null box, which golib reads as nil, so nil survives the round trip:
 underlying type is a pointer as the pointer struct the StarExpr arm emits for `type P *pair`;
 `namedPointerToNamedPointer` (convCallExpr.go) renders a conversion between two named pointer types over one
 pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer struct converts to its box, to `uintptr` and to
-`void*` with `value.m_value`, a null box for the zero value, so a nil named pointer reaches `unsafe.Pointer` and
-`uintptr` as 0, as in Go.
+`void*` with `value.m_value`, a null box for a nil `P`, so it reaches `unsafe.Pointer` and `uintptr` as 0, as in Go.
 A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its struct takes no type
 parameters ([known issue](../KnownIssues.md#generic-named-pointer-refused)). <!-- history: P5-DEFINED-NAMEDPTR,
 2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
