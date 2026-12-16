@@ -179,14 +179,15 @@ func main() {
 	}
 }
 
-// TestForeignClosedPointerAdaptersShareOneName pins a Known issue (docs/KnownIssues.md, "Two conversions of another
-// package's generic type to its generic interface, at different type arguments, do not build"). Two closed conversions
-// of one foreign generic, each to its own instantiation of a GENERIC interface (Box[int] as Getter[int], Box[string] as
-// Getter[string]), take one closed record each, and both casts name one adapter, lib_BoxжGetter by pointer and
-// lib_BoxᴠGetter by value, which go2cs-gen then mints twice (CS0102, CS0111, CS0579, and CS8646 by value). A cure,
-// whether it records the shared open definition at the closed sites or names each closed adapter per instantiation,
-// changes the casts below: this test then fails, and the entry moves to the issues fixed in older versions.
-func TestForeignClosedPointerAdaptersShareOneName(t *testing.T) {
+// TestForeignClosedInstantiationsShareTheOpenAdapter guards the F2 cure (the issue was docs/KnownIssues.md, "Two
+// conversions of another package's generic type to its generic interface, at different type arguments, do not build").
+// Two CLOSED conversions of one foreign generic, each to its own instantiation of a GENERIC interface (Box[int] as
+// Getter[int], Box[string] as Getter[string]), once took one closed record each, and both casts named one adapter,
+// lib_BoxжGetter by pointer and lib_BoxᴠGetter by value, which go2cs-gen then minted twice (CS0102, CS0111, CS0579, and
+// CS8646 by value). A closed site now takes the open route: one record of both definitions per receiver form, and each
+// cast names the generic adapter at its own closed arguments. An argument-dependent pair (Box[int] as a non-generic
+// interface whose method returns int) keeps its closed record, since only the closed arguments satisfy it.
+func TestForeignClosedInstantiationsShareTheOpenAdapter(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -196,6 +197,8 @@ func TestForeignClosedPointerAdaptersShareOneName(t *testing.T) {
 	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
 
 type Getter[T any] interface{ Get() T }
+
+type IntGetter interface{ Get() int }
 
 type Box[T any] struct{ V T }
 
@@ -210,7 +213,8 @@ func main() {
 	var b lib.Getter[string] = &lib.Box[string]{V: "one"}
 	var c lib.Getter[int] = lib.Box[int]{V: 1}
 	var d lib.Getter[string] = lib.Box[string]{V: "q"}
-	println(a.Get(), b.Get(), c.Get(), d.Get())
+	var e lib.IntGetter = lib.Box[int]{V: 2}
+	println(a.Get(), b.Get(), c.Get(), d.Get(), e.Get())
 }
 `)
 
@@ -245,24 +249,31 @@ func main() {
 	const libPkg = "go.example.com.closedpair.lib_package."
 
 	for _, want := range []string{
-		"[assembly: GoImplement<" + libPkg + "Box<nint>, " + libPkg + "Getter<nint>>(Pointer = true)]",
-		"[assembly: GoImplement<" + libPkg + "Box<@string>, " + libPkg + "Getter<@string>>(Pointer = true)]",
-		"[assembly: GoImplement<" + libPkg + "Box<nint>, " + libPkg + "Getter<nint>>]",
-		"[assembly: GoImplement<" + libPkg + "Box<@string>, " + libPkg + "Getter<@string>>]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>))]",
+		"[assembly: GoImplement(typeof(" + libPkg + "Box<>), typeof(" + libPkg + "Getter<>), Pointer = true)]",
+		// The control: the argument-dependent pair keeps its closed record.
+		"[assembly: GoImplement<" + libPkg + "Box<nint>, " + libPkg + "IntGetter>]",
 	} {
 		if !strings.Contains(info, want) {
-			t.Errorf("package_info.cs is missing the closed record\n  %s\n%s", want, info)
+			t.Errorf("package_info.cs is missing the record\n  %s\n%s", want, info)
+		}
+	}
+
+	for _, unwanted := range []string{"Box<nint>, " + libPkg + "Getter<nint>>", "Box<@string>, " + libPkg + "Getter<@string>>"} {
+		if strings.Contains(info, unwanted) {
+			t.Errorf("package_info.cs still records a closed instantiation of the open pair\n  %s\n%s", unwanted, info)
 		}
 	}
 
 	for _, want := range []string{
-		"new lib_BoxжGetter(Ꮡ(new lib.Box<nint>(",
-		"new lib_BoxжGetter(Ꮡ(new lib.Box<@string>(",
-		"new lib_BoxᴠGetter(new lib.Box<nint>(",
-		"new lib_BoxᴠGetter(new lib.Box<@string>(",
+		"new lib_BoxжGetter<nint>(Ꮡ(new lib.Box<nint>(",
+		"new lib_BoxжGetter<@string>(Ꮡ(new lib.Box<@string>(",
+		"new lib_BoxᴠGetter<nint>(new lib.Box<nint>(",
+		"new lib_BoxᴠGetter<@string>(new lib.Box<@string>(",
+		"new lib_BoxᴠIntGetter(new lib.Box<nint>(",
 	} {
 		if !strings.Contains(mainCS, want) {
-			t.Errorf("main.cs no longer names the shared closed adapter (cured? retire the Known issues entry)\n  %s\n%s", want, mainCS)
+			t.Errorf("main.cs is missing the cast\n  %s\n%s", want, mainCS)
 		}
 	}
 }

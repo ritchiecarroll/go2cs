@@ -36,12 +36,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Hist<float64>, go.ForeignGenericClosedAdapterPairs.lib_package.Aggregation>]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Hist<int64>, go.ForeignGenericClosedAdapterPairs.lib_package.Aggregation>]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Stream<bool, float64>, go.ForeignGenericClosedAdapterPairs.lib_package.Bidi<bool, float64>>(Pointer = true)]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Stream<bool, float64>, go.ForeignGenericClosedAdapterPairs.lib_package.Receiver<float64>>(Pointer = true)]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Stream<nint, @string>, go.ForeignGenericClosedAdapterPairs.lib_package.Bidi<nint, @string>>(Pointer = true)]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Stream<nint, @string>, go.ForeignGenericClosedAdapterPairs.lib_package.Receiver<@string>>(Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Hist<>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Aggregation))]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Bidi<,>), Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Receiver<>), Pointer = true, InterfaceArguments = new[] { 1 })]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

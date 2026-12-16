@@ -2115,37 +2115,6 @@ so each type is converted with one choice.
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
-## Two conversions of another package's generic type to its generic interface, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
-
-**Symptom.** A package converts two instantiations of another package's generic type, each to the matching
-instantiation of that package's generic interface, both by pointer
-(`var a lib.Getter[int] = &lib.Box[int]{V: 3}` and `var b lib.Getter[string] = &lib.Box[string]{V: "one"}`) or both
-by value (`lib.Box[int]{V: 1}` and `lib.Box[string]{V: "q"}`). The converted project fails to build with CS0102,
-CS0111 and CS0579 in generated adapter code, and by value also with CS8646.
-
-**Cause.** Each conversion gets its own adapter class, and both are named from the two generic type names without
-their type arguments, `lib_BoxжGetter` by pointer and `lib_BoxᴠGetter` by value. go2cs-gen then declares one class
-twice.
-
-**Workaround.** Make the conversion inside a generic function over the type argument,
-`func getter[T any](v T) lib.Getter[T] { return &lib.Box[T]{V: v} }`, and call it at each type: that conversion
-gets one generic adapter that serves every instantiation. With go2cs 1.26.12.1 that form fails as well
-([below](#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build)).
-<!-- 2026-12-15, P5 L4e (FINDING 2; COORD 20261215T044535Z: disclose in L4e's docs commit with a pin, cure in the next
-     seat). Measured on the scratch probe arm ctlbox2 of the ForeignGenericOpenInterfaceCast arms (Box[int] and
-     Box[string], pointer casts to Getter[int] and Getter[string]), built on linux: CS0102 x1, CS0111 x4, CS0579 x2,
-     at the L4d converter and at the L4e cure alike. The arm ctlbox (Box[*pod] in place of Box[string]) reads the same
-     codes, plus CS0051 before the L4e scope fix. Pinned by TestForeignClosedPointerAdaptersShareOneName (src/go2cs):
-     it asserts both closed records and both casts naming lib_BoxжGetter; a cure changes the casts and turns it red.
-     The workaround is read, not built: the ForeignGenericOpenInterfaceCast row builds the open Box[T] pointer
-     adapter beside one closed one (lib_BoxжGetter<T> and lib_BoxжGetter, different arities). Two VALUE conversions of
-     one such pair were not measured. Release 1.26.12.1 has the same naming (read at claude/r-release-1.26.12.1,
-     60d270a661, not run). -->
-<!-- 2026-12-15, P5 L4e fold, the value form measured for the F2 census: arm ctlval2 (Box[int] and Box[string] by value
-     to Getter[int] and Getter[string], beside one Box[string] pointer cast), built on linux at the L4e cure: rc 1,
-     CS0102 x1, CS0111 x3, CS0579 x2, CS8646 x1; both value casts name lib_BoxᴠGetter. The title was "Two pointer
-     conversions ..."; the anchor is kept. TestForeignClosedPointerAdaptersShareOneName now pins both forms. -->
-
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
 at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
@@ -2789,6 +2758,50 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.12.1 or earlier, two conversions of another package's generic type to one of its interfaces, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
+
+**Symptom.** A package converts two instantiations of another package's generic type, each to the matching
+instantiation of that package's generic interface (or both to one interface with no type parameters, such as
+OpenTelemetry's `metricdata.Histogram[int64]` and `Histogram[float64]` as `Aggregation`), both by pointer
+(`var a lib.Getter[int] = &lib.Box[int]{V: 3}` and `var b lib.Getter[string] = &lib.Box[string]{V: "one"}`) or both
+by value (`lib.Box[int]{V: 1}` and `lib.Box[string]{V: "q"}`). The converted project fails to build with CS0102,
+CS0111 and CS0579 in generated adapter code, and by value also with CS8646.
+
+**Cause.** Each conversion gets its own adapter class, and both are named from the two generic type names without
+their type arguments, `lib_BoxжGetter` by pointer and `lib_BoxᴠGetter` by value. go2cs-gen then declares one class
+twice.
+
+**Fix.** Move to a release after 1.26.12.1. Its converter gives each such conversion the one generic adapter over
+the two definitions, at the conversion's own type arguments (`new lib_BoxжGetter<nint>(…)`), so the two
+conversions share one class. A conversion that only its own type arguments satisfy, such as `lib.Box[int]` as an
+interface whose method returns `int`, keeps its own adapter, which cannot meet a second one.
+
+**Workaround on 1.26.12.1.** Give one of the two conversions a type of its own that forwards the methods the
+interface needs, so the two conversions name different adapters.
+<!-- 2026-12-15, P5 L4e (FINDING 2; COORD 20261215T044535Z: disclose in L4e's docs commit with a pin, cure in the next
+     seat). Measured on the scratch probe arm ctlbox2 of the ForeignGenericOpenInterfaceCast arms (Box[int] and
+     Box[string], pointer casts to Getter[int] and Getter[string]), built on linux: CS0102 x1, CS0111 x4, CS0579 x2,
+     at the L4d converter and at the L4e cure alike. The arm ctlbox (Box[*pod] in place of Box[string]) reads the same
+     codes, plus CS0051 before the L4e scope fix. Pinned by TestForeignClosedPointerAdaptersShareOneName (src/go2cs):
+     it asserts both closed records and both casts naming lib_BoxжGetter; a cure changes the casts and turns it red.
+     The workaround is read, not built: the ForeignGenericOpenInterfaceCast row builds the open Box[T] pointer
+     adapter beside one closed one (lib_BoxжGetter<T> and lib_BoxжGetter, different arities). Two VALUE conversions of
+     one such pair were not measured. Release 1.26.12.1 has the same naming (read at claude/r-release-1.26.12.1,
+     60d270a661, not run). -->
+<!-- 2026-12-15, P5 L4e fold, the value form measured for the F2 census: arm ctlval2 (Box[int] and Box[string] by value
+     to Getter[int] and Getter[string], beside one Box[string] pointer cast), built on linux at the L4e cure: rc 1,
+     CS0102 x1, CS0111 x3, CS0579 x2, CS8646 x1; both value casts name lib_BoxᴠGetter. The title was "Two pointer
+     conversions ..."; the anchor is kept. TestForeignClosedPointerAdaptersShareOneName now pins both forms. -->
+<!-- 2026-12-16, P5 F2 cure (claude/p5-f2-closed-open-adapters; COORD 20261216T002756Z ruled (a): a closed site takes
+     the open adapter, value and pointer, and an argument-dependent pair keeps the closed route). Moved here from the
+     open issues with its id; the title read "Two conversions of another package's generic type to its generic
+     interface, ..." and now names the non-generic interface form the F2 census found (otel's Aggregation, 5 of the
+     11 atlas collision groups). The old workaround (convert inside a generic function) is replaced: it needs the L4e
+     cure and is no help on 1.26.12.1, where that form fails too. The new one is read, not built. Guarded by
+     TestForeignClosedInstantiationsShareTheOpenAdapter (src/go2cs, the old pin flipped) and the
+     ForeignGenericClosedAdapterPairs behavioral row, red at the seat base (CS0102/CS0111/CS0579/CS8646 by value,
+     CS1503 x2 by pointer). -->
 
 ## With go2cs 1.26.12.1 or earlier, another package's generic type converted to its generic interface does not build {#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build}
 
