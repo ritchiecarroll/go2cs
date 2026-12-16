@@ -1139,7 +1139,7 @@ public static class StructDeclarationSyntaxExtensions
             if (method.Parameters[0].Type is INamedTypeSymbol recvType &&
                 recvType.Name == "ж" &&
                 recvType.TypeArguments.Length == 1 &&
-                SymbolEqualityComparer.Default.Equals(recvType.TypeArguments[0], embedType))
+                (SymbolEqualityComparer.Default.Equals(recvType.TypeArguments[0], embedType) || IsOpenGenericReceiverOf(method, recvType.TypeArguments[0], embedType)))
             {
                 boxMethods.Add(method.Name);
             }
@@ -1147,6 +1147,19 @@ public static class StructDeclarationSyntaxExtensions
 
         return boxMethods;
     }
+
+    /// <summary>
+    /// Whether <paramref name="receiver"/> is a generic type's receiver written over the METHOD's own type parameters,
+    /// for an instantiation of that type: atomic.Pointer's methods are <c>Load&lt;T&gt;(this ж&lt;Pointer&lt;T&gt;&gt;)</c>,
+    /// and an embed of <c>*atomic.Pointer[int]</c> is <c>Pointer&lt;nint&gt;</c>, which exact equality never matches. Missed,
+    /// a hop over such an embed provided no members, and beside a value embed every member left the hop and bound
+    /// nothing (CS7036 on sync.Map's Load, the nearest candidate).
+    /// </summary>
+    private static bool IsOpenGenericReceiverOf(IMethodSymbol method, ITypeSymbol receiver, INamedTypeSymbol type) =>
+        method.IsGenericMethod &&
+        receiver is INamedTypeSymbol { IsGenericType: true } generic &&
+        generic.TypeArguments.All(argument => argument is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method }) &&
+        SymbolEqualityComparer.Default.Equals(generic.OriginalDefinition, type.OriginalDefinition);
 
     /// <summary>
     /// Whether a FOREIGN package's extension method binds from code compiled into <paramref name="current"/>:

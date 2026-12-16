@@ -44,6 +44,8 @@ using static go.main_package;
 [assembly: GoImplement<go.container.list_package.List, lener>(Pointer = true)]
 [assembly: GoImplement<go.container.ring_package.Ring, lener>(Pointer = true)]
 [assembly: GoImplement<go.text.tabwriter_package.Writer, flushWriter>(Pointer = true)]
+[assembly: GoImplement<holder, loadStorer>(Pointer = true)]
+[assembly: GoImplement<holder, loadStorer>]
 [assembly: GoImplement<meterBox, accumulator>(Pointer = true)]
 [assembly: GoImplement<meterBox, accumulator>]
 [assembly: GoImplement<sink, lener>(Pointer = true)]
@@ -60,7 +62,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADKOAZKAgKLalIaCgoKCmIKCmIKCgoKWgoKCgoKClIKCgoKYgoKCgoKCgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADSYAZKAgKLa2gALHIaCgoKCmIKCmIKCgoKWgoKCgoKClIKCgoKYgoKCgoKCgpSClIKygoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +82,9 @@ public static partial class main_package
     internal partial interface combo {}
     internal partial interface flushWriter {}
     internal partial interface lener {}
+    internal partial interface loadStorer {}
+    internal partial struct holder {}
+    internal partial struct hooks {}
     internal partial struct meterBox {}
     internal partial struct sink {}
     public partial struct List {}
@@ -96,6 +101,7 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     [GoInit] internal static void initᴛᴛimportꓸtextꓸtabwriter() => builtin.initPackage(typeof(text.tabwriter_package));
     // </ImportInitializers>
 }

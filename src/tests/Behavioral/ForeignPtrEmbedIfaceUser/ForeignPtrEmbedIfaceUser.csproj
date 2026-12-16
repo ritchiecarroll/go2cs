@@ -190,6 +190,7 @@
     <ProjectReference Include="$(go2csPath)core/container/ring/container.ring.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/os/os.csproj" />
+    <ProjectReference Include="$(go2csPath)core/sync/atomic/sync.atomic.csproj" />
     <ProjectReference Include="$(go2csPath)core/text/tabwriter/text.tabwriter.csproj" />
     <ProjectReference Include="../ForeignPtrEmbedIfaceLib/ForeignPtrEmbedIfaceLib.csproj" />
   </ItemGroup>
