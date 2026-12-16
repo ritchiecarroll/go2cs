@@ -33,6 +33,10 @@ func TestParenScannersReadEachCSharpLiteralByItsOwnRule(t *testing.T) {
 		{`(@"a\""b")`, true},
 		{`($@"{x}\") + ("\"")`, false},
 		{`(@$"{x}\") + ("\"")`, false},
+		// A doubled quote inside a verbatim string is text, and one beginning with a quote opens with three.
+		{`(s + @"a""\"u8) != ("x\"y"u8 + t)`, false},
+		{`(s + @"""q"u8) != (@"""r"u8 + "z\""u8 + t)`, false},
+		{`(s == @"""q"u8)`, true},
 		// A raw string ends at the next run of as many quotes as opened it.
 		{multiLine, false},
 		{"(\"\"\"\nx\n\"y\n\"\"\"u8.Raw())", true},
@@ -71,6 +75,9 @@ func TestParenScannersReadEachCSharpLiteralByItsOwnRule(t *testing.T) {
 		{`Ꮡ(mss[@"\"], 1)`, true},
 		{`Ꮡ(mss[@$"{k}\"], 1)`, true},
 		{"Ꮡ(mss[\"\"\"\"\nq\"\"\"r\n\"\"\"\"], 1)", true},
+		// A rune before the literal: the scan reads runes, csharpLiteralEnd bytes.
+		{`Ꮡ(psʗ1["a)b"], 0)`, true},
+		{`Ꮡ(psΔ1[@"c\"], 0)`, true},
 	} {
 		if got := isElementAliasBox(tc.expr); got != tc.want {
 			t.Errorf("isElementAliasBox(%q) = %v, want %v", tc.expr, got, tc.want)
