@@ -31,8 +31,8 @@ internal static T viaSlot<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var s = new slotOf<P, T>(p: p);
-    var u = new slotOf<P, T>(p);
+    var s = new slotOf<ж<T>, T>(p: Ꮡp);
+    var u = new slotOf<ж<T>, T>(Ꮡp);
     if (!AreEqual(u.p, s.p)) {
         T zero = builtin.GoZero<T>();
         return zero;
@@ -45,9 +45,9 @@ internal static nint viaIntSlot(ж<nint> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var s = new intSlot<P>(p: p);
-    ж<s.p> += 1;
-    return ж<s.p>;
+    var s = new intSlot<ж<nint>>(p: Ꮡp);
+    s.p.Value += 1;
+    return s.p.Value;
 }
 
 internal static (nint, nint, nint, nint) viaContainers(ж<cell> Ꮡp)
@@ -56,22 +56,22 @@ internal static (nint, nint, nint, nint) viaContainers(ж<cell> Ꮡp)
     ref var p = ref Ꮡp.DerefOrNull();
 
     (p).v++;
-    var q = identity<P>(Ꮡp);
-    var s = slice<ж<cell>>([p, q]);
-    var a = array<ж<cell>>([p, q]);
-    var plain = slice<ж<cell>>([p]);
-    var keys = new map<ж<cell>, nint>{[p] = 1};
-    var vals = new map<nint, ж<cell>>{[1] = p};
-    keys[p] += 2;
-    var (n, ok) = keys[p, ꟷ];
+    var q = identity<ж<cell>>(Ꮡp);
+    var s = slice<ж<cell>>([Ꮡp, q]);
+    var a = array<ж<cell>>([Ꮡp, q]);
+    var plain = slice<ж<cell>>([Ꮡp]);
+    var keys = new map<ж<cell>, nint>{[Ꮡp] = 1};
+    var vals = new map<nint, ж<cell>>{[1] = Ꮡp};
+    keys[Ꮡp] += 2;
+    var (n, ok) = keys[Ꮡp, ꟷ];
     var ch = new channel<ж<cell>>(1);
-    ch.ᐸꟷ(p);
+    ch.ᐸꟷ(Ꮡp);
     var got = ᐸꟷ(ch);
     (got.Value).v += 10;
     if (!ok || !AreEqual(s[1], a[0]) || !AreEqual(plain[0], vals[1])) {
         return (0, 0, 0, 0);
     }
-    return ((q.Value).v, len(s) + len(a) + len(plain), n + keys[p], (vals[1].Value).v);
+    return ((q.Value).v, len(s) + len(a) + len(plain), n + keys[Ꮡp], (vals[1].Value).v);
 }
 
 internal static void erasedTypeArgs() {

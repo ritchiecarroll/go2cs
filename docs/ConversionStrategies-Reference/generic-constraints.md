@@ -226,6 +226,39 @@ passed to an erased parameter, `idP<T>(Ꮡq)`) and CS0411 (`any(p)`); without th
 go1.26.11 std, five targets plus the windows tests: one erased declaration (go/types clone), no site into an
 interface. -->
 
+**An erased parameter written as a type is the pointer type.** A `P` spelled in the source, as a type argument of a
+generic type or function (`intSlot[P]{p: p}`, `identity[P](p)`) or as a container's element, key or value type,
+renders as `ж<T>`, since the C# parameter list has no `P` left to name. A field of that type is the pointer, so
+`*s.p` reads `s.p.Value`; and a `P` value going into a struct field, slice, array, map key, map value, map index or
+channel of `P` or of `*T` is the box, as a plain `*T` parameter's is:
+
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/erasedtypeargs.go:26-30 -->
+```go
+func viaIntSlot[P *int](p P) int {
+	s := intSlot[P]{p: p}
+	*s.p += 1
+	return *s.p
+}
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/erasedtypeargs.cs.target:43-51 -->
+```csharp
+internal static nint viaIntSlot(ж<nint> Ꮡp)
+    /* where P : *int (erased: P renders as ж<nint>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var s = new intSlot<ж<nint>>(p: Ꮡp);
+    s.p.Value += 1;
+    return s.p.Value;
+}
+```
+**Why.** The type-driven renderers erase `P` (`getAliasQualifiedTypeName`), but a type written in the source is an
+identifier, and `convIdent` rendered it by name (CS0246). The value sites asked whether a type was a
+`*types.Pointer`, which an erased `P` is not, so they passed the deref alias where the box belongs, and the
+dereference of a `P` field took the pointer-type spelling `ж<s.p>`. They now ask `paramPointerType` and
+`typeIsErasedPointerCore`. (Guarded by `PointerCoreConstraints`, every form above, values vs Go, and by
+`TestErasedTypeParamIsThePointerTypeWhereWritten`.)
+
 Erasure is deliberately gated to the identity case: **function** type parameters whose constraint
 type-set is a single non-tilde pointer term. The other pointer sets are not erased — an approximate
 `~*T` admits *named* pointer types, which emit as `/*ж<E>*/` wrapper classes (not identity with
