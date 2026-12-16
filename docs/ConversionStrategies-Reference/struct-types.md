@@ -133,10 +133,11 @@ built on its first read, see
 [Package-Level Variable Initialization Order](../ConversionStrategies.md#a-pure-data-var-is-built-on-its-first-read).)
 
 This strictly widens what lifts: anything that lifted before still lifts, under the same name. The
-walk is deliberately **first-match**, because each lifting caller can name only one anonymous type
+walk is deliberately **first-match**, because each of these lifting callers can name only one anonymous type
 per declaration — a type expression carrying two *distinct* anonymous literals (`map[struct{…}]struct{…}`)
 lifts the value's and leaves the key's. That residual used to apply to every composed shape; it is
-now confined to that one. The map-value case had its own one-off probe, which the recursion subsumes
+now confined to that one, and a defined map or a defined slice or array lifts every literal of its own
+(see [the next section](#a-defined-map-type-lifts-an-anonymous-key-or-value-as-a-defined-array-lifts-its-element)). The map-value case had its own one-off probe, which the recursion subsumes
 and which was deleted with it.
 
 Scope, measured by a whole-standard-library A/B reconvert against a converter built from the previous
@@ -232,8 +233,9 @@ A defined map type whose key or value is an anonymous struct or interface lifts 
 named type, named after the map with the `ᴛ` suffix, before the map itself is declared. A defined
 array already lifted its element this way; a defined map did not lift anything, so its key and value
 reached the C# declaration and every literal of the type as raw Go text, and the conversion stopped
-with an unresolved dynamic type. Both components lift, so `map[struct{…}]struct{…}` gets two names
-(the first-match walk above still governs a component reached inside a *declaration's* type
+with an unresolved dynamic type. Both components lift, so `map[struct{…}]struct{…}` gets two names,
+and a component that reaches more than one anonymous struct or interface lifts each of them (the
+first-match walk above still governs a component reached inside a variable declaration's type
 expression).
 
 ```go
@@ -344,21 +346,62 @@ partial struct Q /*[]slice<Qᴛ1>*/;
 partial struct F /*[]map<@string, Iᴛ1>*/;
 ```
 
-**Limit:** a GENERIC defined map, `type G[T any] map[string]struct{ V T }`, does not lift the
-instantiated component of `G[int]`; a generic defined slice of an anonymous struct fails the same way.
-That is a separate class and is not covered here.
+A nested map's key and value are two anonymous structs, and each takes a name of its own, under a
+defined map and under a defined slice alike:
+
+```go
+type N map[string]map[struct{ C int }]struct{ D int }
+
+type T []map[struct{ E int }]struct{ G int }
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:71-89 -->
+```csharp
+partial struct Nᴛ1 /*dyn*/ {
+    public nint D;
+}
+
+partial struct Nᴛ2 /*dyn*/ {
+    public nint C;
+}
+
+partial struct N /*map[@string, map<Nᴛ2, Nᴛ1>]*/;
+
+partial struct Tᴛ1 /*dyn*/ {
+    public nint G;
+}
+
+partial struct Tᴛ2 /*dyn*/ {
+    public nint E;
+}
+
+partial struct T /*[]map<Tᴛ2, Tᴛ1>*/;
+```
+
+**A literal that names a type parameter is not lifted.** A lift is a non-generic C# type, so
+`type G[T any] map[string]struct{ V T }`, or `type L map[string]struct{ V T }` inside a generic
+function, keeps the literal as Go text, and the conversion refuses it by name as an unresolved dynamic
+type rather than emit a type over an unbound `T`. **A func-typed component is not walked**: no lift is
+made for the anonymous struct in `type FN map[string]func(int) struct{ Y int }`, which is refused the
+same way. Both are listed in [Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused).
 
 Guarded by: `NamedMapAnonElement` (a value, a key, both, a pointer value, an interface value, a
 function above the map and a function-local map; a slice of maps with a function above it, an array of
-pointers, a slice of slices and a slice of maps of an interface; each read back and output-compared with
-Go), and the converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`.
+pointers, a slice of slices and a slice of maps of an interface; a map and a slice of maps whose
+nested key and value are both anonymous structs; each read back and output-compared with Go), the
+converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, and the refusal pins
+`TestKnownIssueDefinedComponentLiftRefusalsPinned` and `TestKnownIssueGenericLocalComponentEmissionPinned`.
 <!-- 2026-12-15, P6 item D. Red at 6d105ec583: the guard project fails conversion with 7 unresolved dynamic types; a
      19-shape probe read rc 1 on every map shape. Census, both shapes, std (with tests) and 42 atlas module roots on
      linux/windows/darwin: 0 defined-map sites, so the stdlib -stdlib and -tests footprint is predicted 0.
      Composed elements (P3 neighbour, 2026-12-15): `type S []map[string]struct{ X int }` under a function building
      an S literal was rc 1 at 6d105ec583 and at master; a probe of S, `[2]*struct`, `[][]struct` and
      `[]map[string]interface` read rc 1 with 3 unresolved at base, rc 0 at the cut, built and matched go run.
-     Census with a composed-array arm, same population: 0 sites. -->
+     Census with a composed-array arm, same population: 0 sites.
+     2026-12-16, the D fold (P3 SEAT READ D SHOULD-FIX 1 and 2, COORD 015456Z): the walk lifted the FIRST literal a
+     component reached, so `map[string]map[struct{ A int }]struct{ B int }` and its slice twin left the key raw (rc 1
+     at 087662ad9f); every literal now lifts. A literal naming a type parameter, which the D tip lifted non-generic
+     (CS0246 'T'), is left to the refusal again, as at 6d105ec583. -->
 
 ## A global addressed only by the package's own `_test.go` is still heap-boxed
 A Go pointer to a package-level var aliases that var's real storage, which in C# means the global

@@ -310,6 +310,7 @@
     <None Include="$(MSBuildThisFileDirectory)deferredMarkers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedContainerDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedAliasTypeExpr.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedComponentLiftPins_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypePromotedForwarders.go" />

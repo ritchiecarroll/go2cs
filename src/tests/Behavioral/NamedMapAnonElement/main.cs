@@ -68,6 +68,26 @@ partial struct Q /*[]slice<Qᴛ1>*/;
 
 partial struct F /*[]map<@string, Iᴛ1>*/;
 
+partial struct Nᴛ1 /*dyn*/ {
+    public nint D;
+}
+
+partial struct Nᴛ2 /*dyn*/ {
+    public nint C;
+}
+
+partial struct N /*map[@string, map<Nᴛ2, Nᴛ1>]*/;
+
+partial struct Tᴛ1 /*dyn*/ {
+    public nint G;
+}
+
+partial struct Tᴛ2 /*dyn*/ {
+    public nint E;
+}
+
+partial struct T /*[]map<Tᴛ2, Tᴛ1>*/;
+
 partial struct v {
     internal nint n;
 }
@@ -89,6 +109,8 @@ internal static void main() {
     var a = new A(new ж<Aᴛ1>[]{Ꮡ(new Aᴛ1(Q: 7)), default}.array());
     var q = new Q(new slice<Qᴛ1>[]{[new(R: 8)]}.slice());
     var f = new F(new map<@string, Iᴛ1>[]{new map<@string, Iᴛ1>{["a"] = new v(3)}}.slice());
+    var n = new N(new map<@string, map<Nᴛ2, Nᴛ1>>{["a"] = new map<Nᴛ2, Nᴛ1>{[new(C: 1)] = new(D: 2)}});
+    var t = new T(new map<Tᴛ2, Tᴛ1>[]{new map<Tᴛ2, Tᴛ1>{[new(E: 3)] = new(G: 4)}}.slice());
 
     foreach (var (key, val) in k) {
         fmt.Println(key.A, key.B, val);
@@ -101,6 +123,7 @@ internal static void main() {
     var evalᴛ4 = a[1] == nil;
     var evalᴛ5 = f[0]["a"].M();
     fmt.Println(evalᴛ3, (~a[0]).Q, evalᴛ4, q[0][0].R, evalᴛ5);
+    fmt.Println(n["a"][new Nᴛ2(1)].D, len(n["a"]), t[0][new Tᴛ2(3)].G, len(t));
 }
 
 } // end main_package

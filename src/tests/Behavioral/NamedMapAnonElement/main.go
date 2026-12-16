@@ -39,6 +39,12 @@ type Q [][]struct{ R int }
 
 type F []map[string]interface{ M() int }
 
+// A component reaching two anonymous structs lifts both: a nested map's key and its value, under a map
+// and under a slice.
+type N map[string]map[struct{ C int }]struct{ D int }
+
+type T []map[struct{ E int }]struct{ G int }
+
 type v struct{ n int }
 
 func (x v) M() int { return x.n }
@@ -54,6 +60,8 @@ func main() {
 	a := A{{Q: 7}, nil}
 	q := Q{{{R: 8}}}
 	f := F{{"a": v{3}}}
+	n := N{"a": {{C: 1}: {D: 2}}}
+	t := T{{{E: 3}: {G: 4}}}
 
 	for key, val := range k {
 		fmt.Println(key.A, key.B, val)
@@ -61,4 +69,5 @@ func main() {
 
 	fmt.Println(use(), k[struct{ A, B int }{1, 2}], b[struct{ K int }{1}].V, p["a"].Z, i["a"].M(), l[1].Y)
 	fmt.Println(useSlice(), a[0].Q, a[1] == nil, q[0][0].R, f[0]["a"].M())
+	fmt.Println(n["a"][struct{ C int }{1}].D, len(n["a"]), t[0][struct{ E int }{3}].G, len(t))
 }

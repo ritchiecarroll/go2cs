@@ -541,9 +541,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// of its own, so the cast below rendered the raw Go signature (rc 1, unresolved dynamic type). Lift it
 				// here, as a type assertion naming a literal does (convInterfaceType), before the witness is recorded. A
 				// literal any other site writes, or another registry (production's, another package's) already names,
-				// keeps that site's lift (collectConversionOnlyInterfaceLiterals).
+				// keeps that site's lift (collectConversionOnlyInterfaceLiterals). A literal that mentions a type
+				// parameter (`interface{ Get() T }(b)` in a generic function) is not lifted: the lift is non-generic and
+				// would name an unbound T (CS0246), so the literal stays raw and the conversion refuses it by name.
 				if iface, ok := ifaceType.(*types.Interface); ok && conversionOnlyInterfaceLiteral(iface.String()) &&
-					!v.liftedTypeExists(ifaceLit) && lookupAnyDynamicTypeName(iface.String()) == "" {
+					!literalMentionsTypeParam(iface) && !v.liftedTypeExists(ifaceLit) && lookupAnyDynamicTypeName(iface.String()) == "" {
 					v.convInterfaceType(ifaceLit, DefaultIdentContext())
 				}
 

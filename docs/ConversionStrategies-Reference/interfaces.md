@@ -2206,16 +2206,22 @@ internal static void main() {
 
 A conversion whose literal has no other site and no name of its own takes the function's `_type`
 name, as a lifted type assertion target does. An empty literal, `interface{}(x)`, is `any` and never
-lifts; a literal passed as a call argument was already lifted under the parameter's name.
+lifts; a literal passed as a call argument was already lifted under the parameter's name. A literal
+that names a type parameter, `interface{ Get() T }(b)` in a generic function, does not lift: the lift
+would be a non-generic interface over an unbound `T`, so the conversion refuses the literal by name
+instead (see [Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused)).
 
 Guarded by: `ConversionOnlyInterfaceLiteral` (a selector and a type assertion on a conversion-only
 literal, and the shared-literal control, output-compared with Go), `AnonInterfaceConversion`
-(unchanged: its declared literals keep their names), and the converter test
-`TestNamedMapAndConversionOnlyInterfaceLiteralsLift`.
+(unchanged: its declared literals keep their names), the converter test
+`TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, and the refusal pin
+`TestKnownIssueDefinedComponentLiftRefusalsPinned`.
 <!-- 2026-12-15, P6 item D (G's shape). Red at 6d105ec583: the guard project fails conversion with 1 unresolved dynamic
      type. A first cut that lifted at every conversion renamed AnonInterfaceConversion's main_d to main_type, which is
      why the conversion-only pre-scan exists. Census over std (with tests) and 58 atlas modules on three GOOS: the only
-     sites are reflect/all_test.go:8695-8696, both call arguments lifted already, so the footprint is predicted 0. -->
+     sites are reflect/all_test.go:8695-8696, both call arguments lifted already, so the footprint is predicted 0.
+     Correction 2026-12-16: the atlas population is 42 module roots, not 58 (the D seat post's figure; corrected on
+     the mailbox the same day). The D fold leaves a literal naming a type parameter to the refusal (P3 SHOULD-FIX 2). -->
 
 ## Another package's anonymous interface that embeds named interfaces takes that package's lift, and inherits what it embeds
 <!-- board (ii), 2026-11-20: goldmark's html.WithWriter returns interface{ renderer.Option; Option }, and a call

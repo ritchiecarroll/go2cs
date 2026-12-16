@@ -45,6 +45,17 @@ type S []map[string]struct{ W int }
 
 type A [2]*struct{ Q int }
 
+// A component reaching two literals lifts both: a nested map's key and value, under the map and the array arm, and an
+// interface beside a struct.
+type N map[string]map[struct{ A int }]struct{ B int }
+
+type S2 []map[struct{ J int }]struct{ V int }
+
+type W map[string]map[interface {
+	M() int
+	String() string
+}]struct{ C int }
+
 type v struct{ n int }
 
 func (x v) M() int         { return x.n }
@@ -58,6 +69,9 @@ func main() {
 	i := I{"a": v{4}}
 	sm := S{{"a": {W: 6}}}
 	ap := A{{Q: 7}, nil}
+	n := N{"x": {{A: 1}: {B: 2}}}
+	s2 := S2{{{J: 1}: {V: 5}}}
+	w := W{"a": {v{2}: {C: 9}}}
 
 	type L map[int]struct{ Y int }
 	l := L{1: {Y: 9}}
@@ -70,7 +84,7 @@ func main() {
 	c := interface{ Foo() int }(v{3})
 	var d interface{ Foo() int } = v{3}
 
-	fmt.Println(use(), k[struct{ A, B int }{1, 2}], b[struct{ K int }{1}].V, p["a"].Z, i["a"].M(), l[1].Y, sm[0]["a"].W, ap[0].Q, s, ok, c.Foo(), d.Foo())
+	fmt.Println(use(), k[struct{ A, B int }{1, 2}], b[struct{ K int }{1}].V, p["a"].Z, i["a"].M(), l[1].Y, sm[0]["a"].W, ap[0].Q, s, ok, c.Foo(), d.Foo(), n["x"][struct{ A int }{1}].B, s2[0][struct{ J int }{1}].V, len(w["a"]))
 }
 `
 
@@ -125,6 +139,10 @@ func TestNamedMapAndConversionOnlyInterfaceLiteralsLift(t *testing.T) {
 		"/*map[nint, main_L]*/;",
 		"partial struct S /*[]map<@string, Sᴛ1>*/;",
 		"partial struct A /*[2]ж<Aᴛ1>*/;",
+		"partial struct N /*map[@string, map<Nᴛ2, Nᴛ1>]*/;",
+		"partial struct S2 /*[]map<S2ᴛ2, S2ᴛ1>*/;",
+		"partial interface Wᴛ2 /*dyn*/ {",
+		"partial struct W /*map[@string, map<Wᴛ2, Wᴛ1>]*/;",
 		"fmt.Println(((main_type)(new v(1))).String());",
 		"((main_type)(new v(2)))._<fmt.Stringer>(",
 		"var c = (main_d)(new v(3));",

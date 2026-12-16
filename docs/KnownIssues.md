@@ -2380,6 +2380,43 @@ dynamic-type gate catches the raw text and refuses the package by name, so nothi
      TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
      and its control; a cure turns it red and retires this entry. -->
 
+## An anonymous struct or interface over a type parameter, or inside a func type in a defined map, is refused or does not build {#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused}
+
+**Symptom.** Converting a package with one of these shapes fails, or the package converts and does not build:
+
+- refused by name (the converter reports that an unresolved dynamic type was emitted as raw Go source, names the
+  file and line, and stops before the build):
+  - a defined map whose component is an anonymous struct that names a type parameter, at package level
+    (`type G[T any] map[string]struct{ V T }`) or inside a generic function (`type L map[string]struct{ V T }`);
+  - an anonymous interface that names a type parameter, written only as a conversion's target inside a generic
+    function: `interface{ Get() T }(b).Get()`;
+  - a defined map whose value is a func type returning an anonymous struct:
+    `type FN map[string]func(int) struct{ Y int }`;
+- converted, and the build fails (CS0246 `T`, or the variable's assignment does not compile):
+  - a local defined array of an anonymous struct over a type parameter inside a generic function:
+    `type L [2]struct{ V T }`;
+  - a local variable of an anonymous interface over a type parameter: `var d interface{ Get() T } = b`.
+
+**Cause.** go2cs gives an anonymous struct or interface a C# name of its own (a lift). A defined map's or a
+conversion's lift is a non-generic type, so a literal that names a type parameter is left as Go text, and the
+converter's dynamic-type gate refuses the package by name rather than emit a type over an unbound `T`. No lift is
+made for an anonymous struct inside a func type. The two older sites do lift, but the local array's own declaration
+is not generic, and the variable's lifted interface is not one the generic struct implements in C#.
+
+**Workaround.** Declare the struct or interface at package level as a named generic type (`type entry[T any]
+struct{ V T }`, `type getter[T any] interface{ Get() T }`) and use the name in place of the literal; for the func
+type, name its result (`type result struct{ Y int }`).
+
+<!-- 2026-12-16, P6 item D fold (P3 SEAT READ D 015045Z SHOULD-FIX 1 and 2; COORD 015456Z: keep the refusal for a
+     literal that mentions a type parameter, pin both shapes, disclose the older equal-emission CS0246 sites, pin and
+     disclose the func-typed component and the generic named map). Measured with the fold binary on linux: the four
+     refused shapes read rc 1 with the gate naming `struct{Y int}`, `struct{V T}` (both map shapes) and
+     `interface{Get() T}`; at the D tip 087662ad9f the function-local map and the conversion read rc 0 and failed the
+     C# build (CS0246 'T'), and at 6d105ec583 they were refused as now. The two older sites emit `gen_Lᴛ1
+     /*[2]gen_L<T>*/` and `gv_d<T> d = b;` at both refs. Pinned by TestKnownIssueDefinedComponentLiftRefusalsPinned and
+     TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
+     shape red and retires the line here. -->
+
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
 **Symptom.** A defined slice, map or channel type reports the length of an array inside it as 0 in three shapes:
