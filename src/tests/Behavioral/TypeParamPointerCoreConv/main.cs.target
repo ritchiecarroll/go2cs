@@ -267,6 +267,30 @@ internal static nint sumKeys<P>(P p)
     return s;
 }
 
+internal static (T, bool) setPair<T>(T t)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    ref var a = ref heap(builtin.GoZero<T>(), out var Ꮡa);
+    var p = Ꮡa;
+    p.ValueSlot = t.ΔCopy();
+    var q = @new<T>();
+    return (p.ValueSlot.ΔCopy(), !AreEqual(p, q) && p != nil);
+}
+
+partial struct pairHolder<T, P>
+    where P : /* interface{*T; comparable} */ ICorePointer<P, T>
+{
+    internal T t;
+}
+
+internal static P ptr<T, P>(this ж<pairHolder<T, P>> Ꮡh)
+    where P : /* interface{*T; comparable} */ ICorePointer<P, T>
+{ return P.FromBox((Ꮡh.Ꮡt)); }
+
+internal static bool same<T, P>(this ж<pairHolder<T, P>> Ꮡh)
+    where P : /* interface{*T; comparable} */ ICorePointer<P, T>
+{ return AreEqual(Ꮡh.ptr(), Ꮡh.ptr()); }
+
 internal static void main() {
     var n = Ꮡ(new node(v: 7));
     var np = new NodePtr(n);
@@ -348,6 +372,13 @@ internal static void main() {
     var evalᴛ17 = sumRangeExact(Ꮡ(array<nint>([1, 2, 3])));
     var evalᴛ18 = sumKeys<ArrPtr>(nil);
     fmt.Println(evalᴛ16, rb[2], evalᴛ17, evalᴛ18);
+
+    var (pv, pok) = setPair<nint>(5);
+    var ph = Ꮡ(new pairHolder<node, ж<node>>(t: new node(v: 3)));
+    (ph.ptr().Value).v = 4;
+    var evalᴛ19 = ph.ptr();
+    var evalᴛ20 = ph.same();
+    fmt.Println(pv, pok, ph.t.v, (evalᴛ19.Value).v, evalᴛ20);
 }
 
 } // end main_package

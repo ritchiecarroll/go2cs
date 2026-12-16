@@ -49,6 +49,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(deep))]
 [assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(node))]
+[assembly: GoFieldAccess(typeof(pairHolder<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUpoKClJSCgpSCgoKCpIKUgpSUgpSClIKCgtKClIKCgoKygpSCgrSCgoKCgoKCgtSCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlIKClJSCgpSCgoKCpIKUgpSUgpSClIKCgtKClIKCgoKygpSCgrSCgoKCgoKCgtSCgoLEgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,6 +84,7 @@ public static partial class main_package
     internal partial struct exactHolder<P, T> {}
     internal partial struct holder<P> {}
     internal partial struct inner {}
+    [GoValueClone("t")] internal partial struct pairHolder<T, P> {}
     public partial class ArrPtr {}
     public partial class DeepPtr {}
     public partial class NodePtr {}
