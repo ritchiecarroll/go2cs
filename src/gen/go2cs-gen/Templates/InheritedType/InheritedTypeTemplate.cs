@@ -215,7 +215,7 @@ internal class InheritedTypeTemplate : TemplateBase
         "Channel" => $" : IChannel<{TargetTypeName}>, ISupportMake<{ObjectName}>" +
             (GoMethodNames.Contains("GetEnumerator") ? $", global::System.Collections.Generic.IEnumerable<{TargetTypeName}>" : ""),
         "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>, global::go.golib.IGoValueAssign<{ObjectName}>",
-        "Pointer" => $" : IPointer<{TargetTypeName}>, ICorePointer<{ObjectName}, {TargetTypeName}>, INilPointer",
+        "Pointer" => $" : IPointer<{TargetTypeName}>, ICorePointer<{ObjectName}, {TargetTypeName}>, INilPointer, global::System.IEquatable<{ObjectName}>",
         // Generic-math declarations so a [GoType num:] wrapper satisfies converter-emitted
         // numeric constraints as a type ARGUMENT — slices.Sort's `cmp.Ordered` maps to
         // IAddition/IEquality/IComparisonOperators (time.Duration in runtime/debug's
@@ -371,9 +371,9 @@ internal class InheritedTypeTemplate : TemplateBase
     // base value property too is a duplicate member (CS0102).
     private string EqualityExpression => TypeClass switch
     {
-        // A nil named pointer is a NULL reference (class) — left.Equals would NRE; Equals(a, b)
-        // is null-safe (null == null is true, matching Go's nil == nil).
-        "Pointer" => "Equals(left, right)",
+        // A named pointer is a struct over its box: the pointers are equal when the boxes are (ж<T>'s == answers a null
+        // box and the nil box alike, so nil == nil), with nothing boxed.
+        "Pointer" => "left.m_value == right.m_value",
         UnsafePointerTypeClass => "left.m_value == right.m_value",
         _ => "left.Equals(right)"
     };
@@ -400,17 +400,16 @@ internal class InheritedTypeTemplate : TemplateBase
     // and channel<T>'s own == NilType (no backing store): the wrapper declares no Equals(S), so the old
     // `value.Equals(default(S))` boxed both values into ValueType.Equals, which reads the fields by
     // reflection, and answered the same question (map<K,V>.Equals is ReferenceEquals(m_map); channel<T>
-    // compares its core) at that cost on every `m == nil`. Pointer uses its reference-identity Equals
-    // override, and array/numeric/string/struct/any are not nil-comparable in Go — all keep the default.
+    // compares its core) at that cost on every `m == nil`. Pointer reads its box, and array/numeric/string/struct/any are
+    // not nil-comparable in Go — all keep the default.
     private string NilComparisonExpression => TypeClass switch
     {
         "Slice" => "value.m_value == nil",
         "Map" => $"value.{Value} == nil",
         "Channel" => "value.m_value == nil",
-        // STRUCTURAL nil for pointers (null-safe): a null reference and the canonical typed nil
-        // instance are the same Go nil pointer; the old `value.Equals(default)` NRE'd on a null
-        // reference and reported the canonical instance non-nil.
-        "Pointer" => PointerWrapperMember(ObjectName, "IsNilPointer") == "IsNilPointer" ? "value is null || value.IsNilPointer" : "value is null || ((INilPointer)value).IsNilPointer",
+        // STRUCTURAL nil for pointers: the zero value holds a null box and a typed nil holds the nil box, and both are
+        // the same Go nil pointer. Read off the box, so a wrapper whose name claims IsNilPointer is not boxed to ask.
+        "Pointer" => "value.m_value is null || value.m_value.IsNilPointer",
         UnsafePointerTypeClass => "value.m_value == nil",
         _ => $"value.Equals(default({ObjectName}))"
     };
@@ -549,12 +548,8 @@ internal class InheritedTypeTemplate : TemplateBase
                 // Handle implicit conversions between '{{TypeName}}' and {{ObjectKind}} '{{ObjectName}}'
                 public static implicit operator {{ObjectName}}({{TypeName}} value) => new {{ObjectName}}(value{{ConversionCopy}});
 
-                public static implicit operator {{TypeName}}({{ObjectName}} value) => value{{NullableValueAccess}}{{Value}}{{ConversionCopy}};
+                public static implicit operator {{TypeName}}({{ObjectName}} value) => value.{{Value}}{{ConversionCopy}};
         """;
-
-    // A pointer wrapper is a class, and a nil one can be a C# null (`P np = default;`): its box is then a null
-    // box, which golib reads as nil, so `(*pair)(np)` and `P2(np)` read nil where `value.m_value` faulted.
-    private string NullableValueAccess => TypeClass == "Pointer" ? "?." : ".";
 
     // Go's conversion between a defined type and the struct it is defined over (`counts(c)`, `Counts(x)`)
     // yields a COPY. A wrapper the converter stamped [GoValueClone("Value")] holds reference-backed array
@@ -835,6 +830,8 @@ internal class InheritedTypeTemplate : TemplateBase
     private string ToStringImplementation => TypeClass switch
     {
         "bool" => $"{Value}.ToString().ToLowerInvariant()",
+        // A nil named pointer holds a null box, and prints as a nil *T does.
+        "Pointer" => $"(m_value ?? {PointerPrefix}<{TargetTypeName}>.NilBox).ToString()",
         _ => $"{Value}.ToString()"
     };
 
@@ -1041,9 +1038,10 @@ internal class InheritedTypeTemplate : TemplateBase
 
     // reflect's operations for this named type (golib's IGoTypeOpsSource; trim stage 3c-2b), on EVERY struct wrapper (a
     // named slice, map, array, channel, numeric or struct type): exactly GoTypeOps<itself>, since a decoder reflect.News a
-    // map value of such a type that no source points to (StructTypeTemplate.TypeOpsSourceMembers). A class wrapper (a
-    // named pointer type) carries none: it is a reference type, whose operations golib's fallback loads under Native AOT,
-    // and a pointer's own source would name a pointer to a pointer, and that level's the next, without bound.
+    // map value of such a type that no source points to (StructTypeTemplate.TypeOpsSourceMembers). A defined POINTER type
+    // carries it too: it is a struct over its box (option A, 2026-12-16), a value type, so with no source of its own
+    // golib's fallback would MakeGenericType over it, which Native AOT cannot load. The face names GoTypeOps<itself> and no
+    // level over it: GoTypeOps<T> reaches ж<T> only as a reference type, so the expansion stops there.
     private bool TypeOpsSource => ObjectKind == "struct";
 
     private string TypeOpsSourceInterface => !TypeOpsSource ? "" :
