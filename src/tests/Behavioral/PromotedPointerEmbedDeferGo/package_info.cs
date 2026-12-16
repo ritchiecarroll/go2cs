@@ -57,10 +57,10 @@ using static go.main_package;
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
 [assembly: GoBoundedGoroutine("main.cs", 217, 5, 0)]
 [assembly: GoBoundedGoroutine("main.cs", 243, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 430, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 438, 5, 3)]
-[assembly: GoBoundedGoroutine("main.cs", 451, 5, 4)]
-[assembly: GoBoundedGoroutine("main.cs", 460, 5, 5)]
+[assembly: GoBoundedGoroutine("main.cs", 432, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 440, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 453, 5, 4)]
+[assembly: GoBoundedGoroutine("main.cs", 462, 5, 5)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -70,7 +70,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUloKCpoKCqABYXIKSpoKSgpSCkpSCgpSCkKKSqIKSgoKUgpKClIKSgpSCkoKUgpKWooKClIKSgpiigoKUgpKClIKSgpSigqyigoKUgpKClIKSgpSigqqCkoKUgpKClIKSgpSikoKmopKCpqKSgqaigoKClKKCgoKWooKCgpaCkoKmgpKCqIKSgpSCkoKUgpKCqKKCgsSC2IKCtJaigoKUgqiCgoKS7IKAkoKqgoCSgpKClIKAkoKSgpSCgoKCkpKCgoKCkpKCkoKQkIKSkoKCgoKCkpKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "98-98:1;308-308:1;316-316:1;323-323:1;344-344:1", "", "", "198:17,204:17,210:17,217:21,224:17,230:17,236:17,243:21,249:17,255:17,295:17,303:17,311:17,352:17,367:17,386:17,389:17,401:17,411:17,421:17", "143:39,144:9,398:56,399:9,406:47,407:9,416:44,417:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUloKCpoKCqABYXIKSpoKSgpSCkpSCgpSCkKKSqIKSgoKUgpKClIKSgpSCkoKUgpKWooKClIKSgpiigoKUgpKClIKSgpSigqyigoKUgpKClIKSgpSigqqCkoKUgpKClIKSgpSikoKmopKCpqKSgqaigoKClKKCgoKWooKCgpaCkoKmgpKCqIKSgpSCkoKUgpKCqKKCksSC2IKCtJaigoKUgqiCgpKS7IKAkoKqgoCSgpKClIKAkoKSgpSCgoKCkpKCgoKCkpKCkoKQkIKSkoKCgoKCkpKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "98-98:1;308-308:1;316-316:1;323-323:1;344-344:1", "", "", "198:17,204:17,210:17,217:21,224:17,230:17,236:17,243:21,249:17,255:17,295:17,303:17,311:17,352:17,368:17,387:17,391:17,403:17,413:17,423:17", "143:39,144:9,400:56,401:9,408:47,409:9,418:44,419:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

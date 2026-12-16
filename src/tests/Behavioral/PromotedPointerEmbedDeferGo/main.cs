@@ -349,8 +349,9 @@ internal static void foreignMethodValue(panelHolder ph) {
 internal static void rangeReassignedParameter(ж<point> Ꮡp, slice<ж<point>> ps) { GoFrame ᒐ = default; try {
     ref var pΔ1 = ref Ꮡp.DerefOrNull();
 
-    defer(() => Ꮡp.Value.Show(), ref ᒐ);
-    var f = () => Ꮡp.Get();
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
+    var recvʗ1 = Ꮡp;
+    var f = () => recvʗ1.Get();
     foreach (var (_, vᴛ1) in range(ps)) {
         Ꮡp = vᴛ1;
         pΔ1 = ref Ꮡp.DerefOrNull();
@@ -364,7 +365,7 @@ partial interface shower {
 }
 
 internal static void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
-    defer(() => sΔ1.Show(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Show(), sΔ1, ref ᒐ);
     foreach (var (_, vᴛ1) in range(ss)) {
         sΔ1 = vᴛ1;
 
@@ -383,8 +384,9 @@ internal static nint Say(this ж<point> Ꮡp) {
 }
 
 internal static ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r = default; GoFrame ᒐ = default; try {
-    defer(() => r.Say(), ref ᒐ);
-    var f = () => r.Say();
+    defer(ᴛ0 => ᴛ0.Say(), r, ref ᒐ);
+    var recvʗ1 = r;
+    var f = () => recvʗ1.Say();
     var fʗ1 = f;
     defer(() => fʗ1(), ref ᒐ);
     r = b;
@@ -398,7 +400,7 @@ internal static sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = defaul
     defer([GoFunc("namedInterfaceResult.func1")] () => {
         fmt.Println("recovered", recover() != nil);
     }, ref ᒐ);
-    defer(() => s.Say(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Say(), s, ref ᒐ);
     s = new pointжsayer(b);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 

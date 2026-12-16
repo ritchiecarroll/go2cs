@@ -810,10 +810,10 @@ first hop that is an unexported embed of a foreign package: that field is `inter
 holding it is declared in the field's own package, which forwards the method on it. The same holds through a
 value embed, a third package and a local pointer embed. A method value copies the struct the path ends at,
 which copies the embed the method is declared on, as Go's binding does:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:165-168 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:166-169 -->
 ```csharp
-    var recvʗ1 = p.Plain.Value;
-    var read = () => recvʗ1.Read();
+    var recvʗ2 = p.Plain.Value;
+    var read = () => recvʗ2.Read();
     p.Plain.Bump();
     fmt.Println(p.Plain.Value.Read(), vh.Plain.Read(), oh.Outer.Value.Inner.Read(), th.Third.Value.Shell.Peek(), lh.local.Value.Plain.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.Read()))(p));
 ```
@@ -823,10 +823,10 @@ CS0122.
 Where a POINTER lies beyond that hop, a copy of the struct would share the value Go copies, so the path cannot
 end there. When the next hop is an exported field that Go promotes onto that struct, the path names it from the
 struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tally }`):
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:175-176 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:176-177 -->
 ```csharp
-    var recvʗ2 = ch.Chain.Value.Tally.Value;
-    var cht = () => recvʗ2.Total();
+    var recvʗ3 = ch.Chain.Value.Tally.Value;
+    var cht = () => recvʗ3.Total();
 ```
 Before, it was `ch.Chain.Value.link.Tally.Value`: CS0122. When the value the method is declared on lies past
 the hidden embed itself (`pi.Read` through `PtrIn{ *counter }`), no path this package can write takes Go's

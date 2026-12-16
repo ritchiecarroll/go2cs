@@ -13,7 +13,8 @@
 // embed when it ran (`() => Ꮡop.Value.Show()`), so a write to the embed after the statement moved the call. A method on
 // a VALUE embed below a pointer embed takes that value's address as `ᴛ0` the same way, and past two pointer embeds, or in
 // a method value, the box of the LAST pointer, whose pointee holds the value at a fixed place: Go evaluates every
-// pointer on the path at the statement, the receiver variable's own pointer too when the function re-points it.
+// pointer on the path at the statement, the receiver variable's own pointer too when the function re-points it: by an
+// assignment, a range clause, or a return into a named result.
 
 package main
 
@@ -88,6 +89,10 @@ func methodValueBelowTwoPointers(t twoPtrValue) { f := t.Show; t.ptrThenValue = 
 
 func reassignedPointer(p, q *point) { defer p.Show(); p = q; _ = p }
 
+func rangeAssignedPointer(q *point, qs []*point) { defer q.Show(); for _, q = range qs {}; _ = q }
+
+func namedResultPointer(b *point) (r *point) { defer r.Show(); return b }
+
 func main() {}
 `)
 
@@ -134,6 +139,8 @@ func main() {}
 		"var recvʗ1 = op.point;",
 		"var recvʗ1 = t.ptrThenValue.Value.midv;",
 		"defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);",
+		"defer(ᴛ0 => ᴛ0.Show(), Ꮡq, ref ᒐ);",
+		"defer(ᴛ0 => ᴛ0.Show(), r, ref ᒐ);",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("missing %s in:\n%s", want, mainCs)

@@ -277,7 +277,8 @@
   One rule now covers every such binding: a deferred or spawned call, or a method value, binds its final receiver
   at the statement through every pointer on the path, as Go evaluates it. Past two pointer embeds, in a method
   value through a pointer or on a value variable (`f := o.Get`), and on a parameter the function re-points
-  (`defer p.Show(); p = other`), the converted code read a pointer when the call ran and moved the call; a void
+  (`defer p.Show(); p = other`, a range clause `for _, p = range ps`, or `return b` into a named result `r`),
+  the converted code read a pointer when the call ran and moved the call; a void
   method with an argument past two pointers was CS1503.
   Past another package's unexported embed it builds where Go
   promotes an exported pointer embed through it, and is otherwise refused by name (GO2CS2026).

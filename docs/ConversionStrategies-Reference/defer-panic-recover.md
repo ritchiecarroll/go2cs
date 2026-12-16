@@ -1556,7 +1556,7 @@ defer(Ꮡs.release, ref ᒐ);                 // DeferCallOrder's acquireAndWork
 A pointer method PROMOTED through an embedded POINTER binds that pointer's box. `defer o.Move(7)` and `go o.Later(c)`
 with `type outer struct{ *point }` and `Move` on `*point` evaluate the method value's receiver, the embedded pointer, at
 the statement, and the delegate binds the `ж<point>` overload there:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedDeferGo/main.cs.target:118-119 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedDeferGo/main.cs.target:121-122 -->
 ```csharp
 var oʗ1 = o;
 defer(oʗ1.point.Move, (nint)7, ref ᒐ);
@@ -1590,7 +1590,9 @@ explicitly: `defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ)` 
 the binding: `var recvʗ1 = op.point;` and then `var f = () => recvʗ1.Get();` for `f := op.Get`, and
 `var recvʗ1 = o.point;` with `var f = recvʗ1.Get;` on a VALUE receiver variable `o`, where `Ꮡ(o).Get` read `o.point`
 at each call. A receiver variable the function re-points is read at the statement too: a parameter, receiver or named
-result assigned or addressed anywhere in the function, or a package variable, so `defer p.Show(); p = other` is
+result assigned, addressed or assigned by a range clause anywhere in the function, a named result of a function with a
+`return` that has operands (which assigns it before the deferred calls run), or a package variable, so
+`defer p.Show(); p = other` is
 `defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ)`, where the thunk read `Ꮡp` when it ran. A local needs nothing: the capture copy
 already holds the value it had at the statement. Past another package's unexported VALUE embed the walk names the
 exported pointer Go promotes through it, `phʗ1.Panel.Value.Frame.Say` for `defer ph.Say()` over

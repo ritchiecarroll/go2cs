@@ -1143,9 +1143,10 @@ func recvIsPointerOrInterface(sig *types.Signature, xType types.Type) bool {
 // liveReceiverRootChanges reports whether a deferred, spawned or method-value receiver variable can hold another value
 // when the call runs than at the statement, where the converted thunk reads the variable itself rather than a capture
 // copy: a package variable, which any function the body calls may write, and a parameter, receiver or named result of
-// the function that is assigned, incremented or addressed anywhere in it (paramReassigned; its closures included). A
-// local the capture hoist copies at the statement is never one; a local the lambda reads live (identReadLiveInLambda)
-// is one when it is written the same way.
+// the function that is assigned, incremented, addressed or assigned by a range clause anywhere in it (paramReassigned;
+// its closures included), and a named result of a function with a return that has operands, which assigns it before
+// the deferred calls run (namedResultAssignedByReturn). A local the capture hoist copies at the statement is never one;
+// a local the lambda reads live (identReadLiveInLambda) is one when it is written the same way.
 func (v *Visitor) liveReceiverRootChanges(ident *ast.Ident) bool {
 	obj, ok := v.info.Uses[ident].(*types.Var)
 
@@ -1165,7 +1166,64 @@ func (v *Visitor) liveReceiverRootChanges(ident *ast.Ident) bool {
 		return false
 	}
 
-	return paramReassigned(v.info, v.currentFuncDecl.Body, obj)
+	return paramReassigned(v.info, v.currentFuncDecl.Body, obj) || namedResultAssignedByReturn(v.currentFuncDecl, v.info, obj)
+}
+
+// namedResultAssignedByReturn reports whether obj is a named result of funcDecl, or of a function literal in its body,
+// whose function has a return statement with operands: `return b` assigns every named result before the deferred
+// calls run. A return inside a nested function literal is that literal's own.
+func namedResultAssignedByReturn(funcDecl *ast.FuncDecl, info *types.Info, obj *types.Var) bool {
+	declaresResult := func(results *ast.FieldList) bool {
+		if results == nil {
+			return false
+		}
+
+		for _, field := range results.List {
+			for _, name := range field.Names {
+				if info.Defs[name] == obj {
+					return true
+				}
+			}
+		}
+
+		return false
+	}
+
+	returnsOperands := func(body *ast.BlockStmt) bool {
+		found := false
+
+		ast.Inspect(body, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.ReturnStmt:
+				if len(node.Results) > 0 {
+					found = true
+				}
+			}
+
+			return !found
+		})
+
+		return found
+	}
+
+	if declaresResult(funcDecl.Type.Results) {
+		return funcDecl.Body != nil && returnsOperands(funcDecl.Body)
+	}
+
+	assigned := false
+
+	ast.Inspect(funcDecl.Body, func(n ast.Node) bool {
+		if lit, isLit := n.(*ast.FuncLit); isLit && declaresResult(lit.Type.Results) {
+			assigned = returnsOperands(lit.Body)
+			return false
+		}
+
+		return !assigned
+	})
+
+	return assigned
 }
 
 // funcDeclParameterLike reports whether obj is a receiver, parameter or named result of funcDecl or of a function literal
