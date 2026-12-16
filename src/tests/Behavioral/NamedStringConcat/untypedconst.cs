@@ -39,6 +39,12 @@ internal static void untypedConstArm() {
     names["k"] += ((partialName)unknownPrefix);
     fmt.Println(h.name, escaped.Value, names["k"]);
 
+    [GoFunc("untypedConstArm.func1")] ж<partialName> @ref() => Ꮡesc;
+    @ref().Value += ((partialName)unknownPrefix);
+    (acc) += ((partialName)unknownPrefix);
+    (escaped.Value) += ((partialName)unknownPrefix);
+    fmt.Println(esc, acc);
+
     partialName folded = unknownPrefix + "q";
     fmt.Println(t, u, w, acc, folded, len(u), u == ((partialName)unknownPrefix) + s + ((partialName)unknownPrefix));
 }

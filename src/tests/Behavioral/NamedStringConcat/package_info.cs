@@ -57,7 +57,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "AAgelAAIBIKWgoKWgpaWgpaCloKWlA==")]
-[assembly: GoPositionMap("untypedconst.go", "untypedconst.cs", "AAwagoKU5oKCloKCgoKIhIKCgoKCgpaC")]
+[assembly: GoPositionMap("untypedconst.go", "untypedconst.cs", "AAwagoKU5oKCloKCgoKIhIKCgoKCgpiCgoKCloI=", "45-45:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

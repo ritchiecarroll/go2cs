@@ -40,6 +40,14 @@ func untypedConstArm() {
 	names["k"] += unknownPrefix
 	fmt.Println(h.name, *escaped, names["k"])
 
+	// A compound assignment to a target with no identifier root: a deref of a call result, a parenthesized target and
+	// a parenthesized deref.
+	ref := func() *partialName { return &esc }
+	*ref() += unknownPrefix
+	(acc) += unknownPrefix
+	(*escaped) += unknownPrefix
+	fmt.Println(esc, acc)
+
 	// Two constants fold to one untyped string before the defined type is applied.
 	var folded partialName = unknownPrefix + "q"
 	fmt.Println(t, u, w, acc, folded, len(u), u == unknownPrefix+s+unknownPrefix)
