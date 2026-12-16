@@ -677,7 +677,7 @@ internal static Action fn3 = [GoFunc("init.func1")] () => {
 partial struct self {
 }
 
-partial class Loop /*ж<Loop>*/;
+partial struct Loop /*ж<Loop>*/;
 
 internal static readonly ж<Loop> Ꮡloop1 = new StaticBox<Loop>(default(Loop));
 internal static ref Loop loop1 => ref ((StaticBox<Loop>)Ꮡloop1).ValueSlot;

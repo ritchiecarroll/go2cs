@@ -88,7 +88,6 @@ public static partial class gob_internal_test_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Rec")] partial class TestBadRecursiveType_Rec {}
     [GoValueClone("a")] partial struct ArrayStruct {}
     [GoValueClone("T")] partial struct DT {}
     [GoValueClone("A")] partial struct Direct {}
@@ -96,6 +95,7 @@ public static partial class gob_internal_test_package
     [GoValueClone("Ignore_e")] partial struct IT0 {}
     [GoLocalName("Type5")] [GoValueClone("A", "B")] partial struct TestArray_Type5 {}
     [GoLocalName("Type6")] [GoValueClone("A")] partial struct TestArray_Type6 {}
+    [GoLocalName("Rec")] partial struct TestBadRecursiveType_Rec {}
     [GoLocalName("Test")] partial struct TestDecodeErrorMultipleTypes_Test {}
     [GoLocalName("T")] partial struct TestDecodePartial_T {}
     [GoLocalName("Type7")] partial struct TestDefaultsInArray_Type7 {}

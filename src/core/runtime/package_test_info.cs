@@ -322,8 +322,6 @@ public static partial class runtime_test_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("I")] internal partial class TestAppendGeneric_I {}
-    [GoLocalName("T")] internal partial class TestDeferKeepAlive_T {}
     internal partial interface TestMapInterfaceKey_GrabBag_i1 {}
     internal partial interface locker2 {}
     internal partial interface mapBenchmarkElemType<ΔT> {}
@@ -353,6 +351,7 @@ public static partial class runtime_test_package
     [GoLocalName("node")] internal partial struct BenchmarkWriteBarrier_node {}
     [GoLocalName("OSVersionInfoEx")] [GoValueClone("CSDVersion")] internal partial struct Test64BitReturnStdCall_OSVersionInfoEx {}
     [GoLocalName("testt")] internal partial struct TestAddrRangesFindSucc_testt {}
+    [GoLocalName("I")] internal partial struct TestAppendGeneric_I {}
     [GoLocalName("key")] internal partial struct TestArrayHash_key {}
     [GoLocalName("mt")] internal partial struct TestChanSendInterface_mt {}
     internal partial struct TestCheckPtr2_testCases {}
@@ -370,6 +369,7 @@ public static partial class runtime_test_package
     [GoLocalName("T")] internal partial struct TestCleanupUnreachablePointer_T {}
     [GoLocalName("Z")] internal partial struct TestCleanupZeroSizedStruct_Z {}
     [GoLocalName("T")] internal partial struct TestCleanup_T {}
+    [GoLocalName("T")] internal partial struct TestDeferKeepAlive_T {}
     internal partial struct TestExitHooks_scenarios {}
     internal partial struct TestFinalizerRegisterABI_tests {}
     [GoLocalName("T")] internal partial struct TestFinalizerType_T {}
@@ -510,7 +510,6 @@ public static partial class runtime_test_package
     internal partial struct ttiWrapper {}
     internal partial struct uint8Pair {}
     internal partial struct xtreeNode {}
-    public partial class Tintptr {}
     public partial interface I {}
     public partial interface I1 {}
     public partial interface I2 {}
@@ -545,6 +544,7 @@ public static partial class runtime_test_package
     public partial struct TS {}
     public partial struct Tint {}
     public partial struct TintPointer {}
+    public partial struct Tintptr {}
     public partial struct Tslice {}
     public partial struct Tstr {}
     public partial struct Visitor {}

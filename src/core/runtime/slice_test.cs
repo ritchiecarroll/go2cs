@@ -776,7 +776,7 @@ public static void TestAppendByteCapInLoop(ж<testing.T> t) {
     }
 }
 
-internal partial class TestAppendGeneric_I /*ж<nint>*/;
+internal partial struct TestAppendGeneric_I /*ж<nint>*/;
 
 public static void TestAppendGeneric(ж<testing.T> t) {
     var r = testAppendGeneric<TestAppendGeneric_I>(100);
