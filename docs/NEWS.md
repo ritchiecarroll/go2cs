@@ -290,6 +290,8 @@ this section. Each change below is described in full on the
   Rebuild what you compiled against either package.
 - **A named pointer type** (`type P *T`) is a struct over its box, where it was a class, so its zero value is a typed
   nil, not `null`. In the standard library this is Windows' `syscall.Pointer`: rebuild what you compiled against it.
+  Under Native AOT, `reflect` can no longer build an array, slice, map or channel of one at run time (exit status 2;
+  [Known issues](KnownIssues.md#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time)).
 - **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
 - **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
   method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes
@@ -1481,7 +1483,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:3144-3148#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:3166-3170#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

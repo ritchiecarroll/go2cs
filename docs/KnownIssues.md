@@ -1365,7 +1365,7 @@ names (`type DF func(int) bool` is a delegate, `type DST struct{ M int }` a stru
 struct, it builds that declaration from the literal's own syntax, which only the package that declares the alias
 holds. Declared from the alias's spelling instead, the type was a wrapper that could not be called or have its fields
 read, and the package did not compile, so go2cs refuses it. A pointer is not refused: a defined type over any named
-pointer type, an alias included, declares its pointer class from the go/types target.
+pointer type, an alias included, declares its pointer struct from the go/types target.
 
 A same-package alias of any kind converts, and so does another package's alias of a slice, array, map, chan,
 pointer or interface type.
@@ -2222,8 +2222,8 @@ type), and give an explicit pointer instantiation a parameter of the type parame
 `type G[T any] *T`, or a type defined over an instantiation of one, `type G2 G[pair]`. The diagnostic names the
 declaration.
 
-**Cause.** go2cs emits a named pointer type as a class over the pointer, and that class takes no type parameters, so
-`G[pair]` would name a class that does not exist and the package would not build. The conversion is refused rather
+**Cause.** go2cs emits a named pointer type as a struct over the pointer, and that struct takes no type parameters, so
+`G[pair]` would name a struct that does not exist and the package would not build. The conversion is refused rather
 than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
 over one, in the same package or another (`type P2 P` over `type P *pair`, `type B lib.P`).
 
@@ -2493,28 +2493,34 @@ returns (`len(f())`).
      array<T, N>. 2026-12-11, P2 (E2 restack onto T33): 3b lands second, so the type-argument and struct-field arms
      and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure. -->
 
-## Under Native AOT, `reflect.New`, `MakeChan` and `MakeMap` can exit with status 2 for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
+## Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can exit with status 2 for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can end the program with exit status 2 and a
-`System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them:
+`System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them. A
+"defined pointer" below is a defined type whose underlying type is a pointer, such as `type P *T`:
 
-- `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct element type;
-- `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct or string element type;
-- `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct key or value type, or a pointer key.
+- `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct or defined-pointer element type;
+- `reflect.MakeSlice(reflect.SliceOf(t), n, n)`, for a defined-pointer element type;
+- `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct, string or defined-pointer element type;
+- `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct or defined-pointer key or value type, or a pointer key.
 
-It happens when no compiled code in the program uses that pointer, array, channel or map type itself. Building the
-type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
-`reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice`, `Append`, `Value.Slice` and `Value.Slice3` run.
-The same calls over a pointer type (`reflect.New` of a `*T`, a channel of pointers, a map from string to pointer) run.
+It happens when no compiled code in the program uses that pointer, array, slice, channel or map type itself. Building
+the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
+`reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice` of a struct element, `Append`, `Value.Slice` and
+`Value.Slice3` run. The same calls over an unnamed pointer type (`reflect.New` of a `*T`, an array or channel of
+`*T`, a map from string to `*T`) run.
 
 **Cause.** Each of these calls makes a .NET generic type at run time: golib's `array<T>` for the array, or
-`channel<T>` or `map<K, V>`. The JIT compiles such a type when it is first used. A Native AOT image has only
-the code compiled into it, and when one of the type arguments is a .NET value type (a Go struct, and also a Go
-string, which golib represents as a struct) and nothing in the program used that exact type, there is none.
+`slice<T>`, `channel<T>` or `map<K, V>`. The JIT compiles such a type when it is first used. A Native AOT image has
+only the code compiled into it, and when one of the type arguments is a .NET value type and nothing in the program
+used that exact type, there is none. A Go struct is a .NET value type, and so are a Go string, which golib
+represents as a struct, and a defined pointer type, which go2cs makes a struct over the pointer.
 
 **Workaround.** Publish without Native AOT: the converted project's default `dotnet publish` (ReadyToRun) and a
 framework-dependent build run the same code under the JIT. Where Native AOT is required, use the type the call makes
-somewhere in the program (`[N]T{}`, `make(chan T)`, `map[K]V{}`), so the compiler has the code.
+somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the code. That does not reach
+`reflect.New` of an `ArrayOf` type: using `[N]T` in the program compiles the array but not the type operations
+`reflect.New` asks for, and the call still exits with status 2 (measured for a defined-pointer element).
 <!-- 2026-12-09, P5 (seat P5-AOT-DEEPEQUAL, COORD rulings 20261209T121551Z (b): a limitation line in this seat, pinned by
      the probe cases, Native AOT only). Measured at master 1053fcf9ce with a 21-case probe published Native AOT linux-x64
      (ILC from the .NET 10.0.400 SDK, partial trim), one case per process, every case equal to go run on the JIT. With
@@ -2546,7 +2552,23 @@ somewhere in the program (`[N]T{}`, `make(chan T)`, `map[K]V{}`), so the compile
      in GoReflect.MakeSizedArray, whose Activator.CreateInstance needs array<qt>'s constructor. Nothing runs the probe
      automatically: wiring it into a gate is P5-AOTPROBE-WIRE, filed post-.5. The probe sits under GolibTests/testdata,
      where no gate transpiles it (under src/tests/Behavioral every .go is); GolibTests.csproj compiles none of its
-     files. -->
+     files.
+     2026-12-16, R (option A, the defined-pointer storage reinterpret, COORD 234513Z; P3's hole 6, AOT smoke over the
+     reflect constructors; ruled (a) here by COORD 132608Z): option A makes a defined pointer type a struct over its
+     box, so its array, slice, channel and map are value-type instantiations. The defined-pointer element, the
+     MakeSlice line and the workaround's ArrayOf limit are new. Measured win-x64 with the probe
+     src/tests/GolibTests/testdata/aotprobe-definedptr (twelve cases, one per process; JIT == go run in all of them),
+     first as a scratch copy at the cut 84c17acabd and then as committed at 0b8b1f2541, with the same result. Exit 2
+     for PT (type PT *int) on array`1[PT], slice`1[PT], map`2[PT,System.IntPtr], map`2[string,PT] and
+     channel`1[PT], and for PB (type PB *pair) on array`1[PB]. Passed: the *int controls (array New, map key, chan).
+     With [2]PW, chan PW and map[PW]int used in compiled code, map and chan passed, while New of ArrayOf(2, PW) still
+     exited 2 on GoTypeOps`1[array`1[PW]]. The struct element's [N]T workaround stays unmeasured, as above. The
+     probe's expected.txt is that program's own measurement.
+     BASE ARM MEASURED, A REGRESSION: the same probe, converter and core at the cut's base 918ef457b3, where a defined
+     pointer type was a class, one ILC publish: all twelve cases print go's line. So option A moves seven cases (1-6
+     and 12) from running to exit 2: a reference-type argument took the shared canonical code, a struct argument
+     needs its own instantiation.
+     The per-type AOT roots that would cure one level are a separate seat (COORD 132608Z (b)). -->
 
 ## Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 
