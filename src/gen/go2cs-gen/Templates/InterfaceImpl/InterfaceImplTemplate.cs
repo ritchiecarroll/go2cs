@@ -77,6 +77,13 @@ internal class InterfaceImplTemplate : TemplateBase
     // the box field itself — `this.File.Read(p)`; deref'ing first strands the receiver (CS1929).
     public HashSet<string> EmbedHopBoxMethods = [];
 
+    // With MIXED depth-1 embed kinds (go-redis's `Client { *baseClient; cmdable; hooks }`) the hop
+    // takes only the members it provides — the same gate the pointer adapter applies. A member outside
+    // it (Ping, from the func-type embed `cmdable`) promotes from another embed, so it falls through to
+    // the arms below exactly as with no pointer embed; through the hop it bound nothing (CS1929). Null
+    // when the pointer embed is the only depth-1 embed, which keeps the unconditional hop.
+    public HashSet<string>? EmbedHopMemberNames;
+
     // Methods declared on a VALUE-embedded field of the hop type with a POINTER receiver bind a
     // projected field box — `this.TCPConn.of(TCPConn.Ꮡconn).Read(p)` (net CS1929 x2); the map
     // carries the `.of(…)` suffix per method name.
@@ -397,7 +404,7 @@ internal class InterfaceImplTemplate : TemplateBase
                         // through the embedded interface. In Go the two are different names, an unexported one being package-qualified.
                         receiver = $"this.{shadowedEmbed}";
                     }
-                    else if (!methodOverriden && EmbedHop is not null)
+                    else if (!methodOverriden && EmbedHop is not null && (EmbedHopMemberNames is null || EmbedHopMemberNames.Contains(simpleMethodName)))
                     {
                         if (EmbedHopDeepPaths is not null && EmbedHopDeepPaths.TryGetValue(simpleMethodName, out string? deepPath))
                             receiver = $"this.{EmbedHop}{deepPath}";
