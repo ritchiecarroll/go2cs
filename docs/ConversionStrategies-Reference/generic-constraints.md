@@ -279,6 +279,72 @@ darwin, and none in atlas ranks 1-25 on linux and windows; std's one erased site
 that carries methods beside the pointer term is still refused (GO2CS2005). COORD 032755Z put the assignment arm in
 this seat: at the prior tip the field set, the initialized var and the return failed CS0029 x3. -->
 
+The same box serves every other place such a parameter meets its pointer. An address taken through the dereference
+names the pointee rather than a copy of it, and a dereference of a field of the parameter's type reads and writes the
+interface's `Value`:
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.go:80-93 -->
+```go
+func addrField[P ~*deep](p P) *int { return &(*p).v }
+
+func addrSelf[P ~*deep](p P) *deep { return &*p }
+
+func addrNested[P ~*deep](p P) *int { return &(*p).in.v }
+
+func addrExact[P *deep](p P) *int { return &(*p).v }
+
+// A dereference of a field whose type is the parameter, read and written.
+type derefHolder[P ~*deep] struct{ p P }
+
+func (h derefHolder[P]) read() int { return (*h.p).v }
+
+func (h derefHolder[P]) write(d deep) { *h.p = d }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:113-141 -->
+```csharp
+internal static ж<nint> addrField<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p?.Box).Ꮡv; }
+
+internal static ж<deep> addrSelf<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p?.Box).nilcheck(); }
+
+internal static ж<nint> addrNested<P>(P p)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (p?.Box).Ꮡin.Ꮡv; }
+
+internal static ж<nint> addrExact(ж<deep> p)
+    /* where P : *deep (erased: P renders as ж<deep>) */
+{ return p.Ꮡv; }
+
+partial struct derefHolder<P>
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{
+    internal P p;
+}
+
+internal static nint read⁔<P>(/*this*/ derefHolder<P> h)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ return (h.p.Value).v; }
+
+internal static void write⁔<P>(/*this*/ derefHolder<P> h, deep d)
+    where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
+{ h.p.Value = d; }
+```
+
+`&*p` checks the box for nil, so it panics on a nil `p` as Go does; the erased `[P *deep]` takes the plain pointer
+parameter's form. A `*deep` passed as a `P` argument, listed in a `[]P` or a positional `derefHolder[P]{q}`, or
+appended to a `[]P` is `P.FromBox(q)`. A `P` declared, assigned, returned or passed where `*deep` is expected, which
+Go allows because `*deep` is unnamed, is `(p?.Box)`, and a `*deep` parameter the callee takes by `ref` receives
+`ref (p?.Box).DerefOrNull()`. `len(p)` under `[P ~*[3]int]` is `3`, the length of every type in the set. (Guarded by
+the same row's address, field-dereference, assignability and `len` arms, values vs Go.)<!-- 2026-12-16 (P1, COORD
+095139Z ruling on P3 092753Z MF1/SF2/SF3/NIT4/NOTE5): at 918ef457b3 the row failed CS1525 at the field write
+`ж<h.p> = d`, and the emission took the address of a copy (`Ꮡ((p.Value)).Ꮡv`, `Ꮡ(p.Value)`), passed
+`q.OrTypedNil()` into P, and assigned a bare P to ж<deep>. The erased `&(*p).v` lost its write at master. A len or
+cap operand that calls or receives keeps Go's evaluation and reads `(x?.Box).Value`, as a named array pointer does. -->
+
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
 Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one
