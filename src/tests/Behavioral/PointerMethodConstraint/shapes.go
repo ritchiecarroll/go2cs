@@ -123,6 +123,17 @@ type Num int
 
 func (n *Num) Set(s string) { x, _ := strconv.Atoi(s); *n = Num(x) }
 
+// k. A generic type under an INLINE pointer-method constraint, instantiated here and written as a composite literal.
+// Neither method calls through PT, so both convert; the literal names only the type arguments the C# type keeps.
+type Tagged[T any, PT interface {
+	*T
+	Set(string)
+}] struct{ v T }
+
+func (t Tagged[T, PT]) Size() int { return 1 }
+
+func (t *Tagged[T, PT]) Ptr() PT { return &t.v }
+
 func shapes() {
 	fmt.Println(*Make[Ref]("abcd"), *Make[Label]("m"))
 	fmt.Println(ZeroThenSet[Ref]("xy"))
@@ -135,4 +146,7 @@ func shapes() {
 	fmt.Println(Deferred[Label]("d"), InGoroutine[Ref]("goes"))
 	fmt.Println(Describe[Named]("i"))
 	fmt.Println(New[Num]("42"), New[Ref, *Ref]("both"))
+	tg := Tagged[Label, *Label]{v: Label{L: "k"}}
+	tg.Ptr().Set("tagged")
+	fmt.Println(tg.Size(), tg.v)
 }
