@@ -3642,6 +3642,38 @@ func pointerPromotedValuePath(sel *types.Selection) []*types.Var {
 	return promotedPathCrossingPointer(sel)
 }
 
+// pointerPromotedBoxPath returns the embedded fields a POINTER-receiver method promoted through an embedded pointer walks,
+// when the last of them is that pointer, the receiver the method is called on: `o.Move` over `type outer struct{ *point }`
+// with `Move` on `*point`. Go evaluates that pointer where the method value, or the deferred or spawned call, is bound.
+// Nil for any other selection: a method on a value embed reached through a pointer takes that embed's address instead.
+func pointerPromotedBoxPath(sel *types.Selection) []*types.Var {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return nil
+	}
+
+	recvPtr, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer)
+
+	if !isPtrRecv {
+		return nil
+	}
+
+	path := promotedPathCrossingPointer(sel)
+
+	if len(path) == 0 {
+		return nil
+	}
+
+	lastPtr, isPtr := types.Unalias(path[len(path)-1].Type()).(*types.Pointer)
+
+	if !isPtr || !types.Identical(lastPtr.Elem(), recvPtr.Elem()) {
+		return nil
+	}
+
+	return path
+}
+
 // valuePromotedValuePath reports a value method promoted through value embeds only (selection depth 2 or more, no
 // pointer on the path or in the receiver expression). A copy of the outer receiver copies the embed the method is
 // declared on, so the receiver temp that serves a direct method serves this one unchanged.

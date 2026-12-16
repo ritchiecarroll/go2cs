@@ -35,6 +35,40 @@ partial struct counted {
     /*embed*/ public ж<PromotedPointerEmbedDeferGo.lib_package.Counter> Counter;
 }
 
+partial struct midv {
+    /*embed*/ internal point point;
+}
+
+partial struct ptrThenValue {
+    /*embed*/ internal ж<midv> midv;
+}
+
+partial struct Counter {
+    /*embed*/ public ж<PromotedPointerEmbedDeferGo.lib_package.Counter> ΔCounter;
+}
+
+partial struct wrap2 {
+    /*embed*/ public ж<Counter> Counter;
+}
+
+partial struct alt /*outer*/;
+
+// Go method set entry for 'alt.Get()', which outer promotes from an embedded field; alt is defined over it.
+internal static nint Get(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Get();
+
+// Go method set entry for 'alt.Later()', which outer promotes from an embedded field; alt is defined over it.
+internal static void Later(this alt recvᴛ, channel/*<-*/<nint> c) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Later(c);
+
+// Go method set entry for 'alt.Move()', which outer promotes from an embedded field; alt is defined over it.
+internal static void Move(this alt recvᴛ, nint d) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Move(d);
+
+// Go method set entry for 'alt.Reset()', which outer promotes from an embedded field; alt is defined over it.
+internal static void Reset(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Reset();
+
+partial struct chained {
+    /*embed*/ public ж<PromotedPointerEmbedDeferGo.lib_package.Chain> Chain;
+}
+
 internal static nint moved(outer o) { GoFrame ᒐ = default; try {
     var oʗ1 = o;
     defer(oʗ1.point.Move, (nint)7, ref ᒐ);
@@ -80,6 +114,36 @@ internal static void foreign(counted c) { GoFrame ᒐ = default; try {
     c.Counter.Value.Add(1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static void valueAfterPointer(ptrThenValue v) { GoFrame ᒐ = default; try {
+    var vʗ1 = v;
+    defer(vʗ1.midv.of(midv.Ꮡpoint).Move, (nint)4, ref ᒐ);
+    v.x = 50;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void renamed(Counter c) { GoFrame ᒐ = default; try {
+    var cʗ1 = c;
+    defer(cʗ1.ΔCounter.Add, (nint)10, ref ᒐ);
+    c.ΔCounter = Ꮡ(new lib.Counter(N: 900));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void renamedDeep(wrap2 w) { GoFrame ᒐ = default; try {
+    var wʗ1 = w;
+    defer(wʗ1.Counter.Value.ΔCounter.Add, (nint)1, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void reboundAlt(ж<alt> Ꮡa) { GoFrame ᒐ = default; try {
+    ref var a = ref Ꮡa.DerefOrNull();
+
+    defer(Ꮡa.Value.point.Move, (nint)7, ref ᒐ);
+    a.point = Ꮡ(new point(100, 0));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void chain(chained c) { GoFrame ᒐ = default; try {
+    var cʗ1 = c;
+    defer(cʗ1.Chain.Value.Tally.Plus, (nint)3, ref ᒐ);
+    c.Chain.Value.Swap();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 internal static partial void main() {
     ref var o = ref heap<outer>(new outer(Ꮡ(new point(5, 0))), out var Ꮡo);
     moved(o);
@@ -118,6 +182,24 @@ internal static partial void main() {
     goǃ(kʗ1.Counter.Report, c.AsSendOnly());
     var evalᴛ5 = ᐸꟷ(c);
     fmt.Println(k.N, evalᴛ5);
+    var v = new ptrThenValue(Ꮡ(new midv(new point(1, 0))));
+    valueAfterPointer(v);
+    fmt.Println(v.x);
+    var rc = new Counter(Ꮡ(new lib.Counter(N: 1)));
+    var keepCounter = rc.ΔCounter;
+    renamed(rc);
+    fmt.Println(keepCounter.N, rc.N);
+    var w = new wrap2(Ꮡ(new Counter(Ꮡ(new lib.Counter(N: 3)))));
+    renamedDeep(w);
+    fmt.Println(w.N);
+    var start = Ꮡ(new point(5, 0));
+    var a = Ꮡ(new alt(new outer(start)));
+    reboundAlt(a);
+    fmt.Println(start.x, (~a).x);
+    var ch = new chained(lib.NewChain(1));
+    var oldTally = ch.Tally;
+    chain(ch);
+    fmt.Println(oldTally.N, ch.N);
 }
 
 } // end main_package

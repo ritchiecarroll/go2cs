@@ -696,7 +696,7 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 
 	methodSel := "." + v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
 
-	if group := v.pointerPromotedBoxGroup(selectorExpr, recvPtr, methodSel); group != "" {
+	if group := v.pointerPromotedBoxGroup(selectorExpr, methodSel); group != "" {
 		return group
 	}
 
@@ -753,31 +753,22 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 // the method value's receiver, the embedded pointer, at the statement, and the delegate binds the ж<point> overload there.
 // The outer value has no box overload to bind (CS1503 with CS1620 and CS1615 for `oʗ1.Move`, CS1113 at arity zero), and
 // through a pointer to the outer struct the deref-alias group (`op.Value.Move`) has none either. Each embed on the way is
-// walked by name, a pointer embed before the last dereferenced (crossPackagePromotionHop). "" for any other selection,
-// and where a hop is an unexported embed of another package, which C# keeps internal (GO2CS2026 refuses that call).
-func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, recvPtr *types.Pointer, methodSel string) string {
-	sel := v.info.Selections[selectorExpr]
+// walked by name, a pointer embed before the last dereferenced (crossPackagePromotionHop). An unexported embed of another
+// package, which C# keeps internal, is skipped where Go promotes the next, exported, embed onto the struct holding it
+// (nameablePromotionPath): `hʗ1.Chain.Value.Tally.Plus` over `type Chain struct{ link }`, `type link struct{ *Tally }`.
+// "" for any other selection, and where the walk still names such an embed: GO2CS2026 refuses that call.
+func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, methodSel string) string {
+	path := pointerPromotedBoxPath(v.info.Selections[selectorExpr])
 
-	if sel == nil || sel.Kind() != types.MethodVal || len(sel.Index()) < 2 {
-		return ""
-	}
-
-	path := promotedPathCrossingPointer(sel)
-
-	if len(path) == 0 {
+	if path == nil {
 		return ""
 	}
 
 	last := path[len(path)-1]
-	lastPtr, isPtr := types.Unalias(last.Type()).(*types.Pointer)
-
-	if !isPtr || !types.Identical(lastPtr.Elem(), recvPtr.Elem()) {
-		return ""
-	}
-
 	xType := v.info.TypeOf(selectorExpr.X)
+	walked := v.nameablePromotionPath(xType, path)
 
-	if len(v.nameablePromotionPath(xType, path)) != len(path) {
+	if len(walked) == 0 || walked[len(walked)-1] != last || firstForeignUnexportedHop(v.pkg, walked) >= 0 {
 		return ""
 	}
 
@@ -790,11 +781,11 @@ func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, recvPt
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 	owner := xType
 
-	if len(path) > 1 {
-		owner = path[len(path)-2].Type()
+	if len(walked) > 1 {
+		owner = walked[len(walked)-2].Type()
 	}
 
-	walk := crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, path[:len(path)-1])
+	walk := crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, walked[:len(walked)-1])
 	name := getCoreSanitizedIdentifier(last.Name())
 
 	if fieldCollidesWithOwnerType(last.Name(), owner) {

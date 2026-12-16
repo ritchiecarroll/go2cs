@@ -29,6 +29,22 @@ type mixed struct {
 
 type counted struct{ *lib.Counter }
 
+// A value embed after the pointer: Move is called on the point inside midv, not on a pointer embed.
+type midv struct{ point }
+
+type ptrThenValue struct{ *midv }
+
+// An embedded field named as its own type is renamed in C#; so is the field that reaches it.
+type Counter struct{ *lib.Counter }
+
+type wrap2 struct{ *Counter }
+
+// A defined type over outer keeps outer's fields, so a.Move is promoted through a.point.
+type alt outer
+
+// Tally is promoted through lib's unexported embed link, which the walk names past.
+type chained struct{ *lib.Chain }
+
 func moved(o outer) int {
 	defer o.Move(7)
 	return o.x
@@ -65,6 +81,31 @@ func foreign(c counted) {
 	c.Add(1)
 }
 
+func valueAfterPointer(v ptrThenValue) {
+	defer v.Move(4)
+	v.x = 50
+}
+
+func renamed(c Counter) {
+	defer c.Add(10)
+	c.Counter = &lib.Counter{N: 900}
+}
+
+func renamedDeep(w wrap2) {
+	defer w.Add(1)
+}
+
+// Before the cure this deferred call read a.point when it ran, and moved the new point.
+func reboundAlt(a *alt) {
+	defer a.Move(7)
+	a.point = &point{100, 0}
+}
+
+func chain(c chained) {
+	defer c.Plus(3)
+	c.Swap()
+}
+
 func main() {
 	o := outer{&point{5, 0}}
 	moved(o)
@@ -90,4 +131,22 @@ func main() {
 	foreign(k)
 	go k.Report(c)
 	fmt.Println(k.N, <-c)
+	v := ptrThenValue{&midv{point{1, 0}}}
+	valueAfterPointer(v)
+	fmt.Println(v.x)
+	rc := Counter{&lib.Counter{N: 1}}
+	keepCounter := rc.Counter
+	renamed(rc)
+	fmt.Println(keepCounter.N, rc.N)
+	w := wrap2{&Counter{&lib.Counter{N: 3}}}
+	renamedDeep(w)
+	fmt.Println(w.N)
+	start := &point{5, 0}
+	a := &alt{start}
+	reboundAlt(a)
+	fmt.Println(start.x, a.x)
+	ch := chained{lib.NewChain(1)}
+	oldTally := ch.Tally
+	chain(ch)
+	fmt.Println(oldTally.N, ch.N)
 }

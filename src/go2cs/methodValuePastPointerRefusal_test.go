@@ -33,6 +33,8 @@ type Tally struct{ total int }
 
 func (t Tally) Total() int { return t.total }
 
+func (t *Tally) Add() { t.total++ }
+
 type link struct{ *Tally }
 
 type Chain struct{ link }
@@ -100,12 +102,19 @@ func TestMethodValuePastPointerSites(t *testing.T) {
 		{"pointer past a second unexported hop", `type d struct{ *lib.Deep }; func main() { x := d{lib.NewDeep()}; f := x.Read; _ = f }`, 1},
 		{"the foreign struct itself", `func main() { p := lib.NewIn(); f := p.Read; _ = f }`, 1},
 		{"two bindings", `func main() { p := h{lib.NewIn()}; f, g := p.Read, p.Read; _, _ = f, g }`, 2},
+		{"deferred pointer method", `func main() { p := h{lib.NewIn()}; defer p.Bump() }`, 1},
+		{"go statement of a pointer method", `func main() { p := h{lib.NewIn()}; go p.Bump() }`, 1},
+		{"deferred pointer method through a value embed of the foreign struct", `type hv struct{ lib.In }; func main() { x := &hv{*lib.NewIn()}; defer x.Bump() }`, 1},
+		{"deferred pointer method past a second unexported hop", `type d struct{ *lib.Deep }; func main() { x := d{lib.NewDeep()}; defer x.Bump() }`, 1},
 
 		// Converts.
 		{"plain call", `func main() { p := h{lib.NewIn()}; _ = p.Read() }`, 0},
 		{"parenthesized call", `func main() { p := h{lib.NewIn()}; _ = (p.Read)() }`, 0},
 		{"value-only tail", `type v struct{ *lib.Plain }; func main() { x := v{&lib.Plain{}}; f := x.Read; _ = f }`, 0},
 		{"exported field promoted past the hop", `type c struct{ *lib.Chain }; func main() { x := c{lib.NewChain()}; f := x.Total; defer x.Total(); _ = f }`, 0},
+		{"plain call of a pointer method", `func main() { p := h{lib.NewIn()}; p.Bump() }`, 0},
+		{"deferred pointer method past an exported field Go promotes", `type c struct{ *lib.Chain }; func main() { x := c{lib.NewChain()}; defer x.Add(); go x.Add() }`, 0},
+		{"deferred pointer method through the own package's unexported embed", `type own struct{ n int }; func (o *own) Inc() { o.n++ }; type w struct{ *own }; func main() { x := w{&own{}}; defer x.Inc() }`, 0},
 		{"own package's unexported embed", `type own struct{ n int }; func (o own) Get() int { return o.n }; type w struct{ *own }; func main() { x := w{&own{}}; f := x.Get; _ = f }`, 0},
 	}
 
@@ -136,5 +145,29 @@ func TestMethodValuePastPointerSites(t *testing.T) {
 				t.Errorf("the diagnostic does not point at its known issue: %s", refusal.sites[0].text)
 			}
 		})
+	}
+}
+
+// TestDeferredPointerMethodPastPointerText pins the diagnostic of a deferred pointer method past the unexported embed:
+// Go binds the pointer at the statement, and the func literal it suggests reads it at the call.
+func TestDeferredPointerMethodPastPointerText(t *testing.T) {
+	source := "package main\n\nimport \"example/mvp/lib\"\n\ntype h struct{ *lib.In }\n\nfunc main() {\n\tp := h{lib.NewIn()}\n\tdefer p.Bump()\n}\n"
+	refusal := refuseMethodValuesPastPointer(loadProductionForDir(t, writeMethodValuePastPointerModule(t, source)))
+
+	if refusal == nil || len(refusal.sites) != 1 {
+		t.Fatalf("defer p.Bump() binds the *counter past lib's unexported embed; want 1 refused site, got %v", refusal)
+	}
+
+	want := "the deferred call of p.Bump binds *example/mvp/lib.counter.Bump, a pointer method promoted through example/mvp/lib's unexported pointer embed counter, which go2cs does not convert: " +
+		"Go binds the *example/mvp/lib.counter it reaches, and the converted code cannot name example/mvp/lib's unexported embed to read that pointer; " +
+		"call the method inside a func literal instead (`defer func() { p.Bump(...) }()`), which reads the pointer at the call rather than at the statement " +
+		"(docs/KnownIssues.md#method-value-past-unexported-embed-refused)"
+
+	if got := refusal.sites[0].text; got != want {
+		t.Errorf("diagnostic text\n got: %s\nwant: %s", got, want)
+	}
+
+	if line := refusal.sites[0].position.Line; line != 9 {
+		t.Errorf("refused at line %d, want 9 (the deferred selector)", line)
 	}
 }
