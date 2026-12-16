@@ -273,4 +273,5 @@
   with two type arguments. A conversion to a func type literal called at once still does not build (see Known issues).
   <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
        three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. Fold 3 NITs 1-2 and NOTE 3 (P3 131932Z) ride here,
-       COORD 132648Z: parenMethodCalls.go also takes an index callee and drops the inert type guard. -->
+       COORD 132648Z: parenMethodCalls.go also takes an index callee; the type guard stays, pinned (it
+       keeps runtime mfinal.cs.auto's echoed `unsafe.Sizeof((any)(nil))`). -->

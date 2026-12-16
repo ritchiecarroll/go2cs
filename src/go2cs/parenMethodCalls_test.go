@@ -42,6 +42,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unsafe"
 )
 
 type point struct{ x, y int }
@@ -131,6 +132,8 @@ func parenGeneric(fs []func() int, b box[int]) {
 	go (fs[0])()
 }
 
+func ifaceSize() uintptr { return unsafe.Sizeof((any)(nil)) }
+
 func main() {
 	c := make(chan int, 3)
 	p := &point{1, 2}
@@ -146,6 +149,7 @@ func main() {
 	fs := []func() int{f.fn}
 	plainGeneric(fs, box[int]{1})
 	parenGeneric(fs, box[int]{1})
+	fmt.Println(ifaceSize())
 }
 `)
 
@@ -185,6 +189,11 @@ func main() {
 		}
 
 		return strings.ReplaceAll(match[1], name, "twin")
+	}
+
+	// A conversion keeps its parentheses: the source text echoed beside a folded constant keeps Go's spelling.
+	if want := "/* unsafe.Sizeof((any)(nil)) */"; !strings.Contains(body("ifaceSize"), want) {
+		t.Errorf("ifaceSize must echo its source as %s:\n%s", want, body("ifaceSize"))
 	}
 
 	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}, {"plainGeneric", "parenGeneric"}} {

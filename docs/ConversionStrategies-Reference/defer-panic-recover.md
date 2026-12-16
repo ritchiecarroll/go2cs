@@ -1274,9 +1274,10 @@ Go.)
 form once, before any analysis reads the package (`normalizeParenMethodCalls`, parenMethodCalls.go), so the go and
 defer lowerings, the receiver-address analysis and the call emission all see one form. A parenthesized func VALUE
 is rewritten the same way: a func-typed field, `(f.fn)()`, a qualified function, `(fmt.Println)(x)`, and a local
-func, `(twice)(4)`. So are an instantiated generic, `(gen[int])(9)`, and an index, `(fs[0])()`. A conversion
-whose callee is a name, a selector or an index, `(T)(x)`, `(time.Duration)(5)` or `(box[int])(b)`, is Go's `T(x)`
-and takes the same form; a parenthesized type expression such as `(*T)(x)` keeps its parentheses. (A
+func, `(twice)(4)`. So are an instantiated generic, `(gen[int])(9)`, and an index, `(fs[0])()`. A conversion,
+`(T)(x)`, `(time.Duration)(5)` or `(box[int])(b)`, keeps its parentheses: its code is the same as `T(x)`'s, and
+the source text echoed beside a folded constant keeps Go's spelling, `/* unsafe.Sizeof((any)(nil)) */` (runtime's
+mfinal.go). A parenthesized type expression such as `(*T)(x)` keeps them too. (A
 conversion to a func type literal that is called at once, `(func(int) int)(double)(8)`, does not build; see
 [Known issues](../KnownIssues.md#func-type-literal-conversion-called-at-once).)
 
@@ -1305,7 +1306,7 @@ parenthesized calls go through a pointer, a pointer embed past another package's
 deferred pointer-receiver method on a local, a local `strings.Builder`, func-typed fields one and two hops deep,
 a qualified function, a local func and a deferred func-typed field, output compared with Go. The unit test's
 `parenGeneric` twin holds one- and two-argument instantiations, an index callee, deferred and spawned, and three
-conversions.)
+conversions; `ifaceSize` pins the echoed `(any)(nil)`.)
 
 ## Defer/go EAGER arguments follow the enclosing closure's capture renames
 Go evaluates a deferred (or spawned) call's function value and arguments **at statement time, in the

@@ -30,11 +30,14 @@ import (
 // and `(sb.WriteString)("x")` lost the receiver's box). Rewriting the syntax once makes every pass see one form.
 //
 // A parenthesized instantiated generic, `(gen[int])(9)`, reached C# as `(gen<nint>)<nint>(9)` (CS0119), and
-// `(two[string, int])("k", 1)` as CS1002 and CS1525. A conversion with such a callee, `(T)(x)`, `(pkg.T)(x)` or
-// `(List[int])(x)`, is Go's `T(x)` and is rewritten the same way; a parenthesized type expression such as `(*T)(x)`
-// or `(func(int) int)(f)` is not a name, a selector or an index and keeps its parentheses. go/types records the
-// inner expression's type, selection and use on the inner node itself, so dropping the ParenExpr loses no fact a
-// later pass reads.
+// `(two[string, int])("k", 1)` as CS1002 and CS1525.
+//
+// A conversion, `(T)(x)`, `(pkg.T)(x)` or `(List[int])(x)`, keeps its parentheses. The call emission renders a
+// parenthesized type-name callee bare already, so the conversion's code is the same either way; what moves is the
+// source text the converter echoes beside a folded constant: `unsafe.Sizeof((any)(nil))` (runtime's mfinal.go)
+// would read `unsafe.Sizeof(any(nil))`. A parenthesized type expression such as `(*T)(x)` or `(func(int) int)(f)`
+// is not a name, a selector or an index at all. go/types records the inner expression's type, selection and use
+// on the inner node itself, so dropping the ParenExpr loses no fact a later pass reads.
 func normalizeParenMethodCalls(pkg *packages.Package) {
 	if pkg.TypesInfo == nil {
 		return
@@ -60,7 +63,7 @@ func normalizeParenMethodCalls(pkg *packages.Package) {
 				return true
 			}
 
-			if _, recorded := pkg.TypesInfo.Types[callee]; !recorded {
+			if value, recorded := pkg.TypesInfo.Types[callee]; !recorded || value.IsType() {
 				return true
 			}
 
