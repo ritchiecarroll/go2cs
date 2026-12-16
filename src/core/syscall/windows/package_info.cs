@@ -108,7 +108,7 @@ public static partial class syscall_package
     [GoValueClone("PathBuffer")] internal partial struct symbolicLinkReparseBuffer {}
     internal partial struct sysLinger {}
     [GoValueClone("FileName", "AlternateFileName")] internal partial struct win32finddata1 {}
-    public partial class Pointer {}
+    public partial struct Pointer {}
     public partial interface Conn {}
     public partial interface RawConn {}
     public partial interface Sockaddr {}

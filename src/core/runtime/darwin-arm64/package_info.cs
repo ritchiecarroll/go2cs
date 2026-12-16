@@ -505,7 +505,6 @@ public static partial class runtime_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class machVMRegionInfo {}
     internal partial interface floaty<ΔT> {}
     internal partial interface ifaceHash_i {}
     internal partial interface stringer {}
@@ -648,6 +647,7 @@ public static partial class runtime_package
     internal partial struct machVMAddress {}
     internal partial struct machVMMapRead {}
     internal partial struct machVMRegionFlavour {}
+    internal partial struct machVMRegionInfo {}
     internal partial struct machVMSize {}
     internal partial struct mach_vm_region_args {}
     internal partial struct madvise_args {}
