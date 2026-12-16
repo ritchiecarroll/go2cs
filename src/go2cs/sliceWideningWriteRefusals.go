@@ -834,10 +834,10 @@ func callsCallerCode(info *types.Info, call *ast.CallExpr, elem types.Type, meth
 			return true
 		}
 
-		recv := selection.Recv()
+		recv := types.Unalias(selection.Recv())
 
 		if pointer, ok := recv.(*types.Pointer); ok {
-			recv = pointer.Elem()
+			recv = types.Unalias(pointer.Elem())
 		}
 
 		if selection.Kind() == types.MethodVal && types.Identical(recv, elem) {
@@ -946,10 +946,10 @@ func isElementMethod(info *types.Info, value ast.Expr, elem types.Type) bool {
 		return false
 	}
 
-	recv := selection.Recv()
+	recv := types.Unalias(selection.Recv())
 
 	if pointer, ok := recv.(*types.Pointer); ok {
-		recv = pointer.Elem()
+		recv = types.Unalias(pointer.Elem())
 	}
 
 	return types.Identical(recv, elem)
