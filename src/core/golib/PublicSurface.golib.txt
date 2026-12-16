@@ -202,6 +202,8 @@ go.IByteSeq`2
 go.IChannel
 go.IChannelTimer
 go.IChannel`1
+# Ruled 2026-12-16 (04:09:32Z, the core-pointer conversions): the constraint a pointer type parameter with one core type takes, beside IPointer, which it extends; [go-tier2] by ruling
+go.ICorePointer`2
 go.IGoAdapter
 go.IGoArrayDims
 go.IGoEquatable
