@@ -517,11 +517,11 @@ run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
      src/gen/go2cs-gen/ImplementGenerator.cs:2034 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
-     src/gen/go2cs-gen/TypeGenerator.cs:838 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
+     src/gen/go2cs-gen/TypeGenerator.cs:840 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:407 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`),
-     src/gen/go2cs-gen/FieldAccessGenerator.cs:304 (`DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews")`).
+     src/gen/go2cs-gen/FieldAccessGenerator.cs:309 (`DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews")`).
      The five queues: src/core/golib/GoDeferredRegistrations.cs:66 (`NativeArrayOpeners = new()`), :69
      (`ZeroFactories = new()`), :72 (`Adapters = new()`), :78 (`EscapeRegistry = new()`), :84
      (`SliceHeaderViews = new()`); Defer :135
