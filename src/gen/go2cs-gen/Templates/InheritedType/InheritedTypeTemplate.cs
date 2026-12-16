@@ -215,7 +215,7 @@ internal class InheritedTypeTemplate : TemplateBase
         "Channel" => $" : IChannel<{TargetTypeName}>, ISupportMake<{ObjectName}>" +
             (GoMethodNames.Contains("GetEnumerator") ? $", global::System.Collections.Generic.IEnumerable<{TargetTypeName}>" : ""),
         "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>, global::go.golib.IGoValueAssign<{ObjectName}>",
-        "Pointer" => $" : IPointer<{TargetTypeName}>, INilPointer",
+        "Pointer" => $" : IPointer<{TargetTypeName}>, ICorePointer<{ObjectName}, {TargetTypeName}>, INilPointer",
         // Generic-math declarations so a [GoType num:] wrapper satisfies converter-emitted
         // numeric constraints as a type ARGUMENT — slices.Sort's `cmp.Ordered` maps to
         // IAddition/IEquality/IComparisonOperators (time.Duration in runtime/debug's
