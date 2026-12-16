@@ -6,11 +6,11 @@ using ExportedFieldTypeArgUnexported;
 
 partial class main_package {
 
-partial struct pod {
+public partial struct pod {
     internal @string name;
 }
 
-partial struct kind /*num:nint*/;
+public partial struct kind /*num:nint*/;
 
 public partial struct item {
     internal @string name;

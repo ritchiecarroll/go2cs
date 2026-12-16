@@ -69,12 +69,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct kind {}
-    internal partial struct pod {}
     public partial struct Fields {}
     public partial struct Outer {}
     public partial struct item {}
+    public partial struct kind {}
     [GoValueClone("Key", "Val")] public partial struct pair<K, V> {}
+    public partial struct pod {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
