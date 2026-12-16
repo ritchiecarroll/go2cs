@@ -4004,6 +4004,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWindowsIocpRearmUnderCancel() => CheckTarget("WindowsIocpRearmUnderCancel");
 
     [TestMethod]
+    public void CheckWindowsIocpTwoOverlappeds() => CheckTarget("WindowsIocpTwoOverlappeds");
+
+    [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]

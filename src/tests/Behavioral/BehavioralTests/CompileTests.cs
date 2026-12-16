@@ -4081,6 +4081,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWindowsIocpRearmUnderCancel() => CheckTarget("WindowsIocpRearmUnderCancel");
 
     [TestMethod]
+    public void CheckWindowsIocpTwoOverlappeds() => CheckTarget("WindowsIocpTwoOverlappeds");
+
+    [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]

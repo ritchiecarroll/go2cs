@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"unsafe"
 )
@@ -49,7 +50,11 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	defer syscall.CloseHandle(h)
+	defer func() {
+		if h != syscall.InvalidHandle {
+			syscall.CloseHandle(h)
+		}
+	}()
 
 	if _, err := syscall.CreateIoCompletionPort(h, port, 0, 0); err != nil {
 		panic(err)
@@ -98,4 +103,25 @@ func main() {
 	}
 
 	fmt.Println("aborted:", aborted, "events:", events)
+
+	// Remove (fsnotify remWatch): re-arm, then cancel, close the handle and drop the watch with the
+	// aborted packet still queued. Only the packet's status is read here: Go hands back the dropped
+	// watch's address, which no Go code may use once the watch is gone.
+	submit(h, w)
+
+	if err := syscall.CancelIo(h); err != nil {
+		panic(err)
+	}
+
+	syscall.CloseHandle(h)
+	h = syscall.InvalidHandle
+	w = nil
+	runtime.GC()
+	runtime.GC()
+
+	var n, key uint32
+	var ov *syscall.Overlapped
+
+	err = syscall.GetQueuedCompletionStatus(port, &n, &key, &ov, 5000)
+	fmt.Println("remove: aborted packet dequeued:", err == syscall.ERROR_OPERATION_ABORTED)
 }

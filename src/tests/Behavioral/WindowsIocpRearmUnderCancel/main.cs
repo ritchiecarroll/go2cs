@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using os = os_package;
 using filepath = path.filepath_package;
+using runtime = runtime_package;
 using syscall = syscall_package;
 using @unsafe = unsafe_package;
 using fs = io.fs_package;
@@ -46,7 +47,11 @@ internal static void main() { GoFrame ᒐ = default; try {
     if (err != nil) {
         throw panic(err);
     }
-    defer(syscall.CloseHandle, h, ref ᒐ);
+    defer([GoFunc("main.func1")] () => {
+        if (h != syscall.InvalidHandle) {
+            syscall.CloseHandle(h);
+        }
+    }, ref ᒐ);
 
     var (_, errΔ1) = syscall.CreateIoCompletionPort(h, port, 0, 0); if (errΔ1 != nil) {
         throw panic(errΔ1);
@@ -69,16 +74,16 @@ internal static void main() { GoFrame ᒐ = default; try {
     nint events = 0;
 
     for (nint i = 0; i < 2; i++) {
-        ref var n = ref heap(new uint32(), out var Ꮡn);
-        ref var key = ref heap(new uint32(), out var Ꮡkey);
-        ref var ov = ref heap<ж<syscall.Overlapped>>(out var Ꮡov);
+        ref var nΔ1 = ref heap(new uint32(), out var ᏑnΔ1);
+        ref var keyΔ1 = ref heap(new uint32(), out var ᏑkeyΔ1);
+        ref var ovΔ1 = ref heap<ж<syscall.Overlapped>>(out var ᏑovΔ1);
 
-        var errΔ4 = syscall.GetQueuedCompletionStatus(port, Ꮡn, Ꮡkey, Ꮡov, 5000);
-        if (ov == nil) {
+        var errΔ4 = syscall.GetQueuedCompletionStatus(port, ᏑnΔ1, ᏑkeyΔ1, ᏑovΔ1, 5000);
+        if (ovΔ1 == nil) {
             throw panic(fmt.Sprint("no packet: ", errΔ4));
         }
 
-        var got = ov.Reinterpret<syscall.Overlapped, watch>();
+        var got = ovΔ1.Reinterpret<syscall.Overlapped, watch>();
         fmt.Println("packet", i + 1, "same watch:", got == w, "path kept:", got.path == dir);
 
         if (AreEqual(errΔ4, syscall.ERROR_OPERATION_ABORTED)) {
@@ -96,6 +101,25 @@ internal static void main() { GoFrame ᒐ = default; try {
     }
 
     fmt.Println("aborted:", aborted, "events:", events);
+
+    submit(h, w);
+
+    var errΔ5 = syscall.CancelIo(h); if (errΔ5 != nil) {
+        throw panic(errΔ5);
+    }
+
+    syscall.CloseHandle(h);
+    h = syscall.InvalidHandle;
+    w = default;
+    runtime.GC();
+    runtime.GC();
+
+    ref var n = ref heap(new uint32(), out var Ꮡn);
+    ref var key = ref heap(new uint32(), out var Ꮡkey);
+    ref var ov = ref heap<ж<syscall.Overlapped>>(out var Ꮡov);
+
+    err = syscall.GetQueuedCompletionStatus(port, Ꮡn, Ꮡkey, Ꮡov, 5000);
+    fmt.Println("remove: aborted packet dequeued:", AreEqual(err, syscall.ERROR_OPERATION_ABORTED));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package
