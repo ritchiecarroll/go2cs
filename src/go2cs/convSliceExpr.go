@@ -194,7 +194,7 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 					// write was lost (runtime's mpallocbits_test.go `want[:][2] = 0x3e` read back 0). An
 					// ANONYMOUS array (`*[N]T`) has no lazy backing, and its dereference shares the T[].
 					//
-					// A NAMED pointer type (`type P *[3]int`) is go2cs-gen's wrapper class, not the box, so golib's
+					// A NAMED pointer type (`type P *[3]int`) is go2cs-gen's wrapper struct, not the box, so golib's
 					// box slice methods do not bind on it (CS1929): it is sliced through its own deref, `p.Value`, as
 					// the named array is, its member spelled through pointerWrapperMember (a type named Value; R7).
 					// A receiver that is not a primary expression is parenthesized first: `(*A)(bpa)[1:4]`, bpa

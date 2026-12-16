@@ -47,7 +47,7 @@ namespace go;
 /// unpackEFace(reflect.TypeOf(x)).data</c> holds. golib is below <c>internal/abi</c>, which registers the descriptor
 /// provider (<see cref="InterfaceHeaders.Register"/>); a nil interface reads nil.</item>
 /// <item>DATA of a Go POINTER is the pointer itself, the box. A named pointer type (<c>type P *T</c>), which go2cs emits
-/// as a generated wrapper class over the <c>ж&lt;T&gt;</c>, is a pointer too: its Data is the box the wrapper holds, nil
+/// as a generated struct over the <c>ж&lt;T&gt;</c>, is a pointer too: its Data is the box the struct holds, nil
 /// for P's nil, so <c>unpackEFace(P(p)).data == unsafe.Pointer(p)</c> as in Go (COORD 2026-12-08). Every other dynamic
 /// type reads a pointer to a fresh box holding a copy of the value. That box is new on each read, so such a Data word has no stable identity, where Go's
 /// is stable per interface value. A map, chan, func or one-pointer struct, a DIRECT interface type in Go, reads this
@@ -208,8 +208,8 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         Type dynamic = InterfaceHeaders.SystemTypeOf(descriptor) ??
             throw Refusal("its Type word is not a type descriptor this runtime minted");
 
-        // A named pointer type (`type P *T`) is a pointer too: go2cs emits it as a wrapper class over the ж<T> box, so
-        // its Data word is decided as for a *T, against the box type, and the box is then wrapped into the class.
+        // A named pointer type (`type P *T`) is a pointer too: go2cs emits it as a struct over the ж<T> box, so
+        // its Data word is decided as for a *T, against the box type, and the box is then wrapped into the struct.
         bool isPointer = InterfaceHeaders.IsGoPointer(dynamic);
         Type pointerType = dynamic;
         ConstructorInfo? wrapNamedPointer = null;

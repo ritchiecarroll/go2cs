@@ -367,7 +367,7 @@ internal class InheritedTypeTemplate : TemplateBase
         ? NamedWrapperValue
         : WrapperValueMember(ObjectName);
 
-    // The Pointer class supplies its own ref-returning Value (PointerTypeTemplate); emitting the
+    // The Pointer struct supplies its own ref-returning Value (PointerTypeTemplate); emitting the
     // base value property too is a duplicate member (CS0102).
     private string EqualityExpression => TypeClass switch
     {

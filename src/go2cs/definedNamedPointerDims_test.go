@@ -18,7 +18,7 @@ import (
 
 // TestDefinedTypeOverNamedPointerToArrayCarriesNoDims PINS a disclosed gap at today's emission, so that a cure
 // flips it: a defined type over a named pointer-to-array type (`type P *[4]int; type P2 P`) is emitted as the
-// same pointer class as P, but without the array dims stamp P carries (`/*[4]*/`). Reflection then refuses the
+// same pointer struct as P, but without the array dims stamp P carries (`/*[4]*/`). Reflection then refuses the
 // length of a nil P2's pointee by name where Go answers 4 (docs/KnownIssues.md, "Reflection refuses the length
 // of an unnamed array type built without a value"). No std package, test file or atlas module declares such a
 // type (census 0, 2026-12-08), which is why it is disclosed rather than cured.
@@ -94,7 +94,7 @@ func main() {
 		t.Fatalf("control: want %q in main.cs, got %q:\n%s", want, lines["P"], mainCs)
 	}
 
-	// The pin: P2 is P's pointer class with no dims stamp.
+	// The pin: P2 is P's pointer struct with no dims stamp.
 	if want := "partial class P2 /*ж<array<nint>>*/;"; lines["P2"] != want {
 		t.Errorf("pinned gap moved: want %q in main.cs, got %q. If P2 now carries /*[4]*/, the gap is cured: "+
 			"remove its bullet from docs/KnownIssues.md and update this test.\n%s", want, lines["P2"], mainCs)

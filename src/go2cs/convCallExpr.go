@@ -616,7 +616,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 
 		// A conversion between two NAMED pointer types over one pointer type — `P2(np)` and `P(q)` under
-		// `type P *pair; type P2 P` — passes the box from one wrapper class to the other: the operand
+		// `type P *pair; type P2 P` — passes the box from one wrapper struct to the other: the operand
 		// hands out its `ж<pair>` (nil-safely, a nil wrapper giving a nil box) and the target wraps it.
 		// The two classes are unrelated in C#, so a plain cast is CS0030.
 		if converted, ok := v.namedPointerToNamedPointer(callExpr, arg, targetTypeName); ok {
@@ -9224,7 +9224,7 @@ func isSliceOrMapType(t types.Type) bool {
 }
 
 // namedPointerToNamedPointer renders a conversion between two distinct named pointer types whose underlying
-// pointer types are identical (`type P *pair; type P2 P`, `P2(np)`): both emit as pointer wrapper classes
+// pointer types are identical (`type P *pair; type P2 P`, `P2(np)`): both emit as pointer wrapper structs
 // over the same box, so the operand's box is handed to the target's constructor. The operand's outbound
 // conversion answers a nil box for a nil wrapper, so a nil P converts to a nil P2 and back.
 func (v *Visitor) namedPointerToNamedPointer(callExpr *ast.CallExpr, arg ast.Expr, targetTypeName string) (string, bool) {

@@ -39,7 +39,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 
 	// A defined type over a named POINTER type (`type P2 P`, with `type P *pair`) is itself a pointer type: its
 	// underlying is `*pair`, it has no methods, and it is nil-able and reaches the pointee's fields. It takes the
-	// named pointer's own form, a `[GoType("ж<pair>")] partial class` over the underlying pointer (visitTypeSpec's
+	// named pointer's own form, a `[GoType("ж<pair>")] partial struct` over the underlying pointer (visitTypeSpec's
 	// StarExpr arm), never a struct wrapping P's class, which had none of the pointer's nil handling, field access
 	// or conversions (CS0019, CS1061, CS0030).
 	_, definedOverNamedPointer := underlyingIdentType.(*types.Pointer)
