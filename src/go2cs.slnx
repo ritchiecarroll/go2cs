@@ -1350,6 +1350,10 @@
     <Project Path="tests/Behavioral/P384CurveBytes/P384CurveBytes.csproj" />
     <Project Path="tests/Behavioral/P521CurveBytes/P521CurveBytes.csproj" />
     <Project Path="tests/Behavioral/PackageAliasRootedTypeArgs/PackageAliasRootedTypeArgs.csproj" />
+    <Project Path="tests/Behavioral/PackageBelowCommand/PackageBelowCommand.csproj" />
+    <Project Path="tests/Behavioral/PackageBelowCommand/mw/mw.csproj" />
+    <Project Path="tests/Behavioral/PackageBelowCommand/mw/sub/mw.sub.csproj" />
+    <Project Path="tests/Behavioral/PackageBelowCommand/mw/sub/deep/mw.sub.deep.csproj" />
     <Project Path="tests/Behavioral/PackageInfoUsingsClash/PackageInfoUsingsClash.csproj" />
     <Project Path="tests/Behavioral/PackageInfoUsingsClash/clashlib/PackageInfoUsingsClash.clashlib.csproj" />
     <Project Path="tests/Behavioral/PackageNameShadowing/PackageNameShadowing.csproj" />

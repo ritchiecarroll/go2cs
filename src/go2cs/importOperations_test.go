@@ -322,9 +322,76 @@ func TestProjectNameLibraryMainGoIsNoRoot(t *testing.T) {
 		{filepath.Join(root, "helpers", "deep"), "example.com.m.helpers.deep", RootNamespace + ".example.com.m.helpers"},
 		// A `package main` main.go the build never selects (`//go:build ignore`) is no command either.
 		{filepath.Join(root, "gen"), "example.com.m.gen", RootNamespace + ".example.com.m"},
-		// Controls: a command's main.go still names its project, at both sites.
+		// Control: a command's own main.go still names its project.
 		{filepath.Join(root, "tool"), "tool", RootNamespace},
-		{filepath.Join(root, "cmd", "sub"), "cmd.sub", RootNamespace},
+		// A package below a command is named by its import path: the command's main.go is no stop
+		// (TestProjectNameBelowACommandIsItsImportPath).
+		{filepath.Join(root, "cmd", "sub"), "example.com.m.cmd.sub", RootNamespace + ".example.com.m.cmd"},
+	}
+
+	for _, tc := range cases {
+		projectName, namespace := getProjectName(tc.dir, Options{goRoot: goRoot})
+
+		if projectName != tc.want {
+			t.Errorf("getProjectName(%q) project name = %q, want %q", tc.dir, projectName, tc.want)
+		}
+
+		if namespace != tc.wantNS {
+			t.Errorf("getProjectName(%q) namespace = %q, want %q", tc.dir, namespace, tc.wantNS)
+		}
+	}
+}
+
+// TestProjectNameBelowACommandIsItsImportPath pins that a COMMAND's main.go above a package is a fallback name, not a
+// stop: the walk goes on to the go.mod above, so the package is named by its import path, as its importers spell it.
+// client_golang's examples/middleware (a command) holds examples/middleware/httpmiddleware, which the command imports;
+// stopping at the command named the package middleware.httpmiddleware in `namespace go`, and the importer's
+// `using httpmiddleware = …client_golang.examples.middleware.httpmiddleware_package;` named a namespace nothing
+// declared (CS0234). Both depths below a command, a go.mod BETWEEN the command and the package (the nested module's
+// path wins), and a command tree with no module root at all, which keeps the name the stop gave.
+func TestProjectNameBelowACommandIsItsImportPath(t *testing.T) {
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	root := t.TempDir()
+
+	write := func(rel, content string) {
+		path := filepath.Join(root, rel)
+
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write(filepath.Join("mod", "go.mod"), "module example.com/m\n\ngo 1.23\n")
+	write(filepath.Join("mod", "mw", "main.go"), "package main\n")
+	write(filepath.Join("mod", "mw", "sub", "sub.go"), "package sub\n")
+	write(filepath.Join("mod", "mw", "sub", "deep", "deep.go"), "package deep\n")
+	write(filepath.Join("mod", "mw", "nested", "go.mod"), "module example.com/nested\n\ngo 1.23\n")
+	write(filepath.Join("mod", "mw", "nested", "pkg", "pkg.go"), "package pkg\n")
+	write(filepath.Join("loose", "tool", "main.go"), "package main\n")
+	write(filepath.Join("loose", "tool", "sub", "sub.go"), "package sub\n")
+
+	cases := []struct {
+		dir    string
+		want   string
+		wantNS string
+	}{
+		// One level below a command.
+		{filepath.Join(root, "mod", "mw", "sub"), "example.com.m.mw.sub", RootNamespace + ".example.com.m.mw"},
+		// Two levels below it.
+		{filepath.Join(root, "mod", "mw", "sub", "deep"), "example.com.m.mw.sub.deep", RootNamespace + ".example.com.m.mw.sub"},
+		// A go.mod between the command and the package: the inner module names it.
+		{filepath.Join(root, "mod", "mw", "nested", "pkg"), "example.com.nested.pkg", RootNamespace + ".example.com.nested"},
+		// No module root above the command: the command's directory still names the package.
+		{filepath.Join(root, "loose", "tool", "sub"), "tool.sub", RootNamespace},
 	}
 
 	for _, tc := range cases {

@@ -2518,6 +2518,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageAliasRootedTypeArgs() => CheckTarget("PackageAliasRootedTypeArgs");
 
     [TestMethod]
+    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
+
+    [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
 
     [TestMethod]

@@ -2465,6 +2465,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPackageAliasRootedTypeArgs() => CheckTarget("PackageAliasRootedTypeArgs");
 
     [TestMethod]
+    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
+
+    [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
 
     [TestMethod]
