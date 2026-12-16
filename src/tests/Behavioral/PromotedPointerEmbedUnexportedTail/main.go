@@ -49,9 +49,9 @@ type chainHolder struct{ *lib.Chain }
 
 type gridHolder struct{ *lib.GridIn }
 
-// deferShow defers a value-receiver call through the pointer: the receiver is copied at the defer statement.
-func deferShow(pi ptrInHolder) {
-	defer pi.Show()
+// showAfterBump calls a value-receiver method through the pointer, past lib's unexported embed. Deferring it, as a
+// method value would, is refused by GO2CS2026 (methodValuePastPointerRefusal_test.go pins that shape).
+func showAfterBump(pi ptrInHolder) {
 	pi.Bump()
 	pi.Show()
 }
@@ -107,10 +107,12 @@ func main() {
 	p.Bump()
 	fmt.Println(p.Read(), vh.Read(), oh.Read(), th.Peek(), lh.Read(), read(), plainHolder.Read(p))
 
-	// Method values past a pointer hop beyond the unexported one: each binds a copy of the receiver at binding.
+	// A pointer hop beyond the unexported one. A method value binds a copy of the receiver at binding: through an
+	// exported field Go promotes past lib's unexported link (Chain -> link -> *Tally), the binding names that field.
+	// A method value of pi.Read or g.Sum, whose value lies past the unexported embed itself, is refused by GO2CS2026;
+	// their calls convert.
 	pi := ptrInHolder{lib.NewPtrIn()}
 	pi.Bump()
-	pir := pi.Read
 	pi.Bump()
 	ch := chainHolder{lib.NewChain()}
 	ch.Plus(3)
@@ -118,8 +120,7 @@ func main() {
 	ch.Plus(4)
 	g := gridHolder{lib.NewGridIn()}
 	g.Set(0, 5)
-	gs := g.Sum
 	g.Set(1, 6)
-	fmt.Println(pir(), pi.Read(), cht(), ch.Total(), gs(), g.Sum())
-	deferShow(pi)
+	fmt.Println(pi.Read(), cht(), ch.Total(), g.Sum())
+	showAfterBump(pi)
 }

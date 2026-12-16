@@ -685,6 +685,8 @@
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodlessFuncTypeLocal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodValuePastPointerRefusal.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodValuePastPointerRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)mixedKeyedComposite_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleAncestryEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleCacheLock_integration_test.go" />

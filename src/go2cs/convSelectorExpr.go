@@ -3805,7 +3805,7 @@ func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) s
 // method's own value receiver type: `f := w.Get` through `W{*C}`, where C holds an array, copies C's array. A walk that
 // nameablePromotionPath ended early copies the struct it ended at, so the clone is that struct's.
 func (v *Visitor) promotedReceiverCopy(selectorExpr *ast.SelectorExpr, path []*types.Var, walk string) string {
-	if walked := v.nameablePromotionPath(path); len(walked) < len(path) {
+	if walked := v.nameablePromotionPath(v.info.TypeOf(selectorExpr.X), path); len(walked) == 0 || walked[len(walked)-1] != path[len(path)-1] {
 		return appendValueClone(walk, v.promotedReceiverCopyType(selectorExpr, path))
 	}
 
@@ -3826,7 +3826,7 @@ func (v *Visitor) pointerPromotedWalk(selectorExpr *ast.SelectorExpr, base strin
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
-	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, v.nameablePromotionPath(path))
+	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, v.nameablePromotionPath(xType, path))
 }
 
 // nameablePromotionPath ends a promotion walk before its first hop this package cannot name: an UNEXPORTED embed of
@@ -3835,9 +3835,34 @@ func (v *Visitor) pointerPromotedWalk(selectorExpr *ast.SelectorExpr, base strin
 // own package, which forwards the method on it, so the walk stops there and the method is called on that struct. Only
 // where every hop from there on is a VALUE embed: a copy of that struct then copies the embed the method is declared on,
 // as Go's binding does, where through a pointer it would share it. The full path otherwise, as before.
-func (v *Visitor) nameablePromotionPath(path []*types.Var) []*types.Var {
-	for i, field := range path {
-		if field.Exported() || field.Pkg() == nil || field.Pkg() == v.pkg {
+//
+// A hop past the unexported one that is itself EXPORTED is a field Go promotes onto that struct, and go2cs-gen forwards
+// it there, so the walk names it from the struct and skips the hop it cannot name: `ch.Chain.Value.Tally.Value` for
+// `total := ch.Total` over `type Chain struct{ link }`, `type link struct{ *Tally }`. Only where Go's own lookup of the
+// name on that struct finds the same field through that hop, so a field the struct declares itself is never named in
+// its place, and only on a struct that is not generic.
+func (v *Visitor) nameablePromotionPath(xType types.Type, path []*types.Var) []*types.Var {
+	return nameablePromotionPath(v.pkg, xType, path)
+}
+
+// nameablePromotionPath is the Visitor method's answer for the package from, the package the walk is written in.
+func nameablePromotionPath(from *types.Package, xType types.Type, path []*types.Var) []*types.Var {
+	var walked []*types.Var
+	owner := xType
+
+	for i := 0; i < len(path); i++ {
+		field := path[i]
+
+		if field.Exported() || field.Pkg() == nil || field.Pkg() == from {
+			walked = append(walked, field)
+			owner = field.Type()
+			continue
+		}
+
+		if i+1 < len(path) && promotedThroughHop(owner, field, path[i+1]) {
+			walked = append(walked, path[i+1])
+			owner = path[i+1].Type()
+			i++
 			continue
 		}
 
@@ -3847,16 +3872,49 @@ func (v *Visitor) nameablePromotionPath(path []*types.Var) []*types.Var {
 			}
 		}
 
-		return path[:i]
+		return walked
 	}
 
-	return path
+	return walked
+}
+
+// promotedThroughHop reports whether next, the exported field one hop past the embed hop, is the field Go promotes
+// onto owner, the non-generic named struct declaring hop, under next's own name.
+func promotedThroughHop(owner types.Type, hop, next *types.Var) bool {
+	named := promotionNamed(owner)
+
+	if named == nil || named.TypeArgs().Len() > 0 || !next.Exported() || !hop.Embedded() {
+		return false
+	}
+
+	structType, ok := named.Underlying().(*types.Struct)
+
+	if !ok {
+		return false
+	}
+
+	hopIndex := -1
+
+	for i := 0; i < structType.NumFields(); i++ {
+		if structType.Field(i) == hop {
+			hopIndex = i
+			break
+		}
+	}
+
+	if hopIndex < 0 {
+		return false
+	}
+
+	obj, index, _ := types.LookupFieldOrMethod(named, false, named.Obj().Pkg(), next.Name())
+
+	return obj == next && len(index) == 2 && index[0] == hopIndex
 }
 
 // promotedReceiverCopyType is the Go type of the value a pointerPromotedValuePath method value copies: the embed the
 // method is declared on, or the struct nameablePromotionPath ended the walk at.
 func (v *Visitor) promotedReceiverCopyType(selectorExpr *ast.SelectorExpr, path []*types.Var) types.Type {
-	walked := v.nameablePromotionPath(path)
+	walked := v.nameablePromotionPath(v.info.TypeOf(selectorExpr.X), path)
 
 	if len(walked) == 0 {
 		return promotionDeref(v.info.TypeOf(selectorExpr.X))

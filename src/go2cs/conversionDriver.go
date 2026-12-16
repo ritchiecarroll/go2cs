@@ -498,6 +498,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
 		}
 
+		// ...and a method value of a value method promoted through a pointer past another package's unexported embed, whose
+		// binding walk would name that embed (methodValuePastPointerRefusal.go).
+		if refusal := refuseMethodValuesPastPointer(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticMethodValuePastPointerRefused, refusal)
+		}
+
 		// Which structs hold their arrays inline (inlineArrayAdmission.go): decided once, from the package's non-test
 		// files, before any file emits. A reinterpret chain whose sides disagree keeps its admitted side out under the
 		// automatic rule (GO2CS2009) and refuses the package when forced (GO2CS2010).
