@@ -784,7 +784,7 @@ pointer-receiver `List` promoted from it. The pointer embed's value already is t
 pointer-receiver method the converter calls the method on that field whenever any later hop is an unexported
 embed of a foreign package, and the foreign package's own descent shim does the rest; an exported tail keeps the
 `.of(…)` view:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:103-107, 123-130 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:122-126, 142-149 -->
 ```csharp
     e.Client.Add(podAˢ);
     e.Client.Add(nodeBˢ);
@@ -810,7 +810,7 @@ first hop that is an unexported embed of a foreign package: that field is `inter
 holding it is declared in the field's own package, which forwards the method on it. The same holds through a
 value embed, a third package and a local pointer embed. A method value copies the struct the path ends at,
 which copies the embed the method is declared on, as Go's binding does:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:146-149 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:165-168 -->
 ```csharp
     var recvʗ1 = p.Plain.Value;
     var read = () => recvʗ1.Read();
@@ -823,7 +823,7 @@ CS0122.
 Where a POINTER lies beyond that hop, a copy of the struct would share the value Go copies, so the path cannot
 end there. When the next hop is an exported field that Go promotes onto that struct, the path names it from the
 struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tally }`):
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:156-157 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:175-176 -->
 ```csharp
     var recvʗ2 = ch.Chain.Value.Tally.Value;
     var cht = () => recvʗ2.Total();
