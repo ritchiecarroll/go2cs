@@ -999,12 +999,13 @@ internal static error /*err*/ wsaSendtoInet4(Handle s, ж<WSABuf> bufs, uint32 b
     var ᴋ4 = (@unsafe.Pointer)rsa;
     var ᴋ5 = overlapped;
     var ᴋ6 = croutine;
-        var (r1, _, e1) = Syscall9(procWSASendTo.Addr(), 9, (uintptr)s, (uintptr)ᴋ2, (uintptr)bufcnt, (uintptr)ᴋ3, (uintptr)flags, (uintptr)ᴋ4, (uintptr)len, (uintptr)ᴋ5, (uintptr)ᴋ6);
+        var (r1, _, e1) = Syscall9(procWSASendTo.Addr(), 9, (uintptr)s, (uintptr)ᴋ2, (uintptr)bufcnt, (uintptr)ᴋ3, (uintptr)flags, (uintptr)ᴋ4, (uintptr)len, global::go.golib.GoOverlappedDoor.Submit(ᴋ5, (uintptr)s, default, ᴋ2, ᴋ3, ᴋ4, ᴋ6), (uintptr)ᴋ6);
     System.GC.KeepAlive(ᴋ2);
     System.GC.KeepAlive(ᴋ3);
     System.GC.KeepAlive(ᴋ4);
     System.GC.KeepAlive(ᴋ5);
     System.GC.KeepAlive(ᴋ6);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ5);
     if (r1 == socket_error) {
         if (e1 != 0) {
             err = errnoErr(e1);
@@ -1027,12 +1028,13 @@ internal static error /*err*/ wsaSendtoInet6(Handle s, ж<WSABuf> bufs, uint32 b
     var ᴋ9 = (@unsafe.Pointer)rsa;
     var ᴋ10 = overlapped;
     var ᴋ11 = croutine;
-        var (r1, _, e1) = Syscall9(procWSASendTo.Addr(), 9, (uintptr)s, (uintptr)ᴋ7, (uintptr)bufcnt, (uintptr)ᴋ8, (uintptr)flags, (uintptr)ᴋ9, (uintptr)len, (uintptr)ᴋ10, (uintptr)ᴋ11);
+        var (r1, _, e1) = Syscall9(procWSASendTo.Addr(), 9, (uintptr)s, (uintptr)ᴋ7, (uintptr)bufcnt, (uintptr)ᴋ8, (uintptr)flags, (uintptr)ᴋ9, (uintptr)len, global::go.golib.GoOverlappedDoor.Submit(ᴋ10, (uintptr)s, default, ᴋ7, ᴋ8, ᴋ9, ᴋ11), (uintptr)ᴋ11);
     System.GC.KeepAlive(ᴋ7);
     System.GC.KeepAlive(ᴋ8);
     System.GC.KeepAlive(ᴋ9);
     System.GC.KeepAlive(ᴋ10);
     System.GC.KeepAlive(ᴋ11);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ10);
     if (r1 == socket_error) {
         if (e1 != 0) {
             err = errnoErr(e1);

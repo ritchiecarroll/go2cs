@@ -604,7 +604,8 @@ public static error /*err*/ CancelIo(Handle s) {
 public static error /*err*/ CloseHandle(Handle handle) {
     error err = default;
 
-    var (r1, _, e1) = SyscallN(procCloseHandle.Addr(), (uintptr)handle);
+        var (r1, _, e1) = SyscallN(procCloseHandle.Addr(), (uintptr)handle);
+    global::go.golib.GoOverlappedDoor.NoteClosed((uintptr)handle);
     if (r1 == 0) {
         err = errnoErr(e1);
     }
@@ -675,7 +676,8 @@ internal static (Handle handle, error err) createIoCompletionPort(Handle filehan
     Handle handle = default;
     error err = default;
 
-    var (r0, _, e1) = SyscallN(procCreateIoCompletionPort.Addr(), (uintptr)filehandle, (uintptr)cphandle, (uintptr)key, (uintptr)threadcnt);
+        var (r0, _, e1) = SyscallN(procCreateIoCompletionPort.Addr(), (uintptr)filehandle, (uintptr)cphandle, (uintptr)key, (uintptr)threadcnt);
+    global::go.golib.GoOverlappedDoor.NoteAssociated((uintptr)filehandle);
     handle = (Handle)r0;
     if (handle == 0) {
         err = errnoErr(e1);
@@ -781,11 +783,12 @@ public static error /*err*/ DeviceIoControl(Handle handle, uint32 ioControlCode,
     var ᴋ88 = outBuffer;
     var ᴋ89 = bytesReturned;
     var ᴋ90 = overlapped;
-        var (r1, _, e1) = SyscallN(procDeviceIoControl.Addr(), (uintptr)handle, (uintptr)ioControlCode, (uintptr)ᴋ87, (uintptr)inBufferSize, (uintptr)ᴋ88, (uintptr)outBufferSize, (uintptr)ᴋ89, (uintptr)ᴋ90);
+        var (r1, _, e1) = SyscallN(procDeviceIoControl.Addr(), (uintptr)handle, (uintptr)ioControlCode, (uintptr)ᴋ87, (uintptr)inBufferSize, (uintptr)ᴋ88, (uintptr)outBufferSize, (uintptr)ᴋ89, global::go.golib.GoOverlappedDoor.Submit(ᴋ90, (uintptr)handle, default, ᴋ87, ᴋ88, ᴋ89));
     System.GC.KeepAlive(ᴋ87);
     System.GC.KeepAlive(ᴋ88);
     System.GC.KeepAlive(ᴋ89);
     System.GC.KeepAlive(ᴋ90);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ90);
     if (r1 == 0) {
         err = errnoErr(e1);
     }
@@ -1155,6 +1158,7 @@ internal static error /*err*/ getQueuedCompletionStatus(Handle cphandle, ж<uint
     System.GC.KeepAlive(ᴋ117);
     System.GC.KeepAlive(ᴋ118);
     System.GC.KeepAlive(ᴋ119);
+    global::go.golib.GoOverlappedDoor.Dequeue(ᴋ119);
     if (r1 == 0) {
         err = errnoErr(e1);
     }
@@ -1336,8 +1340,9 @@ internal static error /*err*/ postQueuedCompletionStatus(Handle cphandle, uint32
     error err = default;
 
     var ᴋ129 = overlapped;
-        var (r1, _, e1) = SyscallN(procPostQueuedCompletionStatus.Addr(), (uintptr)cphandle, (uintptr)qty, (uintptr)key, (uintptr)ᴋ129);
+        var (r1, _, e1) = SyscallN(procPostQueuedCompletionStatus.Addr(), (uintptr)cphandle, (uintptr)qty, (uintptr)key, global::go.golib.GoOverlappedDoor.Post(ᴋ129));
     System.GC.KeepAlive(ᴋ129);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ129);
     if (r1 == 0) {
         err = errnoErr(e1);
     }
@@ -1374,10 +1379,11 @@ public static error /*err*/ ReadDirectoryChanges(Handle handle, ж<byte> buf, ui
     var ᴋ133 = buf;
     var ᴋ134 = retlen;
     var ᴋ135 = overlapped;
-        var (r1, _, e1) = SyscallN(procReadDirectoryChangesW.Addr(), (uintptr)handle, (uintptr)ᴋ133, (uintptr)buflen, (uintptr)_p0, (uintptr)mask, (uintptr)ᴋ134, (uintptr)ᴋ135, (uintptr)completionRoutine);
+        var (r1, _, e1) = SyscallN(procReadDirectoryChangesW.Addr(), (uintptr)handle, (uintptr)ᴋ133, (uintptr)buflen, (uintptr)_p0, (uintptr)mask, (uintptr)ᴋ134, global::go.golib.GoOverlappedDoor.Submit(ᴋ135, (uintptr)handle, (uintptr)completionRoutine, ᴋ133, ᴋ134), (uintptr)completionRoutine);
     System.GC.KeepAlive(ᴋ133);
     System.GC.KeepAlive(ᴋ134);
     System.GC.KeepAlive(ᴋ135);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ135);
     if (r1 == 0) {
         err = errnoErr(e1);
     }
@@ -1449,7 +1455,8 @@ public static error /*err*/ SetFileAttributes(ж<uint16> name, uint32 attrs) {
 public static error /*err*/ SetFileCompletionNotificationModes(Handle handle, uint8 flags) {
     error err = default;
 
-    var (r1, _, e1) = SyscallN(procSetFileCompletionNotificationModes.Addr(), (uintptr)handle, (uintptr)flags);
+        var (r1, _, e1) = SyscallN(procSetFileCompletionNotificationModes.Addr(), (uintptr)handle, (uintptr)flags);
+    global::go.golib.GoOverlappedDoor.NoteCompletionModes((uintptr)handle, (byte)(nuint)((uintptr)flags));
     if (r1 == 0) {
         err = errnoErr(e1);
     }
@@ -1701,11 +1708,12 @@ public static error /*err*/ WSAIoctl(Handle s, uint32 iocc, ж<byte> inbuf, uint
     var ᴋ164 = outbuf;
     var ᴋ165 = cbbr;
     var ᴋ166 = overlapped;
-        var (r1, _, e1) = SyscallN(procWSAIoctl.Addr(), (uintptr)s, (uintptr)iocc, (uintptr)ᴋ163, (uintptr)cbif, (uintptr)ᴋ164, (uintptr)cbob, (uintptr)ᴋ165, (uintptr)ᴋ166, (uintptr)completionRoutine);
+        var (r1, _, e1) = SyscallN(procWSAIoctl.Addr(), (uintptr)s, (uintptr)iocc, (uintptr)ᴋ163, (uintptr)cbif, (uintptr)ᴋ164, (uintptr)cbob, (uintptr)ᴋ165, global::go.golib.GoOverlappedDoor.Submit(ᴋ166, (uintptr)s, (uintptr)completionRoutine, ᴋ163, ᴋ164, ᴋ165), (uintptr)completionRoutine);
     System.GC.KeepAlive(ᴋ163);
     System.GC.KeepAlive(ᴋ164);
     System.GC.KeepAlive(ᴋ165);
     System.GC.KeepAlive(ᴋ166);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ166);
     if (r1 == socket_error) {
         err = errnoErr(e1);
     }
@@ -1726,12 +1734,13 @@ public static error /*err*/ WSASendTo(Handle s, ж<WSABuf> bufs, uint32 bufcnt, 
     var ᴋ169 = to;
     var ᴋ170 = overlapped;
     var ᴋ171 = croutine;
-        var (r1, _, e1) = SyscallN(procWSASendTo.Addr(), (uintptr)s, (uintptr)ᴋ167, (uintptr)bufcnt, (uintptr)ᴋ168, (uintptr)flags, (uintptr)ᴋ169, (uintptr)tolen, (uintptr)ᴋ170, (uintptr)ᴋ171);
+        var (r1, _, e1) = SyscallN(procWSASendTo.Addr(), (uintptr)s, (uintptr)ᴋ167, (uintptr)bufcnt, (uintptr)ᴋ168, (uintptr)flags, (uintptr)ᴋ169, (uintptr)tolen, global::go.golib.GoOverlappedDoor.Submit(ᴋ170, (uintptr)s, default, ᴋ167, ᴋ168, ᴋ169, ᴋ171), (uintptr)ᴋ171);
     System.GC.KeepAlive(ᴋ167);
     System.GC.KeepAlive(ᴋ168);
     System.GC.KeepAlive(ᴋ169);
     System.GC.KeepAlive(ᴋ170);
     System.GC.KeepAlive(ᴋ171);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ170);
     if (r1 == socket_error) {
         err = errnoErr(e1);
     }
