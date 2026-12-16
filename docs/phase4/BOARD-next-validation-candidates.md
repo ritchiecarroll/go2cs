@@ -47475,4 +47475,47 @@ The SF1 addendum's note that EscapeCsTypeName escapes every contextual keyword a
 
 — P5 (2026-12-15)
 
+## 2026-12-16 — P5 (F2, COORD 002756Z ruling (a)): closed instantiations of one foreign generic minted one adapter name twice — CURED, claude/p5-f2-closed-open-adapters
+**Defect.** Two closed instantiations of another package's generic converted to one interface (`lib.Hist[int64]` and
+`lib.Hist[float64]` as `lib.Aggregation`; `*lib.Stream[int, string]` and `*lib.Stream[bool, float64]` as `lib.Bidi`)
+took the closed route, whose adapter name carries no type arguments, so the importer declared `lib_HistᴠAggregation`
+twice (CS0102, CS0111, CS0579, CS8646). The F2 census found 11 such groups, all in google.golang.org/grpc's closure.
+
+**Ruling.** COORD 002756Z ruled (a): a closed site takes the existing open adapter, by value and by pointer. A record
+whose interface arguments depend on the instantiation (`Box[T].Get() T` as `Getter{Get() string}`) keeps the closed
+route, and cannot collide. Base: the signed local merge c503440b63 (parents 53b32e19fc, the red row, and 477a45ec20,
+the CS9056 gen seat), its three doc conflicts resolved in the merge.
+
+**Red** (53b32e19fc). ForeignGenericClosedAdapterPairs, at a95c52fd17: rc 1, CS0102 x1, CS0111 x4, CS0579 x2, CS8646 x2.
+
+**Cure** (b1c0a69bb9). foreignGenericInterfaceRecordName allows closed sites, and openForeignGenericValue adds the
+struct-value open route. The pin flips to TestForeignClosedInstantiationsShareTheOpenAdapter (8 asserts red at the
+base). Golden 1cde8a72e7 re-baselines DefinedTypeOverGenericInterface and ForeignGenericOpenInterfaceCast; the CNR
+prediction named only the first, because the census behind it ran at master. Scored as a miss.
+
+**Fold** (red 0ba8831c89, cure 7a458d380d). The grpc proof at the cure still read 32 closed records in 6 groups. Their
+interface methods are promoted from an embedded interface field (`GenericClientStream` embeds `ClientStream`), and the
+open route refused a promoted method. The F2 census had attributed those groups to the open-site requirement and to
+argument widening; that was wrong, and is scored as a miss. openAdapterPromotion admits one embedded interface field;
+promotion through an embedded struct, a pointer, or a deeper path keeps the closed route. Pin
+TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion and the row's duplex and named arms, red at the cure.
+
+**grpc v1.83.2 closure** (one conversion per binary, 533 package_info.cs each). Closed records / collision groups:
+base c503440b63 43 / 11, cure 32 / 6, fold 0 / 0. Base against fold: 26 .cs, all in the 11 record packages, plus
+every csproj's GoInputDigest. Three hosting builds still fail on two walls whose files are byte-identical at base and
+fold, so they predate this seat: CS0542 x6 in the generated adapters of go.opentelemetry.io/auto/sdk (span, tracer,
+tracerProvider for embedded Span, Tracer, TracerProvider), and CS1503 x8 at grpc/grpclog/internal/loggerv2.cs:62-65
+(a SparseArray index of an nint constant). No adapter-collision code remains. Routed to COORD.
+
+**Gates at 7a458d380d** (linux):
+- converter: 11 internal packages ok, go2cs ok in 1302 s (`-timeout 90m`; the 10m default kills it).
+- GenTests 1052 passed, 0 failed. repoguard docs guards ok.
+- check-no-regression: NO REGRESSION, 1708 packages (1689 behavioral, 19 Performance; 13 platform-exclusive skipped),
+  as predicted before the run.
+- behavioral full suite, 6 slices: 1365 projects, Transpile, Compile and Target 1365/0; Output 1337 compared, 0
+  failed. 8 programs are not compared because their committed package_info.cs has no [GoTestMatchingConsoleOutput]
+  (RangeStatements carries it commented out on purpose), and the rest of the skips are libraries.
+
+— P5 (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
