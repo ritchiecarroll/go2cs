@@ -2774,8 +2774,10 @@ twice.
 
 **Fix.** Move to a release after 1.26.12.1. Its converter gives each such conversion the one generic adapter over
 the two definitions, at the conversion's own type arguments (`new lib_BoxжGetter<nint>(…)`), so the two
-conversions share one class. A conversion that only its own type arguments satisfy, such as `lib.Box[int]` as an
-interface whose method returns `int`, keeps its own adapter, which cannot meet a second one.
+conversions share one class. That includes a type whose interface methods are promoted from an embedded interface
+field, as gRPC's `GenericClientStream` embeds `ClientStream`. A conversion that only its own type arguments satisfy,
+such as `lib.Box[int]` as an interface whose method returns `int`, keeps its own adapter, which cannot meet a second
+one.
 
 **Workaround on 1.26.12.1.** Give one of the two conversions a type of its own that forwards the methods the
 interface needs, so the two conversions name different adapters.
@@ -2802,6 +2804,10 @@ interface needs, so the two conversions name different adapters.
      TestForeignClosedInstantiationsShareTheOpenAdapter (src/go2cs, the old pin flipped) and the
      ForeignGenericClosedAdapterPairs behavioral row, red at the seat base (CS0102/CS0111/CS0579/CS8646 by value,
      CS1503 x2 by pointer). -->
+<!-- 2026-12-16, P5 F2 fold: the promoted-method sentence added to the Fix. The grpc closure proof found gRPC's
+     GenericClientStream/GenericServerStream pairs still closed at the cure (6 collision groups in interop/grpc_testing),
+     because their streaming interfaces' methods are promoted from the embedded ClientStream/ServerStream. Guarded by
+     TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion and the row's duplex and named lines. -->
 
 ## With go2cs 1.26.12.1 or earlier, another package's generic type converted to its generic interface does not build {#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build}
 

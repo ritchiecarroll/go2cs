@@ -1893,8 +1893,8 @@ One shape keeps its earlier emission:
 - A **foreign** generic whose required method MENTIONS a type parameter keeps one non-generic adapter per
   closed instantiation (`internal/sync.HashTrieMap[any, any]` as sync's `mapInterface`, whose `Load(key K)` an
   adapter open over `K` could not implement as `Load(any)`). Go lets exactly one instantiation satisfy such an
-  interface, so the un-suffixed closed name cannot collide. A promoted method and a definition that does not
-  implement the interface take this route too, as does a closed conversion to a GENERIC interface that only
+  interface, so the un-suffixed closed name cannot collide. A method promoted other than from one embedded
+  interface field, and a definition that does not implement the interface, take this route too, as does a closed conversion to a GENERIC interface that only
   its own type arguments satisfy (`Box[int]` as `Getter[int]` where `Box` declares `Get() int`). Every other
   conversion to a generic interface, open or closed, takes the open route described below.
 <!-- 2026-12-15, P5 L4e (COORD 20261215T044535Z, FINDING 2): the bullet claimed the closed name "cannot collide" for a
@@ -2141,9 +2141,13 @@ takes too):
 
 One record of the definitions serves each pair:
 
-<!-- source: src/tests/Behavioral/ForeignGenericClosedAdapterPairs/package_info.cs:39-41 -->
+<!-- source: src/tests/Behavioral/ForeignGenericClosedAdapterPairs/package_info.cs:39 -->
 ```csharp
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Hist<>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Aggregation))]
+```
+
+<!-- source: src/tests/Behavioral/ForeignGenericClosedAdapterPairs/package_info.cs:43-44 -->
+```csharp
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Bidi<,>), Pointer = true)]
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Receiver<>), Pointer = true, InterfaceArguments = new[] { 1 })]
 ```
@@ -2179,6 +2183,62 @@ argument-dependent control.
      collision groups, all in grpc's closure: 6 of GenericClientStream/GenericServerStream as the generic streaming
      interfaces and 5 of otel metricdata types as the non-generic Aggregation marker, by value. The row's two halves
      are those two shapes. -->
+
+A method the interface needs may be PROMOTED from an embedded interface field, as google.golang.org/grpc's
+`GenericClientStream` embeds `ClientStream` and so reaches `CloseSend` for `BidiStreamingClient`. The closed
+conversions still take the open route, by pointer and by value:
+
+<!-- source: src/tests/Behavioral/ForeignGenericClosedAdapterPairs/main.go:30-43 -->
+```go
+	// Two closed instantiations, by pointer, whose interfaces need a method PROMOTED from an embedded interface.
+	pi := &lib.Pipe[int, string]{Closer: shut{"pi"}}
+	pb := &lib.Pipe[bool, float64]{Closer: shut{"pb"}}
+	var u lib.Duplex[int, string] = pi
+	var w lib.Duplex[bool, float64] = pb
+	var t lib.Tail[string] = pi
+	u.Send(7)
+	w.Send(false)
+	fmt.Println("duplex", u.Close(), w.Close(), t.Close(), pi.Sent(), pb.Sent(), t.Recv() == "")
+
+	// The value twin: two closed instantiations to a non-generic interface whose only method is promoted.
+	var n lib.Named = lib.Labeled[int64]{Named: shut{"int64"}, V: 4}
+	var m lib.Named = lib.Labeled[float64]{Named: shut{"float64"}, V: 0.5}
+	fmt.Println("named", n.Name(), m.Name())
+```
+
+<!-- source: src/tests/Behavioral/ForeignGenericClosedAdapterPairs/package_info.cs:40-42 -->
+```csharp
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Labeled<>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Named))]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Duplex<,>), Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Tail<>), Pointer = true, InterfaceArguments = new[] { 1 })]
+```
+
+<!-- source: src/tests/Behavioral/ForeignGenericClosedAdapterPairs/main.cs.target:29-31 -->
+```csharp
+    lib.Duplex<nint, @string> u = new lib_PipeжDuplex<nint, @string>(pi);
+    lib.Duplex<bool, float64> w = new lib_PipeжDuplex<bool, float64>(pb);
+    lib.Tail<@string> t = new lib_PipeжTail<nint, @string>(pi);
+```
+
+<!-- source: src/tests/Behavioral/ForeignGenericClosedAdapterPairs/main.cs.target:36-37 -->
+```csharp
+    lib.Named n = new lib_LabeledᴠNamed<int64>(new lib.Labeled<int64>(Named: new shut("int64"), V: 4));
+    lib.Named m = new lib_LabeledᴠNamed<float64>(new lib.Labeled<float64>(Named: new shut("float64"), V: 0.5D));
+```
+
+go2cs-gen's generic adapter forwards the promoted member as its closed adapter does, by pointer through the box's
+value (`m_box.Value.Close()`, the member TypeGenerator promotes onto the struct) and by value through the embedded
+field (`m_value.Named.Name()`), so the forward names no type argument. A method promoted any other
+way (through an embedded struct or pointer, or more than one field deep) keeps the closed route. Guarded by the
+`ForeignGenericClosedAdapterPairs` behavioral test (its `duplex` and `named` lines, red before with CS0102 and
+CS0579) and by `TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion` in the converter.
+<!-- 2026-12-16, P5 F2 fold (the grpc closure proof). The grpc v1.83.2 closure converted with the F2 cure (b1c0a69bb9)
+     kept 6 of its 11 collision groups, all in interop/grpc_testing: GenericClientStream and GenericServerStream as the
+     six streaming interfaces. The F2 census had attributed them to the open-site requirement and to argument widening;
+     both were cured and these stayed closed because every required ClientStream/ServerStream method is promoted, which
+     the open route refused (len(selection.Index()) != 1). Measured on a scratch repro before the cut: the open adapter
+     forwards the promoted member as m_box.Value.CloseSend(), the closed adapter's own line, with no generator change;
+     0 errors, output equal to go run. Scope kept to the measured promotion (one embedded interface field). -->
 <!-- 2026-12-15, P5 L4e fold (P3 cure read 20261215T064758Z SF1; COORD 20261215T070429Z: extend if the cure generalises):
      replaced "an interface argument that is none of the type's parameters (`Box[[]T]` as `Getter[[]T]`) has no position to
      name and stays unrecorded, as for a local generic", which was also wrong as written: the site took the closed route and

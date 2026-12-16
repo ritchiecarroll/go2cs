@@ -37,13 +37,11 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Hist<>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Aggregation))]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Labeled<>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Named))]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Duplex<,>), Pointer = true)]
+[assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Tail<>), Pointer = true, InterfaceArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Bidi<,>), Pointer = true)]
 [assembly: GoImplement(typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Stream<,>), typeof(go.ForeignGenericClosedAdapterPairs.lib_package.Receiver<>), Pointer = true, InterfaceArguments = new[] { 1 })]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Labeled<float64>, go.ForeignGenericClosedAdapterPairs.lib_package.Named>]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Labeled<int64>, go.ForeignGenericClosedAdapterPairs.lib_package.Named>]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<bool, float64>, go.ForeignGenericClosedAdapterPairs.lib_package.Duplex<bool, float64>>(Pointer = true)]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<nint, @string>, go.ForeignGenericClosedAdapterPairs.lib_package.Duplex<nint, @string>>(Pointer = true)]
-[assembly: GoImplement<go.ForeignGenericClosedAdapterPairs.lib_package.Pipe<nint, @string>, go.ForeignGenericClosedAdapterPairs.lib_package.Tail<@string>>(Pointer = true)]
 [assembly: GoImplement<shut, go.ForeignGenericClosedAdapterPairs.lib_package.Closer>]
 [assembly: GoImplement<shut, go.ForeignGenericClosedAdapterPairs.lib_package.Named>]
 // </InterfaceImplementations>

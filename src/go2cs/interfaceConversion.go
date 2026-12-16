@@ -1525,8 +1525,9 @@ func wholeTypeAliasAdapterBase(aliasQualified, adapterBase, targetTypeName strin
 // It cannot when a required method mentions a type parameter (internal/sync's HashTrieMap[any, any]
 // against sync's mapInterface, `Load(key K)`): an adapter open over K could not implement the
 // interface's `Load(any)`. Go's own rule then lets exactly one instantiation satisfy the interface,
-// so the closed route is collision-free there. A method reached by PROMOTION, a generic interface,
-// and an interface the definition does not implement keep the closed route too.
+// so the closed route is collision-free there. A generic interface and an interface the definition does
+// not implement keep the closed route too, and so does a method PROMOTED through anything but one embedded
+// interface field (openAdapterPromotion).
 //
 // The converter decides and the record says which: an open pair records the generic's DEFINITION
 // (the typeof form, `GoImplement(typeof(Expected<>), typeof(Field), Pointer = true)`), which is the
@@ -1556,9 +1557,9 @@ func foreignGenericAdapterIsOpen(named *types.Named, interfaceType types.Type) b
 		required := iface.Method(i)
 		selection := methods.Lookup(required.Pkg(), required.Name())
 
-		// A missing method (the definition does not implement it) or a PROMOTED one (reached through
-		// an embedded field, whose forwarding the generic adapter does not compose) keeps the closed route.
-		if selection == nil || len(selection.Index()) != 1 {
+		// A missing method (the definition does not implement it), or one promoted by a route the generic adapter
+		// is not measured to compose, keeps the closed route.
+		if selection == nil || (len(selection.Index()) != 1 && !openAdapterPromotion(origin, selection)) {
 			return false
 		}
 
@@ -1585,8 +1586,8 @@ func foreignGenericAdapterIsOpen(named *types.Named, interfaceType types.Type) b
 //     the function's type parameters, or composites of them such as `[]U`), so go2cs-gen constructs the interface over
 //     the definition's parameters and every instantiation satisfies it the same way, and
 //   - every method the interface requires is declared on the definition itself, in the receiver form the conversion
-//     reaches (the pointer method set for a pointer, the value method set otherwise). A PROMOTED method keeps today's
-//     routes: the generic adapter forwards to the foreign extension host, which carries only declared methods.
+//     reaches (the pointer method set for a pointer, the value method set otherwise), or is promoted from one embedded
+//     interface field (openAdapterPromotion). Any other promotion keeps today's routes.
 //
 // A CLOSED instantiation is eligible too, at its closed arguments: the closed route's adapter name carries no type
 // arguments, so two closed instantiations of one pair composed one class twice. The closed route stays for an
@@ -1641,12 +1642,38 @@ func (v *Visitor) foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType
 	for i := range iface.NumMethods() {
 		required := iface.Method(i)
 
-		if selection := methods.Lookup(required.Pkg(), required.Name()); selection == nil || len(selection.Index()) != 1 {
+		if selection := methods.Lookup(required.Pkg(), required.Name()); selection == nil || (len(selection.Index()) != 1 && !openAdapterPromotion(named.Origin(), selection)) {
 			return false
 		}
 	}
 
 	return true
+}
+
+// openAdapterPromotion reports whether a method the generic DEFINITION origin reaches by promotion is promoted from
+// one embedded INTERFACE field, the one promotion the open adapter is measured to compose: google.golang.org/grpc's
+// GenericClientStream embeds ClientStream, so BidiStreamingClient's CloseSend reaches it through the embed. go2cs-gen
+// forwards such a member on the open route exactly as on the closed one, by pointer through the box's value
+// (`m_box.Value.CloseSend()`, the member TypeGenerator promotes onto the struct) and by value through the embedded
+// field (`m_value.Named.Name()`), so nothing in the forward names a type argument. Two closed instantiations of
+// grpc's pair composed one closed class twice; pinned by
+// TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion. A promotion through an embedded struct or
+// pointer, or deeper than one field, keeps the closed route: its forwarding takes go2cs-gen's other hops, which no
+// open route has been measured through.
+func openAdapterPromotion(origin *types.Named, selection *types.Selection) bool {
+	if len(selection.Index()) != 2 {
+		return false
+	}
+
+	structType, ok := origin.Underlying().(*types.Struct)
+
+	if !ok || selection.Index()[0] >= structType.NumFields() {
+		return false
+	}
+
+	field := structType.Field(selection.Index()[0])
+
+	return field.Embedded() && isInterfaceType(field.Type())
 }
 
 // foreignOpenInterfaceAdapterArguments renders the type-argument list of an open foreign interface pair's generic
