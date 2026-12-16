@@ -1,7 +1,7 @@
-namespace go.mw.sub;
+namespace go.PackageBelowCommand.mw.sub;
 
-using sub = PackageBelowCommand.mw.sub_package;
-using PackageBelowCommand.mw;
+using sub = go.PackageBelowCommand.mw.sub_package;
+using go.PackageBelowCommand.mw;
 
 partial class deep_package {
 

@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.mw.sub.deep_package;
+using static go.PackageBelowCommand.mw.sub.deep_package;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -52,9 +52,9 @@ using static go.mw.sub.deep_package;
 [assembly: GoPositionMap("deep.go", "deep.cs", "/JY=")]
 // </GoSourcePositionMaps>
 
-namespace go.mw.sub;
+namespace go.PackageBelowCommand.mw.sub;
 
-[GoPackage("deep", ImportPath = "PackageBelowCommand/mw/sub/deep")]
+[GoPackage("deep")]
 public static partial class deep_package
 {
     // C# nested types declared with no access modifier are always private, and the

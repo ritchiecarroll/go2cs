@@ -248,3 +248,10 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- T38 claude/p2-main-ancestor-naming — **A package below a command's directory builds.** A module may keep packages
+  under a command, as client_golang keeps `examples/middleware/httpmiddleware` under the command
+  `examples/middleware`. Such a package was named after the command's directory instead of its import path, so the
+  command and any other importer failed to find it (CS0234). It is now named by its import path, like every other
+  package of the module.
+  <!-- importOperations.go getProjectName (a command's main.go above the package is a fallback, not a stop);
+       TestProjectNameBelowACommandIsItsImportPath, behavioral row PackageBelowCommand; COORD 120004Z. -->

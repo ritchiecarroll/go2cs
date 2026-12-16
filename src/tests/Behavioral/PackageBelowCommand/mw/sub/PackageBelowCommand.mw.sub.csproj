@@ -3,8 +3,8 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFramework Condition="'$(TargetFramework)'==''">net10.0</TargetFramework>
-    <RootNamespace>go</RootNamespace>
-    <AssemblyName>mw.sub</AssemblyName>
+    <RootNamespace>go.PackageBelowCommand.mw</RootNamespace>
+    <AssemblyName>PackageBelowCommand.mw.sub</AssemblyName>
     <Product>go2cs</Product>
     <Description>$(AssemblyName) ($(TargetFramework) - $(Configuration))</Description>
     <AssemblyTitle>$(Description)</AssemblyTitle>

@@ -1,4 +1,4 @@
-namespace go;
+namespace go.PackageBelowCommand.mw;
 
 partial class sub_package {
 

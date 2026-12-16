@@ -13,7 +13,7 @@
 // </ImportedTypeAliases>
 
 using go;
-using static go.sub_package;
+using static go.PackageBelowCommand.mw.sub_package;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -55,11 +55,11 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("sub.go", "sub.cs", "yNo=")]
 // </GoSourcePositionMaps>
 
-namespace go;
+namespace go.PackageBelowCommand.mw;
 
-using static go.sub_package;
+using static go.PackageBelowCommand.mw.sub_package;
 
-[GoPackage("sub", ImportPath = "PackageBelowCommand/mw/sub")]
+[GoPackage("sub")]
 public static partial class sub_package
 {
     // C# nested types declared with no access modifier are always private, and the
