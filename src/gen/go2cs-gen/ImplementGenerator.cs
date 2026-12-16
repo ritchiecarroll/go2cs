@@ -3404,34 +3404,48 @@ public class ImplementGenerator : ISourceGenerator
         return paths.Count == 0 ? null : paths;
     }
 
-    // The value-embed path from structType to the struct of ANOTHER assembly that holds member as a public instance
-    // method -- the member go2cs-gen wrote in that assembly for a method Go promotes through fields it does not export
-    // -- or null. It walks as Go's promotion does, one depth at a time: a struct of this assembly is walked into
-    // (`Wrap struct{ Outer }` over `Outer struct{ lib.Handle }`), a foreign one is not (its fields past it may be
-    // unexported), and two embeds of one struct are both walked (`struct{ lib.Handle; lib.Hidden }`). A depth where the
-    // member is declared any other way (a Go method, an embedded interface field, a pointer embed) or found twice ends
-    // the walk with null, since Go's selector names that member there or is ambiguous; the other arms handle the first,
-    // and Go rejects the second. The converter's own call site walks the same way (hiddenInterfaceCutMember).
+    // The embed path from structType to the struct of ANOTHER assembly that holds member as a public instance method --
+    // the member go2cs-gen wrote in that assembly for a method Go promotes through fields it does not export -- or null.
+    // It walks as Go's promotion does, one depth at a time: a struct of this assembly is walked into (`Wrap struct{
+    // Outer }` over `Outer struct{ lib.Handle }`), a foreign one is not (its fields past it may be unexported), every
+    // embed of a struct is walked (`struct{ lib.Handle; lib.Hidden }`), and a pointer embed is spelled through its box
+    // (`PtrOuter.Handle.Value`). A depth where the member is declared any other way (a Go method, an embedded interface
+    // field) or found twice ends the walk with null, since Go's selector names that member there or is ambiguous; the
+    // other arms handle the first, and Go rejects the second. The converter's own call site walks the same way
+    // (hiddenInterfaceCutMember).
+    //
+    // A foreign struct's member sits at least one depth below the struct, behind the fields this assembly cannot see:
+    // found at the embeds of walk level i (Go depth i + 1), it is at Go depth i + 2 or deeper. A member of this assembly
+    // found at the next level is at Go depth i + 2 exactly, so in a program Go accepts it is the shallower one (`struct{
+    // lib.Handle; L }` with `L struct{ X }` calls X's method): the walk looks one level further before it answers, and
+    // gives the member up to the other arms when that level declares it. A member of this assembly two or more levels
+    // deeper cannot be ranked against the hidden depth; the walk keeps the foreign struct's (docs/KnownIssues.md). Go
+    // methods that go2cs-gen promotes in this compilation are not visible to this walk (a generator does not see
+    // another's output), so a struct of this assembly is read by its declared methods, interface fields and embeds.
     private static string? ForeignInstanceMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current)
     {
-        // A null path is a struct reached through a pointer embed: this walk does not spell that hop.
-        List<(string? Path, INamedTypeSymbol Type)> level = [("", structType)];
+        List<(string Path, INamedTypeSymbol Type)> level = [("", structType)];
         HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default) { structType };
+        string? candidate = null;
 
         while (level.Count > 0)
         {
-            List<string?> found = [];
+            List<string> found = [];
             bool declaredOtherwise = false;
-            List<(string?, INamedTypeSymbol)> next = [];
+            List<(string, INamedTypeSymbol)> next = [];
 
-            foreach ((string? path, INamedTypeSymbol type) in level)
+            foreach ((string path, INamedTypeSymbol type) in level)
             {
                 if (GetEmbeddedInterfaceFieldMembers(type).Any(field => field.Members.Contains(member)))
                     declaredOtherwise = true;
 
-                foreach ((string name, INamedTypeSymbol embed) in StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(type))
+                IEnumerable<(string Path, INamedTypeSymbol Type)> embeds =
+                    StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(type).Select(embed => (embed.Name, embed.Type))
+                        .Concat(StructDeclarationSyntaxExtensions.GetPointerEmbeds(type).Select(embed => ($"{embed.Name}.Value", embed.Type)));
+
+                foreach ((string name, INamedTypeSymbol embed) in embeds)
                 {
-                    string? embedPath = path is null ? null : path.Length == 0 ? name : $"{path}.{name}";
+                    string embedPath = path.Length == 0 ? name : $"{path}.{name}";
 
                     if (DeclaresGoMethod(embed, member))
                         declaredOtherwise = true;
@@ -3443,23 +3457,24 @@ public class ImplementGenerator : ISourceGenerator
                     else if (seen.Add(embed))
                         next.Add((embedPath, embed));
                 }
-
-                foreach ((string _, INamedTypeSymbol element) in StructDeclarationSyntaxExtensions.GetPointerEmbeds(type))
-                {
-                    if (DeclaresGoMethod(element, member) || PublicInstanceMethodNames(element)?.Contains(member) is true)
-                        declaredOtherwise = true;
-                    else if (SymbolEqualityComparer.Default.Equals(element.ContainingAssembly, current) && seen.Add(element))
-                        next.Add((null, element));
-                }
             }
 
+            // The level after a foreign find: a member here is shallower than the foreign struct's, or a second one.
+            if (candidate is not null)
+                return found.Count > 0 || declaredOtherwise ? null : candidate;
+
             if (found.Count > 0 || declaredOtherwise)
-                return found is [string single] && !declaredOtherwise ? single : null;
+            {
+                if (found is not [string single] || declaredOtherwise)
+                    return null;
+
+                candidate = single;
+            }
 
             level = next;
         }
 
-        return null;
+        return candidate;
     }
 
     // Whether type declares a Go method named member: a static of its package class, method holders or promoted-method

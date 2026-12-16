@@ -29,6 +29,30 @@ type Both struct {
 	lib.Hidden
 }
 
+// X's Decode sits at depth 2 in Shallow and 4 in Deep; Handle's, behind lib's hidden fields, at 3. Go calls X's in
+// Shallow and Handle's in Deep. Twice is W2 over PtrOuter's pointer embed.
+type X struct{}
+
+func (X) Decode() string { return "X.Decode" }
+
+type L struct{ X }
+
+type Shallow struct {
+	lib.Handle
+	L
+}
+
+type M struct{ L }
+
+type N struct{ M }
+
+type Deep struct {
+	lib.Handle
+	N
+}
+
+type W2 struct{ PtrOuter }
+
 func main() {
 	o := &Outer{lib.NewHandle("p")}
 	ov := Outer{lib.NewHandle("v")}
@@ -90,4 +114,21 @@ func main() {
 	var bd lib.Decoder = bo
 	var bpd lib.Decoder = &bo
 	fmt.Println(bo.Name(), bo.Decode(), bn.Name(), bpn.Name(), bd.Decode(), bpd.Decode())
+
+	sh := Shallow{lib.NewHandle("shallow"), L{}}
+	var shd lib.Decoder = sh
+	var shpd lib.Decoder = &sh
+	shf := sh.Decode
+	dw := Deep{lib.NewHandle("deep"), N{}}
+	var dwd lib.Decoder = dw
+	var dwpd lib.Decoder = &dw
+	dwf := dw.Decode
+	fmt.Println(sh.Decode(), shd.Decode(), shpd.Decode(), shf(), dw.Decode(), dwd.Decode(), dwpd.Decode(), dwf())
+
+	h2 := lib.NewHandle("w2")
+	w2 := W2{PtrOuter{&h2}}
+	var w2d lib.Decoder = w2
+	var w2pd lib.Decoder = &w2
+	w2f := w2.Decode
+	fmt.Println(w2.Decode(), w2d.Decode(), w2pd.Decode(), w2f())
 }

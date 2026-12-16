@@ -35,6 +35,37 @@ partial struct Both {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Hidden Hidden;
 }
 
+partial struct X {
+}
+
+public static @string Decode(this X _) { return "X.Decode"; }
+
+partial struct L {
+    /*embed*/ public X X;
+}
+
+partial struct Shallow {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public L L;
+}
+
+partial struct M {
+    /*embed*/ public L L;
+}
+
+partial struct N {
+    /*embed*/ public M M;
+}
+
+partial struct Deep {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public N N;
+}
+
+partial struct W2 {
+    /*embed*/ public PtrOuter PtrOuter;
+}
+
 internal static void main() {
     var o = Ꮡ(new Outer(lib.NewHandle("p")));
     var ov = new Outer(lib.NewHandle("v"));
@@ -104,6 +135,27 @@ internal static void main() {
     lib.Decoder bd = bo;
     lib.Decoder bpd = new BothжDecoder(Ꮡbo);
     fmt.Println(bo.Hidden.Name(), bo.Handle.Decode(), bn.Name(), bpn.Name(), bd.Decode(), bpd.Decode());
+
+    ref var sh = ref heap<Shallow>(new Shallow(lib.NewHandle("shallow"), new L()), out var Ꮡsh);
+    lib.Decoder shd = sh;
+    lib.Decoder shpd = new ShallowжDecoder(Ꮡsh);
+    
+    var shʗ1 = sh;
+    var shf = () => shʗ1.Decode();
+    ref var dw = ref heap<Deep>(new Deep(lib.NewHandle("deep"), new N()), out var Ꮡdw);
+    lib.Decoder dwd = dw;
+    lib.Decoder dwpd = new DeepжDecoder(Ꮡdw);
+    
+    var dwʗ1 = dw;
+    var dwf = dwʗ1.Handle.Decode;
+    fmt.Println(sh.Decode(), shd.Decode(), shpd.Decode(), shf(), dw.Handle.Decode(), dwd.Decode(), dwpd.Decode(), dwf());
+
+    ref var h2 = ref heap<lib.Handle>(lib.NewHandle("w2"), out var Ꮡh2);
+    ref var w2 = ref heap<W2>(new W2(new PtrOuter(Ꮡh2)), out var Ꮡw2);
+    lib.Decoder w2d = w2;
+    lib.Decoder w2pd = new W2жDecoder(Ꮡw2);
+    var w2f = w2.PtrOuter.Handle.Value.Decode;
+    fmt.Println(w2.PtrOuter.Handle.Value.Decode(), w2d.Decode(), w2pd.Decode(), w2f());
 }
 
 } // end main_package
