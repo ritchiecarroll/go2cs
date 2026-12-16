@@ -417,6 +417,14 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			resultExpr = clonedElement(v.convExpr(expr, contexts))
 		}
 
+		// The crossing between a parameter with one core pointer type and its unnamed pointer
+		// (pointerIntoUnerasedPointerCore): `use[P](q)` passes `P.FromBox(Ꮡq)`, `plain(p)` the box p holds.
+		if slotType, ok := callContext.corePointerArgTarget(i); ok && !spreadArg && !totalReplacement {
+			if converted, ok := v.pointerIntoUnerasedPointerCore(slotType, expr, resultExpr); ok {
+				resultExpr = converted
+			}
+		}
+
 		// A POINTER crossing into an EMPTY-interface slot — an `any` parameter, the variadic
 		// `...any` of the fmt family, an `[]any{…}` element — carries its Go type across, so a
 		// null box renders as the canonical typed nil (typedNilInterfaceBoxing.go). The

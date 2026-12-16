@@ -161,6 +161,13 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		if !selIsPointer {
 			if tv, isType := v.info.Types[starExpr.X]; !(isType && tv.IsType()) {
 				_, selIsPointer = types.Unalias(v.getType(starExpr.X, false)).Underlying().(*types.Pointer)
+
+				// A field whose type is a type parameter with one core pointer type (`h.p` in a method of
+				// `holder[P ~*node]`) is a pointer too: its underlying type is its constraint, and its value is golib's
+				// ICorePointer, whose Value is the pointee.
+				if !selIsPointer {
+					_, selIsPointer = v.unerasedCorePointerType(v.getType(starExpr.X, false))
+				}
 			}
 		}
 

@@ -3245,6 +3245,13 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				for j := i; j <= lastArg; j++ {
+					// A value of a parameter with one core pointer type passes the box it holds
+					// (pointerIntoUnerasedPointerCore).
+					if _, core := v.unerasedCorePointerType(v.getType(callExpr.Args[j], false)); core {
+						callExprContext.markCorePointerArg(j, paramType)
+						continue
+					}
+
 					argIsUnsafePtr := false
 
 					if argType := v.getType(callExpr.Args[j], false); argType != nil {
@@ -3342,6 +3349,34 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
 					return fmt.Sprintf("%s(%s.%s)", ident.Name, v.convExpr(callExpr.Args[0], nil), v.pointerWrapperMember(v.info.TypeOf(callExpr.Args[0]), "Value"))
+				}
+			}
+
+			// A TYPE PARAMETER whose core type is a pointer to an array (`[P ~*[3]int]`, or the erased `[P *[3]int]`):
+			// every type in its set has that array's length.
+			argType := v.getType(callExpr.Args[0], false)
+			corePointer, erasedCore := v.paramPointerType(argType)
+			unerasedCore := false
+
+			if _, isPointer := types.Unalias(argType).(*types.Pointer); isPointer {
+				erasedCore = false
+			} else if !erasedCore {
+				corePointer, unerasedCore = v.unerasedCorePointerType(argType)
+			}
+
+			if erasedCore || unerasedCore {
+				if arr, isArray := corePointer.Elem().Underlying().(*types.Array); isArray {
+					if !v.exprHasCallOrReceive(callExpr.Args[0]) {
+						return fmt.Sprintf("%d", arr.Len())
+					}
+
+					box := v.convExpr(callExpr.Args[0], nil)
+
+					if unerasedCore {
+						box = corePointerBox(box)
+					}
+
+					return fmt.Sprintf("%s(%s.Value)", ident.Name, box)
 				}
 			}
 		}
@@ -3719,6 +3754,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 						for i := 1; i < len(callExpr.Args); i++ {
 							if argType := v.info.TypeOf(callExpr.Args[i]); argType != nil && !types.Identical(types.Unalias(argType), types.Unalias(sliceUnder.Elem())) {
+								// A *T appended to a []P of a parameter with one core pointer type is already a P
+								// (`P.FromBox(Ꮡq)`, corePointerArgTargets).
+								if _, core := callExprContext.corePointerArgTarget(i); core {
+									continue
+								}
+
 								if callExprContext.castArgToType == nil {
 									callExprContext.castArgToType = make(map[int]string)
 								}
@@ -9116,12 +9157,36 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 				// only into a REAL empty interface: a type-parameter slot (`byVal[U any](u U)`,
 				// append's `...P`) also answers isInterface, and there P is the pointer itself,
 				// passed as its box with no mark, as a `*T` argument is.
-				if !v.typeIsErasedPointerCore(argType) || isEmptyInterfaceTarget(paramType) {
+				// A *T into a slot of a parameter with one core pointer type takes `P.FromBox(box)` instead
+				// (pointerIntoUnerasedPointerCore), where a nil box is P's nil.
+				if _, core := v.unerasedCorePointerType(paramType); core {
+					callExprContext.markCorePointerArg(j, paramType)
+				} else if !v.typeIsErasedPointerCore(argType) || isEmptyInterfaceTarget(paramType) {
 					callExprContext.anyBoxedPtrArgs[j] = true
 				}
 			}
 		}
 	}
+}
+
+// corePointerArgTarget is argument j's slot type when markCorePointerArg recorded one; a nil context has none.
+func (c *CallExprContext) corePointerArgTarget(j int) (types.Type, bool) {
+	if c == nil {
+		return nil, false
+	}
+
+	slotType, ok := c.corePointerArgTargets[j]
+	return slotType, ok
+}
+
+// markCorePointerArg records argument j's slot type for the crossing between a parameter with one core pointer type
+// and its unnamed pointer (corePointerArgTargets).
+func (c *CallExprContext) markCorePointerArg(j int, slotType types.Type) {
+	if c.corePointerArgTargets == nil {
+		c.corePointerArgTargets = make(map[int]types.Type)
+	}
+
+	c.corePointerArgTargets[j] = slotType
 }
 
 // definedArrayTargetName names a slice-to-array conversion's DEFINED array target, the C# type the golib

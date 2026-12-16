@@ -66,6 +66,62 @@ func (h exactHolder[P, T]) set(q *T) exactHolder[P, T] {
 	return h
 }
 
+// Addresses taken through the dereferenced parameter alias the pointee: a field, the whole pointee, a nested field,
+// and the same field under an erased [P *node].
+type inner struct{ v int }
+
+type deep struct {
+	v  int
+	in inner
+}
+
+type DeepPtr *deep
+
+func addrField[P ~*deep](p P) *int { return &(*p).v }
+
+func addrSelf[P ~*deep](p P) *deep { return &*p }
+
+func addrNested[P ~*deep](p P) *int { return &(*p).in.v }
+
+func addrExact[P *deep](p P) *int { return &(*p).v }
+
+// A dereference of a field whose type is the parameter, read and written.
+type derefHolder[P ~*deep] struct{ p P }
+
+func (h derefHolder[P]) read() int { return (*h.p).v }
+
+func (h derefHolder[P]) write(d deep) { *h.p = d }
+
+type exactDerefHolder[P *T, T any] struct{ p P }
+
+func (h exactDerefHolder[P, T]) get() T { return *h.p }
+
+// A *deep where P is expected, as an argument, a literal element and an appended value, and a P where *deep is
+// expected, in a declaration, an assignment, an argument and a return.
+func useP[P ~*deep](p P) int { return (*p).v }
+
+func callUseP[P ~*deep](q *deep) int { return useP[P](q) }
+
+func literalsP[P ~*deep](q *deep) (derefHolder[P], []P) {
+	ps := []P{q}
+	ps = append(ps, q)
+	return derefHolder[P]{q}, ps
+}
+
+func plainDeep(q *deep) int { return q.v }
+
+func toPlainP[P ~*deep](p P) (int, *deep, *deep) {
+	var q *deep = p
+	var r *deep
+	r = p
+	return plainDeep(p), q, r
+}
+
+func backP[P ~*deep](p P) *deep { return p }
+
+// len of a pointer-to-array type parameter.
+func sizeP[P ~*[3]int](p P) int { return len(p) }
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -102,4 +158,23 @@ func main() {
 	fmt.Println((*node)(make1[NodePtr](n)) == n, make1[*node](n).v, (*node)(ret[NodePtr](n)).v, ret[*node](nil) == nil)
 	e := exactHolder[*node, node]{}.set(n)
 	fmt.Println(e.p == n, e.p.v)
+
+	d := &deep{v: 1}
+	dp := DeepPtr(d)
+	*addrField(d) = 10
+	*addrNested(dp) = 20
+	fmt.Println(d.v, d.in.v, addrSelf(d) == d, addrSelf(dp) == d)
+	*addrExact(d) = 70
+	fmt.Println(d.v)
+
+	dh := derefHolder[DeepPtr]{p: dp}
+	dh.write(deep{v: 30})
+	fmt.Println(dh.read(), d.v, exactDerefHolder[*deep, deep]{p: d}.get().v)
+
+	fmt.Println(callUseP[DeepPtr](d))
+	lh, lps := literalsP[DeepPtr](d)
+	fmt.Println(len(lps), (*deep)(lps[1]) == d, lh.read())
+	pa, pq, pr := toPlainP(dp)
+	fmt.Println(pa, pq == d, pr == d, backP(dp) == d)
+	fmt.Println(sizeP(&[3]int{1, 2, 3}))
 }
