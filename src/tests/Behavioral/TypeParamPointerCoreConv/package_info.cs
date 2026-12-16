@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQlIKClJSCgpSCgoKCpIKUgpSUgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooKmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct exactHolder<P, T> {}
     internal partial struct holder<P> {}
     public partial class NodePtr {}
     public partial struct node {}
