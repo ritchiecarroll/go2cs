@@ -89,8 +89,8 @@ public static partial class shape_package
     public partial interface PtrTo<S> {}
     public partial interface Slot_P<S> {}
     public partial interface Slots_P<S> {}
-    [GoValueClone("V")] public partial struct Box<T, TΔNamed> {}
-    [GoValueClone("V")] public partial struct Holder<T, U, TΔGetter> {}
+    [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Box<T, TΔNamed> {}
+    [GoTypeArgs("T", "U")] [GoValueClone("V")] public partial struct Holder<T, U, TΔGetter> {}
     public partial struct Own {}
     public partial struct OwnVal {}
     [GoValueClone("V")] public partial struct Slot<S, P> {}

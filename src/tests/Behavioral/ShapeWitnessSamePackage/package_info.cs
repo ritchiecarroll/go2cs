@@ -89,9 +89,9 @@ public static partial class main_package
     public partial interface Script {}
     public partial interface Source {}
     public partial interface Value {}
-    public partial struct Array<T, TΔValue> {}
+    [GoTypeArgs("T")] public partial struct Array<T, TΔValue> {}
     public partial struct Export {}
-    public partial struct Index<T, TΔNamed> {}
+    [GoTypeArgs("T")] public partial struct Index<T, TΔNamed> {}
     [GoValueClone("Script")] public partial struct MappedSpan<T> {}
     public partial struct Ptr<T> {}
     public partial struct SourceFile {}
