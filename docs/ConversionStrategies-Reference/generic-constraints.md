@@ -468,6 +468,15 @@ Go.)<!-- 2026-12-16 (P1, COORD order 13:25Z, NOTE 4): at 2a1a215ca3 all six loop
 emitted as C# comments with a WARNING each, and the run exited 0. visitRangeStmt unwrapped a pointer operand by its
 underlying type, which for a type parameter is its constraint. -->
 
+An index or a slice of such a `P` goes through the same `Value`, so `p[1] = 9` writes the array `p` points to and
+`p[:]` shares it: `p.Value[1] = 9`, `p.Value[..]`, and `p.Value[1].x += 10` for an array of structs. Go has no
+`p.arr` for a type parameter, so the address of an array field's element is taken through `(*p)`, and it goes through
+the pointer's box, as `&(*p).v` does: `&(*p).arr[1]` is `(p?.Box).at(arrHolder.Ꮡarr, 1)`, and a nested
+`&(*p).in.arr[0]` is `(p?.Box).Ꮡin.at(arrHolder.Ꮡarr, 0)`. (Guarded by the same row's index, slice and element
+address arms, values vs Go.)<!-- 2026-12-16 (P1, COORD order 13:25Z item 4, NIT2 and NOTE5): at a12693c69e an index
+and a slice indexed P itself (CS0021), and the element address took a copy's field, `Ꮡ(p.Value).arr.at<nint>(1)`
+(CS1061 on the array value). -->
+
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
 Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one

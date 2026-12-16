@@ -1241,6 +1241,15 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 							if rootType := v.info.TypeOf(root); rootType != nil {
 								_, chainRootIsPointer = rootType.Underlying().(*types.Pointer)
 							}
+
+							// A chain rooted at the dereference of a type parameter with a core pointer type,
+							// `&(*p).arr[1]` (Go has no `p.arr` for a type parameter), roots on that pointer's box,
+							// `(p?.Box).at(holder.Ꮡarr, 1)`, as `&(*p).f` does (typeParamPointerToStruct). It fell
+							// to the naive form below, `Ꮡ(p.Value).arr.at<nint>(1)`: the address of a copy's
+							// field, and `at` on an array value (CS1061).
+							if star, ok := ast.Unparen(root).(*ast.StarExpr); ok && !chainRootIsPointer {
+								chainRootIsPointer = v.typeParamPointerToStruct(star.X)
+							}
 						}
 
 						// An array that IS, or is a value field of, ANOTHER package's exported var
