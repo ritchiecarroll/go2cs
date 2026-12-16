@@ -349,8 +349,10 @@ cap operand that calls or receives keeps Go's evaluation and reads `(x?.Box).Val
 ### A pointer type set that is not erased compares with `nil` through golib's nil check
 
 A type parameter whose type set is all pointers but is not erased, an approximate `[T ~*int]`, a union such as
-`[T ~*int | ~*string]` or `[T *A | *B]`, or a generic type's `[P ~*int]`, is an unconstrained C# `T`. C# binds no
-`==` on it, so `p == nil` cannot be the `p == default` a concrete pointer uses (CS8761). The comparison asks golib's
+`[T ~*int | ~*string]` or `[T *A | *B]`, or a generic type's `[P ~*int]`, is a C# `T` that is either unconstrained or,
+where its terms share one core type, constrained to `ICorePointer<T, E>`
+([above](#a-pointer-type-set-with-one-core-type-converts-through-icorepointer)). C# binds no `==` on either, so
+`p == nil` cannot be the `p == default` a concrete pointer uses (CS8761). The comparison asks golib's
 one nilness rule instead, which answers a `ж<T>` box and a defined pointer type such as `type IntPtr *int` alike:
 
 <!-- source: src/tests/Behavioral/TypeParamPointerCoreNil/main.go:17-19 -->
@@ -360,14 +362,19 @@ func isNil[T ~*int](p T) bool { return p == nil }
 func notNil[T ~*int](p T) bool { return nil != p }
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamPointerCoreNil/main.cs.target:15-17 -->
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreNil/main.cs.target:15-21 -->
 ```csharp
-internal static bool isNil<T>(T p) { return GoReflect.IsNilGoValue(p); }
+internal static bool isNil<T>(T p)
+    where T : /* ~*int */ ICorePointer<T, nint>
+{ return GoReflect.IsNilGoValue(p); }
 
-internal static bool notNil<T>(T p) { return !GoReflect.IsNilGoValue(p); }
+internal static bool notNil<T>(T p)
+    where T : /* ~*int */ ICorePointer<T, nint>
+{ return !GoReflect.IsNilGoValue(p); }
 ```
 
-`return nil` and `var z T = nil` are `default`, a null reference for every such type argument, and a `case nil:` in
+`return nil` and `var z T = nil` are `default`, which is nil for every such type argument: a null `ж<T>` box, or a
+defined pointer type's struct holding no box, and a `case nil:` in
 a switch on the parameter compares through `AreEqual`. A `comparable` embedded beside the pointer terms
 (`interface{ ~*int; comparable }`), directly or through a named interface, leaves the type set as it is and takes the
 same check, as does `any` beside them, and so does a parenthesized `(nil)`. (Guarded by `TypeParamPointerCoreNil`: both operand orders,
