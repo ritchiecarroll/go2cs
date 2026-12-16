@@ -222,6 +222,54 @@ func spillSkip(p *node) int {
 	return count
 }
 
+// selectWalk repoints the parameter from a select's receive: the case receives into the box, not
+// into the node the parameter points at, so the caller's node is untouched.
+func selectWalk(p *node, ch chan *node) int {
+	total := 0
+	for {
+		select {
+		case p = <-ch:
+			if p == nil {
+				return total
+			}
+			total += p.val
+		}
+	}
+}
+
+// selectOk is the two-value receive, beside a default.
+func selectOk(p *node, ch chan *node) (int, bool) {
+	var ok bool
+	select {
+	case p, ok = <-ch:
+	default:
+		return p.val, false
+	}
+	if !ok {
+		return -1, ok
+	}
+	return p.val, ok
+}
+
+// hop repoints a pointer receiver from a select's receive.
+func (n *node) hop(ch chan *node) int {
+	select {
+	case n = <-ch:
+	}
+	return n.val
+}
+
+// selectClosure repoints the parameter from a select inside a func literal.
+func selectClosure(p *node, ch chan *node) int {
+	recv := func() {
+		select {
+		case p = <-ch:
+		}
+	}
+	recv()
+	return p.val
+}
+
 func main() {
 	a := &node{val: 1}
 	b := &node{val: 2}
@@ -268,4 +316,24 @@ func main() {
 	fmt.Println("nested:", nested(nil, k1), nested(k1, k7))                                                   // 207 100
 	fmt.Println("lowered post:", spillWalk(k1, 7), spillWalk(k1, 4), spillWalk(k1, 9), spillWalk(nil, 1))     // 27 14 -3 0
 	fmt.Println("lowered continue:", spillSkip(k1), spillSkip(k4), spillSkip(nil))                            // 2 1 0
+
+	// A select's receive repoints the parameter (or receiver); the caller's node keeps its value.
+	sc := make(chan *node, 3)
+	sc <- k4
+	sc <- k7
+	sc <- nil
+	fmt.Println("select:", selectWalk(k1, sc), k1.val) // 11 1
+	oc := make(chan *node, 1)
+	oc <- k7
+	v1, ok1 := selectOk(k1, oc)
+	v2, ok2 := selectOk(k1, oc)
+	close(oc)
+	v3, ok3 := selectOk(k1, oc)
+	fmt.Println("select ok:", v1, ok1, v2, ok2, v3, ok3, k1.val) // 7 true 1 false -1 false 1
+	hc := make(chan *node, 1)
+	hc <- k7
+	fmt.Println("select receiver:", k1.hop(hc), k1.val) // 7 1
+	cc := make(chan *node, 1)
+	cc <- k4
+	fmt.Println("select closure:", selectClosure(k1, cc), k1.val) // 4 1
 }

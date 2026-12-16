@@ -215,6 +215,65 @@ continueᴛ1:;
     return count;
 }
 
+internal static nint selectWalk(ж<node> Ꮡp, channel<ж<node>> ch) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    nint total = 0;
+    for (;;) {
+        var chᴛ1 = ch;
+        switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+        case 0 when chᴛ1.ꟷᐳ(out p): {
+            if (Ꮡp == nil) {
+                return total;
+            }
+            total += p.val;
+            break;
+        }}
+    }
+}
+
+internal static (nint, bool) selectOk(ж<node> Ꮡp, channel<ж<node>> ch) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    bool ok = default;
+    var chᴛ1 = ch;
+    switch (builtin.trySelect(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out p, out ok): {
+        break;
+    }
+    default: {
+        return (p.val, false);
+    }}
+    if (!ok) {
+        return (-1, ok);
+    }
+    return (p.val, ok);
+}
+
+internal static nint hop(this ж<node> Ꮡn, channel<ж<node>> ch) {
+    ref var n = ref Ꮡn.DerefOrNull();
+
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out n): {
+        break;
+    }}
+    return n.val;
+}
+
+internal static nint selectClosure(ж<node> p, channel<ж<node>> ch) {
+    var chʗ1 = ch;
+    [GoFunc("selectClosure.func1")] void recv() {
+        var chᴛ1 = chʗ1;
+        switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+        case 0 when chᴛ1.ꟷᐳ(out p.DerefOrNull()): {
+            break;
+        }}
+    }
+    recv();
+    return p.DerefOrNull().val;
+}
+
 internal static void main() {
     var a = Ꮡ(new node(val: 1));
     var b = Ꮡ(new node(val: 2));
@@ -256,6 +315,25 @@ internal static void main() {
     fmt.Println("nested:", nested(nil, k1), nested(k1, k7));
     fmt.Println("lowered post:", spillWalk(k1, 7), spillWalk(k1, 4), spillWalk(k1, 9), spillWalk(nil, 1));
     fmt.Println("lowered continue:", spillSkip(k1), spillSkip(k4), spillSkip(nil));
+
+    var sc = new channel<ж<node>>(3);
+    sc.ᐸꟷ(k4);
+    sc.ᐸꟷ(k7);
+    sc.ᐸꟷ(default);
+    fmt.Println("select:", selectWalk(k1, sc), k1.val);
+    var oc = new channel<ж<node>>(1);
+    oc.ᐸꟷ(k7);
+    var (v1, ok1) = selectOk(k1, oc);
+    var (v2, ok2) = selectOk(k1, oc);
+    close(oc);
+    var (v3, ok3) = selectOk(k1, oc);
+    fmt.Println("select ok:", v1, ok1, v2, ok2, v3, ok3, k1.val);
+    var hc = new channel<ж<node>>(1);
+    hc.ᐸꟷ(k7);
+    fmt.Println("select receiver:", k1.hop(hc), k1.val);
+    var cc = new channel<ж<node>>(1);
+    cc.ᐸꟷ(k4);
+    fmt.Println("select closure:", selectClosure(k1, cc), k1.val);
 }
 
 } // end main_package
