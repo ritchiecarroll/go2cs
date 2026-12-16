@@ -21,7 +21,8 @@ import (
 // witness carries it (zap's `objectValues[T any, P ObjectMarshalerPtr[T]]`, whose concrete pointer arrives from an
 // importer), so it is a C# type parameter with no `where` clause. A *T bound for it takes the cast through object (P is
 // ж<T> in every instantiation), and a P bound for a non-empty interface takes the run-time interface conversion, nil
-// included. A plain generic FUNCTION's erased P keeps its own route (the follow-up seat's axis).
+// included. A methodless `[P *T]` on a generic type takes ICorePointer, so a *T bound for it is P.FromBox. A plain
+// generic FUNCTION's erased P keeps its own route (the follow-up seat's axis).
 func TestUnerasedPointerCoreValuesConvert(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -144,7 +145,7 @@ func main() {}
 		{"a *T returned as P is cast through object", "return (P)(object)(Ꮡ(os, 0));"},
 		{"a nil P declared as the interface keeps its typed nil", "Marshaler m = ((any)(p).OrTypedNilOf())?._<Marshaler>();"},
 		{"an explicit conversion P(&x) is the one cast", "p = ((P)(object)(Ꮡ(os, len(os) - 1)));"},
-		{"a methodless pointer core on a type takes the cast too", "h.p = (P)(object)(v);"},
+		{"a methodless pointer core on a type converts through FromBox", "h.p = P.FromBox(v);"},
 	} {
 		if !strings.Contains(lib, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -152,7 +153,7 @@ func main() {}
 	}
 
 	// The declaration, return and conversion routes can each meet one value: it is cast once.
-	for _, doubled := range []string{"(P)(P)", "(P)(object)((P)(object)"} {
+	for _, doubled := range []string{"(P)(P)", "(P)(object)((P)(object)", "P.FromBox(P.FromBox("} {
 		if strings.Contains(lib, doubled) {
 			t.Errorf("a value was cast twice: %s", doubled)
 		}

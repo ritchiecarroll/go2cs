@@ -3629,6 +3629,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamNumericConversion() => CheckTarget("TypeParamNumericConversion");
 
     [TestMethod]
+    public void CheckTypeParamPointerCoreConv() => CheckTarget("TypeParamPointerCoreConv");
+
+    [TestMethod]
     public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]

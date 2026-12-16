@@ -1,4 +1,4 @@
-// approxPointerConstraintPin_test.go - Gbtc
+// approxPointerConstraintDeref_test.go - Gbtc
 // Copyright © 2026 The go2cs Authors. All rights reserved.
 //
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -16,13 +16,13 @@ import (
 	"testing"
 )
 
-// TestApproxPointerConstraintKnownIssuePinned pins the known issue
-// docs/KnownIssues.md#an-approximate-pointer-constraint-does-not-compile: a generic function whose type parameter has an
-// approximate pointer constraint (`[P ~*int]`) is not erased the way `[P *int]` is, so P is a C# type parameter with no
-// constraint and its dereference reads a member P does not have. The element type does not matter: an int, a struct and
-// a func each take the same form, and the func's call is lost with it. When this test fails because the emission
-// changed, re-measure the known issue and amend or retire it with the test.
-func TestApproxPointerConstraintKnownIssuePinned(t *testing.T) {
+// TestApproxPointerConstraintDerefConverts guards the dereference of a type parameter with an approximate pointer
+// constraint (`[P ~*int]`). Such a P is not erased the way `[P *int]` is, so it is constrained to golib's
+// ICorePointer<P, E>, which declares Value and ValueSlot: `*p`, `(*p).A` and `(*p)()` read through them. The element
+// type does not matter: an int, a struct and a func take the same form. This retired the known issue that pinned these
+// bodies on an unconstrained P (docs/KnownIssues.md#an-approximate-pointer-constraint-does-not-compile, now under
+// Issues in older versions); behavioral TypeParamPointerCoreConv runs the shape against Go.
+func TestApproxPointerConstraintDerefConverts(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	if testing.Short() {
@@ -76,13 +76,13 @@ func main() {
 	mainCs := strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "approxptr", "main.cs")), "\r\n", "\n")
 
 	for _, want := range []string{
-		"internal static nint viaInt<P>(P p) { return p.Value + 1; }",    // the known issue: unconstrained P, no Value member
-		"internal static nint viaStruct<P>(P p) { return (p.Value).A; }", // the same for a struct element
-		"internal static nint viaFunc<P>(P p) { return p.ValueSlot(); }", // and for a func element, whose call is lost
-		"internal static nint viaExact(ж<nint> Ꮡp)",                      // control: the exact pointer constraint is erased
+		"internal static nint viaInt<P>(P p)\n    where P : /* ~*int */ ICorePointer<P, nint>\n{ return p.Value + 1; }",
+		"internal static nint viaStruct<P>(P p)\n    where P : /* ~*example.com/approxptr.pair */ ICorePointer<P, pair>\n{ return (p.Value).A; }",
+		"internal static nint viaFunc<P>(P p)\n    where P : /* ~*func() int */ ICorePointer<P, Func<nint>>\n{ return p.ValueSlot(); }",
+		"internal static nint viaExact(ж<nint> Ꮡp)", // control: the exact pointer constraint is erased
 	} {
 		if !strings.Contains(mainCs, want) {
-			t.Errorf("the known issue's emission changed: want %q in main.cs; re-measure docs/KnownIssues.md#an-approximate-pointer-constraint-does-not-compile:\n%s", want, mainCs)
+			t.Errorf("the approximate pointer constraint's emission changed: want %q in main.cs:\n%s", want, mainCs)
 		}
 	}
 }

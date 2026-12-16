@@ -272,6 +272,7 @@ var golibGenericNamespaceTypes = nameSet(
 	"GoZeroSizeSlot",
 	"HandleBox",
 	"HeaderSliceBox",
+	"ICorePointer",
 	"INativeArrayStore",
 	"INativeWordArray",
 	"IPointer",

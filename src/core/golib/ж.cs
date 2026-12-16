@@ -85,7 +85,7 @@ namespace go;
 
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(ж<>.DebugView))]
-public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
+public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
 {
     // The debugger's view (DebuggerTypeProxy): the pointee, or null for the nil pointer -- reading a nil
     // box's Value would be Go's nil dereference, which a debugger must never trigger.
@@ -1115,6 +1115,11 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
     /// its dynamic type must survive (interface packing, canonical-nil marshalling).
     /// </summary>
     public static ж<T> NilBox { get; } = new StandardBox<T>(nil);
+
+    // The box is its own core pointer (ICorePointer): `(*T)(p)` with p a ж<T> is p, and `P(q)` with P = *T is q.
+    ж<T> ICorePointer<ж<T>, T>.Box => this;
+
+    static ж<T> ICorePointer<ж<T>, T>.FromBox(ж<T> box) => box;
 
     public static implicit operator ж<T>(NilType _)
     {

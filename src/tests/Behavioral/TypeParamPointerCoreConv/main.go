@@ -1,0 +1,105 @@
+package main
+
+import "fmt"
+
+type node struct{ v int }
+
+// NodePtr is a defined pointer type: it is in the type set of ~*node.
+type NodePtr *node
+
+// Conversion from an approximate pointer type parameter to its core pointer type.
+func value[T ~*node](p T) int { return (*node)(p).v }
+
+// Conversion from the core pointer type to the type parameter.
+func wrap[T ~*node](q *node) T { return T(q) }
+
+// Dereference of an approximate pointer type parameter, read and write.
+func read[T ~*node](p T) int { return (*p).v }
+
+func bump[T ~*node](p T) {
+	(*p).v++
+	*p = node{v: (*p).v * 10}
+}
+
+// A union of exact pointer terms with one core type is not erased either.
+func either[T *node | NodePtr](p T) int { return (*node)(p).v + (*p).v }
+
+// An erased parameter converted to its own pointer type is the pointer itself.
+func exact[T *node](p T) int { return (*node)(p).v }
+
+// A generic type over an approximate pointer type parameter.
+type holder[P ~*node] struct{ p P }
+
+func (h holder[P]) get() int { return (*node)(h.p).v }
+
+func (h holder[P]) same(q *node) bool { return (*node)(h.p) == q }
+
+// Conversions between the type parameter and a named pointer type, and between two such parameters.
+func named[T ~*node](p T) NodePtr { return NodePtr(p) }
+
+func fromNamed[T ~*node](np NodePtr) T { return T(np) }
+
+func across[T ~*node, U ~*node](p T) U { return U(p) }
+
+// A pointer type parameter whose value is the zero value (a nil pointer).
+func isZero[T ~*node](p T) bool { return (*node)(p) == nil }
+
+// A *node assigned, initialized and returned where the type parameter is expected: Go assigns it to every type in
+// ~*node's set.
+func (h holder[P]) set(q *node) holder[P] {
+	h.p = q
+	return h
+}
+
+func make1[P ~*node](q *node) P {
+	var p P = q
+	return p
+}
+
+func ret[P ~*node](q *node) P { return q }
+
+// The same assignment on a generic type's exact pointer parameter, as a control.
+type exactHolder[P *T, T any] struct{ p P }
+
+func (h exactHolder[P, T]) set(q *T) exactHolder[P, T] {
+	h.p = q
+	return h
+}
+
+func main() {
+	n := &node{v: 7}
+	np := NodePtr(n)
+
+	fmt.Println(value(n), value(np))
+
+	w1 := wrap[*node](n)
+	w2 := wrap[NodePtr](n)
+	fmt.Println(w1 == n, (*node)(w2) == n, w1.v, (*w2).v)
+
+	fmt.Println(read(n), read(np))
+	bump(n)
+	fmt.Println(n.v)
+	bump(np)
+	fmt.Println(n.v, read(np))
+
+	fmt.Println(either(n), either(np))
+	fmt.Println(exact(n))
+
+	h := holder[NodePtr]{p: np}
+	fmt.Println(h.get(), h.same(n), h.same(&node{v: n.v}))
+
+	fmt.Println((*node)(named(n)) == n, (*node)(fromNamed[*node](np)) == n, (*node)(across[NodePtr, *node](np)).v)
+
+	var zero holder[*node]
+	fmt.Println(zero.same(nil), zero.same(n), isZero(zero.p), isZero(np))
+
+	var nilp NodePtr
+	fmt.Println((*node)(nilp) == nil, wrap[NodePtr](nil) == nil)
+
+	s1 := holder[NodePtr]{}.set(n)
+	s2 := holder[*node]{}.set(nil)
+	fmt.Println(s1.get(), s1.same(n), (*node)(s2.p) == nil)
+	fmt.Println((*node)(make1[NodePtr](n)) == n, make1[*node](n).v, (*node)(ret[NodePtr](n)).v, ret[*node](nil) == nil)
+	e := exactHolder[*node, node]{}.set(n)
+	fmt.Println(e.p == n, e.p.v)
+}
