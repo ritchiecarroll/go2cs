@@ -47518,4 +47518,33 @@ tracerProvider for embedded Span, Tracer, TracerProvider), and CS1503 x8 at grpc
 
 — P5 (2026-12-16)
 
+## 2026-12-16 — P5 (F2 fold 2, P3 SEAT READ 20261216T110012Z; COORD 111745Z GO): the kept closed route still collides — DISCLOSED AND PINNED, claude/p5-f2-closed-open-adapters
+
+**Correction.** The F2 block above says an argument-dependent record "keeps the closed route, and cannot collide",
+and names the promotion routes the open route refuses without saying they fail. Both are wrong. P3 measured five
+classes at c19b7eda16 where two closed conversions of one pair still fail, none a regression (the base names them
+the same way): (a) an argument-dependent pair, `Entry[string, int]` and `Entry[string, bool]` as `Keyed`;
+(b) `Fixed[int]` as `Conv[int, int]` beside `Fixed[string]` as `Conv[string, int]`; (c) a method promoted from an
+embedded struct, by value, by pointer, through an embedded pointer and at depth 2; (d) a shape-witness carrier by
+value, `Funcs[*pod]` and `Funcs[*svc]` as `Agg`; (e) an interface whose type parameter no method names,
+`Same[int, int]` as `Tagged[int]` beside `Same[string, bool]` as `Tagged[bool]`.
+
+**Reproduced** at c19b7eda16's converter, built on linux. One probe module with (a) to (d): rc 1, CS0102 x14, CS0111
+x56, CS0579 x28, CS8646 x24, seven adapters declared twice. (e) alone, from P3's source: rc 1, CS0246 x4 raw on
+`lib_SameᴠTagged<,>`; the two casts take the open name, but the sites map `T` to different positions of `Same`, so
+recordGenericInterfaceImplementation drops the record as a conflict and go2cs-gen never mints the adapter. In the
+combined probe the declaration errors of (a) to (d) mask it.
+
+**Fold.** docs/KnownIssues.md gains an open entry for the five classes, and the moved entry's Fix points to it. One
+pin holds all five, TestForeignClosedInstantiationsKeptOnTheClosedRoute: every closed record and cast of (a) to (d),
+and for (e) the two open casts with no record, so a cure of any class turns it red. It also covers P3's SHOULD-FIX 2:
+with the value gate's `shapeWitnessArity(...) == 0` condition removed, it goes red on (d) (the closed records
+missing, the carrier recorded by its definition). NIT 3: TestForeignClosedInstantiationsShareTheOpenAdapter gains
+the struct-value arm to a non-generic interface (`Hist[int64]` and `Hist[float64]` as `Aggregation`); with the value
+gate set back to genericDelegateAdapterTypeArguments, it and the promotion pin go red.
+
+P3's NOTE 4 (two walls at base and tip alike) is P5's next seat by COORD 111745Z.
+
+— P5 (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
