@@ -3631,10 +3631,32 @@ func shapeWitnessAccess(obj types.Object) string {
 }
 
 // namedRendersResolved reports whether a written instantiation of named must render from the RESOLVED type rather than
-// the AST: a constraint-proxy argument (namedHasConstraintProxy), or a shape-witness carrier, whose witness arguments
-// appear nowhere in the Go syntax (`Ptr[void]{}` is `new Ptr<@void, ValueΔshapeOf<@void>>()`).
+// the AST: a constraint-proxy argument (namedHasConstraintProxy), a shape-witness carrier, whose witness arguments
+// appear nowhere in the Go syntax (`Ptr[void]{}` is `new Ptr<@void, ValueΔshapeOf<@void>>()`), or a selected type whose
+// pointer-method parameter is erased, so the syntax names an argument the C# type does not have
+// (`Box[T, *T]{…}` is `new Box<T>(…)`).
 func (v *Visitor) namedRendersResolved(named *types.Named) bool {
-	return v.namedHasConstraintProxy(named) || (named != nil && named.TypeArgs() != nil && shapeWitnessArity(named.Origin().Obj()) > 0)
+	if v.namedHasConstraintProxy(named) {
+		return true
+	}
+
+	if named == nil || named.TypeArgs() == nil {
+		return false
+	}
+
+	origin := named.Origin().Obj()
+
+	if shapeWitnessArity(origin) > 0 {
+		return true
+	}
+
+	for i := range named.TypeArgs().Len() {
+		if shapeWitnessErasedPosition(origin, i) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // shapeWitnessExplicitTypeArgs is the full rendered type-argument list of an explicit instantiation of a shape-witness

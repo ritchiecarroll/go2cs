@@ -650,3 +650,61 @@ func main() {}
 		t.Logf("main.cs:\n%s", main)
 	}
 }
+
+// homeInstantiatedInlineIdiomFixture is a generic TYPE under an INLINE pointer-method constraint, instantiated in its
+// own package with a pointer and written there as a composite literal. Neither method selects through PT.
+const homeInstantiatedInlineIdiomFixture = `package main
+
+import "fmt"
+
+type Label struct{ L string }
+
+func (l *Label) Set(s string) { l.L = s }
+
+type Tagged[T any, PT interface {
+	*T
+	Set(string)
+}] struct{ v T }
+
+func (t Tagged[T, PT]) Size() int { return 1 }
+
+func (t *Tagged[T, PT]) Ptr() PT { return &t.v }
+
+func main() {
+	tg := Tagged[Label, *Label]{v: Label{L: "k"}}
+	tg.Ptr().Set("tagged")
+	fmt.Println(tg.Size(), tg.v)
+}
+`
+
+// TestHomeInstantiatedInlineIdiomTypeConverts pins NOTE1, the raw-Go stop. The type is selected, so its PT is erased,
+// and each method's breadcrumb comment names the constraint: through the receiver's own copy of the constraint, which
+// no lift is registered under, it was spelled as Go text and stopped the conversion as an unresolved dynamic type. It
+// now names the lift the declaration names. The written instantiation `Tagged[Label, *Label]` renders from the
+// resolved type, so it names only the argument the C# type keeps (it named both, CS0305).
+func TestHomeInstantiatedInlineIdiomTypeConverts(t *testing.T) {
+	takeUnresolvedDynamicTypes()
+
+	lines := convertWithoutComments(t, homeInstantiatedInlineIdiomFixture)
+	main := strings.Join(lines, "\n")
+
+	if err := unresolvedDynamicTypeError(); err != nil {
+		t.Errorf("conversion recorded an unresolved dynamic type: %v", err)
+	}
+
+	if count := strings.Count(main, "/* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */"); count != 3 {
+		t.Errorf("the erased PT is named by its lift %d times, want 3 (the type and its two methods)", count)
+	}
+
+	if strings.Contains(main, "interface{") {
+		t.Errorf("a constraint is spelled as Go text")
+	}
+
+	if !strings.Contains(main, "new Tagged<Label>(") {
+		t.Errorf("the written instantiation does not render as new Tagged<Label>(…)")
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", main)
+	}
+}
