@@ -1144,7 +1144,7 @@ through `reflect`, gives Go's `value method ...` text, as Go does: Go cannot see
 
 **Workaround.** Test a recovered panic as a `runtime.Error` rather than by its text.
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c). Route 1 (go2cs-gen
-     ImplementGenerator's pointer adapter, `m_box.Value.M()`, ImplementGenerator.cs:902) is left as it is; routes 2
+     ImplementGenerator's pointer adapter, ImplementGenerator.cs:902 `"m_box" : "m_box.Value"`) is left as it is; routes 2
      (InterfaceShellEmitter's typed shell) and 3 (golib GoShellBinding.Invoke, the Native AOT tier) follow
      GoReflect.ValueMethodPointee's rule. Measured with go1.26.12: NilPointerValueReceiverCall's interface arm prints
      the nil-pointer text under Go (devirtualized), a gen-only cure of route 1 turned it red; a //go:noinline call
