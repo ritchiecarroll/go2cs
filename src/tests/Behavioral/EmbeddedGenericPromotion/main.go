@@ -60,6 +60,12 @@ type shadowLister struct{ lib.Indexer[int] }
 
 func (s shadowLister) Get(i int) (int, error) { return -1, nil }
 
+// genIndexer and genPtr are GENERIC enclosing structs: the embed's fields are promoted (its methods are not served,
+// see struct-embedding.md).
+type genIndexer[T any] struct{ lib.Indexer[T] }
+
+type genPtr[T any] struct{ *lib.Indexer[T] }
+
 func main() {
 	var pl PodLister = podLister{lib.New("default", &Pod{Name: "a"}, &Pod{Name: "b"})}
 	pods, _ := pl.List("x")
@@ -115,4 +121,12 @@ func main() {
 	var gl Getter = sh
 	g3, _ := gl.Get(0)
 	fmt.Println(g1, g2, g3)
+
+	// The promoted field through a generic enclosing struct, by value and by pointer, read and written.
+	gi := genIndexer[int]{lib.New("gen", 1)}
+	gi.Label += "!"
+	gx := lib.New("genptr", "s")
+	gp := genPtr[string]{&gx}
+	gp.Label = "set:" + gp.Label
+	fmt.Println(gi.Label, gp.Label, gx.Label)
 }

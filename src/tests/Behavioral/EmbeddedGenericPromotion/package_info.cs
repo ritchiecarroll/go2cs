@@ -67,7 +67,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WpSCgoKCgrSCgpSCgpaCgpSClIKUgpiCgoKCkpaCgoKCgoKSloKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,6 +83,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct genIndexer<T> {}
+    internal partial struct genPtr<T> {}
     internal partial struct intLister {}
     internal partial struct local<T> {}
     internal partial struct localLister {}

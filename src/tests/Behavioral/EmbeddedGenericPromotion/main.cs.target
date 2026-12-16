@@ -78,6 +78,14 @@ partial struct shadowLister {
 
 internal static (nint, error) Get(this shadowLister s, nint i) { return (-1, default); }
 
+partial struct genIndexer<T> {
+    /*embed*/ public EmbeddedGenericPromotion.lib_package.Indexer<T> Indexer;
+}
+
+partial struct genPtr<T> {
+    /*embed*/ public ж<EmbeddedGenericPromotion.lib_package.Indexer<T>> Indexer;
+}
+
 internal static void main() {
     PodLister pl = new podLister(lib.New<ж<Pod>>("default", Ꮡ(new Pod(Name: "a")), Ꮡ(new Pod(Name: "b"))));
     var (pods, _) = pl.List("x");
@@ -132,6 +140,13 @@ internal static void main() {
     Getter gl = sh;
     var (g3, _) = gl.Get(0);
     fmt.Println(g1, g2, g3);
+
+    var gi = new genIndexer<nint>(lib.New<nint>("gen", 1));
+    gi.Label += "!"u8;
+    ref var gx = ref heap<lib.Indexer<@string>>(lib.New<@string>("genptr", (@string)"s"), out var Ꮡgx);
+    var gp = new genPtr<@string>(Ꮡgx);
+    gp.Label = "set:"u8 + gp.Label;
+    fmt.Println(gi.Label, gp.Label, gx.Label);
 }
 
 } // end main_package

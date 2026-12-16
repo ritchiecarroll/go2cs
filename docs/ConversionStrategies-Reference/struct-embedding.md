@@ -149,10 +149,12 @@ with its `ж<podLister>` twin beside it. A constrained type parameter binds the 
 binding: the generator reads them off the constructed type, whose fields already name the type arguments, so
 `type ptrIndexer struct{ *lib.Indexer[int] }` has `public ref global::go.@string Label => ref Indexer.Value.Label` (go2cs-gen output for the row) and `pi.Label`
 reads through the pointer as in Go. (Before, the metadata lookup by the name `Indexer<nint>` found nothing, and the
-struct promoted no field of a generic embed, value or pointer.) A generic ENCLOSING struct is still not served,
-because its forwarders would need its type parameters and their constraints declared again. (Guarded by the
-`EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another package,
-a same-package generic at a pointer type, and run-time method-set assertions, output compared with Go. Also by
+struct promoted no field of a generic embed, value or pointer.) A generic ENCLOSING struct gets the same promoted
+FIELDS (`type genPtr[T any] struct{ *lib.Indexer[T] }` reads and writes `gp.Label`), but its METHODS are still not
+served, because their forwarders would need its type parameters and their constraints declared again. (Guarded by
+the `EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another
+package, a same-package generic at a pointer type, a generic enclosing struct at a value and at a pointer embed, and
+run-time method-set assertions, output compared with Go. Also by
 GenTests `CrossPackagePromotedForwarderTests`.)<!-- 2026-12-15, P2 W-L seat: 674 CS0411 in 51
 k8s.io/client-go/listers packages of the client-go closure (pass 5 at the T37 union 2fee9c02ae); the row read 6
 errors at 2fee9c02ae. -->
