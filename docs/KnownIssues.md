@@ -1905,32 +1905,6 @@ at every instantiation, converting each named func argument to it. That is plann
      client-go v0.37.0 closure with tests on linux (922 non-standard packages, none with load errors). Refusal in
      src/go2cs/funcTypeParamRefusal.go (GO2CS2025), pinned by TestFuncTypeParamRefused (8 refused shapes, 6 admitted). -->
 
-## An approximate pointer constraint does not compile {#an-approximate-pointer-constraint-does-not-compile}
-
-**Symptom.** A converted package fails to build with CS1061 (`'P' does not contain a definition for 'Value'`, or
-`'ValueSlot'`) where a generic function's type parameter has an approximate pointer constraint and the body
-dereferences it: `func viaInt[P ~*int](p P) int { return *p + 1 }`, `[P ~*pair]` with `(*p).A`, or
-`[P ~*func() int]` with `(*p)()`, whose call is lost as well. The converter warns that the "approximate/union/method-carrying
-pointer constraint ... is not erased".
-
-**Cause.** go2cs erases a type parameter whose constraint is one exact pointer term, `[P *int]`: P is `ж<int>`, and
-its dereference converts. An approximate term, `~*int`, is not erased, so P stays a C# type parameter with no
-constraint, and the dereference names a member that type parameter does not have. The element type does not matter.
-
-**Workaround.** Use the exact pointer constraint, `[P *int]`, or the pointer type itself, `func viaInt(p *int) int`,
-to which a value of a defined pointer type over `*int` passes as it is.
-<!-- 2026-12-15, P2, from P3's NIT1 on claude/p2-go-funclit-typeparam-callee (COORD 004649Z: extend the func refusal
-     to a pointer-to-func core if it fits the same predicate cleanly, else disclose it here). It does not fit: the
-     failing shape is the approximate pointer constraint for any element (int, struct, func), which the func-term
-     predicate does not describe, while the exact `[P *func() int]` is erased and converts. Measured on a probe at
-     25ddd95826, converted and built Debug on linux: `viaInt<P>(P p) { return p.Value + 1; }`,
-     `viaStruct<P>(P p) { return (p.Value).A; }` and `viaFunc<P>(P p) { return p.ValueSlot(); }`, with three CS1061
-     errors at main.cs(9,48), (10,52) and (11,49); go run prints `3 5 2`. Census by refuseFuncTypeParams' own harness
-     (go/packages over std with tests): 0 approximate pointer terms on linux, windows and darwin, and 0 in the
-     client-go v0.37.0 closure. A union holding an
-     exact pointer term (crypto/x509's `string | *net.IPNet`, ecdsa's point constraints) is not this issue: those
-     packages build. Pin: TestApproxPointerConstraintKnownIssuePinned (src/go2cs/approxPointerConstraintPin_test.go). -->
-
 ## A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter
@@ -2785,6 +2759,40 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.11.1 or earlier, an approximate pointer constraint does not compile {#an-approximate-pointer-constraint-does-not-compile}
+
+**Symptom.** A converted package fails to build with CS1061 (`'P' does not contain a definition for 'Value'`, or
+`'ValueSlot'`) where a generic function's type parameter has an approximate pointer constraint and the body
+dereferences it: `func viaInt[P ~*int](p P) int { return *p + 1 }`, `[P ~*pair]` with `(*p).A`, or
+`[P ~*func() int]` with `(*p)()`, whose call is lost as well. The converter warns that the "approximate/union/method-carrying
+pointer constraint ... is not erased".
+
+**Cause.** go2cs erases a type parameter whose constraint is one exact pointer term, `[P *int]`: P is `ж<int>`, and
+its dereference converts. An approximate term, `~*int`, is not erased, so P stays a C# type parameter with no
+constraint, and the dereference names a member that type parameter does not have. The element type does not matter.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. A type parameter whose type set is all pointers with one core
+type is constrained to golib's `ICorePointer<P, E>`, which declares the dereference, so `*p`, `(*p).A` and `(*p)()`
+convert and run as in Go, and so do conversions of P to and from its core pointer type
+([generic constraints](ConversionStrategies-Reference/generic-constraints.md)).
+<!-- 2026-12-15, P2, from P3's NIT1 on claude/p2-go-funclit-typeparam-callee (COORD 004649Z: extend the func refusal
+     to a pointer-to-func core if it fits the same predicate cleanly, else disclose it here). It does not fit: the
+     failing shape is the approximate pointer constraint for any element (int, struct, func), which the func-term
+     predicate does not describe, while the exact `[P *func() int]` is erased and converts. Measured on a probe at
+     25ddd95826, converted and built Debug on linux: `viaInt<P>(P p) { return p.Value + 1; }`,
+     `viaStruct<P>(P p) { return (p.Value).A; }` and `viaFunc<P>(P p) { return p.ValueSlot(); }`, with three CS1061
+     errors at main.cs(9,48), (10,52) and (11,49); go run prints `3 5 2`. Census by refuseFuncTypeParams' own harness
+     (go/packages over std with tests): 0 approximate pointer terms on linux, windows and darwin, and 0 in the
+     client-go v0.37.0 closure. A union holding an
+     exact pointer term (crypto/x509's `string | *net.IPNet`, ecdsa's point constraints) is not this issue: those
+     packages build. Pin: TestApproxPointerConstraintKnownIssuePinned (src/go2cs/approxPointerConstraintPin_test.go). -->
+<!-- 2026-12-16 (P1, claude/p1-core-pointer-conv off 2fee9c02ae; COORD ruling 20261215T234420Z, ICorePointer): moved
+     here with its anchor kept. The pin's fixture at the seat's converter emits `where P : ICorePointer<P, nint>` (pair,
+     Func<nint> for the other two) over the same bodies, builds and prints `3 5 2 3` as go run does. Read at the
+     nuget-1.26.11.1 tag, not run: the same not-erased warning arm, and golib carries no ICorePointer. The pin became
+     TestApproxPointerConstraintDerefConverts (src/go2cs/approxPointerConstraintDeref_test.go), which asserts the
+     constrained bodies; behavioral TypeParamPointerCoreConv runs the dereference against Go. -->
 
 ## With go2cs 1.26.11.1 or earlier, an interface value of a generic interface, converted to another interface, does not build {#an-interface-value-of-a-generic-interface-converted-to-another-interface-does-not-build}
 
