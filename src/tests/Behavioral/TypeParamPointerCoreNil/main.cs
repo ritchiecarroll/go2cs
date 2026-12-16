@@ -37,6 +37,12 @@ internal static @string kind<T>(T p) {
     return "set";
 }
 
+internal static bool comparableNil<T>(T p) {
+    return GoReflect.IsNilGoValue(p);
+}
+
+internal static bool parenNil<T>(T p) { return GoReflect.IsNilGoValue(p) || GoReflect.IsNilGoValue(p); }
+
 partial struct holder<P> {
     internal P p;
 }
@@ -56,6 +62,7 @@ internal static void main() {
     fmt.Println(kind(np), kind(new NodePtr(Ꮡ(new node(1)))), kind(Ꮡ(new node(2))), kind<ж<node>>(nil));
     fmt.Println(new holder<ж<nint>>().empty(), new holder<IntPtr>(p: Ꮡx).empty());
     fmt.Println(isNil(slice<IntPtr>([default, Ꮡx])[0]), isNil(slice<IntPtr>([default, Ꮡx])[1]));
+    fmt.Println(comparableNil(Ꮡx), comparableNil(ip), parenNil(Ꮡx), parenNil(ip), parenNil<ж<nint>>(nil));
 }
 
 } // end main_package
