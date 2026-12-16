@@ -50,6 +50,10 @@ var V = 7
 // callee, so W is relocated. Before the component walk, the rotations that put E's initializer first left W a field
 // initializer, because walking p cached q's partial answer (empty) and W's question read the cache.
 func TestInitOrderRelocationIgnoresVisitOrder(t *testing.T) {
+	// resetPackageState below names the fixture's package; leave the converter's globals as they were found.
+	isolateConverterPathGlobals(t)
+	t.Cleanup(func() { resetPackageState(&packages.Package{}) })
+
 	fset := token.NewFileSet()
 	var files []*ast.File
 
