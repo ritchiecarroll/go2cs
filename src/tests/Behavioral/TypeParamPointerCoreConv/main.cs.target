@@ -185,6 +185,51 @@ internal static nint sizeP<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 { return 3; }
 
+/*[3]*/ partial class ArrPtr /*ж<array<nint>>*/;
+
+internal static nint sumRange<P>(P p)
+    where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
+{
+    nint s = 0;
+    foreach (var i in range(3)) {
+        s += i;
+    }
+    foreach (var (_, v) in range(p.Value)) {
+        s += v;
+    }
+    foreach (var (i, v) in range(p.Value)) {
+        (p.Value)[2] = 10;
+        s += i * v;
+    }
+    nint n = 0;
+    foreach (var _ᴛ1 in range(3)) {
+        n++;
+    }
+    return s * 10 + n;
+}
+
+internal static nint sumRangeExact(ж<array<nint>> Ꮡp)
+    /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    nint s = 0;
+    foreach (var (i, v) in range(p)) {
+        s += i + v;
+    }
+    return s;
+}
+
+internal static nint sumKeys<P>(P p)
+    where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
+{
+    nint s = 0;
+    foreach (var i in range(3)) {
+        s += i;
+    }
+    return s;
+}
+
 internal static void main() {
     var n = Ꮡ(new node(v: 7));
     var np = new NodePtr(n);
@@ -251,6 +296,14 @@ internal static void main() {
     var (pa, pq, pr) = toPlainP(dp);
     fmt.Println(pa, pq == d, pr == d, backP(dp) == d);
     fmt.Println(sizeP(Ꮡ(array<nint>([1, 2, 3]))));
+
+    ref var ra = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡra);
+    fmt.Println(sumRange(Ꮡra), ra[2]);
+    ref var rb = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡrb);
+    var evalᴛ12 = sumRange(new ArrPtr(Ꮡrb));
+    var evalᴛ13 = sumRangeExact(Ꮡ(array<nint>([1, 2, 3])));
+    var evalᴛ14 = sumKeys<ArrPtr>(nil);
+    fmt.Println(evalᴛ12, rb[2], evalᴛ13, evalᴛ14);
 }
 
 } // end main_package

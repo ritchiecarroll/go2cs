@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQlIKClJSCgpSCgoKCpIKUgpSUgpSClIKCgtKClIKCgoKygpSCgrSCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQuqKCgpSClIKClIKClKbCgoKUqKKCgpSmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKClIKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,6 +81,7 @@ public static partial class main_package
     internal partial struct exactHolder<P, T> {}
     internal partial struct holder<P> {}
     internal partial struct inner {}
+    public partial class ArrPtr {}
     public partial class DeepPtr {}
     public partial class NodePtr {}
     public partial struct deep {}
