@@ -47184,4 +47184,36 @@ witness argument, `cache.ObjectΔshapeDyn<ж<Pod>>`. Read, not compiled, for the
 
 — P5 (2026-12-15)
 
+## 2026-12-16 — P5 (COORD 20261216T095305Z item 3, the wall the C2 #7 module arm unmasked): a comparison operand of a named-bool `&&` or `||` — CURED, claude/p5-defined-bool-logical
+
+**Finding.** A named-bool `&&`/`||` emits `((T)((bool)L op (bool)R))`, and a C# cast binds tighter than every
+binary operator. So an operand that is itself a comparison rendered `(bool)i > j`, a cast of `i` alone: CS0030.
+gonum/mat's `isUpper && i > j` (`type TriKind bool`) is the member, at mat/index_no_bound_checks.cs:143, CS0030 x2
+in the grpc v1.83.2 closure once C2's System.Numerics fold cleared its CS0104 (P5 094415Z).
+
+**Cure.** boolCastOperand (convBinaryExpr.go) parenthesizes an operand that is a binary expression unless it already
+renders whole in parentheses, so the emission reads `(bool)(i > j)`. A nested named-bool `&&`/`||`, a parenthesized
+Go operand and every other operand keep their form.
+
+**Commits.** red 62e0be65ad (pin TestNamedBoolLogicalOperandsCastTheWholeComparison, red at master with 8 failures;
+NamedBooleanLogic gains inTriangle and chain, master's emission committed: Compile FAIL, CS0030 x4), cure d5f7d6aa9f,
+docs e783d86093 (named-numeric-types.md), golden 0de0de6254.
+
+**Gates.**
+- the row: Transpile, Compile, Target and Output 1/1; Output prints Go's lines; golden equals the emission.
+- converter go test ./... -count=1: every package ok (go2cs 1384 s, repoguard 317 s).
+- CNR at 0de0de6254: NO REGRESSION, 1702 packages byte-identical (1683 behavioral, 19 Performance; 13
+  platform-exclusive skipped).
+- std: census, not a reconvert. No `.cs` under src/core and no golden carries `(bool)<operand> <binary op>`; the
+  two named-bool sites in go/constant/value.cs take plain identifiers and keep their form.
+- gonum/mat: the grpc v1.83.2 closure, converted by C2's 0a999834b3 with the cure cherry-picked on top, against
+  P5's C2 after-arm (C2's binary alone, one axis). The converted sources differ in exactly one `.cs`,
+  mat/index_no_bound_checks.cs:143, now `(bool)(i > j)` and `(bool)(i < j)`; every `.csproj` moves only in
+  GoInputDigest. gonum/mat then builds: rc 0, 0 errors, 140 s, where the after-arm read CS0030 x2 at :143.
+
+**Predictions, scored as worded.** Only NamedBooleanLogic moves: MET (main.cs 2/2 against the red commit, nothing
+else in CNR). std footprint 0: MET by the census above. gonum/mat CS0030 2 to 0 with no other converted source moving: MET.
+
+— P5 (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
