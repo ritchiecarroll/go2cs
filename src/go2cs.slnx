@@ -1921,6 +1921,7 @@
     <Project Path="tests/Behavioral/WaitGroupReuse/WaitGroupReuse.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpAsyncBufferLifetime/WindowsIocpAsyncBufferLifetime.csproj" />
     <Project Path="tests/Behavioral/WindowsIocpContainerOf/WindowsIocpContainerOf.csproj" />
+    <Project Path="tests/Behavioral/WindowsIocpRearmUnderCancel/WindowsIocpRearmUnderCancel.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />
     <Project Path="tests/Behavioral/WitnessCrossFamily/WitnessCrossFamily.csproj" />

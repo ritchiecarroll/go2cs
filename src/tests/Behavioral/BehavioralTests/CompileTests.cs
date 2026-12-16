@@ -4078,6 +4078,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWindowsIocpContainerOf() => CheckTarget("WindowsIocpContainerOf");
 
     [TestMethod]
+    public void CheckWindowsIocpRearmUnderCancel() => CheckTarget("WindowsIocpRearmUnderCancel");
+
+    [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]
