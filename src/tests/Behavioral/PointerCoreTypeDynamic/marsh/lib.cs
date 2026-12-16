@@ -99,7 +99,7 @@ partial struct Holder<P, T>
 internal static Holder<P, T> Set⁔<P, T>(/*this*/ Holder<P, T> h, ж<T> v)
     where P : /* *T */ ICorePointer<P, T>
 {
-    h.p = (P)(object)(v);
+    h.p = P.FromBox(v);
     return h;
 }
 
