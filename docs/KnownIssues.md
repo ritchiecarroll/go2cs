@@ -2741,7 +2741,10 @@ from another map variable and stored at the field; json-iterator does neither.
 
 **Symptom.** A program converts two instantiations of another package's generic type to one interface, and the pair
 is one of the shapes below. The converted project fails to build with CS0102, CS0111, CS0579 and, by value, CS8646
-in generated adapter code. Each conversion alone builds.
+in generated adapter code. Each conversion alone builds. Until go2cs-gen's cure of 2026-12-16 one did not: a
+conversion by value of a generic struct whose method is promoted through an embedded pointer
+(`lib.ViaPtr[int]{*Inner}` as `lib.Namer`) failed alone with CS1620, because the scan for the method's by-ref
+receiver did not match the open `ViaPtr<T>` to `ViaPtr<nint>`.
 - The interface's method returns a type the instantiation fixes: `lib.Entry[string, int]` and
   `lib.Entry[string, bool]` as `lib.Keyed`, where `Entry[K, V]`'s `Key()` returns `K` and `Keyed`'s returns `string`.
 - The interface is instantiated with the type's argument, and its other argument is fixed: `lib.Fixed[int]` as

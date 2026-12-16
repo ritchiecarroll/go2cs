@@ -488,7 +488,8 @@ no public surface is lost. (Guarded by `NamedChannelType` — the closeWaiter tr
 `type intQueue chan int` exercising make/send/len/cap/receive/comma-ok/close/range/select, output
 vs Go.)
 
-## A GENERIC defined map, channel or slice keeps its type parameters
+<a id="a-generic-defined-map-channel-or-slice-keeps-its-type-parameters"></a>
+## A GENERIC defined map, channel, slice or basic type keeps its type parameters
 
 A generic defined map or channel type declares its type parameters, and their constraints, on the
 forward declaration AND on the accessibility line, exactly as a generic defined array or slice
@@ -517,6 +518,17 @@ instantiations from `main`, output vs Go — plus `genericDefinedMapChan_test.go
 and `GenericInheritedShellConstructorTests` on the generated constructors.)
 <!-- history: before this both lines dropped the parameter list, and the behavioral corpus declared no such type, so
 nothing exercised either half until a third-party module did. -->
+
+A generic defined type over a BASIC type takes the same rule. `type ID[T any] int` declares
+`partial struct ID<T> /*num:nint*/;` with `public partial struct ID<T> {}` on the accessibility line, and a
+constrained parameter carries its `where` clause on the declaration (`type Small[T ~int | ~int8] uint8`).
+Without the list every use of `ID<T>` is CS0308. A NON-generic defined type keeps `partial struct Plain
+/*num:nint*/;`. (Guarded by `GenericDefinedForeignShapes` — `ID`, `Key[K, V]`, `Small` and `Code` declared in a
+sub-package and used from `main`, output vs Go — plus `genericDefinedBasicDeclaration_test.go` on the
+declarations.)
+<!-- history: NOTE4 (P5, 2026-12-16). The struct shell in visitIdent wrote no parameter list while the array and map
+shells did. Census at the time: 0 generic defined types over an identifier or selector in GOROOT src or the
+behavioral corpus, so the shape first appeared in a third-party module probe. -->
 
 ## A function-LOCAL named type declaration hoists to member level (slice/map/channel/array/pointer)
 
