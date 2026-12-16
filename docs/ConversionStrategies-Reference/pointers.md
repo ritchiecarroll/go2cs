@@ -1847,7 +1847,7 @@ internal static uintptr ccgoFP(any fʗp) {
 ```
 <!-- source: src/tests/Behavioral/FuncWordShapes/main.cs:44-46 -->
 ```csharp
-internal static nint callR1(uintptr x, nint a, nint b) {
+internal static partial nint callR1(uintptr x, nint a, nint b) {
     return GoFuncCookie.Func<Func<nint, nint, nint>>(x)(a, b);
 }
 ```

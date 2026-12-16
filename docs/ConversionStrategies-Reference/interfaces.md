@@ -1398,7 +1398,7 @@ public partial struct tick {
     internal nint n;
 }
 
-internal static void On⁔(/*this*/ Clock _, Action<tick> f) { f(new tick(7)); }
+internal static partial void On⁔(/*this*/ Clock _, Action<tick> f) { f(new tick(7)); }
 ```
 
 The public forwarders `Pair(this Clock)` and `On(this Clock, Action<tick>)` in `package_info.cs` return

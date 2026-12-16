@@ -164,7 +164,7 @@ func classify(x any) string {
 
 <!-- source: src/tests/Behavioral/InitStatementScope/main.cs.target:63-87 -->
 ```csharp
-internal static @string classify(any x) {
+internal static partial @string classify(any x) {
     if (x._<Shape>(out var s)) {
         return fmt.Sprint("area ", s.Area());
     }
@@ -221,7 +221,7 @@ func chain(x any, m map[string]int, n int) string {
 
 <!-- source: src/tests/Behavioral/InitStatementScope/main.cs.target:89-102 -->
 ```csharp
-internal static @string chain(any x, map<@string, nint> m, nint n) {
+internal static partial @string chain(any x, map<@string, nint> m, nint n) {
     if (x == nil) {
         return "nil";
     } else if (x._<Shape>(out var s)) {

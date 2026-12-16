@@ -266,7 +266,7 @@ is `ж<T>`, so it emits as the operand alone:
 
 <!-- source: src/tests/Behavioral/PointerMethodConstraint/main.cs.target:45-52 -->
 ```csharp
-public static T New<T, PTΔSetter>(@string s)
+public static partial T New<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -1044,7 +1044,7 @@ func ReachAssign[T Reacher](f func() (T, error)) string {
 
 <!-- source: src/tests/Behavioral/WitnessTupleInterfaceSlot/lib/lib.cs:64-69 -->
 ```csharp
-public static @string ReachAssign<T>(Func<(T, error)> f)
+public static partial @string ReachAssign<T>(Func<(T, error)> f)
     where T : Reacher
 {
     Reacher r = default;
@@ -1091,7 +1091,7 @@ func apply[K any, T into[K]](v T, k K) K {
 ```
 <!-- source: src/tests/Behavioral/GenericConstraintRecord/main.cs.target:21-25 -->
 ```csharp
-internal static K apply<K, T>(T v, K k)
+internal static partial K apply<K, T>(T v, K k)
     where T : into<K>
 {
     return v.Into(k);
@@ -1268,7 +1268,7 @@ func show[T interface{ String() string }](v T) string {
 ```
 <!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:67-72 -->
 ```csharp
-internal static @string show<T>(T v)
+internal static partial @string show<T>(T v)
     where T : show_T
 {
     v = v.ΔCopy();
@@ -2088,7 +2088,7 @@ partial interface Stringer<ΔT> /*operators = Sum, Comparable, Ordered*/ {
 }
 
 …
-internal static @string show<T>(T t)
+internal static partial @string show<T>(T t)
     where T : Stringer<T>, IByteSeq<T, byte>, new()
 { return t.String() + "/"u8 + t.ToGoString(); }
 ```
@@ -2168,7 +2168,7 @@ type named interface {
 ```
 <!-- source: src/tests/Behavioral/UnionMethodConstraint/main.cs.target:82-84 -->
 ```csharp
-internal static @string describe<T>(T v)
+internal static partial @string describe<T>(T v)
     where T : named<T>, new()
 { return "<"u8 + v.Name() + ">"u8; }
 ```
@@ -2194,7 +2194,7 @@ internal partial interface twins_T<T> /*dyn*/ {
     bool Same(T _);
 }
 
-internal static bool twins<T>(T v)
+internal static partial bool twins<T>(T v)
     where T : twins_T<T>, IArray<nint>, new()
 {
     v = v.ΔCopy();
@@ -2224,7 +2224,7 @@ internal partial interface keyOne_T<K> /*dyn*/ {
     K Key();
 }
 
-internal static (K, nint) keyOne<K, T>(T v)
+internal static partial (K, nint) keyOne<K, T>(T v)
     where T : keyOne_T<K>, IArray<nint>, new()
 {
     v = v.ΔCopy();
