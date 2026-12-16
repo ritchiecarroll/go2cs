@@ -938,7 +938,10 @@ func TestHomeInstantiatedInlineIdiomTypeConverts(t *testing.T) {
 
 // A generic type declared through the pointer-method idiom carries Go's type-parameter list in its record, since its C#
 // type parameters are not Go's: the erased form drops PT and the witnessed form holds a witness there. A type with no
-// erased parameter, and a type nothing instantiates (which keeps its PT), carry no stamp.
+// erased parameter, and a type nothing instantiates (which keeps its PT), carry no stamp. Each declaration form the stamp
+// is written on has its own arm: a struct, a func type (a delegate, stamped in main.cs), a defined array, slice, map and
+// chan, a type over an instantiation, a parameter whose C# name is escaped, and a carrier whose witness parameter is not
+// one of Go's arguments.
 func TestPointerMethodTypeArgsAreStamped(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -978,10 +981,34 @@ type Unused[T any, PT Setter[T]] struct{ v T }
 
 type Plain[T any] struct{ v T }
 
+type FnOf[T any, PT Setter[T]] func(T) T
+type SliceOf[T any, PT Setter[T]] []T
+type ArrayOf[T any, PT Setter[T]] [2]T
+type MapOf[T any, PT Setter[T]] map[string]T
+type ChanOf[T any, PT Setter[T]] chan T
+type OverTagged[T any, PT Setter[T]] Tagged[T, PT]
+type Rec[record any, PR Setter[record]] struct{ v record }
+
+type Agent interface{ ID() string }
+
+type pod struct{ id string }
+
+func (p *pod) ID() string { return p.id }
+
+type Funcs[T Agent] struct{ v T }
+
+func (f Funcs[T]) Name() string { return f.v.ID() }
+
 func main() {
 	var b Box[Label, *Label]
 	b.Put("x")
 	fmt.Printf("%T %T %T %T\n", Tagged[Label, *Label]{}, b, Reversed[*Label, Label]{}, Plain[int]{})
+	var fn FnOf[Label, *Label] = func(l Label) Label { return l }
+	fmt.Printf("%T %T %T\n", fn, SliceOf[Label, *Label]{}, ArrayOf[Label, *Label]{})
+	fmt.Printf("%T %T\n", MapOf[Label, *Label]{}, make(ChanOf[Label, *Label]))
+	fmt.Printf("%T %T\n", OverTagged[Label, *Label]{}, Rec[Label, *Label]{})
+	f := Funcs[*pod]{v: &pod{"p"}}
+	fmt.Printf("%T %s\n", f, f.Name())
 }
 `)
 
@@ -1010,18 +1037,30 @@ func main() {
 	}
 
 	info := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "pttypeargs", "package_info.cs"))
+	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "pttypeargs", "main.cs"))
 
 	for _, arm := range []struct{ name, want string }{
 		{"the erased form", `[GoTypeArgs("T", "*T")] [GoValueClone("v")] public partial struct Tagged<T> {}`},
 		{"the witnessed form", `[GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> {}`},
 		{"a pointer parameter before its element", `[GoTypeArgs("*T", "T")] [GoValueClone("v")] public partial struct Reversed<T> {}`},
+		{"a defined slice", `[GoTypeArgs("T", "*T")] public partial struct SliceOf<T> {}`},
+		{"a defined array", `[GoTypeArgs("T", "*T")] public partial struct ArrayOf<T> {}`},
+		{"a defined map", `[GoTypeArgs("T", "*T")] public partial struct MapOf<T> {}`},
+		{"a defined chan", `[GoTypeArgs("T", "*T")] public partial struct ChanOf<T> {}`},
+		{"a type over an instantiation", `[GoTypeArgs("T", "*T")] public partial struct OverTagged<T> {}`},
+		{"an escaped parameter name", `[GoTypeArgs("Δrecord", "*Δrecord")] [GoValueClone("v")] public partial struct Rec<Δrecord> {}`},
+		{"a carrier", `[GoTypeArgs("T")] [GoValueClone("v")] public partial struct Funcs<T, TΔAgent> {}`},
 	} {
 		if !strings.Contains(info, arm.want) {
 			t.Errorf("%s: missing %s in\n%s", arm.name, arm.want, info)
 		}
 	}
 
-	if n := strings.Count(info, "GoTypeArgs("); n != 3 {
-		t.Errorf("%d stamps, want 3 (none on Unused or Plain):\n%s", n, info)
+	if n := strings.Count(info, "GoTypeArgs("); n != 10 {
+		t.Errorf("%d stamps, want 10 (none on Unused or Plain):\n%s", n, info)
+	}
+
+	if want := `[GoTypeArgs("T", "*T")] public delegate T FnOf<T>(T _)`; !strings.Contains(main, want) {
+		t.Errorf("a func type: missing %s in\n%s", want, main)
 	}
 }
