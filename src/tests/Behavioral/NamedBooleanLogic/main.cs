@@ -29,14 +29,14 @@ internal static Value binary(@string op, Value x, Value y) {
 }
 
 internal static bool inTriangle(boolVal upper, nint i, nint j) {
-    if (((boolVal)((bool)(((boolVal)((bool)upper  &&  (bool)i > j)))  ||  (bool)(((boolVal)((bool)((boolVal)(!(bool)upper))  &&  (bool)i < j)))))) {
+    if (((boolVal)((bool)(((boolVal)((bool)upper  &&  (bool)(i > j))))  ||  (bool)(((boolVal)((bool)((boolVal)(!(bool)upper))  &&  (bool)(i < j))))))) {
         return true;
     }
     return false;
 }
 
 internal static boolVal chain(boolVal a, boolVal b, nint n) {
-    return ((boolVal)((bool)((boolVal)((bool)((boolVal)((bool)a  &&  (bool)b))  &&  (bool)n > 0))  ||  (bool)n < -5));
+    return ((boolVal)((bool)((boolVal)((bool)((boolVal)((bool)a  &&  (bool)b))  &&  (bool)(n > 0)))  ||  (bool)(n < -5)));
 }
 
 internal static void main() {
