@@ -47173,4 +47173,47 @@ and the stdlib's compile under them is covered by the go2cs.slnx build below, no
 
 — G (2026-12-16)
 
+## 2026-12-16 — G (SF1-NOTE1 fold, COORD's read CLEAR WITH NITS): go2cs-gen walks to the last nameable embed
+
+**SF-1 and SF-2.** go2cs-gen's two NOTE1 arms took a single value embed of another assembly only, so two shapes the
+converter already walked stayed red in their adapters: `type Wrap struct{ Outer }` one local level above
+`Outer{lib.Handle}` (`this.Outer.Decode()`, `m_box.Decode`: CS1061), and `struct{ lib.Handle; lib.Hidden }` with two
+foreign embeds (a bare `this.Name()` bound another type's extension, CS1929; `m_box.Decode`, CS1061).
+
+**Cure.** One walk serves both adapter forms (ForeignInstanceMemberPath). It goes one Go depth at a time, into the
+calling assembly's structs and through every embed of each, and stops at a foreign struct holding the member as a
+public instance method: `this.Outer.Handle.Decode()`, `m_box.Value.Outer.Handle.Decode()`, `this.Hidden.Name()`.
+A depth where the member is declared any other way (a Go method, an embedded interface field, a pointer embed) or
+found twice ends the walk with no forward, so the other arms keep those members. It replaces NOTE1's
+single-embed arms; the value form forwards before the single-embed static call.
+
+**Row.** PromotedThroughExportedForeignEmbed gains `Wrap`, `Both`, `PtrH{*lib.Hidden}`, and `PtrOuter` as each
+interface by value and by pointer with a method value. Red at the seat base 362e0e5d26: CS0122 x14. The new arms
+at the NOTE1 code: CS1061 x4 and CS1929 x2. Green: builds, output matches go run. The converter is unchanged.
+
+**SF-3, a correction to the NOTE1 entry above.** It said the go2cs.slnx build covers the stdlib's compile under the
+new go2cs-gen arms. go2cs.slnx holds a fraction of the core projects. The measure is the hosted stdlib census
+legs, which compile the full stdlib: both are green on windows and linux at 6adfb675be (GN1). This fold changes
+go2cs-gen again, so its own hosted run re-measures them.
+
+**Pre-existing, outside the seat.** `po.Bump()` on `PtrOuter{*lib.Handle}`, a pointer-receiver method of lib's
+hidden holder, emits `po.Handle.of(lib.Handle.Ꮡholder).Bump()` (CS0117) at the base and at this tip alike.
+
+**Open: the three-package chain.** `lib.Chain{chainHolder{lib2.Inner}}`, with `Inner{decI}` and decI unexported in
+lib2. At the base, lib's own build fails (CS0122 x4 on lib2's decI). Now lib builds, and main's `c.Decode()` stops
+at `c.Chain`, which has no `Decode` (CS1061). lib cannot name decI, so nothing records the promotion for `Chain`,
+and go2cs-gen writes `Chain` no member. A cure needs lib to give `Chain` a forwarder to `Inner`'s member through a
+record that does not name the interface. That is new machinery, so it is left out of the row and queued.
+
+**Gates at 39b786254a** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: all passed.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: all passed, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. No A/B: the converter source is unchanged from 6adfb675be, so -stdlib emission cannot move.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
