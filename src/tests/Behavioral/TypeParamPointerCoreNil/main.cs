@@ -41,6 +41,17 @@ internal static bool comparableNil<T>(T p) {
     return GoReflect.IsNilGoValue(p);
 }
 
+partial interface Cmp {
+}
+
+internal static bool namedCmpNil<T>(T p) {
+    return GoReflect.IsNilGoValue(p);
+}
+
+internal static bool anyNil<T>(T p) {
+    return !GoReflect.IsNilGoValue(p);
+}
+
 internal static bool parenNil<T>(T p) { return GoReflect.IsNilGoValue(p) || GoReflect.IsNilGoValue(p); }
 
 partial struct holder<P> {
@@ -63,6 +74,7 @@ internal static void main() {
     fmt.Println(new holder<ж<nint>>().empty(), new holder<IntPtr>(p: Ꮡx).empty());
     fmt.Println(isNil(slice<IntPtr>([default, Ꮡx])[0]), isNil(slice<IntPtr>([default, Ꮡx])[1]));
     fmt.Println(comparableNil(Ꮡx), comparableNil(ip), parenNil(Ꮡx), parenNil(ip), parenNil<ж<nint>>(nil));
+    fmt.Println(namedCmpNil(Ꮡx), namedCmpNil(ip), anyNil(Ꮡx), anyNil(ip));
 }
 
 } // end main_package
