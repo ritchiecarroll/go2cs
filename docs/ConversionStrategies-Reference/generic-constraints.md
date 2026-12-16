@@ -322,7 +322,11 @@ mentions `PT` itself (`interface{ *T; Next() PT }`) takes no witness, and a meth
 type its own package never instantiates is not witnessed either: each method's receiver keeps `PT` as the type declares
 it (`Size⁔<S, P>(/*this*/ Slot<S, P> s)`), so its methods convert and an importer's instantiation binds them, but `PT`
 there has no `where` clause and so no methods in C#. A method that selects one through it
-(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused by name. A deferred
+(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused by name. A generic type its own package
+instantiates with a pointer drops `PT` from the type and from each method (`partial struct Tagged<T>`,
+`Ptr⁔<T>(/*this*/ ж<Tagged<T>> Ꮡt)`), each keeping the constraint in a comment by the name the type's `where` clause
+would use (`/* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */`), and a written instantiation names only the
+arguments the C# type keeps: `Tagged[Label, *Label]{…}` is `new Tagged<Label>(…)`. A deferred
 call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
@@ -337,6 +341,8 @@ source, the method value refused, a method through a self-referential constraint
 type selecting through its receiver's `PT` refused, and an unselected generic type's receiver keeping its `PT` beside a
 same-named witnessed parameter) and the `ShapeWitnessForeignElement` behavioral test (`Slot`, instantiated only by an
 importer, values against Go) and
+`TestHomeInstantiatedInlineIdiomTypeConverts` (an instantiated generic type under an inline constraint: the lift in
+each comment and the written instantiation's kept arguments) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
 
