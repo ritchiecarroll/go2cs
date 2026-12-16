@@ -141,6 +141,92 @@ func Pong(logger logr.Logger, depth, n int, msg string) string {
 	return infoS(logger, depth, msg)
 }
 
+// BRANCH arms: each call sits inside an if, so no thin-forwarder rule marks the function; only the window does.
+
+// LOWER -- a constant 1 into InfoSDepth: counted by its value, and only this frame.
+func branchConst(v Verbose, msg string) string {
+	out := ""
+	if msg != "" {
+		out = v.InfoSDepth(1, msg)
+	}
+	return out
+}
+
+func callsBranchConst(v Verbose) string {
+	out := ""
+	if v.enabled {
+		out = branchConst(v, "x")
+	}
+	return out
+}
+
+// DEPTH -- a constant 2 skips this frame and its caller.
+func branchTwo(v Verbose, msg string) string {
+	out := ""
+	if msg != "" {
+		out = v.InfoSDepth(2, msg)
+	}
+	return out
+}
+
+func callsBranchTwo(v Verbose) string {
+	out := ""
+	if v.enabled {
+		out = branchTwo(v, "x")
+	}
+	return out
+}
+
+// CHAIN -- a carrier that adds one to the depth it hands infoS: a 0 from its caller counts the caller too.
+func branchCarrier(v Verbose, depth int, msg string) string {
+	out := ""
+	if msg != "" {
+		out = infoS(v.logger, depth+1, msg)
+	}
+	return out
+}
+
+func callsBranchCarrier(v Verbose) string {
+	out := ""
+	if v.enabled {
+		out = branchCarrier(v, 0, "x")
+	}
+	return out
+}
+
+// LITERAL -- a WithCallDepth inside a func literal counts from the literal's frame, never the enclosing one.
+func litOnly(logger logr.Logger) func() string {
+	return func() string { return logger.WithCallDepth(1).Info("x") }
+}
+
+// NOT FOLLOWED (disclosed) -- the count is taken at the WithCallDepth call. A logger kept in a field or handed
+// to another function is not followed to the function that calls Info, so the frames marked are the ones at
+// the WithCallDepth call: NewStored and Passed, not Log and emit, which Go would count from.
+type Stored struct{ l logr.Logger }
+
+func NewStored(logger logr.Logger) *Stored { return &Stored{l: logger.WithCallDepth(1)} }
+
+func (s *Stored) Log(msg string) string {
+	out := ""
+	if msg != "" {
+		out = s.l.Info(msg)
+	}
+	return out
+}
+
+func emit(logger logr.Logger, msg string) string {
+	out := ""
+	if msg != "" {
+		out = logger.Info(msg)
+	}
+	return out
+}
+
+func Passed(logger logr.Logger, msg string) string {
+	out := emit(logger.WithCallDepth(2), msg)
+	return out
+}
+
 // OFF PATH -- calls Info without a depth.
 func Plain(logger logr.Logger, msg string) string {
 	out := logger.Info(msg)
@@ -167,6 +253,24 @@ func (s *Sink) Info(logger logr.Logger, msg string) string {
 		return ""
 	}
 	return s.v.InfoSDepth(s.depth+1, msg)
+}
+
+// IMPORT -- a constant 1 into ANOTHER package's InfoSDepth, inside a branch: counted through the imported carrier.
+func BranchImported(v kloglike.Verbose, msg string) string {
+	out := ""
+	if msg != "" {
+		out = v.InfoSDepth(1, msg)
+	}
+	return out
+}
+
+// METHOD EXPRESSION -- the receiver is the first argument, so the depth is the second.
+func ViaMethodExpr(v kloglike.Verbose, msg string) string {
+	out := ""
+	if msg != "" {
+		out = kloglike.Verbose.InfoSDepth(v, 1, msg)
+	}
+	return out
 }
 
 // A depth of 0 through another package's carrier whose own offset counts nothing above it.
@@ -217,7 +321,7 @@ func TestCallDepthWindowSelectsModuleFrames(t *testing.T) {
 		"InfoS":           true,  // a 0 into infoS's +2
 		"InfoSDepth":      true,  // its own depth into infoS: counted whatever the depth
 		"inner":           true,  // a 1 into InfoSDepth: counted
-		"outer":           true,  // within the depth inner's 1 opens
+		"outer":           true,  // the frame Go reports (inner's 1 skips inner alone); marked as inner's tail forwarder
 		"Helper":          true,  // WithCallDepth(1): its own frame
 		"callsHelper":     false, // the reported frame, not a skipped one
 		"Zero":            false, // WithCallDepth(0): the reported frame
@@ -226,11 +330,26 @@ func TestCallDepthWindowSelectsModuleFrames(t *testing.T) {
 		"Ping":            true,  // the cycle: skipped at every depth
 		"Pong":            true,
 		"Plain":           false, // no depth on the path
+		// The branch arms: only the window marks them (no thin-forwarder rule applies inside an if).
+		"branchConst":        true,  // a constant counts as its value
+		"callsBranchConst":   false, // a 1 skips branchConst alone
+		"branchTwo":          true,  // a 2 skips this frame ...
+		"callsBranchTwo":     true,  // ... and its caller
+		"branchCarrier":      true,  // depth+1 into infoS's +2
+		"callsBranchCarrier": true,  // its 0 plus branchCarrier's carrier offset of 1
+		"litOnly":            false, // the literal is the frame WithCallDepth counts from
+		// Not followed (disclosed in source-generators.md): marked where WithCallDepth is called.
+		"NewStored": true,
+		"Log":       false,
+		"Passed":    true,
+		"emit":      false,
 	})
 
 	assertMarked(t, markedPackage(t, dir, "./bridge", goRoot), map[string]bool{
-		"Info":      true,  // s.depth+1 into another package's InfoSDepth
-		"Unwrapped": false, // through another package's Zero, which counts nothing above it
+		"Info":           true,  // s.depth+1 into another package's InfoSDepth
+		"Unwrapped":      false, // through another package's Zero, which counts nothing above it
+		"BranchImported": true,  // through the imported carrier, inside a branch
+		"ViaMethodExpr":  true,  // the depth is the argument after the receiver
 	})
 }
 
