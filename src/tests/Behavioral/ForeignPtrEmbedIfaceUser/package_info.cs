@@ -39,7 +39,11 @@ using static go.main_package;
 [assembly: GoImplement<ForeignPtrEmbedIfaceLib_package.Pair, combo>(Pointer = true)]
 [assembly: GoImplement<List, lener>(Pointer = true)]
 [assembly: GoImplement<List, lener>]
+[assembly: GoImplement<Ring, lener>(Pointer = true)]
 [assembly: GoImplement<Writer, flushWriter>(Pointer = true)]
+[assembly: GoImplement<go.container.list_package.List, lener>(Pointer = true)]
+[assembly: GoImplement<go.container.ring_package.Ring, lener>(Pointer = true)]
+[assembly: GoImplement<go.text.tabwriter_package.Writer, flushWriter>(Pointer = true)]
 [assembly: GoImplement<meterBox, accumulator>(Pointer = true)]
 [assembly: GoImplement<meterBox, accumulator>]
 [assembly: GoImplement<sink, lener>(Pointer = true)]
@@ -56,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADGEAZKAgKKUhoKCgoKYgoKYgoKCgpaCgoKCgoKUgoKCgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADKOAZKAgKLalIaCgoKCmIKCmIKCgoKWgoKCgoKClIKCgoKYgoKCgoKCgpSC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,6 +83,7 @@ public static partial class main_package
     internal partial struct meterBox {}
     internal partial struct sink {}
     public partial struct List {}
+    public partial struct Ring {}
     public partial struct Writer {}
     // </TypeAccessibility>
 

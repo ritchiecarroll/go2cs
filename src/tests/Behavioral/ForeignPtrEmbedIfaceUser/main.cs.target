@@ -1,6 +1,7 @@
 namespace go;
 
 using list = container.list_package;
+using ring = container.ring_package;
 using fmt = fmt_package;
 using os = os_package;
 using tabwriter = text.tabwriter_package;
@@ -56,6 +57,12 @@ internal static (nint, error) Write(this ref sink s, slice<byte> buf) {
 
 internal static error Flush(this ref sink s) { return default; }
 
+partial struct Ring {
+    internal nint n;
+}
+
+public static nint Len(this ref Ring r) { return r.n; }
+
 internal static void main() {
     ref var box = ref heap<meterBox>(new meterBox(Meter: ForeignPtrEmbedIfaceLib.NewMeter()), out var Ꮡbox);
     accumulator a = box;
@@ -86,6 +93,15 @@ internal static void main() {
     w.Write(slice<byte>("col\tval\n"u8));
     w.Write(slice<byte>("a\t1\n"u8));
     w.Flush();
+
+    flushWriter fw = new tabwriter_WriterжflushWriter(tabwriter.NewWriter(new os.FileжWriter(os.Stdout), 0, 8, 1, (byte)' ', 0));
+    fw.Write(slice<byte>("x\ty\n"u8));
+    fw.Flush();
+    lener fl = new list_Listжlener(list.New());
+    fmt.Println("foreign list:", fl.Len());
+    lener fr = new ring_Ringжlener(ring.New(4));
+    lener lr = new Ringжlener(Ꮡ(new Ring(n: 2)));
+    fmt.Println("foreign ring:", fr.Len(), "local ring:", lr.Len());
 
     lener s = new sinkжlener(Ꮡ(new sink(n: 9)));
     fmt.Println("sink:", s.Len());

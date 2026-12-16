@@ -7,11 +7,16 @@
 // *fwd.Reader): C# cannot give the member its type's name, so it is emitted as ΔList/ΔWriter, and
 // the embed's package class lives in a namespace extension lookup reaches only by a using
 // (container/list in go.container, text/tabwriter in go.text). A local type declares methods of the
-// same names, so a forwarder that loses the hop binds those instead (CS1929).
+// same names, so a forwarder that loses the hop binds those instead (CS1929). (4) the FOREIGN
+// pointer itself cast where a LOCAL type of the same simple name DECLARES the interface method
+// (msgp's Reader.Read beside *fwd.Reader, gorm's DB.Exec beside *sql.DB, go-mssqldb's Conn.Close
+// beside *tls.Conn): the friend-bridge receiver scan matched by simple name, took the local Ring's
+// Len for container/ring's, and forwarded a bare m_box.Len() that binds only the local (CS1929).
 package main
 
 import (
 	"container/list"
+	"container/ring"
 	"fmt"
 	"os"
 	"text/tabwriter"
@@ -67,6 +72,11 @@ func (s *sink) Len() int                      { return s.n }
 func (s *sink) Write(buf []byte) (int, error) { s.n += len(buf); return len(buf), nil }
 func (s *sink) Flush() error                  { return nil }
 
+// Ring shares its simple name with container/ring's Ring and declares its own pointer Len.
+type Ring struct{ n int }
+
+func (r *Ring) Len() int { return r.n }
+
 func main() {
 	// VALUE-form conversion: the generated partial struct forwards Add/Total through the
 	// embedded ж<Meter> box; the interface value's copy still aliases the same Meter.
@@ -104,6 +114,17 @@ func main() {
 	w.Write([]byte("col\tval\n"))
 	w.Write([]byte("a\t1\n"))
 	w.Flush()
+
+	// The FOREIGN *tabwriter.Writer itself, cast where a LOCAL type is also named Writer (gorm casting
+	// *sql.DB beside its own DB, go-mssqldb casting *tls.Conn beside its own Conn).
+	var fw flushWriter = tabwriter.NewWriter(os.Stdout, 0, 8, 1, ' ', 0)
+	fw.Write([]byte("x\ty\n"))
+	fw.Flush()
+	var fl lener = list.New()
+	fmt.Println("foreign list:", fl.Len())
+	var fr lener = ring.New(4)
+	var lr lener = &Ring{n: 2}
+	fmt.Println("foreign ring:", fr.Len(), "local ring:", lr.Len())
 
 	var s lener = &sink{n: 9}
 	fmt.Println("sink:", s.Len())
