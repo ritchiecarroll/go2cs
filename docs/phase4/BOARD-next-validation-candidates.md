@@ -47216,4 +47216,50 @@ record that does not name the interface. That is new machinery, so it is left ou
 
 — G (2026-12-16)
 
+## 2026-12-16 — G (SF1-NOTE1 fold 2, close-check nits A and B): a hidden depth the walk cannot rank is refused
+
+**Nit A, a silent wrong call.** `S struct{ lib.Handle; L }` with `L struct{ X }`: Go calls X's `Decode` (depth 2)
+over the one lib.Handle promotes from behind lib's hidden fields (depth 3). At cef6c1a618 both adapters forwarded
+to `this.Handle.Decode()`, so it built and printed the wrong value. ImplementGenerator cannot see that L promotes
+`Decode`: TypeGenerator writes L's promoted class in the same compilation, and one generator does not see
+another's output. The walk took the foreign struct at its embed depth.
+
+**The depth rule (c8c59e6020).** A foreign member found at walk level i sits at Go depth i + 2 or deeper, because
+at least one hidden field lies between. A local declaration at level i + 1 is exactly i + 2, so it is the shallower
+one: the walk looks one level further and gives the member up to the other arms. A local declaration two or more
+levels deeper cannot be ranked against a depth the walk cannot read.
+
+**The unranked case is refused (7bad4b653e, COORD's ruling).** c8c59e6020 kept the foreign member there, which is
+Go's choice only when the hidden member is the shallower. A probe with a local X three embeds down, beside a member
+five deep in lib, built and printed the wrong value. The walk now sets unranked when it keeps a foreign member
+while a struct of this assembly further down declares the name, and the record reports GO2CS0003 naming the member
+and the workaround: declare the method on the struct, calling the one Go selects. With that method, the probe's
+output matches go run. KnownIssues.md describes the refusal.
+
+**Nit B.** `W2 struct{ PtrOuter }` over `PtrOuter{*lib.Handle}` failed CS1929 in both adapters. Pointer embeds are
+walked and spelled through the box: `this.PtrOuter.Handle.Value.Decode()`. The walk serves it; no Known issue.
+
+**Row and tests.** PromotedThroughExportedForeignEmbed gains Shallow and W2, as lib.Decoder by value and by
+pointer, a call and a method value. Deep, the refused shape, is not in the row: an end-to-end build of it reports
+GO2CS0003 naming Decode. New GenTests ForeignHiddenDepthRankTests: the refusal, the ranked case (no forward to
+the foreign member), and a foreign member with no local rival (forwarded). With the refusal disabled, the first
+test fails; restored byte-identical. The converter is unchanged from 6adfb675be.
+
+**The durable cure, queued after T38.** The foreign struct's real hidden depth is readable: a side compilation
+over the same references with MetadataImportOptions.All sees lib's internal fields, so the walk can rank the
+member instead of refusing. Its acceptance is COORD's: Deep and the far probe forward correctly against go run,
+the refusal test flips on purpose, and a cost reading shows the side compilation is created only on an unranked
+hit, with GenTests wall time before and after.
+
+**Gates at aa8438f345** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: all passed.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: all passed, 0 failed (the three new ones among them).
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. No A/B: the converter source is unchanged from 6adfb675be, so -stdlib emission cannot move.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
