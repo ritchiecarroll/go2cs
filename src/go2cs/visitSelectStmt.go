@@ -579,7 +579,51 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName stri
 		}
 	}
 
+	// A deref-aliased pointer (`case p = <-ch:` on a `*T` parameter, or on the direct-ж receiver) binds the
+	// value alias `ref var p = ref Ꮡp.DerefOrNull()`, which cannot take a pointer: receive into the box `Ꮡp`
+	// and re-alias first in the clause body, as an assignment repoints it (`Ꮡp = …; p = ref Ꮡp.DerefOrNull();`).
+	// Rendering the alias wrote the received pointer into the pointee slot (CS1503, and the caller's object).
+	if !isDefine {
+		if boxName, reAlias := v.selectRepointedPointerBinding(lhs); boxName != "" {
+			return boxName, reAlias
+		}
+	}
+
 	return v.convExpr(lhs, nil), ""
+}
+
+// selectRepointedPointerBinding returns the box a comm clause receives into when its ASSIGN-mode target is a
+// deref-aliased pointer, and the re-alias that opens the clause body (empty inside a func literal, where the
+// alias is an enclosing ref local that cannot be rebound, and for a parameter that reads through its box). It mirrors
+// the assignment emitter's box-reassignment triggers: a real `*T` (or erased pointer-core) parameter, or the
+// current method's direct-ж receiver. Anything else returns "".
+func (v *Visitor) selectRepointedPointerBinding(lhs ast.Expr) (boxName string, reAlias string) {
+	ident, ok := ast.Unparen(lhs).(*ast.Ident)
+
+	if !ok || ident.Name == "_" {
+		return "", ""
+	}
+
+	_, isRealPointer := v.paramPointerType(v.getIdentType(ident))
+
+	if !(v.identIsParameter(ident) && isRealPointer) && !v.exprIsCurrentDirectBoxReceiver(ident) {
+		return "", ""
+	}
+
+	context := DefaultIdentContext()
+	context.isPointer = true
+	boxName = v.convExpr(ident, []ExprContext{context})
+
+	if !strings.HasPrefix(boxName, AddressPrefix) || strings.Contains(boxName, ".") {
+		return "", ""
+	}
+
+	// A parameter a func literal repoints has no alias at all: it reads through its box everywhere.
+	if v.boxNameReadsThroughBox(boxName) || v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda {
+		return boxName, ""
+	}
+
+	return boxName, fmt.Sprintf("%s = ref %s.%s;", getSanitizedIdentifier(boxName[len(AddressPrefix):]), boxName, NilDeferringDerefAccessor)
 }
 
 // selectCaseChannel returns the channel expression of a select case: the send statement's channel, or the operand of

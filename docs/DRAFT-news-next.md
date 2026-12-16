@@ -248,3 +248,9 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- SEAT claude/p2-select-recv-ptr-param — **Fixed: a `select` case that receives into a pointer parameter did not
+  compile.** `case p = <-ch:` on a `*T` parameter, or on a pointer receiver the method repoints, now repoints the
+  parameter as an assignment does; before, the conversion failed with CS1503.
+  <!-- src/go2cs/visitSelectStmt.go, selectRepointedPointerBinding; COORD 213016Z FOUND from the reviewer's read of
+       the uniform-rule seat. Pinned by TestSelectReceiveRepointsADerefAliasedPointer and PointerParamWalk's
+       select arms, both red at 2fee9c02ae. -->

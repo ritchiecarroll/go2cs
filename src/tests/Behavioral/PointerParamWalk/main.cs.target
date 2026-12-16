@@ -222,7 +222,8 @@ internal static nint selectWalk(ж<node> Ꮡp, channel<ж<node>> ch) {
     for (;;) {
         var chᴛ1 = ch;
         switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-        case 0 when chᴛ1.ꟷᐳ(out p): {
+        case 0 when chᴛ1.ꟷᐳ(out Ꮡp): {
+            p = ref Ꮡp.DerefOrNull();
             if (Ꮡp == nil) {
                 return total;
             }
@@ -238,7 +239,8 @@ internal static (nint, bool) selectOk(ж<node> Ꮡp, channel<ж<node>> ch) {
     bool ok = default;
     var chᴛ1 = ch;
     switch (builtin.trySelect(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-    case 0 when chᴛ1.ꟷᐳ(out p, out ok): {
+    case 0 when chᴛ1.ꟷᐳ(out Ꮡp, out ok): {
+        p = ref Ꮡp.DerefOrNull();
         break;
     }
     default: {
@@ -255,7 +257,8 @@ internal static nint hop(this ж<node> Ꮡn, channel<ж<node>> ch) {
 
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-    case 0 when chᴛ1.ꟷᐳ(out n): {
+    case 0 when chᴛ1.ꟷᐳ(out Ꮡn): {
+        n = ref Ꮡn.DerefOrNull();
         break;
     }}
     return n.val;
@@ -266,7 +269,7 @@ internal static nint selectClosure(ж<node> p, channel<ж<node>> ch) {
     [GoFunc("selectClosure.func1")] void recv() {
         var chᴛ1 = chʗ1;
         switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
-        case 0 when chᴛ1.ꟷᐳ(out p.DerefOrNull()): {
+        case 0 when chᴛ1.ꟷᐳ(out p): {
             break;
         }}
     }
