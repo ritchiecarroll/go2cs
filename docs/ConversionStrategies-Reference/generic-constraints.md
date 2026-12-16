@@ -281,7 +281,7 @@ instantiation, because the constraint's own `*T` term is the argument, so its ty
 (`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
 emitted in `package_info.cs`:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:124-139 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:136-151 -->
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
@@ -326,7 +326,10 @@ there has no `where` clause and so no methods in C#. A method that selects one t
 instantiates with a pointer drops `PT` from the type and from each method (`partial struct Tagged<T>`,
 `Ptr⁔<T>(/*this*/ ж<Tagged<T>> Ꮡt)`), each keeping the constraint in a comment by the name the type's `where` clause
 would use (`/* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */`), and a written instantiation names only the
-arguments the C# type keeps: `Tagged[Label, *Label]{…}` is `new Tagged<Label>(…)`. A deferred
+arguments the C# type keeps: `Tagged[Label, *Label]{…}` is `new Tagged<Label>(…)`. A receiver's type parameters
+belong to its own type, matched by position, so a receiver that renames them (`func (h *Holder[A, B]) Peek() B`) is
+erased as the type is, and a type nothing instantiates keeps its `PT` even beside a selected declaration whose
+parameter has the same name and position. A deferred
 call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
@@ -338,9 +341,11 @@ the interface conversions among them, from the declaring package and from an imp
 `TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
 `TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, the method call witnessed from its own
 source, the method value refused, a method through a self-referential constraint refused, a method of a generic
-type selecting through its receiver's `PT` refused, and an unselected generic type's receiver keeping its `PT` beside a
-same-named witnessed parameter) and the `ShapeWitnessForeignElement` behavioral test (`Slot`, instantiated only by an
-importer, values against Go) and
+type selecting through its receiver's `PT` refused, an unselected generic type's receiver keeping its `PT` beside a
+same-named witnessed parameter of a function and of a type under a named constraint, and a receiver that renames its
+type's parameters owned by that type's witness) and the `ShapeWitnessForeignElement` behavioral test (`Slot` and the
+slice kind `Slots`, instantiated only by an importer: `PT` converted to an interface, a write through an element's
+`PT`, values against Go) and
 `TestHomeInstantiatedInlineIdiomTypeConverts` (an instantiated generic type under an inline constraint: the lift in
 each comment and the written instantiation's kept arguments) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
