@@ -288,6 +288,8 @@ this section. Each change below is described in full on the
   `go.math.rand.v2.rand_package` instead. The NuGet package is still `go.math.rand.v2`. One other public signature
   moves with it: `crypto/ecdsa`'s adapter `rand_ChaCha8жReader` takes a `ChaCha8` pointer from the new namespace.
   Rebuild what you compiled against either package.
+- **A named pointer type** (`type P *T`) is a struct over its box, where it was a class, so its zero value is a typed
+  nil, not `null`. In the standard library this is Windows' `syscall.Pointer`: rebuild what you compiled against it.
 - **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
 - **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
   method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes

@@ -2200,7 +2200,7 @@ their emission. It materializes the header from the live interface on each acces
   registrant wins) and which golib initializes on first use. A nil interface reads nil words.
 - **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
   word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
-  generated wrapper class over the `ж<T>` box, and its Data is the box the wrapper holds, nil for P's nil, so
+  generated struct over the `ж<T>` box, and its Data is the box the struct holds, nil for P's nil, so
   `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
   holding a copy.
 
@@ -2208,7 +2208,7 @@ A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: t
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
 `OnHeaderStore`, because a store through `Value`'s `ref` is invisible to the box (the wall
 `nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
-for a pointer type (for a named pointer type, the box wrapped into its class, and the type's canonical nil for a
+for a pointer type (for a named pointer type, the box wrapped into its struct, and the struct's default, its typed nil, for a
 nil Data word), otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
 golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
 implement the interface are refused by name. The limits are in
@@ -3114,30 +3114,30 @@ parameter's constraint, and the frame names of literals in two methods declared 
 the converter tests `TestPointerAliasEmitsAsPointer`, which converts the
 source as written and with `*Node` and requires one emission, and `TestPointerTypeReadsResolveAliases`.)
 
-## A defined type over a named pointer type is a pointer class over the same box
+## A defined type over a named pointer type is a pointer struct over the same box
 A defined type over a named pointer type is a pointer type in Go: under `type P *pair` and `type P2 P`, `P2`'s
 underlying type is `*pair`. It is nil-able, reaches `pair`'s fields, converts to and from `*pair` and `P`, and has
-no methods. The converter emits it in the named pointer's own form, a pointer class over the underlying pointer,
+no methods. The converter emits it in the named pointer's own form, a pointer struct over the underlying pointer,
 at any depth and across packages:
 
 <!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:18-26 -->
 ```csharp
-partial class P /*ж<pair>*/;
+partial struct P /*ж<pair>*/;
 
-partial class P2 /*ж<pair>*/;
+partial struct P2 /*ж<pair>*/;
 
-partial class P3 /*ж<pair>*/;
+partial struct P3 /*ж<pair>*/;
 
-partial class X /*ж<pair>*/;
+partial struct X /*ж<pair>*/;
 
-partial class B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
+partial struct B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
 ```
 
 `P3` is `type P3 P2`, `X` is `type X AP` over an alias of the unnamed pointer (`type AP = *pair`, so `X`'s
-underlying type is `*pair` too), and `B` is `type B lib.P` over another package's `type P *T`. The classes are
-unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes the box from one to the other. A nil wrapper
-can be a C# null (`P np = default;`), and its conversion to the box answers a null box, which golib reads as nil,
-so nil survives the round trip:
+underlying type is `*pair` too), and `B` is `type B lib.P` over another package's `type P *T`. The structs are
+unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes the box from one to the other. A nil
+named pointer is the struct's default (`P np = default;`), which holds no box, and its conversion to the box answers
+that null box, which golib reads as nil, so nil survives the round trip:
 
 <!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
 ```csharp
@@ -3148,11 +3148,12 @@ so nil survives the round trip:
 ```
 
 **The rule in the converter**: `visitIdent` and `visitTypeSpec`'s selector arm emit a defined type whose
-underlying type is a pointer as the pointer class the StarExpr arm emits for `type P *pair`;
+underlying type is a pointer as the pointer struct the StarExpr arm emits for `type P *pair`;
 `namedPointerToNamedPointer` (convCallExpr.go) renders a conversion between two named pointer types over one
-pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer class converts to its box, to `uintptr` and to
-`void*` with `value?.m_value`, so a nil named pointer reaches `unsafe.Pointer` and `uintptr` as 0, as in Go.
-A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its class takes no type
+pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer struct converts to its box, to `uintptr` and to
+`void*` with `value.m_value`, a null box for the zero value, so a nil named pointer reaches `unsafe.Pointer` and
+`uintptr` as 0, as in Go.
+A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its struct takes no type
 parameters ([known issue](../KnownIssues.md#generic-named-pointer-refused)). <!-- history: P5-DEFINED-NAMEDPTR,
 2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
 it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on

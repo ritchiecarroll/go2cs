@@ -875,6 +875,17 @@
        generator wrote exactly those 91 (45 types, 25 files) and found T33's 12 already held, and the tree then
        carries 57 adapter types in 27 packages. The run-time exception for an INTERNAL adapter was not measured,
        so only the gone case is named. -->
+- **A named pointer type is a struct.** A Go defined pointer type, `type P *T`, converts to a C# struct over its
+  `ж<T>` box, where it was a class. Its zero value is therefore `P`'s typed nil, never a C# `null`, and converted code
+  tests it with `== nil`, as before. In the standard library the one public such type is `syscall.Pointer` on
+  Windows, a class in 1.26.11.1 and a struct now. Rebuild what you compiled against it; C# written by hand that tests
+  one against `null` writes `== nil` instead.
+  <!-- 2026-12-16 (R): the seat claude/r-defined-ptr-struct (COORD 090759Z, option A). push-nuget's
+       binary-compatibility guard compare of go.syscall's win-x64 asset against 1.26.11.1 read CP0007 and CP0009 on
+       T:go.syscall_package.Pointer, now suppressed in src/core/syscall/CompatibilitySuppressions.xml. The census of
+       exported defined pointer types over std (go/build, four targets) found syscall.Pointer (windows) and the
+       hand-owned unsafe.Pointer, a class this seat does not change. If this seat ships after 1.26.12.1, this
+       bullet moves to that release's entry and the break floor is re-read. -->
 
 ## Every change since 1.26.11.1, merge by merge
 

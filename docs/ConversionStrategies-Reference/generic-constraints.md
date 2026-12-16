@@ -228,7 +228,7 @@ interface. -->
 
 Erasure is deliberately gated to the identity case: **function** type parameters whose constraint
 type-set is a single non-tilde pointer term. The other pointer sets are not erased — an approximate
-`~*T` admits *named* pointer types, which emit as `/*ж<E>*/` wrapper classes (not identity with
+`~*T` admits *named* pointer types, which emit as `/*ж<E>*/` structs over the box (not identity with
 `ж<E>`); pointer unions have no single identity; and erasing a generic *named type's* parameter would
 change its emitted arity at every use. One of those whose terms share a core type takes golib's
 `ICorePointer` (next section); any other warns instead of silently mis-emitting. None occurred in the standard library
@@ -244,7 +244,7 @@ A type parameter whose type set is all pointers with one core type but is not er
 union over one pointer such as `[T *node | NodePtr]` with `type NodePtr *node`, or a generic type's `[P *node]`, takes
 either the box `ж<node>` or a named pointer type as its argument. Go converts it to and from `*node` and dereferences
 it, and C# casts neither way between a type parameter and a class (CS0030). The parameter is constrained to golib's
-`ICorePointer<T, node>`, which the box and every named pointer class implement, and the conversions are its members:
+`ICorePointer<T, node>`, which the box and every named pointer struct implement, and the conversions are its members:
 
 <!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.go:11-14 -->
 ```go
@@ -265,7 +265,8 @@ internal static T wrap<T>(ж<node> q)
 { return T.FromBox(q); }
 ```
 
-`Box` is the box the pointer holds, read with `?.` because a zero-valued `T` is a C# null; `FromBox` is a static
+`Box` is the box the pointer holds, read with `?.` because `T` may be the box `ж<node>`, whose zero value is a C#
+null (a named pointer's zero value is a struct whose `Box` is null); `FromBox` is a static
 factory, the identity for `ж<node>` and the constructor for a named pointer. A conversion to a named pointer is
 `new NodePtr(p?.Box)`, one between two such parameters `U.FromBox(p?.Box)`, and `*p` reads the interface's `Value`. A
 `*node` assigned to a `T`, used to initialize one or returned as one is `T.FromBox(q)` as well. The
