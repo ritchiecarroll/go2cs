@@ -42,6 +42,20 @@ type local struct{ lib.Plain }
 
 type localHolder struct{ *local }
 
+// Holders whose promotion path passes a POINTER after the foreign unexported hop.
+type ptrInHolder struct{ *lib.PtrIn }
+
+type chainHolder struct{ *lib.Chain }
+
+type gridHolder struct{ *lib.GridIn }
+
+// deferShow defers a value-receiver call through the pointer: the receiver is copied at the defer statement.
+func deferShow(pi ptrInHolder) {
+	defer pi.Show()
+	pi.Bump()
+	pi.Show()
+}
+
 func main() {
 	e := events{lib.NewClient[string]("events")}
 	e.Add("pod-a")
@@ -92,4 +106,20 @@ func main() {
 	read := p.Read
 	p.Bump()
 	fmt.Println(p.Read(), vh.Read(), oh.Read(), th.Peek(), lh.Read(), read(), plainHolder.Read(p))
+
+	// Method values past a pointer hop beyond the unexported one: each binds a copy of the receiver at binding.
+	pi := ptrInHolder{lib.NewPtrIn()}
+	pi.Bump()
+	pir := pi.Read
+	pi.Bump()
+	ch := chainHolder{lib.NewChain()}
+	ch.Plus(3)
+	cht := ch.Total
+	ch.Plus(4)
+	g := gridHolder{lib.NewGridIn()}
+	g.Set(0, 5)
+	gs := g.Sum
+	g.Set(1, 6)
+	fmt.Println(pir(), pi.Read(), cht(), ch.Total(), gs(), g.Sum())
+	deferShow(pi)
 }

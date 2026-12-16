@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwagpSCgrgALS6CgoKChsaCgpSCgpSCgpSCgoKUgoKWgoKCgoKCgoKCgpaCgpKC", "", "92=PromotedPointerEmbedUnexportedTail/lib.counter.Read")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwagpSCgrgAMj6CkoKCAAgEgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpaCgpKCgoKSgoKCkoKC", "", "106=PromotedPointerEmbedUnexportedTail/lib.counter.Read;113=PromotedPointerEmbedUnexportedTail/lib.counter.Read;117=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;121=PromotedPointerEmbedUnexportedTail/lib.grid.Sum", "", "75:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,13 +69,16 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct chainHolder {}
     internal partial struct deepHolder {}
     internal partial struct events {}
+    internal partial struct gridHolder {}
     internal partial struct local {}
     internal partial struct localHolder {}
     internal partial struct openHolder {}
     internal partial struct outerHolder {}
     internal partial struct plainHolder {}
+    internal partial struct ptrInHolder {}
     internal partial struct revHolder {}
     internal partial struct thirdHolder {}
     internal partial struct valueHolder {}
@@ -88,6 +91,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedPointerEmbedUnexportedTailꓸlib() => builtin.initPackage(typeof(PromotedPointerEmbedUnexportedTail.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }

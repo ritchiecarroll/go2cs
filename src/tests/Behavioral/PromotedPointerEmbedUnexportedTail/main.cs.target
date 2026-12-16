@@ -58,6 +58,25 @@ partial struct localHolder {
     /*embed*/ internal ж<local> local;
 }
 
+partial struct ptrInHolder {
+    /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.PtrIn> PtrIn;
+}
+
+partial struct chainHolder {
+    /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.Chain> Chain;
+}
+
+partial struct gridHolder {
+    /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.GridIn> GridIn;
+}
+
+internal static void deferShow(ptrInHolder pi) { GoFrame ᒐ = default; try {
+    var piʗ1 = pi;
+    defer(ᴛ0 => ᴛ0.Show(), piʗ1.PtrIn.Value.counter.Value, ref ᒐ);
+    pi.Bump();
+    pi.PtrIn.Value.Show();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string podAˢ = "pod-a"u8;
 private static readonly @string nodeBˢ = "node-b"u8;
@@ -114,6 +133,24 @@ internal static void main() {
     var read = () => recvʗ1.Read();
     p.Plain.Bump();
     fmt.Println(p.Plain.Value.Read(), vh.Plain.Read(), oh.Outer.Value.Inner.Read(), th.Third.Value.Shell.Peek(), lh.local.Value.Plain.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.Read()))(p));
+
+    var pi = new ptrInHolder(lib.NewPtrIn());
+    pi.Bump();
+    var recvʗ2 = pi.PtrIn.Value.counter.Value;
+    var pir = () => recvʗ2.Read();
+    pi.Bump();
+    var ch = new chainHolder(lib.NewChain());
+    ch.Plus(3);
+    var recvʗ3 = ch.Chain.Value.link.Tally.Value;
+    var cht = () => recvʗ3.Total();
+    ch.Plus(4);
+    var g = new gridHolder(lib.NewGridIn());
+    g.Set(0, 5);
+    var recvʗ4 = g.GridIn.Value.grid.Value.ΔClone();
+    var gs = () => recvʗ4.Sum();
+    g.Set(1, 6);
+    fmt.Println(pir(), pi.PtrIn.Value.Read(), cht(), ch.Chain.Value.Total(), gs(), g.GridIn.Value.Sum());
+    deferShow(pi);
 }
 
 } // end main_package

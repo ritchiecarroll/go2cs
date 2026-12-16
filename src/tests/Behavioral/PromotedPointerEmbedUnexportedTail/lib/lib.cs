@@ -1,5 +1,6 @@
 namespace go.PromotedPointerEmbedUnexportedTail;
 
+using fmt = fmt_package;
 using far = go.PromotedPointerEmbedUnexportedTail.far_package;
 using go.PromotedPointerEmbedUnexportedTail;
 
@@ -31,6 +32,8 @@ internal static nint Bump⁔(/*this*/ ref counter c) {
 
 internal static nint Read⁔(/*this*/ counter c) { return c.n; }
 
+internal static void Show⁔(/*this*/ counter c) { fmt.Println("show", c.n); }
+
 partial struct Plain {
     /*embed*/ internal counter counter;
 }
@@ -51,6 +54,8 @@ internal static nint Plus⁔(/*this*/ ref Tally t, nint n) {
     t.total += n;
     return t.total;
 }
+
+internal static nint Total⁔(/*this*/ Tally t) { return t.total; }
 
 partial struct Open {
     /*embed*/ public Tally Tally;
@@ -75,5 +80,39 @@ partial struct Rev {
 partial struct Third {
     /*embed*/ public go.PromotedPointerEmbedUnexportedTail.far_package.Shell Shell;
 }
+
+partial struct PtrIn {
+    /*embed*/ internal ж<counter> counter;
+}
+
+public static ж<PtrIn> NewPtrIn() { return Ꮡ(new PtrIn(Ꮡ(new counter()))); }
+
+partial struct link {
+    /*embed*/ public ж<Tally> Tally;
+}
+
+partial struct Chain {
+    /*embed*/ internal link link;
+}
+
+public static ж<Chain> NewChain() { return Ꮡ(new Chain(new link(Ꮡ(new Tally())))); }
+
+partial struct grid {
+    internal array<nint> cells = new(2);
+}
+
+internal static void Set⁔(/*this*/ ref grid g, nint i, nint v) { g.cells[i] = v; }
+
+internal static nint Sum⁔(/*this*/ grid g) {
+    g = g.ΔClone();
+
+    return g.cells[0] + g.cells[1];
+}
+
+partial struct GridIn {
+    /*embed*/ internal ж<grid> grid;
+}
+
+public static ж<GridIn> NewGridIn() { return Ꮡ(new GridIn(Ꮡ(new grid()))); }
 
 } // end lib_package

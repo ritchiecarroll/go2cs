@@ -3,7 +3,11 @@
 // L, C] embeds alsoLister[T, L] by value, and List is `func (l *alsoLister[T, L]) List(...)`.
 package lib
 
-import "PromotedPointerEmbedUnexportedTail/far"
+import (
+	"fmt"
+
+	"PromotedPointerEmbedUnexportedTail/far"
+)
 
 // lister is the unexported value embed of the generic arm.
 type lister[T any] struct{ items []T }
@@ -28,6 +32,9 @@ func (c *counter) Bump() int { c.n++; return c.n }
 // Read is a VALUE-receiver method of the same unexported embed.
 func (c counter) Read() int { return c.n }
 
+// Show prints the receiver it was called on: a deferred call binds a copy of it at the defer statement.
+func (c counter) Show() { fmt.Println("show", c.n) }
+
 // Plain is the non-generic arm's exported type.
 type Plain struct{ counter }
 
@@ -40,6 +47,9 @@ type Deep struct{ mid }
 type Tally struct{ total int }
 
 func (t *Tally) Plus(n int) int { t.total += n; return t.total }
+
+// Total is Tally's VALUE-receiver method.
+func (t Tally) Total() int { return t.total }
 
 type Open struct{ Tally }
 
@@ -55,3 +65,25 @@ type Rev struct{ wrap }
 
 // Third embeds another package's exported type, whose methods come from that package's unexported embed.
 type Third struct{ far.Shell }
+
+// PtrIn embeds its unexported embed by POINTER: a method value of counter's Read copies *counter at binding.
+type PtrIn struct{ *counter }
+
+func NewPtrIn() *PtrIn { return &PtrIn{&counter{}} }
+
+// Chain has an unexported value hop and then an exported POINTER embed: Chain -> link -> *Tally.
+type link struct{ *Tally }
+
+type Chain struct{ link }
+
+func NewChain() *Chain { return &Chain{link{&Tally{}}} }
+
+// grid holds an array, so the copy a method value binds must not share its cells.
+type grid struct{ cells [2]int }
+
+func (g *grid) Set(i, v int) { g.cells[i] = v }
+func (g grid) Sum() int      { return g.cells[0] + g.cells[1] }
+
+type GridIn struct{ *grid }
+
+func NewGridIn() *GridIn { return &GridIn{&grid{}} }
