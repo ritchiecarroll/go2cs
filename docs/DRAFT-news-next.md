@@ -266,3 +266,8 @@
   `(s.fn)()` or `(strings.ToUpper)("q")`, which was CS1525, CS0118 or CS0426.
   <!-- convSelectorExpr.go nameablePromotionPath (promotedThroughHop); methodValuePastPointerRefusal.go,
        TestMethodValuePastPointerSites; COORD 002741Z, ruling 011028Z. -->
+- SEAT claude/p2-promoted-pointer-defer — **A deferred or spawned pointer method promoted through an embedded
+  pointer builds.** `defer o.Move(7)` and `go o.Later(c)`, with `outer` embedding `*point`, bind the embedded
+  pointer's box at the statement, as Go evaluates it; they were CS1503, CS1620, CS1615 or CS1113.
+  <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
+       three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. -->

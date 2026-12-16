@@ -37,23 +37,23 @@ partial struct counted {
 
 internal static nint moved(outer o) { GoFrame ᒐ = default; try {
     var oʗ1 = o;
-    defer(oʗ1.Move, (nint)7, ref ᒐ);
+    defer(oʗ1.point.Move, (nint)7, ref ᒐ);
     return o.x;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void reset(outer o) { GoFrame ᒐ = default; try {
     var oʗ1 = o;
-    defer(oʗ1.Reset, ref ᒐ);
+    defer(oʗ1.point.Reset, ref ᒐ);
     o.Move(1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void deepMoved(deep d) { GoFrame ᒐ = default; try {
     var dʗ1 = d;
-    defer(dʗ1.Move, (nint)3, ref ᒐ);
+    defer(dʗ1.outer.point.Move, (nint)3, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void ptrOuter(ж<outer> op) { GoFrame ᒐ = default; try {
-    defer(op.Value.Move, (nint)2, ref ᒐ);
+    defer(op.Value.point.Move, (nint)2, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint /*n*/ got(outer o) { nint n = default; GoFrame ᒐ = default; try {
@@ -63,20 +63,20 @@ internal static nint /*n*/ got(outer o) { nint n = default; GoFrame ᒐ = defaul
         n += evalᴛ1;
     }, ref ᒐ);
     var oʗ2 = o;
-    defer(oʗ2.Move, (nint)5, ref ᒐ);
+    defer(oʗ2.point.Move, (nint)5, ref ᒐ);
     n = 0;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return n; }
 
 internal static void rebound(outer o, ж<point> other) { GoFrame ᒐ = default; try {
     var oʗ1 = o;
-    defer(oʗ1.Move, (nint)1000, ref ᒐ);
+    defer(oʗ1.point.Move, (nint)1000, ref ᒐ);
     o.point = other;
     o.Move(1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void foreign(counted c) { GoFrame ᒐ = default; try {
     var cʗ1 = c;
-    defer(cʗ1.Counter.Value.Add, (nint)9, ref ᒐ);
+    defer(cʗ1.Counter.Add, (nint)9, ref ᒐ);
     c.Counter.Value.Add(1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -85,7 +85,7 @@ internal static partial void main() {
     moved(o);
     var c = new channel<nint>(0);
     var oʗ1 = o;
-    goǃ(oʗ1.Later, c.AsSendOnly());
+    goǃ(oʗ1.point.Later, c.AsSendOnly());
     var evalᴛ1 = ᐸꟷ(c);
     fmt.Println(o.x, evalᴛ1);
     reset(o);
@@ -93,7 +93,7 @@ internal static partial void main() {
     ref var d = ref heap<deep>(new deep(new outer(Ꮡ(new point(1, 0)))), out var Ꮡd);
     deepMoved(d);
     var dʗ1 = d;
-    goǃ(dʗ1.Later, c.AsSendOnly());
+    goǃ(dʗ1.outer.point.Later, c.AsSendOnly());
     var evalᴛ2 = ᐸꟷ(c);
     fmt.Println(d.x, evalᴛ2);
     ptrOuter(Ꮡo);
@@ -103,10 +103,10 @@ internal static partial void main() {
     var mʗ1 = m;
     func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         var mʗ2 = mʗ1;
-        defer(mʗ2.Move, (nint)6, ref ᒐ);
+        defer(mʗ2.point.Move, (nint)6, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var mʗ3 = m;
-    goǃ(mʗ3.Later, c.AsSendOnly());
+    goǃ(mʗ3.point.Later, c.AsSendOnly());
     var evalᴛ4 = ᐸꟷ(c);
     fmt.Println(m.name, m.x, evalᴛ4);
     var other = Ꮡ(new point());
@@ -115,7 +115,7 @@ internal static partial void main() {
     ref var k = ref heap<counted>(new counted(Ꮡ(new lib.Counter(N: 2))), out var Ꮡk);
     foreign(k);
     var kʗ1 = k;
-    goǃ(kʗ1.Counter.Value.Report, c.AsSendOnly());
+    goǃ(kʗ1.Counter.Report, c.AsSendOnly());
     var evalᴛ5 = ᐸꟷ(c);
     fmt.Println(k.N, evalᴛ5);
 }

@@ -696,6 +696,10 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 
 	methodSel := "." + v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
 
+	if group := v.pointerPromotedBoxGroup(selectorExpr, recvPtr, methodSel); group != "" {
+		return group
+	}
+
 	// The receiver is ALREADY a pointer (`defer conf.releaseSema()` with `conf *resolverConfig`):
 	// an ident whose box is `Ꮡ`+name. A PROMOTED method (net's `defer zc.Unlock()` — Unlock on the
 	// embedded sync.RWMutex) has no extension on the OUTER box type (CS1061), so only a method
@@ -742,6 +746,62 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 	}
 
 	return addr + methodSel
+}
+
+// pointerPromotedBoxGroup binds a pointer-receiver method PROMOTED through an embedded pointer to that pointer's box:
+// `defer o.Move(7)` with `type outer struct{ *point }` and `Move` on `*point` is `defer(oʗ1.point.Move, …)`. Go evaluates
+// the method value's receiver, the embedded pointer, at the statement, and the delegate binds the ж<point> overload there.
+// The outer value has no box overload to bind (CS1503 with CS1620 and CS1615 for `oʗ1.Move`, CS1113 at arity zero), and
+// through a pointer to the outer struct the deref-alias group (`op.Value.Move`) has none either. Each embed on the way is
+// walked by name, a pointer embed before the last dereferenced (crossPackagePromotionHop). "" for any other selection,
+// and where a hop is an unexported embed of another package, which C# keeps internal (GO2CS2026 refuses that call).
+func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, recvPtr *types.Pointer, methodSel string) string {
+	sel := v.info.Selections[selectorExpr]
+
+	if sel == nil || sel.Kind() != types.MethodVal || len(sel.Index()) < 2 {
+		return ""
+	}
+
+	path := promotedPathCrossingPointer(sel)
+
+	if len(path) == 0 {
+		return ""
+	}
+
+	last := path[len(path)-1]
+	lastPtr, isPtr := types.Unalias(last.Type()).(*types.Pointer)
+
+	if !isPtr || !types.Identical(lastPtr.Elem(), recvPtr.Elem()) {
+		return ""
+	}
+
+	xType := v.info.TypeOf(selectorExpr.X)
+
+	if len(v.nameablePromotionPath(xType, path)) != len(path) {
+		return ""
+	}
+
+	base := v.convExpr(selectorExpr.X, nil)
+
+	if base == "" {
+		return ""
+	}
+
+	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
+	owner := xType
+
+	if len(path) > 1 {
+		owner = path[len(path)-2].Type()
+	}
+
+	walk := crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, path[:len(path)-1])
+	name := getCoreSanitizedIdentifier(last.Name())
+
+	if fieldCollidesWithOwnerType(last.Name(), owner) {
+		name = typeCollidingFieldName(name)
+	}
+
+	return walk + "." + name + methodSel
 }
 
 // deferCalleeValueReceiverMethod returns the signature of a deferred call's callee when it is a method VALUE
