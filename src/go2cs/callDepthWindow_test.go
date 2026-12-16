@@ -81,7 +81,8 @@ func (v Verbose) InfoSDepth(depth int, msg string) string {
 	return ""
 }
 
-// WRAPPER -- two levels over InfoSDepth with a constant 1: both counted.
+// WRAPPER -- two levels over InfoSDepth with a constant 1: inner's 1 skips inner alone, so outer is the frame Go
+// reports; outer is marked only as inner's tail forwarder.
 func outer(v Verbose, msg string) string {
 	if msg == "" {
 		return ""
