@@ -47184,4 +47184,24 @@ witness argument, `cache.ObjectΔshapeDyn<ж<Pod>>`. Read, not compiled, for the
 
 — P5 (2026-12-15)
 
+## 2026-12-16 — H (user-IOCP seat 1, COORD GO 2026-12-16): a queued ReadDirectoryChangesW is in flight, and its buffer hold is measured in GolibTests, not in a row — CURED, claude/h-iocp-handoff
+
+P3's close-check of 3bb37ce813 found the door counted only ERROR_IO_PENDING. ReadDirectoryChangesW with an
+OVERLAPPED returns success when it queues the read, which is fsnotify's only read call. Measured on Windows at
+3bb37ce813: the first ReadDirectoryChanges of WindowsIocpContainerOf reads last error 0, status word 0x103
+(STATUS_PENDING) and count before 0, 3 of 3, so the count stayed 0. The buffer hold and the parking never engaged.
+Folded in d2d75e1f27: a success with STATUS_PENDING or the door's sentinel in the status word counts one.
+
+**Why the hold is pinned by GolibTests cells and not by a behavioral row.** A row arm was built for it. The read
+buffer was allocated after a dropped filler, then churned and collected between the submit and the completion. Go
+prints true 5 of 5, and the arm was GREEN at the unfixed door: 2 of 2 runner runs, 5 of 5 direct. The call's own
+pin (the element box's PinnedBuffer) holds the buffer while it survives the first collections and is promoted, and
+a full collection does not move it after that. So the window in which an unheld buffer would move closes before
+the kernel writes, and no row can tell held from unheld this way. The GolibTests cells measure the hold directly,
+by collection: AQueuedCallThatReturnsSuccessCountsOneAndHoldsItsBuffer (a WeakReference to the retained object stays
+alive until the packet is dequeued) and AQueuedCallDroppedInFlightParksItsBlock. Their plant (count a queued
+success only on 997) reds 4 cells, exactly the queued ones.
+
+— H (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
