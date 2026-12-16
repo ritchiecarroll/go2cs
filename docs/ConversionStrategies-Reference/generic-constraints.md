@@ -227,15 +227,55 @@ go1.26.11 std, five targets plus the windows tests: one erased declaration (go/t
 interface. -->
 
 Erasure is deliberately gated to the identity case: **function** type parameters whose constraint
-type-set is a single non-tilde pointer term. Declined shapes warn instead of silently mis-emitting —
-an approximate `~*T` admits *named* pointer types, which emit as `/*ж<E>*/` wrapper classes
-(not identity with `ж<E>`); pointer unions have no single identity; and erasing a generic *named
-type's* parameter would change its emitted arity at every use. None occurred in the standard library
+type-set is a single non-tilde pointer term. The other pointer sets are not erased — an approximate
+`~*T` admits *named* pointer types, which emit as `/*ж<E>*/` wrapper classes (not identity with
+`ж<E>`); pointer unions have no single identity; and erasing a generic *named type's* parameter would
+change its emitted arity at every use. One of those whose terms share a core type takes golib's
+`ICorePointer` (next section); any other warns instead of silently mis-emitting. None occurred in the standard library
 at the census, where go/types' `clone` was the only compiled occurrence of the pattern.<!-- exhaustive GOROOT
 census at the fix; the full study is DESIGN-pointer-core-typeparam.md on the fix branch. go/types' clone is still
 GOROOT/src/go/types/predicates.go:566 `func clone[P *T, T any](p P) P {` in Go 1.26.10. --> (Guarded by
 `PointerCoreConstraints` — clone/read/write/round-trip through `[P *T]` and the swapped-order
 `[T any, P *T]`, flat-copy independence verified, values vs Go.)
+
+### A pointer type set with one core type converts through `ICorePointer`
+
+A type parameter whose type set is all pointers with one core type but is not erased, an approximate `[T ~*node]`, a
+union over one pointer such as `[T *node | NodePtr]` with `type NodePtr *node`, or a generic type's `[P *node]`, takes
+either the box `ж<node>` or a named pointer type as its argument. Go converts it to and from `*node` and dereferences
+it, and C# casts neither way between a type parameter and a class (CS0030). The parameter is constrained to golib's
+`ICorePointer<T, node>`, which the box and every named pointer class implement, and the conversions are its members:
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.go:11-14 -->
+```go
+func value[T ~*node](p T) int { return (*node)(p).v }
+
+// Conversion from the core pointer type to the type parameter.
+func wrap[T ~*node](q *node) T { return T(q) }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:13-19 -->
+```csharp
+internal static nint value<T>(T p)
+    where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
+{ return (p?.Box).Value.v; }
+
+internal static T wrap<T>(ж<node> q)
+    where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
+{ return T.FromBox(q); }
+```
+
+`Box` is the box the pointer holds, read with `?.` because a zero-valued `T` is a C# null; `FromBox` is a static
+factory, the identity for `ж<node>` and the constructor for a named pointer. A conversion to a named pointer is
+`new NodePtr(p?.Box)`, one between two such parameters `U.FromBox(p?.Box)`, and `*p` reads the interface's `Value`. The
+constraint carries no `new()`, which the abstract `ж<node>` cannot meet. An ERASED `[T *node]` converted to `*node` is
+the parameter's box itself, `(p).Value.v`. (Guarded by `TypeParamPointerCoreConv`: both directions, a named pointer
+on either side, two parameters, a dereference read and written, an exact union, a generic type's field at its zero
+value, and the erased case, values vs Go.)<!-- 2026-12-16 (P1, COORD 221622Z, design ruled 234420Z): at 2fee9c02ae the
+row failed CS0030 x10 and CS1061 x5; the erased conversion fell past isTypeConversion and cast the dereferenced alias.
+Census with tests: no conversion or dereference of a non-erased pointer type parameter in std on windows, linux and
+darwin, and none in atlas ranks 1-25 on linux and windows; std's one erased site is go/types clone. A constraint
+that carries methods beside the pointer term is still refused (GO2CS2005). -->
 
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
