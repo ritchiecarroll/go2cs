@@ -3744,10 +3744,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.markAnyBoxedUnsafePointerArg(i)
 								}
 
-								if isNamedPointerType(argType) {
-									callExprContext.markAnyBoxedNamedPointerArg(i)
-								}
-
 								if typedNilContainerAccessorFor(argType) != "" {
 									callExprContext.markAnyBoxedContainerArg(i)
 								}
@@ -9093,11 +9089,6 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			// The unsafe.Pointer sibling: a nil one is a null CLASS reference.
 			if isExactUnsafePointer(argType) {
 				callExprContext.markAnyBoxedUnsafePointerArg(j)
-			}
-
-			// The named-pointer sibling: its wrapper class's zero value is a null reference.
-			if isNamedPointerType(argType) && isEmptyInterfaceTarget(paramType) {
-				callExprContext.markAnyBoxedNamedPointerArg(j)
 			}
 
 			// The container sibling: a nil slice or map of arrays has nothing to carry its lengths.

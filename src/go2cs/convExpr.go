@@ -76,10 +76,6 @@ type CallExprContext struct {
 	// as nothing (typedNilInterfaceBoxing.go's third arm). Marked only for an EXACT unsafe.Pointer —
 	// a named type over it renders as its wrapper struct.
 	anyBoxedUnsafePointerArgs map[int]bool
-	// anyBoxedNamedPointerArgs is the NAMED-pointer sibling (`type P *T`), at the same slots: go2cs-gen
-	// renders the type as a wrapper CLASS whose zero value is a null reference, so a nil one boxes as
-	// nothing unless it crosses as the type's canonical typed nil (typedNilInterfaceBoxing.go's fourth arm).
-	anyBoxedNamedPointerArgs map[int]bool
 	// anyBoxedContainerArgs is the SLICE and MAP sibling, at the same slots: a nil slice or map whose element, key or
 	// value reaches an unnamed array has no backing or store to carry the lengths, so it crosses as the interned box
 	// that carries them (typedNilInterfaceBoxing.go's container arm, typedNilContainerAccessorFor).
@@ -223,16 +219,6 @@ func (c *CallExprContext) markAnyBoxedUnsafePointerArg(i int) {
 	}
 
 	c.anyBoxedUnsafePointerArgs[i] = true
-}
-
-// markAnyBoxedNamedPointerArg marks slot i for the typed-nil boundary's named-pointer arm (see
-// anyBoxedNamedPointerArgs), created on first use as the unsafe.Pointer marker is.
-func (c *CallExprContext) markAnyBoxedNamedPointerArg(i int) {
-	if c.anyBoxedNamedPointerArgs == nil {
-		c.anyBoxedNamedPointerArgs = make(map[int]bool)
-	}
-
-	c.anyBoxedNamedPointerArgs[i] = true
 }
 
 // markAnyBoxedContainerArg marks slot i for the typed-nil boundary's container arm (see anyBoxedContainerArgs),

@@ -1783,11 +1783,6 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 				context.markAnyBoxedUnsafePointerArg(i)
 			}
 
-			// The named-pointer sibling: `[]struct{ v any }{{p}}` with `var p P` (type P *T).
-			if isNamedPointerType(eltType) {
-				context.markAnyBoxedNamedPointerArg(i)
-			}
-
 			// The container sibling: `[]struct{ v any }{{s}}` with `var s [][2]byte`.
 			if typedNilContainerAccessorFor(eltType) != "" {
 				context.markAnyBoxedContainerArg(i)
@@ -1857,12 +1852,6 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 			// And the unsafe.Pointer sibling: `[]any{nilUnsafePointer}`.
 			if isExactUnsafePointer(eltType) {
 				context.markAnyBoxedUnsafePointerArg(i)
-				marked = true
-			}
-
-			// And the named-pointer sibling: `[]any{p}` with `var p P` (type P *T).
-			if isNamedPointerType(eltType) {
-				context.markAnyBoxedNamedPointerArg(i)
 				marked = true
 			}
 

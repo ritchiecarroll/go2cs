@@ -472,8 +472,8 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 
 			// Over another package's named POINTER type (`type B lib.P`, with `type P *T` in lib) the defined type is
-			// a pointer type too, and takes the same-package arm's form (visitIdent): a pointer class over the
-			// underlying pointer, never a struct wrapping lib.P's class. A generic named pointer was refused before
+			// a pointer type too, and takes the same-package arm's form (visitIdent): a pointer struct over the
+			// underlying pointer, never a struct wrapping lib.P's wrapper. A generic named pointer was refused before
 			// this (genericNamedPointerRefusal.go).
 			if pointer, ok := rhsType.Underlying().(*types.Pointer); ok {
 				access := v.consumePendingTypeAccess()
@@ -488,10 +488,10 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				v.writePendingTypeDoc(target)
 
 				localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-				v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
+				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
 
 				goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-				v.writeString(target, "%s%s%spartial class %s%s;", localName, goTypeAttr, access, getSanitizedIdentifier(name), goTypeComment)
+				v.writeString(target, "%s%s%spartial struct %s%s;", localName, goTypeAttr, access, getSanitizedIdentifier(name), goTypeComment)
 				v.writePendingTypeComment(target, identType)
 				target.WriteString(v.newline)
 				usesUnsafeCode = true
@@ -585,7 +585,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			v.writePendingTypeDoc(target)
 
 			localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-			v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
+			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
 			// A defined POINTER-TO-ARRAY type carries the array's dims on the wrapper as TYPE-level descriptor
 			// cargo (increment E3 follow-up 7g): `[GoType("ж<array<byte>>")]` spells the pointee's managed type
 			// and nothing of its length, so a nil and a live value of `type P *[0]byte` synthesized two
@@ -600,7 +600,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 
 			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-			v.writeString(target, "%s%s%s%spartial class %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
+			v.writeString(target, "%s%s%s%spartial struct %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
 			v.writePendingTypeComment(target, identType)
 			target.WriteString(v.newline)
 			usesUnsafeCode = true
