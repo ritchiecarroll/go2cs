@@ -1274,7 +1274,11 @@ Go.)
 form once, before any analysis reads the package (`normalizeParenMethodCalls`, parenMethodCalls.go), so the go and
 defer lowerings, the receiver-address analysis and the call emission all see one form. A parenthesized func VALUE
 is rewritten the same way: a func-typed field, `(f.fn)()`, a qualified function, `(fmt.Println)(x)`, and a local
-func, `(twice)(4)`. Only a conversion keeps its parentheses, `(T)(x)`, since its callee is a type.
+func, `(twice)(4)`. So are an instantiated generic, `(gen[int])(9)`, and an index, `(fs[0])()`. A conversion
+whose callee is a name, a selector or an index, `(T)(x)`, `(time.Duration)(5)` or `(box[int])(b)`, is Go's `T(x)`
+and takes the same form; a parenthesized type expression such as `(*T)(x)` keeps its parentheses. (A
+conversion to a func type literal that is called at once, `(func(int) int)(double)(8)`, does not build; see
+[Known issues](../KnownIssues.md#func-type-literal-conversion-called-at-once).)
 
 Read as written, the selector reached the converter as a method VALUE: `(() => oʗ1.Read())()`, which C# cannot
 call (CS0149), and which past another package's unexported embed names a field C# keeps internal (CS0122).
@@ -1282,8 +1286,9 @@ Unwrapping it only where the call is emitted was not enough, because the other p
 parenthesized form: `go (p.Send)(c)` lost its bound lambda (CS1503), `defer (r.Move)(100)` lost the receiver's
 box (CS1503, CS1620, CS1615), and `(sb.WriteString)("built")` on a local nothing else addresses left the local
 unboxed (CS1929). A func value kept its parentheses in C#, which reads a parenthesized dotted name before `(` as
-a cast: `(f.fn)()` was CS1525, `(f.add)(2)` CS0118, and `(strings.ToUpper)("q")` CS0426. Each now emits as its
-plain twin:
+a cast: `(f.fn)()` was CS1525, `(f.add)(2)` CS0118, and `(strings.ToUpper)("q")` CS0426. An instantiated
+generic reached C# as `(gen<nint>)<nint>(9)`, CS0119, and `(two[string, int])("k", 1)` was CS1002 and CS1525.
+Each now emits as its plain twin:
 
 <!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 194, 199 -->
 ```csharp
@@ -1298,7 +1303,9 @@ plain twin:
 plain twin and requires the same emission, and by the `PromotedPointerEmbedUnexportedTail` behavioral test, whose
 parenthesized calls go through a pointer, a pointer embed past another package's unexported embed, a value, a
 deferred pointer-receiver method on a local, a local `strings.Builder`, func-typed fields one and two hops deep,
-a qualified function, a local func and a deferred func-typed field, output compared with Go.)
+a qualified function, a local func and a deferred func-typed field, output compared with Go. The unit test's
+`parenGeneric` twin holds one- and two-argument instantiations, an index callee, deferred and spawned, and three
+conversions.)
 
 ## Defer/go EAGER arguments follow the enclosing closure's capture renames
 Go evaluates a deferred (or spawned) call's function value and arguments **at statement time, in the

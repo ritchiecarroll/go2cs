@@ -1270,6 +1270,22 @@ value where the embed can be named. That is planned for a later release.
      red at its base with CS0122 x4. Refusal in src/go2cs/methodValuePastPointerRefusal.go, pinned by
      TestMethodValuePastPointerSites (9 refused shapes, 4 converting) and the command-line test. -->
 
+## A conversion to a func type literal that is called at once does not build {#func-type-literal-conversion-called-at-once}
+
+**Symptom.** A call of a conversion to a func type literal, `(func(int) int)(double)(8)`, converts to
+`(Func<nint, nint>)(@double)(8)`, and the C# build fails with CS0246 on `double`.
+
+**Cause.** C# reads `(@double)(8)` as a cast to a type named `double` and applies the delegate cast to that, so
+the conversion is never called. Go reads the same text as a call of the converted function.
+
+**Workaround.** Convert first and call the result, `f := (func(int) int)(double)` then `f(8)`, or convert to a named
+func type, `named(double)(7)`. Both build and run as in Go.
+<!-- 2026-12-16, P2, NOTE 2 seat claude/p2-promoted-pointer-defer: P3's NOTE 3 of close-check 131932Z on AL2 fold 3;
+     COORD 132648Z: cure it if it is the paren pass, else disclose it. It is not that pass: the callee is a call,
+     whose rendered conversion lacks the parentheses a call of it needs (convCallExpr). Probe at the seat tip, linux:
+     main.cs(14,32) CS0246 for the call, while `f := (func(int) int)(double); f(8)` and `(named)(double)(7)` build
+     and print Go's 16, 14 and 2. Same emission at the AL2 fold 3 base. -->
+
 ## A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes

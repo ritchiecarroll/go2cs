@@ -269,5 +269,8 @@
 - SEAT claude/p2-promoted-pointer-defer — **A deferred or spawned pointer method promoted through an embedded
   pointer builds.** `defer o.Move(7)` and `go o.Later(c)`, with `outer` embedding `*point`, bind the embedded
   pointer's box at the statement, as Go evaluates it; they were CS1503, CS1620, CS1615 or CS1113.
+  A parenthesized instantiated generic, `(gen[int])(9)`, is now the plain call too; it was CS0119, or CS1002
+  with two type arguments. A conversion to a func type literal called at once still does not build (see Known issues).
   <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
-       three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. -->
+       three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. Fold 3 NITs 1-2 and NOTE 3 (P3 131932Z) ride here,
+       COORD 132648Z: parenMethodCalls.go also takes an index callee and drops the inert type guard. -->

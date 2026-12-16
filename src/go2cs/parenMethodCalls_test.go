@@ -11,7 +11,8 @@
 // the go and defer lowerings and the receiver-address analysis reading the parenthesized form as a method value:
 // `go (p.Send)(c)` lost its bound lambda (CS1503), `defer (r.Move)(1)` and `(sb.WriteString)("x")` lost the
 // receiver's box (CS1503/CS1620, CS1929). A parenthesized func VALUE, a func-typed field, a qualified function or
-// a local func variable, reached C# with its parentheses, which C# reads as a cast (CS1525, CS0118, CS0426).
+// a local func variable, reached C# with its parentheses, which C# reads as a cast (CS1525, CS0118, CS0426), and so
+// did a parenthesized instantiated generic, `(gen[int])(9)` (CS0119, or CS1002 with two type arguments).
 
 package main
 
@@ -40,6 +41,7 @@ func TestAParenthesizedMethodCalleeEmitsAsThePlainCall(t *testing.T) {
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 type point struct{ x, y int }
@@ -109,6 +111,26 @@ func parenValues(f fields, o outer, twice func(int) int, c chan int) {
 	go (o.f.add)(<-c)
 }
 
+func gen[T any](v T) T { return v }
+
+func two[K comparable, V any](k K, v V) map[K]V { return map[K]V{k: v} }
+
+type myInt int
+
+type box[T any] struct{ v T }
+
+func plainGeneric(fs []func() int, b box[int]) {
+	fmt.Println(gen[int](9), two[string, int]("k", 1), fs[0](), myInt(6), time.Duration(5), box[int](b))
+	defer gen[string]("d")
+	go fs[0]()
+}
+
+func parenGeneric(fs []func() int, b box[int]) {
+	fmt.Println((gen[int])(9), (two[string, int])("k", 1), (fs[0])(), (myInt)(6), (time.Duration)(5), (box[int])(b))
+	defer (gen[string])("d")
+	go (fs[0])()
+}
+
 func main() {
 	c := make(chan int, 3)
 	p := &point{1, 2}
@@ -121,6 +143,9 @@ func main() {
 	plainValues(f, outer{f}, twice, c)
 	c <- 1
 	parenValues(f, outer{f}, twice, c)
+	fs := []func() int{f.fn}
+	plainGeneric(fs, box[int]{1})
+	parenGeneric(fs, box[int]{1})
 }
 `)
 
@@ -162,7 +187,7 @@ func main() {
 		return strings.ReplaceAll(match[1], name, "twin")
 	}
 
-	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}} {
+	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}, {"plainGeneric", "parenGeneric"}} {
 		if plain, paren := body(pair[0]), body(pair[1]); plain != paren {
 			t.Errorf("%s must emit as %s:\nplain:\n%s\nparenthesized:\n%s", pair[1], pair[0], plain, paren)
 		}
