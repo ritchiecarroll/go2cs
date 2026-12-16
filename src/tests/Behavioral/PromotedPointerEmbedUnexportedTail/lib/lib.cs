@@ -57,6 +57,9 @@ internal static nint Plus⁔(/*this*/ ref Tally t, nint n) {
 
 internal static nint Total⁔(/*this*/ Tally t) { return t.total; }
 
+internal static void Report⁔(/*this*/ Tally t) { fmt.Println("report", t.total); }
+internal static void Send⁔(/*this*/ Tally t, channel/*<-*/<nint> c) { c.ᐸꟷ(t.total); }
+
 partial struct Open {
     /*embed*/ public Tally Tally;
 }
@@ -114,5 +117,37 @@ partial struct GridIn {
 }
 
 public static ж<GridIn> NewGridIn() { return Ꮡ(new GridIn(Ꮡ(new grid()))); }
+
+partial struct link2 {
+    /*embed*/ public Tally Tally;
+}
+
+partial struct Chain2 {
+    /*embed*/ internal ж<link2> link2;
+}
+
+public static ж<Chain2> NewChain2() { return Ꮡ(new Chain2(Ꮡ(new link2()))); }
+
+partial struct Cells {
+    internal array<nint> cells = new(2);
+}
+
+internal static void Put⁔(/*this*/ ref Cells c, nint i, nint v) { c.cells[i] = v; }
+
+internal static nint Both⁔(/*this*/ Cells c) {
+    c = c.ΔClone();
+
+    return c.cells[0] + c.cells[1];
+}
+
+partial struct gate {
+    /*embed*/ public ж<Cells> Cells;
+}
+
+partial struct Board {
+    /*embed*/ internal gate gate;
+}
+
+public static ж<Board> NewBoard() { return Ꮡ(new Board(new gate(Ꮡ(new Cells())))); }
 
 } // end lib_package

@@ -129,17 +129,24 @@ func refuseMethodValuesPastPointer(pkg *packages.Package) *methodValuePastPointe
 				binding = fmt.Sprintf("the go statement's call of %s", types.ExprString(selector))
 			}
 
+			// The unexported embed may itself be the pointer: name it once.
+			embeds := fmt.Sprintf("%s's unexported embed %s and the pointer embed %s", path[hop].Pkg().Path(), path[hop].Name(), pointer.Name())
+
+			if pointer == path[hop] {
+				embeds = fmt.Sprintf("%s's unexported pointer embed %s", path[hop].Pkg().Path(), path[hop].Name())
+			}
+
 			method := info.Selections[selector].Obj()
 			declaring := promotionDeref(method.Type().(*types.Signature).Recv().Type())
 			owner := path[hop].Pkg()
 
 			refusal.sites = append(refusal.sites, methodValuePastPointerSite{
 				position: pkg.Fset.Position(selector.Sel.Pos()),
-				text: fmt.Sprintf("%s binds %s.%s, a value method promoted through %s's unexported embed %s and the pointer embed %s, which go2cs does not convert: "+
+				text: fmt.Sprintf("%s binds %s.%s, a value method promoted through %s, which go2cs does not convert: "+
 					"Go binds a copy of the %s it reaches, and the converted code cannot name %s's unexported embed to take that copy; "+
 					"call the method inside a func literal instead (`func() { %s(...) }`), which reads the %s at the call rather than at the binding "+
 					"(docs/KnownIssues.md#method-value-past-unexported-embed-refused)",
-					binding, types.TypeString(declaring, qualifier), method.Name(), owner.Path(), path[hop].Name(), pointer.Name(),
+					binding, types.TypeString(declaring, qualifier), method.Name(), embeds,
 					types.TypeString(declaring, qualifier), owner.Path(), types.ExprString(selector), types.TypeString(declaring, qualifier)),
 			})
 

@@ -4343,6 +4343,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if funcLit, isLit := ast.Unparen(paren.X).(*ast.FuncLit); isLit {
 				callee = funcLit
 			}
+
+			// A parenthesized METHOD callee, `(o.Read)()`, is the same call as `o.Read()`. Rendered
+			// through convParenExpr, the selector lost this LambdaContext and bound a method VALUE,
+			// `(() => oʗ1.Read())()`, which C# cannot call (CS0149), and which past another
+			// package's unexported embed names a field C# keeps internal (CS0122).
+			if selector, isSelector := ast.Unparen(paren.X).(*ast.SelectorExpr); isSelector {
+				if selection := v.info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
+					callee = selector
+				}
+			}
 		}
 
 		funcName = v.convExpr(callee, []ExprContext{lambdaContext, calleeIdentContext})

@@ -51,6 +51,10 @@ func (t *Tally) Plus(n int) int { t.total += n; return t.total }
 // Total is Tally's VALUE-receiver method.
 func (t Tally) Total() int { return t.total }
 
+// Report prints the Tally it was called on; Send sends its total. A deferred or spawned call binds a copy.
+func (t Tally) Report()           { fmt.Println("report", t.total) }
+func (t Tally) Send(c chan<- int) { c <- t.total }
+
 type Open struct{ Tally }
 
 // Outer reaches counter through an EXPORTED value hop first: Outer -> Inner -> counter.
@@ -87,3 +91,22 @@ func (g grid) Sum() int      { return g.cells[0] + g.cells[1] }
 type GridIn struct{ *grid }
 
 func NewGridIn() *GridIn { return &GridIn{&grid{}} }
+
+// Chain2's unexported hop is itself the POINTER, and an exported value field follows it: Chain2 -> *link2 -> Tally.
+type link2 struct{ Tally }
+
+type Chain2 struct{ *link2 }
+
+func NewChain2() *Chain2 { return &Chain2{&link2{}} }
+
+// Board reaches an exported ARRAY-holding struct past an unexported hop: Board -> gate -> *Cells.
+type Cells struct{ cells [2]int }
+
+func (c *Cells) Put(i, v int) { c.cells[i] = v }
+func (c Cells) Both() int     { return c.cells[0] + c.cells[1] }
+
+type gate struct{ *Cells }
+
+type Board struct{ gate }
+
+func NewBoard() *Board { return &Board{gate{&Cells{}}} }

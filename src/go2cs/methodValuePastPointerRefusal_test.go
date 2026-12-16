@@ -75,7 +75,7 @@ func TestMethodValuePastPointerRefusedThroughTheCommandLine(t *testing.T) {
 		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "main.go", "(9,12): error GO2CS2026: the method value p.Read binds example/mvp/lib.counter.Read, a value method promoted through example/mvp/lib's unexported embed counter and the pointer embed counter, which go2cs does not convert: "+
+	requireStderrLine(t, stderr, dir, "main.go", "(9,12): error GO2CS2026: the method value p.Read binds example/mvp/lib.counter.Read, a value method promoted through example/mvp/lib's unexported pointer embed counter, which go2cs does not convert: "+
 		"Go binds a copy of the example/mvp/lib.counter it reaches, and the converted code cannot name example/mvp/lib's unexported embed to take that copy; "+
 		"call the method inside a func literal instead (`func() { p.Read(...) }`), which reads the example/mvp/lib.counter at the call rather than at the binding "+
 		"(docs/KnownIssues.md#method-value-past-unexported-embed-refused)")
@@ -103,6 +103,7 @@ func TestMethodValuePastPointerSites(t *testing.T) {
 
 		// Converts.
 		{"plain call", `func main() { p := h{lib.NewIn()}; _ = p.Read() }`, 0},
+		{"parenthesized call", `func main() { p := h{lib.NewIn()}; _ = (p.Read)() }`, 0},
 		{"value-only tail", `type v struct{ *lib.Plain }; func main() { x := v{&lib.Plain{}}; f := x.Read; _ = f }`, 0},
 		{"exported field promoted past the hop", `type c struct{ *lib.Chain }; func main() { x := c{lib.NewChain()}; f := x.Total; defer x.Total(); _ = f }`, 0},
 		{"own package's unexported embed", `type own struct{ n int }; func (o own) Get() int { return o.n }; type w struct{ *own }; func main() { x := w{&own{}}; f := x.Get; _ = f }`, 0},

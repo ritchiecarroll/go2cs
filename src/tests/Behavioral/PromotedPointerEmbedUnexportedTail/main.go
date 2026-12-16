@@ -49,6 +49,18 @@ type chainHolder struct{ *lib.Chain }
 
 type gridHolder struct{ *lib.GridIn }
 
+type chain2Holder struct{ *lib.Chain2 }
+
+type boardHolder struct{ *lib.Board }
+
+func apply(f func() int) int { return f() }
+
+// reportLater defers a value-receiver method past lib's unexported link: the defer binds a copy of the Tally.
+func reportLater(ch chainHolder) {
+	defer ch.Report()
+	ch.Plus(10)
+}
+
 // showAfterBump calls a value-receiver method through the pointer, past lib's unexported embed. Deferring it, as a
 // method value would, is refused by GO2CS2026 (methodValuePastPointerRefusal_test.go pins that shape).
 func showAfterBump(pi ptrInHolder) {
@@ -123,4 +135,23 @@ func main() {
 	g.Set(1, 6)
 	fmt.Println(pi.Read(), cht(), ch.Total(), g.Sum())
 	showAfterBump(pi)
+
+	// More bindings past an exported field Go promotes through the unexported hop: a deferred and a spawned call,
+	// an argument, an unexported POINTER hop followed by an exported value field, and an array-holding receiver,
+	// each of which binds a copy. A parenthesized call is a plain call.
+	reportLater(ch)
+	sent := make(chan int)
+	go ch.Send(sent)
+	fmt.Println("sent", <-sent)
+	fmt.Println(apply(ch.Total), (pi.Read)())
+	c2 := chain2Holder{lib.NewChain2()}
+	c2.Plus(2)
+	c2t := c2.Total
+	c2.Plus(5)
+	b := boardHolder{lib.NewBoard()}
+	b.Put(0, 1)
+	b.Put(1, 2)
+	both := b.Both
+	b.Put(1, 40)
+	fmt.Println(c2t(), c2.Total(), both(), b.Both())
 }

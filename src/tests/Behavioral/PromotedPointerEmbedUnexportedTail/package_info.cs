@@ -45,6 +45,10 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.PromotedPointerEmbedUnexportedTail.lib_package.Client<>))]
 
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("main.cs", 168, 5, 0)]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -53,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwagpSCgrgAMkCCggAJBoKCgoKGxoKClIKClIKClIKCgpSCgpaCgoKCgoKCgoKCloKCkoKcgoKCgoKSgoKCgoI=", "", "106=PromotedPointerEmbedUnexportedTail/lib.counter.Read;119=PromotedPointerEmbedUnexportedTail/lib.Tally.Total")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwagpSCgrgAOkSWgpKCmIKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKSgg==", "", "118=PromotedPointerEmbedUnexportedTail/lib.counter.Read;131=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;146=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;149=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;154=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "85:17,168:21")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +73,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct boardHolder {}
+    internal partial struct chain2Holder {}
     internal partial struct chainHolder {}
     internal partial struct deepHolder {}
     internal partial struct events {}
