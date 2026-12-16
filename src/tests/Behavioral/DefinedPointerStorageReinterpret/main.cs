@@ -1,11 +1,12 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δos = os_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
 
-partial class PT /*ж<nint>*/;
+partial struct PT /*ж<nint>*/;
 
 internal static void arm(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("arm.func1")] () => {
@@ -18,6 +19,11 @@ internal static void arm(@string name, Func<@string> f) { GoFrame ᒐ = default;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
+    @string shape = Δos.Getenv("DEFINED_PTR_CHILD"); if (shape != ""u8) {
+        finalizerChild(shape);
+        return;
+    }
+
     ref var n = ref heap<nint>(out var Ꮡn);
     n = 7;
     ref var m = ref heap<nint>(out var Ꮡm);
@@ -64,6 +70,14 @@ internal static void main() {
     });
 
     finalizerArm();
+    nilArm();
+    equalityArm();
+    assertArm();
+    reflectArm();
+    genericArm();
+    collectArm();
+    childArm("nil");
+    childArm("twice");
 }
 
 } // end main_package

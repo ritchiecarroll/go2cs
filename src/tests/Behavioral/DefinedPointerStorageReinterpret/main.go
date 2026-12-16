@@ -10,6 +10,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"unsafe"
 )
 
@@ -25,6 +26,11 @@ func arm(name string, f func() string) {
 }
 
 func main() {
+	if shape := os.Getenv("DEFINED_PTR_CHILD"); shape != "" {
+		finalizerChild(shape)
+		return
+	}
+
 	n, m := 7, 8
 	var pt PT = &n
 	var ip *int = &n
@@ -39,4 +45,12 @@ func main() {
 	arm("alias seen", func() string { q := (**int)(&pt); pt = &m; r := **q; pt = &n; return fmt.Sprint(r) })
 
 	finalizerArm()
+	nilArm()
+	equalityArm()
+	assertArm()
+	reflectArm()
+	genericArm()
+	collectArm()
+	childArm("nil")
+	childArm("twice")
 }

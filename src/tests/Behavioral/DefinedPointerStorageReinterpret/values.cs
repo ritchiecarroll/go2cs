@@ -1,0 +1,159 @@
+namespace go;
+
+using fmt = fmt_package;
+using reflect = reflect_package;
+using testing = testing_package;
+using @unsafe = unsafe_package;
+
+partial class main_package {
+
+internal static bool sinkBool;
+internal static @string sinkStr;
+
+internal static void equalityArm() {
+    ref var a = ref heap<nint>(out var Ꮡa);
+    a = 1;
+    ref var b = ref heap<nint>(out var Ꮡb);
+    b = 1;
+    var (p, q, r) = (new PT(Ꮡa), new PT(Ꮡa), new PT(Ꮡb));
+    var m = new map<PT, @string>{[p] = "a"};
+    m[r] = "b";
+    PT none = default;
+    var mʗ1 = m;
+    var noneʗ1 = none;
+    var pʗ1 = p;
+    var qʗ1 = q;
+    var rʗ1 = r;
+    arm("equality", [GoFunc("equalityArm.func1")] () => fmt.Sprint(pʗ1 == qʗ1, pʗ1 == rʗ1, mʗ1[qʗ1], mʗ1[rʗ1], len(mʗ1), mʗ1[noneʗ1] == ""));
+    var mʗ2 = m;
+    var pʗ2 = p;
+    var qʗ2 = q;
+    arm("equality allocs", [GoFunc("equalityArm.func2")] () => {
+        var mʗ3 = mʗ2;
+        var pʗ3 = pʗ2;
+        var qʗ3 = qʗ2;
+        return fmt.Sprint(testing.AllocsPerRun(100, [GoFunc("equalityArm.func2.1")] () => {
+            sinkBool = pʗ3 == qʗ3;
+            sinkStr = mʗ3[qʗ3];
+        }));
+    });
+}
+
+internal static void assertArm() {
+    ref var x = ref heap<nint>(6, out var Ꮡx);
+    ref var i = ref heap<any>(out var Ꮡi);
+
+    i = new PT(Ꮡx);
+    arm("assert", [GoFunc("assertArm.func1")] () => {
+        var (q, ok) = Ꮡi.ValueSlot._<PT>(ᐧ);
+        var (_, isPtr) = Ꮡi.ValueSlot._<ж<nint>>(ᐧ);
+        @string kind = "other";
+        switch (Ꮡi.ValueSlot.type()) {
+        case ж<nint>: {
+            kind = "*int";
+            break;
+        }
+        case PT: {
+            kind = "PT";
+            break;
+        }}
+
+        return fmt.Sprint(q.Value, ok, isPtr, kind);
+    });
+    arm("header", [GoFunc("assertArm.func2")] () => {
+        var words = @unsafe.Pointer.To<array<@unsafe.Pointer>>(@unsafe.Pointer.FromPinnedBox(Ꮡi));
+        return fmt.Sprint(words.Value[1] == @unsafe.Pointer.FromPinnedBox(Ꮡx));
+    });
+}
+
+internal static void reflectArm() {
+    ref var x = ref heap<nint>(out var Ꮡx);
+    x = 3;
+    ref var y = ref heap<nint>(out var Ꮡy);
+    y = 11;
+    var p = new PT(Ꮡx);
+    ref var v = ref heap<reflect.Value>(reflect.ValueOf(p), out var Ꮡv);
+    var t = v.Type();
+    var tʗ1 = t;
+    var vʗ1 = v;
+    arm("reflect value", [GoFunc("reflectArm.func1")] () => {
+        var evalᴛ1 = tʗ1.Kind();
+        var evalᴛ2 = tʗ1.Elem();
+        var evalᴛ3 = evalᴛ2.Kind();
+        var evalᴛ4 = vʗ1.Pointer();
+        var evalᴛ5 = evalᴛ4 == (uintptr)Ꮡx;
+        var evalᴛ6 = vʗ1.Elem();
+        var evalᴛ7 = evalᴛ6.Int();
+        var evalᴛ8 = vʗ1.IsNil();
+        return fmt.Sprint(tʗ1, evalᴛ1, evalᴛ3, evalᴛ5, evalᴛ7, evalᴛ8);
+    });
+    arm("reflect set", [GoFunc("reflectArm.func2")] () => {
+        ref var hold = ref heap<PT>(out var Ꮡhold);
+        reflect.ValueOf(Ꮡhold).Elem().Set(reflect.ValueOf(new PT(Ꮡy)));
+        return fmt.Sprint(Ꮡhold.ValueSlot.Value);
+    });
+    var tʗ2 = t;
+    var vʗ2 = v;
+    arm("reflect New", [GoFunc("reflectArm.func3")] () => {
+        var n = reflect.New(tʗ2);
+        n.Elem().Set(vʗ2);
+        var evalᴛ9 = n.Elem();
+        var evalᴛ10 = evalᴛ9.Interface();
+        var evalᴛ11 = evalᴛ10._<PT>();
+        var evalᴛ12 = reflect.Zero(tʗ2);
+        var evalᴛ13 = evalᴛ12.IsNil();
+        return fmt.Sprint(evalᴛ11.Value, evalᴛ13);
+    });
+    var tʗ3 = t;
+    var vʗ3 = v;
+    arm("reflect ArrayOf", [GoFunc("reflectArm.func4")] () => {
+        var a = reflect.New(reflect.ArrayOf(2, tʗ3)).Elem();
+        a.Index(1).Set(vʗ3);
+        var evalᴛ14 = a.Type();
+        var evalᴛ15 = a.Index(1);
+        var evalᴛ16 = evalᴛ15.Interface();
+        var evalᴛ17 = evalᴛ16._<PT>();
+        var evalᴛ18 = a.Index(0);
+        var evalᴛ19 = evalᴛ18.IsNil();
+        return fmt.Sprint(evalᴛ14, evalᴛ17.Value, evalᴛ19);
+    });
+    var tʗ4 = t;
+    var vʗ4 = v;
+    arm("reflect SliceOf", [GoFunc("reflectArm.func5")] () => {
+        var s = reflect.MakeSlice(reflect.SliceOf(tʗ4), 2, 2);
+        s.Index(0).Set(vʗ4);
+        var evalᴛ20 = s.Type();
+        var evalᴛ21 = s.Index(0);
+        var evalᴛ22 = evalᴛ21.Interface();
+        var evalᴛ23 = evalᴛ22._<PT>();
+        var evalᴛ24 = s.Index(1);
+        var evalᴛ25 = evalᴛ24.IsNil();
+        return fmt.Sprint(evalᴛ20, evalᴛ23.Value, evalᴛ25);
+    });
+    var tʗ5 = t;
+    var vʗ5 = v;
+    arm("reflect MapOf", [GoFunc("reflectArm.func6")] () => {
+        var evalᴛ26 = reflect.TypeOf((nint)0);
+        var m = reflect.MakeMap(reflect.MapOf(tʗ5, evalᴛ26));
+        var evalᴛ27 = reflect.ValueOf((nint)5);
+        m.SetMapIndex(vʗ5, evalᴛ27);
+        return fmt.Sprint(m.Type(), m.Len(), m.MapIndex(reflect.ValueOf(new PT(Ꮡx))).Int());
+    });
+    var tʗ6 = t;
+    var vʗ6 = v;
+    arm("reflect ChanOf", [GoFunc("reflectArm.func7")] () => {
+        var c = reflect.MakeChan(reflect.ChanOf(reflect.BothDir, tʗ6), 1);
+        c.Send(vʗ6);
+        var (got, ok) = c.Recv();
+        return fmt.Sprint(c.Type(), got.Interface()._<PT>().Value, ok);
+    });
+    var tʗ7 = t;
+    var vʗ7 = v;
+    arm("reflect StructOf", [GoFunc("reflectArm.func8")] () => {
+        var s = reflect.New(reflect.StructOf([new(Name: "P", Type: tʗ7)])).Elem();
+        s.Field(0).Set(vʗ7);
+        return fmt.Sprint(s.Type(), s.Field(0).Interface()._<PT>().Value);
+    });
+}
+
+} // end main_package

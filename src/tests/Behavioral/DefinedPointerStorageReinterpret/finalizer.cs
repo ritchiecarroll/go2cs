@@ -1,7 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
-using runtime = runtime_package;
+using Δruntime = runtime_package;
 using atomic = sync.atomic_package;
 using sync;
 
@@ -12,7 +12,7 @@ internal static ref atomic.Int32 finalized => ref ((StaticBox<atomic.Int32>)Ꮡf
 
 internal static void setThroughPT(ж<nint> c) {
     var p = new PT(c);
-    runtime.SetFinalizer((p ?? (PT)nil), [GoFunc("setThroughPT.func1")] (PT _) => {
+    Δruntime.SetFinalizer(p, [GoFunc("setThroughPT.func1")] (PT _) => {
         Ꮡfinalized.Add(1);
     });
 }
@@ -21,7 +21,7 @@ internal static void churn() {
     foreach (var _ᴛ1 in range(64)) {
         _ = new slice<byte>((1 << 16));
     }
-    runtime.GC();
+    Δruntime.GC();
 }
 
 internal static void finalizerArm() {
@@ -39,7 +39,7 @@ internal static void finalizerArm() {
         sum += c.Value;
     }
     fmt.Println("finalized while the pointee lives", Ꮡfinalized.Load(), "sum", sum);
-    runtime.KeepAlive(cells);
+    Δruntime.KeepAlive(cells);
 }
 
 } // end main_package

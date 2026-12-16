@@ -36,10 +36,18 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<bytes_package.Buffer, io_package.Reader>(Pointer = true)]
+[assembly: GoImplement<bytes_package.Buffer, io_package.Writer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(PB))]
+[assembly: GoFieldAccess(typeof(big))]
+[assembly: GoFieldAccess(typeof(go.os.exec_package.Cmd))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -50,7 +58,10 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("finalizer.go", "finalizer.cs", "AAwegoKAtoKClKaCgoKCgpSClIKClII=", "17-17:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAkkgoKCppKUgrKitIKCgICSgICAgJKAgICAgJKCgICAgJKAgICAgKQ=", "19-23:1;32-32:1;33-33:2;34-34:3;35-35:4;36-36:5;37-37:6;38-38:7;39-39:8", "", "", "", "11:39,12:9")]
+[assembly: GoPositionMap("generic.go", "generic.cs", "7sKClKaQlIKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAomgoKCppKUgoKCprKitIKCgICSgICAgJKAgICAgJKCgICAgJKAgICAgKSCgoKCgoKCgg==", "20-24:1;38-38:1;39-39:2;40-40:3;41-41:4;42-42:5;43-43:6;44-44:7;45-45:8", "", "", "", "12:39,13:9")]
+[assembly: GoPositionMap("nil.go", "nil.cs", "ABUsgoKCgraSkoKUgoSCoqSQkKKQkKKQkKK2goCSgqaClKQACxiClILEgoKSkrSmgoKSgoKSgoKCgpSCgpSCgoKCgqaWlIKCgoKApIKCtILY", "26-28:1;29-29:2;30-33:3;35-35:4;38-38:5;39-39:6;41-41:7;41-41:7.1;42-42:8;42-42:8.1;43-43:9;43-43:9.1;44-44:10;48-48:1;74-74:1;78-78:2;79-79:3;115-119:1;118-118:1.1", "", "150=Invoke/1/1/4", "122:17", "72:45,73:9")]
+[assembly: GoPositionMap("values.go", "values.cs", "AAwggrKCgoKC0rKwgMqCgqKCgoKClLS0lIKCvIKygoKCogAJBIKCgpSigoLkooKC9KKCgvSikpKUooKCgpSigoI=", "22-22:1;23-25:2;24-24:2.1;32-43:1;44-47:2;57-59:1;60-64:2;65-69:3;70-74:4;75-79:5;80-84:6;85-90:7;91-95:8")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,7 +76,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial class PT {}
+    internal partial struct holder {}
+    public partial struct PB {}
+    public partial struct PT {}
+    [GoValueClone("pad")] public partial struct big {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -75,8 +89,17 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸbufio() => builtin.initPackage(typeof(bufio_package));
+    [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
+    [GoInit] internal static void initᴛᴛimportꓸcontext() => builtin.initPackage(typeof(context_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸosꓸexec() => builtin.initPackage(typeof(go.os.exec_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
+    [GoInit] internal static void initᴛᴛimportꓸtesting() => builtin.initPackage(typeof(testing_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }
