@@ -44,4 +44,16 @@ public static (nint, @string) SlotName(elem.Item i) {
     return (s.Size(), Ꮡs.Ptr().Name());
 }
 
+public static (nint, @string, @string, @string) SlotsName(slice<elem.Item> items) {
+    ref var s = ref heap<shape.Slot<elem.Item, ж<elem.Item>>>(new shape.Slot<elem.Item, ж<elem.Item>>(V: items[0]), out var Ꮡs);
+    var v = (shape.Slots<elem.Item, ж<elem.Item>>)items;
+    v.At(1).Rename("!");
+    var evalᴛ1 = v.Len();
+    var evalᴛ2 = v.At(1);
+    var evalᴛ3 = evalᴛ2.Name();
+    var evalᴛ4 = Ꮡs.Via();
+    var evalᴛ5 = evalᴛ4.Name();
+    return (evalᴛ1, evalᴛ3, items[1].N, evalᴛ5);
+}
+
 } // end inst1_package

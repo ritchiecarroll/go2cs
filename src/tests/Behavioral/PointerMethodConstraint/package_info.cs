@@ -64,7 +64,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiyggAIBrimgoKCgoKCgpKSooKC", "73-73:1", "", "", "41:15")]
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKC")]
-[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqNKClrKCgoKCgoKCguyCAAkEuoKCgs6AgAAOEpCUkJSCopKSgoKCgoKCgoKCgg==", "43-43:1;95-98:1", "", "", "114:17")]
+[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

@@ -105,6 +105,11 @@ public static ж<T> Load<T, PTΔSetter>(this ref Holder<T, PTΔSetter> h, @strin
     return h.p;
 }
 
+public static ж<A> Peek<A, BΔSetter>(this ref Holder<A, BΔSetter> h)
+    /* where B : Setter[A] (erased: B renders as ж<A>) */
+    where BΔSetter : struct, SetterΔshape<ж<A>, A>
+{ return h.p; }
+
 public static T /*v*/ Deferred<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T> { heap(builtin.GoZero<T>(), out var Ꮡv); GoFrame ᒐ = default; try
@@ -194,6 +199,7 @@ internal static void shapes() {
     Holder<Label, LabelжSetterΔshape> h = default;
     h.Load("a");
     fmt.Println(h.Load("g").Value);
+    fmt.Println(h.Peek().Value);
     fmt.Println(Deferred<Label, LabelжSetterΔshape>("d"), InGoroutine<Ref, RefжSetterΔshape>("goes"));
     fmt.Println(Describe<Named, NamedжDescribe_PTΔshape>("i"));
     fmt.Println(New<Num, NumжSetterΔshape>("42"), New<Ref, RefжSetterΔshape>("both"));

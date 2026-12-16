@@ -82,6 +82,9 @@ func (h *Holder[T, PT]) Load(s string) PT {
 	return h.p
 }
 
+// A pointer method that renames the type's parameters: its B is Holder's PT, owned by Holder's own witness.
+func (h *Holder[A, B]) Peek() B { return h.p }
+
 // h. defer through PT on a named result, and the call inside a goroutine.
 func Deferred[T any, PT Setter[T]](s string) (v T) {
 	defer PT(&v).Set(s)
@@ -143,6 +146,7 @@ func shapes() {
 	var h Holder[Label, *Label]
 	h.Load("a")
 	fmt.Println(*h.Load("g"))
+	fmt.Println(*h.Peek())
 	fmt.Println(Deferred[Label]("d"), InGoroutine[Ref]("goes"))
 	fmt.Println(Describe[Named]("i"))
 	fmt.Println(New[Num]("42"), New[Ref, *Ref]("both"))

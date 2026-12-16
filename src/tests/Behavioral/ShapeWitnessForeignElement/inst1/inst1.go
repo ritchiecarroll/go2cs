@@ -41,3 +41,11 @@ func SlotName(i elem.Item) (int, string) {
 	s := shape.Slot[elem.Item, *elem.Item]{V: i}
 	return s.Size(), s.Ptr().Name()
 }
+
+// SlotsName reads through the slice kind and through Via, and writes through an element's P.
+func SlotsName(items []elem.Item) (int, string, string, string) {
+	s := shape.Slot[elem.Item, *elem.Item]{V: items[0]}
+	v := shape.Slots[elem.Item, *elem.Item](items)
+	v.At(1).Rename("!")
+	return v.Len(), v.At(1).Name(), items[1].N, s.Via().Name()
+}

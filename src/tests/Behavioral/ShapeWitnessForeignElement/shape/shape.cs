@@ -108,4 +108,23 @@ internal static nint Size⁔<S, P>(/*this*/ Slot<S, P> s) { return 1; }
 
 internal static P Ptr⁔<S, P>(/*this*/ ж<Slot<S, P>> Ꮡs) { return (P)(object)(Ꮡs.ᏑV); }
 
+partial interface Namer {
+    @string Name();
+}
+
+internal static Namer Via⁔<S, P>(/*this*/ ж<Slot<S, P>> Ꮡs) { return ((any)(((P)(object)(Ꮡs.ᏑV))).OrTypedNilOf())?._<Namer>(); }
+
+public partial interface Slots_P<S> /*dyn*/ {
+    //  Type constraints: *S
+    // Derived operators: none
+    @string Name();
+    Named Rename(@string s);
+}
+
+partial struct Slots<S, P> /*[]S*/;
+
+internal static nint Len⁔<S, P>(/*this*/ Slots<S, P> v) { return len(v); }
+
+internal static P At⁔<S, P>(/*this*/ Slots<S, P> v, nint i) { return (P)(object)(Ꮡ(v, i)); }
+
 } // end shape_package

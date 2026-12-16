@@ -74,3 +74,21 @@ type Slot[S any, P interface {
 func (s Slot[S, P]) Size() int { return 1 }
 
 func (s *Slot[S, P]) Ptr() P { return &s.V }
+
+// Namer is the part of Slot's constraint that Via converts P to.
+type Namer interface{ Name() string }
+
+// Via converts P to a non-empty interface inside a method of the unselected type.
+func (s *Slot[S, P]) Via() Namer { return P(&s.V) }
+
+// Slots is a slice kind under the same inline idiom, also instantiated only by an importer: At answers the address of
+// an element as P, so a write through it reaches the slice.
+type Slots[S any, P interface {
+	*S
+	Name() string
+	Rename(s string) Named
+}] []S
+
+func (v Slots[S, P]) Len() int { return len(v) }
+
+func (v Slots[S, P]) At(i int) P { return &v[i] }

@@ -406,7 +406,29 @@ func (b Box[N, S]) Size() int {
 	return 1 // ALLOWED generic-type-method selecting none
 }
 
-func Use() { _ = Witnessed[*Lit]() }
+type PN[S any] interface {
+	*S
+	Node
+}
+
+type Sel[S any, N PN[S]] struct{ s S }
+
+func (x Sel[S, N]) Pos() int {
+	return N(&x.s).Pos() // CONVERTS named-constraint type method
+}
+
+func (x *Sel[A, B]) Ptr() B {
+	return B(&x.s) // ALLOWED renamed receiver
+}
+
+type Bag[S any, N interface {
+	*S
+	Node
+}] struct{ s S }
+
+func (g Bag[S, N]) Size() int { return 1 }
+
+func Use() { _ = Witnessed[*Lit](); _ = Sel[Lit, *Lit]{}.Pos() }
 `
 
 // TestUnwitnessedPointerMethodConvertsToInterface: a value of an UNWITNESSED pointer-method parameter converted to a
@@ -434,8 +456,8 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	sort.Strings(selected)
 
-	if fmt.Sprint(selected) != fmt.Sprint([]string{"PosOf", "PosValue", "Witnessed"}) {
-		t.Errorf("selected %v, want the instantiated Witnessed and the method-selecting PosOf and PosValue", selected)
+	if fmt.Sprint(selected) != fmt.Sprint([]string{"PosOf", "PosValue", "Sel", "Witnessed"}) {
+		t.Errorf("selected %v, want the instantiated Witnessed and Sel and the method-selecting PosOf and PosValue", selected)
 	}
 
 	if refusal == nil {
@@ -458,6 +480,30 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	if decl := shapeWitnessDeclOwning(witnessed.TypeParams().At(0)); decl == nil || decl.obj.Name() != "Witnessed" {
 		t.Errorf("Witnessed's own N is not owned by its witness")
+	}
+
+	// P3's two shapes beside the selected Sel, a type under a NAMED constraint whose N sits at index 1. (a) Bag is never
+	// instantiated, and its N shares Sel's name and position: a name match between TYPE declarations would hand it Sel's
+	// witness (CS1929 on Bag's receiver). (b) Sel's pointer method renames the type's parameters, so a name match finds
+	// nothing for B and leaves it unerased (CS0246). The receiver-owner map answers both by the receiver's own type.
+	bag := pkg.Types.Scope().Lookup("Bag").Type().(*types.Named)
+
+	for i := range bag.NumMethods() {
+		recvN := bag.Method(i).Signature().RecvTypeParams().At(1)
+
+		if decl := shapeWitnessDeclOwning(recvN); decl != nil {
+			t.Errorf("Bag.%s's receiver %s is owned by %s's witness; Bag is not selected", bag.Method(i).Name(), recvN.Obj().Name(), decl.obj.Name())
+		}
+	}
+
+	sel := pkg.Types.Scope().Lookup("Sel").Type().(*types.Named)
+
+	for i := range sel.NumMethods() {
+		recvN := sel.Method(i).Signature().RecvTypeParams().At(1)
+
+		if decl := shapeWitnessDeclOwning(recvN); decl == nil || decl.obj.Name() != "Sel" {
+			t.Errorf("Sel.%s's receiver %s is not owned by Sel's witness", sel.Method(i).Name(), recvN.Obj().Name())
+		}
 	}
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
@@ -483,7 +529,7 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 		delete(got, line)
 	}
 
-	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS witnessed"} {
+	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS witnessed", "CONVERTS named-constraint type method"} {
 		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
 			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
 			delete(got, line)
