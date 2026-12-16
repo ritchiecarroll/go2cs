@@ -3944,6 +3944,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckVariadicClosureSpread() => CheckTarget("VariadicClosureSpread");
 
     [TestMethod]
+    public void CheckVariadicConstraintProxy() => CheckTarget("VariadicConstraintProxy");
+
+    [TestMethod]
     public void CheckVariadicFuncFields() => CheckTarget("VariadicFuncFields");
 
     [TestMethod]

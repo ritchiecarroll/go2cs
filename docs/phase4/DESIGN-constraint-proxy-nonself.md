@@ -312,3 +312,33 @@ today, or is refused by name today, into a C# error or a NEW refusal. So:
 - A -tests variant refuses a production declaration whose selection its _test.go files change (6). A value of another
   package's carrier that reaches a package without an instantiating identifier is refused by name (7).
 - Witness parameters are spelled `TΔScript`, with the reserved marker, so they cannot meet a name the Go source declares.
+
+## 13. A variadic ...T (2026-12-16)
+
+COORD's 2×2 (C1, at master `2fee9c02ae`): a named non-self constraint carried `OneN[T Namer](x T)` and failed
+`NamesN[T Namer](xs ...T)` with CS0311 and no GO2CS diagnostic. `typeParamTakesProxyRoute` admitted only a direct
+parameter or result, or class B, so a T reached only in its variadic ...T kept the box and C# inferred `ж<Own>`
+against `where T : Namer`. This section is cut A, the variadic half. The inline-constraint half (cut B) is separate.
+
+**The route.** A variadic ...T is a direct parameter at a call that lists its arguments, so `typeParamTakesProxyRoute`
+admits it (`typeParamIsVariadicParameter`). `NamesN(&Own{"e"}, &Own{"f"})` renders `NamesN<OwnжNamerᴾ>(…)`, and each
+box converts to the proxy implicitly at the argument. Nothing is copied: the variadic slice is new in Go as well.
+
+**A spread call widens.** `NamesN(xs...)` binds the caller's whole slice, so `elementWiseSliceWidening` reads the spread
+argument at `[]T` (it read the element type, so no spread ever reached the widening), and `sliceWideningRoute` answers
+for a T reached only in its variadic ...T:
+- The proxy applies: widen to the proxy, `widen<ж<item>, itemжNamerᴾ>(items, e => new itemжNamerᴾ(e))`.
+- The clause is elided (the box binds): no widening. The caller's slice is passed as it is, shared as in Go.
+- Otherwise: widen to the constraint, as before.
+A spread slice is now examined by GO2CS2006, which refuses it by name wherever the callee may write it. That includes a
+callee that passes it on into another spread, which the gate cannot follow (`Tagged(tag, xs...)` forwarding to
+`Names(xs...)`); before this cut that call was a silent C# error.
+
+**Census** (C1's `ptrcensus`, generic function instantiations with a pointer-to-named type argument against a
+method-set constraint): std on all 5 targets, production and tests, 0 sites with a variadic reach. The behavioral
+corpus, 5 variadic sites, none on this route: 3 under a type-term constraint, 1 under an inline one, and 1 at a
+shape-witness position, which this route already skips. Predicted footprint: the new row alone.
+
+Guarded by `TestGenericCallNonSelfProxyAtAVariadicPosition` and the behavioral row `VariadicConstraintProxy`
+(listed arguments, a spread slice and a subslice, a plain parameter first, both packages' pointer types, an explicit
+instantiation with no arguments, and an elided clause whose spread shares the caller's slice).

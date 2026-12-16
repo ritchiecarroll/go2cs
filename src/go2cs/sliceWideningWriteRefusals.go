@@ -36,8 +36,9 @@ import (
 
 // elementWiseSliceWidening reports whether argument i of callExpr takes convCallExpr's element-wise []N widening: the
 // callee's declared parameter is a slice of a type parameter whose constraint is a method-set interface with methods,
-// and the parameter is instantiated here with a slice of a pointer type that implements it. It returns the type
-// parameter and the instantiated pointer element, or nil, nil.
+// and the parameter is instantiated here with a slice of a pointer type that implements it. A slice spread into a
+// variadic ...N (`names(items...)`) is such an argument too: it binds the whole []N. It returns the type parameter and
+// the instantiated pointer element, or nil, nil.
 func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*types.TypeParam, *types.Pointer) {
 	if i >= len(callExpr.Args) {
 		return nil, nil
@@ -49,9 +50,10 @@ func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*type
 		return nil, nil
 	}
 
-	paramType, ok := getParameterType(funcSignature, i)
+	spread := callExpr.Ellipsis.IsValid()
+	paramType := argumentParameterType(funcSignature, i, spread)
 
-	if !ok {
+	if paramType == nil {
 		return nil, nil
 	}
 
@@ -73,7 +75,15 @@ func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*type
 		return nil, nil
 	}
 
-	instParam := v.instantiatedParamType(callExpr, i)
+	var instParam types.Type
+
+	if spread {
+		if instSig, ok := v.info.TypeOf(callExpr.Fun).(*types.Signature); ok {
+			instParam = argumentParameterType(instSig, i, true)
+		}
+	} else {
+		instParam = v.instantiatedParamType(callExpr, i)
+	}
 
 	if instParam == nil {
 		return nil, nil
