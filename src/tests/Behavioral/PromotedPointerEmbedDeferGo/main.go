@@ -29,6 +29,9 @@ func (p *point) Ping(c chan<- int) int {
 	return p.x
 }
 
+// Report has an argument and no result: a method group with its argument, not a thunk.
+func (p *point) Report(n int) { fmt.Println("void", n, p.x) }
+
 type outer struct{ *point }
 
 type deep struct{ outer }
@@ -58,6 +61,20 @@ type chained struct{ *lib.Chain }
 
 // Two pointer embeds: a copy of twoPtr shares the *outer that holds the point.
 type twoPtr struct{ *outer }
+
+// Two pointer embeds and then a value: Show is called on the point inside the second pointer's midv.
+type twoPtrValue struct{ *ptrThenValue }
+
+// Pointer, value, pointer, value: the second pointer is reached through a value embed.
+type valueBelow struct{ ptrThenValue }
+
+type pvpv struct{ *valueBelow }
+
+// Past lib's unexported value hop rim, through the exported pointer embed Frame Go promotes past it: two pointer embeds,
+// and one.
+type panelHolder struct{ *lib.Panel }
+
+type panelValue struct{ lib.Panel }
 
 func moved(o outer) int {
 	defer o.Move(7)
@@ -165,6 +182,90 @@ func spawnedValueEmbed(op *ptrThenValue, other *midv, c chan int) {
 	op.midv = other
 }
 
+// Go evaluates the FINAL receiver at the statement, past the LAST pointer on the path: a later write of any pointer on
+// it, the second of two, or the receiver variable itself, does not move the deferred call or the method value.
+func twoPointersThenValue(t twoPtrValue, other *midv) {
+	defer t.Show()
+	t.ptrThenValue.midv = other
+}
+
+func pointerValuePointerValue(p pvpv, other *midv) {
+	defer p.Show()
+	p.valueBelow.ptrThenValue.midv = other
+}
+
+func twoPointersThenValueVoid(t twoPtrValue, other *midv) {
+	defer t.Report(77)
+	t.ptrThenValue.midv = other
+}
+
+func methodValueViaPointer(op *outer, other *point) {
+	f := op.Get
+	op.point = other
+	fmt.Println("value", f())
+}
+
+func methodValueBelowPointer(vp *ptrThenValue, other *midv) {
+	f := vp.Get
+	vp.midv = other
+	fmt.Println("value", f())
+}
+
+func methodValueReassignedParameter(p *point, other *point) {
+	f := p.Get
+	p = other
+	fmt.Println("value", f(), p.x)
+}
+
+func reassignedParameter(p *point, other *point) {
+	defer p.Show()
+	p = other
+	_ = p
+}
+
+func reassignedPromotedParameter(op *outer, other *outer) {
+	defer op.Show()
+	op = other
+	_ = op
+}
+
+// Only the receiver variable is a pointer, and a value embed holds the method below it.
+func reassignedValueTailParameter(p *midv, other *midv) {
+	defer p.Show()
+	p = other
+	_ = p
+}
+
+// A method value of a VALUE receiver variable binds past its pointer embed too.
+func methodValueOfValue(o outer, other *point) {
+	f := o.Get
+	o.point = other
+	fmt.Println("value", f())
+}
+
+func methodValueOfValueBelowPointer(t ptrThenValue, other *midv) {
+	f := t.Get
+	t.midv = other
+	fmt.Println("value", f())
+}
+
+// The same binding past another package's unexported value hop, named through the pointer Go promotes past it.
+func foreignTwoPointers(ph panelHolder) {
+	defer ph.Say()
+	ph.Reframe(2)
+}
+
+func foreignOnePointer(pv panelValue) {
+	defer pv.Say()
+	pv.Reframe(2)
+}
+
+func foreignMethodValue(ph panelHolder) {
+	f := ph.Say
+	ph.Reframe(2)
+	f()
+}
+
 // A nil embedded pointer faults when the deferred call runs, after the statements past the defer; a nil outer
 // faults at the defer statement itself, when Go reads the embed.
 func nilEmbedded() {
@@ -236,4 +337,18 @@ func main() {
 	valueEmbedWrittenThrough(ptrThenValue{&midv{point{1, 0}}})
 	spawnedValueEmbed(&ptrThenValue{&midv{point{1, 0}}}, &midv{point{2, 0}}, c)
 	fmt.Println("ping", <-c)
+	twoPointersThenValue(twoPtrValue{&ptrThenValue{&midv{point{1, 0}}}}, &midv{point{2, 0}})
+	pointerValuePointerValue(pvpv{&valueBelow{ptrThenValue{&midv{point{1, 0}}}}}, &midv{point{2, 0}})
+	twoPointersThenValueVoid(twoPtrValue{&ptrThenValue{&midv{point{1, 0}}}}, &midv{point{2, 0}})
+	methodValueViaPointer(&outer{&point{1, 0}}, &point{2, 0})
+	methodValueBelowPointer(&ptrThenValue{&midv{point{1, 0}}}, &midv{point{2, 0}})
+	methodValueReassignedParameter(&point{1, 0}, &point{2, 0})
+	reassignedParameter(&point{1, 0}, &point{2, 0})
+	reassignedPromotedParameter(&outer{&point{1, 0}}, &outer{&point{2, 0}})
+	reassignedValueTailParameter(&midv{point{1, 0}}, &midv{point{2, 0}})
+	methodValueOfValue(outer{&point{1, 0}}, &point{2, 0})
+	methodValueOfValueBelowPointer(ptrThenValue{&midv{point{1, 0}}}, &midv{point{2, 0}})
+	foreignTwoPointers(panelHolder{lib.NewPanel(1)})
+	foreignOnePointer(panelValue{*lib.NewPanel(1)})
+	foreignMethodValue(panelHolder{lib.NewPanel(1)})
 }

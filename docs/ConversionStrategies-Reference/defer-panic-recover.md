@@ -1556,7 +1556,7 @@ defer(Ꮡs.release, ref ᒐ);                 // DeferCallOrder's acquireAndWork
 A pointer method PROMOTED through an embedded POINTER binds that pointer's box. `defer o.Move(7)` and `go o.Later(c)`
 with `type outer struct{ *point }` and `Move` on `*point` evaluate the method value's receiver, the embedded pointer, at
 the statement, and the delegate binds the `ж<point>` overload there:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedDeferGo/main.cs.target:93-94 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedDeferGo/main.cs.target:118-119 -->
 ```csharp
 var oʗ1 = o;
 defer(oʗ1.point.Move, (nint)7, ref ᒐ);
