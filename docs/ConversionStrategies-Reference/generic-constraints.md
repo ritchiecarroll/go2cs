@@ -244,7 +244,7 @@ A type parameter whose type set is all pointers but is not erased, an approximat
 `==` on it, so `p == nil` cannot be the `p == default` a concrete pointer uses (CS8761). The comparison asks golib's
 one nilness rule instead, which answers a `ж<T>` box and a defined pointer type such as `type IntPtr *int` alike:
 
-<!-- source: src/tests/Behavioral/TypeParamPointerCoreNil/main.go:16-18 -->
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreNil/main.go:17-19 -->
 ```go
 func isNil[T ~*int](p T) bool { return p == nil }
 
