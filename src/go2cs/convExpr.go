@@ -92,6 +92,10 @@ type CallExprContext struct {
 	// body a value of type E may be a nil pointer, func or unsafe.Pointer at run time, so it takes golib's
 	// OrTypedNilOf, which decides per type argument (typedNilInterfaceBoxing.go, applyTypedNilTypeParamBox).
 	anyBoxedTypeParamArgs map[int]bool
+	// corePointerArgTargets maps the arguments that cross between a parameter with one core pointer type and the
+	// unnamed pointer it is a set of to their slot's type: a *T into a P slot is `P.FromBox(box)`, a P into a *T slot
+	// is the box it holds (pointerIntoUnerasedPointerCore).
+	corePointerArgTargets map[int]types.Type
 	// genericResultInferredFuncArgs marks func-LITERAL arguments whose DECLARED parameter type
 	// is a signature with a type parameter in its RESULT list (`OnceValue[T any](f func() T)`).
 	// C# must infer that type argument FROM THE LAMBDA'S RETURN TYPE, so the arms' natural C#

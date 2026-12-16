@@ -534,6 +534,53 @@ func (v *Visitor) copyExprFacts(original, rebuilt ast.Expr) {
 	}
 }
 
+// unerasedCorePointerType reports the core pointer type of a type parameter with one core pointer type that is not
+// erased where it is met (typeParamCorePointer): its value is golib's ICorePointer, whose Box is that pointer.
+func (v *Visitor) unerasedCorePointerType(t types.Type) (*types.Pointer, bool) {
+	typeParam, ok := types.Unalias(t).(*types.TypeParam)
+
+	if !ok {
+		return nil, false
+	}
+
+	if _, erased := v.typeParamErased(typeParam); erased {
+		return nil, false
+	}
+
+	return typeParamCorePointer(typeParam)
+}
+
+// typeParamPointerToStruct reports whether expr is a type parameter, erased or with one core pointer type, whose
+// pointer is to a struct: the root of `&(*p).f` and `&(*p).in.f`, which pointerToStruct does not see, since a type
+// parameter's underlying type is its constraint.
+func (v *Visitor) typeParamPointerToStruct(expr ast.Expr) bool {
+	t := v.getType(expr, false)
+
+	pointer, ok := v.paramPointerType(t)
+
+	if _, isPointer := types.Unalias(t).(*types.Pointer); isPointer {
+		return false
+	}
+
+	if !ok {
+		pointer, ok = v.unerasedCorePointerType(t)
+	}
+
+	if !ok {
+		return false
+	}
+
+	_, isStruct := pointer.Elem().Underlying().(*types.Struct)
+
+	return isStruct
+}
+
+// corePointerBox is the box an ICorePointer operand holds, `(p?.Box)`: null-safe, because a zero-valued type parameter
+// is a C# null, and a primary expression a member can be taken on.
+func corePointerBox(rendered string) string {
+	return "(" + rendered + "?.Box)"
+}
+
 // pointerToStruct reports whether t is a pointer -- plain or a named pointer type -- to a struct.
 func pointerToStruct(t types.Type) bool {
 	if t == nil {
@@ -595,6 +642,15 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 			operandType := types.Unalias(v.getType(star.X, false))
 			pointerType, isBox := v.paramPointerType(operandType)
+
+			// A type parameter with one core pointer type that is not erased (`[P ~*T]`) holds its box behind golib's
+			// ICorePointer: `&*p` is that box, `(p?.Box)`, null when p is, so nilcheck panics as Go does.
+			if !isBox {
+				if _, core := v.unerasedCorePointerType(operandType); core {
+					operand := ast.Unparen(star.X)
+					return corePointerBox(memberOperand(operand, v.convExpr(operand, nil))) + ".nilcheck()"
+				}
+			}
 
 			if !isBox {
 				pointerType, _ = operandType.Underlying().(*types.Pointer)
@@ -694,7 +750,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			// `Ꮡ(value).of(…)` boxes a COPY of the struct, and every write through the result was
 			// lost -- for a plain `*T` and a named `type P *T` alike. A dereference that is itself a
 			// pointer (`&(*pprev).alllink` over a `**m`) keeps the deref-base arm below.
-			if star, ok := ast.Unparen(base).(*ast.StarExpr); ok && pointerToStruct(v.getType(star.X, false)) {
+			if star, ok := ast.Unparen(base).(*ast.StarExpr); ok && (pointerToStruct(v.getType(star.X, false)) || v.typeParamPointerToStruct(star.X)) {
 				base = star.X
 			}
 
@@ -747,12 +803,31 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 				// generated wrapper declares the same `of` a ж<T> does, so the field-ref form applies
 				// unchanged. Matching only *types.Pointer sent `&pp.f` to the struct arm, which
 				// rendered a `pp.f` the wrapper does not have.
-				if ptrType, ok := types.Unalias(v.getType(base, false)).Underlying().(*types.Pointer); ok {
+				ptrType, ok := types.Unalias(v.getType(base, false)).Underlying().(*types.Pointer)
+
+				// A type parameter whose only type is a pointer is erased to that pointer (paramPointerType), so it takes
+				// the plain pointer's form; one with a core pointer type that is not erased takes it through its box,
+				// `(p?.Box)`. A type parameter's underlying type is its constraint, so neither is a *types.Pointer above.
+				erasedParam, coreParam := false, false
+
+				if !ok {
+					if pointer, erased := v.paramPointerType(v.getType(base, false)); erased {
+						ptrType, ok, erasedParam = pointer, true, true
+					} else if pointer, core := v.unerasedCorePointerType(v.getType(base, false)); core {
+						ptrType, ok, coreParam = pointer, true, true
+					}
+				}
+
+				if ok {
 					if _, ok := ptrType.Elem().Underlying().(*types.Struct); ok {
 						structExpr := v.convExpr(base, nil)
 
 						if baseIsConversion {
 							structExpr = postfixOperand(structExpr)
+						}
+
+						if coreParam {
+							structExpr = corePointerBox(memberOperand(base, structExpr))
 						}
 
 						// A pointer *parameter* is deref'd to a value alias (`ref var s = ref Ꮡs.Value`),
@@ -765,7 +840,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						// Only a PLAIN `*T` parameter is deref-aliased that way: a named pointer type's
 						// parameter is its generated wrapper, already the box (`P pp`, no `Ꮡpp`).
 						if baseIdent, ok := base.(*ast.Ident); ok && v.identIsParameter(baseIdent) {
-							if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); plain {
+							if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); plain || erasedParam {
 								structExpr = AddressPrefix + v.boxBaseName(baseIdent)
 							}
 						}
@@ -774,7 +849,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						fieldRef := fmt.Sprintf("%s.%s%s", v.boxAccessorType(typeName, structExpr, ptrType.Elem()), AddressPrefix, v.structFieldBoxName(selectorExpr.Sel, selectorExpr.X))
 						// The address property is ж<T>'s: a named pointer type's wrapper declares `of`, not it (Δof when the
 						// type itself is named `of`; pointerWrapperMember).
-						if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); !plain {
+						if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); !plain && !erasedParam && !coreParam {
 							return fmt.Sprintf("%s.%s(%s)", structExpr, v.pointerWrapperMember(v.getType(base, false), "of"), fieldRef)
 						}
 

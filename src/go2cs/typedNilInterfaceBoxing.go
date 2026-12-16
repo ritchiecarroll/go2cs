@@ -141,6 +141,21 @@ func (v *Visitor) pointerIntoUnerasedPointerCore(target types.Type, value ast.Ex
 	typeParam, ok := types.Unalias(target).(*types.TypeParam)
 
 	if !ok {
+		// The reverse: a value of a parameter with one core pointer type bound for a slot of the UNNAMED pointer type
+		// `*T` (`var q *node = p`, `return p` from a func returning *node). Go assigns it there, as every type in the
+		// set is; in C# it is the box the pointer holds.
+		if _, isPointer := types.Unalias(target).(*types.Pointer); isPointer {
+			if _, core := v.unerasedCorePointerType(v.getType(value, false)); core {
+				// An identifier renders as the P it is: a slot of pointer type renders it in pointer context, where a
+				// P names no box of its own (`Ꮡp`).
+				if ident, ok := ast.Unparen(value).(*ast.Ident); ok {
+					rendered = v.convIdent(ident, DefaultIdentContext())
+				}
+
+				return corePointerBox(rendered), true
+			}
+		}
+
 		return "", false
 	}
 
