@@ -1734,7 +1734,7 @@ public static error /*err*/ WSASendTo(Handle s, ж<WSABuf> bufs, uint32 bufcnt, 
     var ᴋ169 = to;
     var ᴋ170 = overlapped;
     var ᴋ171 = croutine;
-        var (r1, _, e1) = SyscallN(procWSASendTo.Addr(), (uintptr)s, (uintptr)ᴋ167, (uintptr)bufcnt, (uintptr)ᴋ168, (uintptr)flags, (uintptr)ᴋ169, (uintptr)tolen, global::go.golib.GoOverlappedDoor.Submit(ᴋ170, (uintptr)s, default, ᴋ167, ᴋ168, ᴋ169, ᴋ171), (uintptr)ᴋ171);
+        var (r1, _, e1) = SyscallN(procWSASendTo.Addr(), (uintptr)s, (uintptr)ᴋ167, (uintptr)bufcnt, (uintptr)ᴋ168, (uintptr)flags, (uintptr)ᴋ169, (uintptr)tolen, global::go.golib.GoOverlappedDoor.Submit(ᴋ170, (uintptr)s, (uintptr)ᴋ171, ᴋ167, ᴋ168, ᴋ169), (uintptr)ᴋ171);
     System.GC.KeepAlive(ᴋ167);
     System.GC.KeepAlive(ᴋ168);
     System.GC.KeepAlive(ᴋ169);
