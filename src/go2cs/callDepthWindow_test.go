@@ -1,0 +1,264 @@
+// callDepthWindow_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// Guards THE CALL-DEPTH WINDOW of computeNoInliningClosure (callerInliningAnalysis.go, callDepthAnalysis) on the
+// MARKED SET it computes: a frame count that reaches its sink through logr's (Logger).WithCallDepth. klog's
+// Verbose.InfoS hands infoS a 0 and infoS passes depth+2 to WithCallDepth, so InfoS's frame is counted though no
+// function on the path calls runtime.Caller; the Release TieredCompilation=0 JIT inlined InfoS and the reported
+// line moved one frame out (klog textlogger/klogr TestTextloggerOutput, TestKlogrOutput). The behavioral row
+// CallerViaCallDepth runs the same shapes.
+//
+// The window is SELECTED in a module, selects nothing in the standard library, is keyed on logr's import path
+// (a same-named method elsewhere selects nothing), and terminates on a carrier chain that cycles.
+
+package main
+
+import (
+	"path/filepath"
+	"testing"
+)
+
+const callDepthLogrFixture = `package logr
+
+type LogSink interface{ Info(depth int, msg string) string }
+
+type Logger struct {
+	sink  LogSink
+	depth int
+}
+
+func (l Logger) WithCallDepth(depth int) Logger {
+	l.depth += depth
+	return l
+}
+
+func (l Logger) Info(msg string) string {
+	if l.sink == nil {
+		return ""
+	}
+	return l.sink.Info(l.depth, msg)
+}
+`
+
+const callDepthKlogFixture = `package kloglike
+
+import "%s"
+
+type Verbose struct {
+	enabled bool
+	logger  logr.Logger
+}
+
+func infoS(logger logr.Logger, depth int, msg string) string {
+	if msg == "" {
+		return ""
+	}
+	return logger.WithCallDepth(depth+2).Info(msg)
+}
+
+// CONSTANT -- hands infoS a 0: infoS's +2 counts this frame.
+func (v Verbose) InfoS(msg string) string {
+	if v.enabled {
+		return infoS(v.logger, 0, msg)
+	}
+	return ""
+}
+
+// PARAMETER -- hands infoS its own depth: counted whatever the depth.
+func (v Verbose) InfoSDepth(depth int, msg string) string {
+	if v.enabled {
+		return infoS(v.logger, depth, msg)
+	}
+	return ""
+}
+
+// WRAPPER -- two levels over InfoSDepth with a constant 1: both counted.
+func outer(v Verbose, msg string) string {
+	if msg == "" {
+		return ""
+	}
+	return inner(v, msg)
+}
+
+func inner(v Verbose, msg string) string {
+	if msg == "" {
+		return ""
+	}
+	return v.InfoSDepth(1, msg)
+}
+
+// HELPER -- a constant 1 straight to WithCallDepth: only this frame is counted.
+func Helper(logger logr.Logger, msg string) string {
+	if msg == "" {
+		return ""
+	}
+	return logger.WithCallDepth(1).Info(msg)
+}
+
+func callsHelper(logger logr.Logger) string {
+	out := Helper(logger, "x")
+	return out
+}
+
+// ZERO -- WithCallDepth(0) counts nothing above Info's caller, and Info's caller is the REPORTED frame.
+func Zero(logger logr.Logger, msg string) string {
+	out := logger.WithCallDepth(0).Info(msg)
+	return out
+}
+
+// REASSIGNED -- a depth the body changes carries nothing to the caller.
+func reassigned(v Verbose, depth int, msg string) string {
+	depth = 0
+	return infoS(v.logger, depth, msg)
+}
+
+func callsReassigned(v Verbose) string {
+	out := reassigned(v, 0, "x")
+	return out
+}
+
+// CYCLE -- Ping and Pong add 2 to the depth and hand it to each other: the carrier offsets grow until the cap.
+func Ping(logger logr.Logger, depth, n int, msg string) string {
+	if n > 0 {
+		return Pong(logger, depth+2, n-1, msg)
+	}
+	return infoS(logger, depth, msg)
+}
+
+func Pong(logger logr.Logger, depth, n int, msg string) string {
+	if n > 0 {
+		return Ping(logger, depth+2, n-1, msg)
+	}
+	return infoS(logger, depth, msg)
+}
+
+// OFF PATH -- calls Info without a depth.
+func Plain(logger logr.Logger, msg string) string {
+	out := logger.Info(msg)
+	return out
+}
+`
+
+const callDepthBridgeFixture = `package bridge
+
+import (
+	"%s"
+
+	"example.com/app/kloglike"
+)
+
+// klogr's shape in ANOTHER package: adds one for its own frame and calls InfoSDepth.
+type Sink struct {
+	depth int
+	v     kloglike.Verbose
+}
+
+func (s *Sink) Info(logger logr.Logger, msg string) string {
+	if msg == "" {
+		return ""
+	}
+	return s.v.InfoSDepth(s.depth+1, msg)
+}
+
+// A depth of 0 through another package's carrier whose own offset counts nothing above it.
+func Unwrapped(s *Sink, logger logr.Logger) string {
+	out := kloglike.Zero(logger, "x")
+	return out
+}
+`
+
+// callDepthModule writes the fixture module at dir, with the logr stand-in at logrPath (replaced to ./logr).
+func callDepthModule(t *testing.T, dir, logrPath string) {
+	t.Helper()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":           "module example.com/app\n\ngo 1.23\n\nrequire " + logrPath + " v0.0.0\n\nreplace " + logrPath + " => ./logr\n",
+		"logr/go.mod":      "module " + logrPath + "\n\ngo 1.23\n",
+		"logr/logr.go":     callDepthLogrFixture,
+		"kloglike/klog.go": sprintfFixture(callDepthKlogFixture, logrPath),
+		"bridge/bridge.go": sprintfFixture(callDepthBridgeFixture, logrPath),
+	})
+}
+
+func sprintfFixture(format, logrPath string) string {
+	out := ""
+
+	for i := 0; i < len(format); i++ {
+		if format[i] == '%' && i+1 < len(format) && format[i+1] == 's' {
+			out += logrPath
+			i++
+			continue
+		}
+
+		out += string(format[i])
+	}
+
+	return out
+}
+
+func TestCallDepthWindowSelectsModuleFrames(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "module")
+	goRoot := filepath.Join(root, "goroot")
+
+	callDepthModule(t, dir, "github.com/go-logr/logr")
+
+	assertMarked(t, markedPackage(t, dir, "./kloglike", goRoot), map[string]bool{
+		"infoS":           true,  // its WithCallDepth(depth+2) skips its own frame
+		"InfoS":           true,  // a 0 into infoS's +2
+		"InfoSDepth":      true,  // its own depth into infoS: counted whatever the depth
+		"inner":           true,  // a 1 into InfoSDepth: counted
+		"outer":           true,  // within the depth inner's 1 opens
+		"Helper":          true,  // WithCallDepth(1): its own frame
+		"callsHelper":     false, // the reported frame, not a skipped one
+		"Zero":            false, // WithCallDepth(0): the reported frame
+		"reassigned":      true,  // infoS's +2 still counts it
+		"callsReassigned": false, // a reassigned depth carries nothing up
+		"Ping":            true,  // the cycle: skipped at every depth
+		"Pong":            true,
+		"Plain":           false, // no depth on the path
+	})
+
+	assertMarked(t, markedPackage(t, dir, "./bridge", goRoot), map[string]bool{
+		"Info":      true,  // s.depth+1 into another package's InfoSDepth
+		"Unwrapped": false, // through another package's Zero, which counts nothing above it
+	})
+}
+
+func TestCallDepthWindowExcludesStandardLibrary(t *testing.T) {
+	root := t.TempDir()
+	goRoot := filepath.Join(root, "goroot")
+	dir := filepath.Join(goRoot, "src", "app")
+
+	callDepthModule(t, dir, "github.com/go-logr/logr")
+
+	marked := markedPackage(t, dir, "./kloglike", goRoot)
+
+	for _, name := range []string{"InfoS", "InfoSDepth", "inner", "outer", "Helper", "Ping", "Pong"} {
+		if marked[name] {
+			t.Errorf("%s: marked in the standard library (marked set %v)", name, marked)
+		}
+	}
+}
+
+// The window is keyed on logr's import path: the same Logger.WithCallDepth under another path selects nothing.
+func TestCallDepthWindowIsKeyedOnLogr(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "module")
+
+	callDepthModule(t, dir, "example.com/notlogr")
+
+	marked := markedPackage(t, dir, "./kloglike", filepath.Join(root, "goroot"))
+
+	// The frames only this window marks (Helper, Ping and Pong also forward to the marked Logger.Info).
+	for _, name := range []string{"InfoS", "InfoSDepth", "inner", "outer", "reassigned"} {
+		if marked[name] {
+			t.Errorf("%s: marked through a WithCallDepth that is not logr's (marked set %v)", name, marked)
+		}
+	}
+}
