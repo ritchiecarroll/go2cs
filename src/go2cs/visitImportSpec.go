@@ -38,39 +38,78 @@ var packageQualifiedNameRegex = regexp.MustCompile(`@?[\p{L}_][\p{L}\p{N}_]*(?:\
 // base pattern is unaffected.
 var rootQualifyScanRegex = regexp.MustCompile(`(?:global::)?@?[\p{L}_][\p{L}\p{N}_]*(?:\.@?[\p{L}_][\p{L}\p{N}_]*)*`)
 
-// systemCollidingTypeNames are top-level types of C# namespace `System` whose names a Go package can
-// legitimately reuse for one of its own exported types (e.g. `internal/profile.ValueType`,
-// `go/ast.Object`, `bytes.Buffer`). Assembly-level GoImplement/GoImplicitConv attributes are emitted
-// at file scope where BOTH `using System;` and `using static go.<pkg>_package;` are in scope, so a
-// BARE reference to such a local type is ambiguous between the System type and the package type
-// (CS0104). qualifySystemCollidingLocalTypeRefs roots those bare references at the package class so
-// they resolve unambiguously to the local type. Only names in this curated set are touched, so
-// attributes whose type names never collide with System (every behavioral-test case) emit
-// byte-identically (no golden churn). The same file-scope rule reaches the field-access records
-// (`[assembly: GoFieldAccess(typeof(T))]`), which name a package's own atomic types since seat #32:
-// internal/runtime/atomic's Int32 and Int64 against System.Int32 and System.Int64.
+// systemCollidingTypeNames are the top-level type names of the C# namespaces that every converted project
+// imports as GLOBAL usings: `System` and `System.Numerics` (csproj-template.xml, test-csproj-template.xml).
+// Assembly-level records (GoImplement, GoImplicitConv, GoFieldAccess) are emitted at file scope where BOTH
+// those usings and `using static go.<pkg>_package;` are in scope, so a BARE reference to a package type of
+// one of these names is ambiguous with the framework type (CS0104): internal/profile's `ValueType`,
+// internal/runtime/atomic's `Int32`, go-redis v9's `Vector` and gogo/protobuf's `Complex` are measured
+// instances. qualifySystemCollidingLocalTypeRefs roots those references at the package class, which is
+// correct for any name, so the set errs toward inclusion: a generic framework type is listed by its name
+// alone, without arity, and a name that could not collide at the record's arity is rooted harmlessly.
+//
+// The set is the namespaces' WHOLE public surface, not a sample. It is read from the shared framework's
+// assemblies (net10.0), which define every type the reference pack exposes plus three implementation-only
+// names (CultureAwareComparer, OrdinalComparer, UnitySerializationHolder). GenTests'
+// SystemCollidingTypeNamesTests re-derives it from the framework the tests run on and from the templates'
+// usings, and fails on any difference, so a .NET hop that adds a type cannot leave the set silently short.
 var systemCollidingTypeNames = hashset.NewHashSet([]string{
-	"Action", "Activator", "Array", "Attribute", "Boolean", "Buffer", "Byte", "Char", "Comparison",
-	"Console", "Convert", "DateTime", "Decimal", "Delegate", "Double", "Enum", "Environment", "Exception",
-	"Func", "Guid", "Half", "Index", "Int16", "Int32", "Int64", "Int128", "Lazy", "Math", "Memory", "Nullable",
-	"Object", "Predicate", "Progress", "Random", "Range", "SByte", "Single", "Span", "String", "TimeSpan",
-	"TimeZone", "TimeZoneInfo", "Tuple", "Type", "UInt16", "UInt32", "UInt64", "UInt128", "Uri", "ValueType",
-	"Version",
-	// The csproj template also imports `System.Numerics` as a GLOBAL using (csproj-template.xml), so the
-	// same file-scope ambiguity reaches every top-level type of that namespace: go-redis v9's `Vector` and
-	// gogo/protobuf's `Complex` are the measured instances. This is the namespace's WHOLE public surface at
-	// net10.0, not a sample: the 44 names below were read from the runtime's exported types and agree
-	// with the reference pack's documentation file, so a Go type cannot collide with one left out.
+	// namespace System
+	"AccessViolationException", "Action", "Activator", "AggregateException", "AppContext", "AppDomain",
+	"AppDomainSetup", "AppDomainUnloadedException", "ApplicationException", "ApplicationId", "ArgIterator",
+	"ArgumentException", "ArgumentNullException", "ArgumentOutOfRangeException", "ArithmeticException", "Array",
+	"ArraySegment", "ArrayTypeMismatchException", "AssemblyLoadEventArgs", "AssemblyLoadEventHandler",
+	"AsyncCallback", "Attribute", "AttributeTargets", "AttributeUsageAttribute", "BadImageFormatException",
+	"Base64FormattingOptions", "BitConverter", "Boolean", "Buffer", "Byte", "CLSCompliantAttribute",
+	"CannotUnloadAppDomainException", "Char", "CharEnumerator", "Comparison", "Console",
+	"ConsoleCancelEventArgs", "ConsoleCancelEventHandler", "ConsoleColor", "ConsoleKey", "ConsoleKeyInfo",
+	"ConsoleModifiers", "ConsoleSpecialKey", "ContextBoundObject", "ContextMarshalException",
+	"ContextStaticAttribute", "Convert", "Converter", "CultureAwareComparer", "DBNull",
+	"DataMisalignedException", "DateOnly", "DateTime", "DateTimeKind", "DateTimeOffset", "DayOfWeek", "Decimal",
+	"Delegate", "DivideByZeroException", "DllNotFoundException", "Double", "DuplicateWaitObjectException",
+	"EntryPointNotFoundException", "Enum", "Environment", "EnvironmentVariableTarget", "EventArgs",
+	"EventHandler", "Exception", "ExecutionEngineException", "FieldAccessException", "FileStyleUriParser",
+	"FlagsAttribute", "FormatException", "FormattableString", "FtpStyleUriParser", "Func", "GC",
+	"GCCollectionMode", "GCGenerationInfo", "GCKind", "GCMemoryInfo", "GCNotificationStatus",
+	"GenericUriParser", "GenericUriParserOptions", "GopherStyleUriParser", "Guid", "Half", "HashCode",
+	"HttpStyleUriParser", "IAsyncDisposable", "IAsyncResult", "ICloneable", "IComparable", "IConvertible",
+	"ICustomFormatter", "IDisposable", "IEquatable", "IFormatProvider", "IFormattable", "IObservable",
+	"IObserver", "IParsable", "IProgress", "IServiceProvider", "ISpanFormattable", "ISpanParsable",
+	"IUtf8SpanFormattable", "IUtf8SpanParsable", "Index", "IndexOutOfRangeException",
+	"InsufficientExecutionStackException", "InsufficientMemoryException", "Int128", "Int16", "Int32", "Int64",
+	"IntPtr", "InvalidCastException", "InvalidOperationException", "InvalidProgramException",
+	"InvalidTimeZoneException", "Lazy", "LdapStyleUriParser", "LoaderOptimization",
+	"LoaderOptimizationAttribute", "LocalDataStoreSlot", "MTAThreadAttribute", "MarshalByRefObject", "Math",
+	"MathF", "MemberAccessException", "Memory", "MemoryExtensions", "MethodAccessException", "MidpointRounding",
+	"MissingFieldException", "MissingMemberException", "MissingMethodException", "ModuleHandle",
+	"MulticastDelegate", "MulticastNotSupportedException", "NetPipeStyleUriParser", "NetTcpStyleUriParser",
+	"NewsStyleUriParser", "NonSerializedAttribute", "NotFiniteNumberException", "NotImplementedException",
+	"NotSupportedException", "NullReferenceException", "Nullable", "Object", "ObjectDisposedException",
+	"ObsoleteAttribute", "OperatingSystem", "OperationCanceledException", "OrdinalComparer",
+	"OutOfMemoryException", "OverflowException", "ParamArrayAttribute", "PlatformID",
+	"PlatformNotSupportedException", "Predicate", "Progress", "Random", "Range", "RankException",
+	"ReadOnlyMemory", "ReadOnlySpan", "ResolveEventArgs", "ResolveEventHandler", "RuntimeArgumentHandle",
+	"RuntimeFieldHandle", "RuntimeMethodHandle", "RuntimeTypeHandle", "SByte", "STAThreadAttribute",
+	"SequencePosition", "SerializableAttribute", "Single", "Span", "StackOverflowException", "String",
+	"StringComparer", "StringComparison", "StringNormalizationExtensions", "StringSplitOptions",
+	"SystemException", "ThreadStaticAttribute", "TimeOnly", "TimeProvider", "TimeSpan", "TimeZone",
+	"TimeZoneInfo", "TimeZoneNotFoundException", "TimeoutException", "Tuple", "TupleExtensions", "Type",
+	"TypeAccessException", "TypeCode", "TypeInitializationException", "TypeLoadException",
+	"TypeUnloadedException", "TypedReference", "UInt128", "UInt16", "UInt32", "UInt64", "UIntPtr",
+	"UnauthorizedAccessException", "UnhandledExceptionEventArgs", "UnhandledExceptionEventHandler",
+	"UnitySerializationHolder", "Uri", "UriBuilder", "UriComponents", "UriCreationOptions", "UriFormat",
+	"UriFormatException", "UriHostNameType", "UriKind", "UriParser", "UriPartial", "UriTypeConverter",
+	"ValueTuple", "ValueType", "Version", "Void", "WeakReference",
+	// namespace System.Numerics
 	"BigInteger", "BitOperations", "Complex", "IAdditionOperators", "IAdditiveIdentity",
 	"IBinaryFloatingPointIeee754", "IBinaryInteger", "IBinaryNumber", "IBitwiseOperators",
 	"IComparisonOperators", "IDecrementOperators", "IDivisionOperators", "IEqualityOperators",
 	"IExponentialFunctions", "IFloatingPoint", "IFloatingPointConstants", "IFloatingPointIeee754",
-	"IHyperbolicFunctions", "IIncrementOperators", "ILogarithmicFunctions", "IMinMaxValue",
-	"IModulusOperators", "IMultiplicativeIdentity", "IMultiplyOperators", "INumber", "INumberBase",
-	"IPowerFunctions", "IRootFunctions", "IShiftOperators", "ISignedNumber", "ISubtractionOperators",
-	"ITrigonometricFunctions", "IUnaryNegationOperators", "IUnaryPlusOperators", "IUnsignedNumber",
-	"Matrix3x2", "Matrix4x4", "Plane", "Quaternion", "TotalOrderIeee754Comparer", "Vector", "Vector2",
-	"Vector3", "Vector4",
+	"IHyperbolicFunctions", "IIncrementOperators", "ILogarithmicFunctions", "IMinMaxValue", "IModulusOperators",
+	"IMultiplicativeIdentity", "IMultiplyOperators", "INumber", "INumberBase", "IPowerFunctions",
+	"IRootFunctions", "IShiftOperators", "ISignedNumber", "ISubtractionOperators", "ITrigonometricFunctions",
+	"IUnaryNegationOperators", "IUnaryPlusOperators", "IUnsignedNumber", "Matrix3x2", "Matrix4x4", "Plane",
+	"Quaternion", "TotalOrderIeee754Comparer", "Vector", "Vector2", "Vector3", "Vector4",
 })
 
 // rootQualifySubNamespaceTypeRefs prefixes the root namespace ("go.") onto package-qualified type

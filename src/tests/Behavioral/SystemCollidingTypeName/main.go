@@ -39,6 +39,16 @@ type Complex struct{ re, im float64 }
 
 func (c *Complex) describe() string { return fmt.Sprint(c.re, "+", c.im, "i") }
 
+// HashCode and DayOfWeek are named like System.HashCode and System.DayOfWeek, two names outside the hand-picked
+// sample the System half of the converter's set used to be. That set is now the namespace's whole public surface.
+type HashCode int
+
+func (h HashCode) describe() string { return fmt.Sprint("hash ", int(h)) }
+
+type DayOfWeek int
+
+func (d *DayOfWeek) describe() string { return fmt.Sprint("day ", int(*d)) }
+
 func main() {
 	// Value used as the interface — emits GoImplement<ValueType, message>.
 	var m message = ValueType{unit: "cpu in nanoseconds"}
@@ -61,4 +71,8 @@ func main() {
 
 	show(Vector{1, 2, 3})
 	show(&Complex{re: 1.5, im: -2})
+
+	show(HashCode(42))
+	day := DayOfWeek(3)
+	show(&day)
 }

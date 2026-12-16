@@ -37,6 +37,8 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<go.main_package.Complex, message>(Pointer = true)]
+[assembly: GoImplement<go.main_package.DayOfWeek, message>(Pointer = true)]
+[assembly: GoImplement<go.main_package.HashCode, message>]
 [assembly: GoImplement<go.main_package.ValueType, message>(Pointer = true)]
 [assembly: GoImplement<go.main_package.ValueType, message>]
 [assembly: GoImplement<go.main_package.Vector, message>]
@@ -57,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAog2NyiggAEENiUhIKYgoKClJSCgoKClII=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAog2NyiggAEENi8uJSEgpiCgoKUlIKCgoKUgpSCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +77,8 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface message {}
     public partial struct Complex {}
+    public partial struct DayOfWeek {}
+    public partial struct HashCode {}
     public partial struct Int32 {}
     public partial struct ValueType {}
     public partial struct Vector {}

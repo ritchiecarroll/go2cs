@@ -37,6 +37,14 @@ partial struct Complex {
 
 internal static @string describe(this ref Complex c) { return fmt.Sprint(c.re, "+", c.im, "i"); }
 
+partial struct HashCode /*num:nint*/;
+
+internal static @string describe(this HashCode h) { return fmt.Sprint("hash ", (nint)h); }
+
+partial struct DayOfWeek /*num:nint*/;
+
+internal static @string describe(this ref DayOfWeek d) { return fmt.Sprint("day ", (nint)(d)); }
+
 internal static void main() {
     message m = new ValueType(unit: "cpu in nanoseconds");
     show(m);
@@ -56,6 +64,10 @@ internal static void main() {
 
     show(new Vector(new float32[]{1F, 2F, 3F}.slice()));
     show(new Complexжmessage(Ꮡ(new Complex(re: 1.5D, im: -2D))));
+
+    show((HashCode)42);
+    ref var day = ref heap<DayOfWeek>((DayOfWeek)3, out var Ꮡday);
+    show(new DayOfWeekжmessage(Ꮡday));
 }
 
 } // end main_package
