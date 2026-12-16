@@ -47,7 +47,10 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 168, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 187, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 190, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 194, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 196, 5, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -57,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwagpSCgrgAOkSWgpKCmIKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKSgg==", "", "118=PromotedPointerEmbedUnexportedTail/lib.counter.Read;131=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;146=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;149=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;154=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "85:17,168:21")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0cgpSCgrgAOkSWgpKCmIKC7pSUgoKAkoKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKCgpKCgpKCgoKCkoI=", "82-82:1", "135=PromotedPointerEmbedUnexportedTail/lib.counter.Read;148=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;173=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;176=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;181=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "86:17,187:21,190:21,194:21,196:21", "105:45,106:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,6 +87,7 @@ public static partial class main_package
     internal partial struct openHolder {}
     internal partial struct outerHolder {}
     internal partial struct plainHolder {}
+    internal partial struct point {}
     internal partial struct ptrInHolder {}
     internal partial struct revHolder {}
     internal partial struct thirdHolder {}
@@ -99,5 +103,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸPromotedPointerEmbedUnexportedTailꓸlib() => builtin.initPackage(typeof(PromotedPointerEmbedUnexportedTail.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

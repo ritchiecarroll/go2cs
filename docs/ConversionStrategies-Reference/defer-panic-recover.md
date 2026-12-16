@@ -1268,6 +1268,34 @@ the copy is a statement before the call and the deferred literal reads its varia
 runs the `forkCall` shape and a deferred literal that observes a later reassignment, output-compared vs
 Go.)
 
+## A PARENTHESIZED method callee is the plain call
+`(o.Read)()`, `go (p.Report)(c)` and `defer (r.Move)(100)` are the same calls as `o.Read()`, `go p.Report(c)` and
+`defer r.Move(100)`: the parentheses select nothing and bind nothing. go2cs rewrites each such call to its plain
+form once, before any analysis reads the package (`normalizeParenMethodCalls`, parenMethodCalls.go), so the go and
+defer lowerings, the receiver-address analysis and the call emission all see one form. Only a method selection is
+rewritten; a func-typed FIELD keeps its parentheses, `(f.fn)()`, since it is a value.
+
+Read as written, the selector reached the converter as a method VALUE: `(() => oʗ1.Read())()`, which C# cannot
+call (CS0149), and which past another package's unexported embed names a field C# keeps internal (CS0122).
+Unwrapping it only where the call is emitted was not enough, because the other passes still read the
+parenthesized form: `go (p.Send)(c)` lost its bound lambda (CS1503), `defer (r.Move)(100)` lost the receiver's
+box (CS1503, CS1620, CS1615), and `(sb.WriteString)("built")` on a local nothing else addresses left the local
+unboxed (CS1929). Each now emits as its plain twin:
+
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 194, 199 -->
+```csharp
+    defer(Ꮡr.Move, (nint)100, ref ᒐ);
+…
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Report(ᴛ1), (~ppʗ1), sent.AsSendOnly());
+…
+    Ꮡsb.WriteString("built");
+```
+
+(Guarded by `parenMethodCalls_test.go`, which converts each parenthesized go, defer and plain call beside its
+plain twin and requires the same emission, and by the `PromotedPointerEmbedUnexportedTail` behavioral test, whose
+parenthesized calls go through a pointer, a pointer embed past another package's unexported embed, a value, a
+deferred pointer-receiver method on a local and a local `strings.Builder`, output compared with Go.)
+
 ## Defer/go EAGER arguments follow the enclosing closure's capture renames
 Go evaluates a deferred (or spawned) call's function value and arguments **at statement time, in the
 enclosing scope**. The defer/go emission enters its own lambda-conversion state (its callee snapshots

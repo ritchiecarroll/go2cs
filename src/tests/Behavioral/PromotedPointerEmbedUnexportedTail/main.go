@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"PromotedPointerEmbedUnexportedTail/lib"
 )
@@ -66,6 +67,22 @@ func reportLater(ch chainHolder) {
 func showAfterBump(pi ptrInHolder) {
 	pi.Bump()
 	pi.Show()
+}
+
+// point is local: parenthesized calls of its methods in go and defer statements, and on a local value whose
+// address only the call takes, are the plain calls.
+type point struct{ x, y int }
+
+func (p *point) Move(d int) { p.x += d }
+
+func (p point) Report(c chan<- int) { c <- p.x + p.y }
+
+func moveLater() (out int) {
+	r := point{1, 2}
+	defer func() { out = r.x }()
+	defer (r.Move)(100)
+	r.Move(5)
+	return 0
 }
 
 func main() {
@@ -143,6 +160,16 @@ func main() {
 	sent := make(chan int)
 	go ch.Send(sent)
 	fmt.Println("sent", <-sent)
+	go (ch.Send)(sent)
+	viaEmbed := <-sent
+	pp := &point{7, 1}
+	go (pp.Report)(sent)
+	viaPointer := <-sent
+	go (point{8, 2}.Report)(sent)
+	fmt.Println("sent", viaEmbed, viaPointer, <-sent, moveLater())
+	var sb strings.Builder
+	(sb.WriteString)("built")
+	fmt.Println(sb.String())
 	fmt.Println(apply(ch.Total), (pi.Read)())
 	c2 := chain2Holder{lib.NewChain2()}
 	c2.Plus(2)

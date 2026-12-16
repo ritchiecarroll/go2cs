@@ -261,6 +261,7 @@
   embed (`ch.Total` through `Chain{ link }`, `link{ *Tally }`), the method value now builds and binds Go's copy; it
   was CS0122. Where the value lies past the unexported embed itself (`pi.Read` through `PtrIn{ *counter }`), a method
   value, a deferred call or a `go` statement's call now stops with the new error `GO2CS2026`, naming the binding (see
-  Known issues); a plain call converts.
+  Known issues); a plain call converts. A parenthesized method call, `(pi.Read)()`, `go (p.Send)(c)` or
+  `defer (r.Move)(1)`, is now the plain call; the first was CS0149 and CS0122.
   <!-- convSelectorExpr.go nameablePromotionPath (promotedThroughHop); methodValuePastPointerRefusal.go,
        TestMethodValuePastPointerSites; COORD 002741Z, ruling 011028Z. -->

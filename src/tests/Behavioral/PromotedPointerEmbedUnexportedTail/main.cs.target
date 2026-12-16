@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using strings = strings_package;
 using lib = PromotedPointerEmbedUnexportedTail.lib_package;
 using PromotedPointerEmbedUnexportedTail;
 
@@ -91,6 +92,24 @@ internal static void showAfterBump(ptrInHolder pi) {
     pi.PtrIn.Value.Show();
 }
 
+partial struct point {
+    internal nint x, y;
+}
+
+internal static void Move(this ref point p, nint d) { p.x += d; }
+
+internal static void Report(this point p, channel/*<-*/<nint> c) { c.ᐸꟷ(p.x + p.y); }
+
+internal static nint /*out*/ moveLater() { nint @out = default; GoFrame ᒐ = default; try {
+    ref var r = ref heap<point>(new point(1, 2), out var Ꮡr);
+    defer([GoFunc("moveLater.func1")] () => {
+        @out = Ꮡr.Value.x;
+    }, ref ᒐ);
+    defer(Ꮡr.Move, (nint)100, ref ᒐ);
+    r.Move(5);
+    @out = 0;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return @out; }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string podAˢ = "pod-a"u8;
 private static readonly @string nodeBˢ = "node-b"u8;
@@ -167,6 +186,18 @@ internal static partial void main() {
     var chʗ1 = ch;
     goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), chʗ1.Chain.Value.Tally.Value, sent.AsSendOnly());
     fmt.Println("sent", ᐸꟷ(sent));
+    var chʗ2 = ch;
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), chʗ2.Chain.Value.Tally.Value, sent.AsSendOnly());
+    nint viaEmbed = ᐸꟷ(sent);
+    var pp = Ꮡ(new point(7, 1));
+    var ppʗ1 = pp;
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Report(ᴛ1), (~ppʗ1), sent.AsSendOnly());
+    nint viaPointer = ᐸꟷ(sent);
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Report(ᴛ1), new point(8, 2), sent.AsSendOnly());
+    fmt.Println("sent", viaEmbed, viaPointer, ᐸꟷ(sent), moveLater());
+    ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
+    Ꮡsb.WriteString("built");
+    fmt.Println(sb.String());
     var recvʗ3 = ch.Chain.Value.Tally.Value;
     fmt.Println(apply(() => recvʗ3.Total()), pi.PtrIn.Value.Read());
     var c2 = new chain2Holder(lib.NewChain2());
