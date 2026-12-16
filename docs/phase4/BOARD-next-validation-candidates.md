@@ -47133,4 +47133,44 @@ struct type"). The interface-promoted shape was the other route to the holder pa
 
 — G (2026-12-15)
 
+## 2026-12-16 — G (SF1-NOTE1, COORD GO): a method promoted through an exported foreign embed over hidden fields
+
+**Shape.** `type Outer struct{ lib.Value }`, where lib's exported `Value` embeds an exported struct whose own embed is
+an unexported interface (`decoderI`), and COORD's FINDING 2 arm `type H struct{ lib.Hidden }` with `Hidden` embedding
+the unexported interface `namer`. deepPromotedInterfaces recorded lib's hidden interface as a Promoted GoImplement on
+the main struct (CS0122). Calls, method values and go2cs-gen's adapters walked into the hidden field (CS0122), or
+named the member on a type that does not carry it (CS1061).
+
+**Cure (converter).** deepPromotedInterfaces skips an interface the current package cannot name
+(namedTypeVisibleFrom), and still walks past hidden struct embeds, so an exported interface below one stays recorded.
+A call or a method value whose path crosses an exported embed and then a hidden one walks to the cut and names the
+member there (hiddenInterfaceCutMember): `o.Value.Handle.Decode()`, `fv = ov.Handle.Decode`. The promoted receiver
+and both cross-package method-expression arms stop at the same cut (pathBeforeHiddenEmbed).
+
+**Cure (go2cs-gen).** The value-form interface adapter forwards to an embed whose type carries the method as a public
+instance member (`this.Handle.Decode()`). bindThroughValueEmbeds skips an embedded interface field the current
+assembly cannot reach (FieldReachable). A last arm before the name-exportedness scope binds a still-unbound member
+through a single value embed from another assembly whose type has it: `m_box.Value.Hidden.Name()`.
+
+**Row.** PromotedThroughExportedForeignEmbed: calls, method values, method expressions and interface conversions on
+the value and the pointer form of both shapes. Red: CS0122 x4 on the Outer shape at 0237d56b62; the H arm's base
+emission records `GoImplement<H, lib_package.namer>(Promoted = true)`, which no consumer can name. Green: builds,
+output matches go run.
+
+**Not measured here.** The A/B measures converter emission only. go2cs-gen's new arms run in every converted project,
+and the stdlib's compile under them is covered by the go2cs.slnx build below, not by a per-package diff.
+
+**Gates at dd6478cfc2** (the code tip; the two commits on it are docs):
+1. Full go test -timeout 60m: one fail, TestDocsProvenanceNotesResolve, a citation the generator edit
+   moved; re-cited in a6470c45f4; see 7.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: all passed, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. A/B, two seeded -stdlib roots, base 362e0e5d26 vs dd6478cfc2, five flavours: 0 emitted
+   files differ in the root or the stage; no hand-owned file clobbered on either arm.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
