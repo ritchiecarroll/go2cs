@@ -6945,6 +6945,15 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 		return false, ""
 	}
 
+	// A DEFINED POINTER operand (`type cellptr *cell`) converting to unsafe.Pointer itself or to an alias of it takes the
+	// constructor route too, for the same reason. The pointee peel above sees only a `*T`, so `unsafe.Pointer(p)` with p a
+	// cellptr was claimed here and cast the wrapper through its number, `(@unsafe.Pointer)(uintptr)(p)`: a mint that keeps
+	// no box, so p's referent was collected while the pointer was its only reference. The constructor route mints through
+	// the retaining door (unsafePointerBoxEmission).
+	if basic, isBasic := targetType.Underlying().(*types.Basic); !isPointer && isBasic && basic.Kind() == types.UnsafePointer && isNamedPointerType(originalArgType) {
+		return false, ""
+	}
+
 	// Check if the argument type is convertible to the target type. For an INTERFACE target
 	// the ORIGINAL (pointer) argument type is probed too: a pointer-to-interface conversion —
 	// `image.Image(dst)` with `dst *image.RGBA` (image/draw) — converts through the POINTER's

@@ -1,7 +1,10 @@
 namespace go;
 
 using fmt = fmt_package;
+using runtime = runtime_package;
+using atomic = sync.atomic_package;
 using @unsafe = unsafe_package;
+using sync;
 
 partial class main_package {
 
@@ -10,6 +13,17 @@ partial class intptr /*ж<nint>*/;
 partial class intptrptr /*ж<intptr>*/;
 
 partial class cellptr /*ж<cell>*/;
+
+internal static readonly ж<array<atomic.Int32>> ᏑfinalizedBy = new StaticBox<array<atomic.Int32>>(new array<atomic.Int32>(4));
+internal static ref array<atomic.Int32> finalizedBy => ref ((StaticBox<array<atomic.Int32>>)ᏑfinalizedBy).ValueSlot;
+
+internal static cellptr mintCellptr(nint n) {
+    var c = Ꮡ(new cell(n: n));
+    runtime.SetFinalizer(c.OrTypedNil(), [GoFunc("mintCellptr.func1")] (ж<cell> cΔ1) => {
+        ᏑfinalizedBy.at<atomic.Int32>(cΔ1.n / 100).Add(1);
+    });
+    return c;
+}
 
 internal static void namedPtrArm() {
     ref var n = ref heap<nint>(7, out var Ꮡn);
@@ -34,7 +48,29 @@ internal static void namedPtrArm() {
     intptr nilp = default;
     fmt.Println("named nil", new stringptr(@unsafe.Pointer.FromPinnedBox<nint>(nilp)) == default);
 
-    fmt.Println("named same address", (uintptr)ip == (uintptr)Ꮡn);
+    fmt.Println("named same address", (uintptr)ip == (uintptr)Ꮡn, (uintptr)ip == (uintptr)Ꮡn);
+
+    var (viaNamed, viaUnsafe) = (new slice<stringptr>(16), new slice<@unsafe.Pointer>(16));
+    var (viaAlias, viaBoth) = (new slice<ptr>(16), new slice<stringptr>(16));
+    foreach (var i in range(16)) {
+        viaNamed[i] = new stringptr(@unsafe.Pointer.FromPinnedBox<cell>(mintCellptr(i)));
+        viaUnsafe[i] = @unsafe.Pointer.FromPinnedBox<cell>(mintCellptr(100 + i));
+        viaAlias[i] = ptr.FromPinnedBox<cell>(mintCellptr(200 + i));
+        viaBoth[i] = (stringptr)@unsafe.Pointer.FromPinnedBox<cell>(mintCellptr(300 + i));
+    }
+    foreach (var _ᴛ1 in range(3)) {
+        churn();
+    }
+    fmt.Println("named finalized", ᏑfinalizedBy.at<atomic.Int32>(0).Load(), ᏑfinalizedBy.at<atomic.Int32>(1).Load(), ᏑfinalizedBy.at<atomic.Int32>(2).Load(), ᏑfinalizedBy.at<atomic.Int32>(3).Load());
+    nint sum = 0;
+    foreach (var i in range(16)) {
+        sum += (@unsafe.Pointer.To<cell>(viaNamed[i])).Value.n + (@unsafe.Pointer.To<cell>(viaUnsafe[i])).Value.n + (@unsafe.Pointer.To<cell>(viaAlias[i])).Value.n + (@unsafe.Pointer.To<cell>((@unsafe.Pointer)viaBoth[i])).Value.n;
+    }
+    fmt.Println("named retained", sum);
+    runtime.KeepAlive(viaNamed);
+    runtime.KeepAlive(viaUnsafe);
+    runtime.KeepAlive(viaAlias);
+    runtime.KeepAlive(viaBoth);
 }
 
 } // end main_package
