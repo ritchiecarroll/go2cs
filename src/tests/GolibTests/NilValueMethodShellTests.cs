@@ -68,6 +68,25 @@ public class NilValueMethodShellTests
 
         Assert.AreEqual("no panic: code 2", ErrorText(shell), "the pointee is read at the call, not at the bind");
     }
+
+    [TestMethod]
+    public void TheTypedHelperFollowsTheSameRule()
+    {
+        MethodInfo declared = typeof(nilshell_package).GetMethod("Error", [typeof(nilshell_package.Code)])!;
+        MethodInfo promoted = typeof(nilshell_package).GetMethod("Error", [typeof(nilshell_package.Wrap)])!;
+
+        Assert.AreEqual(Panicwrap, Message(() => GoReflect.ValueMethodPointee(global::go.ж<nilshell_package.Code>.NilBox, declared)), "nil box");
+        Assert.AreEqual(Panicwrap, Message(() => GoReflect.ValueMethodPointee<nilshell_package.Code>(null, declared)), "null");
+        Assert.AreEqual(Fault, Message(() => GoReflect.ValueMethodPointee(global::go.ж<nilshell_package.Wrap>.NilBox, promoted)), "promoted");
+        Assert.AreEqual((nint)3, GoReflect.ValueMethodPointee(new StandardBox<nilshell_package.Code>(new nilshell_package.Code { n = 3 }), declared).n);
+    }
+
+    private static string Message<T>(Func<T> read)
+    {
+        try { return "no panic: " + read(); }
+        catch (PanicException ex) { return ex.Message; }
+        catch (Exception ex) { return "threw " + ex.GetType().Name + ": " + ex.Message; }
+    }
 }
 
 // Unique to this class: the binder's decisions are process-wide and never cleared. Code declares a value Error; Wrap

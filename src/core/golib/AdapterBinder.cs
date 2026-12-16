@@ -475,6 +475,7 @@ namespace go;
         string[] methodNames = spec.MethodNames;
         MethodInvoker?[] invokers = new MethodInvoker?[methodNames.Length];
         bool[] dereference = new bool[methodNames.Length];
+        MethodInfo?[] valueMethods = new MethodInfo?[methodNames.Length];
         Func<object, Delegate>?[]? variadic = null;
 
         for (int i = 0; i < methodNames.Length; i++)
@@ -501,9 +502,10 @@ namespace go;
 
             invokers[i] = MethodInvoker.Create(bound);
             dereference[i] = isPointer && ReferenceEquals(bound, byVal);
+            valueMethods[i] = dereference[i] ? bound : null;
         }
 
-        binding = new GoShellBinding(invokers, dereference, isPointer ? valueType : null, variadic);
+        binding = new GoShellBinding(invokers, dereference, valueMethods, isPointer ? valueType : null, variadic);
         return true;
     }
 
@@ -607,13 +609,15 @@ namespace go;
 {
     private readonly MethodInvoker?[] m_invokers;
     private readonly bool[] m_dereference;
+    private readonly MethodInfo?[] m_valueMethods;
     private readonly PropertyInfo? m_pointee;
     private readonly Func<object, Delegate>?[]? m_variadic;
 
-    internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, Type? boxType, Func<object, Delegate>?[]? variadic = null)
+    internal GoShellBinding(MethodInvoker?[] invokers, bool[] dereference, MethodInfo?[] valueMethods, Type? boxType, Func<object, Delegate>?[]? variadic = null)
     {
         m_invokers = invokers;
         m_dereference = dereference;
+        m_valueMethods = valueMethods;
         m_pointee = boxType?.GetProperty(nameof(ж<int>.Value));
         m_variadic = variadic;
     }
@@ -659,8 +663,15 @@ namespace go;
         // must reach the caller as itself. Wrapped in a TargetInvocationException, recover() and fmt's
         // catchPanic do not match it (builtin.AreEqual's operator invoke, the same rule). The invokers
         // below need no flag: MethodInvoker does not wrap what the method throws.
+        // A nil pointer is Go's panic for a value method called through one, by GoReflect.ValueMethodPointee's rule:
+        // panicwrap for a method the type declares, the nil-pointer fault for a promoted one.
         if (m_dereference[index] && m_pointee is not null)
+        {
+            if (target is INilPointer { IsNilPointer: true })
+                throw GoReflect.NilValueMethodReceiver(m_valueMethods[index]!);
+
             target = m_pointee.GetValue(target, BindingFlags.DoNotWrapExceptions, null, null, null)!;
+        }
 
         MethodInvoker invoker = m_invokers[index]!;
 

@@ -47,6 +47,14 @@ makes to its receiver reaches the copy, never `*p`. The twin is a generated fram
 it. golib's method-set readers treat it as the same Go method as its original: the `*T` method table holds the
 original once, and reflect's call through a nil `*T` raises Go's panicwrap text
 (`TypeExtensions.GetGoMethodSetCandidates`).
+The two interface shells built at run time, for a type assertion or type switch from `any`, keep the same rule
+when they call a value method through the `*T` they hold: go2cs-gen's typed shell reads the pointee through
+`GoReflect.ValueMethodPointee` with the method its binder bound, and golib's object shell (the Native AOT tier,
+`GoShellBinding.Invoke`) checks for nil the same way. A nil `*T` is panicwrap's text for a method `T` declares and the
+nil-pointer fault for one it promotes, as Go's wrapper gives. (Guarded by the `NilValueMethodDynamicShell` behavioral
+test, GolibTests `NilValueMethodShellTests` and GenTests
+`InterfaceTypeTemplateTests.TheByValueArmReadsAPointerThroughGoReflectsNilRule`.) A conversion written in the source
+keeps the nil-pointer text: [Known issues](../KnownIssues.md#a-value-method-through-a-nil-pointer-can-panic-with-the-nil-pointer-text).
 <!-- the call: src/go2cs/convSelectorExpr.go valueMethodHasBoxTwin; the twin: src/gen/go2cs-gen/RecvGenerator.cs (the
      finder's ValueMethods) and Templates/ReceiverMethod/ReceiverMethodTemplate.cs (ValueReceiver).
      Go's order measured with go1.26.10: `p.Show(bump())` prints the value bump wrote, and a nil p panics after the

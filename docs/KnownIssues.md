@@ -1128,6 +1128,30 @@ should.
      TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
      changing its wanted line. -->
 
+## A value method called through a nil pointer can panic with the nil-pointer text instead of Go's {#a-value-method-through-a-nil-pointer-can-panic-with-the-nil-pointer-text}
+
+**Symptom.** A struct `T` declares a value method `M`, a nil `*T` is converted to an interface that has `M`, and
+`M` is called through it. Both programs panic, but the converted program's message can be `runtime error: invalid
+memory address or nil pointer dereference` where Go's is `value method pkg.T.M called using nil *T pointer`. This
+happens when the conversion to the interface is in the source (`var s I = p`, or `p` passed where an `I` is
+expected); the panic value is a `runtime.Error` in both programs.
+
+**Cause.** Go raises the `value method ...` text from the method wrapper it generates for `*T`. When Go's compiler
+can see the dynamic type at the call, it calls `T.M` on `*p` directly and prints the nil-pointer text instead, so
+Go's message depends on its optimizer. go2cs's adapter for a conversion in the source cannot tell which one Go chose,
+and keeps the nil-pointer text. A conversion made at run time, by a type assertion or a type switch from `any` or
+through `reflect`, gives Go's `value method ...` text, as Go does: Go cannot see the dynamic type there either.
+
+**Workaround.** Test a recovered panic as a `runtime.Error` rather than by its text.
+<!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c). Route 1 (go2cs-gen
+     ImplementGenerator's pointer adapter, `m_box.Value.M()`, ImplementGenerator.cs:902) is left as it is; routes 2
+     (InterfaceShellEmitter's typed shell) and 3 (golib GoShellBinding.Invoke, the Native AOT tier) follow
+     GoReflect.ValueMethodPointee's rule. Measured with go1.26.12: NilPointerValueReceiverCall's interface arm prints
+     the nil-pointer text under Go (devirtualized), a gen-only cure of route 1 turned it red; a //go:noinline call
+     through an interface value built by assertion prints panicwrap's. Pinned by NilValueMethodDynamicShell (route
+     2) and GolibTests NilValueMethodShellTests (route 3). klog v2.140.0 -tests: 12 verdicts failed on this text, all
+     through route 2. -->
+
 ## Package initialization outside the standard library: the limits {#package-initialization-outside-the-standard-library}
 A package outside the standard library initializes as Go does: package `main`'s entry point
 initializes every package of the program in Go's order before `main`
