@@ -2661,6 +2661,49 @@ public static class ArrayPointer<T> {
         for (nint i = copy(window, value[..]); i < window.Length; i++)
             window[i] = default!;
     }
+
+    // A RANGE OVER A PARAMETER A VIEW MAY REACH (section 24). Go's `for i, x := range p`, p a *[N]T, reads element i
+    // when round i comes, through the pointer. The parameter may hold any box kind, a view of a field's bytes over a
+    // root with no address included, which has no window to range, so each element is read through the element door,
+    // which every kind answers. The converter passes N, the array type's length; a nil pointer panics at the first
+    // read, as Go's does.
+    //
+    //     for i, x := range p     foreach (var (i, x) in ArrayPointer<T>.Elements(p, N))
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ElementRange Elements(ж<array<T>> view, nint length) => new(view, length);
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public readonly struct ElementRange
+    {
+        private readonly ж<array<T>> m_view;
+        private readonly nint m_length;
+
+        internal ElementRange(ж<array<T>> view, nint length)
+        {
+            m_view = view;
+            m_length = length;
+        }
+
+        public Enumerator GetEnumerator() => new(m_view, m_length);
+
+        public struct Enumerator
+        {
+            private readonly ж<array<T>> m_view;
+            private readonly nint m_length;
+            private nint m_index;
+
+            internal Enumerator(ж<array<T>> view, nint length)
+            {
+                m_view = view;
+                m_length = length;
+                m_index = -1;
+            }
+
+            public readonly (nint, T) Current => (m_index, m_view.ElementRef(m_index));
+
+            public bool MoveNext() => ++m_index < m_length;
+        }
+    }
 }
 
 // Go's `(*[unsafe.Sizeof(s)]byte)(unsafe.Pointer(&s))[lo:hi]` as a direct argument of copy, where s's struct is

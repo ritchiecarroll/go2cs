@@ -1759,6 +1759,32 @@ The rule and its guards are in
      (measured with the cut converter: the named target refuses by name, the array element's field panics on index),
      and the one-element view's served forms are named. -->
 
+## An array view passed to a parameter is read in place only within its own package {#an-array-view-passed-to-a-parameter-is-read-in-place-only-within-its-own-package}
+
+A pointer to an array taken over other memory, `(*[25]uint64)(unsafe.Pointer(&d.a))`, has no array value of its own,
+so the converted function that receives it as a `*[25]uint64` reads and writes its elements in place, as Go does:
+an index, a store of the whole array, a load, a range, a slice and an element's address. The converter finds those
+functions by following the calls a package makes to its own functions and methods. Three shapes are not followed:
+
+- **A call from another package.** An exported `func F(a *[N]E)` that only another package calls with such a view
+  panics on entry ("native-backed array ... has no array<T> to dereference"), where Go reads the array.
+- **An indirect call, or a view stored first.** A call through a function value, a method value or an interface,
+  and a view that reaches the function through a struct field or a variable a closure assigns, panic the same way.
+- **A view of a struct that holds a reference.** When the struct the view is taken from holds a reference (a
+  string, a slice, a pointer), the function can index it, load it, store it and range it, but a slice of it and the
+  address of one element panic by name, as they do for the view itself (see
+  [the same-type view entry](#a-same-type-array-view-of-a-struct-field-has-three-limits)).
+
+**Workaround.** Pass the view to a function of the same package, called by name, or copy the array, work on the
+copy and store it back (`v := *p; f(&v); *p = v`).
+
+The rule and its guard are in docs/phase4/DESIGN-array-pointer-doors.md, section 24.
+<!-- 2026-12-16, P6 sha3 seat (claude/p6-sha3-native-array off master 2fee9c02ae), COORD ruling 20261216T082307Z, P5
+     design read 20261216T083100Z (the three limits). Census before the cut: one live site in the atlas,
+     golang.org/x/crypto/sha3 legacy_hash.go:117 (5 C#-only failures), the standard library 0 live on three GOOS.
+     Guards: behavioral ArrayViewParameter (output-compared, red at 2fee9c02ae: panic at permute's call), converter
+     TestArrayViewParameterReadsThroughItsBox. -->
+
 ## A non-literal array stored into another package's inline array does not compile {#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1929 on `Assign`) when it stores an array value other than a

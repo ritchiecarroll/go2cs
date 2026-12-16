@@ -266,6 +266,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayValueCopySites() => CheckTarget("ArrayValueCopySites");
 
     [TestMethod]
+    public void CheckArrayViewParameter() => CheckTarget("ArrayViewParameter");
+
+    [TestMethod]
     public void CheckArrayViewWholeAssign() => CheckTarget("ArrayViewWholeAssign");
 
     [TestMethod]

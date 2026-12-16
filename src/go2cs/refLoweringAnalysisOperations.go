@@ -239,6 +239,9 @@ type refLoweringPackageResult struct {
 	// address-connected use feeds a lowered position (§3.3's reversion predicate) — the escape
 	// analysis consults it to leave the variable a plain local (no heap box, no eager slot).
 	RevertedLocalVars map[*types.Var]bool `json:"-"`
+	// ArrayViews holds the variables and parameters a view `(*[N]E)(p)` may reach (arrayViewParams.go): the
+	// classifier keeps such an argument boxed, and the callee reads the parameter through its box.
+	ArrayViews *arrayViewParamSets `json:"-"`
 }
 
 // packageRefLoweringResult is the package-scope registry the conversion drivers record into —
@@ -296,7 +299,10 @@ func analyzeRefLowering(fset *token.FileSet, syntax []*ast.File, pkg *types.Pack
 		},
 		paramOwner: map[*types.Var]refPosKey{},
 		funcDecls:  map[*types.Func]*ast.FuncDecl{},
+		arrayViews: collectArrayViewParams(syntax, pkg, info),
 	}
+
+	analysis.result.ArrayViews = analysis.arrayViews
 
 	// Pass 1: collect package-level function candidates (and the X5 function-level exclusions that
 	// are visible from the declaration alone — including the hand-own arms).
@@ -376,6 +382,9 @@ type refLoweringAnalysis struct {
 
 	// funcDecls maps a package-level function object to its declaration (bodies walked in pass 3).
 	funcDecls map[*types.Func]*ast.FuncDecl
+
+	// arrayViews is the package's view reach (collectArrayViewParams), read by classifyArgShape.
+	arrayViews *arrayViewParamSets
 }
 
 // collectFunc records one FuncDecl: package-level functions become candidate records (with X5
@@ -801,6 +810,12 @@ func (a *refLoweringAnalysis) classifyArgShape(arg ast.Expr, deferGo bool) (shap
 			if obj.Parent() != nil && obj.Parent().Parent() == types.Universe {
 				// Package-scope pointer var: carries its box exactly like a local pointer var.
 				return refShapePointerVar, "global"
+			}
+
+			if a.arrayViews.mayHoldView(obj) {
+				// A view may reach it: a ref-lowered position derefs the box at the call, which a view has no
+				// array<E> to answer (arrayViewParams.go), so the position keeps the box.
+				return refShapeOtherVeto, "array-view"
 			}
 		}
 

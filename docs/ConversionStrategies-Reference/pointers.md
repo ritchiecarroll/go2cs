@@ -4584,6 +4584,96 @@ converter's `TestNativeFieldArrayViewEmitsTheDoorAndElementRef`,
 `TestNativeFieldArrayViewWholeArrayGoesThroughTheHelpers` and
 `TestNativeFieldArrayViewTakesAChainOfFieldSelections`.
 
+## A pointer parameter that a view reaches reads its elements through the pointer
+
+A view such as `(*[25]uint64)(unsafe.Pointer(&d.a))` has no array value of its own: its elements are the memory
+it names. When a package passes one to a `*[N]E` parameter of its own functions, directly or through a variable
+that holds it, the converter keeps the parameter a pointer and reads it in place, wherever the caller's pointer
+came from. The shape is `golang.org/x/crypto/sha3`'s, a pointer that is either a fresh array or a view:
+
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:16-27 -->
+```go
+// mix reads and writes every element.
+func mix(a *[25]uint64) {
+	for i := range a {
+		a[i] = a[i]*31 + uint64(i)
+	}
+}
+
+// twice passes the pointer on.
+func twice(a *[25]uint64) {
+	mix(a)
+	mix(a)
+}
+```
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:100-109 -->
+```go
+func (d *state) permute() {
+	var a *[25]uint64
+	if uintptr(unsafe.Pointer(&d.a))%8 != 0 {
+		a = new([25]uint64)
+	} else {
+		a = (*[25]uint64)(unsafe.Pointer(&d.a))
+	}
+	twice(a)
+	d.n++
+}
+```
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:13-22 -->
+```csharp
+internal static void mix(/*[25]*/ ж<array<uint64>> a) {
+    foreach (var i in range(25)) {
+        a.ElementRef(i) = a.ElementRef(i) * 31 + (uint64)i;
+    }
+}
+
+internal static void twice(/*[25]*/ ж<array<uint64>> a) {
+    mix(a);
+    mix(a);
+}
+```
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:95-106 -->
+```csharp
+internal static void permute(this ж<state> Ꮡd) {
+    ref var d = ref Ꮡd.DerefOrNull();
+
+    ж<array<uint64>> a = ж<array<uint64>>.NilBoxOfDims(25L);
+    if ((uintptr)Ꮡd.Ꮡa % 8 != 0) {
+        a = Ꮡ(new array<uint64>(25));
+    } else {
+        a = @unsafe.ArrayPointer<uint64>.Of(Ꮡd.Ꮡa, 25);
+    }
+    twice(a);
+    d.n++;
+}
+```
+
+The parameter is the pointer, `ж<array<uint64>>`, with no value alias, and the call passes it as it is. Every
+form reads through it: an index is `a.ElementRef(i)`; `*a` read for its value is
+`@unsafe.ArrayPointer<E>.Load(a)` and `*a = v` is `@unsafe.ArrayPointer<E>.Store(a, v)`; a range over the
+pointer reads each element when its round comes, `foreach (var (i, x) in @unsafe.ArrayPointer<E>.Elements(a, N))`,
+and a range over `*a` copies once, `range(@unsafe.ArrayPointer<E>.Load(a))`, as Go's does; a slice is
+`a.slice(lo, hi)` and an element's address `a.at<E>(i)`. Each answers an ordinary array as well, so a function
+that is also called with `&m` reads `m` the same way. A function no view reaches keeps the usual form, a
+`ref array<E>` parameter or a value alias.
+
+**Why.** A pointer parameter normally opens with `ref var a = ref Ꮡa.DerefOrNull();`, or is lowered to
+`ref array<E>` at every call, and both read the pointer's array value once. A view has none to read, so that read
+panics by name. Reading through the pointer works for every kind of pointer the parameter can hold.
+
+**Limits.** The calls followed are the package's own direct calls of its functions and methods. A view passed
+from another package, through a function value, a method value or an interface, or stored in a struct field
+first, reaches a parameter that opens with the value alias, which panics by name. Over a struct that holds a
+reference, a slice of the view and an element's address panic by name, as for the view itself. See
+[the Known issues entry](../KnownIssues.md#an-array-view-passed-to-a-parameter-is-read-in-place-only-within-its-own-package).
+<!-- 2026-12-16, P6 sha3 seat (claude/p6-sha3-native-array off master 2fee9c02ae), COORD ruling 20261216T082307Z.
+     Design: docs/phase4/DESIGN-array-pointer-doors.md section 24. Before it the callee read `.Value` through a
+     ref-lowered call or an entry alias, and golang.org/x/crypto/sha3's five legacy Keccak tests panicked in C#. -->
+
+Guarded by: the behavioral program `ArrayViewParameter` (a view of a plain struct and of a struct that holds a
+reference, through every form above, against Go, with an ordinary array through the same functions), and the
+converter's `TestArrayViewParameterReadsThroughItsBox`.
+
 ## A same-type array view of a struct field
 
 `(*[N]T)(unsafe.Pointer(&p.f))` where `f` is itself a `T` reads `f` and the fields after it as the array's

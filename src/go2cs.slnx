@@ -501,6 +501,7 @@
     <Project Path="tests/Behavioral/ArraySwitchCases/ArraySwitchCases.csproj" />
     <Project Path="tests/Behavioral/ArrayTypeArgZeroRefusals/ArrayTypeArgZeroRefusals.csproj" />
     <Project Path="tests/Behavioral/ArrayValueCopySites/ArrayValueCopySites.csproj" />
+    <Project Path="tests/Behavioral/ArrayViewParameter/ArrayViewParameter.csproj" />
     <Project Path="tests/Behavioral/ArrayViewWholeAssign/ArrayViewWholeAssign.csproj" />
     <Project Path="tests/Behavioral/ArrayWideIndexAddress/ArrayWideIndexAddress.csproj" />
     <Project Path="tests/Behavioral/AtlasNamedRefusals/AtlasNamedRefusals.csproj" />
