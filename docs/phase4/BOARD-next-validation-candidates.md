@@ -47547,4 +47547,62 @@ P3's NOTE 4 (two walls at base and tip alike) is P5's next seat by COORD 111745Z
 
 — P5 (2026-12-16)
 
+## 2026-12-16 — P5 (COORD 20261216T111745Z and 132702Z, P3's NOTE 4 on the F2 fold): two walls behind a generic defined type from another package — CURED, claude/p5-note4-generic-walls
+
+**Wall A, CS0308.** A library's `type ID[T any] int` did not build in its own emission. The struct branch of
+visitIdent.go, for a defined type over a basic or named type, wrote `partial struct ID /*num:nint*/;` and the record
+`public partial struct ID {}` with no type parameters, while every use spells `ID<T>`. The array, map, channel and
+slice shells call getGenericDefinition; this branch did not, and its comment described a parameter list it never
+wrote (it came in for lifted local types, which can never be generic).
+
+**Cure A.** The branch calls getGenericDefinition and writes the type parameters and constraints into the declaration
+and the record: `partial struct ID<T> /*num:nint*/;`, `public partial struct ID<T> {}`, and for `Small[T ~int | ~int8]
+uint8` the union's `where T : /* ~int | ~int8 */ …` clause.
+
+**Wall B, CS1620.** `lib.ViaPtr[int]{*Inner}` by value as `lib.Namer`, with `Name` on a pointer receiver promoted
+through the embedded `*Inner`, failed alone with CS1620 x2 in the generated value adapter.
+StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods matched an extension's receiver to the closed
+`ViaPtr<nint>` by symbol equality, while the promoted forwarder is declared over the open receiver,
+`Name<T>(this ref ViaPtr<T>)`. The scan never found it, so the adapter passed its readonly field without `ref`.
+
+**Cure B.** ReceiverIsType also accepts a receiver that is the same definition over the method's own type parameters,
+in order. The adapter now copies and passes the copy by ref (`var copy‿ = m_value; … Name(ref copy‿)`), the shape a
+non-generic struct already gets.
+
+**Commits.** red f37733f1e8 (converter pin TestGenericDefinedBasicTypeDeclaresItsTypeParameters, 6 red at base;
+GenTests AGenericStructsByRefReceiverForwardsThroughACopyAndCompiles, CS1620 x2 at base, with errors now scoped per
+adapter; new row GenericDefinedForeignShapes with sub-package gdlib, Compile red at base on CS0308), cure A
+f0a5c7c05c, cure B d99a97ef3a, golden e76d6a861e (gdlib only; main.cs unchanged), docs d2c05e9dc4 (the reference
+section on generic defined types now covers a basic underlying type; P3's F2 NIT1 and NIT2), NEWS re-cite 53b2d3fed3.
+
+**Gates.**
+- the row: Transpile, Compile, Target and Output 1/1; Output 1 compared, 0 failed; golden equals the emission.
+- converter go test ./... -count=1 at 53b2d3fed3: every package ok (go2cs 1158 s, repoguard 286 s).
+- GenTests: 1053 passed, 0 failed.
+- CNR at 53b2d3fed3: NO REGRESSION, 1710 packages byte-identical (1691 behavioral, 19 Performance; 13
+  platform-exclusive skipped).
+- std generated sources: go2cs-stdlib.slnx built (default flavour) with the generator at f0a5c7c05c and at the
+  cure, every Generated tree diffed: 18,054 files each, identical. Control in the same run: the row's generated
+  ViaPtr adapter differs in exactly one file, and the row builds with the cure and fails CS1620 x2 without it.
+- full behavioral suite: 1367 measurable projects in four disjoint slices (342 + 342 + 342 + 341), with
+  build output purged between slices: Transpile, Compile and Target 1367/1367; Output 1338 compared, 0 failed, 29
+  skipped, 8 of them main programs the runner names as having no [GoTestMatchingConsoleOutput] (ChannelSendToClosed,
+  FirstClassFunctions, ForVariants, GoCallVariations, RangeStatements, SelectStatement, StructWithPointer,
+  TypeConversionReturnType). The tree read clean after the run, 0 tracked files deleted. A first one-shot run died
+  when the disk filled (MSB3883) and is NOT MEASURED; slices 3 and 4 were refused once by the 25 GB disk preflight
+  before any work, then run.
+
+**Predictions, scored as worded (post COORD 133241Z).**
+- Wall A: CNR NO REGRESSION apart from the new row: MET. A std two-seeded reconvert moving 0 files: NOT MEASURED as
+  a reconvert; the census it rested on (0 of 76 generic declarations in GOROOT src reach the branch with type
+  parameters) stands, and the converter go test is green.
+- Wall B: std generated-source A/B 0 files moved: MET (18,054 identical, default flavour only). Full behavioral suite
+  green with no golden moved: MET (the tree read clean after all four slices, so no
+  golden moved).
+- Reach: I wrote that the helper has four callers; it has six (ImplementGenerator 887, 1029, 1036, 1807, 1854, 2105).
+  The two I missed are the value adapter's own-member set (1807) and the multi-embed hop paths (2105); the A/B
+  above measures all six together.
+
+— P5 (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
