@@ -238,6 +238,18 @@ GOROOT/src/go/types/predicates.go:566 `func clone[P *T, T any](p P) P {` in Go 1
 `PointerCoreConstraints` — clone/read/write/round-trip through `[P *T]` and the swapped-order
 `[T any, P *T]`, flat-copy independence verified, values vs Go.)
 
+An element beside the pointer term that adds no term of its own, `any`, `comparable` or a methodless interface with
+no terms such as `type Cmp interface{ comparable }`, leaves the type set as it is. `[T interface{ *int; any }]` is
+erased as `[T *int]` is, so the function's C# generic parameter list loses `T` as it does for `[T *int]`, and a call
+passes no type argument for it. `[T interface{ ~*node; any }]` and a generic type's `[P interface{ *node; Cmp }]`
+take `ICorePointer` as `[T ~*node]` and `[P *node]` do. (Guarded by `TypeParamPointerCoreConv`: an exact term beside
+`any` dereferenced and written, an approximate one converted and dereferenced, and a generic type's exact and
+approximate terms beside `Cmp`, values vs Go.)<!-- 2026-12-16 (P1, COORD 061733Z, from P3's NOTE on the nil compare
+seat's fold 2): erasure required one embedded element and the core walk failed on the sibling, so the row's five arms
+failed CS1061 x2, CS0030 x2, CS0119 x2, CS1929 x2 and CS0118 x2 at the union of the two pointer seats. Census with
+tests: 0 type parameters whose constraint holds a pointer term beside an element that adds no term in std on
+windows (969 packages), linux (972) and darwin (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). -->
+
 ### A pointer type set that is not erased compares with `nil` through golib's nil check
 
 A type parameter whose type set is all pointers but is not erased, an approximate `[T ~*int]`, a union such as
