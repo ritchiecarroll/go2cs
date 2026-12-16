@@ -49,19 +49,6 @@ partial struct Shallow {
     /*embed*/ public L L;
 }
 
-partial struct M {
-    /*embed*/ public L L;
-}
-
-partial struct N {
-    /*embed*/ public M M;
-}
-
-partial struct Deep {
-    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
-    /*embed*/ public N N;
-}
-
 partial struct W2 {
     /*embed*/ public PtrOuter PtrOuter;
 }
@@ -142,13 +129,7 @@ internal static void main() {
     
     var shʗ1 = sh;
     var shf = () => shʗ1.Decode();
-    ref var dw = ref heap<Deep>(new Deep(lib.NewHandle("deep"), new N()), out var Ꮡdw);
-    lib.Decoder dwd = dw;
-    lib.Decoder dwpd = new DeepжDecoder(Ꮡdw);
-    
-    var dwʗ1 = dw;
-    var dwf = dwʗ1.Handle.Decode;
-    fmt.Println(sh.Decode(), shd.Decode(), shpd.Decode(), shf(), dw.Handle.Decode(), dwd.Decode(), dwpd.Decode(), dwf());
+    fmt.Println(sh.Decode(), shd.Decode(), shpd.Decode(), shf());
 
     ref var h2 = ref heap<lib.Handle>(lib.NewHandle("w2"), out var Ꮡh2);
     ref var w2 = ref heap<W2>(new W2(new PtrOuter(Ꮡh2)), out var Ꮡw2);

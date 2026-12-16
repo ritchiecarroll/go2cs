@@ -306,6 +306,8 @@ public class ImplementGenerator : ISourceGenerator
             SemanticModel semanticModel = context.Compilation.GetSemanticModel(syntaxTree);
 
             string packageNamespace = GetNamespace(namespaceSyntax) ?? Namespace;
+            // The members ForeignInstanceMemberPath cannot rank for this record, each reported once (UnrankedMember).
+            HashSet<string> unrankedMembers = new(StringComparer.Ordinal);
             // A record whose file holds no package class has nowhere to place its implementation. An
             // ERROR, not a skip: the record is otherwise valid, and an adapter reached only dynamically
             // (an embed's Promoted record has no cast site to fail) would go missing from a green build.
@@ -1426,11 +1428,16 @@ public class ImplementGenerator : ISourceGenerator
                     {
                         string simpleName = GetSimpleName(method.Name);
 
-                        if (!forwardReceivers.ContainsKey(simpleName) &&
-                            ForeignInstanceMemberPath(walkType, simpleName.TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly) is string foreignPath)
-                        {
+                        if (forwardReceivers.ContainsKey(simpleName))
+                            continue;
+
+                        string? foreignPath = ForeignInstanceMemberPath(walkType, simpleName.TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly, out bool unranked);
+
+                        if (unranked)
+                            ReportUnrankedMember(context, attributeSyntax, walkType, simpleName.TrimStart('@'), unrankedMembers);
+
+                        if (foreignPath is not null)
                             forwardReceivers[simpleName] = $"m_box.Value.{foreignPath}";
-                        }
                     }
                 }
 
@@ -2029,7 +2036,8 @@ public class ImplementGenerator : ISourceGenerator
                     ? ValueEmbedHolderClasses(holderHopType)
                     : null,
                 ForeignInstancePaths = structType is INamedTypeSymbol instanceWalkType
-                    ? ForeignInstanceMemberPaths(instanceWalkType, partialMethods, syntaxContext.SemanticModel.Compilation.Assembly)
+                    ? ForeignInstanceMemberPaths(instanceWalkType, partialMethods, syntaxContext.SemanticModel.Compilation.Assembly,
+                        member => ReportUnrankedMember(context, attributeSyntax, instanceWalkType, member, unrankedMembers))
                     : null,
                 UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
             }
@@ -3388,8 +3396,9 @@ public class ImplementGenerator : ISourceGenerator
         return names.Count == 0 ? null : names;
     }
 
-    // The members of methods that ForeignInstanceMemberPath finds a path for, by name with the path, or null when none.
-    private static Dictionary<string, string>? ForeignInstanceMemberPaths(INamedTypeSymbol structType, IEnumerable<MethodInfo> methods, IAssemblySymbol current)
+    // The members of methods that ForeignInstanceMemberPath finds a path for, by name with the path, or null when none;
+    // reportUnranked hears each member the walk cannot rank.
+    private static Dictionary<string, string>? ForeignInstanceMemberPaths(INamedTypeSymbol structType, IEnumerable<MethodInfo> methods, IAssemblySymbol current, Action<string> reportUnranked)
     {
         Dictionary<string, string> paths = new(StringComparer.Ordinal);
 
@@ -3397,7 +3406,15 @@ public class ImplementGenerator : ISourceGenerator
         {
             string name = GetSimpleName(method.Name).TrimStart('@');
 
-            if (!paths.ContainsKey(name) && ForeignInstanceMemberPath(structType, name, current) is string path)
+            if (paths.ContainsKey(name))
+                continue;
+
+            string? path = ForeignInstanceMemberPath(structType, name, current, out bool unranked);
+
+            if (unranked)
+                reportUnranked(name);
+
+            if (path is not null)
                 paths[name] = path;
         }
 
@@ -3419,16 +3436,19 @@ public class ImplementGenerator : ISourceGenerator
     // found at the next level is at Go depth i + 2 exactly, so in a program Go accepts it is the shallower one (`struct{
     // lib.Handle; L }` with `L struct{ X }` calls X's method): the walk looks one level further before it answers, and
     // gives the member up to the other arms when that level declares it. A member of this assembly two or more levels
-    // deeper cannot be ranked against the hidden depth; the walk keeps the foreign struct's (docs/KnownIssues.md). Go
-    // methods that go2cs-gen promotes in this compilation are not visible to this walk (a generator does not see
-    // another's output), so a struct of this assembly is read by its declared methods, interface fields and embeds.
-    private static string? ForeignInstanceMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current)
+    // deeper cannot be ranked against the hidden depth: the walk sets unranked, and the record reports it as an error
+    // rather than guess (UnrankedMember, docs/KnownIssues.md). Go methods that go2cs-gen promotes in this compilation
+    // are not visible to this walk (a generator does not see another's output), so a struct of this assembly is read
+    // by its declared methods, interface fields and embeds.
+    private static string? ForeignInstanceMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out bool unranked)
     {
         List<(string Path, INamedTypeSymbol Type)> level = [("", structType)];
         HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default) { structType };
         string? candidate = null;
+        int candidateLevel = 0;
+        unranked = false;
 
-        while (level.Count > 0)
+        for (int depth = 0; level.Count > 0; depth++)
         {
             List<string> found = [];
             bool declaredOtherwise = false;
@@ -3459,22 +3479,44 @@ public class ImplementGenerator : ISourceGenerator
                 }
             }
 
-            // The level after a foreign find: a member here is shallower than the foreign struct's, or a second one.
             if (candidate is not null)
-                return found.Count > 0 || declaredOtherwise ? null : candidate;
+            {
+                // The level after a foreign find: a member here is shallower than the foreign struct's, or a second one.
+                if (depth == candidateLevel + 1 && (found.Count > 0 || declaredOtherwise))
+                    return null;
 
-            if (found.Count > 0 || declaredOtherwise)
+                // Deeper: the member here cannot be ranked against the foreign struct's hidden depth.
+                if (found.Count > 0 || declaredOtherwise)
+                {
+                    unranked = true;
+                    return candidate;
+                }
+            }
+            else if (found.Count > 0 || declaredOtherwise)
             {
                 if (found is not [string single] || declaredOtherwise)
                     return null;
 
                 candidate = single;
+                candidateLevel = depth;
             }
 
             level = next;
         }
 
         return candidate;
+    }
+
+    // Reports, once per member of a record, a member Go promotes both through another assembly's struct, whose hidden
+    // depth this assembly cannot see, and through a struct of this assembly two or more levels below it.
+    private static void ReportUnrankedMember(GeneratorExecutionContext context, AttributeSyntax attributeSyntax, INamedTypeSymbol structType, string member, HashSet<string> reported)
+    {
+        if (!reported.Add(member))
+            return;
+
+        context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UngeneratableRecord, attributeSyntax.GetLocation(), attributeSyntax.ToString(),
+            $"Go promotes '{member}' to '{structType.Name}' through another package's struct, behind fields this assembly cannot see, and through a struct " +
+            $"of this package further down; which one Go calls depends on a depth go2cs-gen cannot read. Declare '{member}' on '{structType.Name}', calling the one Go selects"));
     }
 
     // Whether type declares a Go method named member: a static of its package class, method holders or promoted-method

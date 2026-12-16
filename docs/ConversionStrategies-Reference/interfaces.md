@@ -891,7 +891,7 @@ The struct the walk stops at may be EXPORTED, embedded by a struct of the callin
 every emission walks that far and names `Handle`'s own member: a call and a method value, on a value or through a
 pointer, and a method expression.
 
-<!-- source: src/tests/Behavioral/PromotedThroughExportedForeignEmbed/main.cs.target:72 -->
+<!-- source: src/tests/Behavioral/PromotedThroughExportedForeignEmbed/main.cs.target:59 -->
 ```csharp
     fmt.Println(o.Value.Handle.Decode(), ov.Handle.Decode(), o.Value.Handle.N(), ov.Handle.N());
 ```
@@ -910,20 +910,22 @@ assembly cannot reach. `type H struct{ lib.Hidden }` over `Hidden{namer}` is the
 `Handle`'s member sits at least one depth below `Handle`, behind fields the calling assembly cannot see, so the walk
 looks one level past the foreign struct before it forwards. In `struct{ lib.Handle; L }` with `L struct{ X }`, X's
 `Decode` is at depth 2 and `Handle`'s at 3, so Go calls X's, and the adapters do too. A method of the calling package
-two or more levels below the foreign struct cannot be ranked against the hidden depth; the adapters call the foreign
-struct's member, which is Go's choice in `struct{ lib.Handle; N }` with X three embeds down, and not always
-(see [Known issues](../KnownIssues.md#a-method-promoted-behind-another-packages-hidden-fields-ranks-above-a-deeper-local-one)).
+two or more levels below the foreign struct cannot be ranked against the hidden depth, so go2cs-gen refuses the record
+with GO2CS0003 rather than guess
+(see [Known issues](../KnownIssues.md#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused)).
 <!-- G, 2026-12-16, P3's SF1 close-check NOTE1, and the NOTE4 subagent read's FINDING 2 (`H{lib.Hidden}`). At the
      base converter the row's package_info names lib's hidden interfaces in three Promoted records, CS0122. The
      Wrap and Both arms are the NOTE1 review's SF-1 and SF-2: go2cs-gen took a single foreign value embed only,
-     CS1061 and CS1929 in their adapters. Shallow, Deep and W2 are COORD's close-check of the fold (Nit A, Nit B):
-     at the fold's first gen, Shallow's two adapters called Handle's Decode where Go calls X's (it built and printed
-     the wrong value), and W2's two adapters failed CS1929; Deep was right. -->
+     CS1061 and CS1929 in their adapters. Shallow and W2 are COORD's close-check of the fold (Nit A, Nit B): at the
+     fold's first gen, Shallow's two adapters called Handle's Decode where Go calls X's (it built and printed the
+     wrong value), and W2's two adapters failed CS1929. The refusal is COORD's ruling on the unranked case: a guess
+     that built and ran wrong on a probe (a local X three embeds down beside a member five deep). GenTests
+     ForeignHiddenDepthRankTests asserts it. -->
 Guarded by: `PromotedThroughExportedForeignEmbed` (`Outer` by value and by pointer, a pointer embed, a
 pointer-receiver method of the hidden struct, an exported interface below a hidden struct embed, `H{lib.Hidden}`
-and its pointer embed, `Wrap{Outer}`, `struct{ lib.Handle; lib.Hidden }`, a calling-package method shallower and
-deeper than the hidden one, `W2{PtrOuter}`, and each struct as lib's exported interface by value and by pointer;
-values vs Go).
+and its pointer embed, `Wrap{Outer}`, `struct{ lib.Handle; lib.Hidden }`, a calling-package method shallower than
+the hidden one, `W2{PtrOuter}`, and each struct as lib's exported interface by value and by pointer; values vs Go),
+and GenTests `ForeignHiddenDepthRankTests` (the refusal, the ranked case, and a foreign member with no local rival).
 
 ## A value embed promotes its pointer-receiver methods into the outer POINTER method set
 Go's rule has no exportedness clause: for `type S struct{ E; … }` embedding `E` **by value**, the method
