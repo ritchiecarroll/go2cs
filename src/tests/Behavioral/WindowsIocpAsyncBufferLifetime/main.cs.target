@@ -57,7 +57,16 @@ internal static void main() { GoFrame ᒐ = default; try {
         throw panic(errΔ1);
     }
 
-    var w = Ꮡ(new watch(path: dir, buf: new slice<byte>(4096)));
+    var buf = new slice<byte>(4096);
+
+    slice<slice<byte>> filler = default;
+    for (nint i = 0; i < 2000; i++) {
+        filler = append(filler, new slice<byte>(128));
+    }
+
+    var w = Ꮡ(new watch(path: dir, buf: buf));
+
+    filler = default;
 
     var errΔ2 = syscall.ReadDirectoryChanges(h, Ꮡ(w.buf, 0), (uint32)len(w.buf), false,
         syscall.FILE_NOTIFY_CHANGE_FILE_NAME, nil, w.Ꮡov, 0); if (errΔ2 != nil) {

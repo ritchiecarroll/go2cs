@@ -62,7 +62,20 @@ func main() {
 		panic(err)
 	}
 
-	w := &watch{path: dir, buf: make([]byte, 4096)}
+	// Short-lived filler allocated just before w, and dropped before the collections: a
+	// compacting collector then slides w down over the freed filler while the kernel holds the
+	// address of w.ov. The buffer is allocated on its own, before the filler: an object that
+	// sits beside a held buffer stays where it is, which would hide the move.
+	buf := make([]byte, 4096)
+
+	var filler [][]byte
+	for i := 0; i < 2000; i++ {
+		filler = append(filler, make([]byte, 128))
+	}
+
+	w := &watch{path: dir, buf: buf}
+
+	filler = nil
 
 	if err := syscall.ReadDirectoryChanges(h, &w.buf[0], uint32(len(w.buf)), false,
 		syscall.FILE_NOTIFY_CHANGE_FILE_NAME, nil, &w.ov, 0); err != nil {
