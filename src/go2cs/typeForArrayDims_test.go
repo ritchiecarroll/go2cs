@@ -281,7 +281,7 @@ func Lens() (any, any, any, any) {
 		t.Fatalf("the control: the defined map type's declaration must carry its key stamp; emitted:\n%s", cs)
 	}
 
-	const declaration = "partial class PM /*ж<map<array<int32>, bool>>*/;"
+	const declaration = "partial struct PM /*ж<map<array<int32>, bool>>*/;"
 
 	// The check's own controls: a prefix stamp and an attribute line above the declaration must both read as stamped.
 	for _, stamped := range []string{

@@ -82,7 +82,7 @@ func main() {
 		line = strings.TrimSpace(line)
 
 		for _, name := range []string{"P", "P2"} {
-			if strings.HasSuffix(line, "partial class "+name+" /*ж<array<nint>>*/;") {
+			if strings.HasSuffix(line, "partial struct "+name+" /*ж<array<nint>>*/;") {
 				lines[name] = line
 			}
 		}
@@ -90,12 +90,12 @@ func main() {
 
 	// Control: the named pointer-to-array itself carries the stamp, so the arm below reads the stamping
 	// route's own output and cannot pass because no declaration was stamped at all.
-	if want := "/*[4]*/ partial class P /*ж<array<nint>>*/;"; lines["P"] != want {
+	if want := "/*[4]*/ partial struct P /*ж<array<nint>>*/;"; lines["P"] != want {
 		t.Fatalf("control: want %q in main.cs, got %q:\n%s", want, lines["P"], mainCs)
 	}
 
 	// The pin: P2 is P's pointer struct with no dims stamp.
-	if want := "partial class P2 /*ж<array<nint>>*/;"; lines["P2"] != want {
+	if want := "partial struct P2 /*ж<array<nint>>*/;"; lines["P2"] != want {
 		t.Errorf("pinned gap moved: want %q in main.cs, got %q. If P2 now carries /*[4]*/, the gap is cured: "+
 			"remove its bullet from docs/KnownIssues.md and update this test.\n%s", want, lines["P2"], mainCs)
 	}

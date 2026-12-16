@@ -152,7 +152,7 @@ func main() { Exported() }
 	// Rule 2 — every lift of this function is internal, whatever the case of anything in its name.
 	for _, decl := range []string{
 		"internal partial struct Exported_myTime",
-		"internal partial class Exported_BigP",
+		"internal partial struct Exported_BigP",
 		"internal partial struct Exported_s",
 	} {
 		if !strings.Contains(mainCs, decl) {
