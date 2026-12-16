@@ -7,6 +7,7 @@ package main
 
 import (
 	"fmt"
+	"net/netip"
 
 	"PromotedThroughExportedForeignEmbed/lib"
 )
@@ -44,6 +45,38 @@ type Shallow struct {
 }
 
 type W2 struct{ PtrOuter }
+
+// X reached through a generic embed (A3) and an alias embed (A6), one level below Handle, and through a generic
+// embed beside a local struct that holds Handle one level down (A9): Go calls X's each time. The walk read embeds
+// by name, so it never saw these and forwarded to Handle's member. Deeper, they are refused (GenTests). NA keeps
+// a foreign method beside a generic embed: the forwards that assume one value embed no longer apply to it.
+type Gn[T any] struct{ X }
+
+type A3 struct {
+	lib.Handle
+	Gn[int]
+}
+
+type XA = X
+
+type L6 struct{ XA }
+
+type A6 struct {
+	lib.Handle
+	L6
+}
+
+type Mid9 struct{ lib.Handle }
+
+type NA struct {
+	netip.Addr
+	Gn[int]
+}
+
+type A9 struct {
+	Mid9
+	Gn[int]
+}
 
 func main() {
 	o := &Outer{lib.NewHandle("p")}
@@ -119,4 +152,19 @@ func main() {
 	var w2pd lib.Decoder = &w2
 	w2f := w2.Decode
 	fmt.Println(w2.Decode(), w2d.Decode(), w2pd.Decode(), w2f())
+
+	a3 := A3{lib.NewHandle("a3"), Gn[int]{}}
+	a6 := A6{lib.NewHandle("a6"), L6{}}
+	a9 := A9{Mid9{lib.NewHandle("a9")}, Gn[int]{}}
+	var a3d, a3pd lib.Decoder = a3, &a3
+	var a6d, a6pd lib.Decoder = a6, &a6
+	var a9d, a9pd lib.Decoder = a9, &a9
+	a3f, a6f, a9f := a3.Decode, a6.Decode, a9.Decode
+	fmt.Println(a3.Decode(), a3d.Decode(), a3pd.Decode(), a3f())
+	fmt.Println(a6.Decode(), a6d.Decode(), a6pd.Decode(), a6f())
+	fmt.Println(a9.Decode(), a9d.Decode(), a9pd.Decode(), a9f())
+
+	na := NA{netip.AddrFrom4([4]byte{192, 0, 2, 1}), Gn[int]{}}
+	var nas, nap fmt.Stringer = na, &na
+	fmt.Println(na.String(), nas.String(), nap.String(), na.Decode())
 }

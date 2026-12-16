@@ -1,8 +1,12 @@
+global using XA = go.main_package.X;
+
 namespace go;
 
 using fmt = fmt_package;
+using netip = net.netip_package;
 using lib = PromotedThroughExportedForeignEmbed.lib_package;
 using PromotedThroughExportedForeignEmbed;
+using net;
 
 partial class main_package {
 
@@ -51,6 +55,38 @@ partial struct Shallow {
 
 partial struct W2 {
     /*embed*/ public PtrOuter PtrOuter;
+}
+
+partial struct Gn<T> {
+    /*embed*/ public X X;
+}
+
+partial struct A3 {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public Gn<nint> Gn;
+}
+
+partial struct L6 {
+    /*embed*/ public XA XA;
+}
+
+partial struct A6 {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+    /*embed*/ public L6 L6;
+}
+
+partial struct Mid9 {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
+}
+
+partial struct NA {
+    /*embed*/ public net.netip_package.Addr Addr;
+    /*embed*/ public Gn<nint> Gn;
+}
+
+partial struct A9 {
+    /*embed*/ public Mid9 Mid9;
+    /*embed*/ public Gn<nint> Gn;
 }
 
 internal static void main() {
@@ -137,6 +173,29 @@ internal static void main() {
     lib.Decoder w2pd = new W2жDecoder(Ꮡw2);
     var w2f = w2.PtrOuter.Handle.Value.Decode;
     fmt.Println(w2.PtrOuter.Handle.Value.Decode(), w2d.Decode(), w2pd.Decode(), w2f());
+
+    ref var a3 = ref heap<A3>(new A3(lib.NewHandle("a3"), new Gn<nint>()), out var Ꮡa3);
+    ref var a6 = ref heap<A6>(new A6(lib.NewHandle("a6"), new L6()), out var Ꮡa6);
+    ref var a9 = ref heap<A9>(new A9(new Mid9(lib.NewHandle("a9")), new Gn<nint>()), out var Ꮡa9);
+    lib.Decoder a3d = a3, a3pd = new A3жDecoder(Ꮡa3);
+    lib.Decoder a6d = a6, a6pd = new A6жDecoder(Ꮡa6);
+    lib.Decoder a9d = a9, a9pd = new A9жDecoder(Ꮡa9);
+    
+    var a3ʗ1 = a3;
+    var a3f = () => a3ʗ1.Decode();
+    
+    var a6ʗ1 = a6;
+    var a6f = () => a6ʗ1.Decode();
+    
+    var a9ʗ1 = a9;
+    var a9f = () => a9ʗ1.Decode();
+    fmt.Println(a3.Decode(), a3d.Decode(), a3pd.Decode(), a3f());
+    fmt.Println(a6.Decode(), a6d.Decode(), a6pd.Decode(), a6f());
+    fmt.Println(a9.Decode(), a9d.Decode(), a9pd.Decode(), a9f());
+
+    ref var na = ref heap<NA>(new NA(netip.AddrFrom4(array<byte>([192, 0, 2, 1])), new Gn<nint>()), out var Ꮡna);
+    fmt.Stringer nas = na, nap = new NAжStringer(Ꮡna);
+    fmt.Println(na.Addr.String(), nas.String(), nap.String(), na.Decode());
 }
 
 } // end main_package

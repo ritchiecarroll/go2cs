@@ -21,8 +21,10 @@ namespace go2cs.Tests;
 /// one depth below the struct, at a depth this assembly cannot read. ImplementGenerator's foreign walk ranks a local
 /// method one level below the foreign struct as the shallower one (Go accepts no tie), and refuses with GO2CS0003 a
 /// local method further down, rather than guess: forwarding to the foreign member built and printed the wrong value
-/// when the hidden member was the deeper one. docs/KnownIssues.md discloses the refusal; the behavioral guard for the
-/// ranked case is PromotedThroughExportedForeignEmbed's Shallow arm.
+/// when the hidden member was the deeper one. The walk reads an embed by its resolved type, so a generic embed and an
+/// alias embed rank and refuse the same way; and two foreign members, neither of whose hidden depth can be read, are
+/// refused. docs/KnownIssues.md discloses the refusal; the behavioral guard for the ranked cases is
+/// PromotedThroughExportedForeignEmbed's Shallow, A3, A6 and A9 arms.
 /// </summary>
 [TestClass]
 public class ForeignHiddenDepthRankTests
@@ -86,18 +88,33 @@ public class ForeignHiddenDepthRankTests
                 {
                     public long Decode() => 5;
                 }
+
+                // A second struct of lib over hidden fields that hold Decode.
+                public partial struct Far2
+                {
+                    public long Decode() => 7;
+                }
             }
         }
         """;
 
-    // X declares Decode; Shallow reaches it one level below Far (depth 2), Unranked two levels below (depth 3).
+    // X declares Decode; Shallow reaches it one level below Far (depth 2), Unranked two levels below (depth 3). The
+    // Generic and Alias pairs reach it through `Gn[int]` and `XA = X` the same way: one level below Far, and further
+    // down. TwoForeign embeds Far and Far2; ForeignBelow reaches Far2 one level below Far.
     private const string ConsumerSource =
         """
+        global using XA = go.example.main_package.X;
         using go;
 
         [assembly: GoImplement<global::go.example.main_package.Shallow, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.Unranked, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.Plain, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.ShallowGeneric, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.ShallowAlias, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.UnrankedGeneric, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.UnrankedAlias, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.TwoForeign, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.ForeignBelow, global::go.example.lib_package.Decoder>(Pointer = true)]
 
         namespace go.example;
 
@@ -132,6 +149,67 @@ public class ForeignHiddenDepthRankTests
             public partial struct Plain
             {
                 /*embed*/ public global::go.example.lib_package.Far Far;
+            }
+
+            public partial struct Gn<T>
+            {
+                /*embed*/ public X X;
+            }
+
+            public partial struct L6
+            {
+                /*embed*/ public XA XA;
+            }
+
+            public partial struct MGeneric
+            {
+                /*embed*/ public Gn<nint> Gn;
+            }
+
+            public partial struct MAlias
+            {
+                /*embed*/ public L6 L6;
+            }
+
+            public partial struct ShallowGeneric
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public Gn<nint> Gn;
+            }
+
+            public partial struct ShallowAlias
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public L6 L6;
+            }
+
+            public partial struct UnrankedGeneric
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public MGeneric MGeneric;
+            }
+
+            public partial struct UnrankedAlias
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public MAlias MAlias;
+            }
+
+            public partial struct TwoForeign
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public global::go.example.lib_package.Far2 Far2;
+            }
+
+            public partial struct L2
+            {
+                /*embed*/ public global::go.example.lib_package.Far2 Far2;
+            }
+
+            public partial struct ForeignBelow
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public L2 L2;
             }
         }
         """;
@@ -205,6 +283,35 @@ public class ForeignHiddenDepthRankTests
 
         string shallow = PointerAdapter(sources, "Shallow");
         Assert.IsFalse(shallow.Contains("m_box.Value.Far.Decode()"), $"Shallow: Go calls X's Decode, not Far's\n{shallow}");
+    }
+
+    [TestMethod]
+    [DataRow("ShallowGeneric")]
+    [DataRow("ShallowAlias")]
+    public void AGenericOrAliasEmbedOneLevelBelowTheForeignStructIsTheShallowerOne(string structName)
+    {
+        (Dictionary<string, string> sources, ImmutableArray<Diagnostic> diagnostics) = Run();
+
+        Assert.AreEqual(0, Refusals(diagnostics, structName).Count, $"{structName} is ranked, not refused");
+
+        string adapter = PointerAdapter(sources, structName);
+        Assert.IsFalse(adapter.Contains("m_box.Value.Far.Decode()"), $"{structName}: Go calls X's Decode, not Far's\n{adapter}");
+    }
+
+    [TestMethod]
+    [DataRow("UnrankedGeneric")]
+    [DataRow("UnrankedAlias")]
+    [DataRow("TwoForeign")]
+    [DataRow("ForeignBelow")]
+    public void AMemberTheWalkCannotRankIsRefused(string structName)
+    {
+        (_, ImmutableArray<Diagnostic> diagnostics) = Run();
+
+        List<Diagnostic> refusals = Refusals(diagnostics, structName);
+
+        Assert.AreEqual(1, refusals.Count, $"one GO2CS0003 for {structName}'s Decode; saw: {string.Join(" | ", diagnostics.Select(diagnostic => $"{diagnostic.Id} {diagnostic.GetMessage()}"))}");
+        Assert.AreEqual(DiagnosticSeverity.Error, refusals[0].Severity, "the refusal keeps the build red");
+        StringAssert.Contains(refusals[0].GetMessage(), "'Decode'", "the refusal names the member");
     }
 
     [TestMethod]

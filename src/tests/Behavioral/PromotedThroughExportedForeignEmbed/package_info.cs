@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("XA", "go.main_package.X")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,6 +37,12 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<A3, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<A3, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<A6, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<A6, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<A9, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<A9, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
@@ -44,6 +51,8 @@ using static go.main_package;
 [assembly: GoImplement<BoxOuter, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 [assembly: GoImplement<H, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<H, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
+[assembly: GoImplement<NA, fmt_package.Stringer>(Pointer = true)]
+[assembly: GoImplement<NA, fmt_package.Stringer>]
 [assembly: GoImplement<Outer, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<Outer, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<PtrH, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
@@ -73,7 +82,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AChKAA4WgoKClOKClIKClIKUgoKUgpaCooKYgoKigoKWgoKCgoKCgoKUgoKCopSCgoKCgpSCgoKilIKCgoKC", "", "53=PromotedThroughExportedForeignEmbed/lib.holder.N;113=main.X.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACxMAC5WgoKClOKClIKClIKUgoKUgpaCooKYgoKigoKWgoKCgoKCgoKUgoKCopSCgoKCgpSCgoKilIKCgoKClIKCgoKCggAIAoKClIKC", "", "86=PromotedThroughExportedForeignEmbed/lib.holder.N;146=main.X.Decode;162=main.X.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,10 +98,17 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct A3 {}
+    public partial struct A6 {}
+    public partial struct A9 {}
     public partial struct Both {}
     public partial struct BoxOuter {}
+    public partial struct Gn<T> {}
     public partial struct H {}
     public partial struct L {}
+    public partial struct L6 {}
+    public partial struct Mid9 {}
+    public partial struct NA {}
     public partial struct Outer {}
     public partial struct PtrH {}
     public partial struct PtrOuter {}
@@ -110,5 +126,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸnetꓸnetip() => builtin.initPackage(typeof(net.netip_package));
     // </ImportInitializers>
 }
