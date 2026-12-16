@@ -2822,6 +2822,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedTargetParam() => CheckTarget("PromotedTargetParam");
 
     [TestMethod]
+    public void CheckPromotedThroughExportedForeignEmbed() => CheckTarget("PromotedThroughExportedForeignEmbed");
+
+    [TestMethod]
     public void CheckPromotedThroughHiddenEmbed() => CheckTarget("PromotedThroughHiddenEmbed");
 
     [TestMethod]

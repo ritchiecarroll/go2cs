@@ -1369,8 +1369,10 @@ public class ImplementGenerator : ISourceGenerator
                             // rejects the tie), so it is left for the loud default.
                             if (currentTypeSymbol is not null)
                             {
+                                // A field this assembly cannot reach binds nothing (CS0122): another package's
+                                // unexported embed, `Hidden struct{ namer }`. The last arm binds the embed's own member.
                                 List<(string FieldName, HashSet<string> Members)> hopIfaceFields = GetEmbeddedInterfaceFieldMembers(currentTypeSymbol)
-                                    .Where(field => field.Members.Contains(methodName))
+                                    .Where(field => field.Members.Contains(methodName) && FieldReachable(currentTypeSymbol, field.FieldName, syntaxContext.SemanticModel.Compilation.Assembly))
                                     .ToList();
 
                                 if (hopIfaceFields.Count == 1)
@@ -1410,6 +1412,26 @@ public class ImplementGenerator : ISourceGenerator
                             // inaccessible-marker stub must not pre-empt this forward (see the arms above).
                             interfaceFieldForwards.Add(simpleName);
                         }
+                    }
+                }
+
+                // LAST, for a member no arm above bound (it would fall to the bare `m_box` default): a single value embed
+                // of ANOTHER assembly that holds the member only as a public INSTANCE method, the promoted-interface member
+                // go2cs-gen wrote in that assembly for a method Go promotes through a field the embed's package does not
+                // export (`Handle struct{ holder }` over `holder struct{ decoderI }`, `Hidden struct{ namer }`). Nothing past
+                // the embed binds from here (CS0122), so the forward stops at it and calls its member, as the converter's
+                // own call site does: `m_box.Value.Handle.Decode()`.
+                if (structDecl?.GetEmbeddedValueHopNames(compilation!) is [var foreignHop] &&
+                    ResolveValueEmbedType(structType, foreignHop.Name) is INamedTypeSymbol foreignHopType &&
+                    !SymbolEqualityComparer.Default.Equals(foreignHopType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) &&
+                    PublicInstanceMethodNames(foreignHopType) is HashSet<string> foreignHopMembers)
+                {
+                    foreach (MethodInfo method in methods)
+                    {
+                        string simpleName = GetSimpleName(method.Name);
+
+                        if (!forwardReceivers.ContainsKey(simpleName) && foreignHopMembers.Contains(simpleName))
+                            forwardReceivers[simpleName] = $"m_box.Value.{foreignHop.Name}";
                     }
                 }
 
@@ -2006,6 +2028,10 @@ public class ImplementGenerator : ISourceGenerator
                 ValueEmbedHopHolderClasses = embedHop is null && (structDecl?.GetEmbeddedValueHopNames(compilation!) is [var holderHop]) && holderHop.TypeName.Contains('.') &&
                                              ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
                     ? ValueEmbedHolderClasses(holderHopType)
+                    : null,
+                ValueEmbedHopInstanceMethods = embedHop is null && (structDecl?.GetEmbeddedValueHopNames(compilation!) is [var instanceHop]) && instanceHop.TypeName.Contains('.') &&
+                                               ResolveValueEmbedType(structType, instanceHop.Name) is INamedTypeSymbol instanceHopType
+                    ? PublicInstanceMethodNames(instanceHopType)
                     : null,
                 UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
             }
@@ -3347,6 +3373,22 @@ public class ImplementGenerator : ISourceGenerator
     // Whether code compiled into current can reach an internal member of assembly: its own, or one granting it access.
     private static bool AssemblyReachable(IAssemblySymbol? assembly, IAssemblySymbol current) =>
         assembly is not null && (SymbolEqualityComparer.Default.Equals(assembly, current) || assembly.GivesAccessTo(current));
+
+    // Whether code compiled into current can name the instance field fieldName of type: a public field, or one of an
+    // assembly current reaches.
+    private static bool FieldReachable(ITypeSymbol type, string fieldName, IAssemblySymbol current) =>
+        type.GetMembers(fieldName).OfType<IFieldSymbol>().Any(field => !field.IsStatic &&
+            (field.DeclaredAccessibility == Accessibility.Public || AssemblyReachable(field.ContainingAssembly, current)));
+
+    // The names of the public, ordinary instance methods a type declares, or null when it declares none.
+    private static HashSet<string>? PublicInstanceMethodNames(INamedTypeSymbol type)
+    {
+        HashSet<string> names = new(type.GetMembers().OfType<IMethodSymbol>()
+            .Where(method => method is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public })
+            .Select(method => method.Name), StringComparer.Ordinal);
+
+        return names.Count == 0 ? null : names;
+    }
 
     private static INamedTypeSymbol? ResolveValueEmbedType(ITypeSymbol structType, string embedName) =>
         structType.GetMembers(embedName)

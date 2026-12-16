@@ -2878,6 +2878,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPromotedTargetParam() => CheckTarget("PromotedTargetParam");
 
     [TestMethod]
+    public void CheckPromotedThroughExportedForeignEmbed() => CheckTarget("PromotedThroughExportedForeignEmbed");
+
+    [TestMethod]
     public void CheckPromotedThroughHiddenEmbed() => CheckTarget("PromotedThroughHiddenEmbed");
 
     [TestMethod]

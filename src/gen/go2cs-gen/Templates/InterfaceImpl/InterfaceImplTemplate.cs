@@ -112,6 +112,12 @@ internal class InterfaceImplTemplate : TemplateBase
     // type's methods in the type's holder, beside the package class, so the static call of one names its holder.
     public Dictionary<string, string>? ValueEmbedHopHolderClasses;
 
+    // The PUBLIC instance methods the foreign value embed's type declares, by name: a method it promotes from a field
+    // its package does not export is an instance member go2cs-gen wrote in that package (its own promoted-interface
+    // partial), and the package class holds no static of that name. lib's `Handle struct{ holder }`, holder embedding
+    // the unexported interface decoderI: `struct{ lib.Handle }` satisfying lib.Decoder calls `this.Handle.Decode()`.
+    public HashSet<string>? ValueEmbedHopInstanceMethods;
+
     // Both sides' effective accessibility, resolved by the GENERATOR from the SYMBOLS (see
     // ImplementGenerator.AdapterSidePublic / Common.EffectiveScopeIsPublic). The template cannot ask
     // that question itself — it holds only names — and a name is the wrong oracle for a lifted
@@ -415,7 +421,7 @@ internal class InterfaceImplTemplate : TemplateBase
                     }
                     else if (!methodOverriden && ValueEmbedHop is not null)
                     {
-                        if (ValueEmbedHopStaticClass is not null)
+                        if (ValueEmbedHopStaticClass is not null && !EmbedHopInstanceOnly(simpleMethodName.TrimStart('@')))
                         {
                             string staticArgs = string.IsNullOrEmpty(method.CallParameters) ? $"this.{ValueEmbedHop}" : $"this.{ValueEmbedHop}, {method.CallParameters}";
                             string staticMember = simpleMethodName.TrimStart('@');
@@ -435,6 +441,13 @@ internal class InterfaceImplTemplate : TemplateBase
             return result.ToString();
         }
     }
+
+    // True when the foreign value embed's type holds the method only as a public instance member: no promoted-method
+    // class and no holder of its own names it, so the static call would name the package class, which has none.
+    private bool EmbedHopInstanceOnly(string member) =>
+        ValueEmbedHopInstanceMethods?.Contains(member) is true &&
+        ValueEmbedHopPromotedMethods?.Contains(member) is not true &&
+        ValueEmbedHopHolderClasses?.ContainsKey(member) is not true;
 
     private string Comparisions
     {

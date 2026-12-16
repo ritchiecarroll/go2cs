@@ -1247,7 +1247,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	// A struct converted with no declared type (an unnamed struct lifted from a type assertion's
 	// `i.(struct{ Hz int })`) has no method set to read here, so it is left out, as a generic struct is.
 	if declaredStructType != nil && !typeContainsTypeParams(declaredStructType) {
-		for _, deep := range deepPromotedInterfaces(declaredStructType) {
+		for _, deep := range deepPromotedInterfaces(declaredStructType, v.pkg) {
 			if deep.every {
 				ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false))
 
@@ -1562,6 +1562,17 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 	v.promotedInterfaceForwarders = v.promotedInterfaceForwarders[:mark]
 }
 
+// namedTypeVisibleFrom reports whether package from can name the named type t: it is exported, or declared in from.
+func namedTypeVisibleFrom(t types.Type, from *types.Package) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok || named.Obj().Exported() || named.Obj().Pkg() == nil || from == nil {
+		return true
+	}
+
+	return named.Obj().Pkg().Path() == from.Path()
+}
+
 // deepPromoted is a named interface a struct embeds below its own fields, with the methods of it Go selects through
 // that embedded field and whether those are all of them.
 type deepPromoted struct {
@@ -1576,7 +1587,14 @@ type deepPromoted struct {
 // promotion rule decides each method at its shallowest depth, and go/types' selection path says which field
 // supplies it, so a method a shallower embed or the struct itself provides, or one ambiguous at its depth, is not
 // counted. A direct embed is visitStructType's own business.
-func deepPromotedInterfaces(structType types.Type) []deepPromoted {
+//
+// An interface that from, the package being converted, cannot name (unexported, of another package) is not returned:
+// neither the record nor a forwarder can name a type internal to that package's assembly (CS0122). The exported
+// struct above the hidden embed promotes those methods with members go2cs-gen writes in its own package, and a call
+// stops there (hiddenEmbedPromotion.go): `type Outer struct{ lib.Handle }` over lib's `Handle{ holder }`,
+// `holder{ decoderI }`. An exported interface below a hidden embed is still returned: the struct reaches it through
+// the promoted field accessor go2cs-gen declares on it, as it does lib's `Box{ mid }`, `mid{ Namer }`.
+func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPromoted {
 	st, ok := structType.Underlying().(*types.Struct)
 
 	if !ok {
@@ -1614,7 +1632,7 @@ func deepPromotedInterfaces(structType types.Type) []deepPromoted {
 			case *types.Struct:
 				walk(underlying, depth+1)
 			case *types.Interface:
-				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) {
+				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) || !namedTypeVisibleFrom(fieldType, from) {
 					continue
 				}
 
