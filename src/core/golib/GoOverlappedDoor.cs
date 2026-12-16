@@ -329,7 +329,8 @@ public static class GoOverlappedDoor
     /// </remarks>
     public static void Dequeue<T>(ж<ж<T>>? slot)
     {
-        if (slot is null || slot.IsNilPointer || !Used)
+        // IsNull: a slot still holding a null pointer (a dequeue that timed out) reads as nil, never as a dereference.
+        if (slot is null || slot.IsNilPointer || slot.IsNull || !Used)
             return;
 
         ж<T>? dequeued = slot.Value;

@@ -462,6 +462,37 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
      0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
      17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
+* **On Windows, a program's own I/O completion port works through a stand-in for each `OVERLAPPED`.** A program that
+  calls `CreateIoCompletionPort`, `ReadDirectoryChangesW`, `ReadFile` or `WSARecv` itself with an `OVERLAPPED` of its own
+  and gets it back from `GetQueuedCompletionStatus`, as fsnotify and go-winio do, can't hand the kernel the Go value's
+  own address, because .NET moves it. go2cs gives each such `OVERLAPPED` a 32-byte block of native memory, passes that
+  block's address to the kernel, copies the result back, and turns the dequeued address back into the Go pointer, so
+  `(*watch)(unsafe.Pointer(ov))` finds the struct around it. The stand-in has these edges:
+  * A packet still queued when its Go value is collected keeps its 32-byte block until the packet is dequeued. That
+    dequeue returns a nil `*Overlapped`, where Go returns the address of memory the program no longer holds. A
+    program that drops a watch with a cancelled read still queued and never dequeues again keeps 32 bytes per packet.
+  * The struct around an `OVERLAPPED` is found only when the `OVERLAPPED` is its first field. Stepping back from a
+    later field with `unsafe.Add` is refused by name.
+  * A completion routine (`ReadFileEx`, or `ReadDirectoryChangesW` with a non-zero routine) is refused by name.
+  * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
+    The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
+    `GetOverlappedResult` reports the operation complete.
+  * The door keeps alive and still only the buffers passed to the call directly. A buffer named inside another
+    struct, such as a `WSABuf`'s `Buf`, is held still for the call alone, so keep it in a variable, as Go programs do.
+  * An `OVERLAPPED` in flight on one handle is refused on another, and one that `net` or `os` uses through their own
+    poller is refused to a program's port, both by name. One that has finished moves freely.
+  * Whether a request that succeeds at once also queues a packet depends on what go2cs saw of the handle:
+    `CreateIoCompletionPort`, `SetFileCompletionNotificationModes` and `CloseHandle` called through `syscall` or
+    `golang.org/x/sys/windows`. A handle associated another way, or closed another way and its value reused, can
+    keep a packet's block too long or free it too early. Freed early, that packet's dequeue is refused by name.
+  * `syscall.ReadFile` and `syscall.WriteFile` with a program's own `OVERLAPPED` still pass the Go value's own address.
+<!-- Seat 1 of the user-owned IOCP handoff, branch claude/h-iocp-handoff (H), COORD's GO of 2026-12-16 after P3's three
+     design reads. golib: src/core/golib/GoOverlappedDoor.cs; converter: src/go2cs/overlappedDoor.go; hand-owned lookups
+     in syscall's and internal/syscall/windows's zsyscall_windows_wsa_impl.cs. The rows WindowsIocpContainerOf,
+     WindowsIocpAsyncBufferLifetime, WindowsIocpRearmUnderCancel (with its Remove arm) and WindowsIocpTwoOverlappeds
+     measure the round trip; GolibTests' GoOverlappedDoorTests measure each cell of the count and each refusal.
+     The 32 bytes are the block of Internal, InternalHigh, Offset, OffsetHigh and hEvent on a 64-bit host. The last
+     edge is seat 2's: those two arms are hand-owned for the poller and reach the door only through it. -->
 
 ## cgo
 
