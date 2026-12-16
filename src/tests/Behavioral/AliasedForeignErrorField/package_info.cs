@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("IP", "go.net_package.IP")]
 [assembly: GoTypeAlias("ParseError", "go.net_package.ParseError")]
 [assembly: GoTypeAlias("PathError", "go.io.fs_package.PathError")]
 // </ExportedTypeAliases>
@@ -38,6 +39,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<net_package.IP, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIyAAoEgr6sgoKCgpSCtoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABM4AA8Egr6sgoKCgoKagraCog==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +73,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct main_addrs {}
     internal partial struct main_elided {}
     internal partial struct main_ptrs {}
     internal partial struct named {}

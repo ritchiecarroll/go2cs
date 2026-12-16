@@ -29,6 +29,8 @@ import (
 
 type ParseError = net.ParseError
 
+type IP = net.IP
+
 type named struct {
 	in  string
 	err error
@@ -44,7 +46,8 @@ func main() {
 	ptrs := []*struct{ err error }{{&ParseError{Type: "CIDR", Text: "d"}}}
 	typed := named{"e", &ParseError{Type: "MAC", Text: "e"}}
 	control := named{"f", &net.ParseError{Type: "MAC", Text: "f"}}
-	fmt.Println(elided[0].err, ptrs[0].err, typed.err, control.err)
+	addrs := []struct{ s fmt.Stringer }{{IP{127, 0, 0, 1}}}
+	fmt.Println(elided[0].err, ptrs[0].err, typed.err, control.err, addrs[0].s)
 }
 `
 
@@ -92,6 +95,9 @@ func TestAliasedForeignErrorFieldTakesTheOriginalsAdapter(t *testing.T) {
 		`new named("e", new net_ParseErrorжerror(Ꮡ(new ParseError(Type: "MAC", Text: "e"))))`,
 		// The control: the original type's own name took the adapter before the cure too.
 		`new named("f", new net_ParseErrorжerror(Ꮡ(new net.ParseError(Type: "MAC", Text: "f"))))`,
+		// A value of an alias of a named non-struct type takes the original's value adapter: the element read, not
+		// the pointee read.
+		`new(new net_IPᴠStringer(new IP(new byte[]{127, 0, 0, 1}.slice())))`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("main.cs: want %q:\n%s", want, mainCs)

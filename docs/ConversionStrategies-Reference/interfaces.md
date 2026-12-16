@@ -2602,7 +2602,7 @@ ptrs := []*struct{ err error }{{&ParseError{Type: "CIDR", Text: "d"}}}
 typed := named{"e", &ParseError{Type: "MAC", Text: "e"}}
 ```
 
-<!-- source: src/tests/Behavioral/AliasedForeignErrorField/main.cs.target:31-39 -->
+<!-- source: src/tests/Behavioral/AliasedForeignErrorField/main.cs.target:37-45 -->
 ```csharp
 var elided = slice<main_elided>([
     new("a", new Δnet.ParseErrorжerror(Ꮡ(new ParseError(Type: "IP address", Text: "a")))),
@@ -2618,12 +2618,15 @@ var typed = new named("e", new Δnet.ParseErrorжerror(Ꮡ(new ParseError(Type: 
 The adapter is the original package's, `Δnet.ParseErrorжerror`, so the value in the slot is the
 original's error, and `errors.As(err, &pe)` with `var pe *net.ParseError` finds it. The positional
 slots read the element's pointee through its alias to the named type it stands for; the keyed
-slots, the map value, the variable and the call argument already did.
+slots, the map value, the variable and the call argument already did. The element itself is read
+through its alias as well, so a value of an alias of a named type that is not a struct takes the
+original's value adapter the same way: with `type IP = net.IP`, `IP{127, 0, 0, 1}` in a positional
+`fmt.Stringer` field is `new net_IPᴠStringer(new IP(new byte[]{127, 0, 0, 1}.slice()))`.
 
 Guarded by: `AliasedForeignErrorField` (each slot above with a `net` and an `io/fs` alias, and
-`errors.As` by the original name, output-compared with Go), and the converter test
-`TestAliasedForeignErrorFieldTakesTheOriginalsAdapter` (three alias slots and the original name as
-the control).
+`errors.As` by the original name, and a `net.IP` alias value in a `fmt.Stringer` field,
+output-compared with Go), and the converter test `TestAliasedForeignErrorFieldTakesTheOriginalsAdapter`
+(three pointer alias slots, the alias value, and the original name as the control).
 <!-- 2026-12-16, P6 item B (COORD 171613Z: client-go stdlib-fork test classes). Both forks ALIAS the standard library
      error type, so the binding to it was right; the defect was the positional field-cast pass (convCompositeLit.go
      recordStructFieldInterfaceCasts) reading `&Alias{…}`'s pointee as a *types.Alias rather than the *types.Named,
@@ -2631,7 +2634,9 @@ the control).
      sigs.k8s.io/json's internal encoding/json tests CS1503 x7 (decode_test, `wantErr error` in a function-local table),
      a module probe of k8s.io/utils' forked net shape CS1503 x1, and this row's main program CS1503 x3. With the cure
      the real sigs.k8s.io/json module's two test packages validate (the internal one 639 tests) and the module probe's
-     two packages validate. -->
+     two packages validate. P3's review (2026-12-16, SHOULD-FIX 1) found the element read cures a second shape, a value
+     of an alias of a named non-struct type in a positional interface field (master: CS1503), pinned by nothing; the
+     row and the unit test now carry it, and planting `implSource := eltType` back reds only that want. -->
 
 ## A keyed element's interface target is the composite's own SLOT, never the LHS variable's type
 A composite literal assigned to an **interface-typed** variable converts to that interface as a
