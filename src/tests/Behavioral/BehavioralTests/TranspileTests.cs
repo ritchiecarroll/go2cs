@@ -1018,6 +1018,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignCarrierRootShadow() => CheckTarget("ForeignCarrierRootShadow");
 
     [TestMethod]
+    public void CheckForeignCarrierVersionedPath() => CheckTarget("ForeignCarrierVersionedPath");
+
+    [TestMethod]
     public void CheckForeignConstraintProxy() => CheckTarget("ForeignConstraintProxy");
 
     [TestMethod]

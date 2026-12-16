@@ -407,6 +407,8 @@
     <Project Path="tests/Behavioral/ForeignCarrierRootShadow/ForeignCarrierRootShadow.csproj" />
     <Project Path="tests/Behavioral/ForeignCarrierRootShadow/hooklib/ForeignCarrierRootShadow.hooklib.csproj" />
     <Project Path="tests/Behavioral/ForeignCarrierRootShadow/shadowlib/go.carriershadow.csproj" />
+    <Project Path="tests/Behavioral/ForeignCarrierVersionedPath/ForeignCarrierVersionedPath.csproj" />
+    <Project Path="tests/Behavioral/ForeignCarrierVersionedPath/inf.v0/ForeignCarrierVersionedPath.inf.v0.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/ForeignPairStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/lib/ForeignPairStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignPairStructConversion/other/ForeignPairStructConversion.other.csproj" />
