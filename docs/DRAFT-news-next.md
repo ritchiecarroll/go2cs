@@ -256,3 +256,11 @@
   <!-- convSelectorExpr.go, the pointer-embed-then-value-tail arm (the census's ptrtail kind) calls the method on the
        pointer embed's box when a tail hop is a foreign unexported embed. Behavioral row
        PromotedPointerEmbedUnexportedTail; census std 0 on three targets, client-go 1 (typed/core/v1). -->
+- SEAT claude/p2-method-value-past-pointer — **A method value bound past another package's unexported embed and a
+  pointer builds, or stops by name.** Where the path reaches an exported field that Go promotes past the unexported
+  embed (`ch.Total` through `Chain{ link }`, `link{ *Tally }`), the method value now builds and binds Go's copy; it
+  was CS0122. Where the value lies past the unexported embed itself (`pi.Read` through `PtrIn{ *counter }`), a method
+  value, a deferred call or a `go` statement's call now stops with the new error `GO2CS2026`, naming the binding (see
+  Known issues); a plain call converts.
+  <!-- convSelectorExpr.go nameablePromotionPath (promotedThroughHop); methodValuePastPointerRefusal.go,
+       TestMethodValuePastPointerSites; COORD 002741Z, ruling 011028Z. -->

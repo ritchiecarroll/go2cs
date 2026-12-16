@@ -784,7 +784,7 @@ pointer-receiver `List` promoted from it. The pointer embed's value already is t
 pointer-receiver method the converter calls the method on that field whenever any later hop is an unexported
 embed of a foreign package, and the foreign package's own descent shim does the rest; an exported tail keeps the
 `.of(…)` view:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:70-74, 90-97 -->
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:87-91, 107-114 -->
 ```csharp
     e.Client.Add(podAˢ);
     e.Client.Add(nodeBˢ);
@@ -809,9 +809,8 @@ A **value-receiver** method promoted the same way spells its path explicitly, an
 first hop that is an unexported embed of a foreign package: that field is `internal` in C#, and the struct
 holding it is declared in the field's own package, which forwards the method on it. The same holds through a
 value embed, a third package and a local pointer embed. A method value copies the struct the path ends at,
-which copies the embed the method is declared on, as Go's binding does; where a pointer lies beyond that hop
-the full path is kept:
-<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:113-116 -->
+which copies the embed the method is declared on, as Go's binding does:
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:130-133 -->
 ```csharp
     var recvʗ1 = p.Plain.Value;
     var read = () => recvʗ1.Read();
@@ -820,6 +819,23 @@ the full path is kept:
 ```
 Before, the path named the hidden field (`p.Plain.Value.counter.Read()`, `var recvʗ1 = p.Plain.Value.counter;`):
 CS0122.
+
+Where a POINTER lies beyond that hop, a copy of the struct would share the value Go copies, so the path cannot
+end there. When the next hop is an exported field that Go promotes onto that struct, the path names it from the
+struct and skips the hidden hop (`ch.Total` through `Chain{ link }`, `link{ *Tally }`):
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:140-141 -->
+```csharp
+    var recvʗ2 = ch.Chain.Value.Tally.Value;
+    var cht = () => recvʗ2.Total();
+```
+Before, it was `ch.Chain.Value.link.Tally.Value`: CS0122. When the value the method is declared on lies past
+the hidden embed itself (`pi.Read` through `PtrIn{ *counter }`), no path this package can write takes Go's
+copy. A method value, a deferred call or a `go` statement's call of such a method is refused with
+[GO2CS2026](../DiagnosticCodes.md), which names the binding; a plain call converts. See
+[Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused).
+<!-- Seat AL2, 2026-12-16 (COORD 002741Z; ruling 011028Z: class B refuses by name for .5, since a census of std on
+     three targets, std with tests, client-go and the target atlas found no site outside the row). The row was red at
+     its base with CS0122 x4, at the row's three method values and its deferred call. -->
 <!-- Seat AL fold, 2026-12-15 (P3 SF1, COORD 221733Z): crossPackageValuePromotion and pointerPromotedWalk end the
      walk at nameablePromotionPath's cut. The row was red at its base with CS0122 x7 and CS1929 x1. -->
 <!-- Seat AL, 2026-12-15 (P2, COORD 150453Z): the census's "ptrtail" kind (P3 132359Z SHOULD 2), left

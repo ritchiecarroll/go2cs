@@ -1237,6 +1237,39 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2026` at a method value such as `read := p.Read`, a deferred
+call such as `defer p.Show()`, or a `go` statement's call, where `p`'s method is a value-receiver method promoted
+through a pointer embed that lies past an unexported embed of another package: `type h struct{ *lib.In }`, with
+`type In struct{ *counter }` in `lib` and `Read` declared on `counter`. The diagnostic names the binding, the method,
+the unexported embed and the pointer embed.
+
+**Cause.** Go binds a copy of the value the method is declared on, reached through the pointers when the binding
+runs, so a later write through the pointer does not change what the bound method reads. That value is reached only
+through `lib`'s unexported embed `counter`, which C# keeps `internal` to `lib`'s assembly, and stopping the walk at
+`lib.In` would copy the pointer and share the value Go copies. So no binding the converting package can write takes
+Go's copy, and the package is refused rather than written to fail at the C# build (CS0122). A plain call (`p.Read()`)
+converts and runs as in Go. A binding converts too when the path past the unexported embed reaches an exported field
+that Go promotes onto the struct (`ch.Total` through `type Chain struct{ link }`, `type link struct{ *Tally }`), or
+holds only value embeds from there on (`type Plain struct{ counter }`).
+
+**Workaround.** Call the method inside a func literal, `func() int { return p.Read() }`. It reads the value at each
+call, not at the binding, so bind it where no write follows, or copy what it needs first.
+
+**Cure.** go2cs-gen could emit, in `lib`, a binder on the struct that holds the unexported embed, which copies the
+value where the embed can be named. That is planned for a later release.
+<!-- 2026-12-16, P2, seat AL2 claude/p2-method-value-past-pointer (COORD 002741Z; ruling 011028Z: class B is refused
+     by name for .5 because the atlas census found no site). Census by the converter's own predicate
+     (pointerPromotedValuePath, then nameablePromotionPath keeping the whole path; a measurement harness, never
+     committed; positive control the row PromotedPointerEmbedUnexportedTail at its red commit, 3 sites found of 3):
+     0 sites in std on linux, windows and darwin, 0 in std with tests on linux, 0 in client-go v0.37.0, and 0 in the
+     package closure of each of the target atlas's top 100 modules (modules.tsv ranks 1-100; 29,589 package loads;
+     docker/docker loads only with cloudflare/cfssl pinned to v1.6.5, and 16 of its 2,077 packages kept load errors;
+     its 2 plain calls of the shape are not this route and convert). The row was
+     red at its base with CS0122 x4. Refusal in src/go2cs/methodValuePastPointerRefusal.go, pinned by
+     TestMethodValuePastPointerSites (9 refused shapes, 4 converting) and the command-line test. -->
+
 ## A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
