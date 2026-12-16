@@ -401,12 +401,16 @@ internal static void write⁔<P>(/*this*/ derefHolder<P> h, deep d)
 parameter's form. A `*deep` passed as a `P` argument, listed in a `[]P` or a positional `derefHolder[P]{q}`, or
 appended to a `[]P` is `P.FromBox(q)`. A `P` declared, assigned, returned or passed where `*deep` is expected, which
 Go allows because `*deep` is unnamed, is `(p?.Box)`, and a `*deep` parameter the callee takes by `ref` receives
-`ref (p?.Box).DerefOrNull()`. `len(p)` under `[P ~*[3]int]` is `3`, the length of every type in the set. (Guarded by
-the same row's address, field-dereference, assignability and `len` arms, values vs Go.)<!-- 2026-12-16 (P1, COORD
-095139Z ruling on P3 092753Z MF1/SF2/SF3/NIT4/NOTE5): at 918ef457b3 the row failed CS1525 at the field write
+`ref (p?.Box).DerefOrNull()`. `len(p)` under `[P ~*[3]int]` is `3`, the length of every type in the set. A `len` or
+`cap` whose operand calls or receives, such as `len(f())`, evaluates the operand once and yields the length, so a nil
+result does not panic, as in Go; the call is `len(f(), 3)`, which a plain or named `*[3]int` result takes too.
+(Guarded by the same row's address, field-dereference, assignability and `len` arms, values vs Go.)<!-- 2026-12-16
+(P1, COORD 095139Z ruling on P3 092753Z MF1/SF2/SF3/NIT4/NOTE5): at 918ef457b3 the row failed CS1525 at the field write
 `ж<h.p> = d`, and the emission took the address of a copy (`Ꮡ((p.Value)).Ꮡv`, `Ꮡ(p.Value)`), passed
 `q.OrTypedNil()` into P, and assigned a bare P to ж<deep>. The erased `&(*p).v` lost its write at master. A len or
-cap operand that calls or receives keeps Go's evaluation and reads `(x?.Box).Value`, as a named array pointer does. -->
+cap operand that calls or receives keeps Go's evaluation and reads `(x?.Box).Value`, as a named array pointer does.
+2026-12-16 (P1, COORD 13:25Z order item 3, NIT3): that read threw a nil dereference where Go yields the length;
+golib's two-argument `len(f(), N)` / `cap(f(), N)` evaluate the operand once and return N. -->
 
 A `range` over such a `P` goes through its pointer, as one over a `*[3]int` does. The loop reads the interface's
 `Value`, which names the array rather than a copy of it, so a write through `p` during the loop is seen by the value
