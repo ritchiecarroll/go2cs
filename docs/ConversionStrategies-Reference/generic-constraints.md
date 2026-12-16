@@ -259,12 +259,21 @@ internal static bool notNil<T>(T p) { return !GoReflect.IsNilGoValue(p); }
 ```
 
 `return nil` and `var z T = nil` are `default`, a null reference for every such type argument, and a `case nil:` in
-a switch on the parameter compares through `AreEqual`. (Guarded by `TypeParamPointerCoreNil`: both operand orders,
+a switch on the parameter compares through `AreEqual`. A `comparable` embedded beside the pointer terms
+(`interface{ ~*int; comparable }`) leaves the type set as it is and takes the same check, and so does a parenthesized
+`(nil)`. (Guarded by `TypeParamPointerCoreNil`: both operand orders,
 nil assigned and compared, an approximate union, a `case nil` switch, a generic type's field, `*int` and `IntPtr`
-type arguments and a nil read out of a slice, values vs Go.)<!-- 2026-12-15 (P1, COORD 213214Z): the exact pointer
+type arguments, a nil read out of a slice, an embedded `comparable` and a parenthesized nil, values vs Go.)
+
+A type set that mixes nilable kinds, such as `[T ~*int | ~[]int]`, has no core type and takes none of these checks:
+its nil comparison still emits `p == default` and does not compile (see
+[Known issues](../KnownIssues.md#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile)).<!-- 2026-12-15 (P1, COORD 213214Z): the exact pointer
 union came first (typeParamPointerTerms, PointerUnionNilCompare); the approximate set fell through to
 `p == default`, CS8761 x6 on the row at 2fee9c02ae. Census with tests: 0 such comparisons in std on windows, linux
-and darwin, and 0 in atlas ranks 1-25 on linux and windows. -->
+and darwin, and 0 in atlas ranks 1-25 on linux and windows. 2026-12-16 (P1, COORD 002727Z, from P3's NIT1 on
+246f87f62a): the embedded comparable (the pointer-terms walk rejected it) and the parenthesized nil (the nil test read
+the raw operand) both emitted `p == default`; folded with a row arm each, red first. The mixed set is disclosed, and
+its fix belongs with the ICorePointer family. -->
 
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
