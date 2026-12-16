@@ -19,7 +19,10 @@ import (
 // NOT be refused: tsc's own (a direct position, a method called through the constraint, the parameter returned), a
 // zero value that is only returned, a []O PARAMETER beside the direct position (the element-wise widening's, governed
 // by GO2CS2006), and class B: tsc's GetErrorBaseline shape, []O beside a func(O, O) parameter, handing O on under
-// the SAME constraint. Its flat twin hands O to slices.Clone under `any`, and ruling 3c refuses it.
+// the SAME constraint. Its flat twin hands O to slices.Clone under `any`, and ruling 3c refuses it. An inline
+// method-set constraint that captures no type parameter has no named interface for the proxy, so a pointer argument
+// at a direct or variadic position is refused (section 14); a value argument, an elided clause and a capturing inline
+// constraint (the self route) are not.
 const nonSelfRefusalFixture = `package nsr
 
 import "slices"
@@ -175,6 +178,34 @@ func parsedSorted[O parser](ps []O, cmp func(a, b O) int) int {
 func classBSite() int { return parsedAll([]*impl{{}, {}}, byN) } // ALLOWED
 
 func flatSite() int { return parsedSorted([]*impl{{}, {}}, byN) } // REFUSED onward-any
+
+type tag struct{}
+
+func (tag) Name() string { return "tag" }
+
+func (p *impl) Same(o *impl) bool { return p == o }
+
+func inlineOne[T interface{ Name() string }](x T) string { return x.Name() }
+
+func inlineMany[T interface{ Name() string }](xs ...T) string { return xs[0].Name() }
+
+func inlineKeep[T interface{ Name() string }](x T) T { return x }
+
+func inlineCaptured[T interface{ Same(T) bool }](x T) bool { return x.Same(x) }
+
+func inlineSlice[T interface{ Name() string }](xs []T) string { return xs[0].Name() }
+
+func inlineDirectSite() string { return inlineOne(&impl{}) } // REFUSED inline-direct
+
+func inlineVariadicSite() string { return inlineMany(&impl{}, &impl{}) } // REFUSED inline-variadic
+
+func inlineValueSite() string { return inlineOne(tag{}) + inlineMany(tag{}) } // ALLOWED
+
+func inlineElidedSite() *impl { return inlineKeep(&impl{}) } // ALLOWED
+
+func inlineCapturedSite() bool { return inlineCaptured(&impl{}) } // ALLOWED
+
+func inlineSliceSite() string { return inlineSlice([]*impl{{}}) } // ALLOWED
 `
 
 func loadNonSelfRefusal(t *testing.T) *nonSelfProxyRefusal {
@@ -229,7 +260,7 @@ func TestNonSelfProxyRefusalsFireBySite(t *testing.T) {
 
 	var want []int
 
-	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED embedded-ptr-core", "REFUSED comparable-ptr", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED embedded-ptr-core", "REFUSED comparable-ptr", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any", "REFUSED inline-direct", "REFUSED inline-variadic"} {
 		want = append(want, nonSelfFixtureLine(t, marker))
 	}
 
@@ -276,6 +307,8 @@ func TestNonSelfProxyRefusalsNameTheirReason(t *testing.T) {
 		"REFUSED zero-any":          "the zero value zero is assigned to an interface",
 		"REFUSED onward":            "O is passed on to inner under the different constraint",
 		"REFUSED onward-any":        "O is passed on to Clone under the different constraint any",
+		"REFUSED inline-direct":     "an inline method-set constraint has no named interface",
+		"REFUSED inline-variadic":   "an inline method-set constraint has no named interface",
 	} {
 		if text := byLine[nonSelfFixtureLine(t, marker)]; !strings.Contains(text, reason) {
 			t.Errorf("%s: the refusal does not name %q:\n%s", marker, reason, text)

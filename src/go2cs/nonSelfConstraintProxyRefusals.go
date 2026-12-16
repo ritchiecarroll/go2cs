@@ -107,6 +107,16 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 				continue
 			}
 
+			// An inline constraint that captures no type parameter has no named interface for the proxy to implement,
+			// so at a position the proxy route takes the box C# infers cannot satisfy its lifted interface (CS0311).
+			if inlineMethodSetConstraintShape(typeParam, typeArg) {
+				if v.inlineConstraintNeedsProxy(ident, object, instance.TypeArgs, i) {
+					refuse(position, "%s: an inline method-set constraint has no named interface for a constraint proxy to implement, so the pointer type argument cannot satisfy it; a named constraint (`type Namer interface{ … }`) converts (DESIGN-constraint-proxy-nonself section 14)", subject)
+				}
+
+				continue
+			}
+
 			if _, _, ok := nonSelfConstraintShape(typeParam, typeArg); !ok {
 				continue
 			}
@@ -542,4 +552,51 @@ func constraintMentionsTypeParam(constraint types.Type, typeParam *types.TypePar
 	}
 
 	return mentionsSelf(iface, typeParam)
+}
+
+// inlineMethodSetConstraintShape reports whether a (type parameter, type argument) pair is a pointer to a named type
+// against an inline method-set constraint with at least one method that captures no type parameter: the shape the
+// non-self proxy cannot carry, since only a named interface gives the proxy a type to implement. An inline constraint
+// that captures a type parameter has a named view (inlineConstraintNamed) and takes the self route.
+func inlineMethodSetConstraintShape(typeParam *types.TypeParam, typeArg types.Type) bool {
+	ptr, ok := types.Unalias(typeArg).(*types.Pointer)
+
+	if !ok {
+		return false
+	}
+
+	if _, ok := types.Unalias(ptr.Elem()).(*types.Named); !ok {
+		return false
+	}
+
+	iface, ok := typeParam.Constraint().(*types.Interface)
+
+	return ok && iface.NumMethods() > 0 && iface.IsMethodSet() && len(liftCapturedTypeParams(iface)) == 0
+}
+
+// inlineConstraintNeedsProxy reports whether position i of the generic FUNCTION ident names is one the non-self proxy
+// would take, were the constraint named: a direct or variadic position (typeParamTakesProxyRoute), not a func-result
+// projection, with its clause emitted. The same gates nonSelfConstraintProxyPair applies.
+func (v *Visitor) inlineConstraintNeedsProxy(ident *ast.Ident, object types.Object, typeArgs *types.TypeList, i int) bool {
+	fn, ok := object.(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	signature, ok := fn.Origin().Type().(*types.Signature)
+
+	if !ok || signature.Recv() != nil || signature.TypeParams() == nil || i >= signature.TypeParams().Len() {
+		return false
+	}
+
+	if !typeParamTakesProxyRoute(signature, signature.TypeParams().At(i)) {
+		return false
+	}
+
+	if _, _, projected := v.funcResultProjection(ident, typeArgs, i); projected {
+		return false
+	}
+
+	return v.methodSetConstraintNeeded(fn.Origin(), i)
 }
