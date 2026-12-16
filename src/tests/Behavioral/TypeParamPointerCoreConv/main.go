@@ -233,6 +233,9 @@ func sizeExact[P *[3]int](p P) (int, int) { return len(p), cap(p) }
 
 func sizeCall[P ~*[3]int](f func() P) int { return len(f()) + cap(f()) }
 
+// A call yielding a nil pointer to an array is still evaluated, once, and its length and capacity are still 3.
+func sizeExactCall[P *[3]int](f func() P) int { return len(f()) + cap(f()) }
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -308,4 +311,8 @@ func main() {
 	sl, sc := sizeExact(&[3]int{})
 	sn := sizeCall(func() ArrPtr { calls++; return &rb })
 	fmt.Println(sl, sc, sn, calls)
+	nilCalls := 0
+	nilP := func() ArrPtr { nilCalls++; return nil }
+	nilQ := func() *[3]int { nilCalls++; return nil }
+	fmt.Println(sizeCall(nilP), sizeExactCall(nilQ), len(nilQ()), cap(nilP()), nilCalls)
 }
