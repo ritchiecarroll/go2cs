@@ -18,6 +18,16 @@ internal static void Reset(this ref point p) { p.x = 0; }
 
 internal static nint Get(this ref point p) { return p.x; }
 
+internal static nint Show(this ref point p) {
+    fmt.Println("show", p.x);
+    return p.x;
+}
+
+internal static nint Ping(this ref point p, channel/*<-*/<nint> c) {
+    c.ᐸꟷ(p.x);
+    return p.x;
+}
+
 partial struct outer {
     /*embed*/ internal ж<point> point;
 }
@@ -62,11 +72,21 @@ internal static void Later(this alt recvᴛ, channel/*<-*/<nint> c) => global::S
 // Go method set entry for 'alt.Move()', which outer promotes from an embedded field; alt is defined over it.
 internal static void Move(this alt recvᴛ, nint d) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Move(d);
 
+// Go method set entry for 'alt.Ping()', which outer promotes from an embedded field; alt is defined over it.
+internal static nint Ping(this alt recvᴛ, channel/*<-*/<nint> c) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Ping(c);
+
 // Go method set entry for 'alt.Reset()', which outer promotes from an embedded field; alt is defined over it.
 internal static void Reset(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Reset();
 
+// Go method set entry for 'alt.Show()', which outer promotes from an embedded field; alt is defined over it.
+internal static nint Show(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Show();
+
 partial struct chained {
     /*embed*/ public ж<PromotedPointerEmbedDeferGo.lib_package.Chain> Chain;
+}
+
+partial struct twoPtr {
+    /*embed*/ internal ж<outer> outer;
 }
 
 internal static nint moved(outer o) { GoFrame ᒐ = default; try {
@@ -144,6 +164,52 @@ internal static void chain(chained c) { GoFrame ᒐ = default; try {
     c.Chain.Value.Swap();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static void resultViaPointer(ж<outer> Ꮡop, ж<point> other) { GoFrame ᒐ = default; try {
+    ref var op = ref Ꮡop.DerefOrNull();
+
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.point, ref ᒐ);
+    op.point = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void resultViaElement(slice<outer> os, ж<point> other) { GoFrame ᒐ = default; try {
+    var osʗ1 = os;
+    defer(ᴛ0 => ᴛ0.Show(), osʗ1[0].point, ref ᒐ);
+    os[0].point = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void resultViaTwoPointers(twoPtr t, ж<point> other) { GoFrame ᒐ = default; try {
+    var tʗ1 = t;
+    defer(ᴛ0 => ᴛ0.Show(), tʗ1.outer.Value.point, ref ᒐ);
+    t.outer.point = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void spawnedResult(ж<outer> Ꮡop, ж<point> other, channel<nint> c) {
+    ref var op = ref Ꮡop.DerefOrNull();
+
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Ping(ᴛ1), Ꮡop.Value.point, c.AsSendOnly());
+    op.point = other;
+}
+
+internal static void nilEmbedded() { GoFrame ᒐ = default; try {
+    defer([GoFunc("nilEmbedded.func1")] () => {
+        fmt.Println("recovered", recover() != nil);
+    }, ref ᒐ);
+    ref var o = ref heap<outer>(new outer(), out var Ꮡo);
+    var oʗ1 = o;
+    defer(ᴛ0 => ᴛ0.Show(), oʗ1.point, ref ᒐ);
+    fmt.Println("past the defer");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void nilOuter() { GoFrame ᒐ = default; try {
+    defer([GoFunc("nilOuter.func1")] () => {
+        fmt.Println("recovered", recover() != nil);
+    }, ref ᒐ);
+    ж<outer> op = default;
+    var opʗ1 = op;
+    defer(ᴛ0 => ᴛ0.Show(), opʗ1.Value.point, ref ᒐ);
+    fmt.Println("past the defer");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 internal static partial void main() {
     ref var o = ref heap<outer>(new outer(Ꮡ(new point(5, 0))), out var Ꮡo);
     moved(o);
@@ -200,6 +266,13 @@ internal static partial void main() {
     var oldTally = ch.Tally;
     chain(ch);
     fmt.Println(oldTally.N, ch.N);
+    resultViaPointer(Ꮡ(new outer(Ꮡ(new point(1, 0)))), Ꮡ(new point(2, 0)));
+    resultViaElement([new(Ꮡ(new point(1, 0)))], Ꮡ(new point(2, 0)));
+    resultViaTwoPointers(new twoPtr(Ꮡ(new outer(Ꮡ(new point(1, 0))))), Ꮡ(new point(2, 0)));
+    spawnedResult(Ꮡ(new outer(Ꮡ(new point(1, 0)))), Ꮡ(new point(2, 0)), c);
+    fmt.Println("ping", ᐸꟷ(c));
+    nilEmbedded();
+    nilOuter();
 }
 
 } // end main_package

@@ -758,6 +758,18 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 // (nameablePromotionPath): `hʗ1.Chain.Value.Tally.Plus` over `type Chain struct{ link }`, `type link struct{ *Tally }`.
 // "" for any other selection, and where the walk still names such an embed: GO2CS2026 refuses that call.
 func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, methodSel string) string {
+	if box := v.pointerPromotedBox(selectorExpr); box != "" {
+		return box + methodSel
+	}
+
+	return ""
+}
+
+// pointerPromotedBox renders the embedded pointer a pointerPromotedBoxPath method is called on, walked from the
+// receiver expression as pointerPromotedBoxGroup names it (`oʗ1.point`, `op.Value.point`). The temp-parameter form of
+// a deferred or spawned call takes it as the thunk's `ᴛ0` (deferGoPointerPromotedReceiver), so a method with a result,
+// whose group no nullary `defer` takes, still binds the pointer at the statement. "" for any other selection.
+func (v *Visitor) pointerPromotedBox(selectorExpr *ast.SelectorExpr) string {
 	path := pointerPromotedBoxPath(v.info.Selections[selectorExpr])
 
 	if path == nil {
@@ -792,7 +804,7 @@ func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, method
 		name = typeCollidingFieldName(name)
 	}
 
-	return walk + "." + name + methodSel
+	return walk + "." + name
 }
 
 // deferCalleeValueReceiverMethod returns the signature of a deferred call's callee when it is a method VALUE
@@ -913,11 +925,23 @@ func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 		return nil
 	}
 
-	if _, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent {
+	selection, ok := v.info.Selections[selectorExpr]
+
+	if !ok || selection.Kind() != types.MethodVal {
 		return nil
 	}
 
-	if selection, ok := v.info.Selections[selectorExpr]; !ok || selection.Kind() != types.MethodVal {
+	// A pointer method promoted through an embedded pointer is called on that pointer, which Go evaluates at the
+	// statement on any receiver expression, an identifier too: its capture copy shares a pointer that holds the embed
+	// (`defer op.Get()` with `op *outer`, or `m.Get()` two pointer embeds down). The method group binds it
+	// (pointerPromotedBoxGroup); the lambda form takes it as the snapshot (deferGoPointerPromotedReceiver).
+	if pointerPromotedBoxPath(selection) != nil {
+		if sig, isSig := selection.Obj().Type().(*types.Signature); isSig {
+			return &lateReceiver{sig: sig, x: selectorExpr.X}
+		}
+	}
+
+	if _, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent {
 		return nil
 	}
 

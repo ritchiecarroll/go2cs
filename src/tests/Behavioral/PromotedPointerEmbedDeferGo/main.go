@@ -18,6 +18,17 @@ func (p *point) Reset() { p.x = 0 }
 
 func (p *point) Get() int { return p.x }
 
+// Show and Ping return a result, so no nullary or go-statement method group takes them: the call is a thunk.
+func (p *point) Show() int {
+	fmt.Println("show", p.x)
+	return p.x
+}
+
+func (p *point) Ping(c chan<- int) int {
+	c <- p.x
+	return p.x
+}
+
 type outer struct{ *point }
 
 type deep struct{ outer }
@@ -44,6 +55,9 @@ type alt outer
 
 // Tally is promoted through lib's unexported embed link, which the walk names past.
 type chained struct{ *lib.Chain }
+
+// Two pointer embeds: a copy of twoPtr shares the *outer that holds the point.
+type twoPtr struct{ *outer }
 
 func moved(o outer) int {
 	defer o.Move(7)
@@ -106,6 +120,44 @@ func chain(c chained) {
 	c.Swap()
 }
 
+// A method with a result binds the embedded pointer at the statement too, through a pointer outer, an element and a
+// second pointer embed; before, its thunk read the embed when it ran and showed the new point.
+func resultViaPointer(op *outer, other *point) {
+	defer op.Show()
+	op.point = other
+}
+
+func resultViaElement(os []outer, other *point) {
+	defer os[0].Show()
+	os[0].point = other
+}
+
+func resultViaTwoPointers(t twoPtr, other *point) {
+	defer t.Show()
+	t.outer.point = other
+}
+
+func spawnedResult(op *outer, other *point, c chan int) {
+	go op.Ping(c)
+	op.point = other
+}
+
+// A nil embedded pointer faults when the deferred call runs, after the statements past the defer; a nil outer
+// faults at the defer statement itself, when Go reads the embed.
+func nilEmbedded() {
+	defer func() { fmt.Println("recovered", recover() != nil) }()
+	o := outer{}
+	defer o.Show()
+	fmt.Println("past the defer")
+}
+
+func nilOuter() {
+	defer func() { fmt.Println("recovered", recover() != nil) }()
+	var op *outer
+	defer op.Show()
+	fmt.Println("past the defer")
+}
+
 func main() {
 	o := outer{&point{5, 0}}
 	moved(o)
@@ -149,4 +201,11 @@ func main() {
 	oldTally := ch.Tally
 	chain(ch)
 	fmt.Println(oldTally.N, ch.N)
+	resultViaPointer(&outer{&point{1, 0}}, &point{2, 0})
+	resultViaElement([]outer{{&point{1, 0}}}, &point{2, 0})
+	resultViaTwoPointers(twoPtr{&outer{&point{1, 0}}}, &point{2, 0})
+	spawnedResult(&outer{&point{1, 0}}, &point{2, 0}, c)
+	fmt.Println("ping", <-c)
+	nilEmbedded()
+	nilOuter()
 }

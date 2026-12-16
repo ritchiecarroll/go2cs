@@ -45,14 +45,16 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.PromotedPointerEmbedDeferGo.lib_package.Counter))]
 [assembly: GoFieldAccess(typeof(go.PromotedPointerEmbedDeferGo.lib_package.Tally))]
+[assembly: GoFieldAccess(typeof(outer))]
 [assembly: GoFieldAccess(typeof(point))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 152, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 160, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 173, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 182, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 189, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 218, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 226, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 239, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 248, 5, 4)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -62,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUADQ6gpKmgpKClIKSlIKClIKQopKogpKCgpSCkoKUgpKClIKSgpSCkpaigoKUgpKClIKCgoKSkoKCgoKSkoKSgpCQgpKSgoKCgoKSkoKCgoKCgoKCgoKCgoKCgoKC", "67-67:1;124-124:1", "", "", "", "95:39,96:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUloKCpoKCAD9CgpKmgpKClIKSlIKClIKQopKogpKCgpSCkoKUgpKClIKSgpSCkpaigoKUgpKCmKKCgpSCkoKUgpKClKKCqoKAkoKSgpSCgJKCkoKUgoKCgpKSgoKCgpKSgpKCkJCCkpKCgoKCgpKSgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKC", "81-81:1;148-148:1;155-155:1;176-176:1", "", "", "170:17,176:17,182:17,189:21,199:17,209:17", "115:39,116:9,194:47,195:9,204:44,205:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -87,6 +89,7 @@ public static partial class main_package
     internal partial struct outer {}
     internal partial struct point {}
     internal partial struct ptrThenValue {}
+    internal partial struct twoPtr {}
     internal partial struct wrap2 {}
     public partial struct Counter {}
     // </TypeAccessibility>
