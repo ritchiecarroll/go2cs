@@ -2386,10 +2386,11 @@ dynamic-type gate catches the raw text and refuses the package by name, so nothi
 
 - refused by name (the converter reports that an unresolved dynamic type was emitted as raw Go source, names the
   file and line, and stops before the build):
-  - a defined map whose component is an anonymous struct that names a type parameter, at package level
-    (`type G[T any] map[string]struct{ V T }`) or inside a generic function (`type L map[string]struct{ V T }`);
+  - a defined map, or a defined slice or array of maps, whose component is an anonymous struct that names a type
+    parameter, at package level (`type G[T any] map[string]struct{ V T }`, `type GS[T any] []map[string]struct{ V T }`)
+    or inside a generic function or a method of a generic type (`type L map[string]struct{ V T }`);
   - an anonymous interface that names a type parameter, written only as a conversion's target inside a generic
-    function: `interface{ Get() T }(b).Get()`;
+    function or a method of a generic type: `interface{ Get() T }(b).Get()`;
   - a defined map whose value is a func type returning an anonymous struct:
     `type FN map[string]func(int) struct{ Y int }`;
 - converted, and the build fails (CS0246 `T`, or the variable's assignment does not compile):
