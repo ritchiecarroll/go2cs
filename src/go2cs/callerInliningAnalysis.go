@@ -2112,8 +2112,10 @@ func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, 
 		return importedCallDepthCarriers(loaded, callee.Pkg())[callee.Origin()]
 	}
 
-	// visit calls fn for every call d's own body (not a nested literal) makes to a carrier.
-	visit := func(d decl, fn func(call *ast.CallExpr, carrier callDepthCarrier)) {
+	// visit calls fn for every call d's own body (not a nested literal) makes to a carrier, with the call's
+	// arguments as the callee's parameters number them: a method expression (`T.M(recv, ...)`) passes its receiver
+	// first, so its parameters start one argument later.
+	visit := func(d decl, fn func(args []ast.Expr, carrier callDepthCarrier)) {
 		ast.Inspect(d.body, func(n ast.Node) bool {
 			if _, isLit := n.(*ast.FuncLit); isLit {
 				return false
@@ -2131,9 +2133,17 @@ func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, 
 				return true
 			}
 
+			args := call.Args
+
+			if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector {
+				if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.MethodExpr && len(args) > 0 {
+					args = args[1:]
+				}
+			}
+
 			for _, carrier := range carriersOf(callee) {
-				if carrier.index < len(call.Args) && !(call.Ellipsis.IsValid() && carrier.index == len(call.Args)-1) {
-					fn(call, carrier)
+				if carrier.index < len(args) && !(call.Ellipsis.IsValid() && carrier.index == len(args)-1) {
+					fn(args, carrier)
 				}
 			}
 
@@ -2145,8 +2155,8 @@ func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, 
 		changed = false
 
 		for _, d := range decls {
-			visit(d, func(call *ast.CallExpr, carrier callDepthCarrier) {
-				index, k, ok := callDepthParamArg(info, call.Args[carrier.index], d.params)
+			visit(d, func(args []ast.Expr, carrier callDepthCarrier) {
+				index, k, ok := callDepthParamArg(info, args[carrier.index], d.params)
 
 				if !ok {
 					return
@@ -2184,8 +2194,8 @@ func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, 
 	for _, d := range decls {
 		var deepest int64
 
-		visit(d, func(call *ast.CallExpr, carrier callDepthCarrier) {
-			if skipped := callDepthLowerBound(info, call.Args[carrier.index]) + carrier.offset; skipped > deepest {
+		visit(d, func(args []ast.Expr, carrier callDepthCarrier) {
+			if skipped := callDepthLowerBound(info, args[carrier.index]) + carrier.offset; skipped > deepest {
 				deepest = skipped
 			}
 		})
