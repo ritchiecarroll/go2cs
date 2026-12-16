@@ -80,7 +80,7 @@ internal static syscall.RawConn rawOf(ж<Δnet.TCPConn> c) {
     return rc;
 }
 
-internal static @string readFull(ж<Δnet.TCPConn> c, nint n) {
+internal static partial @string readFull(ж<Δnet.TCPConn> c, nint n) {
     var b = new slice<byte>(n);
     var (_, err) = Δio.ReadFull(new net_TCPConnжReader(c), b); if (err != nil) {
         return "<"u8 + err.Error() + ">"u8;
