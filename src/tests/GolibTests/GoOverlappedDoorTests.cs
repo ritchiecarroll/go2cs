@@ -551,4 +551,179 @@ public class GoOverlappedDoorTests
         Assert.IsTrue(dequeued is null || dequeued.IsNilPointer, "the parked packet's dequeue answers nil");
         Assert.AreEqual(-1, Count(address), "and frees the block");
     }
+
+    // ---- a queued call that returns success (P3 close-check item 1) -------------------------------
+
+    // ReadDirectoryChangesW with an OVERLAPPED returns nonzero when the read is QUEUED, so the funnel's
+    // last error stays 0 while kernelbase's STATUS_PENDING sits in Internal. Measured on Windows at
+    // 3bb37ce813: error 0, status 0x103, count before 0, 3 of 3 (WindowsIocpContainerOf).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static unsafe WeakReference SubmitQueued(ж<Ov> key, uintptr handle, nuint status)
+    {
+        object buffer = new();
+        uintptr address = GoOverlappedDoor.Submit(key, handle, default, buffer);
+
+        if (status != nuint.MaxValue)
+            Block(address)[0] = status;
+
+        GoOverlappedDoor.NoteFunnelError(0);
+        GoOverlappedDoor.Submitted(key);
+        return new WeakReference(buffer);
+    }
+
+    [TestMethod]
+    public void AQueuedCallThatReturnsSuccessCountsOneAndHoldsItsBuffer()
+    {
+        ж<Watch> w = @new<Watch>();
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr handle = NextHandle();
+        WeakReference held = SubmitQueued(key, handle, 0x103);
+        uintptr address = GoOverlappedDoor.Lookup(key, handle);
+        CollectFully();
+
+        Assert.AreEqual(1, Count(address), "a queued read is in flight: its packet will come");
+        Assert.IsTrue(held.IsAlive, "and its buffer is held until that packet");
+
+        DequeueAt(address, out ж<Ov>? dequeued);
+        CollectFully();
+
+        Assert.IsTrue(key.Equals(dequeued));
+        Assert.AreEqual(0, Count(address));
+        Assert.IsFalse(held.IsAlive, "at zero the retains go");
+        GC.KeepAlive(w);
+    }
+
+    [TestMethod]
+    public void AQueuedCallThatLeftTheSentinelCountsOne()
+    {
+        ж<Watch> w = @new<Watch>();
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr handle = NextHandle();
+        SubmitQueued(key, handle, nuint.MaxValue);
+        uintptr address = GoOverlappedDoor.Lookup(key, handle);
+
+        Assert.AreEqual(1, Count(address), "a success that left the status word unwritten is counted, never dropped");
+        GC.KeepAlive(w);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static uintptr SubmitQueuedAndDrop(out WeakReference root)
+    {
+        ж<Watch> w = @new<Watch>();
+        root = new WeakReference(w);
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr handle = NextHandle();
+        SubmitQueued(key, handle, 0x103);
+
+        return GoOverlappedDoor.Lookup(key, handle);
+    }
+
+    [TestMethod]
+    public void AQueuedCallDroppedInFlightParksItsBlock()
+    {
+        uintptr address = SubmitQueuedAndDrop(out WeakReference root);
+        CollectFully();
+
+        Assert.IsFalse(root.IsAlive);
+        Assert.AreEqual(1, Count(address), "fsnotify's Remove: the queued read's block is parked, not freed");
+
+        DequeueAt(address, out ж<Ov>? dequeued);
+
+        Assert.IsTrue(dequeued is null || dequeued.IsNilPointer);
+        Assert.AreEqual(-1, Count(address));
+    }
+
+    [TestMethod]
+    public void AQueuedCallWhileOneIsInFlightCountsOne()
+    {
+        ж<Watch> w = @new<Watch>();
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr handle = NextHandle();
+        uintptr address = SubmitPending(key, handle);
+        Associate(handle, skip: true);
+
+        GoOverlappedDoor.Submit(key, handle, default);
+        GoOverlappedDoor.NoteFunnelError(0);
+        GoOverlappedDoor.Submitted(key);
+
+        Assert.AreEqual(2, Count(address), "with one in flight the status word is not this call's, so a success counts whatever the modes say");
+        GC.KeepAlive(w);
+    }
+
+    // ---- a freed block's address (P3 close-check item 2) -------------------------------------------
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static uintptr SubmitIdleAndDrop()
+    {
+        ж<Watch> w = @new<Watch>();
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr address = GoOverlappedDoor.Submit(key, NextHandle(), default);
+        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
+        GoOverlappedDoor.Submitted(key);
+
+        return address;
+    }
+
+    [TestMethod]
+    public void AStalePacketForAFreedBlockAnswersNilAndTouchesNoOtherRecord()
+    {
+        // Sixteen dropped records, as P3's probe made them: their blocks are freed with them.
+        uintptr[] freed = new uintptr[16];
+
+        for (int i = 0; i < freed.Length; i++)
+            freed[i] = SubmitIdleAndDrop();
+
+        CollectFully();
+
+        // New records with reads in flight: none may take a freed block's address while a stale
+        // packet for it can still arrive.
+        ж<Watch>[] live = new ж<Watch>[16];
+        uintptr[] liveAddresses = new uintptr[16];
+
+        for (int i = 0; i < live.Length; i++)
+        {
+            live[i] = @new<Watch>();
+            liveAddresses[i] = SubmitPending(live[i].of(Watch.Ꮡov), NextHandle());
+        }
+
+        foreach (uintptr address in freed)
+        {
+            CollectionAssert.DoesNotContain(liveAddresses, address, "a freed block's address is not handed out again while it is quarantined");
+
+            DequeueAt(address, out ж<Ov>? stale);
+
+            Assert.IsTrue(stale is null || stale.IsNilPointer, "a stale packet for a freed block answers nil");
+        }
+
+        foreach (uintptr address in liveAddresses)
+            Assert.AreEqual(1, Count(address), "and touches no live record");
+
+        GC.KeepAlive(live);
+    }
+
+    // ---- a record found after its finalizer (P3 close-check item 4) --------------------------------
+
+    [TestMethod]
+    public void ARecordWhoseBlockWasParkedIsNotFoundAgain()
+    {
+        ж<Watch> w = @new<Watch>();
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr handle = NextHandle();
+        uintptr address = SubmitPending(key, handle);
+
+        // What ~Record leaves when Go hands the object back (runtime.SetFinalizer resurrects it).
+        FieldInfo map = typeof(GoOverlappedDoor).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
+        object state = ((IDictionary)map.GetValue(null)!)[(nuint)address]!;
+        state.GetType().GetField("Parked")!.SetValue(state, true);
+
+        Assert.IsFalse(GoOverlappedDoor.TryLookup(key, handle, out _), "a parked record answers no lookup");
+
+        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
+        GoOverlappedDoor.NoteFunnelError(ErrorIoPending);
+        GoOverlappedDoor.Submitted(key);
+
+        Assert.AreNotEqual((nuint)address, (nuint)again, "a resubmit takes a new block, never the parked one");
+        Assert.AreEqual(1, Count(again));
+        GC.KeepAlive(w);
+    }
 }

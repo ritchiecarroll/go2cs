@@ -44,7 +44,13 @@ var (
 	procSetFileCompletionNotificationModes = modkernel32.NewProc("SetFileCompletionNotificationModes")
 	procCloseHandle                        = modkernel32.NewProc("CloseHandle")
 	procGetFileSize                        = modkernel32.NewProc("GetFileSize")
+
+	modws2_32   = syscall.NewLazyDLL("ws2_32.dll")
+	procWSASend = modws2_32.NewProc("WSASend")
 )
+
+// A handle type with another name, as a third-party package may declare one.
+type fileHandle uintptr
 
 type watch struct {
 	ov   syscall.Overlapped
@@ -129,6 +135,40 @@ func closeIt(handle syscall.Handle) error {
 	return nil
 }
 
+// HANDLE BY POSITION - a raw uintptr (os.File.Fd()) and a handle type named otherwise.
+func submitFd(fd uintptr, buf *byte, buflen uint32, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procReadDirectoryChangesW.Addr(), fd, uintptr(unsafe.Pointer(buf)), uintptr(buflen), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func cancelFd(fd uintptr, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procCancelIoEx.Addr(), fd, uintptr(unsafe.Pointer(ov)))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func associateNamed(h fileHandle, port syscall.Handle) error {
+	r0, _, e1 := syscall.SyscallN(procCreateIoCompletionPort.Addr(), uintptr(h), uintptr(port), 0, 0)
+	if r0 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// ROUTINE - x/sys's socket wrappers take the completion routine as croutine *byte, a pointer.
+func wsaSend(s syscall.Handle, bufs *syscall.WSABuf, bufcnt uint32, sent *uint32, flags uint32, ov *syscall.Overlapped, croutine *byte) error {
+	r1, _, e1 := syscall.Syscall9(procWSASend.Addr(), 7, uintptr(s), uintptr(unsafe.Pointer(bufs)), uintptr(bufcnt), uintptr(unsafe.Pointer(sent)), uintptr(flags), uintptr(unsafe.Pointer(ov)), uintptr(unsafe.Pointer(croutine)), 0, 0)
+	if r1 != 0 {
+		return e1
+	}
+	return nil
+}
+
 // CONTROL - a pointer argument that is not an OVERLAPPED, on a proc the door does not know.
 func control(handle syscall.Handle, high *uint32) uint32 {
 	r0, _, _ := syscall.SyscallN(procGetFileSize.Addr(), uintptr(handle), uintptr(unsafe.Pointer(high)))
@@ -138,6 +178,7 @@ func control(handle syscall.Handle, high *uint32) uint32 {
 func main() {
 	var w *watch
 	fmt.Println(submit, dequeue, post, harvest, cancel, associate, modesN, modesCounted, closeIt, control, w)
+	fmt.Println(submitFd, cancelFd, associateNamed, wsaSend)
 }
 `
 
@@ -193,6 +234,10 @@ func TestOverlappedDoorRouting(t *testing.T) {
 		{"modesN", []string{door + "NoteCompletionModes((uintptr)handle, (byte)(nuint)((uintptr)flags));"}},
 		{"modesCounted", []string{door + "NoteCompletionModes((uintptr)handle, (byte)(nuint)((uintptr)flags));"}},
 		{"closeIt", []string{door + "NoteClosed((uintptr)handle);"}},
+		{"submitFd", []string{door + "Submit(", ", fd, default, ", door + "Submitted("}},
+		{"cancelFd", []string{door + "Lookup(", ", fd)"}},
+		{"associateNamed", []string{door + "NoteAssociated((uintptr)h);"}},
+		{"wsaSend", []string{door + "Submit("}},
 	}
 
 	for _, c := range cases {
@@ -203,6 +248,12 @@ func TestOverlappedDoorRouting(t *testing.T) {
 				t.Errorf("%s: the emission must carry %q:\n%s", c.function, want, body)
 			}
 		}
+	}
+
+	// x/sys's croutine *byte is pointer-derived and is still the routine: Submit's third argument,
+	// which refuses a non-nil one by name, and never a retain behind a default routine.
+	if body := emittedFunction(t, mainCs, "wsaSend"); strings.Contains(body, ", (uintptr)s, default, ") {
+		t.Errorf("wsaSend: a croutine *byte must reach Submit as the routine, not as default:\n%s", body)
 	}
 
 	// A lookup releases nothing, so CancelIoEx leaves no harvest after the call.
