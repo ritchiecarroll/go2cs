@@ -18,6 +18,7 @@ func typeNames() {
 	fmt.Println(ok)
 	fmt.Println(bridgedNames[Tally]())
 	stampedForms()
+	carrierNames()
 }
 
 // o. The same types instantiated where PT is the wider SetGetter[T]: Box's Setter[T] takes PT through a bridge witness,
@@ -67,4 +68,22 @@ func stampedForms() {
 	fmt.Printf("%T %T\n", Rec[Num, *Num]{}, Uni[Label, *Label]{})
 	fmt.Printf("%T\n", Two[Num, *Num, Label, *Label]{})
 	fmt.Printf("%T %T\n", Beside[string, Num, *Num]{}, Mixed[Num, *Num, Tag]{})
+}
+
+// q. A type whose own methods call through a method constraint carries a witness type parameter in C#; its name is
+// still Go's, which lists only the type argument.
+type Agent interface{ ID() string }
+
+type pod struct{ id string }
+
+func (p *pod) ID() string { return p.id }
+
+type Funcs[T Agent] struct{ v T }
+
+func (f Funcs[T]) Name() string { return f.v.ID() }
+
+func carrierNames() {
+	f := Funcs[*pod]{v: &pod{"p1"}}
+	fmt.Printf("%T %s\n", f, f.Name())
+	fmt.Printf("%T\n", []Funcs[*pod]{})
 }

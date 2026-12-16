@@ -69,7 +69,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:17")]
-[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKqsoKCACw0AAkOgoKCgoKCgoI=", "62-62:1")]
+[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqrKCggAsNAAJDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -88,7 +88,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface inlineSet_PT<T> {}
+    internal partial struct pod {}
     public partial interface Adder<T> {}
+    public partial interface Agent {}
     public partial interface AliasSetter<T> {}
     public partial interface Describe_PT<T> {}
     public partial interface FromStrings_PT<T> {}
@@ -108,6 +110,7 @@ public static partial class main_package
     public partial struct Cell {}
     [GoTypeArgs("T", "*T")] public partial struct ChanOf<T> {}
     public partial struct Count {}
+    [GoTypeArgs("T")] [GoValueClone("v")] public partial struct Funcs<T, TΔAgent> {}
     [GoTypeArgs("T", "*T")] public partial struct Holder<T, PTΔSetter> {}
     public partial struct Label {}
     [GoTypeArgs("T", "*T")] public partial struct MapOf<T> {}
@@ -150,7 +153,9 @@ public static partial class main_package
     internal interface inlineSet_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     internal readonly partial struct inlineSet_PTΔshapeOf<TΔself, T> : inlineSet_PTΔshape<TΔself, T> where TΔself : inlineSet_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     internal readonly partial struct inlineSet_PTΔshapeViaInlineForward_PT<TΔself, T, W> : inlineSet_PTΔshape<TΔself, T> where W : struct, InlineForward_PTΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
+    internal readonly partial struct podжAgentΔshape : AgentΔshape<ж<pod>> { public static @string ID(ж<pod> self) => self.ID(); }
     public interface AdderΔshape<TΔself, T> { static abstract void Add(TΔself self, nint p0); static abstract nint Get(TΔself self); }
+    public interface AgentΔshape<T> { static abstract @string ID(T self); }
     public interface AliasSetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface Describe_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); static abstract @string String(TΔself self); }
     public interface FromStrings_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
@@ -164,6 +169,7 @@ public static partial class main_package
     public interface StamperΔshape<TΔself, T> { static abstract T Keep(TΔself self, T p0); static abstract void Set(TΔself self, @string p0); }
     public interface ViaInlineAlias_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public readonly partial struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
+    public readonly partial struct AgentΔshapeOf<T> : AgentΔshape<T> where T : Agent { public static @string ID(T self) => self.ID(); }
     public readonly partial struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly partial struct CellжIntSetterΔshape : IntSetterΔshape<ж<Cell>, Cell> { public static void Set(ж<Cell> self, nint p0) => self.Set(p0); }
     public readonly partial struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }

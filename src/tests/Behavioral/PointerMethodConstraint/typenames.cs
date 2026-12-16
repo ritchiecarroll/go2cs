@@ -18,6 +18,7 @@ internal static void typeNames() {
     fmt.Println(ok);
     fmt.Println(bridgedNames<Tally, TallyжSetGetterΔshape>());
     stampedForms();
+    carrierNames();
 }
 
 internal static @string bridgedNames<T, PTΔSetGetter>()
@@ -90,6 +91,32 @@ internal static void stampedForms() {
     fmt.Printf("%T %T\n"u8, new Rec<Num>(), new Uni<Label>());
     fmt.Printf("%T\n"u8, new Two<Num, Label>());
     fmt.Printf("%T %T\n"u8, new Beside<@string, Num>(), new Mixed<Num, Tag>());
+}
+
+partial interface Agent {
+    @string ID();
+}
+
+partial struct pod {
+    internal @string id;
+}
+
+internal static @string ID(this ref pod p) { return p.id; }
+
+partial struct Funcs<T, TΔAgent>
+    where TΔAgent : struct, AgentΔshape<T>
+{
+    internal T v;
+}
+
+public static @string Name<T, TΔAgent>(this Funcs<T, TΔAgent> f)
+    where TΔAgent : struct, AgentΔshape<T>
+{ return TΔAgent.ID(f.v); }
+
+internal static void carrierNames() {
+    var f = new Funcs<ж<pod>, podжAgentΔshape>(v: Ꮡ(new pod("p1")));
+    fmt.Printf("%T %s\n"u8, f, f.Name());
+    fmt.Printf("%T\n"u8, slice<Funcs<ж<pod>, podжAgentΔshape>>([]));
 }
 
 } // end main_package
