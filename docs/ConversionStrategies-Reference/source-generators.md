@@ -512,9 +512,9 @@ JIT inlined it into its caller, and the reported line moved one frame out. `call
   in a field (`&Stored{l: logger.WithCallDepth(1)}`, used later by a method) or handed to another function
   (`emit(logger.WithCallDepth(2), msg)`) is not followed there, so the frames Go counts from that function are not
   kept, and an inlined frame can move the reported line. A depth held in a local (`d := 1;
-  logger.WithCallDepth(d)`) counts as 0, with the same cost. Both shapes print the same line with and without this
-  arm. The fixture pins both as they are: `NewStored` and `Passed` marked, `Log` and `emit` not
-  (`callDepthWindow_test.go`).
+  logger.WithCallDepth(d)`) counts as 0, with the same cost. In these shapes the reported line can be wrong with
+  or without this arm, and need not be the same wrong line both ways. The fixture pins them as they are:
+  `NewStored` and `Passed` marked, `Log`, `emit` and `Local` not (`callDepthWindow_test.go`).
 
 **This keys one named API**: `Logger.WithCallDepth` of the package `github.com/go-logr/logr`, by import path and
 method name, in the way `callsTestingDecorator` keys `testing`'s decorators. logr is the logging interface the

@@ -228,6 +228,17 @@ func Passed(logger logr.Logger, msg string) string {
 	return out
 }
 
+// NOT FOLLOWED (disclosed) -- a depth held in a local counts as 0, the least depth there can be, so nothing
+// is marked here, although Go would skip this frame.
+func Local(logger logr.Logger, msg string) string {
+	out := ""
+	if msg != "" {
+		d := 1
+		out = logger.WithCallDepth(d).Info(msg)
+	}
+	return out
+}
+
 // OFF PATH -- calls Info without a depth.
 func Plain(logger logr.Logger, msg string) string {
 	out := logger.Info(msg)
@@ -344,6 +355,7 @@ func TestCallDepthWindowSelectsModuleFrames(t *testing.T) {
 		"Log":       false,
 		"Passed":    true,
 		"emit":      false,
+		"Local":     false, // a depth in a local counts as 0
 	})
 
 	assertMarked(t, markedPackage(t, dir, "./bridge", goRoot), map[string]bool{
