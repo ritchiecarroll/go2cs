@@ -44,9 +44,10 @@ var rootQualifyScanRegex = regexp.MustCompile(`(?:global::)?@?[\p{L}_][\p{L}\p{N
 // those usings and `using static go.<pkg>_package;` are in scope, so a BARE reference to a package type of
 // one of these names is ambiguous with the framework type (CS0104): internal/profile's `ValueType`,
 // internal/runtime/atomic's `Int32`, go-redis v9's `Vector` and gogo/protobuf's `Complex` are measured
-// instances. qualifySystemCollidingLocalTypeRefs roots those references at the package class, which is
-// correct for any name, so the set errs toward inclusion: a generic framework type is listed by its name
-// alone, without arity, and a name that could not collide at the record's arity is rooted harmlessly.
+// instances. qualifySystemCollidingLocalTypeRefs roots those references at the package class when the
+// package declares a type of that name (packageSystemCollidingTypeNames), so the set errs toward inclusion: a
+// generic framework type is listed by its name alone, without arity, and a name that could not collide at the
+// record's arity is rooted harmlessly.
 //
 // The set is the namespaces' WHOLE public surface, not a sample. It is read from the shared framework's
 // assemblies (net10.0), which define every type the reference pack exposes plus three implementation-only
@@ -264,13 +265,36 @@ func stripLocalTypeQualifier(name string, localTypePrefix string) string {
 }
 
 // qualifySystemCollidingLocalTypeRefs roots any BARE (single-segment) type reference whose name is a
-// System type (systemCollidingTypeNames) at packagePrefix (e.g. `go.@internal.profile_package`), so it
-// resolves to the LOCAL package type rather than being ambiguous with the `using System;`-imported type
-// (CS0104) at the file scope where GoImplement/GoImplicitConv attributes are emitted. Dotted references
-// (foreign `pkg_package.Type`, already-rooted `go.…`) are left untouched: a bare System-colliding name
-// in these attributes can only be a local package type (foreign types are always package-qualified).
+// System type the package declares (packageSystemCollidingTypeNames) at packagePrefix (e.g.
+// `go.@internal.profile_package`), so it resolves to the LOCAL package type rather than being ambiguous with
+// the `using System;`-imported type (CS0104) at the file scope where GoImplement/GoImplicitConv attributes
+// are emitted. Dotted references (foreign `pkg_package.Type`, already-rooted `go.…`) are left untouched:
+// foreign types are always package-qualified. A bare listed name the package does NOT declare is the
+// framework type itself, and stays bare: the converter writes a Go func type as `Action` or `Func<…>`, so a
+// generic instantiated over one records `Box<Action>`, and rooting that named nothing (CS0426).
 func qualifySystemCollidingLocalTypeRefs(name string, packagePrefix string) string {
-	return qualifyBareTypeReferences(name, systemCollidingTypeNames, packagePrefix)
+	return qualifyBareTypeReferences(name, packageSystemCollidingTypeNames, packagePrefix)
+}
+
+// packageSystemCollidingTypeNames holds the names of systemCollidingTypeNames that the package being
+// converted declares as package-scope types, with those of the package an external test package tests (its
+// package_info.cs carries a `using static` of both); set by resetPackageState. A type declared inside a
+// function is lifted under a prefixed name (`main_Int32`), so it never reaches the set's spelling.
+var packageSystemCollidingTypeNames hashset.HashSet[string]
+
+// declaredSystemCollidingTypeNames returns the names in systemCollidingTypeNames that pkg declares as types.
+func declaredSystemCollidingTypeNames(pkg *types.Package) hashset.HashSet[string] {
+	declared := hashset.HashSet[string]{}
+
+	for _, scope := range packageInfoTypeScopes(pkg) {
+		for _, name := range scope.Names() {
+			if _, isType := scope.Lookup(name).(*types.TypeName); isType && systemCollidingTypeNames.Contains(name) {
+				declared.Add(name)
+			}
+		}
+	}
+
+	return declared
 }
 
 // qualifyBareTypeReferences roots every BARE (dotless) type reference inside name that appears in
