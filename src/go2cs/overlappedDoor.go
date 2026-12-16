@@ -198,10 +198,10 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 		if operand := pointerDerivedOperand(v.info, arg); operand != nil {
 			t := v.info.TypeOf(operand)
 
-			if ptr, ok := t.(*types.Pointer); ok {
+			if ptr, ok := types.Unalias(t).(*types.Pointer); ok {
 				if isOverlappedType(ptr.Elem(), false) && overlappedIndex == -1 {
 					overlappedIndex = i
-				} else if inner, ok := ptr.Elem().(*types.Pointer); ok && isOverlappedType(inner.Elem(), true) {
+				} else if inner, ok := types.Unalias(ptr.Elem()).(*types.Pointer); ok && isOverlappedType(inner.Elem(), true) {
 					dequeueTemps = append(dequeueTemps, temps[i])
 				}
 			}
