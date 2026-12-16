@@ -664,10 +664,11 @@ namespace go;
         // catchPanic do not match it (builtin.AreEqual's operator invoke, the same rule). The invokers
         // below need no flag: MethodInvoker does not wrap what the method throws.
         // A nil pointer is Go's panic for a value method called through one, by GoReflect.ValueMethodPointee's rule:
-        // panicwrap for a method the type declares, the nil-pointer fault for a promoted one.
+        // panicwrap for a method the type declares, the nil-pointer fault for a promoted one. A C# null target is the
+        // same nil pointer, as ValueMethodPointee reads it.
         if (m_dereference[index] && m_pointee is not null)
         {
-            if (target is INilPointer { IsNilPointer: true })
+            if (target is null || target is INilPointer { IsNilPointer: true })
                 throw GoReflect.NilValueMethodReceiver(m_valueMethods[index]!);
 
             target = m_pointee.GetValue(target, BindingFlags.DoNotWrapExceptions, null, null, null)!;

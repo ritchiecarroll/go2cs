@@ -15,7 +15,7 @@ import (
 // wrapper and panics with "value method main.T.Hello called using nil *T pointer"; a conversion and call in one
 // closure is devirtualized and faults as a nil dereference. go2cs gives the wrapper's text for both, so the
 // devirtualized arm prints only that the panic is a runtime.Error (docs/KnownIssues.md, "A value method called
-// through a nil pointer can panic with the nil-pointer text instead of Go's").
+// through a nil pointer can panic with Go's wrapper text where Go prints the nil-pointer text").
 
 type T struct{ n int }
 

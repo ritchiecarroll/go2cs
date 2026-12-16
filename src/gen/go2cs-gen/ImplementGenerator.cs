@@ -898,8 +898,14 @@ public class ImplementGenerator : ISourceGenerator
                 foreach (MethodInfo structMethod in structMethods ?? [])
                 {
                     // A pointer-receiver ref extension has a RecvGenerator ж-twin that binds on the box;
-                    // a plain value-receiver method needs the deref'd value (Go copies at the call).
-                    forwardReceivers[structMethod.Name] = structMethod.IsRefRecv ? "m_box" : "m_box.Value";
+                    // a plain value-receiver method needs the deref'd value (Go copies at the call). That
+                    // method is one the struct DECLARES, so a nil box raises Go's (*T).M wrapper text,
+                    // "value method pkg.T.M called using nil *T pointer", through golib's ValueMethodRecv,
+                    // as the shells built at run time do (KnownIssues.md, a value method through a nil
+                    // pointer). A promoted member never reaches this loop and keeps the nil-pointer fault.
+                    forwardReceivers[structMethod.Name] = structMethod.IsRefRecv
+                        ? "m_box"
+                        : $"global::go.GoReflect.ValueMethodRecv(m_box, \"{structMethod.Name}\").Value";
                 }
 
                 foreach (string boxReceiverName in structDecl?.GetBoxReceiverMethodNames(compilation!) ?? [])
