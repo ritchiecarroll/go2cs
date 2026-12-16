@@ -122,6 +122,45 @@ func backP[P ~*deep](p P) *deep { return p }
 // len of a pointer-to-array type parameter.
 func sizeP[P ~*[3]int](p P) int { return len(p) }
 
+// range over a pointer-to-array type parameter: through the pointer, so the array is not copied.
+type ArrPtr *[3]int
+
+func sumRange[P ~*[3]int](p P) int {
+	s := 0
+	for i := range p {
+		s += i
+	}
+	for _, v := range p {
+		s += v
+	}
+	for i, v := range p {
+		(*p)[2] = 10
+		s += i * v
+	}
+	n := 0
+	for range p {
+		n++
+	}
+	return s*10 + n
+}
+
+func sumRangeExact[P *[3]int](p P) int {
+	s := 0
+	for i, v := range p {
+		s += i + v
+	}
+	return s
+}
+
+// A range with at most the index variable does not evaluate a pointer-to-array operand, so a nil one is fine.
+func sumKeys[P ~*[3]int](p P) int {
+	s := 0
+	for i := range p {
+		s += i
+	}
+	return s
+}
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -177,4 +216,9 @@ func main() {
 	pa, pq, pr := toPlainP(dp)
 	fmt.Println(pa, pq == d, pr == d, backP(dp) == d)
 	fmt.Println(sizeP(&[3]int{1, 2, 3}))
+
+	ra := [3]int{1, 2, 3}
+	fmt.Println(sumRange(&ra), ra[2])
+	rb := [3]int{1, 2, 3}
+	fmt.Println(sumRange(ArrPtr(&rb)), rb[2], sumRangeExact(&[3]int{1, 2, 3}), sumKeys[ArrPtr](nil))
 }
