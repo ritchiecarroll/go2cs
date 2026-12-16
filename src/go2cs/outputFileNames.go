@@ -15,6 +15,9 @@ import "go2cs/internal/outputnames"
 var (
 	nonConvertedStemSuffixes = outputnames.NonConvertedStemSuffixes
 	nonConvertedStems        = outputnames.NonConvertedStems
+
+	converterWrittenStemSuffixes = outputnames.ConverterWrittenStemSuffixes
+	converterWrittenStems        = outputnames.ConverterWrittenStems
 )
 
 // goFileOutputStem returns the C# file stem go2cs writes the Go source file goFile to
@@ -28,3 +31,9 @@ func goSourceFileName(csFile string) string { return outputnames.GoSourceFileNam
 // isNonConvertedFileName reports whether a C# file name falls where go2cs-gen does not treat a file
 // as converted (outputnames.IsNonConvertedFileName).
 func isNonConvertedFileName(csFile string) bool { return outputnames.IsNonConvertedFileName(csFile) }
+
+// isConverterWrittenFileName reports whether a C# file name is one the converter writes itself
+// (outputnames.IsConverterWrittenFileName).
+func isConverterWrittenFileName(csFile string) bool {
+	return outputnames.IsConverterWrittenFileName(csFile)
+}

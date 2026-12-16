@@ -2477,6 +2477,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
 
     [TestMethod]
+    public void CheckPackageInitGoFile() => CheckTarget("PackageInitGoFile");
+
+    [TestMethod]
     public void CheckPackageNameDirShadow() => CheckTarget("PackageNameDirShadow");
 
     [TestMethod]

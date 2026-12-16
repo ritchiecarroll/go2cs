@@ -14,7 +14,8 @@
 // go2cs-gen's non-converted name space takes the converter's collision marker, case-insensitively:
 // a suffix (`*_impl`, `*_impl_test`, `*.g`) on its token, table_impl.go -> table_Δimpl.cs and
 // table.g.go -> table.Δg.cs; an exact metadata stem on the whole stem, package_info.go ->
-// Δpackage_info.cs. Every other stem is unchanged. TestHarnessFileNamesFollowTheConverter
+// Δpackage_info.cs. The names the converter writes itself are escaped the same way: package_init.go ->
+// Δpackage_init.cs, sqlite.cgo.go -> sqlite.Δcgo.cs. Every other stem is unchanged. TestHarnessFileNamesFollowTheConverter
 // (src/go2cs/outputFileNames_test.go) reads this file and fails if its lists or marker drift from the
 // converter's, and fails on any harness site that derives a .cs from a .go by extension change.
 
@@ -27,6 +28,15 @@ internal static class ConvertedFileNames
 
     private static readonly string[] NonConvertedStems = ["package_info", "package_test_info", "package_info_internal_test", "package_info_external_test", "go2cs_test_host"];
 
+    // Names the converter writes itself (the cgo bindings file, the ordered package initializer).
+    private static readonly string[] ConverterWrittenStemSuffixes = [".cgo"];
+
+    private static readonly string[] ConverterWrittenStems = ["package_init"];
+
+    private static readonly string[] ReservedStems = [.. NonConvertedStems, .. ConverterWrittenStems];
+
+    private static readonly string[] ReservedStemSuffixes = [.. NonConvertedStemSuffixes, .. ConverterWrittenStemSuffixes];
+
     private const string CollisionMarker = "Δ";
 
     // The C# file stem the converter writes the Go source file goFile to.
@@ -35,13 +45,13 @@ internal static class ConvertedFileNames
         string name = Path.GetFileName(goFile);
         string stem = name.EndsWith(".go", StringComparison.Ordinal) ? name[..^".go".Length] : name;
 
-        foreach (string exact in NonConvertedStems)
+        foreach (string exact in ReservedStems)
         {
             if (stem.Equals(exact, StringComparison.OrdinalIgnoreCase))
                 return CollisionMarker + stem;
         }
 
-        foreach (string suffix in NonConvertedStemSuffixes)
+        foreach (string suffix in ReservedStemSuffixes)
         {
             if (stem.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
             {

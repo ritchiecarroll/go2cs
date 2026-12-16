@@ -37,6 +37,9 @@ func TestGoFileOutputStemEscapesHandOwnNameSpace(t *testing.T) {
 		{"package_info_internal_test.go", "Δpackage_info_internal_test"},
 		{"package_info_external_test.go", "Δpackage_info_external_test"},
 		{"go2cs_test_host.go", "Δgo2cs_test_host"},
+		{"package_init.go", "Δpackage_init"},
+		{"Package_Init.go", "ΔPackage_Init"},
+		{"sqlite.cgo.go", "sqlite.Δcgo"},
 		// Outside the predicate: unchanged.
 		{"impl.go", "impl"},
 		{"impl_test.go", "impl_test"},
@@ -51,6 +54,9 @@ func TestGoFileOutputStemEscapesHandOwnNameSpace(t *testing.T) {
 		{"package_info_linux.go", "package_info_linux"},
 		{"my_package_info.go", "my_package_info"},
 		{"go2cs_test_host_test.go", "go2cs_test_host_test"},
+		{"package_init_test.go", "package_init_test"},
+		{"cgo.go", "cgo"},
+		{"x_cgo.go", "x_cgo"},
 	}
 
 	for _, c := range cases {
@@ -108,6 +114,38 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 		t.Errorf("IsConvertedSourceFile rejects stems %q; nonConvertedStems holds %q", genStems, nonConvertedStems)
 	}
 
+	// The names the converter writes itself, READ from their writers: a new synthetic file, or a
+	// renamed one, without this list following it fails here.
+	readWriter := func(path string, pattern *regexp.Regexp) []string {
+		source, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+
+		var names []string
+
+		for _, match := range pattern.FindAllStringSubmatch(string(source), -1) {
+			names = append(names, match[1])
+		}
+
+		if len(names) == 0 {
+			t.Fatalf("%s: no converter-written name found by %s -- the writer moved; re-point this guard", path, pattern)
+		}
+
+		return names
+	}
+
+	writtenStems := readWriter("initOrderOperations.go", regexp.MustCompile(`const PackageInitFileName = "([^"]+)\.cs"`))
+	writtenSuffixes := readWriter("cgoRoute.go", regexp.MustCompile(`packageName\+"(\.[A-Za-z]+)\.cs"`))
+
+	if !sameSet(writtenStems, converterWrittenStems) {
+		t.Errorf("the converter writes stems %q; converterWrittenStems holds %q", writtenStems, converterWrittenStems)
+	}
+
+	if !sameSet(writtenSuffixes, converterWrittenStemSuffixes) {
+		t.Errorf("the converter writes suffixes %q; converterWrittenStemSuffixes holds %q", writtenSuffixes, converterWrittenStemSuffixes)
+	}
+
 	type instrument struct {
 		path    string
 		pattern *regexp.Regexp
@@ -144,6 +182,7 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 		"json_encoder_impl_test.go", "foo_impl.go", "z_impl.go", "Foo_IMPL.go", "x_Impl_Test.go",
 		"table.g.go", "Table.G.go", "package_info.go", "PACKAGE_INFO.go", "package_test_info.go",
 		"package_info_internal_test.go", "package_info_external_test.go", "go2cs_test_host.go",
+		"package_init.go", "Package_Init.go", "sqlite.cgo.go",
 		"impl.go", "foo_impl_linux.go", "plain.go", "plain_test.go", "g.go",
 	}
 
@@ -152,6 +191,10 @@ func TestConvertedOutputNeverMatchesHandOwnPredicate(t *testing.T) {
 
 		if isNonConvertedFileName(output) {
 			t.Errorf("%s emits %s, inside the generator's non-converted name space", goFile, output)
+		}
+
+		if isConverterWrittenFileName(output) {
+			t.Errorf("%s emits %s, a name the converter writes itself", goFile, output)
 		}
 
 		lower := strings.ToLower(output)
@@ -188,6 +231,8 @@ func TestHarnessFileNamesFollowTheConverter(t *testing.T) {
 	}{
 		{"NonConvertedStemSuffixes", nonConvertedStemSuffixes},
 		{"NonConvertedStems", nonConvertedStems},
+		{"ConverterWrittenStemSuffixes", converterWrittenStemSuffixes},
+		{"ConverterWrittenStems", converterWrittenStems},
 	} {
 		literal := regexp.MustCompile(list.name + ` = \[([^\]]*)\]`).FindStringSubmatch(string(shared))
 		if literal == nil {

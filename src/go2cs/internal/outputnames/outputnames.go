@@ -36,13 +36,31 @@ var NonConvertedStems = []string{
 	"go2cs_test_host",
 }
 
+// The converter ITSELF writes files beside the converted ones, under names a Go file could also
+// convert to; the converter's file then replaces the converted one and its declarations are gone
+// (package_init.go: CS0103). Mirrored from the writers (TestConvertedOutputNeverMatchesHandOwnPredicate
+// reads them):
+//
+//   - a stem SUFFIX: `<package>.cgo.cs`, the cgo bindings file (cgoRoute.go);
+//   - an exact STEM: `package_init.cs`, the ordered package initializer (initOrderOperations.go).
+var ConverterWrittenStemSuffixes = []string{".cgo"}
+
+var ConverterWrittenStems = []string{"package_init"}
+
+// reservedStems and reservedStemSuffixes are every name a converted file must not take: the
+// generator's non-converted names and the converter's own.
+var (
+	reservedStems        = append(append([]string(nil), NonConvertedStems...), ConverterWrittenStems...)
+	reservedStemSuffixes = append(append([]string(nil), NonConvertedStemSuffixes...), ConverterWrittenStemSuffixes...)
+)
+
 // CollisionMarker is the converter's collision-avoidance marker (getCollisionAvoidanceIdentifier).
 const CollisionMarker = "Δ"
 
 // OutputStem returns the C# file stem go2cs writes the Go source file goFile to: the Go
-// stem, except that a stem landing in the generator's non-converted name space takes the collision
-// marker, so its types are generated and it can never overwrite a hand-written companion or a
-// metadata file:
+// stem, except that a stem landing in a reserved name -- the generator's non-converted names or a
+// file the converter writes itself -- takes the collision marker, so its types are generated and it
+// can never overwrite a hand-written companion, a metadata file or the converter's own output:
 //
 //   - a suffix match marks the suffix's token, after the separator that opens it -- zap's
 //     `json_encoder_impl_test.go` is `json_encoder_Δimpl_test`, `table.g.go` is `table.Δg`;
@@ -52,13 +70,13 @@ const CollisionMarker = "Δ"
 func OutputStem(goFile string) string {
 	stem := strings.TrimSuffix(filepath.Base(goFile), ".go")
 
-	for _, exact := range NonConvertedStems {
+	for _, exact := range reservedStems {
 		if strings.EqualFold(stem, exact) {
 			return CollisionMarker + stem
 		}
 	}
 
-	for _, suffix := range NonConvertedStemSuffixes {
+	for _, suffix := range reservedStemSuffixes {
 		if cut := len(stem) - len(suffix); cut >= 0 && strings.EqualFold(stem[cut:], suffix) {
 			// stem[cut] is the separator that opens the suffix; the marker goes after it.
 			return stem[:cut+1] + CollisionMarker + stem[cut+1:]
@@ -74,14 +92,14 @@ func GoSourceFileName(csFile string) string {
 	stem := strings.TrimSuffix(filepath.Base(csFile), ".cs")
 
 	if rest, ok := strings.CutPrefix(stem, CollisionMarker); ok {
-		for _, exact := range NonConvertedStems {
+		for _, exact := range reservedStems {
 			if strings.EqualFold(rest, exact) {
 				return rest + ".go"
 			}
 		}
 	}
 
-	for _, suffix := range NonConvertedStemSuffixes {
+	for _, suffix := range reservedStemSuffixes {
 		escaped := suffix[:1] + CollisionMarker + suffix[1:]
 
 		if cut := len(stem) - len(escaped); cut >= 0 && strings.EqualFold(stem[cut:], escaped) {
@@ -104,6 +122,25 @@ func IsNonConvertedFileName(csFile string) bool {
 	}
 
 	for _, suffix := range NonConvertedStemSuffixes {
+		if cut := len(stem) - len(suffix); cut >= 0 && strings.EqualFold(stem[cut:], suffix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// IsConverterWrittenFileName reports whether a C# file name is one the converter writes itself.
+func IsConverterWrittenFileName(csFile string) bool {
+	stem := strings.TrimSuffix(filepath.Base(csFile), ".cs")
+
+	for _, exact := range ConverterWrittenStems {
+		if strings.EqualFold(stem, exact) {
+			return true
+		}
+	}
+
+	for _, suffix := range ConverterWrittenStemSuffixes {
 		if cut := len(stem) - len(suffix); cut >= 0 && strings.EqualFold(stem[cut:], suffix) {
 			return true
 		}
