@@ -206,6 +206,7 @@
     <None Include="$(MSBuildThisFileDirectory)cliPaths_test.go" />
     <None Include="$(MSBuildThisFileDirectory)closedCarrier.go" />
     <None Include="$(MSBuildThisFileDirectory)closedCarrier_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)closedGenericConstraintPointerPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)closureRepointedParams.go" />
     <None Include="$(MSBuildThisFileDirectory)closureRepointedParams_test.go" />
     <None Include="$(MSBuildThisFileDirectory)collapsedLambdaTrailingComment_test.go" />

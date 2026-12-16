@@ -1853,6 +1853,12 @@ type, makes them compile; otherwise, use the workaround below.
   called as `ptr(&Box{7}, 1)` with a pointer-receiver `Into`) does not compile (CS0311): the call passes `ж<Box>`
   against `where T : into<K>`, and neither the record nor the pointer proxy a constraint naming only its own type
   parameter gets is written for it. Pass the method as a function value, or instantiate with a value-receiver type.
+- A pointer type argument under an INSTANTIATED generic-interface constraint (`func tpRecv2[S TSink[any]](s S)`,
+  called as `tpRecv2(si)` with `si` a `*sinkImpl` whose `Put` has a pointer receiver) does not compile (CS0311): the
+  call passes `ж<sinkImpl>` against `where S : TSink<any>`. A non-generic constraint (`[S Sink]`) instantiates the
+  parameter at the pointer adapter, `tpRecv<sinkImplжSinkᴾ>(si)`; an instantiated generic interface gets no such
+  type argument. Pass an interface value instead (`var ts TSink[any] = si`, then `tpRecv2(ts)`), which converts,
+  builds and runs as in Go.
 
 <!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
      ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
@@ -1873,6 +1879,14 @@ type, makes them compile; otherwise, use the workaround below.
      `viaFunc(Many{2}, []int{1}, Many.Into)`, `viaFunc(&Box{7}, 1, (*Box).Into)` and `bare(ValBox{7}, 1)` print
      `[1 2]`, `[1 2]`, `8`, `8`, as Go does. Pin:
      TestSiblingConstraintOpenShapesPinned (src/go2cs/approxStringMethodConstraintPin_test.go). -->
+<!-- 2026-12-16 (P2, the GO2CS0005 seat's owed probe; COORD 082307Z item 3: census, then a Known issue with a pin if 0).
+     Probe arm on the GenericInterfaceAnyLiteral row at 94db49e78d: `tpRecv2(si)` CS0311 at main.cs(91,5); with an
+     interface value the row builds and its output matches Go. Census (go/types, a pointer-to-named type argument at
+     a type parameter whose constraint is, or embeds, an instantiated generic interface with methods and names no
+     other type parameter; tests included): standard library 0 on windows, linux and darwin amd64 (969, 972, 970
+     packages); target atlas top 100 0 (100 of 100 modules loaded, 75,368 package loads, 41 with errors). Positive
+     control 3 of 3. Pin: TestClosedGenericConstraintPointerArgumentPinned
+     (src/go2cs/closedGenericConstraintPointerPin_test.go). -->
 
 ## A type parameter constrained to a func type is refused {#func-type-parameter-refused}
 
