@@ -44,6 +44,28 @@ func across[T ~*node, U ~*node](p T) U { return U(p) }
 // A pointer type parameter whose value is the zero value (a nil pointer).
 func isZero[T ~*node](p T) bool { return (*node)(p) == nil }
 
+// A *node assigned, initialized and returned where the type parameter is expected: Go assigns it to every type in
+// ~*node's set.
+func (h holder[P]) set(q *node) holder[P] {
+	h.p = q
+	return h
+}
+
+func make1[P ~*node](q *node) P {
+	var p P = q
+	return p
+}
+
+func ret[P ~*node](q *node) P { return q }
+
+// The same assignment on a generic type's exact pointer parameter, as a control.
+type exactHolder[P *T, T any] struct{ p P }
+
+func (h exactHolder[P, T]) set(q *T) exactHolder[P, T] {
+	h.p = q
+	return h
+}
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -73,4 +95,11 @@ func main() {
 
 	var nilp NodePtr
 	fmt.Println((*node)(nilp) == nil, wrap[NodePtr](nil) == nil)
+
+	s1 := holder[NodePtr]{}.set(n)
+	s2 := holder[*node]{}.set(nil)
+	fmt.Println(s1.get(), s1.same(n), (*node)(s2.p) == nil)
+	fmt.Println((*node)(make1[NodePtr](n)) == n, make1[*node](n).v, (*node)(ret[NodePtr](n)).v, ret[*node](nil) == nil)
+	e := exactHolder[*node, node]{}.set(n)
+	fmt.Println(e.p == n, e.p.v)
 }
