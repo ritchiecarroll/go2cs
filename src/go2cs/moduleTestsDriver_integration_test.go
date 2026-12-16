@@ -713,3 +713,62 @@ func TestTestsRecurseRootsTheImportOfAPackageNamedUnlikeItsDirectory(t *testing.
 		}
 	}
 }
+
+// TestTestsRecurseKeepsTheBridgeUnitRootedPastAnEmptyExternalVariant pins the `global::` root of the
+// white-box bridge unit's using block when the package's EXTERNAL test variant selects no file. The
+// production closure carries a `go.go` namespace (go/token), so every rooted target inside the bridge
+// unit's namespace declaration must read `global::go.…`. The external variant here is one Example with
+// no Output comment, which converts nothing: its conversion returned before the namespace maps were
+// computed, and the metadata merge that still follows rewrote the bridge unit from empty maps, with no
+// `global::` (spf13/viper's root test project: CS0234 x4).
+func TestTestsRecurseKeepsTheBridgeUnitRootedPastAnEmptyExternalVariant(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "gshadow")
+	outRoot := filepath.Join(root, "out")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/gshadow\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "lib", "lib.go"),
+		"package lib\n\nimport \"go/token\"\n\nfunc Line(p token.Pos) int { return int(p) }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "lib", "internal_test.go"),
+		"package lib\n\nimport (\n\t\"go/token\"\n\t\"testing\"\n)\n\n"+
+			"type stub struct{ base int }\n\nfunc (s stub) At(p token.Pos) int { return s.base + Line(p) }\n\n"+
+			"func TestAt(t *testing.T) {\n\tif (stub{base: 1}).At(2) != 3 {\n\t\tt.Fatal(\"at\")\n\t}\n}\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "lib", "example_test.go"),
+		"package lib_test\n\nimport (\n\t\"fmt\"\n\n\t\"example.test/gshadow/lib\"\n)\n\n"+
+			"func ExampleLine() {\n\tfmt.Println(lib.Line(4))\n}\n")
+
+	output, err := runTestsRecurse(t, moduleDir, outRoot)
+
+	if err != nil {
+		t.Fatalf("go2cs -tests -recurse failed: %v\n%s", err, output)
+	}
+
+	unit := readGenerated(t, filepath.Join(outRoot, "src", "example.test", "gshadow", "lib", "package_info_internal_test.cs"))
+	_, body, found := strings.Cut(unit, "\nnamespace ")
+
+	if !found {
+		t.Fatalf("package_info_internal_test.cs has no namespace declaration:\n%s", unit)
+	}
+
+	want := []string{
+		"using static global::go.example.test.gshadow.lib_package;",
+		"using static global::go.example.test.gshadow.lib_internal_test_package;",
+		"using token = global::go.go.token_package;",
+	}
+
+	for _, line := range want {
+		if !strings.Contains(body, line) {
+			t.Errorf("the bridge unit's namespace does not carry %q", line)
+		}
+	}
+
+	for _, line := range strings.Split(body, "\n") {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "using ") && strings.Contains(trimmed, " go.") {
+			t.Errorf("the bridge unit's namespace roots a target bare, which binds `go` to `go.go`: %s", trimmed)
+		}
+	}
+}
