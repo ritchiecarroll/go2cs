@@ -2,8 +2,8 @@
 // approximate (`[T ~*int]`, `[T ~*int | ~*string]`): a defined pointer type such as `type IntPtr *int` is a type
 // argument too, so the parameter is not erased to the pointer and has no operator to bind (CS8761 on `p == default`).
 // Both directions of the comparison, a switch case of nil, a generic type's field, a typed nil read out of a slice,
-// nil returned or assigned as T, a constraint that embeds comparable beside the pointer term, and a parenthesized
-// nil, against Go's own answers.
+// nil returned or assigned as T, a constraint that embeds comparable beside the pointer term (directly, through a
+// named interface, or as any), and a parenthesized nil, against Go's own answers.
 package main
 
 import "fmt"
@@ -45,6 +45,22 @@ func comparableNil[T interface {
 	return p == nil
 }
 
+type Cmp interface{ comparable }
+
+func namedCmpNil[T interface {
+	~*int
+	Cmp
+}](p T) bool {
+	return p == nil
+}
+
+func anyNil[T interface {
+	~*int
+	any
+}](p T) bool {
+	return p != nil
+}
+
 func parenNil[T ~*int](p T) bool { return p == (nil) || (nil) == p }
 
 type holder[P ~*int] struct{ p P }
@@ -62,4 +78,5 @@ func main() {
 	fmt.Println(holder[*int]{}.empty(), holder[IntPtr]{p: &x}.empty())
 	fmt.Println(isNil([]IntPtr{nil, &x}[0]), isNil([]IntPtr{nil, &x}[1]))
 	fmt.Println(comparableNil(&x), comparableNil(ip), parenNil(&x), parenNil(ip), parenNil[*int](nil))
+	fmt.Println(namedCmpNil(&x), namedCmpNil(ip), anyNil(&x), anyNil(ip))
 }
