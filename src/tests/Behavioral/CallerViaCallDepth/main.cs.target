@@ -79,6 +79,20 @@ internal static void logCycle(logr.Logger logger) {
     }
 }
 
+internal static bool on = true;
+
+internal static partial void viaExpr(logr.Logger logger) {
+    if (on) {
+        ((Actionꓸꓸꓸ<kloglike.Verbose, nint, @string, any>)(global::go.CallerViaCallDepth.kloglikeᴛVerbose.InfoSDepth))(kloglike.V(logger), 1, "expr");
+    }
+}
+
+internal static void logExpr(logr.Logger logger) {
+    for (nint i = 0; i < 1; i++) {
+        viaExpr(logger);
+    }
+}
+
 internal static void run(Action f) {
     f();
     @string first = last;
@@ -118,6 +132,10 @@ internal static void main() {
     var loggerʗ6 = logger;
     run([GoFunc("main.func6")] () => {
         logCycle(loggerʗ6);
+    });
+    var loggerʗ7 = logger;
+    run([GoFunc("main.func7")] () => {
+        logExpr(loggerʗ7);
     });
 }
 

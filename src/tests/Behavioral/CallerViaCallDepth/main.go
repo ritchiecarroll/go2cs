@@ -85,6 +85,23 @@ func logCycle(logger logr.Logger) {
 	}
 }
 
+// on is a branch condition the compiler cannot fold.
+var on = true
+
+// viaExpr calls InfoSDepth as a method expression, its receiver first, inside a branch: the depth of 1 skips
+// viaExpr, so the sink names logExpr's line.
+func viaExpr(logger logr.Logger) {
+	if on {
+		kloglike.Verbose.InfoSDepth(kloglike.V(logger), 1, "expr")
+	}
+}
+
+func logExpr(logger logr.Logger) {
+	for i := 0; i < 1; i++ {
+		viaExpr(logger)
+	}
+}
+
 // run answers the first call, then whether the answer still holds once the function has been called often
 // enough, and long enough ago, to be recompiled optimized.
 func run(f func()) {
@@ -108,4 +125,5 @@ func main() {
 	run(func() { logBridge(logger, b) })
 	run(func() { logHelper(logger) })
 	run(func() { logCycle(logger) })
+	run(func() { logExpr(logger) })
 }

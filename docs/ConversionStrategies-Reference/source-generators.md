@@ -535,10 +535,11 @@ call depth, local value and pointer sinks, a function value and a cross-package 
 the value-sink lines named the forwarder and the pointer-sink lines named the wrong frame. Converter unit tests
 `dynamicCallerClosure_test.go` pin the selection (and the standard library's exclusion) for the dynamic-call and
 skip-carrier shapes; GenTests `ValueEmbedBesideInterfaceFieldTests.ForwardingMembersAreHiddenFromTheFrameWalk` pins
-the forwarder attribute. Behavioral `CallerViaCallDepth` (with nested `kloglike` and a stand-in `logr` module at
-its real import path, wired by a `go.mod` replace) runs with TieredCompilation off and pins the call-depth window. At
-its base commit the klogr-shaped `bridge` line named the wrong frame and the cycling `Ping`/`Pong` chain could not
-resolve one. Converter unit tests `callDepthWindow_test.go` pin the selection, its exclusion from the standard
+the forwarder attribute. Behavioral `CallerViaCallDepth` (with nested `kloglike` and a stand-in `logr` module at its
+real import path, wired by a `go.mod` replace) runs with TieredCompilation off and pins the call-depth window. At its
+base commit the klogr-shaped `bridge` line named the wrong frame and the cycling `Ping`/`Pong` chain could not
+resolve one; its `expr` arm, a method expression inside a branch, named the line one frame out before the receiver
+was skipped. Converter unit tests `callDepthWindow_test.go` pin the selection, its exclusion from the standard
 library, the import-path key, and the cap on a cycling chain. Their branch arms (each call inside an `if`, so no
 thin-forwarder rule marks the function) pin the imported carrier, the constant's value, the depth reaching a caller,
 the carrier chain, the func-literal boundary and the method-expression receiver.
