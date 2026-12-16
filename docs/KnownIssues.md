@@ -2737,6 +2737,46 @@ from another map variable and stored at the field; json-iterator does neither.
      v0.37.0 list json-iterator as an indirect dependency, whose run-time reach is not measured, so the entry does
      not name them. The scheduled cures are P5's T34 items; the W1 text is amended when they land. -->
 
+## Two closed conversions of another package's generic type that keep their own adapter do not build {#two-closed-conversions-of-another-packages-generic-type-that-keep-their-own-adapter-do-not-build}
+
+**Symptom.** A program converts two instantiations of another package's generic type to one interface, and the pair
+is one of the shapes below. The converted project fails to build with CS0102, CS0111, CS0579 and, by value, CS8646
+in generated adapter code. Each conversion alone builds.
+- The interface's method returns a type the instantiation fixes: `lib.Entry[string, int]` and
+  `lib.Entry[string, bool]` as `lib.Keyed`, where `Entry[K, V]`'s `Key()` returns `K` and `Keyed`'s returns `string`.
+- The interface is instantiated with the type's argument, and its other argument is fixed: `lib.Fixed[int]` as
+  `lib.Conv[int, int]` and `lib.Fixed[string]` as `lib.Conv[string, int]`, where `Fixed[T]`'s `Do(T)` returns `int`.
+- The method the interface needs is promoted from an embedded struct: by value, by pointer, through an embedded
+  pointer, or two embeddings deep.
+- The type's constraint has methods that the type's own methods call: `lib.Funcs[*pod]` and `lib.Funcs[*svc]` as
+  `lib.Agg`, where `Funcs[T Agent]`'s `Count` calls `T`'s `ID`.
+- The interface's type parameter appears in none of its methods: `lib.Same[int, int]` as `lib.Tagged[int]` and
+  `lib.Same[string, bool]` as `lib.Tagged[bool]`, where `Tagged[T]`'s only method is `Tag() string`. This pair fails
+  with CS0246 instead, on `lib_SameᴠTagged<,>`.
+
+**Cause.** These conversions keep an adapter for their own instantiation, and its name carries no type arguments,
+so the two conversions name one adapter (`lib_EntryᴠKeyed`) and go2cs-gen declares it twice. go2cs gives the shared
+generic adapter only to conversions that every instantiation satisfies the same way; the first two shapes depend on
+the instantiation, and the next two are not yet routed there. The last pair does take the shared adapter, but the two
+conversions match the interface's parameter to different parameters of the type, so go2cs drops the adapter's
+record as a conflict and go2cs-gen never writes the adapter the conversions name.
+
+**Workaround.** Give one of the two conversions a type of its own that forwards the methods the interface needs, so
+the two conversions name different adapters.
+<!-- 2026-12-16, P5 F2 fold 2 (claude/p5-f2-closed-open-adapters; P3 SEAT READ 20261216T110012Z, SHOULD-FIX 1; COORD
+     111745Z GO). P3 measured five kept classes at the F2 tip c19b7eda16, none a regression (the base names them the
+     same way). P5 reproduced four of them in one probe module, converted by c19b7eda16's converter and built on linux:
+     rc 1, CS0102 x14, CS0111 x56, CS0579 x28, CS8646 x24, seven adapters declared twice (lib_EntryᴠKeyed,
+     lib_FixedᴠConv, lib_WrapᴠNamed, lib_WrapжNamed, lib_PtrWrapᴠNamed, lib_MidᴠNamed, lib_FuncsᴠAgg). The fifth class
+     is P3's source (inbox/P5/20261216T115317Z-P3.md): Tagged[T]'s T is phantom. Built alone on linux at the tip: rc 1,
+     CS0246 x4 raw (one name, listed twice per site). In the combined probe the four declaration-error classes mask it.
+     recordGenericInterfaceImplementation drops the record on a position conflict (either of Same's positions at
+     Same[int, int], only B at Same[string, bool]) while both casts keep the open name. A Tag() B shape (InterfaceArguments
+     {1} at both sites) records once and builds. The witness carrier is held by the value gate's
+     shapeWitnessArity condition (interfaceConversion.go). Pinned by TestForeignClosedInstantiationsKeptOnTheClosedRoute
+     (src/go2cs), which asserts every closed record and cast, so a cure of any class turns it red; dropping the
+     shapeWitnessArity condition turns it red too. The workaround is read, not built. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
@@ -2775,9 +2815,9 @@ twice.
 **Fix.** Move to a release after 1.26.12.1. Its converter gives each such conversion the one generic adapter over
 the two definitions, at the conversion's own type arguments (`new lib_BoxжGetter<nint>(…)`), so the two
 conversions share one class. That includes a type whose interface methods are promoted from an embedded interface
-field, as gRPC's `GenericClientStream` embeds `ClientStream`. A conversion that only its own type arguments satisfy,
-such as `lib.Box[int]` as an interface whose method returns `int`, keeps its own adapter, which cannot meet a second
-one.
+field, as gRPC's `GenericClientStream` embeds `ClientStream`. Some conversions still keep an adapter of their own,
+and two of those still collide: see
+[the open entry](#two-closed-conversions-of-another-packages-generic-type-that-keep-their-own-adapter-do-not-build).
 
 **Workaround on 1.26.12.1.** Give one of the two conversions a type of its own that forwards the methods the
 interface needs, so the two conversions name different adapters.
@@ -2808,6 +2848,10 @@ interface needs, so the two conversions name different adapters.
      GenericClientStream/GenericServerStream pairs still closed at the cure (6 collision groups in interop/grpc_testing),
      because their streaming interfaces' methods are promoted from the embedded ClientStream/ServerStream. Guarded by
      TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion and the row's duplex and named lines. -->
+<!-- 2026-12-16, P5 F2 fold 2 (P3 SEAT READ 20261216T110012Z, SHOULD-FIX 1; COORD 111745Z GO): the Fix's last sentence
+     read "A conversion that only its own type arguments satisfy, such as `lib.Box[int]` as an interface whose method
+     returns `int`, keeps its own adapter, which cannot meet a second one." P3 measured that it can: two such
+     instantiations collide, as do four more kept classes. They are now an open entry above. -->
 
 ## With go2cs 1.26.12.1 or earlier, another package's generic type converted to its generic interface does not build {#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build}
 
