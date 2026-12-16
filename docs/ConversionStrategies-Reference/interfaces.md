@@ -2458,19 +2458,21 @@ Guarded by `AnonStructCrossFile`'s `bvars.go`/`yvars.go` (both manifestations, s
 Go declares parameters in the function block, so a body-level `fpath, err := ...` REUSES a literal's `err` parameter. The variable analysis gives literals ONE merged scope (params + body declarations) mirroring real function declarations; a separate param scope had made the `:=` a shadow declaration beside later reuses (CS0841/CS0128, os CopyFS's WalkDir literal). Guarded by `LambdaFunctions` (`probe`).
 
 ## System-colliding local type names are root-qualified in assembly attributes
-A Go package can name one of its own exported types after a top-level C# `System` type — internal/profile's `ValueType`, go/ast's `Object`, bytes' `Buffer`. The `GoImplement`/`GoImplicitConv` assembly attributes generated in `package_info.cs` sit at **file scope**, before the `namespace` line, where both `using System;` (a csproj global using) and `using static go.<pkg>_package;` are active — so a bare `ValueType` is ambiguous between `System.ValueType` and the package type (CS0104). The emitter root-qualifies any bare, dotless type name matching a curated set of `System` top-level names at the package class.
+A Go package can name one of its own exported types after a top-level C# `System` type — internal/profile's `ValueType`, go/ast's `Object`, bytes' `Buffer`. The `GoImplement`/`GoImplicitConv` assembly attributes generated in `package_info.cs` sit at **file scope**, before the `namespace` line, where both `using System;` (a csproj global using) and `using static go.<pkg>_package;` are active — so a bare `ValueType` is ambiguous between `System.ValueType` and the package type (CS0104). The emitter root-qualifies any bare, dotless type name matching a top-level type name of `System` at the package class.
 
-The csproj template also imports `System.Numerics` as a global using, so the same ambiguity reaches that namespace's top-level types: go-redis v9's `Vector` and gogo/protobuf's `Complex` failed with CS0104 until the set took in all 44 public `System.Numerics` type names at net10.0. That list is the namespace's whole public surface, read from the runtime's exported types and checked against the reference pack, not a sample:
+The csproj template also imports `System.Numerics` as a global using, so the same ambiguity reaches that namespace's top-level types: go-redis v9's `Vector` and gogo/protobuf's `Complex` failed with CS0104. The set is therefore the WHOLE public top-level surface of both namespaces at net10.0 (230 `System` names, 44 `System.Numerics` names), not a sample: a curated `System` list had left out `HashCode` and `DayOfWeek`, which failed the same way. `SystemCollidingTypeNamesTests` (GenTests) re-derives the set from the framework the tests run on and from the templates' global usings, and fails on any difference, so a .NET hop that adds a type cannot leave it short (docs/DotNetMigration.md 5.4):
 
-<!-- source: src/tests/Behavioral/SystemCollidingTypeName/package_info.cs:39-42 -->
+<!-- source: src/tests/Behavioral/SystemCollidingTypeName/package_info.cs:39-44 -->
 ```csharp
 [assembly: GoImplement<go.main_package.Complex, message>(Pointer = true)]
+[assembly: GoImplement<go.main_package.DayOfWeek, message>(Pointer = true)]
+[assembly: GoImplement<go.main_package.HashCode, message>]
 [assembly: GoImplement<go.main_package.ValueType, message>(Pointer = true)]
 [assembly: GoImplement<go.main_package.ValueType, message>]
 [assembly: GoImplement<go.main_package.Vector, message>]
 ```
 
-Foreign types are always package-qualified already (dotted) and are left untouched; no non-colliding name changes, so every non-colliding attribute emits byte-identically. (Guarded by the `SystemCollidingTypeName` behavioral test.)
+Foreign types are always package-qualified already (dotted) and are left untouched; a name listed without arity can root a reference that would not have collided (ValueAndInterfaceEmbedUnion's `Converter` interface, beside the generic `System.Converter<TInput, TOutput>`), which is harmless. (Guarded by the `SystemCollidingTypeName` behavioral test.)
 
 ## A name both `-tests` variant classes declare is qualified with the FILE's anchor class
 The same file-scope ambiguity has a second source under `-tests`. The test metadata carries a
