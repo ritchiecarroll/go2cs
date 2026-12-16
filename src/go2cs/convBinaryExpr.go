@@ -2263,7 +2263,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 	// `p == default` had nothing to bind either (typeParamNilablePointerTerms).
 	if isEqualityComparison {
 		nilCompareOperand := func(operand ast.Expr, other ast.Expr) (string, bool) {
-			if ident, ok := other.(*ast.Ident); !ok || ident.Name != "nil" {
+			if ident, ok := ast.Unparen(other).(*ast.Ident); !ok || ident.Name != "nil" {
 				return "", false
 			}
 

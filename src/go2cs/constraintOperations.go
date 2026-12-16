@@ -3426,13 +3426,22 @@ func typeParamNilablePointerTerms(tp *types.TypeParam) bool {
 
 // interfacePointerTermsOnly is typeParamPointerTerms' walk: every embedded element is a pointer, a union of
 // pointers (approximate ones only when allowTilde), or a nested interface of the same kind, and there is at least one
-// term.
+// term. An embedded `comparable` is skipped: every pointer is comparable, so it leaves the type set as it is
+// (`interface{ ~*int; comparable }`).
 func interfacePointerTermsOnly(iface *types.Interface, allowTilde bool, depth int) bool {
 	if depth > 8 || iface.NumEmbeddeds() == 0 {
 		return false
 	}
 
+	terms := false
+
 	for i := range iface.NumEmbeddeds() {
+		if isPredeclaredComparable(iface.EmbeddedType(i)) {
+			continue
+		}
+
+		terms = true
+
 		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
 		case *types.Union:
 			for j := range embedded.Len() {
@@ -3452,7 +3461,7 @@ func interfacePointerTermsOnly(iface *types.Interface, allowTilde bool, depth in
 		}
 	}
 
-	return true
+	return terms
 }
 
 // pointerMethodCoreBox renders an erased pointer-method parameter's box, `ж<T>`.
