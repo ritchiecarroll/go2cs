@@ -369,8 +369,17 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 	// A range over a type no arm above converts fails the file rather than emitting the loop as a comment: the visit's
 	// recover reports it as GO2CS2008 and the run exits non-zero (droppedFiles.go). A warning and a commented-out loop
-	// let the run exit 0 over a program that silently lost the loop.
+	// let the run exit 0 over a program that silently lost the loop. An operand that did not type-check is the one
+	// exception: a package with type errors converts best-effort, its errors already reported (GO2CS1003), and the
+	// invalid operand's loop stays a comment (untypedOperands.go).
 	if !isSlice && !isArray && !isMap && !isChan && yieldFunc == -1 && !isInt && !isStr {
+		if basic, ok := rangeType.(*types.Basic); ok && basic.Kind() == types.Invalid {
+			rangeVal := v.getPrintedNode(rangeStmt)
+			v.showWarning("@visitRangeStmt - range over an operand that did not type-check: %s", rangeVal)
+			v.writeOutput("/* %s */", rangeVal)
+			return
+		}
+
 		panic(fmt.Sprintf("@visitRangeStmt - unexpected 'ast.RangeStmt' expression at %s, ranging over %s: %s",
 			v.fset.Position(rangeStmt.Pos()), rangeType, v.getPrintedNode(rangeStmt.X)))
 	}

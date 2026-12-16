@@ -560,7 +560,7 @@ pure golib change (byte-identical check-no-regression) that corrected every rang
 unblocked the maps and slices Phase-4 test suites. -->
 
 ## Range-over-integer covers EVERY integer type, and the iteration variable keeps the operand's width
-Go 1.22's range-over-integer accepts **any** integer type, not just `int`, and gives the iteration variable *that* type. The converter therefore treats every integer kind — `uintptr`, `int64`, `uint8`, `rune`, a named integer type — as a range-over-int operand. The stakes were silent: a range operand the converter did not recognize fell through `visitRangeStmt`'s `unexpected 'ast.RangeStmt' expression` arm, which printed the statement as a **C# comment**, so the loop did not fail to convert loudly, it *vanished*, and the program quietly computed a different answer. That arm now fails the file instead: the converter reports it as `GO2CS2008`, naming the loop's position and the ranged type, and the run exits non-zero.<!-- 2026-12-16 (P1, COORD order 13:25Z, NOTE 4): the arm printed a WARNING, wrote the loop as a comment and exited 0 until the range over a pointer-to-array type parameter reached it (generic-constraints.md). Reaches at 2a1a215ca3 besides that one: none in the three-target standard library logs and no commented-out range loop in any committed .cs. -->
+Go 1.22's range-over-integer accepts **any** integer type, not just `int`, and gives the iteration variable *that* type. The converter therefore treats every integer kind — `uintptr`, `int64`, `uint8`, `rune`, a named integer type — as a range-over-int operand. The stakes were silent: a range operand the converter did not recognize fell through `visitRangeStmt`'s `unexpected 'ast.RangeStmt' expression` arm, which printed the statement as a **C# comment**, so the loop did not fail to convert loudly, it *vanished*, and the program quietly computed a different answer. That arm now fails the file instead: the converter reports it as `GO2CS2008`, naming the loop's position and the ranged type, and the run exits non-zero. The one loop still written as a comment ranges over an operand that did not type-check: a package with type errors converts best-effort, and those errors are already reported (`GO2CS1003`).<!-- 2026-12-16 (P1, COORD order 13:25Z, NOTE 4): the arm printed a WARNING, wrote the loop as a comment and exited 0 until the range over a pointer-to-array type parameter reached it (generic-constraints.md). Reaches at 2a1a215ca3 besides that one: none in the three-target standard library logs and no commented-out range loop in any committed .cs. The best-effort reach (an invalid operand) was found by TestUntypedRegionShapesConvertWithoutPanic, rangeKey and rangeKV. -->
 
 In the converted standard library, `unique.buildArrayCloneSeq`'s `for range atyp.Len` (`unique/clone.go`) is one,
 where `atyp.Len`, an `internal/abi` field, is a `uintptr`:
@@ -600,7 +600,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:889 `} else if (isSlice || isArray) && valExpr == "_" {` and :961
+<!-- src/go2cs/visitRangeStmt.go:898 `} else if (isSlice || isArray) && valExpr == "_" {` and :970
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2312 `public static nint len<T>(in slice<T> slice)`,
 :2322 `public static nint len<T>(in sslice<T> slice)`, :2272 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -649,8 +649,8 @@ A pointer receiver is the value it addresses (`this ref T b`). Either would rang
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
 a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:946-947 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%d))`, and :959 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:955-956 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%d))`, and :968 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
