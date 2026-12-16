@@ -153,6 +153,7 @@
     <None Include="$(MSBuildThisFileDirectory)syscallTrampolineCfg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)syscallTrampolineCfgDotnet_test.go" />
     <None Include="$(MSBuildThisFileDirectory)syscallTrampolineShipped_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)systemCollidingTypeRefs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)captureModeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)captureModeBoxPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)loadScopedCacheGuard_test.go" />
@@ -845,6 +846,7 @@
     <None Include="$(MSBuildThisFileDirectory)projitemsIntegrity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedFieldEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedUnexportedEmbedCensus_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)promotionChainThreePackagesPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publicizedFieldLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publicizeSiblingTestSeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeIndexOnly_test.go" />
