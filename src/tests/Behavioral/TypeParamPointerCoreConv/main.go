@@ -265,6 +265,39 @@ func sizeCall[P ~*[3]int](f func() P) int { return len(f()) + cap(f()) }
 // A call yielding a nil pointer to an array is still evaluated, once, and its length and capacity are still 3.
 func sizeExactCall[P *[3]int](f func() P) int { return len(f()) + cap(f()) }
 
+// An index, an indexed write and a slice through a P to an array, and the address of an array field's element
+// through (*p), approximate and nested.
+func indexP[P ~*[3]int](p P) int {
+	p[1] = 9
+	p[2] += 1
+	s := p[:]
+	t := p[1:]
+	return p[0] + p[1] + len(s) + len(t) + s[2]
+}
+
+type cell struct{ x int }
+
+func indexElemP[P ~*[2]cell](p P) int {
+	p[1].x += 10
+	return p[1].x
+}
+
+type arrHolder struct{ arr [3]int }
+
+type arrOuter struct{ in arrHolder }
+
+func elemAddrP[P ~*arrHolder](p P) int {
+	q := &(*p).arr[1]
+	*q = 5
+	return (*p).arr[1]
+}
+
+func nestedElemAddrP[P ~*arrOuter](p P) int {
+	q := &(*p).in.arr[0]
+	*q = 4
+	return (*p).in.arr[0]
+}
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -347,4 +380,9 @@ func main() {
 	nilP := func() ArrPtr { nilCalls++; return nil }
 	nilQ := func() *[3]int { nilCalls++; return nil }
 	fmt.Println(sizeCall(nilP), sizeExactCall(nilQ), len(nilQ()), cap(nilP()), nilCalls)
+	ia := [3]int{1, 2, 3}
+	ic := [2]cell{{1}, {3}}
+	var ah arrHolder
+	var ao arrOuter
+	fmt.Println(indexP(&ia), ia, indexElemP(&ic), ic, elemAddrP(&ah), ah, nestedElemAddrP(&ao), ao)
 }
