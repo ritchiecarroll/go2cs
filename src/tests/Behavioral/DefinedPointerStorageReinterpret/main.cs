@@ -62,6 +62,8 @@ internal static void main() {
         Ꮡpt.ValueSlot = Ꮡn;
         return fmt.Sprint(r);
     });
+
+    finalizerArm();
 }
 
 } // end main_package
