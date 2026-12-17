@@ -49,7 +49,9 @@ original once, and reflect's call through a nil `*T` raises Go's panicwrap text
 (`TypeExtensions.GetGoMethodSetCandidates`).
 Every route by which an interface calls a value method through the `*T` it holds keeps the same rule. go2cs-gen's
 pointer adapter, for a conversion written in the source, reads the pointee of a method `T` declares through
-`GoReflect.ValueMethodRecv`. The two interface shells built at run time, for a type assertion or type switch from
+`GoReflect.ValueMethodRecv`, whether `T` is the package's own type or another package's (`time.Time` through
+`fmt.Stringer`), and names the method as Go does (`event`, not the C# escape `@event`).
+The two interface shells built at run time, for a type assertion or type switch from
 `any`, do the same: go2cs-gen's typed shell reads the pointee through
 `GoReflect.ValueMethodPointee` with the method its binder bound, and golib's object shell (the Native AOT tier,
 `GoShellBinding.Invoke`) checks for nil the same way, as does golib's `error<T>`, the shell the JIT builds first for
@@ -57,7 +59,8 @@ the built-in `error`. A nil `*T` is panicwrap's text for a method `T` declares a
 promotes, as Go's wrapper gives. (Guarded by the `NilValueMethodDynamicShell` behavioral test, GolibTests
 `NilValueMethodShellTests` and `ErrorObjectShellTests.ANilBoxWithAValueReceiverErrorPanicsWithGosWrapperText`, and GenTests
 `InterfaceTypeTemplateTests.TheByValueArmReadsAPointerThroughGoReflectsNilRule` and
-`PointerAdapterValueMethodNilTests`.) Where Go's compiler devirtualizes the call, Go prints the nil-pointer text
+`PointerAdapterValueMethodNilTests` and `ForeignPointerAdapterValueMethodNilTests`.)
+Where Go's compiler devirtualizes the call, Go prints the nil-pointer text
 instead: [Known issues](../KnownIssues.md#a-value-method-through-a-nil-pointer-panics-with-the-wrapper-text).
 <!-- the call: src/go2cs/convSelectorExpr.go valueMethodHasBoxTwin; the twin: src/gen/go2cs-gen/RecvGenerator.cs (the
      finder's ValueMethods) and Templates/ReceiverMethod/ReceiverMethodTemplate.cs (ValueReceiver).

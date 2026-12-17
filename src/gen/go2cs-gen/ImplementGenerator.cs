@@ -903,9 +903,10 @@ public class ImplementGenerator : ISourceGenerator
                     // "value method pkg.T.M called using nil *T pointer", through golib's ValueMethodRecv,
                     // as the shells built at run time do (KnownIssues.md, a value method through a nil
                     // pointer). A promoted member never reaches this loop and keeps the nil-pointer fault.
+                    // The text names the method as Go and the metadata spell it (`event`, not `@event`).
                     forwardReceivers[structMethod.Name] = structMethod.IsRefRecv
                         ? "m_box"
-                        : $"global::go.GoReflect.ValueMethodRecv(m_box, \"{structMethod.Name}\").Value";
+                        : $"{ValueMethodRecvCall(structMethod.Name)}.Value";
                 }
 
                 foreach (string boxReceiverName in structDecl?.GetBoxReceiverMethodNames(compilation!) ?? [])
@@ -944,6 +945,11 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     HashSet<string> boxBound = new(StringComparer.Ordinal);
                     HashSet<string> refBound = new(StringComparer.Ordinal);
+                    // The value-receiver methods the foreign struct DECLARES (its receiver is the struct itself,
+                    // by value): through a nil box each raises Go's (*T).M wrapper text, as the local arm above. A
+                    // method its promoted-method class holds is promoted, and keeps the nil-pointer fault.
+                    HashSet<string> valueDeclared = new(StringComparer.Ordinal);
+                    INamedTypeSymbol? promotedHost = GoMethodHosts.PromotedHost(structType);
 
                     foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, structType))
                     {
@@ -974,6 +980,14 @@ public class ImplementGenerator : ISourceGenerator
                         {
                             refBound.Add(method.Name);
                         }
+
+                        if (StructDeclarationSyntaxExtensions.ForeignExtensionBinds(method, syntaxContext.SemanticModel.Compilation.Assembly) &&
+                            method.Parameters[0].RefKind == RefKind.None &&
+                            IsForeignReceiverOf(method.Parameters[0].Type, structType) &&
+                            !SymbolEqualityComparer.Default.Equals(method.ContainingType, promotedHost))
+                        {
+                            valueDeclared.Add(method.Name);
+                        }
                     }
 
                     // A foreign package class in ANOTHER namespace segment (zstd_package lives
@@ -999,7 +1013,12 @@ public class ImplementGenerator : ISourceGenerator
                         if (bridgeBoxMethods.Contains(simpleName) || bridgeRefMethods.Contains(simpleName))
                             continue;
 
-                        bool viaBox = boxBound.Contains(simpleName);
+                        // The metadata spell a C# keyword without its `@` (`event`, where the member reads `@event`).
+                        string metadataName = GetUnsanitizedIdentifier(simpleName);
+                        bool viaBox = boxBound.Contains(metadataName);
+                        // A declared value method forwards a box ValueMethodRecv has checked: a nil one raises
+                        // Go's wrapper text, where the box twin's own dereference would fault.
+                        string box = valueDeclared.Contains(metadataName) ? ValueMethodRecvCall(simpleName) : "m_box";
 
                         // Only forward through a package-class STATIC when one actually binds this
                         // struct's box/ref. A PROMOTED interface method — debug/buildinfo's *xcoff.Section
@@ -1007,15 +1026,15 @@ public class ImplementGenerator : ISourceGenerator
                         // promoted, not declared — has no such static, so `xcoff_package.ReadAt(m_box,…)`
                         // targets a nonexistent overload (CS1501). Fall to the box VALUE, invoking the
                         // struct's own PUBLIC promoted method (`m_box.Value.ReadAt(…)`).
-                        if (staticForm && (viaBox || refBound.Contains(simpleName)))
+                        if (staticForm && (viaBox || refBound.Contains(metadataName)))
                         {
-                            string recvArg = viaBox ? "m_box" : "ref m_box.Value";
-                            forwardStaticCalls[simpleName] = $"{GoMethodHosts.StaticClass(structType, simpleName)}.{simpleName}";
+                            string recvArg = viaBox ? box : $"ref {box}.Value";
+                            forwardStaticCalls[simpleName] = $"{GoMethodHosts.StaticClass(structType, metadataName)}.{simpleName}";
                             forwardReceivers[simpleName] = recvArg;
                         }
                         else
                         {
-                            forwardReceivers[simpleName] = viaBox ? "m_box" : "m_box.Value";
+                            forwardReceivers[simpleName] = viaBox ? box : $"{box}.Value";
                         }
                     }
 
@@ -2269,6 +2288,12 @@ public class ImplementGenerator : ISourceGenerator
 
         return $"{container.Substring(0, container.Length - PackageSuffix.Length)}_";
     }
+
+    // The receiver a pointer adapter passes to a value method its struct declares: golib's ValueMethodRecv returns the
+    // box, and raises Go's panicwrap text, "value method pkg.T.M called using nil *T pointer", for a nil one. The name
+    // is the metadata one, without a C# keyword's `@`, which is how golib finds the method's Go name.
+    private static string ValueMethodRecvCall(string methodName) =>
+        $"global::go.GoReflect.ValueMethodRecv(m_box, \"{GetUnsanitizedIdentifier(methodName)}\")";
 
     /// <summary>
     /// Decides whether a foreign package-class extension's FIRST parameter names the struct under
