@@ -1,0 +1,74 @@
+package main
+
+import "fmt"
+
+type gf[T any] func() T
+
+type pair[K comparable, V any] func(K) V
+
+func plain[T any](h func() T) T {
+	var f gf[T] = h
+	return f()
+}
+
+func assign[T any](h func() T) T {
+	var f gf[T]
+	f = h
+	return f()
+}
+
+func back[T any](g gf[T]) T {
+	var h func() T = g
+	return h()
+}
+
+func ret[T any](h func() T) gf[T] {
+	return h
+}
+
+func callee[T any](g gf[T]) T { return g() }
+
+func arg[T any](h func() T) T {
+	return callee[T](h)
+}
+
+func nilFunc[T any]() bool {
+	var h func() T
+	var f gf[T] = h
+	return f == nil
+}
+
+func inLiteral[T any](h func() T) T {
+	run := func() T {
+		var f gf[T] = h
+		return f()
+	}
+	return run()
+}
+
+type box[T any] struct{ v T }
+
+func (b box[T]) getter() gf[T] {
+	h := func() T { return b.v }
+	var f gf[T]
+	f = h
+	return f
+}
+
+func twoParams[K comparable, V any](m map[K]V) pair[K, V] {
+	var p pair[K, V] = func(k K) V { return m[k] }
+	var plainP func(K) V = p
+	return plainP
+}
+
+func main() {
+	fmt.Println(plain(func() int { return 7 }))
+	fmt.Println(assign(func() string { return "s" }))
+	fmt.Println(back(gf[int](func() int { return 3 })))
+	fmt.Println(ret(func() float64 { return 2.5 })())
+	fmt.Println(arg(func() int { return 11 }))
+	fmt.Println(nilFunc[int]())
+	fmt.Println(inLiteral(func() string { return "lit" }))
+	fmt.Println(box[int]{v: 42}.getter()())
+	fmt.Println(twoParams(map[string]int{"a": 1})("a"))
+}
