@@ -1665,8 +1665,11 @@ func (v *Visitor) elidedElemContext(elem types.Type, elts []ast.Expr) *CallExprC
 // not a pointer OR no element is a bare pointer ident, so every already-correct elided literal keeps
 // its exact nil-context rendering (zero golden churn). u8StringArgOK is set to preserve the
 // nil-context default (u8StringOK true per element) that switching to a non-nil context would drop.
+//
+// An ERASED type parameter is a pointer type on either side, as in the typed path: the inner `{p}` of `[][]P{{p}}`
+// and of `map[P][]P{p: {p}}` with `p P` under an erased `[P *T]` takes the box too.
 func (v *Visitor) elidedPointerElemContext(elem types.Type, elts []ast.Expr) *CallExprContext {
-	if _, ok := elem.Underlying().(*types.Pointer); !ok {
+	if _, ok := elem.Underlying().(*types.Pointer); !ok && !v.typeIsErasedPointerCore(elem) {
 		return nil
 	}
 
@@ -1677,7 +1680,7 @@ func (v *Visitor) elidedPointerElemContext(elem types.Type, elts []ast.Expr) *Ca
 		context.u8StringArgOK[i] = true
 
 		if ident, ok := elt.(*ast.Ident); ok {
-			if _, isPtr := types.Unalias(v.getType(ident, false)).(*types.Pointer); isPtr {
+			if _, isPtr := v.paramPointerType(v.getType(ident, false)); isPtr {
 				context.argTypeIsPtr[i] = true
 				hasPtrIdent = true
 			}

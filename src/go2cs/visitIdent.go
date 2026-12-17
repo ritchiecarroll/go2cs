@@ -183,6 +183,14 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 		switch shape := current.(type) {
 		case *types.TypeParam:
+			// An ERASED parameter is not in the emitted generic parameter list: it renders as its pointer type, so a
+			// local type over it binds what that pointer type mentions (`struct{ p P }` under `[P *T, T any]` binds
+			// T, under `[P *cell]` nothing).
+			if pointer, erased := v.typeParamErased(shape); erased {
+				walk(pointer, depth+1)
+				return
+			}
+
 			used[shape.Obj().Name()] = true
 		case *types.Struct:
 			for i := 0; i < shape.NumFields(); i++ {
