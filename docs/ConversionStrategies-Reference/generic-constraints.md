@@ -528,6 +528,19 @@ same at master 2fee9c02ae; the row's four arms printed 5 [1 2 3] 3 [{1} {2}] whe
 on both forms. The pointer-to-array arm of the index address and exprIsIndexableElement asked for a *types.Pointer,
 which a type parameter is not. -->
 
+An element address two levels deep, or under an array field of an element, chains on the same box:
+`&p[1][2]` is `(p?.Box).at<array<nint>>(1).at<nint>(2)` and `&p[1].in[0]` is `(p?.Box).at<cell>(1).at(cell.Ꮡin, 0)`,
+the chains a plain `*[2][3]int` takes. An erased `P` reached other than by its own name, such as `ps[0]` with
+`ps []P`, `*pp` with `pp *P`, a call result or a local copy `q := p`, is the pointer's box, so it is indexed through
+`Value` as a plain pointer is: `ps[0][1] = 50` is `ps[0].Value[1] = 50`. The parameter's own name is the deref alias
+and indexes directly. (Guarded by the row's nested-index arms, values vs Go, and by
+`TestTypeParamPointerIndexedThroughItsBox`.)<!-- 2026-12-17 (P1, pair B: P3's NIT and NOTE from its 054155Z read of
+aa2ae8173b). At 6726efdc13 `&p[1][2]` emitted `Ꮡp.Value[1].at<nint>(2)` under `~*[2][3]int` (CS0103) and
+`p[1].at<nint>(2)` under `*[2][3]int` (CS0021), and `ps[0][1]`, `(*pp)[1]`, `getE(p)[1]`, `m["a"][2]`, a local copy
+and a field indexed the erased box itself (CS0021); the row's arms did not build (16 errors in the probe).
+arrayOperandRoutesThroughBox and convIndexExpr's pointer arm asked for a *types.Pointer, which a type parameter is
+not. -->
+
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
 Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one
