@@ -3295,6 +3295,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSelectRecvCommShadowRename() => CheckTarget("SelectRecvCommShadowRename");
 
     [TestMethod]
+    public void CheckSelectRecvConvertedTarget() => CheckTarget("SelectRecvConvertedTarget");
+
+    [TestMethod]
     public void CheckSelectRecvMapElement() => CheckTarget("SelectRecvMapElement");
 
     [TestMethod]
