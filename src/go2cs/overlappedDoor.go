@@ -236,8 +236,9 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 	queuedBefore := len(v.pendingSyscallKeepAlive)
 
 	// A package-level initializer has no statement after it: a queued statement would be drained by the
-	// first statement of the next function converted.
-	packageLevel := !v.inFunction
+	// first statement of the next function converted. A spread of the call's results into another call in the
+	// variable's init method writes them after its tuple instead (convExprList).
+	packageLevel := !v.inFunction && !v.overlappedDoorSpreadSink
 
 	routine := "default"
 	routineIndex := -1
@@ -271,10 +272,11 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 		}
 	}
 
-	// The OVERLAPPED's temp is declared ahead of the statement (convSyscallFunnelCall). A case label or a
-	// package-level initializer has no statement to declare it before, so the door would name an undeclared temp.
+	// The OVERLAPPED's temp is declared ahead of the statement (convSyscallFunnelCall). A case label, a
+	// package-level initializer and a var declaration of several names give it no statement to be declared
+	// before, so the door would name an undeclared temp.
 	if overlappedIndex != -1 && v.hoistedDecls == nil {
-		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot declare the OVERLAPPED of a %s call here (a case label or a package-level initializer has no statement before it); docs/Limitations.md, user-owned IOCP", proc))
+		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot declare the OVERLAPPED of a %s call here (a case label, a package-level initializer or a var declaration of several names has no statement before it); docs/Limitations.md, user-owned IOCP", proc))
 	}
 
 	// The handle is the procedure's first parameter, by position, whatever its Go type is named: a

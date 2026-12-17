@@ -317,7 +317,10 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			if innerCall, isCall := expr.(*ast.CallExpr); isCall {
 				if tuple, isTuple := v.getExprType(innerCall).(*types.Tuple); isTuple && tuple.Len() > 1 {
 					queuedBefore := len(v.pendingSyscallKeepAlive)
+					savedSpreadSink := v.overlappedDoorSpreadSink
+					v.overlappedDoorSpreadSink = !shortCircuit && !globalFieldHoist
 					innerExpr := v.convExpr(innerCall, contexts)
+					v.overlappedDoorSpreadSink = savedSpreadSink
 					tempNames := make([]string, tuple.Len())
 
 					if shortCircuit {

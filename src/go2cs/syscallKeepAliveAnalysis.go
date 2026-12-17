@@ -503,7 +503,15 @@ func (v *Visitor) assertNoPendingKeepAlive(where string) {
 // KeepAlive spliced into the header.
 func (v *Visitor) rejectForClauseKeepAlive(stmt ast.Stmt) {
 	if len(v.pendingSyscallKeepAlive) > 0 {
-		panic(fmt.Sprintf("@rejectForClauseKeepAlive - for-clause statement %s names boxes %v for a KeepAlive that has no statement to follow", v.getPrintedNode(stmt), v.pendingSyscallKeepAlive))
+		// An entry is a box name or a door statement behind its marker prefix: print each as the statement
+		// it would have run.
+		statements := make([]string, len(v.pendingSyscallKeepAlive))
+
+		for i, name := range v.pendingSyscallKeepAlive {
+			statements[i] = keepAliveStatement(name)
+		}
+
+		panic(fmt.Sprintf("@rejectForClauseKeepAlive - for-clause statement %s queues %s, which has no statement to follow it", v.getPrintedNode(stmt), strings.Join(statements, " ")))
 	}
 }
 
