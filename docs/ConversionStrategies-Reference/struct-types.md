@@ -1162,7 +1162,9 @@ literal element (`[]F{plain}`, and the inner `{plain}` of a nested
 `[][]F` literal), a keyed map, array or slice
 element (`map[string]F{"a": plain}`), an `append` element, a channel send (`ch <- plain`), and a conversion either
 way (`F(plain)`, `(func(string) error)(f)`). A func literal and a method group convert to the delegate natively and
-are left as they are; a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
+are left as they are, with one exception: a struct-literal field of a defined func type wraps a function name in
+that type's constructor, as it wraps any value of a different type (`entry{handler: Index}` gives
+`new entry(handler: new HandlerFunc(Index))`, while `var c HandlerFunc = Index` stays bare); a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
 it reaches a defined func type through that type's constructor, `new handler((Func<ж<node>, nint, nint>)(…))`.
 
 With `type Mapper func(int) int`, `m3` a `Mapper`, and `nilFn` and `fv` two `func(int) int` values (`nilFn` nil):
@@ -1318,7 +1320,10 @@ positional; output-compared with Go.)
      withFuncElementConversions adds it.
      2026-12-17, seat claude/p2-elided-struct-func-field (the NOTE 2 fold's A close-check, COORD 20261217T200627Z):
      an elided struct element (`[]pbox{{f: h}}`, `[]*pbox{{h}}`) resolved its struct by inference and took none of
-     the typed literal's func field wraps (CS1503); both elided arms now call recordStructFieldFuncWraps. -->
+     the typed literal's func field wraps (CS1503); both elided arms now call recordStructFieldFuncWraps.
+     Fold (A-review NIT 2, COORD 20261217T222707Z): the "left as they are" sentence named its one exception, a
+     defined func-type struct field wrapping a function name, which the typed arm already did at base; the seat's
+     footprint is that form reaching elided elements (x/text norm forminfo.cs, net/http/pprof pprof_test.cs). -->
 
 A defined type over a NAMED func type declares its own delegate too, over the base type's signature with any type
 arguments substituted: `type ItemIterator ItemIteratorG[int]` (over a generic func type), `type Twice Doubler`,

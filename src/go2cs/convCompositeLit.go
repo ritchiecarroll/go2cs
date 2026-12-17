@@ -1291,8 +1291,11 @@ func (v *Visitor) recordStructFieldFuncWraps(compositeLit *ast.CompositeLit, str
 	// structural delegate (sort example_keys_test's planetSorter `by: by` — the `By` value
 	// against the written `func(p1, p2 *Planet) bool` field, CS1503). Keyed-aware: elements
 	// resolve their field by NAME, so a reordered/partial literal maps correctly. FuncLit
-	// values (anonymous-method conversion applies), method groups (convert natively), and
-	// nil stay bare.
+	// values (anonymous-method conversion applies) and nil stay bare. A function name stays
+	// bare in a STRUCTURAL field; a field of a DEFINED func type wraps it as any other value
+	// of a different type (delegateWrap gives a method group the constructor), so
+	// `entry{handler: Index}` emits `new entry(handler: new HandlerFunc(Index))` while
+	// `var c HandlerFunc = Index` stays bare.
 	fieldByName := map[string]*types.Var{}
 
 	for i := range structType.NumFields() {
