@@ -231,10 +231,10 @@ generic type or function (`intSlot[P]{p: p}`, `identity[P](p)`) or as a containe
 renders as `ж<T>`, since the C# parameter list has no `P` left to name. A field of that type is the pointer, so
 `*s.p` reads `s.p.Value`; and a `P` value going into a struct field, slice, array, map key, map value, map index or
 channel of `P` or of `*T` is the box, as a plain `*T` parameter's is. That holds on every path a literal has: a keyed
-element (`[...]P{1: p}` emits `{[1] = Ꮡp}`), the inner literal of a nested elided one (`[][]P{{p}}` emits
-`[[Ꮡp]]`), and an anonymous struct or local type over `P`, whose lifted declaration binds what the pointer type
-names and not `P` (`struct{ p P }` under `[P *cell]` lifts as a non-generic `anonStruct_st`, under `[P *T, T any]`
-as `localPair_st<T>`):
+element (`[...]P{1: p}` emits `{[1] = Ꮡp}`), the inner literal of a nested elided one (`{p}` inside a `[][]P`
+literal emits `[[Ꮡp]]`), and an anonymous struct or local type over `P`, whose lifted declaration binds what the
+pointer type names and not `P` (`struct{ p P }` under `[P *cell]` lifts as a non-generic `anonStruct_st`, under
+`[P *T, T any]` as `localPair_st<T>`):
 
 <!-- source: src/tests/Behavioral/PointerCoreConstraints/erasedtypeargs.go:26-30 -->
 ```go
