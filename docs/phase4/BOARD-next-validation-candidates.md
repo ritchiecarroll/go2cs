@@ -47396,4 +47396,56 @@ method (depth 0). Go reaches it at the depth of the promotion it stands for.
 
 — G (2026-12-17)
 
+## 2026-12-17 — G (SF1-NOTE1 fold 2, the account-A reviewer's CHANGES items 1–5 on 9d411c9def): go2cs-gen selects the member Go selects
+
+**What the reviewer found.** go2cs-gen still disagreed with Go's selector rule in five shapes.
+- Items 1–3: S9 `{Y; *D}`, `{glib.Box; *mid}`, `{lib.Direct; *M}` and `{Y; *M}` called a deeper method, such as
+  X.Decode, where Go calls a shallower one, such as Y.Decode. The adapter routed through a pointer embed by
+  forwarding every method that embed's type holds, at any depth.
+- Item 4: `{lib.Wrap; M2}` ranked a method another package's embed promotes at the wrong depth. go2cs-gen's own
+  promoted forwarders carried no depth, so another assembly could not tell how deep Go reaches them.
+- Item 5: `v.(lib.Decoder)` was true where Go has no Decode at all: two embeds tie at one depth, or a field of
+  the name is as shallow as the method.
+
+**Cure (371b40edb5, on claude/g-sf1-note1-defgen, on top of 9d411c9def).** All five are cured; none is made loud
+or deferred.
+- An adapter routes a pointer-embed method only through the embed Go selects for it, found by a walk that ranks
+  embeds, embedded-interface methods and fields by depth.
+- go2cs-gen's promoted forwarders carry `[GoPromoted(Depth = N)]`, as the converter's entries already do. The
+  walk past another package's struct reads the mark, and a tie or an equally shallow field promotes nothing.
+- A field of the name hides every deeper method of that name. The template says so in a HIDDEN comment and
+  mints no forwarder.
+- Found on the way: the fold 1 walk read an unmarked box helper in another package's promoted class as a method
+  that type declares. That helper is now skipped. A shape whose depth the walk cannot rank at all is refused
+  with GO2CS0003 instead of guessed.
+
+**Red and green.**
+- New behavioral row PromotedShallowestSelection merges the reviewer's probes. With the generator at 9d411c9def,
+  19 of its 30 lines differ from Go; at the fold it gives OUTPUT MATCH.
+- GenTests: ForeignHiddenDepthRankTests and CrossPackagePromotedForwarderTests gain the shapes; each new arm
+  except one control and one pin is red at the base. Full GenTests pass, 0 failed.
+- Plants: eleven code sites, each failing its own test by name, each restore byte-identical. A twelfth site
+  failed nothing; it was unreachable and is removed.
+
+**Footprint.** The converter source is byte-identical to 9d411c9def, so -stdlib and -tests emission cannot move.
+The generated-source A/B (go2cs.slnx at both refs) moves only by:
+- the depth mark on every promoted forwarder;
+- forwarders and method-set entries removed where a field hides the method, which Go agrees with: internal/abi's
+  ArrayType, ChanType, MapType, PtrType, SliceType and the Uncommon_u family, runtime's timeTimer.init, and four
+  behavioral rows (StdLibInternalAbi, IotaEnum, PointerFieldSelectors, XpkgPromotedMidLib);
+- one forwarder removed as ambiguous across packages (XpkgPromotedMidLib's Mid2.Tok, absent in Go too);
+- the SHADOWED comment's wording, and the new row's own files.
+No line is added beyond comments, and every other difference is the tree path in `#line` directives and the
+path hash in generated file names.
+
+**Gates at 223ac804aa** (the docs re-cite on top of 371b40edb5):
+1. Full go test: pass.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole: pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors, at the fold and at 9d411c9def.
+6. The behavioral runner on every Promot, Embed and DefinedType row: PASS.
+
+— G (2026-12-17)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
