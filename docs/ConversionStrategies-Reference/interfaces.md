@@ -891,7 +891,7 @@ The struct the walk stops at may be EXPORTED, embedded by a struct of the callin
 every emission walks that far and names `Handle`'s own member: a call and a method value, on a value or through a
 pointer, and a method expression.
 
-<!-- source: src/tests/Behavioral/PromotedThroughExportedForeignEmbed/main.cs.target:135 -->
+<!-- source: src/tests/Behavioral/PromotedThroughExportedForeignEmbed/main.cs.target:219 -->
 ```csharp
     fmt.Println(o.Value.Handle.Decode(), ov.Handle.Decode(), o.Value.Handle.N(), ov.Handle.N());
 ```
