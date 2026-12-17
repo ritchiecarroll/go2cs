@@ -1,4 +1,5 @@
 # Struct Types
+<!-- {% raw %} -->
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#struct-types)
 Go structs are converted to C# `struct` types and used on the stack to optimize memory use and reduce GC pressure; when an instance must escape the stack it is wrapped in a heap box, [`ж<T>`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/golib/%D0%B6.cs) (see [Pointers](pointers.md#pointers)). Rather than spell out the whole struct body, the converter emits a bare partial struct, and the `TypeGenerator` source generator synthesizes the members (equality, `ISupportMake`, embedding promotion, etc.):
@@ -1156,7 +1157,8 @@ does, and otherwise builds a delegate over the same function (`fnᴛ1` is the pa
 function; see [A wrapped func value is nil-safe](#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)).
 Every assignment site takes it: an
 assignment (`a = plain`), a declaration with a type (`var a F = plain`), a result (`return plain`), a call
-argument, a struct-literal field, a slice or array literal element (`[]F{plain}`), a keyed map, array or slice
+argument, a struct-literal field, a slice or array literal element (`[]F{plain}`, and the inner `{plain}` of a nested
+`[][]F` literal), a keyed map, array or slice
 element (`map[string]F{"a": plain}`), an `append` element, a channel send (`ch <- plain`), and a conversion either
 way (`F(plain)`, `(func(string) error)(f)`). A func literal and a method group convert to the delegate natively and
 are left as they are; a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
@@ -1261,8 +1263,8 @@ wraps it as `Func<U, U, bool>`; the same holds inside a func literal in the meth
 The same rule holds at every other assignment site inside a generic function or a method of a generic type: a
 func value whose type, or whose slot's type, mentions the function's own type parameters takes the nil-safe
 delegate copy as a non-generic one does. With `type gf[T any] func() T` and `h` a `func() T`, a declaration,
-an assignment, a result, the conversion back to the unnamed signature and a call argument to a defined func type
-parameter all convert:
+an assignment, a result, the conversion back to the unnamed signature, a call argument to a defined func type
+parameter, a slice or array literal element, a nested literal's inner element and a struct field all convert:
 
 <!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.go:9-11 -->
 ```go
@@ -1283,16 +1285,35 @@ internal static T plain<T>(Func<T> h) {
     return callee<T>((h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
 ```
 
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.go:100-101 -->
+```go
+func nestedGeneric[T any](h func() T) T {
+	fs := [][]gf[T]{{h}, {h, h}}
+```
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:113-114 -->
+```csharp
+internal static T nestedGeneric<T>(Func<T> h) {
+    var fs = slice<slice<gf<T>>>([[(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)]]);
+```
+
 A type parameter that is not the function's own, such as a generic callee's declared parameter type before the
 call instantiates it, has no C# name in scope at the site, and such a value is left as it is. (Guarded by the
 `GenericFuncTypeAssign` behavioral test: a declaration, an assignment, the conversion back, a result, a call
-argument, a nil value, a func literal inside the generic body, a method of a generic type and a defined type with
-two type parameters; output-compared with Go.)
+argument, a nil value, a func literal inside the generic body, a method of a generic type, a defined type with
+two type parameters, slice, array and keyed slice elements, a plain and a named struct field, and a nested literal
+in a plain and a generic function; output-compared with Go.)
 <!-- 2026-12-17, P2 NOTE 2 (reviewer note on the select-convert seat, COORD 20261217T055348Z): funcSlotDelegateName
      refused every type that mentions a type parameter, so `var f gf[T] = h` was CS0029. It now refuses only a type
      parameter the converted function does not declare (typeParamsDeclaredByCurrentFunc), and the named delegate
      call-argument path in convCallExpr.go takes the same test after substitution. std census: 7 sites, all func
-     literals in maps and slices iterators, which convert natively. -->
+     literals in maps and slices iterators, which convert natively.
+     2026-12-17 fold (A-review of NOTE 2, COORD 20261217T173323Z): SF1, recordFuncElementConversions and the
+     structural func field arm in convCompositeLit.go still refused every type parameter ([]gf[T]{h, h} CS0029,
+     sbox[T]{f: x} CS1503); they now take typeParamsOutOfScope. NOTE 2, pre-existing in plain code too: an elided
+     inner literal's element context (elidedElemContext) never ran the func element conversion (the inner {h} of a
+     [][]nf literal, CS0029);
+     withFuncElementConversions adds it. -->
 
 A defined type over a NAMED func type declares its own delegate too, over the base type's signature with any type
 arguments substituted: `type ItemIterator ItemIteratorG[int]` (over a generic func type), `type Twice Doubler`,
@@ -2387,3 +2408,5 @@ never stores apart. (Guarded by the
 ---
 
 [← Type Switch Statements](type-switch.md) · [Index](README.md) · [Struct Type Embedding →](struct-embedding.md)
+
+<!-- {% endraw %} -->
