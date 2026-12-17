@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsUAA0S2gAGEJQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAsUAA0S2gAGEJQADBQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedShallowestSelection;
@@ -80,6 +80,10 @@ public static partial class lib_package
     public partial interface Decoder {}
     public partial struct Box {}
     public partial struct Direct {}
+    public partial struct EDeep {}
+    public partial struct EInner {}
+    public partial struct ET {}
+    public partial struct EWrap {}
     public partial struct Gen<T> {}
     public partial struct Wrap {}
     // </TypeAccessibility>
@@ -103,6 +107,7 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Box)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
 [GoMethodHost(typeof(lib_package.Direct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDirect;
+[GoMethodHost(typeof(lib_package.ET)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛET;
 [GoMethodHost(typeof(lib_package.dec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛdec;
 // </MethodHolders>
 
@@ -117,6 +122,9 @@ partial class libᴛBox {
 }
 partial class libᴛDirect {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this Direct _) => lib_package.Decode⁔(_);
+}
+partial class libᴛET {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Elem(this ET _) => lib_package.Elem⁔(_);
 }
 partial class libᴛdec {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this dec d) => lib_package.Decode⁔(d);

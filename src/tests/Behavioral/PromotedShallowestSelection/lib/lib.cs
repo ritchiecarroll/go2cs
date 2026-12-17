@@ -40,4 +40,21 @@ internal static @string Name⁔(/*this*/ Box b) { return "lib.Box"; }
 
 internal static void Bump⁔(/*this*/ ref Box b) { b.N++; }
 
+partial struct EInner {
+    public nint Elem;
+}
+
+partial struct EDeep {
+    /*embed*/ public EInner EInner;
+}
+
+partial struct ET {
+}
+
+internal static @string Elem⁔(/*this*/ ET _) { return "lib.ET.Elem"; }
+
+partial struct EWrap {
+    /*embed*/ public ET ET;
+}
+
 } // end lib_package

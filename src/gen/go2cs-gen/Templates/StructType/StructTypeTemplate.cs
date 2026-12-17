@@ -1371,10 +1371,12 @@ internal class StructTypeTemplate : TemplateBase
                     continue;
                 }
 
-                if (m_fieldDepths.TryGetValue(method.Name, out int hidingField) &&
-                    promotedMethodDepths.TryGetValue(method.Name, out (int depth, int count) methodDepth) && hidingField <= methodDepth.depth)
+                if (promotedMethodDepths.TryGetValue(method.Name, out (int depth, int count) methodDepth) && FieldOutranks(method.Name, methodDepth.depth) is not false)
                 {
-                    result.Append($"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' is HIDDEN by a field '{method.Name}' at depth {hidingField} (Go selects the field, or nothing at a tie) - not promoted");
+                    result.Append(m_fieldDepths.TryGetValue(FieldKey(method.Name), out int hidingField) && hidingField <= methodDepth.depth
+                        ? $"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' is HIDDEN by a field '{method.Name}' at depth {hidingField} (Go selects the field, or nothing at a tie) - not promoted"
+                        : $"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' may be HIDDEN by a field of another package's struct at a depth go2cs-gen cannot read - refused (GO2CS0003)");
+
                     continue;
                 }
 
@@ -2026,9 +2028,162 @@ internal class StructTypeTemplate : TemplateBase
     // from neither embed (CrossDeclaredWinners).
     private readonly HashSet<string> m_crossTied = new(StringComparer.Ordinal);
 
-    // By name, the shallowest depth of a FIELD of that name: 0 for the struct's own, 1 for a direct embed's. A field
-    // hides every method of its name deeper than it, and ties one at its depth (CrossDeclaredWinners).
+    // By name, the shallowest depth of a FIELD of that name: 0 for the struct's own, 1 for a direct embed's, and one more
+    // for each embed further down (FieldsBelow). A field hides every method of its name deeper than it, and ties one at
+    // its depth (CrossDeclaredWinners, FieldOutranks).
     private readonly Dictionary<string, int> m_fieldDepths = new(StringComparer.Ordinal);
+
+    // By name, the shallowest depth a field whose depth go2cs-gen cannot read may sit at. Another package's struct
+    // shows a field it promotes as an accessor property; where none of the fields below it that this assembly sees has
+    // the name, the field lies below an embed this assembly cannot see, at least one level down (MetadataFieldsBelow).
+    private readonly Dictionary<string, int> m_fieldFloors = new(StringComparer.Ordinal);
+
+    // The names FieldOutranks could not rank, each reported once (GO2CS0003).
+    private readonly HashSet<string> m_unrankedFields = new(StringComparer.Ordinal);
+
+    // The key a field's or a method's name is ranked by: its C# spelling without the keyword escape.
+    private static string FieldKey(string name) => name.TrimStart('@');
+
+    private void RecordField(string name, int depth)
+    {
+        string key = FieldKey(name);
+
+        if (!m_fieldDepths.TryGetValue(key, out int known) || depth < known)
+            m_fieldDepths[key] = depth;
+    }
+
+    // Whether a field of name hides a method Go reaches at methodDepth, or ties it so that Go selects neither: true where
+    // one does, false where none does, and null where a field whose depth go2cs-gen cannot read might, which is reported
+    // as GO2CS0003 and the method not promoted. A field at or above the method decides it whatever else holds the name:
+    // a deeper occurrence changes nothing, and a shallower one is a field too.
+    private bool? FieldOutranks(string name, int methodDepth)
+    {
+        string key = FieldKey(name);
+
+        if (m_fieldDepths.TryGetValue(key, out int depth) && depth <= methodDepth)
+            return true;
+
+        if (!m_fieldFloors.TryGetValue(key, out int floor) || floor > methodDepth)
+            return false;
+
+        if (m_unrankedFields.Add(key))
+        {
+            Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UngeneratableRecord, Location.None, $"'{NonGenericStructName}'",
+                $"Go promotes the method '{name}' to '{NonGenericStructName}' from {methodDepth} level(s) down, and another package's struct below it " +
+                $"holds a field '{name}' below an embed this assembly cannot see, at a depth go2cs-gen cannot read; Go selects the shallower, or " +
+                $"neither at a tie. Declare '{name}' on '{NonGenericStructName}', calling the one Go selects, or nothing"));
+        }
+
+        return null;
+    }
+
+    // Every field below an embed, at the depth Go reaches it: the embed's own fields at depth, and each of its embeds'
+    // one level further down, through every embed, value or pointer, of this package or another. A defined type over a
+    // struct has that struct's fields as its own, at the same depth (PromotedStructDeclarations' collect, which this
+    // walk follows). path is the walk's current path, copied at each step, so a type reached by two branches is walked
+    // on both; it stops at a cycle and at a fixed depth.
+    //
+    // Only the struct's own fields and its direct embeds' were ranked: a field two levels down hid nothing, and
+    // `struct{ U; in2 }`, with T.Elem() under U and `Elem int` under in2, promoted T.Elem where Go promotes neither.
+    private void FieldsBelow(string typeName, int depth, HashSet<string> path, Dictionary<string, string> substitution)
+    {
+        if (depth > 32 || !path.Add(typeName))
+            return;
+
+        (StructDeclarationSyntax? decl, Compilation? comp) = Context.GetStructDeclaration(typeName);
+
+        if (decl is null || comp is null)
+        {
+            if (Context.FindUnderlyingStructSymbol(typeName) is { } embed)
+                MetadataFieldsBelow(embed, depth, new(SymbolEqualityComparer.Default));
+
+            return;
+        }
+
+        if (comp == Context.Compilation && InheritedStructDefinition(decl) is { } definition)
+        {
+            string definedOver = SubstituteTypeParameters(definition, substitution);
+
+            FieldsBelow(definedOver, depth, [.. path], GetEmbedTypeArgumentMap(definedOver));
+            return;
+        }
+
+        foreach ((string declaredMemberType, string memberName, _, bool isEmbedded, _) in decl.GetStructMembers(comp, true))
+        {
+            RecordField(memberName, depth);
+
+            if (!isEmbedded)
+                continue;
+
+            string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
+
+            FieldsBelow(memberType, depth + 1, [.. path], GetEmbedTypeArgumentMap(memberType));
+        }
+    }
+
+    // The fields of another assembly's struct and of those below it, at the depth Go reaches each, as far as this
+    // assembly sees them; returns every name found, Go-visible here or not. A field is ranked where Go lets this package
+    // select it (PromotesFromMetadata: exported, or of this Go package across the -tests seam). An embed is a field with
+    // the Go embed mark, or the legacy inline backing field (`ʗ<Embed>`), walked whether or not this package may name it,
+    // since an unexported embed's exported fields promote in Go. An accessor property for a name nothing found below
+    // holds is a field below an embed this assembly cannot see: its depth is unknown, one level down at the least.
+    private HashSet<string> MetadataFieldsBelow(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path)
+    {
+        HashSet<string> held = new(StringComparer.Ordinal);
+
+        if (depth > 32 || !path.Add(type))
+            return held;
+
+        string? package = type.ContainingType is INamedTypeSymbol packageClass ? GetGoPackageIdentity(packageClass) : null;
+        List<string> accessors = [];
+
+        foreach (ISymbol member in type.GetMembers())
+        {
+            if (member.IsStatic || member.IsImplicitlyDeclared)
+                continue;
+
+            if (member is IPropertySymbol { ReturnsByRef: true, IsIndexer: false } property)
+            {
+                if (PromotesFromMetadata(property, package))
+                    accessors.Add(FieldKey(property.Name));
+
+                continue;
+            }
+
+            if (member is not IFieldSymbol fieldSymbol)
+                continue;
+
+            bool legacyInline = fieldSymbol.Name.StartsWith("ʗ", StringComparison.Ordinal);
+            string name = FieldKey(legacyInline ? fieldSymbol.Name[1..] : fieldSymbol.Name);
+
+            held.Add(name);
+
+            if (legacyInline || PromotesFromMetadata(fieldSymbol, package))
+                RecordField(name, depth);
+
+            if (!legacyInline && !MemberMarkers.IsGoEmbedded(fieldSymbol))
+                continue;
+
+            ITypeSymbol inner = fieldSymbol.Type;
+
+            if (inner is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } box)
+                inner = box.TypeArguments[0];
+
+            if (inner is INamedTypeSymbol { TypeKind: TypeKind.Struct } nested)
+                held.UnionWith(MetadataFieldsBelow(nested, depth + 1, new(path, SymbolEqualityComparer.Default)));
+        }
+
+        foreach (string name in accessors)
+        {
+            if (held.Contains(name))
+                continue;
+
+            if (!m_fieldFloors.TryGetValue(name, out int floor) || depth + 1 < floor)
+                m_fieldFloors[name] = depth + 1;
+        }
+
+        return held;
+    }
 
     // The methods Go selects from a DIRECT embed of another Go package that declares them itself, by name with that
     // embed's type. Such a method sits at depth 1 exactly, where a method the embed only promotes sits at a depth this
@@ -2047,12 +2202,6 @@ internal class StructTypeTemplate : TemplateBase
         // first of them.
         Dictionary<string, (int depth, int count, string typeName)> foreign = new(StringComparer.Ordinal);
         HashSet<string> interfaceMethods = new(StringComparer.Ordinal);
-
-        void field(string name, int depth)
-        {
-            if (!m_fieldDepths.TryGetValue(name, out int known) || depth < known)
-                m_fieldDepths[name] = depth;
-        }
 
         // The struct's Go-embedded fields: an interface among them provides its methods (BuildTreeNameCounts' rule); a
         // NAMED field of an interface type provides none.
@@ -2074,7 +2223,7 @@ internal class StructTypeTemplate : TemplateBase
         // sit at depth 1.
         foreach ((string typeName, string memberName, _, bool isPromotedStruct, _) in StructMembers)
         {
-            field(memberName, 0);
+            RecordField(memberName, 0);
 
             if (!isPromotedStruct && embedded.Contains(memberName.TrimStart('@')) && Context.Compilation.FindTypeSymbol(typeName) is { TypeKind: TypeKind.Interface } iface)
             {
@@ -2085,22 +2234,16 @@ internal class StructTypeTemplate : TemplateBase
 
         foreach ((string typeName, _, _, _, _) in promotedStructs)
         {
+            // Depth 1 and below: every field under each direct embed, at the depth Go reaches it.
+            FieldsBelow(typeName, 1, [], GetEmbedTypeArgumentMap(typeName));
+
             (StructDeclarationSyntax? decl, Compilation? comp) = Context.GetStructDeclaration(typeName);
 
-            // Depth 1: the fields of each direct embed.
             if (decl is not null && comp is not null)
-            {
-                foreach ((_, string memberName, _, _, _) in decl.GetStructMembers(comp, true))
-                    field(memberName, 1);
-
                 continue;
-            }
 
             if (Context.FindUnderlyingStructSymbol(typeName) is not { ContainingType: INamedTypeSymbol packageClass } embed)
                 continue;
-
-            foreach (ISymbol member in embed.GetMembers().Where(member => !member.IsStatic && member is IFieldSymbol or IPropertySymbol))
-                field(member.Name, 1);
 
             if (GetGoPackageIdentity(packageClass) is not { } embedPackage || embedPackage == EnclosingGoPackageIdentity)
                 continue;
@@ -2161,7 +2304,7 @@ internal class StructTypeTemplate : TemplateBase
             if (interfaceMethods.Contains(entry.Key))
                 rival = Math.Min(rival, 1);
 
-            if (m_fieldDepths.TryGetValue(entry.Key, out int fieldDepth))
+            if (m_fieldDepths.TryGetValue(FieldKey(entry.Key), out int fieldDepth))
                 rival = Math.Min(rival, fieldDepth);
 
             if (rival < entry.Value.depth)
@@ -2416,6 +2559,12 @@ internal class StructTypeTemplate : TemplateBase
         // exactly, so where nothing else sits that shallow it is the one Go selects, however many deeper ones there are.
         if ((!TreeNameCounts.TryGetValue(method.ProjectedGoName, out int occurrences) || occurrences != 1) &&
             !(m_crossDeclaredWinners.TryGetValue(method.Name, out string? winner) && winner == promotedStructType))
+            return;
+
+        // The tree's count sees another package's fields only where that package declares them. A field it shows as an
+        // accessor alone lies at a depth go2cs-gen cannot read: where that depth could reach the method's, the struct is
+        // refused and nothing promoted (FieldOutranks).
+        if (FieldOutranks(method.Name, method.GoDepth) is not false)
             return;
 
         // The forwarder is as visible as the struct, and it is skipped when its signature names

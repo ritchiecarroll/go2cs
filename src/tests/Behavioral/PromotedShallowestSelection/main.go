@@ -11,10 +11,17 @@
 //   - A tie with another package's embed, or a field of the name: P5 {lib.Wrap; M}, WD {lib.Wrap; D} and DirectLocal
 //     {lib.Direct; X} tie, P6 {X; Decode int} and OwnField {lib.Direct; D; Decode int} have a field. Go promotes no
 //     Decode, so none is a lib.Decoder; the assertion succeeded with one of the tied methods.
+//   - A field below the first level: only the struct's own fields and its direct embeds' were ranked. Tie2 {EU; ein2}
+//     and Tie2P {*EU; *ein2} hold ET.Elem and the field Elem two levels down, Field2 {EU2; ein2} the field two down
+//     and the method three, LibMethod {lib.EWrap; ein2} lib's method and the field both two down: Go promotes no
+//     Elem, and reflect lists none; so do Tie2D {EU; ein2d}, through a defined type over ein2, and Tie2G
+//     {EU; gin2[int]}, through a generic embed. Method2 {EU; ein3} (the field three down) and LibField
+//     {EU; lib.EDeep} (lib's field two down) are the controls.
 package main
 
 import (
 	"fmt"
+	"reflect"
 
 	"PromotedShallowestSelection/lib"
 )
@@ -153,6 +160,91 @@ type o3 struct {
 	*mid
 }
 
+// A field and a promoted method of one name, both below the first level.
+type ET struct{}
+
+func (ET) Elem() string { return "ET.Elem" }
+
+func (ET) Kind() string { return "ET.Kind" }
+
+type EU struct{ ET }
+
+type EU2 struct{ EU }
+
+type ein struct{ Elem int }
+
+type ein2 struct{ ein }
+
+type ein3 struct{ ein2 }
+
+// The method and the field both two levels down: a tie, so Go promotes no Elem.
+type Tie2 struct {
+	EU
+	ein2
+}
+
+// The same through pointer embeds.
+type Tie2P struct {
+	*EU
+	*ein2
+}
+
+// The same through a defined type over ein2, and through a generic embed.
+type ein2d ein2
+
+type gin2[T any] struct {
+	ein
+	v T
+}
+
+type Tie2D struct {
+	EU
+	ein2d
+}
+
+type Tie2G struct {
+	EU
+	gin2[int]
+}
+
+// The field two levels down hides the method three down.
+type Field2 struct {
+	EU2
+	ein2
+}
+
+// The method two levels down is promoted past the field three down.
+type Method2 struct {
+	EU
+	ein3
+}
+
+// Another package's field two levels down ties the method two down; another package's method ties the field.
+type LibField struct {
+	EU
+	lib.EDeep
+}
+
+type LibMethod struct {
+	lib.EWrap
+	ein2
+}
+
+type elemer interface{ Elem() string }
+
+func elems(name string, v any) {
+	got := "none"
+	if e, ok := v.(elemer); ok {
+		got = e.Elem()
+	}
+	t := reflect.TypeOf(v)
+	s := fmt.Sprint(t.NumMethod())
+	for i := 0; i < t.NumMethod(); i++ {
+		s += " " + t.Method(i).Name
+	}
+	fmt.Println(name, got, "|", s)
+}
+
 type Namer interface{ Name() string }
 
 type Bumper interface{ Bump() }
@@ -229,4 +321,19 @@ func main() {
 	_, ok := any(b).(Bumper)
 	fmt.Println(ok)
 	fmt.Println(lib.NewGen[int]("g").Decode())
+
+	elems("Tie2", Tie2{})
+	elems("&Tie2", &Tie2{})
+	elems("Tie2P", Tie2P{&EU{}, &ein2{}})
+	elems("Tie2D", Tie2D{})
+	elems("Tie2G", Tie2G{})
+	elems("Field2", Field2{})
+	elems("Method2", Method2{})
+	elems("&Method2", &Method2{})
+	elems("LibField", LibField{})
+	elems("LibMethod", LibMethod{})
+	f := Field2{}
+	f.Elem = 3
+	m := Method2{}
+	fmt.Println(f.Elem, f.EU2.Elem(), m.Elem(), m.ein3.Elem, Tie2{}.Kind())
 }

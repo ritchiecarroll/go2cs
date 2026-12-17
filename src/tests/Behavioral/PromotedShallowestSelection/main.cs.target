@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using reflect = reflect_package;
 using lib = PromotedShallowestSelection.lib_package;
 using PromotedShallowestSelection;
 using System.Runtime.InteropServices;
@@ -150,6 +151,97 @@ partial struct o3 {
     /*embed*/ internal ж<mid> mid;
 }
 
+partial struct ET {
+}
+
+public static @string Elem(this ET _) { return "ET.Elem"; }
+
+public static @string Kind(this ET _) { return "ET.Kind"; }
+
+partial struct EU {
+    /*embed*/ public ET ET;
+}
+
+partial struct EU2 {
+    /*embed*/ public EU EU;
+}
+
+partial struct ein {
+    public nint Elem;
+}
+
+partial struct ein2 {
+    /*embed*/ internal ein ein;
+}
+
+partial struct ein3 {
+    /*embed*/ internal ein2 ein2;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Tie2 {
+    [FieldOffset(0)] /*embed*/ public readonly EU EU;
+    [FieldOffset(0)] /*embed*/ internal ein2 ein2;
+}
+
+partial struct Tie2P {
+    /*embed*/ public ж<EU> EU;
+    /*embed*/ internal ж<ein2> ein2;
+}
+
+partial struct ein2d /*ein2*/;
+
+partial struct gin2<T> {
+    /*embed*/ internal ein ein;
+    internal T v;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Tie2D {
+    [FieldOffset(0)] /*embed*/ public readonly EU EU;
+    [FieldOffset(0)] /*embed*/ internal ein2d ein2d;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 16)] partial struct Tie2G {
+    [FieldOffset(0)] /*embed*/ public readonly EU EU;
+    [FieldOffset(0)] /*embed*/ internal gin2<nint> gin2;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Field2 {
+    [FieldOffset(0)] /*embed*/ public readonly EU2 EU2;
+    [FieldOffset(0)] /*embed*/ internal ein2 ein2;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 8)] partial struct Method2 {
+    [FieldOffset(0)] /*embed*/ public readonly EU EU;
+    [FieldOffset(0)] /*embed*/ internal ein3 ein3;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 8)] partial struct LibField {
+    [FieldOffset(0)] /*embed*/ public readonly EU EU;
+    [FieldOffset(0)] /*embed*/ public PromotedShallowestSelection.lib_package.EDeep EDeep;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 8)] partial struct LibMethod {
+    [FieldOffset(0)] /*embed*/ public readonly PromotedShallowestSelection.lib_package.EWrap EWrap;
+    [FieldOffset(0)] /*embed*/ internal ein2 ein2;
+}
+
+partial interface elemer {
+    @string Elem();
+}
+
+internal static void elems(@string name, any v) {
+    @string got = "none";
+    var (e, ok) = v._<elemer>(ᐧ); if (ok) {
+        got = e.Elem();
+    }
+    var t = reflect.TypeOf(v);
+    @string s = fmt.Sprint(t.NumMethod());
+    for (nint i = 0; i < t.NumMethod(); i++) {
+        s += " "u8 + t.Method(i).Name;
+    }
+    fmt.Println(name, got, "|", s);
+}
+
 partial interface Namer {
     @string Name();
 }
@@ -233,6 +325,21 @@ internal static void main() {
     var (_, ok) = ((any)b)._<Bumper>(ᐧ);
     fmt.Println(ok);
     fmt.Println(lib.NewGen<nint>("g").Decode());
+
+    elems("Tie2", new Tie2());
+    elems("&Tie2", Ꮡ(new Tie2()));
+    elems("Tie2P", new Tie2P(Ꮡ(new EU()), Ꮡ(new ein2())));
+    elems("Tie2D", new Tie2D());
+    elems("Tie2G", new Tie2G());
+    elems("Field2", new Field2());
+    elems("Method2", new Method2());
+    elems("&Method2", Ꮡ(new Method2()));
+    elems("LibField", new LibField());
+    elems("LibMethod", new LibMethod());
+    var f = new Field2();
+    f.Elem = 3;
+    var m = new Method2();
+    fmt.Println(f.Elem, f.EU2.Elem(), m.Elem(), m.ein3.Elem, new Tie2().Kind());
 }
 
 } // end main_package

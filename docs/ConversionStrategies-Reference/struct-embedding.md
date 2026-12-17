@@ -1171,6 +1171,13 @@ calling the method through the embed path Go's promotion walks:
   the shallowest depth (`struct{ lib.Wrap; M }`, `struct{ lib.Direct; X }`), or a field of the name is
   as shallow (`struct{ X; Decode int }`), Go promotes the name from no embed, and go2cs-gen writes no
   forwarder: the struct is no longer an interface Go says it is not.
+- **A field at any depth ranks against a method.** A field hid a promoted method only at the struct's
+  own level or one below. `struct{ U; in2 }`, where `U` reaches `T.Elem()` two levels down and `in2` a
+  field `Elem` two levels down, promoted `T.Elem` where Go promotes neither, and reflect listed it.
+  go2cs-gen now walks every field below each embed, of this package or another, at the depth Go
+  reaches it. Another package's struct can show a field only as an accessor, for a field below an
+  embed this package cannot see; where that field's unknown depth could decide the method, the struct
+  is refused (GO2CS0003) rather than guessed.
 - **An adapter goes through the embed Go selects.** An adapter of a struct with a POINTER embed
   forwarded every member the embed's type held through that pointer, at whatever depth it held it.
   `struct{ Y; *D }`, where `Y` declares `Decode` and `D`'s entry reaches one two levels down, called
@@ -1184,8 +1191,9 @@ generic instantiations and their non-generic twins beside a foreign declaring em
 beside a local declaring embed (the Y arms), their method expressions, and `outer`, a foreign
 declaring embed beside a deeper local one. GenTests `ForeignHiddenDepthRankTests` ranks an entry
 against a foreign struct's hidden depth. `PromotedShallowestSelection` guards the selection through
-pointer embeds, through another package's promoting embed, and the ties and fields that promote
-nothing, each as a call, a conversion to the interface and a type assertion.
+pointer embeds, through another package's promoting embed, and the ties and fields, at any depth,
+that promote nothing, each as a call, a conversion to the interface, a type assertion and reflect's
+method list.
 
 ---
 

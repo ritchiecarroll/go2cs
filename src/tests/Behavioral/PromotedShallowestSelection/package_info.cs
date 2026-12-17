@@ -71,7 +71,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwwyABv1gGUABwugoKUpoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKUsoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0+yABv1gGUABcslABIhgGCgoKUgoKClAAKDoKClKaCgoKCgoKCgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKClLKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -87,7 +87,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface elemer {}
     internal partial struct deep {}
+    internal partial struct ein {}
+    internal partial struct ein2 {}
+    internal partial struct ein2d {}
+    internal partial struct ein3 {}
+    [GoValueClone("v")] internal partial struct gin2<T> {}
     internal partial struct mid {}
     internal partial struct o1 {}
     internal partial struct o2 {}
@@ -97,10 +103,17 @@ public static partial class main_package
     public partial struct D {}
     public partial struct D5 {}
     public partial struct DirectLocal {}
+    public partial struct ET {}
+    public partial struct EU {}
+    public partial struct EU2 {}
+    public partial struct Field2 {}
     public partial struct Gn<T> {}
     public partial struct L {}
+    public partial struct LibField {}
+    public partial struct LibMethod {}
     public partial struct M {}
     public partial struct M2 {}
+    public partial struct Method2 {}
     public partial struct OwnField {}
     public partial struct P1 {}
     public partial struct P2 {}
@@ -112,6 +125,10 @@ public static partial class main_package
     public partial struct S9 {}
     public partial struct T0 {}
     public partial struct T9 {}
+    public partial struct Tie2 {}
+    public partial struct Tie2D {}
+    public partial struct Tie2G {}
+    public partial struct Tie2P {}
     public partial struct WD {}
     public partial struct WDd {}
     public partial struct WWD {}
@@ -128,5 +145,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

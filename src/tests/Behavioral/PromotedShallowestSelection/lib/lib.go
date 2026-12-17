@@ -32,3 +32,15 @@ type Box struct {
 func (b Box) Name() string { return "lib.Box" }
 
 func (b *Box) Bump() { b.N++ }
+
+// EInner holds the field Elem; EDeep holds it two levels below a struct that embeds it.
+type EInner struct{ Elem int }
+
+type EDeep struct{ EInner }
+
+// ET declares Elem; EWrap holds it two levels below a struct that embeds it.
+type ET struct{}
+
+func (ET) Elem() string { return "lib.ET.Elem" }
+
+type EWrap struct{ ET }
