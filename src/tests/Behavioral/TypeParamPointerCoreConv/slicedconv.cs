@@ -7,13 +7,13 @@ partial class main_package {
 internal static nint sliceOther(slice<ж<array<nint>>> ps, ref ж<array<nint>> pp, map<@string, ж<array<nint>>> m)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 {
-    var s = ps[0][..];
+    var s = ps[0].slice();
     s[0] = 41;
-    var t = (pp)[1..];
+    var t = ((pp)).slice(1);
     t[0] = 42;
-    var u = reachSame(ps[0])[2..];
+    var u = reachSame(ps[0]).slice(2);
     u[0]++;
-    var v = m["a"][..2];
+    var v = m["a"].slice(0, 2);
     v[1] += 10;
     var q = ps[0];
     var w = q.slice(0, 1, 2);
@@ -41,22 +41,20 @@ internal static nint sliceTildeBoth<P>(P p, slice<P> ps)
     return len(s) + len(t);
 }
 
-internal static nint convPlain(ж<array<nint>> Ꮡp)
+internal static nint convPlain(ж<array<nint>> p)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
-
-    ((ж<array<nint>>)(p)).Value[1] = 41;
-    var q = (ж<array<nint>>)(p);
+    (p).Value[1] = 41;
+    var q = p;
     q.Value[2] += 5;
-    return ((ж<array<nint>>)(p)).Value[1] + 3;
+    return (p).Value[1] + 3;
 }
 
 internal static nint convOther(slice<ж<array<nint>>> ps)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 {
-    ((ж<array<nint>>)(ps[0])).Value[0] = 7;
-    return ((ж<array<nint>>)(ps[0])).Value[0];
+    (ps[0]).Value[0] = 7;
+    return (ps[0]).Value[0];
 }
 
 internal static nint convSame(ж<array<nint>> p)
@@ -69,23 +67,22 @@ internal static nint convSame(ж<array<nint>> p)
 internal static nint convTilde<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 {
-    ((ж<array<nint>>)(p)).Value[0] = 9;
-    return ((ж<array<nint>>)(p)).Value[0];
+    (p?.Box).Value[0] = 9;
+    return (p?.Box).Value[0];
 }
 
-internal static nint viaTaken(ж<array<nint>> Ꮡp, ж<array<nint>> o)
+internal static nint viaTaken(ж<array<nint>> pʗp, ж<array<nint>> o)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
     ref var p = ref heap(pʗp, out var Ꮡp);
 
     var pp = Ꮡp;
-    p[1] = 190;
-    p[1] += 2;
+    p.Value[1] = 190;
+    p.Value[1] += 2;
     (pp.ValueSlot).Value[2]--;
     pp.ValueSlot = o;
-    p[0] = 33;
-    return p[0] + (pp.ValueSlot).Value[0];
+    p.Value[0] = 33;
+    return p.Value[0] + (pp.ValueSlot).Value[0];
 }
 
 internal static nint takenPlain(/*[3]*/ ж<array<nint>> pʗp, /*[3]*/ ж<array<nint>> o) {
@@ -100,21 +97,20 @@ internal static nint takenPlain(/*[3]*/ ж<array<nint>> pʗp, /*[3]*/ ж<array<n
     return p.Value[0] + (pp.ValueSlot).Value[0];
 }
 
-internal static nint takenNested(ж<array<array<nint>>> Ꮡp, ж<array<array<nint>>> o)
+internal static nint takenNested(ж<array<array<nint>>> pʗp, ж<array<array<nint>>> o)
     /* where P : *[2][3]int (erased: P renders as ж<array<array<nint>>>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
     ref var p = ref heap(pʗp, out var Ꮡp);
 
     var pp = Ꮡp;
-    var q = Ꮡp.at<array<nint>>(1).at<nint>(2);
+    var q = p.at<array<nint>>(1).at<nint>(2);
     q.Value = 5;
-    p[0][1] += 2;
+    p.Value[0][1] += 2;
     (pp.ValueSlot).Value[0][0]--;
     pp.ValueSlot = o;
-    var r = Ꮡp.at<array<nint>>(1).at<nint>(2);
+    var r = p.at<array<nint>>(1).at<nint>(2);
     r.Value = 6;
-    return p[1][2] + q.Value;
+    return p.Value[1][2] + q.Value;
 }
 
 internal static void slicedConv() {
