@@ -1137,7 +1137,7 @@ calling the method through the embed path Go's promotion walks:
 <!-- source: src/tests/Behavioral/DefinedTypeEntryAliasedImport/types.cs.target:17-18 -->
 ```csharp
 // Go method set entry for 'List.GetKind()', which List promotes from an embedded field; List is defined over it.
-public static @string GetKind(this List recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<List, metav1.List>(ref recvᴛ).TypeMeta.GetKind();
+[global::go.GoPromoted(Depth = 1)] public static @string GetKind(this List recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<List, metav1.List>(ref recvᴛ).TypeMeta.GetKind();
 ```
 
 - **The entry brings the method's package namespace into scope.** `GetKind` is an extension method
@@ -1147,9 +1147,29 @@ public static @string GetKind(this List recvᴛ) => global::System.Runtime.Compi
   (`using DefinedTypeEntryAliasedImport;` above), and the file's pre-pass knows the set before the
   body is visited. Before this, all of core/v1's 14 entries were CS1929.
 
+- **The entry says how deep Go reaches the method.** It is an extension method on `D` like one `D`
+  declares, so go2cs-gen read it as one, at `D`'s own depth wherever `D` is embedded. Go selects the
+  shallowest method of a name, and the entry's is `Depth` embeds below `D` (`[GoPromoted(Depth = 1)]`
+  above: `TypeMeta` is one embed down). Read one level too shallow, a struct that embeds `D` beside a
+  type declaring the method called the entry where Go calls the other (`struct{ lib.Direct; D }`,
+  silent), or tied with a method one level down and promoted neither (`struct{ Y; D }`, CS1929).
+  go2cs-gen now ranks the entry at its depth, in the struct's forwarders and in the walk past another
+  package's struct. The mark is golib's `GoPromoted`, the one its own forwarders carry, so a nil
+  pointer reaching the entry faults as Go's promoted-method wrapper does.
+- **A method another package's embed declares outranks a deeper one of this package.** go2cs-gen
+  ranked this package's methods among themselves and minted another package's only when its name
+  occurred once in the struct's tree, so in `struct{ glib.Box; mid }`, where `glib.Box` declares
+  `Name` and `mid` reaches one a level further down, the adapters called `mid`'s. A method a direct
+  embed of another package declares sits at depth 1 exactly, and it is now the one selected wherever
+  nothing else of that name is as shallow.
+
 Guarded by `DefinedTypeEntryAliasedImport`: value and pointer methods through value embeds in the
 aliased package, a pointer embed from a third package, interface satisfaction, and the run-time
-method set read through reflect.
+method set read through reflect. `PromotedThroughExportedForeignEmbed` guards the depth: entries over
+generic instantiations and their non-generic twins beside a foreign declaring embed (the Dir arms),
+beside a local declaring embed (the Y arms), their method expressions, and `outer`, a foreign
+declaring embed beside a deeper local one. GenTests `ForeignHiddenDepthRankTests` ranks an entry
+against a foreign struct's hidden depth.
 
 ---
 

@@ -92,7 +92,7 @@ partial struct A9 {
 partial struct D /*Gn<nint>*/;
 
 // Go method set entry for 'D.Decode()', which Gn promotes from an embedded field; D is defined over it.
-public static @string Decode(this D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, Gn<nint>>(ref recvᴛ).X.Decode();
+[global::go.GoPromoted(Depth = 1)] public static @string Decode(this D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, Gn<nint>>(ref recvᴛ).X.Decode();
 
 partial struct B4 {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
@@ -102,7 +102,7 @@ partial struct B4 {
 partial struct D5 /*L*/;
 
 // Go method set entry for 'D5.Decode()', which L promotes from an embedded field; D5 is defined over it.
-public static @string Decode(this D5 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D5, L>(ref recvᴛ).X.Decode();
+[global::go.GoPromoted(Depth = 1)] public static @string Decode(this D5 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D5, L>(ref recvᴛ).X.Decode();
 
 partial struct B5 {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
@@ -122,11 +122,95 @@ partial struct NB {
 partial struct DG /*global::go.PromotedThroughExportedForeignEmbed.lib_package.Gen<nint>*/;
 
 // Go method set entry for 'DG.Decode()', which Gen promotes from an embedded field; DG is defined over it.
-public static @string Decode(this DG recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DG, lib.Gen<nint>>(ref recvᴛ).Decode();
+[global::go.GoPromoted(Depth = 1)] public static @string Decode(this DG recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DG, lib.Gen<nint>>(ref recvᴛ).Decode();
 
 partial struct BG {
     /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Handle Handle;
     /*embed*/ public DG DG;
+}
+
+partial struct DH /*global::go.PromotedThroughExportedForeignEmbed.lib_package.Handle*/;
+
+// Go method set entry for 'DH.Bump()', which Handle promotes from an embedded field; DH is defined over it.
+[global::go.GoPromoted(Depth = 1)] public static nint Bump(this ж<DH> Ꮡrecvᴛ) => Ꮡrecvᴛ.Reinterpret<DH, lib.Handle>().Bump();
+
+// Go method set entry for 'DH.Decode()', which Handle promotes from an embedded field; DH is defined over it.
+[global::go.GoPromoted(Depth = 2)] public static @string Decode(this DH recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DH, lib.Handle>(ref recvᴛ).Decode();
+
+// Go method set entry for 'DH.N()', which Handle promotes from an embedded field; DH is defined over it.
+[global::go.GoPromoted(Depth = 1)] public static nint N(this DH recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DH, lib.Handle>(ref recvᴛ).N();
+
+partial struct DirD {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Direct Direct;
+    /*embed*/ public D D;
+}
+
+partial struct DirG {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Direct Direct;
+    /*embed*/ public DG DG;
+}
+
+partial struct DirH {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Direct Direct;
+    /*embed*/ public DH DH;
+}
+
+partial struct Dir5 {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.Direct Direct;
+    /*embed*/ public D5 D5;
+}
+
+partial struct Y {
+}
+
+public static @string Decode(this Y _) { return "Y.Decode"; }
+
+partial struct YD {
+    /*embed*/ public Y Y;
+    /*embed*/ public D D;
+}
+
+partial struct YG {
+    /*embed*/ public Y Y;
+    /*embed*/ public DG DG;
+}
+
+partial struct Y2 {
+    /*embed*/ public Y Y;
+}
+
+partial struct WD {
+    /*embed*/ public D D;
+}
+
+partial struct Y2WD {
+    /*embed*/ public Y2 Y2;
+    /*embed*/ public WD WD;
+}
+
+partial struct YD5 {
+    /*embed*/ public Y Y;
+    /*embed*/ public D5 D5;
+}
+
+partial struct deep {
+}
+
+internal static @string Name(this deep _) { return "deep.Name"; }
+
+internal static nint Bump(this ref deep _) { return -1; }
+
+partial struct mid {
+    /*embed*/ internal deep deep;
+}
+
+partial struct outer {
+    /*embed*/ public PromotedThroughExportedForeignEmbed.lib_package.NBox NBox;
+    /*embed*/ internal mid mid;
+}
+
+partial interface Bumper {
+    nint Bump();
 }
 
 internal static void main() {
@@ -263,6 +347,39 @@ internal static void main() {
     var bgʗ1 = bg;
     var bgf = () => bgʗ1.DG.Decode();
     fmt.Println(bg.DG.Decode(), bgd.Decode(), bgpd.Decode(), bgf(), bg.DG.Decode());
+
+    ref var dirD = ref heap<DirD>(new DirD(new lib.Direct(), new D(new Gn<nint>())), out var ᏑdirD);
+    ref var dirG = ref heap<DirG>(new DirG(new lib.Direct(), (DG)lib.NewGen<nint>("dirg")), out var ᏑdirG);
+    ref var dirH = ref heap<DirH>(new DirH(new lib.Direct(), (DH)lib.NewHandle("dirh")), out var ᏑdirH);
+    ref var dir5 = ref heap<Dir5>(new Dir5(new lib.Direct(), new D5(new L())), out var Ꮡdir5);
+    lib.Decoder dd = dirD, ddp = new DirDжDecoder(ᏑdirD);
+    lib.Decoder dg = dirG, dgp = new DirGжDecoder(ᏑdirG);
+    lib.Decoder dh = dirH, dhp = new DirHжDecoder(ᏑdirH);
+    lib.Decoder d5 = dir5, d5p = new Dir5жDecoder(Ꮡdir5);
+    fmt.Println("DirD", dirD.Direct.Decode(), dd.Decode(), ddp.Decode());
+    fmt.Println("DirG", dirG.Direct.Decode(), dg.Decode(), dgp.Decode());
+    fmt.Println("DirH", dirH.Direct.Decode(), dh.Decode(), dhp.Decode());
+    fmt.Println("Dir5", dir5.Direct.Decode(), d5.Decode(), d5p.Decode());
+
+    ref var yd = ref heap<YD>(new YD(new Y(), new D(new Gn<nint>())), out var Ꮡyd);
+    ref var yg = ref heap<YG>(new YG(new Y(), (DG)lib.NewGen<nint>("yg")), out var Ꮡyg);
+    ref var y2wd = ref heap<Y2WD>(new Y2WD(new Y2(new Y()), new WD(new D(new Gn<nint>()))), out var Ꮡy2wd);
+    ref var yd5 = ref heap<YD5>(new YD5(new Y(), new D5(new L())), out var Ꮡyd5);
+    lib.Decoder ydd = yd, ydp = new YDжDecoder(Ꮡyd);
+    lib.Decoder ygd = yg, ygp = new YGжDecoder(Ꮡyg);
+    lib.Decoder ywd = y2wd, ywp = new Y2WDжDecoder(Ꮡy2wd);
+    lib.Decoder y5d = yd5, y5p = new YD5жDecoder(Ꮡyd5);
+    fmt.Println("YD", yd.Decode(), ydd.Decode(), ydp.Decode());
+    fmt.Println("YG", yg.Decode(), ygd.Decode(), ygp.Decode());
+    fmt.Println("Y2WD", y2wd.Decode(), ywd.Decode(), ywp.Decode());
+    fmt.Println("YD5", yd5.Decode(), y5d.Decode(), y5p.Decode());
+
+    ref var ou = ref heap<outer>(new outer(new lib.NBox(S: "o"), new mid()), out var Ꮡou);
+    lib.Namer oun = ou;
+    Bumper oub = new outerжBumper(Ꮡou);
+    fmt.Println("outer", ou.NBox.Name(), oun.Name(), oub.Bump(), ou.NBox.S);
+
+    fmt.Println("MX", ((Func<D, @string>)(main_package.Decode))(new D(new Gn<nint>())), ((Func<ж<D>, @string>)([GoWrapper("(*D).Decode")] (p0) => main_package.Decode(builtin.wrapperRecv(p0).Value)))(Ꮡ(new D(new Gn<nint>()))), ((Func<DG, @string>)(main_package.Decode))((DG)lib.NewGen<nint>("mx")), ((Func<D5, @string>)(main_package.Decode))(new D5(new L())), ((Func<DH, @string>)(main_package.Decode))((DH)lib.NewHandle("mh")));
 }
 
 } // end main_package

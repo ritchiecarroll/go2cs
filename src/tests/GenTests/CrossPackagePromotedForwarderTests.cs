@@ -521,9 +521,10 @@ public class CrossPackagePromotedForwarderTests
         // the same name, the cross one is not minted and the same-package forwarder is left as
         // it was:
         //   S1  {xa.Foreign; local}            Go: ambiguous, no M.     Here: local's M stays.
-        //   S3  {xa.Foreign; localDeep{deep}}  Go: Foreign.M.           Here: deep's M (membership right, dispatch wrong).
         //   S4  {xb.MidForeign; localDeep}     Go: ambiguous, no M.     Here: deep's M stays.
-        foreach ((string structName, string hop) in new[] { ("S1", "local"), ("S3", "localDeep"), ("S4", "localDeep") })
+        // MidForeign only promotes its M (from its own promoted-method class), at a depth this
+        // compilation cannot read, so it is not ranked.
+        foreach ((string structName, string hop) in new[] { ("S1", "local"), ("S4", "localDeep") })
         {
             string generated = GeneratedFor(run, structName);
 
@@ -531,6 +532,20 @@ public class CrossPackagePromotedForwarderTests
             StringAssert.Contains(generated, $"public static int M(this global::go.main_package.{structName} target) => target.{hop}.M();",
                 $"{structName} keeps its same-package forwarder; a change here is a behavior change to re-measure against Go");
         }
+    }
+
+    // S3 {xa.Foreign; localDeep{deep}}: Foreign DECLARES M, so Go reaches it at depth 1 exactly, and deep's at depth 2.
+    // Go calls Foreign's. The cross-package M was minted only when its name occurred once in the tree, so deep's
+    // forwarder was the struct's M and every call and adapter called deep's (silent; the account-A reviewer's FOUND 3).
+    [TestMethod]
+    public void AMethodAForeignEmbedDeclaresOutranksADeeperSamePackageOne()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "S3");
+        (string package, string sibling) = Split(generated, "mainᴛS3ᴛxpkg");
+
+        StringAssert.Contains(sibling, " M(this global::go.main_package.S3 target) => target.Foreign.M();", $"S3 forwards M to Foreign's\n{generated}");
+        Assert.IsFalse(generated.Contains("target.localDeep.M()"), $"S3 writes no forwarder to deep's M\n{generated}");
+        StringAssert.Contains(package, "'localDeep.M' is SHADOWED by 'Foreign.M'", $"S3 says why deep's M is not promoted\n{generated}");
     }
 
     [TestMethod]

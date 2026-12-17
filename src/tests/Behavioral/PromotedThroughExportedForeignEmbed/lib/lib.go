@@ -52,3 +52,19 @@ func NewHidden(s string) Hidden { return Hidden{named(s)} }
 type Gen[T any] struct{ decoderI }
 
 func NewGen[T any](s string) Gen[T] { return Gen[T]{dec{s}} }
+
+// Direct declares Decode itself: beside an embed that reaches Decode deeper, Go calls Direct's (depth 1).
+type Direct struct{}
+
+func (Direct) Decode() string { return "Direct.Decode" }
+
+// NBox declares Name and, on its pointer, Bump: beside a local embed that reaches both one level deeper, Go calls
+// NBox's.
+type NBox struct{ S string }
+
+func (b NBox) Name() string { return "NBox.Name " + b.S }
+
+func (b *NBox) Bump() int {
+	b.S += "+"
+	return len(b.S)
+}

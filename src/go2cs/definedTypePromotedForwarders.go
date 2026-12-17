@@ -112,18 +112,23 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 		call := fmt.Sprintf("%s.%s(%s)", receiver, methodName, args)
 
+		// The entry is a promoted method, as go2cs-gen's own forwarders are, and the mark says how deep: go2cs-gen
+		// reads it as a method of the type, and where the type is embedded Go selects the shallowest method, which a
+		// method the type declares outranks and the entry, Depth embeds further down, may not.
+		promoted := fmt.Sprintf("[global::%s.GoPromoted(Depth = %d)] ", RootNamespace, len(selection.Index())-1)
+
 		v.outputBuilder.WriteString(v.newline)
 		v.writeStringLn(v.outputBuilder, "// Go method set entry for '%s.%s()', which %s promotes from an embedded field; %s is defined over it.", named.Obj().Name(), method.Name(), base.Obj().Name(), named.Obj().Name())
 
 		// Where the type's methods stay in the package class (methodsStayInPackageClass), the entry is the extension
 		// method itself, as such a type's declared methods are.
 		if holder == "" {
-			v.writeStringLn(v.outputBuilder, "%s%s static %s %s(this %s%s) => %s;", goNameAttr(method.Name(), methodName), methodAccess, resultType, methodName, receiverParameter, params, call)
+			v.writeStringLn(v.outputBuilder, "%s%s%s static %s %s(this %s%s) => %s;", promoted, goNameAttr(method.Name(), methodName), methodAccess, resultType, methodName, receiverParameter, params, call)
 			continue
 		}
 
 		v.writeStringLn(v.outputBuilder, "internal static %s %s(/*this*/ %s%s) => %s;", resultType, suffixBodyName(methodName), receiverParameter, params, call)
-		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), "", "this "+receiverParameter+params, "", signature, nil, "")
+		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), "", "this "+receiverParameter+params, "", signature, nil, promoted)
 	}
 }
 
@@ -200,7 +205,9 @@ func (v *Visitor) definedTypeEntryMethods(typeSpec *ast.TypeSpec, identType type
 // It decides from types alone, since a call site may sit in another package than the declaration: a defined type over
 // a named struct SHARES that struct's underlying *types.Struct, so named is defined over another type exactly when the
 // struct literal holding its fields belongs to a different declaration. That declaration is the type name in the
-// fields' package scope, in the fields' file, closest before the first field.
+// fields' package scope, in the fields' file, closest before the first field. A generic declaration is found by its
+// first field, the origin of the instantiation's (`type D Gn[int]`), since an instantiation's struct is its own
+// type; before, D's method expressions spelled no entry (CS0103 on the declaration's file class).
 func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.Func) bool {
 	if named == nil || method == nil || named.TypeParams().Len() > 0 || named.TypeArgs().Len() > 0 {
 		return false
@@ -247,7 +254,15 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 
 		candidate, ok := typeName.Type().(*types.Named)
 
-		if !ok || candidate.Underlying() != named.Underlying() {
+		if !ok {
+			continue
+		}
+
+		if candidateStruct, isStruct := candidate.Underlying().(*types.Struct); candidate.TypeParams().Len() > 0 {
+			if !isStruct || candidateStruct.NumFields() == 0 || candidateStruct.Field(0) != first.Origin() {
+				continue
+			}
+		} else if candidate.Underlying() != named.Underlying() {
 			continue
 		}
 
@@ -256,7 +271,7 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 		}
 	}
 
-	if declaring == nil || declaring == named || declaring.TypeParams().Len() > 0 {
+	if declaring == nil || declaring == named {
 		return false
 	}
 
@@ -314,7 +329,9 @@ func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*type
 
 	baseSelection := types.NewMethodSet(types.NewPointer(base)).Lookup(method.Pkg(), method.Name())
 
-	if baseSelection == nil || baseSelection.Obj() != selection.Obj() {
+	// Compared by origin: a generic base's method set is read uninstantiated where a call site finds it
+	// (definedTypeHasPromotedEntry).
+	if baseSelection == nil || funcOrigin(baseSelection.Obj()) != funcOrigin(selection.Obj()) {
 		return nil, false
 	}
 
@@ -463,4 +480,13 @@ func (v *Visitor) typeMethodHolderRef(named *types.Named) string {
 	}
 
 	return strings.TrimSuffix(packageClass, PackageSuffix) + TempVarMarker + bare
+}
+
+// funcOrigin answers a method object's generic origin, or the object itself.
+func funcOrigin(obj types.Object) types.Object {
+	if fn, ok := obj.(*types.Func); ok {
+		return fn.Origin()
+	}
+
+	return obj
 }

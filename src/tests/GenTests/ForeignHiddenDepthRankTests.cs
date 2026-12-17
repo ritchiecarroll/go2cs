@@ -63,7 +63,10 @@ public class ForeignHiddenDepthRankTests
                 public bool ConstraintProxy { get; set; }
             }
 
-            public class GoPromotedAttribute : System.Attribute { }
+            public class GoPromotedAttribute : System.Attribute
+            {
+                public int Depth { get; init; }
+            }
 
             public class GoPromotedHostAttribute : System.Attribute
             {
@@ -115,6 +118,8 @@ public class ForeignHiddenDepthRankTests
         [assembly: GoImplement<global::go.example.main_package.UnrankedAlias, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.TwoForeign, global::go.example.lib_package.Decoder>(Pointer = true)]
         [assembly: GoImplement<global::go.example.main_package.ForeignBelow, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.EntryShallow, global::go.example.lib_package.Decoder>(Pointer = true)]
+        [assembly: GoImplement<global::go.example.main_package.EntryDeep, global::go.example.lib_package.Decoder>(Pointer = true)]
 
         namespace go.example;
 
@@ -211,6 +216,28 @@ public class ForeignHiddenDepthRankTests
                 /*embed*/ public global::go.example.lib_package.Far Far;
                 /*embed*/ public L2 L2;
             }
+
+            // Defined types over a struct, as the converter writes them (`type D1 L`, `type D2 M`): the fields are
+            // go2cs-gen's, and Decode is each one's Go method set entry, marked with the depth Go reaches it below the type.
+            public partial struct D1 { }
+
+            [GoPromoted(Depth = 1)] public static long Decode(this D1 _) => 1;
+
+            public partial struct D2 { }
+
+            [GoPromoted(Depth = 2)] public static long Decode(this D2 _) => 1;
+
+            public partial struct EntryShallow
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public D1 D1;
+            }
+
+            public partial struct EntryDeep
+            {
+                /*embed*/ public global::go.example.lib_package.Far Far;
+                /*embed*/ public D2 D2;
+            }
         }
         """;
 
@@ -303,8 +330,26 @@ public class ForeignHiddenDepthRankTests
         StringAssert.Contains(adapter, call, $"{structName}: the adapter hands Decode to the struct's own member\n{adapter}");
     }
 
-    // The refusal names both embeds it could not rank, as the walk spells them.
+    // A defined type's Go method set entry ranks at the depth its [GoPromoted] mark gives, not as a method the type
+    // declares: one level below the foreign struct (D1's, at Go depth 2) it is the shallower one, and the walk gives the
+    // member up to the struct's own Decode, which go2cs-gen ranks the same way.
     [TestMethod]
+    public void AnEntryOneLevelBelowTheForeignStructIsTheShallowerOne()
+    {
+        (Dictionary<string, string> sources, ImmutableArray<Diagnostic> diagnostics) = Run();
+
+        Assert.AreEqual(0, Refusals(diagnostics, "EntryShallow").Count, "EntryShallow is ranked, not refused");
+
+        string adapter = PointerAdapter(sources, "EntryShallow");
+        Assert.IsFalse(adapter.Contains("m_box.Value.Far.Decode()"), $"EntryShallow: Go calls D1's Decode, not Far's\n{adapter}");
+        StringAssert.Contains(adapter, "=> m_box.Decode();", $"EntryShallow: the adapter hands Decode to the struct's own member\n{adapter}");
+    }
+
+    // The refusal names both embeds it could not rank, as the walk spells them. EntryDeep's entry is two levels below
+    // the foreign struct (Depth 2): read as a method D2 declares, it was ranked the shallower one and given up, so the
+    // adapter called it where Go may call Far's.
+    [TestMethod]
+    [DataRow("EntryDeep", "'D2'")]
     [DataRow("UnrankedGeneric", "'MGeneric.Gn.X'")]
     [DataRow("UnrankedAlias", "'MAlias.L6.XA'")]
     [DataRow("TwoForeign", "'Far2'")]

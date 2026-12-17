@@ -57,6 +57,14 @@ using static go.main_package;
 [assembly: GoImplement<Both, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 [assembly: GoImplement<BoxOuter, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Promoted = true)]
 [assembly: GoImplement<BoxOuter, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
+[assembly: GoImplement<Dir5, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<Dir5, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<DirD, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<DirD, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<DirG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<DirG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<DirH, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<DirH, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<H, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>(Pointer = true)]
 [assembly: GoImplement<H, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 [assembly: GoImplement<NA, fmt_package.Stringer>(Pointer = true)]
@@ -75,6 +83,16 @@ using static go.main_package;
 [assembly: GoImplement<W2, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
 [assembly: GoImplement<Wrap, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<Wrap, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<Y2WD, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<Y2WD, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<YD, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<YD, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<YD5, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<YD5, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<YG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<YG, go.PromotedThroughExportedForeignEmbed.lib_package.Decoder>]
+[assembly: GoImplement<outer, Bumper>(Pointer = true)]
+[assembly: GoImplement<outer, go.PromotedThroughExportedForeignEmbed.lib_package.Namer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -92,7 +110,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACxMAFagAYKCgpTigpSCgpSClIKClIKWgqKCmIKCooKCloKCgoKCgoKClIKCgqKUgoKCgoKUgoKCopSCgoKCgpSCgoKCgoIACAKCgpSCgoKCgoKCgoIACAKCgoKCgoKCgqI=", "", "123=PromotedThroughExportedForeignEmbed/lib.holder.N;183=main.X.Decode;199=main.X.Decode;213=main.X.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACxMAHjcAQAgOJQADhaCgoKU4oKUgoKUgpSCgpSCloKigpiCgqKCgpaCgoKCgoKCgpSCgoKilIKCgoKClIKCgqKUgoKCgoKUgoKCgoKCAAgCgoKUgoKCgoKCgoKCAAgCgoKCgoKCgoKilIKCgoKCgoKCgoKClIKCgoKCgoKCgoKClIKCgpY=", "", "194=PromotedThroughExportedForeignEmbed/lib.holder.N;254=main.X.Decode;270=main.X.Decode;284=main.X.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -108,6 +126,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct deep {}
+    internal partial struct mid {}
+    internal partial struct outer {}
+    public partial interface Bumper {}
     public partial struct A3 {}
     public partial struct A6 {}
     public partial struct A9 {}
@@ -120,6 +142,11 @@ public static partial class main_package
     public partial struct D {}
     public partial struct D5 {}
     public partial struct DG {}
+    public partial struct DH {}
+    public partial struct Dir5 {}
+    public partial struct DirD {}
+    public partial struct DirG {}
+    public partial struct DirH {}
     public partial struct Gn<T> {}
     public partial struct H {}
     public partial struct L {}
@@ -132,8 +159,15 @@ public static partial class main_package
     public partial struct PtrOuter {}
     public partial struct Shallow {}
     public partial struct W2 {}
+    public partial struct WD {}
     public partial struct Wrap {}
     public partial struct X {}
+    public partial struct Y {}
+    public partial struct Y2 {}
+    public partial struct Y2WD {}
+    public partial struct YD {}
+    public partial struct YD5 {}
+    public partial struct YG {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

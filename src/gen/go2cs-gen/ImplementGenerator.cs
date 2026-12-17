@@ -3448,16 +3448,20 @@ public class ImplementGenerator : ISourceGenerator
     // rival, and the record reports both as an error rather than guess (UnrankedMember, docs/KnownIssues.md), and so
     // does a second foreign find, at the same level or any deeper one, since neither hidden depth can be read. Go methods that go2cs-gen
     // promotes in this compilation are not visible to this walk (a generator does not see another's output), so a
-    // struct of this assembly is read by its declared methods, interface fields and embeds.
+    // struct of this assembly is read by its declared methods, interface fields and embeds. A Go method set entry of a
+    // defined type (`type D Gn[int]`, MethodInfo.EntryDepth) reads as a method of D, but Go reaches it Depth embeds
+    // below D: the walk ranks it at that level, as a method declared there, where it ranked it at D's own level and
+    // gave up the shallower foreign find to it.
     private static string? ForeignInstanceMemberPath(INamedTypeSymbol structType, string member, IAssemblySymbol current, out string? rival)
     {
         List<(string Path, INamedTypeSymbol Type)> level = [("", structType)];
         HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default) { structType };
+        List<(int Level, string Path)> entries = [];
         string? candidate = null;
         int candidateLevel = 0;
         rival = null;
 
-        for (int depth = 0; level.Count > 0; depth++)
+        for (int depth = 0; level.Count > 0 || entries.Exists(entry => entry.Level >= depth); depth++)
         {
             List<string> found = [];
             string? declaredAt = null;
@@ -3475,8 +3479,13 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     string embedPath = path.Length == 0 ? name : $"{path}.{name}";
 
-                    if (DeclaresGoMethod(embed, member))
-                        declaredAt ??= embedPath;
+                    if (GoMethodEntryDepth(embed, member) is int entryDepth)
+                    {
+                        if (entryDepth == 0)
+                            declaredAt ??= embedPath;
+                        else
+                            entries.Add((depth + entryDepth, embedPath));
+                    }
                     else if (!SymbolEqualityComparer.Default.Equals(embed.ContainingAssembly, current))
                     {
                         if (PublicInstanceMethodNames(embed)?.Contains(member) is true)
@@ -3485,6 +3494,12 @@ public class ImplementGenerator : ISourceGenerator
                     else if (seen.Add(embed))
                         next.Add((embedPath, embed));
                 }
+            }
+
+            foreach ((int entryLevel, string entryPath) in entries)
+            {
+                if (entryLevel == depth)
+                    declaredAt ??= entryPath;
             }
 
             if (candidate is not null)
@@ -3575,12 +3590,30 @@ public class ImplementGenerator : ISourceGenerator
             $"on '{structType.Name}', calling the one Go selects"));
     }
 
-    // Whether type declares a Go method named member: a static of its package class, method holders or promoted-method
-    // class whose receiver is the type or its box.
-    private static bool DeclaresGoMethod(INamedTypeSymbol type, string member) =>
-        type.ContainingType is INamedTypeSymbol packageClass &&
-        GoMethodHosts.PackageMethods(packageClass, type, member).Any(method => method is { IsStatic: true, Parameters.Length: > 0 } &&
-            SymbolEqualityComparer.Default.Equals(GoReceiverElement(method.Parameters[0].Type).OriginalDefinition, type.OriginalDefinition));
+    // Whether type has a Go method named member, and how far below type Go reaches it: 0 for a method the type
+    // declares, a static of its package class, method holders or promoted-method class whose receiver is the type or its
+    // box; the Depth of its [GoPromoted(Depth = N)] mark for a defined type's Go method set entry; null for none.
+    private static int? GoMethodEntryDepth(INamedTypeSymbol type, string member)
+    {
+        if (type.ContainingType is not INamedTypeSymbol packageClass)
+            return null;
+
+        int? depth = null;
+
+        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, type, member))
+        {
+            if (method is not { IsStatic: true, Parameters.Length: > 0 } ||
+                !SymbolEqualityComparer.Default.Equals(GoReceiverElement(method.Parameters[0].Type).OriginalDefinition, type.OriginalDefinition))
+                continue;
+
+            int entryDepth = MethodSyntaxExtensions.EntryDepthOf(method);
+
+            if (depth is null || entryDepth < depth)
+                depth = entryDepth;
+        }
+
+        return depth;
+    }
 
     // The receiver type a Go method's first parameter names: the element of a box `ж<T>`, or the type itself.
     private static ITypeSymbol GoReceiverElement(ITypeSymbol type) =>

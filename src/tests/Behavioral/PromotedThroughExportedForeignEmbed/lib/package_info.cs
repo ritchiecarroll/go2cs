@@ -41,9 +41,13 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(Gen<>), typeof(decoderI), Promoted = true)]
 [assembly: GoImplement<Box, Namer>(Promoted = true)]
+[assembly: GoImplement<Direct, Decoder>(Pointer = true)]
+[assembly: GoImplement<Direct, Decoder>]
 [assembly: GoImplement<Handle, decoderI>(Promoted = true)]
 [assembly: GoImplement<Hidden, Namer>]
 [assembly: GoImplement<Hidden, namer>(Promoted = true)]
+[assembly: GoImplement<NBox, Namer>(Pointer = true)]
+[assembly: GoImplement<NBox, Namer>]
 [assembly: GoImplement<dec, Decoder>]
 [assembly: GoImplement<dec, decoderI>]
 [assembly: GoImplement<holder, Decoder>]
@@ -65,7 +69,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwQ2Jaiguz+AAkOAA0W3A==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwQ2Jaiguz+AAkOAA0W3MrclIKC")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedThroughExportedForeignEmbed;
@@ -91,9 +95,11 @@ public static partial class lib_package
     public partial interface Decoder {}
     public partial interface Namer {}
     public partial struct Box {}
+    public partial struct Direct {}
     public partial struct Gen<T> {}
     public partial struct Handle {}
     public partial struct Hidden {}
+    public partial struct NBox {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -113,6 +119,8 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Direct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDirect;
+[GoMethodHost(typeof(lib_package.NBox)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNBox;
 [GoMethodHost(typeof(lib_package.dec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛdec;
 [GoMethodHost(typeof(lib_package.holder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛholder;
 [GoMethodHost(typeof(lib_package.named)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛnamed;
@@ -123,6 +131,13 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛDirect {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this Direct _) => lib_package.Decode⁔(_);
+}
+partial class libᴛNBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this NBox b) => lib_package.Name⁔(b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Bump(this ref NBox b) => lib_package.Bump⁔(ref b);
+}
 partial class libᴛdec {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this dec d) => lib_package.Decode⁔(d);
 }

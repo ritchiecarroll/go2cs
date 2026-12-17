@@ -34,13 +34,13 @@ partial struct S {
 partial struct D /*S*/;
 
 // Go method set entry for 'D.bump()', which S promotes from an embedded field; D is defined over it.
-internal static void bump(this D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, S>(ref recvᴛ).U.Value.bump();
+[global::go.GoPromoted(Depth = 1)] internal static void bump(this D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, S>(ref recvᴛ).U.Value.bump();
 
 // Go method set entry for 'D.get()', which S promotes from an embedded field; D is defined over it.
-internal static nint get(this D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, S>(ref recvᴛ).T.get();
+[global::go.GoPromoted(Depth = 1)] internal static nint get(this D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, S>(ref recvᴛ).T.get();
 
 // Go method set entry for 'D.set()', which S promotes from an embedded field; D is defined over it.
-internal static void set(this ref D recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<D, S>(ref recvᴛ).T.set(v);
+[global::go.GoPromoted(Depth = 1)] internal static void set(this ref D recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<D, S>(ref recvᴛ).T.set(v);
 
 internal static @string show(this D d) { return fmt.Sprint("show ", d.n, d.get(), d.hits, d.own); }
 
@@ -55,13 +55,13 @@ internal static void poke(this ref D d) {
 partial struct E /*S*/;
 
 // Go method set entry for 'E.bump()', which S promotes from an embedded field; E is defined over it.
-internal static void bump(this E recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).U.Value.bump();
+[global::go.GoPromoted(Depth = 1)] internal static void bump(this E recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).U.Value.bump();
 
 // Go method set entry for 'E.get()', which S promotes from an embedded field; E is defined over it.
-internal static nint get(this E recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).T.get();
+[global::go.GoPromoted(Depth = 1)] internal static nint get(this E recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).T.get();
 
 // Go method set entry for 'E.set()', which S promotes from an embedded field; E is defined over it.
-internal static void set(this ref E recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).T.set(v);
+[global::go.GoPromoted(Depth = 1)] internal static void set(this ref E recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<E, S>(ref recvᴛ).T.set(v);
 
 internal static nint hits(this E e) { return e.n * 100; }
 
@@ -73,34 +73,34 @@ partial struct S2 {
 partial struct D2 /*S2*/;
 
 // Go method set entry for 'D2.Get()', which S2 promotes from an embedded field; D2 is defined over it.
-public static nint Get(this D2 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D2, S2>(ref recvᴛ).Inner.Get();
+[global::go.GoPromoted(Depth = 1)] public static nint Get(this D2 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D2, S2>(ref recvᴛ).Inner.Get();
 
 // Go method set entry for 'D2.Set()', which S2 promotes from an embedded field; D2 is defined over it.
-public static void Set(this ref D2 recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<D2, S2>(ref recvᴛ).Inner.Set(v);
+[global::go.GoPromoted(Depth = 1)] public static void Set(this ref D2 recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<D2, S2>(ref recvᴛ).Inner.Set(v);
 
 partial struct Y /*global::go.DefinedTypeOverEmbed.doelib_package.Outer*/;
 
 // Go method set entry for 'Y.Bump()', which Outer promotes from an embedded field; Y is defined over it.
-public static void Bump(this Y recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Counter.Value.Bump();
+[global::go.GoPromoted(Depth = 1)] public static void Bump(this Y recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Counter.Value.Bump();
 
 // Go method set entry for 'Y.Get()', which Outer promotes from an embedded field; Y is defined over it.
-public static nint Get(this Y recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Inner.Get();
+[global::go.GoPromoted(Depth = 1)] public static nint Get(this Y recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Inner.Get();
 
 // Go method set entry for 'Y.Set()', which Outer promotes from an embedded field; Y is defined over it.
-public static void Set(this ref Y recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Inner.Set(v);
+[global::go.GoPromoted(Depth = 1)] public static void Set(this ref Y recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<Y, doelib.Outer>(ref recvᴛ).Inner.Set(v);
 
 public static nint Hits(this Y y) { return y.N * 100; }
 
 partial struct X /*global::go.DefinedTypeOverEmbed.doelib_package.Outer*/;
 
 // Go method set entry for 'X.Bump()', which Outer promotes from an embedded field; X is defined over it.
-public static void Bump(this X recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<X, doelib.Outer>(ref recvᴛ).Counter.Value.Bump();
+[global::go.GoPromoted(Depth = 1)] public static void Bump(this X recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<X, doelib.Outer>(ref recvᴛ).Counter.Value.Bump();
 
 // Go method set entry for 'X.Get()', which Outer promotes from an embedded field; X is defined over it.
-public static nint Get(this X recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<X, doelib.Outer>(ref recvᴛ).Inner.Get();
+[global::go.GoPromoted(Depth = 1)] public static nint Get(this X recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<X, doelib.Outer>(ref recvᴛ).Inner.Get();
 
 // Go method set entry for 'X.Set()', which Outer promotes from an embedded field; X is defined over it.
-public static void Set(this ref X recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<X, doelib.Outer>(ref recvᴛ).Inner.Set(v);
+[global::go.GoPromoted(Depth = 1)] public static void Set(this ref X recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<X, doelib.Outer>(ref recvᴛ).Inner.Set(v);
 
 internal static @string show(this X x) { return fmt.Sprint("xshow ", x.N, x.Get(), x.Hits, x.Own); }
 

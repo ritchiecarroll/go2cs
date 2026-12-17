@@ -69,4 +69,20 @@ partial struct Gen<T> {
 
 public static Gen<T> NewGen<T>(@string s) { return new Gen<T>(new dec(s)); }
 
+partial struct Direct {
+}
+
+internal static @string Decode⁔(/*this*/ Direct _) { return "Direct.Decode"; }
+
+partial struct NBox {
+    public @string S;
+}
+
+internal static @string Name⁔(/*this*/ NBox b) { return "NBox.Name "u8 + b.S; }
+
+internal static nint Bump⁔(/*this*/ ref NBox b) {
+    b.S += "+"u8;
+    return len(b.S);
+}
+
 } // end lib_package
