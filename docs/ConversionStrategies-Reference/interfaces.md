@@ -495,6 +495,25 @@ generator over a two-assembly model of the shape, and the ref-scan rows in
 `GenTests.FriendBridgeBoxReceiverTests` — the behavioral corpus still cannot express a white-box
 test package.)
 
+The receiver simple name only PRE-FILTERS that scan. Each candidate's receiver is then bound in the
+compilation, and the method counts only when the bound type is the struct itself (its `ж` type
+argument for the direct form; for a generic struct, an instantiation of its definition). A struct
+with no local declaration can still share its simple name with an unrelated LOCAL struct, and that
+struct's methods are not the foreign one's. client-go's tools/events declares its own
+`EventSinkImpl` and passes typed/core/v1's `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`:
+read by name alone, the local `Create`/`Update`/`Patch` counted as bridge methods of the foreign
+struct, the foreign arm skipped its host-static forwarding for them, and the adapter forwarded
+`m_box.Create(@event)`, which C# bound to the LOCAL extension (CS1501 x3, the one root left in
+P2's client-go pass 6). The friend bridge itself is unaffected: its receiver, however its file
+spells it, binds to the production symbol. (Guarded by behavioral row `ForeignAdapterSameNameStruct`,
+where main declares a `SinkImpl` whose `Create`, `Update` and `Self` take other parameters beside
+impl's `*SinkImpl` converted to `api.Sink`, and by the same-name rows in
+`GenTests.FriendBridgeBoxReceiverTests`, which bind declared receiver types.)<!-- 2026-12-17, seat
+claude/p2-foreign-adapter-same-name: GetBoxReceiverMethodNamesBySimpleName and
+GetRefReceiverMethodNamesBySimpleName took a simple name until this seat; their doc comment said a
+same-simple-named local type "cannot be the one found", which this shape refutes. Measured at the
+P2 pass-6 merge 0e7b4fdab3: client-go 644 of 645 compiled, tools/events the 645th. -->
+
 
 ### …so the DECLARING package must own the adapter, and its speculative record carves out for it
 
