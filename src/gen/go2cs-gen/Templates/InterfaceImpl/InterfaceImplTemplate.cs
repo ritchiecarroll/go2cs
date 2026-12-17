@@ -77,6 +77,10 @@ internal class InterfaceImplTemplate : TemplateBase
     // the box field itself — `this.File.Read(p)`; deref'ing first strands the receiver (CS1929).
     public HashSet<string> EmbedHopBoxMethods = [];
 
+    // The members Go selects through another embed than EmbedHop (ImplementGenerator.GoSelectedEmbed): the hop does not
+    // take them, and the arms below it do.
+    public HashSet<string> EmbedHopExcluded = [];
+
     // Methods declared on a VALUE-embedded field of the hop type with a POINTER receiver bind a
     // projected field box — `this.TCPConn.of(TCPConn.Ꮡconn).Read(p)` (net CS1929 x2); the map
     // carries the `.of(…)` suffix per method name.
@@ -404,7 +408,7 @@ internal class InterfaceImplTemplate : TemplateBase
                         // through the embedded interface. In Go the two are different names, an unexported one being package-qualified.
                         receiver = $"this.{shadowedEmbed}";
                     }
-                    else if (!methodOverriden && EmbedHop is not null)
+                    else if (!methodOverriden && EmbedHop is not null && !EmbedHopExcluded.Contains(simpleMethodName.TrimStart('@')))
                     {
                         if (EmbedHopDeepPaths is not null && EmbedHopDeepPaths.TryGetValue(simpleMethodName, out string? deepPath))
                             receiver = $"this.{EmbedHop}{deepPath}";

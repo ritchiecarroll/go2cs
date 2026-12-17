@@ -1,0 +1,43 @@
+namespace go.PromotedShallowestSelection;
+
+partial class lib_package {
+
+partial interface Decoder {
+    @string Decode();
+}
+
+partial struct Direct {
+}
+
+internal static @string Decode⁔(/*this*/ Direct _) { return "Direct.Decode"; }
+
+partial struct Wrap {
+    /*embed*/ public Direct Direct;
+}
+
+partial interface decoderI {
+    @string Decode();
+}
+
+partial struct dec {
+    internal @string s;
+}
+
+internal static @string Decode⁔(/*this*/ dec d) { return "decoded "u8 + d.s; }
+
+partial struct Gen<T> {
+    /*embed*/ internal decoderI decoderI;
+}
+
+public static Gen<T> NewGen<T>(@string s) { return new Gen<T>(new dec(s)); }
+
+partial struct Box {
+    public nint V;
+    public nint N;
+}
+
+internal static @string Name⁔(/*this*/ Box b) { return "lib.Box"; }
+
+internal static void Bump⁔(/*this*/ ref Box b) { b.N++; }
+
+} // end lib_package

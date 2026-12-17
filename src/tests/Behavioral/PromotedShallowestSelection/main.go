@@ -1,0 +1,232 @@
+// Go selects a promoted method through the embed that holds its shallowest occurrence, and promotes none where two
+// occurrences tie at that depth or a field of the name is as shallow. Here one of the embeds is another package's
+// (lib), or reaches the method through a pointer, or through a defined type's method set entry.
+//
+//   - A pointer embed: go2cs-gen's adapters forwarded every member its type held through the pointer, wherever it
+//     held it. S9 {Y; *D} and its non-generic twin T9 {Y; *D5} called the Decode D's entry gives it two levels down,
+//     P1 {Y; *M} and P2 {lib.Direct; *M} X's, and o2 {lib.Box; *mid} deep's Name: Go calls the shallower one.
+//   - Another package's embed that PROMOTES the method: its forwarder read as a method the embed declares, one level
+//     down. P4 {lib.Wrap; M2} called X's, three levels down, where Go calls the Decode Wrap promotes from two; WWD
+//     {lib.Wrap; WDd} the same through an entry. Its forwarder now says how deep, and it is ranked there.
+//   - A tie with another package's embed, or a field of the name: P5 {lib.Wrap; M}, WD {lib.Wrap; D} and DirectLocal
+//     {lib.Direct; X} tie, P6 {X; Decode int} and OwnField {lib.Direct; D; Decode int} have a field. Go promotes no
+//     Decode, so none is a lib.Decoder; the assertion succeeded with one of the tied methods.
+package main
+
+import (
+	"fmt"
+
+	"PromotedShallowestSelection/lib"
+)
+
+type X struct{}
+
+func (X) Decode() string { return "X.Decode" }
+
+type Y struct{}
+
+func (Y) Decode() string { return "Y.Decode" }
+
+type Gn[T any] struct{ X }
+
+// D's entry is the Decode Gn promotes from X: two levels below a struct that embeds D. D5 is the non-generic twin.
+type D Gn[int]
+
+type L struct{ X }
+
+type D5 L
+
+type M struct{ X }
+
+type M2 struct{ M }
+
+type WDd struct{ D }
+
+// Y is one level down; D's Decode two, through a pointer embed.
+type S9 struct {
+	Y
+	*D
+}
+
+type T9 struct {
+	Y
+	*D5
+}
+
+// The control: the pointer embed holds the shallowest Decode.
+type T0 struct {
+	*Y
+	L
+}
+
+// Y is one level down, X two, through a pointer embed.
+type P1 struct {
+	Y
+	*M
+}
+
+// lib.Direct declares Decode one level down; X is two down, through a pointer embed, and then a value one.
+type P2 struct {
+	lib.Direct
+	*M
+}
+
+type P3 struct {
+	lib.Direct
+	M
+}
+
+// lib.Wrap promotes Decode from two levels down; X is three down.
+type P4 struct {
+	lib.Wrap
+	M2
+}
+
+// Two levels each: Go promotes nothing.
+type P5 struct {
+	lib.Wrap
+	M
+}
+
+// A field of the name at depth 0 hides the method.
+type P6 struct {
+	X
+	Decode int
+}
+
+// The pointer on the shallow side.
+type P7 struct {
+	*Y
+	M
+}
+
+// lib.Direct and X both declare Decode one level down: Go promotes neither.
+type DirectLocal struct {
+	lib.Direct
+	X
+}
+
+// lib.Wrap's Decode is two levels down: X's one, D's entry two, WDd's three.
+type WX struct {
+	lib.Wrap
+	X
+}
+
+type WD struct {
+	lib.Wrap
+	D
+}
+
+type WWD struct {
+	lib.Wrap
+	WDd
+}
+
+// The field hides both Decode methods below it.
+type OwnField struct {
+	lib.Direct
+	D
+	Decode int
+}
+
+// lib.Box declares Name and Bump one level down; deep's are two down, through mid.
+type deep struct{ N int }
+
+func (deep) Name() string { return "deep" }
+
+func (d *deep) Bump() { d.N += 100 }
+
+type mid struct{ deep }
+
+type o1 struct {
+	*lib.Box
+	mid
+}
+
+type o2 struct {
+	lib.Box
+	*mid
+}
+
+type o3 struct {
+	*lib.Box
+	*mid
+}
+
+type Namer interface{ Name() string }
+
+type Bumper interface{ Bump() }
+
+func has(v any) string {
+	if d, ok := v.(lib.Decoder); ok {
+		return d.Decode()
+	}
+	return "none"
+}
+
+func main() {
+	s9 := S9{Y{}, &D{}}
+	t9 := T9{Y{}, &D5{}}
+	t0 := T0{&Y{}, L{}}
+	fmt.Println("S9", has(s9), has(&s9), s9.Decode())
+	fmt.Println("T9", has(t9), has(&t9), t9.Decode())
+	fmt.Println("T0", has(t0), has(&t0), t0.Decode())
+	var d lib.Decoder = s9
+	fmt.Println(d.Decode())
+	d = &s9
+	fmt.Println(d.Decode())
+	d = t9
+	fmt.Println(d.Decode())
+	d = &t9
+	fmt.Println(d.Decode())
+
+	p1 := P1{Y{}, &M{}}
+	p2 := P2{lib.Direct{}, &M{}}
+	p3 := P3{}
+	p4 := P4{}
+	p7 := P7{&Y{}, M{}}
+	fmt.Println("P1", has(p1), has(&p1), p1.Decode())
+	fmt.Println("P2", has(p2), has(&p2), p2.Decode())
+	fmt.Println("P3", has(p3), has(&p3), p3.Decode())
+	fmt.Println("P4", has(p4), has(&p4), p4.Decode())
+	fmt.Println("P5", has(P5{}), has(&P5{}))
+	fmt.Println("P6", has(P6{}), has(&P6{}), P6{Decode: 3}.Decode)
+	fmt.Println("P7", has(p7), has(&p7), p7.Decode())
+	d = p1
+	fmt.Println(d.Decode())
+	d = p2
+	fmt.Println(d.Decode())
+	d = &p2
+	fmt.Println(d.Decode())
+	d = p4
+	fmt.Println(d.Decode())
+
+	wx, wwd := WX{}, WWD{}
+	fmt.Println("DirectLocal", has(DirectLocal{}), has(&DirectLocal{}))
+	fmt.Println("WX", has(wx), has(&wx), wx.Decode())
+	fmt.Println("WD", has(WD{}), has(&WD{}))
+	fmt.Println("WWD", has(wwd), has(&wwd), wwd.Decode())
+	fmt.Println("OwnField", has(OwnField{}), has(&OwnField{}), OwnField{Decode: 4}.Decode)
+
+	a := o1{&lib.Box{}, mid{}}
+	b := o2{lib.Box{}, &mid{}}
+	c := o3{&lib.Box{}, &mid{}}
+	a.Bump()
+	b.Bump()
+	c.Bump()
+	fmt.Println(a.Name(), b.Name(), c.Name())
+	fmt.Println(a.N, a.Box.N, a.mid.N, b.N, b.Box.N, b.mid.N, c.N, c.Box.N, c.mid.N)
+	var n Namer = a
+	var bm Bumper = a
+	bm.Bump()
+	fmt.Println(n.Name(), a.Box.N, a.mid.N)
+	n, bm = b, &b
+	bm.Bump()
+	fmt.Println(n.Name(), b.Box.N, b.mid.N)
+	n, bm = &c, c
+	bm.Bump()
+	fmt.Println(n.Name(), c.Box.N, c.mid.N)
+	_, ok := any(b).(Bumper)
+	fmt.Println(ok)
+	fmt.Println(lib.NewGen[int]("g").Decode())
+}

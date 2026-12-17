@@ -2819,6 +2819,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
 
     [TestMethod]
+    public void CheckPromotedShallowestSelection() => CheckTarget("PromotedShallowestSelection");
+
+    [TestMethod]
     public void CheckPromotedTargetParam() => CheckTarget("PromotedTargetParam");
 
     [TestMethod]

@@ -44,6 +44,10 @@ public record MethodInfo
     // promotions by depth reads the entry there, not as a method the type declares (EntryDepthOf).
     public int EntryDepth { get; init; }
 
+    // How far below the enclosing struct Go reaches a method the struct promotes from another package: the embed's depth
+    // plus the method's own EntryDepth. The cross-package forwarder writes it in its [GoPromoted(Depth = N)] mark.
+    public int GoDepth { get; init; }
+
     // Each parameter's by-ref modifier as source spells it ("ref ", "out ", "in " or ""), parallel to Parameters, so a
     // forwarder that passes the parameters on keeps them by reference (RecvGenerator's box overload of a `this ref`
     // method with another `ref` parameter was CS1620). Filled by the syntax harvest; empty where a builder leaves it.

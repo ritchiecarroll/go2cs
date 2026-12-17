@@ -1460,6 +1460,8 @@
     <Project Path="tests/Behavioral/PromotedPointerEmbedForeignNamespace/ptrnslib/go.ptrembedns.csproj" />
     <Project Path="tests/Behavioral/PromotedPtrMethodArrayElement/PromotedPtrMethodArrayElement.csproj" />
     <Project Path="tests/Behavioral/PromotedPtrMethodValueSet/PromotedPtrMethodValueSet.csproj" />
+    <Project Path="tests/Behavioral/PromotedShallowestSelection/PromotedShallowestSelection.csproj" />
+    <Project Path="tests/Behavioral/PromotedShallowestSelection/lib/PromotedShallowestSelection.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/PromotedTargetParam.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/targetlib/PromotedTargetParam.targetlib.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfaceMethodExpr/PromotedInterfaceMethodExpr.csproj" />

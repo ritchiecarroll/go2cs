@@ -898,7 +898,7 @@ The forwarders go2cs-gen writes for the methods a struct promotes from an embedd
 [global::go.GoPromotedHost(typeof(global::go.main_package.outer)), global::System.CodeDom.Compiler.GeneratedCode("go2cs-gen", "1.26.10"), global::System.Diagnostics.DebuggerNonUserCode]
 internal static class mainᴛouterᴛpkg
 {
-    [global::go.GoPromoted] internal static global::go.@string Val(this global::go.main_package.outer target) => target.mid.Val();
+    [global::go.GoPromoted(Depth = 1)] internal static global::go.@string Val(this global::go.main_package.outer target) => target.mid.Val();
 }
 ```
 Through 1.26.10.3 they were members of the package class. Two things follow from the move. A package class no longer grows with every struct that embeds a method-rich base: the .NET runtime loads at most 65,521 methods on a static class, and one converted package class held well over that many forwarders and threw `TypeLoadException` at its first use<!-- 107,835 forwarders, as measured when the limit was found; moved out of the text 2026-11-15 (seat 3b): an exact corpus figure. --> (`GO2CS0012` now fails the build for a type that would). And a forwarder is no longer a frame of the Go program: `runtime.Caller` inside a promoted method reads the caller, as Go does, where it read the forwarder's name before. A method expression that selects a promoted method (`outer.Val`, `(*outer).Ptr`) names the forwarder in the struct's class, `((Func<outer, @string>)(mainᴛouterᴛpkg.Val))`: it is the one function the struct's method table holds, as in Go, so `reflect` and `runtime.FuncForPC` read the expression and the table as the same func, named `main.outer.Val`. Where no forwarder takes the expression's receiver (a value method off the pointer type, or a pointer method off a value type that reaches it through a pointer embed), it is a lambda marked `[GoWrapper]`. A method an embedded INTERFACE promotes has no forwarder to name: it is the interface value's own method. The expression is then a lambda that walks the embed path to the interface field and calls the method there, as a call does: `S.Name` with `type S struct{ namer }` is `((Func<S, @string>)((p0) => p0.namer.Name()))`, and `(*S).Name` reads its receiver through the wrapper's nil fault first. The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the struct it stops at, as a call through that embed does. Guarded by the `PromotedInterfaceMethodExpr` behavioral test.<!-- atlas NOTE4 (P3, 2026-12-15): the bare group bound an unrelated extension of the same name (CS0123) and `(*S).Name` handed it the struct (CS1503); the row reads 20 errors at the base. --> Forwarders for an embed from another package have their own class, `<pkg>ᴛ<Struct>ᴛxpkg`, as before. Guarded by GenTests `PromotedHostClassTests` and the `PromotedMethodFrames` and `PromotedMethodExpr` behavioral tests.
@@ -1162,6 +1162,20 @@ calling the method through the embed path Go's promotion walks:
   `Name` and `mid` reaches one a level further down, the adapters called `mid`'s. A method a direct
   embed of another package declares sits at depth 1 exactly, and it is now the one selected wherever
   nothing else of that name is as shallow.
+- **Every promoted forwarder says how deep, and another package ranks it there.** A forwarder's mark
+  carries the depth Go reaches its method below the struct (`[GoPromoted(Depth = 1)]` on `outer`'s
+  `Val` above). A struct of another package that embeds `lib.Wrap`, which promotes `Decode` from
+  `lib.Direct`, read Wrap's forwarder as a method Wrap declares, one level down; it now ranks it two
+  levels down. So `struct{ lib.Wrap; M2 }`, whose `M2` reaches `X.Decode` three levels down, calls
+  Wrap's as Go does, where it called X's. Where another package's embed ties with anything else at
+  the shallowest depth (`struct{ lib.Wrap; M }`, `struct{ lib.Direct; X }`), or a field of the name is
+  as shallow (`struct{ X; Decode int }`), Go promotes the name from no embed, and go2cs-gen writes no
+  forwarder: the struct is no longer an interface Go says it is not.
+- **An adapter goes through the embed Go selects.** An adapter of a struct with a POINTER embed
+  forwarded every member the embed's type held through that pointer, at whatever depth it held it.
+  `struct{ Y; *D }`, where `Y` declares `Decode` and `D`'s entry reaches one two levels down, called
+  the entry's through `lib.Decoder`, silent. go2cs-gen now walks the struct's embeds by depth as Go
+  does, and a member Go selects through another embed is left to the arm that serves that embed.
 
 Guarded by `DefinedTypeEntryAliasedImport`: value and pointer methods through value embeds in the
 aliased package, a pointer embed from a third package, interface satisfaction, and the run-time
@@ -1169,7 +1183,9 @@ method set read through reflect. `PromotedThroughExportedForeignEmbed` guards th
 generic instantiations and their non-generic twins beside a foreign declaring embed (the Dir arms),
 beside a local declaring embed (the Y arms), their method expressions, and `outer`, a foreign
 declaring embed beside a deeper local one. GenTests `ForeignHiddenDepthRankTests` ranks an entry
-against a foreign struct's hidden depth.
+against a foreign struct's hidden depth. `PromotedShallowestSelection` guards the selection through
+pointer embeds, through another package's promoting embed, and the ties and fields that promote
+nothing, each as a call, a conversion to the interface and a type assertion.
 
 ---
 
