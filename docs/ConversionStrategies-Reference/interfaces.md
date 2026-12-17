@@ -497,9 +497,8 @@ test package.)
 
 The receiver simple name only PRE-FILTERS that scan. Each candidate's receiver is then bound in the
 compilation, and the method counts only when the bound type is the struct itself (its `ж` type
-argument for the direct form; for a generic struct, an instantiation of its definition). A struct
-with no local declaration can still share its simple name with an unrelated LOCAL struct, and that
-struct's methods are not the foreign one's. client-go's tools/events declares its own
+argument for the direct form). A non-generic struct with no local declaration can still share its
+simple name with an unrelated LOCAL struct, and that struct's methods are not the foreign one's. client-go's tools/events declares its own
 `EventSinkImpl` and passes typed/core/v1's `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`:
 read by name alone, the local `Create`/`Update`/`Patch` counted as bridge methods of the foreign
 struct, the foreign arm skipped its host-static forwarding for them, and the adapter forwarded
@@ -508,7 +507,9 @@ P2's client-go pass 6). The friend bridge itself is unaffected: its receiver, ho
 spells it, binds to the production symbol. (Guarded by behavioral row `ForeignAdapterSameNameStruct`,
 where main declares a `SinkImpl` whose `Create`, `Update` and `Self` take other parameters beside
 impl's `*SinkImpl` converted to `api.Sink`, and by the same-name rows in
-`GenTests.FriendBridgeBoxReceiverTests`, which bind declared receiver types.)<!-- 2026-12-17, seat
+`GenTests.FriendBridgeBoxReceiverTests`, which bind declared receiver types.) A GENERIC foreign struct
+beside a same-named local generic struct of the same arity is still taken for the local one, a
+[known issue](../KnownIssues.md#a-generic-struct-from-another-package-beside-a-same-named-local-generic-struct-does-not-build).<!-- 2026-12-17, seat
 claude/p2-foreign-adapter-same-name: GetBoxReceiverMethodNamesBySimpleName and
 GetRefReceiverMethodNamesBySimpleName took a simple name until this seat; their doc comment said a
 same-simple-named local type "cannot be the one found", which this shape refutes. Measured at the

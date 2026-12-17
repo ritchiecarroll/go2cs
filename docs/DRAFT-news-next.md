@@ -249,10 +249,11 @@
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
-  struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
+  non-generic struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
   `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the
   interface adapter called the local struct's same-named methods. It now builds and calls the other package's
   methods, as in Go. With the other T38 seats it was the last of client-go's 645 packages that did not compile.
+  A generic struct beside a same-named local generic struct still does not build (see Known issues).
   <!-- go2cs-gen StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName /
        GetRefReceiverMethodNamesBySimpleName bind each candidate's receiver; behavioral row
        ForeignAdapterSameNameStruct; GenTests FriendBridgeBoxReceiverTests; COORD GO 121833Z. -->
