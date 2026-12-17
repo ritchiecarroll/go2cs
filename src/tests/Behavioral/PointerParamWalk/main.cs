@@ -233,6 +233,29 @@ internal static nint selectWalk(ж<node> Ꮡp, channel<ж<node>> ch) {
     }
 }
 
+internal static nint selectSkip(ж<node> Ꮡp, channel<ж<node>> ch) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    nint sum = 0;
+    for (nint i = 0; i < 4; i++) {
+        var chᴛ1 = ch;
+        switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+        case 0 when chᴛ1.ꟷᐳ(out Ꮡp): {
+            p = ref Ꮡp.DerefOrNull();
+            if (Ꮡp == nil) {
+                break;
+            }
+            if (p.val % 2 == 0) {
+                continue;
+            }
+            sum += p.val;
+            break;
+        }}
+        sum += 100;
+    }
+    return sum * 10 + p.val;
+}
+
 internal static (nint, bool) selectOk(ж<node> Ꮡp, channel<ж<node>> ch) {
     ref var p = ref Ꮡp.DerefOrNull();
 
@@ -337,6 +360,12 @@ internal static void main() {
     var cc = new channel<ж<node>>(1);
     cc.ᐸꟷ(k4);
     fmt.Println("select closure:", selectClosure(k1, cc), k1.val);
+    var kc = new channel<ж<node>>(4);
+    kc.ᐸꟷ(k4);
+    kc.ᐸꟷ(default);
+    kc.ᐸꟷ(k7);
+    kc.ᐸꟷ(k1);
+    fmt.Println("select skip:", selectSkip(k7, kc), k7.val);
 }
 
 } // end main_package

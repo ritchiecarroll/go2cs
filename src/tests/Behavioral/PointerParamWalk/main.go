@@ -237,6 +237,25 @@ func selectWalk(p *node, ch chan *node) int {
 	}
 }
 
+// selectSkip leaves a repointing clause by break and by continue; the alias is current on both paths.
+func selectSkip(p *node, ch chan *node) int {
+	sum := 0
+	for i := 0; i < 4; i++ {
+		select {
+		case p = <-ch:
+			if p == nil {
+				break
+			}
+			if p.val%2 == 0 {
+				continue
+			}
+			sum += p.val
+		}
+		sum += 100
+	}
+	return sum*10 + p.val
+}
+
 // selectOk is the two-value receive, beside a default.
 func selectOk(p *node, ch chan *node) (int, bool) {
 	var ok bool
@@ -336,4 +355,10 @@ func main() {
 	cc := make(chan *node, 1)
 	cc <- k4
 	fmt.Println("select closure:", selectClosure(k1, cc), k1.val) // 4 1
+	kc := make(chan *node, 4)
+	kc <- k4
+	kc <- nil
+	kc <- k7
+	kc <- k1
+	fmt.Println("select skip:", selectSkip(k7, kc), k7.val) // 3081 7
 }
