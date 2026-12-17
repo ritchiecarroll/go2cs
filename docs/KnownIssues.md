@@ -2776,6 +2776,8 @@ of a method of an interface or of a type parameter other than the slice's own el
 see, and the program converts and differs:
 - a callback the callee hands to a declared function, which calls it. `go/ast`'s `walkList(v, list)`: `Walk` calls
   `v.Visit`, so a visitor that replaces `n.List[i]` mid-walk is not seen by the rest of the walk;
+- a func value held by a concrete type whose method the callee calls: with `func (o Opts) Run() { o.F() }`, a
+  callee that calls `o.Run()` runs the caller's `F`;
 - a write made by an element's own method, or through a package variable that holds the caller's slice by any
   declared function the callee calls; and another goroutine writing it while the callee waits.
 
@@ -2798,7 +2800,9 @@ explicitly before the call, so that in Go too the write does not reach what the 
      g := v.Visit; g(), (f)(), o.F(), range over funcs, m["k"](), v.(Visitor).Visit(), Visitor.Visit(v), a ~func
      type parameter). Now any call that is not a declared function or a concrete method refuses, except the element
      type's own methods (including through a local only ever assigned one), a closure used only as `_ = h`, len/cap
-     reads, and reads in the call's own arguments. Census before the cut, on the final predicate: std 5 targets 4 sites
+     reads, and reads in the call's own arguments. Fold (COORD 20261217T010818Z): a method promoted from an
+     interface embedded in a concrete struct (w.Visit() with type Wrap struct{ Visitor }) and a local reassigned by a
+     range clause (for _, f = range fs) refuse now; both converted silently at 2dde99f010. Census before the cut, on the final predicate: std 5 targets 4 sites
      0 refused, client-go 0 sites, behavioral 16 sites 0 refused. Census of the reach, before the
      cut: std on 5 targets has 4 widened sites, all go/ast walkList, each reachable through Walk's v.Visit; client-go
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first

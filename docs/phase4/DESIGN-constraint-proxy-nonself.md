@@ -391,3 +391,12 @@ client-go `tools/cache` 0 sites; behavioral 16 sites, 0 refused. Arm B (the elem
 refused 13 of the 16 behavioral sites, every one calling only element methods. Under arm A without (i),
 `TypeParamMethodExpression`'s `f := T.String` refused. `TestSliceWideningVerdictPerShape` holds the nine shapes and
 the exemptions both ways. Eleven plants each remove one arm and turn exactly that arm's shapes red.
+
+**2026-12-17, fold (COORD 01:08Z).** The reviewer's close-check of `2dde99f010` found two exemptions wider than
+ruled, each converting silently: a method promoted from an interface embedded in a concrete struct (`type Wrap
+struct{ Visitor }; w.Visit()`, value or pointer) read as a concrete method, because the predicate tested the
+selection's receiver (`Wrap`) instead of the method's own (`Visitor`); and a local reassigned by a range clause (`f :=
+items[0].Name; for _, f = range fs { f() }`) stayed in the element-method set, because the assignment walk did not
+read `RangeStmt`. The predicate now asks the method object for its declaring receiver (one check that also covers a
+call on an interface value directly), and a range clause's key and value count as non-element assignments. Rows
+`promoted`, `promotedPtr` and `elemMethodRange` hold them; a plant per arm reds exactly its rows.

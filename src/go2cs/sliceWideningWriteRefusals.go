@@ -848,8 +848,10 @@ func callsCallerCode(info *types.Info, call *ast.CallExpr, elem types.Type, meth
 			return true
 		}
 
-		_, isInterface := recv.Underlying().(*types.Interface)
-		return isInterface
+		// The method's own receiver decides, not the value it is selected through: an interface's method dispatches
+		// to whatever the caller stored, including when it is promoted through a concrete struct that embeds the
+		// interface (type Wrap struct{ Visitor }; w.Visit()).
+		return interfaceMethod(selection.Obj())
 	case *ast.IndexExpr:
 		return !staticInstance(info, fun.X)
 	case *ast.IndexListExpr:
@@ -902,6 +904,15 @@ func elementMethodLocals(info *types.Info, body *ast.BlockStmt, elem types.Type)
 					assign(name, nil)
 				}
 			}
+		case *ast.RangeStmt:
+			// A range clause assigns its key and value from the ranged collection, never an element method.
+			if node.Key != nil {
+				assign(node.Key, nil)
+			}
+
+			if node.Value != nil {
+				assign(node.Value, nil)
+			}
 		case *ast.ValueSpec:
 			for k, name := range node.Names {
 				if len(node.Names) == len(node.Values) {
@@ -953,6 +964,30 @@ func isElementMethod(info *types.Info, value ast.Expr, elem types.Type) bool {
 	}
 
 	return types.Identical(recv, elem)
+}
+
+// interfaceMethod reports whether obj is a method declared by an interface, whatever value it is selected through.
+func interfaceMethod(obj types.Object) bool {
+	method, ok := obj.(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	signature, ok := method.Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	declared := types.Unalias(signature.Recv().Type())
+
+	if pointer, ok := declared.(*types.Pointer); ok {
+		declared = types.Unalias(pointer.Elem())
+	}
+
+	_, isInterface := declared.Underlying().(*types.Interface)
+	return isInterface
 }
 
 // staticCallee reports whether a call through obj runs a known body: a declared function or a builtin.

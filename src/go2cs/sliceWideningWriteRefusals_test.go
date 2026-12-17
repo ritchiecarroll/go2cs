@@ -264,6 +264,17 @@ func sortCallback[N Named](ns []N, less func(a, b N) bool) {
 	out := make([]int, len(ns))
 	sort.Slice(out, func(i, j int) bool { return less(ns[i], ns[j]) && ns[i].Name() != "" })
 }
+type wrap struct{ visitor }
+
+func promoted[N Named](ns []N, w wrap) string     { w.Visit(); return ns[0].Name() }
+func promotedPtr[N Named](ns []N, w *wrap) string { w.Visit(); return ns[0].Name() }
+func elemMethodRange[N Named](ns []N, fs []func() string) {
+	f := ns[0].Name
+	for _, f = range fs {
+		_ = f()
+	}
+	_ = ns[1].Name()
+}
 func takeAddr[N Named](p *func(N) string) { _ = p }
 func elemMethodAddr[N Named](ns []N) {
 	f := N.Name
@@ -337,6 +348,9 @@ func sites(all, other []*item, one *item) {
 	_ = declaredFunc(all) // shape:declaredFunc
 	argumentRead(all, nil) // shape:argumentRead
 	sortCallback(all, func(a, b *item) bool { return a.n < b.n }) // shape:sortCallback
+	_ = promoted(all, wrap{}) // shape:promoted
+	_ = promotedPtr(all, nil) // shape:promotedPtr
+	elemMethodRange(all, nil) // shape:elemMethodRange
 	elemMethodExpr(all) // shape:elemMethodExpr
 	_ = elemMethodValue(all, one) // shape:elemMethodValue
 	elemMethodMixed(all, nil) // shape:elemMethodMixed
@@ -411,6 +425,9 @@ var sliceWideningShapes = []struct{ shape, arg, write string }{
 	{"declaredFunc", "all", ""},
 	{"argumentRead", "all", ""},
 	{"sortCallback", "all", "it is captured by a closure at fx.go:"},
+	{"promoted", "all", "it calls w.Visit at fx.go:"},
+	{"promotedPtr", "all", "it calls w.Visit at fx.go:"},
+	{"elemMethodRange", "all", "it calls f at fx.go:"},
 	{"elemMethodExpr", "all", ""},
 	{"elemMethodValue", "all", ""},
 	{"elemMethodMixed", "all", "it calls f at fx.go:"},
