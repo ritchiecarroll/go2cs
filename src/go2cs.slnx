@@ -566,6 +566,8 @@
     <Project Path="tests/Behavioral/ConstSubexprOverflow/ConstSubexprOverflow.csproj" />
     <Project Path="tests/Behavioral/ConstantFidelity/ConstantFidelity.csproj" />
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
+    <Project Path="tests/Behavioral/ConstraintAliases/ConstraintAliases.csproj" />
+    <Project Path="tests/Behavioral/ConstraintAliases/cmplib/ConstraintAliases.cmplib.csproj" />
     <Project Path="tests/Behavioral/ConstraintProxyEmbeddedInterface/ConstraintProxyEmbeddedInterface.csproj" />
     <Project Path="tests/Behavioral/Constraints/Constraints.csproj" />
     <Project Path="tests/Behavioral/CrashGoroutineCreatedBy/CrashGoroutineCreatedBy.csproj" />
