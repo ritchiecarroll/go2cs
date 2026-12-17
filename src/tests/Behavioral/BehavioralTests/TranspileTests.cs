@@ -997,6 +997,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignAdapterSameNamePackage() => CheckTarget("ForeignAdapterSameNamePackage");
 
     [TestMethod]
+    public void CheckForeignAdapterSameNameStruct() => CheckTarget("ForeignAdapterSameNameStruct");
+
+    [TestMethod]
     public void CheckForeignAliasElementAddress() => CheckTarget("ForeignAliasElementAddress");
 
     [TestMethod]
