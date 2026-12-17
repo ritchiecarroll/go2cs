@@ -579,6 +579,12 @@ var gr, _, _ = syscall.SyscallN(procCloseHandle.Addr(), fds)
 	{"pkgfirst.go", `
 var gpc = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
 `, "", []string{"var (ᴛ1, ᴛ2, ᴛ3) = syscall.SyscallN(", "global::go.golib.GoOverlappedDoor.NoteClosed(fds);", "gpc = first(ᴛ1, ᴛ2, ᴛ3);"}, ""},
+	// A spread that took its note leaves the next initializer in the file to stop on its own.
+	{"pkgafter.go", `
+var gpc2 = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
+
+var gr2, _, _ = syscall.SyscallN(procCloseHandle.Addr(), fds)
+`, "cannot follow a CloseHandle call in a package-level initializer", nil, ""},
 	// A spread into a static field, a variable with nothing in another file to wait for, has no statement after it.
 	{"pkgfield.go", `
 var procCloseHandle *syscall.LazyProc
