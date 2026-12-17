@@ -146,8 +146,8 @@ func pullTyped() stamp {
 	return s
 }
 
-// CONTROL - a GENERIC caller forwarding its OWN type parameter: the substituted parameter is still
-// open, so the rule must decline and leave the native conversion.
+// A GENERIC caller forwarding its OWN type parameter: the substituted parameter is still open, but
+// it is the caller's own T, which is in scope, so the rule wraps it (a bare pass cannot build).
 func pullForwarded[T any](f func(yield func(T) bool)) T {
 	next, stop := iter.Pull(f)
 	defer stop()
@@ -344,10 +344,12 @@ func TestGenericNamedDelegateParamWrapsWithItsInstantiation(t *testing.T) {
 		t.Errorf("pullTyped: a value already of the parameter's type was wrapped anyway:\n%s", typed)
 	}
 
-	// CONTROL - the substituted parameter is still open (T), so the rule declines.
+	// The substituted parameter is still open (T), but T is the caller's own type parameter and is in
+	// scope, so the value is wrapped nil-preserving like any other func value; the bare iter.Pull(f)
+	// this once pinned does not build in C#: a structural func type is not the named delegate.
 	forwarded := emittedFuncBody(t, mainCs, "pullForwarded")
 
-	if strings.Contains(forwarded, "new iter.Seq<T>(") || strings.Contains(forwarded, " is {} fnᴛ") {
-		t.Errorf("pullForwarded: an unsubstituted type parameter was rendered into a wrap:\n%s", forwarded)
+	if !strings.Contains(forwarded, "is {} fnᴛ") || !strings.Contains(forwarded, "new iter.Seq<T>(fnᴛ") {
+		t.Errorf("pullForwarded: a func value of the caller's own type parameter was not wrapped:\n%s", forwarded)
 	}
 }

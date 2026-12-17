@@ -248,3 +248,9 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- SEAT claude/p2-generic-functype-assign — **Inside a generic function, a func value converts to a defined
+  generic func type.** With `type gf[T any] func() T`, `var f gf[T] = h` for a `func() T` value `h` did not build
+  (CS0029), and neither did an assignment, a result, the conversion back or a `callee[T](h)` argument. Each now
+  converts as it does outside a generic function.
+  <!-- delegateArgWrap.go funcSlotDelegateName and convCallExpr.go named delegate arguments take
+       typeParamsDeclaredByCurrentFunc; behavioral row GenericFuncTypeAssign; NOTE 2 of the select-convert review. -->

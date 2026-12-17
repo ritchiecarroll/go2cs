@@ -1258,6 +1258,42 @@ wraps it as `Func<U, U, bool>`; the same holds inside a func literal in the meth
     var (_, found) = t.items.find(v, (t.less is {} fnᴛ1 ? new Func<U, U, bool>(fnᴛ1) : null));
 ```
 
+The same rule holds at every other assignment site inside a generic function or a method of a generic type: a
+func value whose type, or whose slot's type, mentions the function's own type parameters takes the nil-safe
+delegate copy as a non-generic one does. With `type gf[T any] func() T` and `h` a `func() T`, a declaration,
+an assignment, a result, the conversion back to the unnamed signature and a call argument to a defined func type
+parameter all convert:
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.go:9-11 -->
+```go
+func plain[T any](h func() T) T {
+	var f gf[T] = h
+	return f()
+```
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:11-13 -->
+```csharp
+internal static T plain<T>(Func<T> h) {
+    gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+    return f();
+```
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:34 -->
+```csharp
+    return callee<T>((h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
+```
+
+A type parameter that is not the function's own, such as a generic callee's declared parameter type before the
+call instantiates it, has no C# name in scope at the site, and such a value is left as it is. (Guarded by the
+`GenericFuncTypeAssign` behavioral test: a declaration, an assignment, the conversion back, a result, a call
+argument, a nil value, a func literal inside the generic body, a method of a generic type and a defined type with
+two type parameters; output-compared with Go.)
+<!-- 2026-12-17, P2 NOTE 2 (reviewer note on the select-convert seat, COORD 20261217T055348Z): funcSlotDelegateName
+     refused every type that mentions a type parameter, so `var f gf[T] = h` was CS0029. It now refuses only a type
+     parameter the converted function does not declare (typeParamsDeclaredByCurrentFunc), and the named delegate
+     call-argument path in convCallExpr.go takes the same test after substitution. std census: 7 sites, all func
+     literals in maps and slices iterators, which convert natively. -->
+
 A defined type over a NAMED func type declares its own delegate too, over the base type's signature with any type
 arguments substituted: `type ItemIterator ItemIteratorG[int]` (over a generic func type), `type Twice Doubler`,
 `type Visit[T any] ItemIteratorG[T]` and `type Stop context.CancelFunc` (over another package's). Go converts between
