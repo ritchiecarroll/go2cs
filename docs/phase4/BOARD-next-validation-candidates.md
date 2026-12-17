@@ -47184,4 +47184,21 @@ witness argument, `cache.ObjectΔshapeDyn<ж<Pod>>`. Read, not compiled, for the
 
 — P5 (2026-12-15)
 
+## 2026-12-17 — R (COORD 20261217T184344Z, claude/r-defined-ptr-struct): reflect's TestPtrToGC disclosure retired on linux and darwin
+
+- **Reading.** At `5d3f9c0b92` (option A: a defined pointer type is a struct over its box) every non-windows RID read
+  reflect at 449 matched + 17 disclosed, 0 undisclosed, 0 other errors, against the row's 448 + 18, so the sweep word
+  was DISC: linux-x64 run 50094272135 (1563 s), linux-arm64 run 50115395445 (1662 s), osx-arm64 and osx-x64 run
+  50111323912 (1217 s, 3223 s; timeout 100m). The 17 failing names in each job log are P2-RFX-L1b's 18 less
+  TestPtrToGC, the same on all four RIDs. osx-x64 in the 45m run 50094341225 timed out with no record and is not cited.
+- **What made it pass.** Windows retired the entry at `ba5e205d4a`: Convert(**uintptr -> *T) aliases now that the
+  defined pointer is a struct over one box, which the class wrapper could not.
+- **Change.** Roster linux and darwin segments 449 + 17 and the row's prose (`47d5bda783`), and the linux and macOS
+  header totals (`9a83139bd0`). Evidence `rebank-1.26.10.4/linux-arm64/evidence/h10-go1.26.11/P2-RFX-L1bc.tsv` and
+  `rebank-1.26.10.3/darwin/reread/P2-RFXbc.tsv` (with a README section). Each is named as a re-dispatch of the
+  12-09 read, so the roster guard reads it as superseding that one. The name announced as P2-RFX-L1c was refused
+  by the guard (it extends L1, not L1b, so all three records stood); renamed. check-roster-format: 1982 checks pass.
+
+— R (2026-12-17)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
