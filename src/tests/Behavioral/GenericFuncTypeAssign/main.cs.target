@@ -120,8 +120,8 @@ partial struct pbox {
 }
 
 internal static nint elidedPlain(Func<nint> h) {
-    var e = slice<pbox>([new(f: h), new(h)]);
-    var p = slice<ж<pbox>>([Ꮡ(new pbox(f: h)), Ꮡ(new pbox(h))]);
+    var e = slice<pbox>([new(f: (h is {} fnᴛ1 ? new nf(fnᴛ1) : null)), new((h is {} fnᴛ2 ? new nf(fnᴛ2) : null))]);
+    var p = slice<ж<pbox>>([Ꮡ(new pbox(f: (h is {} fnᴛ3 ? new nf(fnᴛ3) : null))), Ꮡ(new pbox((h is {} fnᴛ4 ? new nf(fnᴛ4) : null)))]);
     return e[0].f() + e[1].f() + p[0].f() + p[1].f();
 }
 
@@ -131,10 +131,10 @@ partial struct tbox<T> {
 }
 
 internal static T elidedGeneric<T>(Func<T> h) {
-    var e = slice<tbox<T>>([new(f: h), new(h, 2)]);
-    var p = slice<ж<tbox<T>>>([Ꮡ(new tbox<T>(f: h))]);
-    var g = h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null;
-    var s = slice<sbox<T>>([new(f: g), new(g)]);
+    var e = slice<tbox<T>>([new(f: (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)), new((h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), 2)]);
+    var p = slice<ж<tbox<T>>>([Ꮡ(new tbox<T>(f: (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)))]);
+    var g = h is {} fnᴛ4 ? new gf<T>(fnᴛ4) : null;
+    var s = slice<sbox<T>>([new(f: (g is {} fnᴛ5 ? new Func<T>(fnᴛ5) : null)), new((g is {} fnᴛ6 ? new Func<T>(fnᴛ6) : null))]);
     _ = s[1].f();
     _ = e[1].n;
     _ = e[1].f();
