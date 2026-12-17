@@ -27,8 +27,6 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("676f3263732f47656e657269634c696674416e6444656570456d6265642e626f7468", "localEmbeds_both")]
-[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f47656e657269634c696674416e6444656570456d6265642e6765747465723b20676f3263732f47656e657269634c696674416e6444656570456d6265642e7365747465727d", "localEmbeds_both")]
 [assembly: GoDynamicTypeLift("7374727563747b4b204b3b205620567d", "entries_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b4b657920413b2056616c20427d", "Items_R0")]
 // </ExportedTypeAliases>
@@ -40,14 +38,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both), Pointer = true)]
+[assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both<>), Pointer = true)]
 [assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<>), Pointer = true)]
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
+[assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>), Pointer = true)]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(peeker<>))]
 [assembly: GoImplement<Named, Getter<slice<nint>>>]
-[assembly: GoImplement<localWrapped_tagged<T>, fmt_package.Stringer>]
-[assembly: GoImplement<localWrapped_wrap<T>, localWrapped_getter<T>>(Pointer = true)]
-[assembly: GoImplement<localWrapped_wrap<T>, localWrapped_getter<T>>]
-[assembly: GoImplement<localWrapped_wrap<T>, peeker<T>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -80,7 +78,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("both")] internal partial interface localEmbeds_both {}
+    [GoLocalName("both")] internal partial interface localEmbeds_both<T> {}
     [GoLocalName("getter")] internal partial interface localEmbeds_getter<T> {}
     [GoLocalName("setter")] internal partial interface localEmbeds_setter<T> {}
     [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<V> {}

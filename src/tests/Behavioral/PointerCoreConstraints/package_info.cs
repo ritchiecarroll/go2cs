@@ -64,7 +64,7 @@ using static go.main_package;
 [assembly: GoPositionMap("erasedtypeargs.go", "erasedtypeargs.cs", "AAwUkPigpMKCgoKClKbCgoKmwoKCgoKCgoKCgoKCgoKClKaCgoKC")]
 [assembly: GoPositionMap("erasedvalues.go", "erasedvalues.cs", "AAoWooKmwKSigoKCgoKmooKmooKUgrzApIKCgoKUgqSClIKC", "36-36:1")]
 [assembly: GoPositionMap("foldlocals.go", "foldlocals.cs", "AAoU2KKCgoKCgoKqwoKCptKCgoKmwKTCgsbChIKmgoKCgoKCkoKC")]
-[assembly: GoPositionMap("foldrecv.go", "foldrecv.cs", "AAoUlIKCgoKCgoKCgqaCgoKCgoKCgoLmgoKCgoKCgpSCgqaCgoKCgg==")]
+[assembly: GoPositionMap("foldrecv.go", "foldrecv.cs", "AAoUlKKCgoKCgoKCgqaigoKCgoKCgoLmooKCgoKCgpSCgqaCgoKCgg==")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKCgoKWgoKCgoKCloKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 

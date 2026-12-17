@@ -12,15 +12,15 @@ internal partial interface localEmbeds_setter<T> /*dyn*/ {
     void Set(T _Δp0);
 }
 
-internal partial interface localEmbeds_both /*dyn*/ :
+internal partial interface localEmbeds_both<T> /*dyn*/ :
     localEmbeds_getter<T>,
     localEmbeds_setter<T>
 {
 }
 
 internal static (bool, T) localEmbeds<T>(any x, T v) {
-    var (_, ok) = x._<localEmbeds_both>(ᐧ);
-    localEmbeds_both held = new gvalжlocalEmbeds_both<T>(Ꮡ(new gval<T>()));
+    var (_, ok) = x._<localEmbeds_both<T>>(ᐧ);
+    localEmbeds_both<T> held = new gvalжlocalEmbeds_both<T>(Ꮡ(new gval<T>()));
     held.Set(v);
     return (ok, held.Get());
 }

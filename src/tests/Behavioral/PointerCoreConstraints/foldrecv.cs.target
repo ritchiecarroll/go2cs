@@ -10,26 +10,30 @@ partial struct rctr {
 
 internal static void Inc(this ref rctr r) { r.n++; }
 
-internal static nint elems(this ref rctr r) {
-    var g = new slice<incr>(2){[1] = new rctrжincr(r)};
+internal static nint elems(this ж<rctr> Ꮡr) {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    var g = new slice<incr>(2){[1] = new rctrжincr(Ꮡr)};
     g[1].Inc();
-    var h = slice<slice<incr>>([[new rctrжincr(r)]]);
+    var h = slice<slice<incr>>([[new rctrжincr(Ꮡr)]]);
     h[0][0].Inc();
-    var m = new map<@string, incr>{["k"] = new rctrжincr(r)};
+    var m = new map<@string, incr>{["k"] = new rctrжincr(Ꮡr)};
     m["k"].Inc();
-    var a = array<incr>([new rctrжincr(r)]);
+    var a = array<incr>([new rctrжincr(Ꮡr)]);
     a[0].Inc();
     return r.n;
 }
 
-internal static nint decls(this ref rctr r) {
-    incr x = new rctrжincr(r);
+internal static nint decls(this ж<rctr> Ꮡr) {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    incr x = new rctrжincr(Ꮡr);
     x.Inc();
-    ж<rctr> y = r;
+    ж<rctr> y = Ꮡr;
     y.n++;
-    ж<rctr> z = r;
+    ж<rctr> z = Ꮡr;
     z.n++;
-    any w = r.OrTypedNil();
+    any w = Ꮡr.OrTypedNil();
     w._<ж<rctr>>().n++;
     return r.n;
 }
@@ -38,16 +42,18 @@ internal partial struct holders_t /*dyn*/ {
     internal any v;
 }
 
-internal static nint holders(this ref rctr r) {
-    var s = slice<any>([r.OrTypedNil()]);
+internal static nint holders(this ж<rctr> Ꮡr) {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    var s = slice<any>([Ꮡr.OrTypedNil()]);
     s[0]._<ж<rctr>>().n++;
-    var m = new map<@string, ж<rctr>>{["k"] = r};
+    var m = new map<@string, ж<rctr>>{["k"] = Ꮡr};
     m["k"].n++;
-    var k = new map<ж<rctr>, nint>{[r] = 1};
+    var k = new map<ж<rctr>, nint>{[Ꮡr] = 1};
     foreach (var (p, _) in k) {
         p.n++;
     }
-    var t = new holders_t(r.OrTypedNil());
+    var t = new holders_t(Ꮡr.OrTypedNil());
     t.v._<ж<rctr>>().n++;
     return r.n;
 }
