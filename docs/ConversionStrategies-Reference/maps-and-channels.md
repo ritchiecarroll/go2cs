@@ -548,7 +548,9 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   the body, its `partial class X /*ж<…>*/;` is `CS1525 Invalid expression term 'partial'` (gob's
   `codec_test.go` `type Rec ***Rec`) and takes the rest of the function with it. The lift is taken
   **before** `convStarExpr` renders the pointer text so a self-referential declaration resolves its
-  own name through `liftedTypeMap`.
+  own name through `liftedTypeMap`. A pointer type a generic function declares over its type parameters
+  (`type pt *T`) is the exception: it would lift as a generic named pointer, whose class takes no type
+  parameters, so the conversion refuses it by name (`GO2CS2022`, see the Known issues).
 * **A SELF-REFERENTIAL local type re-resolves its element after the hoist.** The array/map/channel
   emitters resolve the element/key/value name *before* the declaration's own hoist registers its
   lifted name, so `type recursiveSlice []recursiveSlice` / `type recursiveMap
@@ -558,6 +560,45 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   `liftedTypeMap` **when the hoist actually renamed the declaration**; a package-level declaration
   never renames, so its emission is untouched (`main_recursiveSlice /*[]main_recursiveSlice*/` in
   the `LocalNamedTypeDecls` golden).
+
+**In a generic function the lifted declaration binds the type parameters the local type names.** A lifted
+local type declares no type parameters of its own, so a `type ts []T` written in `func (b *bag[T])` or a
+`type ks map[K]vs` in `func localOneOfTwo[K comparable, V any]` takes the enclosing ones it names, in the
+function's order, exactly as a lifted local struct does, and every use names the constructed type. A local
+type naming one parameter of two binds that one alone, and one naming none lifts as before:
+
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.go:14-15, 36-39 -->
+```go
+func (b *bag[T]) size() int {
+	type ts []T
+…
+func localOneOfTwo[K comparable, V any](k K, v V) int {
+	type vs []V
+	type ks map[K]vs
+	m := ks{k: vs{v, v}}
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.cs:13, 16, 44, 46, 51 -->
+```csharp
+internal partial struct size_ts<T> /*[]T*/;
+…
+    var s = (size_ts<T>)b.items;
+…
+internal partial struct localOneOfTwo_vs<V> /*[]V*/;
+…
+internal partial struct localOneOfTwo_ks<K, V> /*map[K, localOneOfTwo_vs<V>]*/;
+…
+    var m = new localOneOfTwo_ks<K, V>(new map<K, localOneOfTwo_vs<V>>{[k.ΔCopy()] = new localOneOfTwo_vs<V>(new V[]{v.ΔCopy(), v.ΔCopy()}.slice())});
+```
+
+The same holds for a local array, channel and func type and a type defined over an instantiation
+(`type ap atomic.Pointer[V]`). An erased pointer-core parameter is not in the emitted list, so a local type over
+it binds what its pointer type names: `type ps []P` under `[P *cell]` is `/*[]ж<cell>*/` with no parameters,
+under `[P *T, T any]` it binds `T`. (Guarded by `GenericLiftAndDeepEmbed` and `PointerCoreConstraints`,
+output-compared against `go run`, and by the converter test `TestLocalNonStructTypeBindsTheTypeParameters`.)
+<!-- 2026-12-17, P1 pair A (COORD post-T38 queue item 1): liftLocalTypeDecl registered the bare name and the
+     declaration sites wrote getGenericDefinition's list, empty for a local type, so each such lift named T out
+     of scope: CS0246 in its generated part at the red commit (localKinds_arr, localKinds_ap, localBoundTypes_mp).
+     visitArrayType's written-name fast path kept `P` for an erased element. -->
 
 **The ALIAS kind takes the lift too — and for a different reason.** A local declaration that emits a
 `using` ALIAS rather than a nested type — a real `type X = Y`, or a defined type over a *named*

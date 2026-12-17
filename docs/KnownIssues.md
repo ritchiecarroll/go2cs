@@ -2219,12 +2219,14 @@ type), and give an explicit pointer instantiation a parameter of the type parame
 ## A generic named pointer type is refused {#generic-named-pointer-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type,
-`type G[T any] *T`, or a type defined over an instantiation of one, `type G2 G[pair]`. The diagnostic names the
+`type G[T any] *T`, a type defined over an instantiation of one, `type G2 G[pair]`, or, inside a generic function or
+method, a pointer type over its type parameters, `type pt *T` in `func f[T any]`. The diagnostic names the
 declaration.
 
 **Cause.** go2cs emits a named pointer type as a class over the pointer, and that class takes no type parameters, so
-`G[pair]` would name a class that does not exist and the package would not build. The conversion is refused rather
-than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
+`G[pair]` would name a class that does not exist and the package would not build. A type declared inside a generic
+function is lifted with the type parameters it names, so `type pt *T` there is a generic named pointer too. The
+conversion is refused rather than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
 over one, in the same package or another (`type P2 P` over `type P *pair`, `type B lib.P`).
 
 **Workaround.** Declare the pointer type for each type argument the package uses, `type GPair *pair`, or use the
@@ -2236,7 +2238,10 @@ pointer type `*T` directly.
      a generic named pointer type (go/types' api_test.go spells one inside a source string only). The seat retired the entry it replaces here, "A defined type over
      a named pointer type does not compile", which it cured (behavioral DefinedNamedPointer). Refusal in
      src/go2cs/genericNamedPointerRefusal.go (GO2CS2022), pinned by TestGenericNamedPointerRefused (3 refused shapes,
-     4 admitted). -->
+     4 admitted). 2026-12-17, P1 pair A: the local form joined when the other local kinds began to bind the enclosing
+     type parameters; before, `type pt *V` in a generic function lifted as a non-generic `partial class f_pt /*ж<V>*/`
+     (CS0246). The test now has 7 refused shapes and 7 admitted. Census (GOROOT go1.26.12 and the behavioral corpus, a
+     source grep for function-local `type X *...`): no such declaration is in a generic function. -->
 
 ## A generic defined type over a named interface is refused {#generic-defined-interface-refused}
 
