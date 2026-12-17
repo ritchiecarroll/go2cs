@@ -576,6 +576,7 @@ internal static void main() {
     var evalᴛ27 = elemIndexAddrExact(Ꮡka, 2);
     var evalᴛ28 = elemFieldAddrExact(Ꮡkc);
     fmt.Println(evalᴛ25, ja.Clone(), evalᴛ26, jc.Clone(), evalᴛ27, ka.Clone(), evalᴛ28, kc.Clone());
+    nestedIndex();
 }
 
 } // end main_package
