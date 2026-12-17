@@ -94,11 +94,23 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 	// pointer-typed value expr sets isPointer so a bare ident renders as its box `Ꮡc` (a value that is
 	// already a box — `&x`, a pointer local — is unaffected). Gated on the map's declared ELEMENT type
 	// being a pointer, so an interface-valued map (`map[K]any{…}`) still routes through the interface
-	// conversion below.
+	// conversion below. A keyed ARRAY or SLICE element (`[...]*T{1: c}`, `[]P{2: p}`) arrives here too, as the sparse
+	// form's MapSource with the array or slice as its composite type, and takes the same box.
 	if context.source == MapSource && context.compositeType != nil {
-		if mapType, ok := types.Unalias(context.compositeType).Underlying().(*types.Map); ok {
+		var elemType types.Type
+
+		switch composite := types.Unalias(context.compositeType).Underlying().(type) {
+		case *types.Map:
+			elemType = composite.Elem()
+		case *types.Array:
+			elemType = composite.Elem()
+		case *types.Slice:
+			elemType = composite.Elem()
+		}
+
+		if elemType != nil {
 			// An erased type parameter is a pointer type on either side (`map[int]P{1: p}`).
-			if _, elemIsPtr := mapType.Elem().Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(mapType.Elem()) {
+			if _, elemIsPtr := elemType.Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(elemType) {
 				if _, valIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Value)); valIsPtr {
 					identContext := DefaultIdentContext()
 					identContext.isPointer = true
