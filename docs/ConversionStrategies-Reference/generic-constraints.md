@@ -541,6 +541,51 @@ and a field indexed the erased box itself (CS0021); the row's arms did not build
 arrayOperandRoutesThroughBox and convIndexExpr's pointer arm asked for a *types.Pointer, which a type parameter is
 not. -->
 
+A slice expression takes the same routes. Reached other than by its own name, an erased `P` is sliced as a
+pointer-to-array box is, through golib's slice methods on the box, and the own name, the array itself, is sliced
+directly (`p[..]`). Converting the own name to its plain pointer type, `(*[3]int)(p)`, is the identity, so it is the
+box, and the core form `[P ~*[3]int]` converts through `ICorePointer`, `(p?.Box)`:
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/slicedconv.go:8-13 -->
+```go
+func sliceOther[P *[3]int](ps []P, pp *P, m map[string]P) int {
+	s := ps[0][:]
+	s[0] = 41
+	t := (*pp)[1:]
+	t[0] = 42
+	u := reachSame(ps[0])[2:]
+```
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/slicedconv.cs.target:10-14 -->
+```csharp
+    var s = ps[0].slice();
+    s[0] = 41;
+    var t = ((pp)).slice(1);
+    t[0] = 42;
+    var u = reachSame(ps[0]).slice(2);
+```
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/slicedconv.go:55-57 -->
+```go
+func convTilde[P ~*[3]int](p P) int {
+	(*[3]int)(p)[0] = 9
+	return (*[3]int)(p)[0]
+```
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/slicedconv.cs.target:67-71 -->
+```csharp
+internal static nint convTilde<P>(P p)
+    where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
+{
+    (p?.Box).Value[0] = 9;
+    return (p?.Box).Value[0];
+```
+(Guarded by the row's slice and conversion arms, values vs Go, and by
+`TestTypeParamPointerSlicedAndConvertedThroughItsBox`.)<!-- 2026-12-17 (P1, pair C: P3's two NOTEs from its 210913Z
+close-check of pair B, both older than it). At 505ea078f4 `ps[0][:]` emitted `ps[0][..]` and `(*pp)[1:]` emitted
+`(pp)[1..]`, slicing the box (CS0021), and `(*[3]int)(p)` cast the deref alias of an erased parameter,
+`((ж<array<nint>>)(p))` (CS0030); the core form's same cast of a type parameter to a class was CS0030 too. The row's
+arms had 17 errors at that tip, the address-of arms' CS0128 among them. convSliceExpr's pointer arm asked for a
+*types.Pointer, and isTypeConversion did not claim a pointer-to-type-literal target over a type parameter, so the
+conversion arms that already handled `(*node)(p)` never saw it. -->
+
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
 Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one
