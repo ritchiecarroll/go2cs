@@ -699,7 +699,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	//     definition record has no adapter shape to land in;
 	//   - an interface over T (`Seq[T]`): the adapter would need a mapping from the interface's type
 	//     parameters to the struct's, which this record does not carry.
-	if targetIsOpenGeneric && recordable && !productionPointerImplemented && !typeContainsTypeParams(interfaceType) {
+	if targetIsOpenGeneric && recordable && !productionPointerImplemented && !typeContainsTypeParams(interfaceType) && len(localInterfaceTypeArgs(interfaceType)) == 0 {
 		if recordName, ok := openGenericImplementRecordName(targetType, targetTypeName); ok {
 			if pointerTarget {
 				recordName = PointerPrefix + "<" + recordName + ">"
@@ -1793,11 +1793,29 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 		return "", nil, false
 	}
 
-	count, ifaceCount := target.TypeArgs().Len(), iface.TypeArgs().Len()
+	ifaceArgs := make([]types.Type, 0, iface.TypeArgs().Len())
+
+	for i := range iface.TypeArgs().Len() {
+		ifaceArgs = append(ifaceArgs, iface.TypeArgs().At(i))
+	}
+
+	ifaceParamCount := iface.Origin().TypeParams().Len()
+
+	// A function-local interface over the enclosing function's parameters takes them as its type arguments, in the
+	// order its lift declares them (localInterfaceTypeArgs): `typeof(localIface_getter<>)`.
+	if len(ifaceArgs) == 0 {
+		for _, captured := range localInterfaceTypeArgs(iface) {
+			ifaceArgs = append(ifaceArgs, captured)
+		}
+
+		ifaceParamCount = len(ifaceArgs)
+	}
+
+	count, ifaceCount := target.TypeArgs().Len(), len(ifaceArgs)
 
 	witnessed := shapeWitnessArity(target.Origin().Obj()) != 0 || shapeWitnessArity(iface.Origin().Obj()) != 0
 
-	if count == 0 || ifaceCount == 0 || iface.Origin().TypeParams().Len() != ifaceCount ||
+	if count == 0 || ifaceCount == 0 || ifaceParamCount != ifaceCount ||
 		witnessed && !shapeWitnessSameLayout(target.Origin().Obj(), iface.Origin().Obj()) {
 		return "", nil, false
 	}
@@ -1822,7 +1840,7 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 	inOrder := ifaceCount == count
 
 	for i := range ifaceCount {
-		param, isParam := iface.TypeArgs().At(i).(*types.TypeParam)
+		param, isParam := ifaceArgs[i].(*types.TypeParam)
 
 		if !isParam {
 			return "", nil, false

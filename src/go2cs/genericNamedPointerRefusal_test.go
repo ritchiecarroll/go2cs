@@ -32,6 +32,8 @@ func TestGenericNamedPointerRefused(t *testing.T) {
 		{"pointer over a receiver's type parameter", `type W[T any] struct{ v T }; func (w *W[T]) m() { type pt *[]T; var _ pt }`, []string{"pt"}},
 		{"pointer over a local type over the type parameter", `func f[T any]() { type node struct{ v T }; type np *node; var _ np }`, []string{"np"}},
 		{"pointer over a function literal's type", `func f[T any]() { _ = func() { type pt *map[int]T; var _ pt } }`, []string{"pt"}},
+		{"pointer over the type parameter nested nine deep", `func f[T any]() { type deep *[][][][][][][][][]T; var _ deep }`, []string{"deep"}},
+		{"pointer over a local type that names itself", `func f[T any]() { type node struct{ next *node; v T }; type np *node; var _ np }`, []string{"np"}},
 
 		// Admitted.
 		{"named pointer", `type P *pair`, nil},

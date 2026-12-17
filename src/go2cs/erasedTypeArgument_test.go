@@ -85,6 +85,21 @@ func main() {
 func convertErasedFixture(t *testing.T, name, source string) string {
 	t.Helper()
 
+	return readErasedFixtureFile(t, convertErasedFixtureDir(t, name, source), "main.cs")
+}
+
+// readErasedFixtureFile reads one generated file of a fixture convertErasedFixtureDir converted, with LF line endings.
+func readErasedFixtureFile(t *testing.T, dir, file string) string {
+	t.Helper()
+
+	return strings.ReplaceAll(readGenerated(t, filepath.Join(dir, file)), "\r\n", "\n")
+}
+
+// convertErasedFixtureDir converts a one-file module named example.com/<name> with the real converter and returns the
+// directory its generated files are in.
+func convertErasedFixtureDir(t *testing.T, name, source string) string {
+	t.Helper()
+
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
 
@@ -115,7 +130,7 @@ func convertErasedFixture(t *testing.T, name, source string) string {
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	return strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", name, "main.cs")), "\r\n", "\n")
+	return filepath.Join(options.go2csPath, "src", "example.com", name)
 }
 
 // TestErasedTypeParamGoesIntoACompositeLiteralAsTheBox guards the literal paths an erased `[P *T]` value takes beyond
@@ -294,5 +309,86 @@ func main() {
 
 	if strings.Contains(mainCs, "Stringer(p)") {
 		t.Errorf("an interface element wraps the dereferenced value of a pointer parameter:\n%s", mainCs)
+	}
+}
+
+// TestErasedAndLocalShapesBindAsTheirOuterForms guards three shapes that each took a path their outer or plain form
+// does not: a keyed pointer element of an ELIDED inner interface literal (`[][]incr{{1: p}}`), which must hold the
+// box `Ꮡp` as the outer literal's element does; an interface declared in a generic function, which lifts with the
+// type parameters it names (`getter<T>`) and whose implementation record names it open; and the address of an erased
+// `[P *T]` parameter, which declares the boxed local once, as the address of a plain pointer parameter does.
+// Behavioral PointerCoreConstraints and GenericLiftAndDeepEmbed run the shapes against Go.
+func TestErasedAndLocalShapesBindAsTheirOuterForms(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	dir := convertErasedFixtureDir(t, "foldshapes", `package main
+
+type cell struct{ v int }
+
+type ctr struct{ n int }
+
+func (c *ctr) Inc() { c.n++ }
+
+type incr interface{ Inc() }
+
+type gval[T any] struct{ v T }
+
+func (g gval[T]) Get() T { return g.v }
+
+func keyedInner(k *ctr) int {
+	g := [][]incr{{1: k}}
+	m := map[string][]incr{"k": {0: k}}
+	a := [1][2]incr{{1: k}}
+	return len(g) + len(m) + len(a) + k.n
+}
+
+func localIface[T any](v T) T {
+	type getter interface{ Get() T }
+	var g getter = gval[T]{v}
+	return g.Get()
+}
+
+func addrErased[P *cell](p P) int {
+	q := &p
+	(**q).v = 3
+	return (*p).v
+}
+
+func main() {
+	_ = keyedInner(&ctr{})
+	_ = localIface(1)
+	_ = addrErased(&cell{})
+}
+`)
+
+	mainCs := readErasedFixtureFile(t, dir, "main.cs")
+	packageInfo := readErasedFixtureFile(t, dir, "package_info.cs")
+
+	for _, want := range []string{
+		"[new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡk)}.slice()]",         // a keyed element of an inner slice
+		"[\"k\"] = new golib.SparseArray<incr>{[0] = new ctrжincr(Ꮡk)}.slice()", // of a map value's inner slice
+		"{new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡk)}.array(2)}",        // of an inner array
+		"internal partial interface localIface_getter<T>",                       // the local interface binds T
+		"localIface_getter<T> g = new gval<T>(",                                 // and is named with it
+		"ж<cell> pʗp",                                                           // the erased parameter's box
+		"ref var p = ref heap(pʗp, out var Ꮡp);",                                // its addressable local
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	if got := strings.Count(mainCs, "var p ="); got != 1 {
+		t.Errorf("the address of an erased parameter declares its local %d times, want once:\n%s", got, mainCs)
+	}
+
+	const record = "[assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]"
+
+	if !strings.Contains(packageInfo, record) {
+		t.Errorf("want the open record %q in package_info.cs:\n%s", record, packageInfo)
 	}
 }

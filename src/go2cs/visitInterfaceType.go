@@ -132,6 +132,14 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	if lifted {
 		capturedTypeParams = liftCapturedTypeParams(identType)
 
+		// A FUNCTION-LOCAL named interface (`type getter interface{ Get() T }` in a generic function) is a Named type
+		// with no type arguments, so the walk stops at its name: walk the interface it names, which closes over the
+		// enclosing function's parameters as an anonymous one does (`localIface_getter<T>`). Lifted without them, T was
+		// unbound (CS0246).
+		if named, ok := types.Unalias(identType).(*types.Named); ok && len(capturedTypeParams) == 0 && named.TypeArgs() == nil {
+			capturedTypeParams = liftCapturedTypeParams(named.Underlying())
+		}
+
 		// Structurally IDENTICAL anonymous interfaces are ONE Go type — the interface twin of
 		// visitStructType's dedup (that function's own anonLiftKey/lookupDynamicTypeName block),
 		// which this type never had. Without it, two occurrences of the same anonymous interface

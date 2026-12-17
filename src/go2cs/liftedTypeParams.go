@@ -102,6 +102,26 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 	return captured
 }
 
+// localInterfaceTypeArgs returns, for a FUNCTION-LOCAL named interface that closes over the enclosing function's type
+// parameters (`type getter interface{ Get() T }`), the parameters it mentions: its lift's C# type arguments
+// (`localIface_getter<T>`, visitInterfaceType), which Go spells nowhere, so an implement record takes them as the
+// interface's type arguments (genericInterfaceRecordName). It returns nil for any other type.
+func localInterfaceTypeArgs(t types.Type) []*types.TypeParam {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok || named.TypeArgs().Len() > 0 || !isInterfaceType(named) {
+		return nil
+	}
+
+	obj := named.Obj()
+
+	if obj == nil || obj.Pkg() == nil || obj.Parent() == nil || obj.Parent() == obj.Pkg().Scope() {
+		return nil
+	}
+
+	return liftCapturedTypeParams(named.Underlying())
+}
+
 // capturedLiftKey identifies a capturing lift by the parameter OBJECTS it closes over and its signature:
 // the same text is the same type only under the same declaration's parameters.
 func capturedLiftKey(captured []*types.TypeParam, signature types.Type) string {

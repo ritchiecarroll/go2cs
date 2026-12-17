@@ -109,8 +109,13 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 		}
 
 		if elemType != nil {
-			// An erased type parameter is a pointer type on either side (`map[int]P{1: p}`).
-			if _, elemIsPtr := elemType.Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(elemType) {
+			// An erased type parameter is a pointer type on either side (`map[int]P{1: p}`). A NON-empty interface
+			// element takes the pointer as its box too, which the pointer adapter wraps, as the typed literal's
+			// element does (pointerValueContexts): an ELIDED inner literal's keyed element (`[][]incr{{1: p}}`,
+			// `map[string][]incr{"k": {0: p}}`) arrives here, and the value alias in its place was CS1503.
+			needsCast, isEmpty := isInterface(elemType)
+
+			if _, elemIsPtr := elemType.Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(elemType) || needsCast && !isEmpty {
 				if _, valIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Value)); valIsPtr {
 					identContext := DefaultIdentContext()
 					identContext.isPointer = true

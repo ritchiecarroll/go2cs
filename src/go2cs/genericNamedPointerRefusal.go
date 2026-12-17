@@ -116,7 +116,7 @@ func (refusal *genericNamedPointerRefusal) inspect(pkg *packages.Package, decl a
 				typeSpec.Name.Name, types.TypeString(base, types.RelativeTo(pkg.Types)), typeSpec.Name.Name, types.TypeString(named.Underlying(), types.RelativeTo(pkg.Types)))
 		} else if typeParam := boundTypeParamOf(named.Underlying(), enclosing); typeParam != nil {
 			text = fmt.Sprintf("type %s is declared in a generic function and its pointer type names the function's type parameter %s, which go2cs does not convert: "+
-				"a function-local type lifts with the function's type parameters, and its pointer class takes none; use the pointer type `%s` directly (docs/KnownIssues.md#generic-named-pointer-refused)",
+				"a function-local type lifts with the function's type parameters, and its pointer type takes none; use the pointer type `%s` directly (docs/KnownIssues.md#generic-named-pointer-refused)",
 				typeSpec.Name.Name, typeParam.Obj().Name(), types.TypeString(named.Underlying(), types.RelativeTo(pkg.Types)))
 		} else {
 			return true
@@ -149,60 +149,66 @@ func boundTypeParamOf(t types.Type, enclosing *types.Signature) *types.TypeParam
 
 	var found *types.TypeParam
 
-	var walk func(types.Type, int)
+	// Each type is walked once, so the walk ends on a type that names itself through a local named type
+	// (`type node struct{ next *node; v T }`), however deep its nesting.
+	seen := map[types.Type]bool{}
 
-	walk = func(current types.Type, depth int) {
-		if found != nil || current == nil || depth > 8 {
+	var walk func(types.Type)
+
+	walk = func(current types.Type) {
+		if found != nil || current == nil || seen[current] {
 			return
 		}
+
+		seen[current] = true
 
 		switch shape := current.(type) {
 		case *types.TypeParam:
 			if pointer, erased := ownErased[shape]; erased {
-				walk(pointer, depth+1)
+				walk(pointer)
 				return
 			}
 
 			found = shape
 		case *types.Pointer:
-			walk(shape.Elem(), depth+1)
+			walk(shape.Elem())
 		case *types.Slice:
-			walk(shape.Elem(), depth+1)
+			walk(shape.Elem())
 		case *types.Array:
-			walk(shape.Elem(), depth+1)
+			walk(shape.Elem())
 		case *types.Map:
-			walk(shape.Key(), depth+1)
-			walk(shape.Elem(), depth+1)
+			walk(shape.Key())
+			walk(shape.Elem())
 		case *types.Chan:
-			walk(shape.Elem(), depth+1)
+			walk(shape.Elem())
 		case *types.Struct:
 			for i := range shape.NumFields() {
-				walk(shape.Field(i).Type(), depth+1)
+				walk(shape.Field(i).Type())
 			}
 		case *types.Signature:
 			for i := range shape.Params().Len() {
-				walk(shape.Params().At(i).Type(), depth+1)
+				walk(shape.Params().At(i).Type())
 			}
 
 			for i := range shape.Results().Len() {
-				walk(shape.Results().At(i).Type(), depth+1)
+				walk(shape.Results().At(i).Type())
 			}
 		case *types.Named:
 			for i := range shape.TypeArgs().Len() {
-				walk(shape.TypeArgs().At(i), depth+1)
+				walk(shape.TypeArgs().At(i))
 			}
 
 			// A type declared in the same function body lifts binding what IT names (`type np *node` over a local
 			// `type node struct{ v T }` names T); a package-level type binds nothing of the function's.
 			if object := shape.Obj(); object.Pkg() != nil && object.Parent() != nil && object.Parent() != object.Pkg().Scope() {
-				walk(shape.Underlying(), depth+1)
+				walk(shape.Underlying())
 			}
 		case *types.Alias:
-			walk(shape.Rhs(), depth+1)
+			walk(shape.Rhs())
 		}
 	}
 
-	walk(t, 0)
+	walk(t)
 
 	return found
 }
