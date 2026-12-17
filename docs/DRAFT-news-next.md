@@ -255,3 +255,10 @@
   <!-- src/go2cs/visitSelectStmt.go, selectRepointedPointerBinding; COORD 213016Z FOUND from the reviewer's read of
        the uniform-rule seat. Pinned by TestSelectReceiveRepointsADerefAliasedPointer and PointerParamWalk's
        select arms, both red at 2fee9c02ae. -->
+- SEAT claude/p2-select-recv-convert — **Fixed: a `select` case that receives into a variable of another type
+  did not compile.** Go lets `case x = <-ch:` assign to any variable the value is assignable to: an `error` from a
+  `chan *MyErr`, an `any` from a `chan int`, a `*Node` from a channel of a defined pointer type, or a defined bool
+  for the ok value. These cases failed with CS1503 and now convert the value as an assignment does.
+  <!-- src/go2cs/visitSelectStmt.go, selectReceiveConverts; COORD 20261217T024713Z queue item. Pinned by
+       TestSelectReceiveConvertsIntoAnAssignableTarget and the SelectRecvConvertedTarget row, both red at
+       f4f50da5d0. -->
