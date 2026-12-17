@@ -31,22 +31,22 @@ partial interface Shower {
     @string Show();
 }
 
-partial interface NumShow<ΔT> {
+partial interface NumShow<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ {
     //  Type constraints: NumAlias
-    // Derived operators: none
+    // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
     @string Show();
 }
 
-partial interface NumShow2<ΔT> :
+partial interface NumShow2<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ :
     ShowAlias
 {
     //  Type constraints: NumAlias
-    // Derived operators: none
+    // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
 }
 
-partial interface NumOrStr<ΔT> {
+partial interface NumOrStr<ΔT> /*operators = Sum, Comparable, Ordered*/ {
     //  Type constraints: NumAlias | ~string
-    // Derived operators: none
+    // Derived operators: +, ==, !=, <, <=, >, >=
 }
 // type NumShowAlias = NumShow
 
@@ -71,15 +71,15 @@ public static nint Scale(this Deg d, nint by) { return (nint)d * by; }
 partial struct Name /*@string*/;
 
 internal static nint get<G>(G g)
-    where G : /* Getter[int] */ new()
+    where G : Getter<nint>
 { return g.Get() + 1; }
 
 internal static nint get2<G>(G g)
-    where G : /* IntGetter */ new()
+    where G : IntGetter
 { return g.Get() + 2; }
 
 internal static T getT<T, G>(G g)
-    where G : /* Getter[T] */ new()
+    where G : Getter<T>
 { return g.Get(); }
 
 internal static nint scale<N>(N n)
@@ -113,16 +113,16 @@ internal static @string bumpA<T>(T v)
 { return (v + builtin.ConvertToType<T>(3)).Show(); }
 
 internal static T plus<T>(T a, T b)
-    where T : /* NumOrStr = NumAlias | ~string */ new()
+    where T : /* NumOrStr */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
 internal static T inl<T>(T a, T b)
-    where T : /* interface{ConstraintAliases.NumAlias} */ new()
+    where T : /* interface{ConstraintAliases.NumAlias} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a * b; }
 
-internal partial interface inlM_T<ΔT> /*dyn*/ {
+internal partial interface inlM_T<ΔT> /*dyn; operators = Sum, Arithmetic, Comparable, Ordered*/ {
     //  Type constraints: NumAlias
-    // Derived operators: none
+    // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
     @string Show();
 }
 
@@ -133,7 +133,7 @@ internal static @string inlM<T>(T v)
 }
 
 internal static T inlU<T>(T a, T b)
-    where T : /* NumAlias | ~string */ new()
+    where T : /* ConstraintAliases.NumAlias | ~string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
 internal static @string eqShow<T>(T a, T b)
@@ -147,9 +147,9 @@ internal static @string eqShow<T>(T a, T b)
     return "ne "u8 + b.Show();
 }
 
-internal static nint localAliases() {    // type N = Number
+internal static nint localAliases() {
+    // type N = Number
     // type L = comparable
-
     return 2;
 }
 
