@@ -2803,6 +2803,31 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## With go2cs 1.26.11.1 or earlier, the address of an array element through a pointer type parameter is a copy {#with-go2cs-126111-or-earlier-the-address-of-an-array-element-through-a-pointer-type-parameter-is-a-copy}
+
+**Symptom.** In a generic function whose type parameter is exactly a pointer to an array, `[P *[3]int]` or
+`[P *[2]cell]`, the address of an element compiles and runs but points at a copy of the element, so a write through
+it does not reach the array: `q := &p[1]; *q = 41`, `&p[i]`, `&p[1].x`, and `c := &p[0]` followed by a
+pointer-receiver call `c.inc()`. Reading an element, storing into one (`p[1] = 9`), and the same addresses through a
+plain `*[3]int` follow Go.
+
+**Cause.** The converter took an element's address through the pointer's box only when the operand's type was a
+pointer type, and a type parameter's type is its constraint, so the address boxed a copy of the element.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround.** Copy the parameter into a variable of the plain pointer type and take the address through it:
+`var a *[3]int = p`, then `q := &a[1]`.
+
+<!-- 2026-12-17 (P1, COORD 232748Z fold, P3's NOTE 3 on claude/p1-core-pointer-4). Measured with
+     src/tests/Behavioral/TypeParamPointerCoreConv's elemIndexAddrExact and elemFieldAddrExact arms, converted by the
+     converter at f98bfbe65c, whose erased path is master 2fee9c02ae's: the row printed 5 [1 2 3] 3 [{1} {2}] where Go
+     prints 45 [1 41 4] 9 [{2} {7}]. The workaround was converted and run with the same converter and matches go run.
+     Read at the tag, not run: nuget-1.26.11.1's convUnaryExpr.go takes the box route only for an operand of type
+     *types.Pointer (`if ptr, isPtr := exprType.(*types.Pointer)`), and erasure dates from 2026-07-10, before that
+     release. The approximate form `[P ~*[3]int]` did not compile in that release (the entry below), so it is not
+     named here. -->
+
 ## With go2cs 1.26.11.1 or earlier, an approximate pointer constraint does not compile {#an-approximate-pointer-constraint-does-not-compile}
 
 **Symptom.** A converted package fails to build with CS1061 (`'P' does not contain a definition for 'Value'`, or

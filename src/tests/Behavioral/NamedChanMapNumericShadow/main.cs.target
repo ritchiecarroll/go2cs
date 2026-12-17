@@ -260,7 +260,7 @@ internal static void main() {
         sum3 += i * e;
     }
     fmt.Println("type Value:", pv.Value‿, v1, pv.Value‿[..2], 3, sum3, pv != nil);
-    fmt.Println("type Value len/cap through a call:", len(through(pv).Value‿), cap(through(pv).Value‿));
+    fmt.Println("type Value len/cap through a call:", len(through(pv), 3), cap(through(pv), 3));
     ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2]), out var Ꮡsl);
     ValueSlot ps = Ꮡsl;
     ps.ΔValueSlot = append(ps.ΔValueSlot, (nint)3);

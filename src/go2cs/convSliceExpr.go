@@ -208,6 +208,13 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 					}
 				}
 			}
+		} else if ptr, ok := v.unerasedCorePointerType(xType); ok {
+			// A type parameter with a core pointer type to an array (`[P ~*[3]int]`) is sliced through the interface's
+			// Value, which names the array, so `p[:]` shares p's storage, as an index of p does (convIndexExpr). The
+			// bare `p[..]` sliced P itself (CS0021).
+			if _, isArr := ptr.Elem().Underlying().(*types.Array); isArr {
+				ident = v.sliceReceiver(ident, sliceExpr) + ".Value"
+			}
 		}
 	}
 

@@ -249,7 +249,19 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	rangedThroughPointer := false
 
 	// A NAMED pointer type (`type Features *flagSet`) ranges through its wrapper's Value the same way.
-	if ptrType, ok := rangeType.Underlying().(*types.Pointer); ok {
+	ptrType, ok := rangeType.Underlying().(*types.Pointer)
+
+	// A type parameter whose core type is a pointer to an array (`[P ~*[3]int]`, `[P *[3]int]`) ranges through that
+	// pointer too, and its Value is the array in both renders: an erased one is the box itself, and one with a core
+	// pointer type is golib's ICorePointer, an IPointer. Its underlying type is its constraint, so the test above
+	// misses it.
+	if typeParam, isTypeParam := rangeType.(*types.TypeParam); isTypeParam && !ok {
+		if ptrType, ok = v.typeParamErased(typeParam); !ok {
+			ptrType, ok = v.unerasedCorePointerType(typeParam)
+		}
+	}
+
+	if ok {
 		rangedThroughPointer = true
 		// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
 		ptrDeref = "." + v.pointerWrapperMember(rangeType, "Value")
@@ -355,11 +367,21 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 		}
 	}
 
+	// A range over a type no arm above converts fails the file rather than emitting the loop as a comment: the visit's
+	// recover reports it as GO2CS2008 and the run exits non-zero (droppedFiles.go). A warning and a commented-out loop
+	// let the run exit 0 over a program that silently lost the loop. An operand that did not type-check is the one
+	// exception: a package with type errors converts best-effort, its errors already reported (GO2CS1003), and the
+	// invalid operand's loop stays a comment (untypedOperands.go).
 	if !isSlice && !isArray && !isMap && !isChan && yieldFunc == -1 && !isInt && !isStr {
-		rangeVal := v.getPrintedNode(rangeStmt)
-		v.showWarning("@visitRangeStmt - unexpected 'ast.RangeStmt' expression %s", rangeVal)
-		v.writeOutput("/* %s */", rangeVal)
-		return
+		if basic, ok := rangeType.(*types.Basic); ok && basic.Kind() == types.Invalid {
+			rangeVal := v.getPrintedNode(rangeStmt)
+			v.showWarning("@visitRangeStmt - range over an operand that did not type-check: %s", rangeVal)
+			v.writeOutput("/* %s */", rangeVal)
+			return
+		}
+
+		panic(fmt.Sprintf("@visitRangeStmt - unexpected 'ast.RangeStmt' expression at %s, ranging over %s: %s",
+			v.fset.Position(rangeStmt.Pos()), rangeType, v.getPrintedNode(rangeStmt.X)))
 	}
 
 	var valExpr, valType, keyExpr, keyType string

@@ -47,18 +47,24 @@ internal static @string kind<T>(T p)
     return "set";
 }
 
-internal static bool comparableNil<T>(T p) {
+internal static bool comparableNil<T>(T p)
+    where T : /* interface{~*int; comparable} */ ICorePointer<T, nint>
+{
     return GoReflect.IsNilGoValue(p);
 }
 
 partial interface Cmp {
 }
 
-internal static bool namedCmpNil<T>(T p) {
+internal static bool namedCmpNil<T>(T p)
+    where T : /* interface{~*int; go2cs/TypeParamPointerCoreNil.Cmp} */ ICorePointer<T, nint>
+{
     return GoReflect.IsNilGoValue(p);
 }
 
-internal static bool anyNil<T>(T p) {
+internal static bool anyNil<T>(T p)
+    where T : /* interface{~*int; any} */ ICorePointer<T, nint>
+{
     return !GoReflect.IsNilGoValue(p);
 }
 

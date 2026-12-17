@@ -1045,7 +1045,24 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			// slicingMakeTable's `simplePopulateTable(poly, &t[0])` left the CRC tables all-zeros —
 			// TestGolden/TestSlicing). A pointer-to-SLICE cannot reach here (Go does not auto-deref
 			// `*[]E` for indexing; it is written `(*t)[i]`, a StarExpr the slice branch handles).
-			if ptr, isPtr := types.Unalias(exprType).(*types.Pointer); isPtr {
+			ptr, isPtr := types.Unalias(exprType).(*types.Pointer)
+
+			// A type parameter whose type is a pointer to an array, erased (`[P *[3]int]`, rendered ж<[N]E>) or with one
+			// core pointer type (`[P ~*[3]int]`, an ICorePointer whose Box is the ж<[N]E>), aliases the element through
+			// that box the same way. Its underlying type is its constraint, so the test above does not see it, and the
+			// naive fallback boxed a COPY of the element (`Ꮡ(p[1])`, `Ꮡ(p.Value[1])`): a write through it was lost.
+			corePointerBase := false
+
+			if !isPtr {
+				xType := v.getType(indexExpr.X, false)
+
+				if ptr, isPtr = v.paramPointerType(xType); !isPtr {
+					ptr, isPtr = v.unerasedCorePointerType(xType)
+					corePointerBase = isPtr
+				}
+			}
+
+			if isPtr {
 				if arrayType, isArray := ptr.Elem().Underlying().(*types.Array); isArray {
 					// The pointer RECEIVER is the one base with NO box to go through: a Go pointer
 					// receiver renders as `this ref T recv`, so `recv.at<E>(i)` names a member the
@@ -1093,6 +1110,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 					// deref value alias `tab` (a bare `[N]E` value has no `at`, CS1061).
 					boxIdentContext := DefaultIdentContext()
 					boxIdentContext.isPointer = true
+
+					// A core pointer type parameter's box is its Box, `(p?.Box).at<E>(i)`.
+					if corePointerBase {
+						return fmt.Sprintf("%s.at<%s>(%s)", corePointerBox(memberOperand(indexExpr.X, v.convExpr(indexExpr.X, nil))), elemCSType, v.convArrayIndex(indexExpr.Index))
+					}
 
 					// A NAMED pointer-to-array type itself named `at` declares the member as Δat (pointerWrapperMember).
 					return fmt.Sprintf("%s.%s<%s>(%s)", v.parenthesizeConversionBase(indexExpr.X, v.convExpr(indexExpr.X, []ExprContext{boxIdentContext})), v.pointerWrapperMember(v.getType(indexExpr.X, false), "at"), elemCSType, v.convArrayIndex(indexExpr.Index))
@@ -1240,6 +1262,15 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 							if rootType := v.info.TypeOf(root); rootType != nil {
 								_, chainRootIsPointer = rootType.Underlying().(*types.Pointer)
+							}
+
+							// A chain rooted at the dereference of a type parameter with a core pointer type,
+							// `&(*p).arr[1]` (Go has no `p.arr` for a type parameter), roots on that pointer's box,
+							// `(p?.Box).at(holder.Ꮡarr, 1)`, as `&(*p).f` does (typeParamPointerToStruct). It fell
+							// to the naive form below, `Ꮡ(p.Value).arr.at<nint>(1)`: the address of a copy's
+							// field, and `at` on an array value (CS1061).
+							if star, ok := ast.Unparen(root).(*ast.StarExpr); ok && !chainRootIsPointer {
+								chainRootIsPointer = v.typeParamPointerToStruct(star.X)
 							}
 						}
 

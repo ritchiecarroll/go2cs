@@ -46,9 +46,12 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(arrOuter))]
+[assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(deep))]
 [assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(node))]
+[assembly: GoFieldAccess(typeof(pairHolder<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +61,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQlIKClJSCgpSCgoKCpIKUgpSUgpSClIKCgtKClIKCgoKygpSCgrSCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaUooKCgoKmooKCgoKmwoKCgoKmwoKCgoKmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKCgoKC1IKCgsSCgoKigoKUgoKCgoCAkoKCgICSgICSgoKCgoLC8g==", "411-411:1;414-414:2;415-415:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,11 +79,20 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct approxCmpHolder<P> {}
+    [GoValueClone("arr")] internal partial struct arrHolder {}
+    [GoValueClone("@in")] internal partial struct arrOuter {}
+    internal partial struct cell {}
+    internal partial struct cmpHolder<P> {}
     internal partial struct derefHolder<P> {}
     internal partial struct exactDerefHolder<P, T> {}
     internal partial struct exactHolder<P, T> {}
     internal partial struct holder<P> {}
     internal partial struct inner {}
+    [GoValueClone("t")] internal partial struct pairHolder<T, P> {}
+    internal partial struct plainHolder {}
+    public partial interface Cmp {}
+    public partial struct ArrPtr {}
     public partial struct DeepPtr {}
     public partial struct NodePtr {}
     public partial struct deep {}
@@ -105,6 +117,8 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(main_package.approxCmpHolder<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛapproxCmpHolder;
+[GoMethodHost(typeof(main_package.cmpHolder<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛcmpHolder;
 [GoMethodHost(typeof(main_package.derefHolder<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛderefHolder;
 // </MethodHolders>
 
@@ -113,6 +127,12 @@ public static partial class main_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class mainᴛapproxCmpHolder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint read<P>(this approxCmpHolder<P> c) where P : /* interface{~*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node> => main_package.read⁔<P>(c);
+}
+partial class mainᴛcmpHolder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint read<P>(this cmpHolder<P> c) where P : /* interface{*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node> => main_package.read⁔<P>(c);
+}
 partial class mainᴛderefHolder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint read<P>(this derefHolder<P> h) where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep> => main_package.read⁔<P>(h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void write<P>(this derefHolder<P> h, deep d) where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep> => main_package.write⁔<P>(h, d);
