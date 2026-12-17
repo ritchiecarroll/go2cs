@@ -220,6 +220,7 @@
     <None Include="$(MSBuildThisFileDirectory)compositeLitBlankLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compositeLitComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compoundShiftGuard_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)constraintAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commandLineOptions.go" />
     <None Include="$(MSBuildThisFileDirectory)commentParityUtf8_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintOperations.go" />

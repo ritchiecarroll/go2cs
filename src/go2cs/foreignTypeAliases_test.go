@@ -56,6 +56,8 @@ type Stream interface{ Read() int }
 type Handle func(int)
 
 type Wrapped Stream
+
+type Number interface{ ~int | ~float64 }
 `,
 	})
 
@@ -90,6 +92,12 @@ type Reader other.Stream
 type Inline interface{ Close() error }
 
 type hidden = other.Thing
+
+type Key = comparable
+
+type Ordered = other.Number
+
+type Measure other.Number
 
 type Clock struct{}
 
@@ -201,6 +209,14 @@ func TestForeignReExportedAliasesAreDerivedFromTheDependency(t *testing.T) {
 
 	if got, published := derived["Inline"]; published {
 		t.Fatalf("an inline interface definition must publish no alias, got %q", got)
+	}
+
+	// A name for an interface only a constraint can name has no C# form to publish: the predeclared comparable, a
+	// foreign type-set constraint, and a defined type over one. Their uses read through to the interface.
+	for _, name := range []string{"Key", "Ordered", "Measure"} {
+		if got, published := derived[name]; published {
+			t.Fatalf("a name for a constraint-only interface must publish nothing, got %s = %q", name, got)
+		}
 	}
 
 	// An UNEXPORTED alias is unreachable from another package and is never recorded.

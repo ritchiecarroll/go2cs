@@ -139,6 +139,18 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 		}
 
+		// An alias of an interface only a constraint can name (`type CmpAlias = comparable`, `type NumAlias = Number`,
+		// `type Num = interface{ ~int | ~float64 }`), or a defined type over one, has no C# form either: C# declares
+		// such an interface generic in its implementer or not at all, so `global using CmpAlias = go.comparable;` was
+		// CS0305. Go uses the name only as a constraint, and a constraint reads through it to the interface it names
+		// (constraintDeclaredTarget), so the declaration emits the same one-line comment as a generic alias and no
+		// GoTypeAlias record. An anonymous target was lifted above, and a constraint written through the alias names
+		// that lift by its GoDynamicTypeLift record, in this package or an importer.
+		if isConstraintOnlyInterface(typeSpecType) {
+			v.writeOutputLn("// type %s", oneLineDeclaration(v.getPrintedNode(typeSpec)))
+			return
+		}
+
 		// A `global using` RHS is the one rendering that lands at COMPILATION scope, so — unlike
 		// every code-body rendering — nothing in it may lean on `namespace go` or on the enclosing
 		// `<pkg>_package` class being in scope. Both halves of that are switched on here and only
@@ -1119,4 +1131,33 @@ func getUsingAliasSafeTypeName(typeName string) string {
 		sub := golibAliasNameExpr.FindStringSubmatch(match)
 		return sub[1] + golibAliasSafeNames[sub[2]]
 	})
+}
+
+// oneLineDeclaration joins a printed multi-line declaration into the one line Go would write for it, so a comment
+// that keeps it reads as Go: `interface {` and its elements become `interface { ~int; String() string }`.
+func oneLineDeclaration(printed string) string {
+	var joined strings.Builder
+
+	previous := ""
+
+	for _, line := range strings.Split(printed, "\n") {
+		line = strings.TrimSpace(line)
+
+		if len(line) == 0 {
+			continue
+		}
+
+		if joined.Len() > 0 {
+			if strings.HasSuffix(previous, "{") || strings.HasPrefix(line, "}") {
+				joined.WriteString(" ")
+			} else {
+				joined.WriteString("; ")
+			}
+		}
+
+		joined.WriteString(line)
+		previous = line
+	}
+
+	return joined.String()
 }
