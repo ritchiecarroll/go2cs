@@ -55,17 +55,36 @@ public class FinalizerBindingTests
     // direction. Arm 0 asserts that this stand-in really does present that shape, so a future change to
     // the wrapper contract fails HERE, loudly, instead of turning the arms below into a test of a fossil.
     [GoType("ж<nint>")]
-    private sealed class NamedIntPointer
+    private struct NamedIntPointer : IPointer<nint>, ICorePointer<NamedIntPointer, nint>, INilPointer, System.IEquatable<NamedIntPointer>
     {
         private readonly ж<nint> m_value;
-
         public NamedIntPointer(ж<nint> value) => m_value = value;
-
-        public ж<nint> Value => m_value;
-
+        public NamedIntPointer(NilType _) => m_value = default!;
+        internal static NamedIntPointer NilInstance => default;
+        public bool Equals(NamedIntPointer other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is NamedIntPointer other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(NamedIntPointer left, NamedIntPointer right) => left.m_value == right.m_value;
+        public static bool operator !=(NamedIntPointer left, NamedIntPointer right) => !(left == right);
+        public static bool operator ==(NamedIntPointer value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(NamedIntPointer value, NilType _) => !(value == nil);
         public static implicit operator NamedIntPointer(ж<nint> value) => new(value);
-
         public static implicit operator ж<nint>(NamedIntPointer value) => value.m_value;
+        public ref nint Value => ref (m_value ?? global::go.ж<nint>.NilBox).Value;
+        public ref nint ValueSlot => ref m_value.ValueSlot;
+        public bool IsNull => m_value is null || m_value.IsNull;
+        public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<nint>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<nint>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<nint>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<nint>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<nint>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<nint>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).WriteReflectSlot(value);
+        static nint IPointer<nint>.operator ~(IPointer<nint> value) => value.Value;
+        ж<nint> ICorePointer<NamedIntPointer, nint>.Box => m_value;
+        static NamedIntPointer ICorePointer<NamedIntPointer, nint>.FromBox(ж<nint> box) => new(box);
     }
 
     private static ж<nint> NewIntBox(nint value) => new StandardBox<nint>(value);
