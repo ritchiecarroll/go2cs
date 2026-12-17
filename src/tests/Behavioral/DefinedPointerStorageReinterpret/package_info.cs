@@ -59,9 +59,9 @@ using static go.main_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("finalizer.go", "finalizer.cs", "AAwegoKAtoKClKaCgoKCgpSClIKClII=", "17-17:1")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "7sKClKaQlIKCgoI=")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAomgoKCppKUgoKCprKitIKCgICSgICAgJKAgICAgJKCgICAgJKAgICAgKSCgoKCgoKCgg==", "20-24:1;38-38:1;39-39:2;40-40:3;41-41:4;42-42:5;43-43:6;44-44:7;45-45:8", "", "", "", "12:39,13:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAomgoKCppKUgoKCprKitIKCgICSgICAgJKAgICAgJKCgICAgJKAgICAgKSCgoKCgoKCgoI=", "20-24:1;38-38:1;39-39:2;40-40:3;41-41:4;42-42:5;43-43:6;44-44:7;45-45:8", "", "", "", "12:39,13:9")]
 [assembly: GoPositionMap("nil.go", "nil.cs", "ABUsgoKCgraSkoKUgoSCoqSQkKKQkKKQkKK2goCSgqaClKQACxiClILEgoKSkrSmgoKSgoKSgoKCgpSCgpSCgoKCgqaWlIKCgoKApIKCtILY", "26-28:1;29-29:2;30-33:3;35-35:4;38-38:5;39-39:6;41-41:7;41-41:7.1;42-42:8;42-42:8.1;43-43:9;43-43:9.1;44-44:10;48-48:1;74-74:1;78-78:2;79-79:3;115-119:1;118-118:1.1", "", "150=Invoke/1/1/4", "122:17", "72:45,73:9")]
-[assembly: GoPositionMap("values.go", "values.cs", "AAwggrKCgoKC0rKwgMqCgqKCgoKClLS0lIKCvIKygoKCogAJBIKCgpSigoLkooKC9KKCgvSikpKUooKCgpSigoI=", "22-22:1;23-25:2;24-24:2.1;32-43:1;44-47:2;57-59:1;60-64:2;65-69:3;70-74:4;75-79:5;80-84:6;85-90:7;91-95:8")]
+[assembly: GoPositionMap("values.go", "values.cs", "AAwggrKCgoKC0rKwgMqCgqKCgoKClLS0lIKCvIKygoKCogAJCJKClIKCgpSigoLkooKC9KKCgvSikpKUooKCgpSigoIABxKCsoKCgpSCgoKClIKCgoKCmoKCgoKCgpSCgoKCgoKUgoKCgoKClIKCgoKClIKCgoKC", "22-22:1;23-25:2;24-24:2.1;32-43:1;44-47:2;57-59:1;62-65:2;66-70:3;71-75:4;76-80:5;81-85:6;86-90:7;91-96:8;97-101:9;111-115:1;116-121:2;122-128:3;132-139:4;140-147:5;148-155:6;156-162:7;163-169:8")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +78,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct holder {}
+    internal partial struct holder2 {}
     public partial struct PB {}
     public partial struct PT {}
     [GoValueClone("pad")] public partial struct big {}

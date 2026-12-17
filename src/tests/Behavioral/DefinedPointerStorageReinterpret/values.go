@@ -57,6 +57,12 @@ func reflectArm() {
 	arm("reflect value", func() string {
 		return fmt.Sprint(t, t.Kind(), t.Elem().Kind(), v.Pointer() == uintptr(unsafe.Pointer(&x)), v.Elem().Int(), v.IsNil())
 	})
+	// Go declares no method on a defined pointer type, so neither PT nor *PT has one: the deref alias go2cs-gen writes
+	// for PT is not a Go method.
+	arm("reflect methods", func() string {
+		_, found := t.MethodByName("DerefOrNull")
+		return fmt.Sprint(t.NumMethod(), reflect.PointerTo(t).NumMethod(), found)
+	})
 	arm("reflect set", func() string {
 		var hold PT
 		reflect.ValueOf(&hold).Elem().Set(reflect.ValueOf(PT(&y)))
@@ -92,5 +98,73 @@ func reflectArm() {
 		s := reflect.New(reflect.StructOf([]reflect.StructField{{Name: "P", Type: t}})).Elem()
 		s.Field(0).Set(v)
 		return fmt.Sprint(s.Type(), *s.Field(0).Interface().(PT))
+	})
+}
+
+// The mirror arm of golib's aliasing rule (a struct read as the one reference it wraps): a one-field holder of a PT and a
+// holder of that holder, each read as **int, and reflect.NewAt over a PT and over a holder. The direct arms in main read
+// PT itself and are answered by an earlier aliasing arm, so these are the arms that pin the mirror.
+type holder2 struct{ h holder }
+
+func holderArm() {
+	n, m := 7, 8
+	arm("holder read", func() string {
+		h := holder{&n}
+		q := (**int)(unsafe.Pointer(&h))
+		return fmt.Sprint(**q)
+	})
+	arm("holder write", func() string {
+		h := holder{&n}
+		q := (**int)(unsafe.Pointer(&h))
+		*q = &m
+		return fmt.Sprint(*h.p)
+	})
+	arm("nested holder", func() string {
+		hh := holder2{holder{&n}}
+		q := (**int)(unsafe.Pointer(&hh))
+		r := **q
+		*q = &m
+		return fmt.Sprint(r, *hh.h.p)
+	})
+	// The pointer slot read as a machine word, and that word's storage read back as **int: Go's `&pt` again. The word
+	// view is a box over the slot's order token here (a reference-bearing pointee has no address), and its reinterpret
+	// resolves the token to that box.
+	arm("word view", func() string {
+		pt := PT(&n)
+		w := (*uintptr)(unsafe.Pointer(&pt))
+		q := (**int)(unsafe.Pointer(w))
+		r := **q
+		*q = &m
+		return fmt.Sprint(r, *pt)
+	})
+	arm("word view *int", func() string {
+		ip := &n
+		w := (*uintptr)(unsafe.Pointer(&ip))
+		q := (**int)(unsafe.Pointer(w))
+		r := **q
+		*q = &m
+		return fmt.Sprint(r, *ip)
+	})
+	arm("word view holder", func() string {
+		h := holder{&n}
+		w := (*uintptr)(unsafe.Pointer(&h))
+		q := (**int)(unsafe.Pointer(w))
+		r := **q
+		*q = &m
+		return fmt.Sprint(r, *h.p)
+	})
+	arm("reflect NewAt", func() string {
+		pt := PT(&n)
+		v := reflect.NewAt(reflect.TypeOf((*int)(nil)), unsafe.Pointer(&pt))
+		r := v.Elem().Elem().Int()
+		v.Elem().Set(reflect.ValueOf(&m))
+		return fmt.Sprint(r, *pt)
+	})
+	arm("reflect NewAt holder", func() string {
+		h := holder{&n}
+		v := reflect.NewAt(reflect.TypeOf((*int)(nil)), unsafe.Pointer(&h))
+		r := v.Elem().Elem().Int()
+		v.Elem().Set(reflect.ValueOf(&m))
+		return fmt.Sprint(r, *h.p)
 	})
 }

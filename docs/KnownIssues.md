@@ -120,6 +120,22 @@ this address.
      CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers, whose panic assertion reds
      at a cure. -->
 
+## `unsafe.Slice` over pointer elements of another type is refused {#unsafe-slice-over-pointer-elements-of-another-type-is-refused}
+
+`unsafe.Slice(p, n)`, where `p` points into a slice or array whose elements hold pointers but have a different type
+than `*p`, panics with `elements that hold references cannot be viewed through another element type here`. Go
+returns a slice that shares the elements. For `type PT *int` and `s` a `[]PT`,
+`unsafe.Slice((**int)(unsafe.Pointer(&s[0])), len(s))` is refused, where Go reads and writes `s` through it. When the
+element types match, as in `unsafe.Slice(&s[0], len(s))` over a `[]*int`, the slice shares the elements, as in Go.
+To view the elements as another pointer type, convert them one at a time: `(*int)(s[i])`.
+<!-- 2026-12-17, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z, the A-reviewer's RD6 "slice view" probe): at
+     aa2ae8173b the read panicked by name ("dereference of a managed pointer with no address"); at 5d3f9c0b92, where a
+     defined pointer type became a struct over its box, unsafe.Slice's fallback built a span over reference-bearing
+     elements and the CLR's ArgumentException (unsafe.cs, "Only value types without pointers or references are
+     supported") ended the program, which no recover reaches. The fold refuses by name before the span; COORD ruled the
+     refusal right for that fold and this line owed. Pinned by PointerWordViewTests
+     .AnUnsafeSliceOverReferenceElementsOfAnotherTypeIsRefusedByName, which reds with the refusal removed. -->
+
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 

@@ -74,6 +74,7 @@ internal static void main() {
     equalityArm();
     assertArm();
     reflectArm();
+    holderArm();
     genericArm();
     collectArm();
     childArm("nil");

@@ -49,6 +49,7 @@ func main() {
 	equalityArm()
 	assertArm()
 	reflectArm()
+	holderArm()
 	genericArm()
 	collectArm()
 	childArm("nil")

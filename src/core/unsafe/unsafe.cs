@@ -2408,6 +2408,15 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // differently-typed array (a T[] view over another element type does not exist in the managed
     // model). Reading the n elements through the pinned referent is still exact; writes through the
     // result do not reach the source.
+    //
+    // An element that holds a reference has no such read: a span over its storage cannot be made (the
+    // CLR refuses it with an ArgumentException, which no recover reaches and which ended the program),
+    // and a copy would be silently wrong, since Go's slice aliases the elements and a write through it is
+    // seen through the source. `unsafe.Slice((**int)(unsafe.Pointer(&s[0])), n)` over a []PT with
+    // `type PT *int` is the shape (COORD 165611Z, the reviewer's RD6): refused by name instead.
+    if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+        throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: ptr does not point into a Go slice or array of {GoReflect.GoTypeName(typeof(T))}, and elements that hold references cannot be viewed through another element type here");
+
     fixed (T* pointer = &ptr.Value)
         return new slice<T>(new ReadOnlySpan<T>(pointer, n));
 }

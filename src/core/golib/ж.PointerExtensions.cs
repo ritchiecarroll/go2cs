@@ -272,9 +272,19 @@ namespace go;
         if (box is null || box.IsNilPointer)
             return ж<TDst>.NilBox;
 
-        // A native-backed box IS its address; reinterpreting it keeps aliasing that address.
+        // A native-backed box IS its address; reinterpreting it keeps aliasing that address. Except where the "address" is a
+        // managed ORDER TOKEN: the box is a view minted over a reference-bearing pointee that has no address (the
+        // unpinnable class at the end of this method), and no memory answers to the number. Reinterpreting it again is
+        // the number conversion of that token, which resolves it to the box it names -- `(**int)(unsafe.Pointer(w))` with
+        // `w := (*uintptr)(unsafe.Pointer(&p))` is `&p` again, as in Go -- where a native box over the token read a nil
+        // reference (COORD 165611Z, the reviewer's RD9 word view).
         if (box.IsNative)
+        {
+            if (ManagedPointerTokens.IsTaggedToken(box.NativeAddress))
+                return ж<TDst>.FromNumber(new uintptr(box.NativeAddress), NativeDerivation.Kept(box));
+
             return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
+        }
 
         // A FUNC read back out of a machine word -- `*(*func())(unsafe.Pointer(&lparam))`, the inbound
         // half of Go's closure-through-an-lParam idiom (runtime's `callback`). The word was minted by
@@ -1061,8 +1071,9 @@ internal static class ReinterpretAliasing
     // `type Pointer unsafe.Pointer`, unsafe.Pointer being a class here (NamedUnsafePointerReverseAndNil), and `(*PT)(&ip)`
     // with `type PT *int`, PT being a struct over ж<nint>. The struct's whole layout is the one object reference the source
     // slot holds, so the view aliases the slot exactly as Go's does, and the collector sees the same reference through
-    // both. The MIRROR holds for the same reason: the single-field struct read as the reference it wraps, `(**int)(&pt)`
-    // (DefinedPointerStorageReinterpret). Any other pair with a reference-typed side is not a layout this model can alias,
+    // both. The MIRROR holds for the same reason: the single-field struct read as the reference it wraps, `(**int)(&pt)`,
+    // and a one-field struct of one, `(**int)(&holder{p PT})`. DefinedPointerStorageReinterpret's holder and reflect NewAt
+    // arms are its pin: each reds when the mirror arm answers false. Any other pair with a reference-typed side is not a layout this model can alias,
     // and keeps the routes after the alias arm, where the address route refuses it by name.
     private static bool WrapsReference(Type wrapper, Type reference) =>
         UnwrapSingleField(wrapper) == reference;
@@ -1106,19 +1117,68 @@ internal static class ReinterpretAliasing
             return true;
 
         // Otherwise require the same fields in the same order, all the way down — two spellings
-        // of one shape (the `(*view)(unsafe.Pointer(h))` struct-pun).
+        // of one shape (the `(*view)(unsafe.Pointer(h))` struct-pun) — each pair at the same CLR
+        // offset. The CLR lays out a reference-bearing struct automatically (object references,
+        // then scalars, then struct-typed fields), so a single-field struct over a reference — a
+        // defined pointer type, `type UP unsafe.Pointer`, an embedded `inner{p *int}` — is placed
+        // after a scalar beside it while the bare reference it wraps is placed before it, and the
+        // two declaration orders agree where the storage does not. Go's layout follows the
+        // declaration, so such a pair cannot alias here: it keeps the routes after the alias arm,
+        // where the dereference refuses by name (ReinterpretClrFieldOrderTests).
         Type[] srcFields = FieldTypes(src), dstFields = FieldTypes(dst);
 
-        if (srcFields.Length != dstFields.Length)
+        // No fields on either side (a class, a primitive, an empty struct) is no shape to compare, and the offsets
+        // below are measured only over a value type's own fields.
+        if (srcFields.Length != dstFields.Length || srcFields.Length == 0)
             return false;
+
+        nint[] srcOffsets = ClrOffsets(src), dstOffsets = ClrOffsets(dst);
 
         for (int i = 0; i < srcFields.Length; i++)
         {
+            if (srcOffsets[i] != dstOffsets[i])
+                return false;
+
             if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i]))
                 return false;
         }
 
-        return srcFields.Length > 0;
+        return true;
+    }
+
+    private static readonly ConcurrentDictionary<Type, nint[]> s_clrOffsets = new();
+
+    // Each instance field's managed CLR offset, in FieldTypes' order: the address TypedReference gives the field, less the
+    // boxed zero's first byte, read while the box is fixed so neither can move between the two reads (GoImage.measure).
+    private static nint[] ClrOffsets(Type type) => s_clrOffsets.GetOrAdd(type, static key => MeasureClrOffsets(key));
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "A value type's zero needs no constructor: GetUninitializedObject runs none.")]
+    private static unsafe nint[] MeasureClrOffsets(Type type)
+    {
+        FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        nint[] offsets = new nint[fields.Length];
+        object zero = RuntimeHelpers.GetUninitializedObject(type);
+
+        fixed (byte* data = &Unsafe.As<RawBox>(zero).Data)
+        {
+            for (int i = 0; i < fields.Length; i++)
+            {
+                TypedReference reference = TypedReference.MakeTypedReference(zero, [fields[i]]);
+                offsets[i] = *(nint*)&reference - (nint)data;
+            }
+        }
+
+        return offsets;
+    }
+
+    // The first byte of a boxed value type's data (CoreLib's RuntimeHelpers.GetRawData): a box is its type pointer followed
+    // by the value.
+    private sealed class RawBox
+    {
+        public byte Data;
     }
 
     private static Type UnwrapSingleField(Type type)
