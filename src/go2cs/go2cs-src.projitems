@@ -673,6 +673,7 @@
     <None Include="$(MSBuildThisFileDirectory)manualTypeReceiverRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)manualTypeUnwrapBox_test.go" />
     <None Include="$(MSBuildThisFileDirectory)mapIndexShift_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeParamArrayElementAddress_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamUntypedConst_test.go" />
     <None Include="$(MSBuildThisFileDirectory)managedSliceViewRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerComments_test.go" />

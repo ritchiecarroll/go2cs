@@ -397,6 +397,52 @@ internal static nint nestedElemAddrP<P>(P p)
     return (p.Value).@in.arr[0];
 }
 
+internal static void inc(this ref cell c) { c.x++; }
+
+internal static nint elemIndexAddrP<P>(P p, nint i)
+    where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
+{
+    var q = (p?.Box).at<nint>(1);
+    q.Value = 41;
+    var r = (p?.Box).at<nint>(i);
+    r.Value += 1;
+    return p.Value[1] + p.Value[i];
+}
+
+internal static nint elemFieldAddrP<P>(P p)
+    where P : /* ~*[2]go2cs/TypeParamPointerCoreConv.cell */ ICorePointer<P, array<cell>>
+{
+    var q = (p?.Box).at<cell>(1).Ꮡx;
+    q.Value = 7;
+    var c = (p?.Box).at<cell>(0);
+    c.inc();
+    return p.Value[1].x + p.Value[0].x;
+}
+
+internal static nint elemIndexAddrExact(ж<array<nint>> Ꮡp, nint i)
+    /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var q = Ꮡp.at<nint>(1);
+    q.Value = 41;
+    var r = Ꮡp.at<nint>(i);
+    r.Value += 1;
+    return p[1] + p[i];
+}
+
+internal static nint elemFieldAddrExact(ж<array<cell>> Ꮡp)
+    /* where P : *[2]cell (erased: P renders as ж<array<cell>>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var q = Ꮡp.at<cell>(1).Ꮡx;
+    q.Value = 7;
+    var c = Ꮡp.at<cell>(0);
+    c.inc();
+    return p[1].x + p[0].x;
+}
+
 internal static void main() {
     var n = Ꮡ(new node(v: 7));
     var np = new NodePtr(n);
@@ -517,6 +563,19 @@ internal static void main() {
     var evalᴛ23 = elemAddrP(Ꮡah);
     var evalᴛ24 = nestedElemAddrP(Ꮡao);
     fmt.Println(evalᴛ21, ia.Clone(), evalᴛ22, ic.Clone(), evalᴛ23, ah.ΔClone(), evalᴛ24, ao.ΔClone());
+    ref var ja = ref heap<array<nint>>(out var Ꮡja);
+    ja = array<nint>([1, 2, 3]);
+    ref var jc = ref heap<array<cell>>(out var Ꮡjc);
+    jc = array<cell>([new(1), new(2)]);
+    ref var ka = ref heap<array<nint>>(out var Ꮡka);
+    ka = array<nint>([1, 2, 3]);
+    ref var kc = ref heap<array<cell>>(out var Ꮡkc);
+    kc = array<cell>([new(1), new(2)]);
+    var evalᴛ25 = elemIndexAddrP(Ꮡja, 2);
+    var evalᴛ26 = elemFieldAddrP(Ꮡjc);
+    var evalᴛ27 = elemIndexAddrExact(Ꮡka, 2);
+    var evalᴛ28 = elemFieldAddrExact(Ꮡkc);
+    fmt.Println(evalᴛ25, ja.Clone(), evalᴛ26, jc.Clone(), evalᴛ27, ka.Clone(), evalᴛ28, kc.Clone());
 }
 
 } // end main_package

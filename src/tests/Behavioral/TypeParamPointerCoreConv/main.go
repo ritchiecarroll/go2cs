@@ -298,6 +298,40 @@ func nestedElemAddrP[P ~*arrOuter](p P) int {
 	return (*p).in.arr[0]
 }
 
+func (c *cell) inc() { c.x++ }
+
+func elemIndexAddrP[P ~*[3]int](p P, i int) int {
+	q := &p[1]
+	*q = 41
+	r := &p[i]
+	*r += 1
+	return p[1] + p[i]
+}
+
+func elemFieldAddrP[P ~*[2]cell](p P) int {
+	q := &p[1].x
+	*q = 7
+	c := &p[0]
+	c.inc()
+	return p[1].x + p[0].x
+}
+
+func elemIndexAddrExact[P *[3]int](p P, i int) int {
+	q := &p[1]
+	*q = 41
+	r := &p[i]
+	*r += 1
+	return p[1] + p[i]
+}
+
+func elemFieldAddrExact[P *[2]cell](p P) int {
+	q := &p[1].x
+	*q = 7
+	c := &p[0]
+	c.inc()
+	return p[1].x + p[0].x
+}
+
 func main() {
 	n := &node{v: 7}
 	np := NodePtr(n)
@@ -385,4 +419,6 @@ func main() {
 	var ah arrHolder
 	var ao arrOuter
 	fmt.Println(indexP(&ia), ia, indexElemP(&ic), ic, elemAddrP(&ah), ah, nestedElemAddrP(&ao), ao)
+	ja, jc, ka, kc := [3]int{1, 2, 3}, [2]cell{{1}, {2}}, [3]int{1, 2, 3}, [2]cell{{1}, {2}}
+	fmt.Println(elemIndexAddrP(&ja, 2), ja, elemFieldAddrP(&jc), jc, elemIndexAddrExact(&ka, 2), ka, elemFieldAddrExact(&kc), kc)
 }
