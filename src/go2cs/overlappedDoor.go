@@ -174,24 +174,45 @@ func overlappedDoorNeedsHandle(proc string, submitsOrLooksUp bool) bool {
 	return submitsOrLooksUp
 }
 
-// mentionsRoutine reports whether a funnel argument names a completion routine (mkwinsyscall
-// spells the parameter completionRoutine, x/sys croutine).
+// mentionsRoutine reports whether a funnel argument names a completion routine: an identifier whose
+// name ends in "routine" (mkwinsyscall spells the parameter completionRoutine, x/sys croutine). It is
+// asked only of the arguments after the OVERLAPPED, where Win32 puts the routine, so a buffer called
+// routineBuf before it stays a retain.
 func mentionsRoutine(arg ast.Expr) bool {
 	found := false
 
 	ast.Inspect(arg, func(n ast.Node) bool {
-		if ident, ok := n.(*ast.Ident); ok {
-			name := strings.ToLower(ident.Name)
-
-			if strings.Contains(name, "routine") {
-				found = true
-			}
+		if ident, ok := n.(*ast.Ident); ok && strings.HasSuffix(strings.ToLower(ident.Name), "routine") {
+			found = true
 		}
 
 		return !found
 	})
 
 	return found
+}
+
+// sideEffectFree reports whether evaluating expr twice is the same as evaluating it once: an
+// identifier, a constant, a field or package selector of one, or a conversion of one.
+func sideEffectFree(info *types.Info, expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.Ident, *ast.BasicLit:
+		return true
+	case *ast.ParenExpr:
+		return sideEffectFree(info, e.X)
+	case *ast.SelectorExpr:
+		return sideEffectFree(info, e.X)
+	case *ast.CallExpr:
+		tv, ok := info.Types[e.Fun]
+
+		return ok && tv.IsType() && len(e.Args) == 1 && sideEffectFree(info, e.Args[0])
+	}
+
+	if tv, ok := info.Types[expr]; ok && tv.Value != nil {
+		return true
+	}
+
+	return false
 }
 
 // applyOverlappedDoor rewrites a funnel call's arguments and queues its after-call statements, when
@@ -233,8 +254,9 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 			}
 		}
 
-		// x/sys passes the routine as croutine *byte, pointer-derived, so the name is asked of every argument.
-		if routine == "default" && mentionsRoutine(arg) {
+		// x/sys passes the routine as croutine *byte, pointer-derived, so the name is asked of pointer
+		// arguments too; only after the OVERLAPPED, where Win32 puts it.
+		if routine == "default" && overlappedIndex != -1 && i > overlappedIndex && mentionsRoutine(arg) {
 			routine = args[i]
 			routineIndex = i
 		}
@@ -251,6 +273,20 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 		}
 
 		handle = args[handleIndex]
+
+		// The door reads the handle after the call, so a handle that is a call (nextFd()) is evaluated
+		// once, into a temp the system call and the door both read.
+		if !sideEffectFree(v.info, callExpr.Args[handleIndex]) {
+			if v.hoistedDecls == nil {
+				panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot hoist the handle of a %s call here; docs/Limitations.md, user-owned IOCP", proc))
+			}
+
+			tempName := fmt.Sprintf("ᴋ%d", v.syscallKeepAliveCounter)
+			v.syscallKeepAliveCounter++
+			v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;", v.newline, v.indent(v.indentLevel), tempName, handle))
+			args[handleIndex] = tempName
+			handle = tempName
+		}
 	}
 
 	switch proc {

@@ -472,12 +472,17 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     dequeue returns a nil `*Overlapped`, where Go returns the address of memory the program no longer holds. A
     program that drops a watch with a cancelled read still queued and never dequeues again keeps 32 bytes per packet.
     A request that returns success with its status not yet written counts as queued, so its block is kept the same way.
+    So does a request that returns success while an earlier one on the same `OVERLAPPED` is still in flight, even
+    when its handle skips the port on success: both requests' buffers are then held, and the `OVERLAPPED` is refused
+    on another handle, until a packet or a completed `GetOverlappedResult` releases it.
   * The struct around an `OVERLAPPED` is found only when the `OVERLAPPED` is its first field. Stepping back from a
     later field with `unsafe.Add` is refused by name.
-  * A completion routine (`ReadFileEx`, `ReadDirectoryChangesW` with a non-zero routine, or a non-nil `croutine` to
-    `WSASend`, `WSARecv`, `WSASendTo` or `WSARecvFrom`) is refused by name.
-  * The handle is the call's first argument, whatever its Go type is called. A call go2cs routes this way whose first
-    argument is missing or a pointer stops the conversion with an error that names the call.
+  * A completion routine is refused by name: `ReadFileEx`, `ReadDirectoryChangesW` with a non-zero routine, a non-nil
+    `croutine` to `golang.org/x/sys/windows`'s `WSASend`, `WSARecv`, `WSASendTo` or `WSARecvFrom`, or to `syscall`'s
+    `WSASendTo`. `syscall`'s `WSASend`, `WSARecv` and `WSARecvFrom` are hand-written to reach the system's poller,
+    and do not refuse one.
+  * The handle is the call's first argument, whatever its Go type is called, evaluated once. A call go2cs routes this
+    way whose first argument is missing or a pointer stops the conversion with an error that names the call.
   * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
     The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
     `GetOverlappedResult` reports the operation complete.
