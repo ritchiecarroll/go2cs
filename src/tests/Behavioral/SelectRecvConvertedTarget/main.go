@@ -345,4 +345,11 @@ func main() {
 	fmt.Println("nil func is nil:", nilFunc(cf))
 	ch <- &node{13}
 	fmt.Println("read first:", readFirst(ch))
+
+	ce <- nil
+	tp := toAnyT(ce)
+	fmt.Printf("type param nil pointer: %v %T\n", tp == nil, tp)
+	cerr := make(chan error, 1)
+	cerr <- nil
+	fmt.Println("type param nil error is nil:", toAnyT(cerr) == nil)
 }

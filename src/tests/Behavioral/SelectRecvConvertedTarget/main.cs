@@ -429,6 +429,13 @@ internal static void main() {
     fmt.Println("nil func is nil:", nilFunc(cf));
     ch.ᐸꟷ(Ꮡ(new node(13)));
     fmt.Println("read first:", readFirst(ch));
+
+    ce.ᐸꟷ(default);
+    var tp = toAnyT(ce);
+    fmt.Printf("type param nil pointer: %v %T\n"u8, tp == nil, tp);
+    var cerr = new channel<error>(1);
+    cerr.ᐸꟷ(default);
+    fmt.Println("type param nil error is nil:", toAnyT(cerr) == nil);
 }
 
 } // end main_package
