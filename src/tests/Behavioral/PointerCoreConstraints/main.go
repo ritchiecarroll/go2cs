@@ -183,6 +183,7 @@ func main() {
 
 	erasedValues()
 	erasedTypeArgs()
+	erasedLiterals()
 
 	// an erased pointer-core parameter into an interface
 	v := &ev{n: 1}

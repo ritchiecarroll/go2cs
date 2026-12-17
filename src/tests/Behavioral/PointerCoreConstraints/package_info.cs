@@ -54,9 +54,10 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("erasedliterals.go", "erasedliterals.cs", "AAYSwoKCgoKmooKCgoKmwoKCgoKCgubCgoKCggAKBsKCiIKClKaCAAkCgoKCgg==")]
 [assembly: GoPositionMap("erasedtypeargs.go", "erasedtypeargs.cs", "AAwUkPigpMKCgoKClKbCgoKmwoKCgoKCgoKCgoKCgoKClKaCgoKC")]
 [assembly: GoPositionMap("erasedvalues.go", "erasedvalues.cs", "AAoWooKmwKSigoKCgoKmooKmooKUgrzApIKCgoKUgqSClIKC", "36-36:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgpaCgoKCgoKWgoKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKWgoKCgoKCloKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,9 +73,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct anonStruct_st<P> {}
     internal partial struct cell {}
     internal partial struct ev {}
     internal partial struct intSlot<P> {}
+    [GoLocalName("pair")] internal partial struct localPair_pair<P> {}
+    internal partial struct localPair_st<P> {}
     internal partial struct slotOf<P, T> {}
     internal partial struct thing {}
     internal partial struct viaField_type {}
