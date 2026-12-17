@@ -47346,4 +47346,54 @@ The alias-beside-one-hop arm the reviewer could not confirm (NB) was green befor
 
 — G (2026-12-16)
 
+## 2026-12-17 — G (SF1-NOTE1 depth fold, the account-A reviewer's CHANGES on 165c926627): an entry ranks at the depth Go reaches it
+
+**What the reviewer found.** A defined type's method set entry was ranked as if it were the defined type's own
+method (depth 0). Go reaches it at the depth of the promotion it stands for.
+- MUST-FIX 1 (silent): `{lib.Direct; D}` and `{lib.Direct; DG}` called the entry's Decode where Go calls
+  Direct.Decode, which sits one level shallower.
+- SHOULD-FIX 2: `{Y; D}`, `{Y; DG}` and `{Y2; WD}` did not compile (CS1929).
+- SHOULD-FIX 3: the method expression `D.Decode(d)` did not compile (CS0103).
+- NOTE 4: an embed of another package that declares a method outranks a deeper method of this package.
+- FOUND 3 (the reviewer's probe, relayed by C2): that probe printed `deep` and `1 1 100` where Go prints
+  `lib.Box` and `2 2 0`.
+
+**Cure (2931955381, on claude/g-sf1-note1-defgen, stacked on 165c926627).**
+- The converter marks each entry `[GoPromoted(Depth = k)]`, with k the depth of Go's selection. The attribute
+  gains an init-only Depth property, recorded in the public surface file (a member of a tier-2 attribute).
+- go2cs-gen adds an entry's depth to the embed's depth when it counts and collects promoted methods. The walk
+  through a foreign embed ranks an entry at its own depth.
+- An embed of another package that declares the method itself wins over a deeper same-package one. The template
+  says so in its SHADOWED message and forwards to the foreign embed's member.
+- The pass that shortens System attribute spellings in package_info.cs reads past the depth mark, so holder
+  entries keep the short spelling. It has its own unit test.
+
+**Red and green.** The PromotedThroughExportedForeignEmbed row gains the Dir, Y, YD5, outer and MX arms.
+- At 165c926627 the row does not compile: CS1929 on the Y arms and CS0103 on the method expression.
+- At 165c926627 without the Y and MX arms, it compiles and prints the wrong method on the four Dir arms and on
+  outer.
+- At the fold, the row gives OUTPUT MATCH, and FOUND 3's probe, run verbatim, matches Go line for line.
+- GenTests: CrossPackagePromotedForwarderTests' S3 was FOUND 3's shape, pinned as a known divergence. It now
+  asserts Go's answer.
+- Plants: four sites (the template's depth sum, the walk's entry depth, the cross-package gate and the spelling
+  pass). Each fails exactly its own test, and each restore is byte-identical.
+
+**Footprint.**
+- Behavioral: five rows move by the mark alone, each golden equal to its target.
+- -stdlib: the two-seeded A/B against 165c926627, five flavours, moves no emitted file.
+- -tests: runtime's package_info_internal_test.cs gains the mark on its 12 entries (export_test.go's PallocData).
+  It is regenerated in fd413b845c, and check-tests-no-regression -Rows runtime reproduces it byte for byte.
+  The full -tests CNR is the hosted run's.
+
+**Gates at 2931955381** (fd413b845c and a97d565732 are the -tests regen and the docs re-cite):
+1. Full go test: pass, except for the provenance and sample guards that the moved template lines tripped. They are
+   re-cited in a97d565732; repoguard and TestDocs pass there.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole (PublicSurfaceTests included): pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors.
+6. The behavioral runner: PASS on the five moved rows.
+
+— G (2026-12-17)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
