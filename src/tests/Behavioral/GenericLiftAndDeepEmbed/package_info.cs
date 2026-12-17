@@ -72,13 +72,13 @@ public static partial class main_package
     [GoLocalName("entry")] [GoValueClone("k", "v")] internal partial struct Count_entry<K, V> {}
     internal partial struct bag<T> {}
     [GoValueClone("ΔK", "ΔV")] internal partial struct entries_R0<K, V> {}
-    [GoLocalName("ap")] internal partial struct localKinds_ap {}
-    [GoLocalName("arr")] internal partial struct localKinds_arr {}
-    [GoLocalName("ch")] internal partial struct localKinds_ch {}
-    [GoLocalName("nest")] internal partial struct localKinds_nest {}
-    [GoLocalName("ks")] internal partial struct localOneOfTwo_ks {}
-    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs {}
-    [GoLocalName("ts")] internal partial struct size_ts {}
+    [GoLocalName("ap")] internal partial struct localKinds_ap<V> {}
+    [GoLocalName("arr")] internal partial struct localKinds_arr<V> {}
+    [GoLocalName("ch")] internal partial struct localKinds_ch<V> {}
+    [GoLocalName("nest")] internal partial struct localKinds_nest<V> {}
+    [GoLocalName("ks")] internal partial struct localOneOfTwo_ks<K, V> {}
+    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs<V> {}
+    [GoLocalName("ts")] internal partial struct size_ts<T> {}
     public partial interface Getter<T> {}
     [GoValueClone("Val")] public partial struct Box<T> {}
     [GoValueClone("k", "v")] public partial struct Entry<Key, Value> {}

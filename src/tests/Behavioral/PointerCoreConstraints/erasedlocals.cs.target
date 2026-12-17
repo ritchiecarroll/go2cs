@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal partial struct localErasedTypes_ps /*[]P*/;
+internal partial struct localErasedTypes_ps /*[]ж<cell>*/;
 
 internal partial struct localErasedTypes_mp /*map[ж<cell>, nint]*/;
 
@@ -19,25 +19,25 @@ internal static (nint, nint) localErasedTypes(ж<cell> Ꮡp)
     return (len(s), m[Ꮡp] + (p).v);
 }
 
-internal partial struct localBoundTypes_mp /*map[ж<T>, T]*/;
+internal partial struct localBoundTypes_mp<T> /*map[ж<T>, T]*/;
 
-internal partial struct localBoundTypes_ps /*[2]P*/;
+internal partial struct localBoundTypes_ps<T> /*[2]ж<T>*/;
 
 internal static (nint, bool) localBoundTypes<T>(ж<T> p, T t)
     /* where P : *T (erased: P renders as ж<T>) */
 {
-    var m = new localBoundTypes_mp(new map<ж<T>, T>{[p] = t.ΔCopy()});
-    var a = new localBoundTypes_ps(new array<ж<T>>(2){[1] = p});
+    var m = new localBoundTypes_mp<T>(new map<ж<T>, T>{[p] = t.ΔCopy()});
+    var a = new localBoundTypes_ps<T>(new array<ж<T>>(2){[1] = p});
     return (len(m), AreEqual(a[1], p) && a[0] == nil);
 }
 
 internal static @string pointerIfaceElems(ж<ev> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var s = new slice<fmt.Stringer>(2){[1] = new evжStringer(p)};
-    var a = new array<fmt.Stringer>(3){[2] = new evжStringer(p)};
-    var m = new map<nint, fmt.Stringer>{[1] = new evжStringer(p)};
-    var l = slice<fmt.Stringer>([new evжStringer(p)]);
+    var s = new slice<fmt.Stringer>(2){[1] = new evжStringer(Ꮡp)};
+    var a = new array<fmt.Stringer>(3){[2] = new evжStringer(Ꮡp)};
+    var m = new map<nint, fmt.Stringer>{[1] = new evжStringer(Ꮡp)};
+    var l = slice<fmt.Stringer>([new evжStringer(Ꮡp)]);
     p.n++;
     return fmt.Sprint(s[1], a[2], m[1], l[0], s[0] == nil, len(a));
 }

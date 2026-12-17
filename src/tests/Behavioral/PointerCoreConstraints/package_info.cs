@@ -79,8 +79,8 @@ public static partial class main_package
     internal partial struct cell {}
     internal partial struct ev {}
     internal partial struct intSlot<P> {}
-    [GoLocalName("mp")] internal partial struct localBoundTypes_mp {}
-    [GoLocalName("ps")] internal partial struct localBoundTypes_ps {}
+    [GoLocalName("mp")] internal partial struct localBoundTypes_mp<T> {}
+    [GoLocalName("ps")] internal partial struct localBoundTypes_ps<T> {}
     [GoLocalName("mp")] internal partial struct localErasedTypes_mp {}
     [GoLocalName("ps")] internal partial struct localErasedTypes_ps {}
     [GoLocalName("pair")] internal partial struct localPair_pair<T> {}
