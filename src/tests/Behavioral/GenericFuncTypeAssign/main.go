@@ -61,6 +61,47 @@ func twoParams[K comparable, V any](m map[K]V) pair[K, V] {
 	return plainP
 }
 
+func sliceElems[T any](h func() T) T {
+	fs := []gf[T]{h, h}
+	return fs[1]()
+}
+
+func arrayElems[T any](h func() T) T {
+	as := [2]gf[T]{h, h}
+	return as[0]()
+}
+
+func keyedElems[T any](h func() T) T {
+	ks := []gf[T]{1: h}
+	return ks[1]()
+}
+
+type sbox[T any] struct{ f func() T }
+
+type gbox[T any] struct{ g gf[T] }
+
+func plainField[T any](x gf[T]) T {
+	b := sbox[T]{f: x}
+	return b.f()
+}
+
+func namedField[T any](h func() T) T {
+	b := gbox[T]{g: h}
+	return b.g()
+}
+
+type nf func() int
+
+func nested(h func() int) int {
+	fs := [][]nf{{h}, {h, h}}
+	return fs[1][1]()
+}
+
+func nestedGeneric[T any](h func() T) T {
+	fs := [][]gf[T]{{h}, {h, h}}
+	return fs[1][0]()
+}
+
 func main() {
 	fmt.Println(plain(func() int { return 7 }))
 	fmt.Println(assign(func() string { return "s" }))
@@ -71,4 +112,11 @@ func main() {
 	fmt.Println(inLiteral(func() string { return "lit" }))
 	fmt.Println(box[int]{v: 42}.getter()())
 	fmt.Println(twoParams(map[string]int{"a": 1})("a"))
+	fmt.Println(sliceElems(func() int { return 5 }))
+	fmt.Println(arrayElems(func() string { return "arr" }))
+	fmt.Println(keyedElems(func() int { return 9 }))
+	fmt.Println(plainField(gf[string](func() string { return "fld" })))
+	fmt.Println(namedField(func() int { return 13 }))
+	fmt.Println(nested(func() int { return 17 }))
+	fmt.Println(nestedGeneric(func() string { return "nest" }))
 }
