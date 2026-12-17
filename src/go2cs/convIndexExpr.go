@@ -202,6 +202,14 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// Value, which names the array rather than a copy, so `p[1] = 9` writes through p, as a range over p
 			// reads it (visitRangeStmt). The bare `p[1]` indexed P itself (CS0021).
 			ptrDeref = ".Value"
+		} else if _, erased := v.paramPointerType(typeAndVal.Type); erased {
+			// An ERASED type parameter (`[P *[3]int]`) is its pointer's box, ж<[N]E>, so it indexes through the box's
+			// Value as the plain pointer arm above does. Only the parameter's own name is the deref alias that indexes
+			// directly; reached any other way, `ps[0][1]`, `(*pp)[1]`, `getE(p)[1]`, a local `q := p`, it indexed the
+			// box itself (CS0021).
+			if ident, isBare := ast.Unparen(indexExpr.X).(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(ident) {
+				ptrDeref = ".Value"
+			}
 		}
 	}
 
