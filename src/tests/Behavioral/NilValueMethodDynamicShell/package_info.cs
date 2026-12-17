@@ -36,8 +36,13 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(go.go.nilvaluelib_package.FG<>), typeof(shower), Pointer = true)]
+[assembly: GoImplement<K, eventer>(Pointer = true)]
 [assembly: GoImplement<cell, stringer>(Pointer = true)]
 [assembly: GoImplement<derived, namer>(Pointer = true)]
+[assembly: GoImplement<go.go.nilvaluelib_package.D, shower>(Pointer = true)]
+[assembly: GoImplement<go.go.nilvaluelib_package.T, shower>(Pointer = true)]
+[assembly: GoImplement<time_package.Time, fmt_package.Stringer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsk2AAKFNgADRKCgoKmkpaCgpSogpSklKiWlIKClJKSkoKClIKUkpKSgg==", "46-50:1;83-83:1;84-84:2;85-85:3;86-86:4;87-87:5;88-88:6;93-93:7;94-94:8;95-95:9;96-96:10;97-97:11", "", "", "", "50:39,51:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA402AAKFNgADRKCgoKmkpaCgpSogpSklKiW2pbY2pSCgpSSkpKCgpSClJKSkoKUgoKCgoKUkoKSgpKCkoKS", "54-58:1;108-108:1;109-109:2;110-110:3;111-111:4;112-112:5;113-113:6;118-118:7;119-119:8;120-120:9;121-121:10;122-122:11;131-131:12;132-132:13;133-133:14;134-134:15;135-135:16;136-136:17;137-137:18;138-138:19;139-139:20;140-140:21", "", "", "", "53:39,54:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,7 +72,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface eventer {}
     internal partial interface namer {}
+    internal partial interface shower {}
     internal partial interface stringer {}
     internal partial struct @base {}
     internal partial struct cell {}
@@ -75,6 +82,7 @@ public static partial class main_package
     internal partial struct inner {}
     internal partial struct outer {}
     internal partial struct point {}
+    public partial struct K {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -85,5 +93,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgoꓸnilvaluelib() => builtin.initPackage(typeof(global::go.go.nilvaluelib_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

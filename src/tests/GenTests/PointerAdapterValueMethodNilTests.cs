@@ -37,9 +37,12 @@ public class PointerAdapterValueMethodNilTests
 
         internal static nint Grow(this ref cell c) { c.v++; return c.v; }
 
+        internal static @string @event(this cell c) { return "event"; }
+
         partial interface stringer {
             @string String();
             nint Grow();
+            @string @event();
         }
 
         } // end nilfwd_package
@@ -102,5 +105,44 @@ public class PointerAdapterValueMethodNilTests
         StringAssert.Contains(adapter, "global::go.GoReflect.ValueMethodRecv(m_box, \"String\").Value.String()");
         Assert.IsFalse(adapter.Contains("m_box.Value.String()"), "the declared value method no longer reads the box's Value getter");
         StringAssert.Contains(adapter, "m_box.Grow()", "a pointer-receiver method binds the box itself");
+    }
+
+    [TestMethod]
+    public void AKeywordNamedValueMethodPassesItsGoName()
+    {
+        // Failing-first record (2026-12-16): the forwarder passed "@event", the C# spelling, which golib finds no
+        // method by, so the text read main.K.@event where Go reads main.K.event.
+        string adapter = Generate();
+
+        StringAssert.Contains(adapter, "global::go.GoReflect.ValueMethodRecv(m_box, \"event\").Value.@event()");
+        Assert.IsFalse(adapter.Contains("\"@event\""), "the name golib reads carries no C# keyword escape");
+    }
+
+    private static string Generate()
+    {
+        CSharpParseOptions options = new(LanguageVersion.Preview);
+
+        CSharpCompilation input = CSharpCompilation.Create("nilfwd",
+            [
+                CSharpSyntaxTree.ParseText(PackageSource, options, path: "nilfwd.cs"),
+                CSharpSyntaxTree.ParseText(PackageInfo, options, path: "package_info.cs"),
+                CSharpSyntaxTree.ParseText(Usings, options, path: "nilfwd.GlobalUsings.g.cs")
+            ],
+            GoInterfaceMemberGuardTests.References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(GoInterfaceMemberGuardTests.AllGenerators().ToArray())
+            .WithUpdatedParseOptions(options)
+            .RunGeneratorsAndUpdateCompilation(input, out Compilation output, out _);
+
+        using MemoryStream image = new();
+        EmitResult emitted = output.Emit(image);
+
+        Assert.IsTrue(emitted.Success, string.Join("\n", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
+
+        return driver.GetRunResult().Results
+            .SelectMany(result => result.GeneratedSources)
+            .Single(source => source.HintName.Contains("cell") && source.HintName.Contains("stringer") && source.HintName.Contains("-ptr"))
+            .SourceText.ToString();
     }
 }

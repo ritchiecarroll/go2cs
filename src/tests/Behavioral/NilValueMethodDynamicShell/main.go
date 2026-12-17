@@ -10,8 +10,16 @@ package main
 // cell and derived are converted to an interface in the SOURCE too, by a call to a //go:noinline function that takes
 // the interface: that call keeps Go's wrapper, and it makes go2cs record the pair, so a later assertion from any
 // reaches the same adapter the source conversion uses rather than a shell built at run time.
+//
+// time.Time, nilvaluelib.T and nilvaluelib.FG[int] are types of ANOTHER package, so their adapter is built from the
+// referenced assembly's metadata; K's value method is named event, a C# keyword, and Go's text names it event.
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+
+	lib "go/nilvaluelib"
+)
 
 type point struct{ x, y int }
 
@@ -76,6 +84,23 @@ func callStatic(s stringer) string { return s.String() }
 //go:noinline
 func callNamer(n namer) string { return n.Name() }
 
+type shower interface{ Show() string }
+
+//go:noinline
+func callShow(s shower) string { return s.Show() }
+
+//go:noinline
+func callString(s fmt.Stringer) string { return s.String() }
+
+type K struct{ n int }
+
+func (k K) event() string { return fmt.Sprint("K ", k.n) }
+
+type eventer interface{ event() string }
+
+//go:noinline
+func callEvent(e eventer) string { return e.event() }
+
 func main() {
 	var np *point
 	var no *outer
@@ -95,4 +120,22 @@ func main() {
 	try("promoted, nil, source conversion", func() string { return callNamer(nd) })
 	try("declared, non-nil, source conversion", func() string { return callStatic(&cell{6}) })
 	try("promoted, non-nil, source conversion", func() string { return callNamer(&derived{base{7}}) })
+
+	var tm *time.Time
+	var lt *lib.T
+	var lg *lib.FG[int]
+	var ld *lib.D
+	var nk *K
+	day := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
+
+	try("foreign declared, nil, source conversion", func() string { return callString(tm) })
+	try("foreign declared, non-nil, source conversion", func() string { return callString(&day) })
+	try("sibling package declared, nil", func() string { return callShow(lt) })
+	try("sibling package declared, non-nil", func() string { return callShow(lib.NewT(8)) })
+	try("sibling package promoted, nil", func() string { return callShow(ld) })
+	try("sibling package promoted, non-nil", func() string { return callShow(lib.NewD(11)) })
+	try("sibling package generic declared, nil", func() string { return callShow(lg) })
+	try("sibling package generic declared, non-nil", func() string { return callShow(lib.NewFG(9)) })
+	try("keyword-named declared, nil", func() string { return callEvent(nk) })
+	try("keyword-named declared, non-nil", func() string { return callEvent(&K{10}) })
 }
