@@ -184,6 +184,7 @@ func main() {
 	erasedValues()
 	erasedTypeArgs()
 	erasedLiterals()
+	erasedLocals()
 
 	// an erased pointer-core parameter into an interface
 	v := &ev{n: 1}

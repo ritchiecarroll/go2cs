@@ -52,7 +52,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSC", "76-76:1;117-117:1;143-143:1;147-147:2")]
+[assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpg==", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,7 +70,15 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoLocalName("entry")] [GoValueClone("k", "v")] internal partial struct Count_entry<K, V> {}
+    internal partial struct bag<T> {}
     [GoValueClone("ΔK", "ΔV")] internal partial struct entries_R0<K, V> {}
+    [GoLocalName("ap")] internal partial struct localKinds_ap {}
+    [GoLocalName("arr")] internal partial struct localKinds_arr {}
+    [GoLocalName("ch")] internal partial struct localKinds_ch {}
+    [GoLocalName("nest")] internal partial struct localKinds_nest {}
+    [GoLocalName("ks")] internal partial struct localOneOfTwo_ks {}
+    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs {}
+    [GoLocalName("ts")] internal partial struct size_ts {}
     public partial interface Getter<T> {}
     [GoValueClone("Val")] public partial struct Box<T> {}
     [GoValueClone("k", "v")] public partial struct Entry<Key, Value> {}
@@ -91,5 +100,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }

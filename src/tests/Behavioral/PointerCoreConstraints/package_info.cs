@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<ev, fmt_package.Stringer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,9 +56,10 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("erasedliterals.go", "erasedliterals.cs", "AAYSwoKCgoKmooKCgoKmwoKCgoKCgubCgoKCggAKBsKCiIKClKaCAAkCgoKCgg==")]
+[assembly: GoPositionMap("erasedlocals.go", "erasedlocals.cs", "AAoSwoaCguaihoKmooKCgoKCpoKCgoKC")]
 [assembly: GoPositionMap("erasedtypeargs.go", "erasedtypeargs.cs", "AAwUkPigpMKCgoKClKbCgoKmwoKCgoKCgoKCgoKCgoKClKaCgoKC")]
 [assembly: GoPositionMap("erasedvalues.go", "erasedvalues.cs", "AAoWooKmwKSigoKCgoKmooKmooKUgrzApIKCgoKUgqSClIKC", "36-36:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKWgoKCgoKCloKCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKCloKCgoKCgpaCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,6 +79,10 @@ public static partial class main_package
     internal partial struct cell {}
     internal partial struct ev {}
     internal partial struct intSlot<P> {}
+    [GoLocalName("mp")] internal partial struct localBoundTypes_mp {}
+    [GoLocalName("ps")] internal partial struct localBoundTypes_ps {}
+    [GoLocalName("mp")] internal partial struct localErasedTypes_mp {}
+    [GoLocalName("ps")] internal partial struct localErasedTypes_ps {}
     [GoLocalName("pair")] internal partial struct localPair_pair<T> {}
     internal partial struct localPair_st<T> {}
     internal partial struct slotOf<P, T> {}
