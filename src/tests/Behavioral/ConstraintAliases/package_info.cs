@@ -28,11 +28,6 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoTypeAlias("AnyAlias", "object")]
-[assembly: GoTypeAlias("Cmp2", "go.main_package.Cmp")]
-[assembly: GoTypeAlias("CmpAlias", "go.comparable")]
-[assembly: GoTypeAlias("CmpIfaceAlias", "go.main_package.Cmp")]
-[assembly: GoTypeAlias("NumAlias", "go.main_package.Number")]
-[assembly: GoTypeAlias("NumStringAlias", "go.main_package.NumString")]
 [assembly: GoTypeAlias("Stringish", "go.fmt_package.Stringer")]
 // </ExportedTypeAliases>
 
@@ -60,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABs4AAsWlJCUwKSQlJCUkJSQlJCUkJSQlJCUkJSQyMDUgoKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABo4AAwWlJSgpJSUlJSUkJSQlJCUkJSQuKDUgoKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,7 +74,6 @@ public static partial class main_package
     internal partial struct label {}
     internal partial struct set<K> {}
     public partial interface Cmp {}
-    [GoLocalName("Cmp2")] public partial interface Cmp2ᴅ {}
     public partial interface NumString<ΔT> {}
     public partial interface Number<ΔT> {}
     public partial struct Celsius {}

@@ -1,10 +1,5 @@
-global using CmpAlias = go.comparable;
 global using AnyAlias = object;
-global using CmpIfaceAlias = go.main_package.Cmp;
-global using Cmp2 = go.main_package.Cmp;
-global using NumAlias = go.main_package.Number;
 global using Stringish = go.fmt_package.Stringer;
-global using NumStringAlias = go.main_package.NumString;
 
 namespace go;
 
@@ -14,14 +9,18 @@ using cmplib = ConstraintAliases.cmplib_package;
 using ConstraintAliases;
 
 partial class main_package {
+// type CmpAlias = comparable
 
 partial interface Cmp {
 }
+// type CmpIfaceAlias = Cmp
+// type Cmp2 Cmp
 
 partial interface Number<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ {
     //  Type constraints: ~int | ~float64
     // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
 }
+// type NumAlias = Number
 
 partial struct Celsius /*num:nint*/;
 
@@ -32,6 +31,7 @@ partial interface NumString<ΔT> /*operators = Sum, Arithmetic, Integer, Compara
     // Derived operators: +, -, *, /, %, &, |, ^, <<, >>, ==, !=, <, <=, >, >=
     @string String();
 }
+// type NumStringAlias = NumString
 
 partial struct label {
     internal @string s;
@@ -39,44 +39,30 @@ partial struct label {
 
 internal static @string String(this ref label l) { return "<"u8 + l.s + ">"u8; }
 
-internal static bool eqAlias<T>(T a, T b)
-    where T : CmpAlias
-{ return AreEqual(a, b); }
+internal static bool eqAlias<T>(T a, T b) { return AreEqual(a, b); }
 
-internal static @string show<T>(T v)
-    where T : AnyAlias
-{
+internal static @string show<T>(T v) {
     v = v.ΔCopy();
 
     return fmt.Sprint((v).OrTypedNilOf());
 }
 
-internal static bool eqWrap<T>(T a, T b)
-    where T : /* interface{comparable} */ interface{comparable}, new()
-{ return AreEqual(a, b); }
+internal static bool eqWrap<T>(T a, T b) { return AreEqual(a, b); }
 
-internal static bool eqWrapAlias<T>(T a, T b)
-    where T : /* interface{ConstraintAliases.CmpAlias} */ new()
-{ return AreEqual(a, b); }
+internal static bool eqWrapAlias<T>(T a, T b) { return AreEqual(a, b); }
 
-internal static bool eqNamed<T>(T a, T b)
-    where T : /* Cmp */ Cmp, new()
-{ return AreEqual(a, b); }
+internal static bool eqNamed<T>(T a, T b) { return AreEqual(a, b); }
 
-internal static bool eqNamedAlias<T>(T a, T b)
-    where T : CmpIfaceAlias
-{ return AreEqual(a, b); }
+internal static bool eqNamedAlias<T>(T a, T b) { return AreEqual(a, b); }
 
-internal static bool eqDefined<T>(T a, T b)
-    where T : /* Cmp2 */ Cmp2, new()
-{ return AreEqual(a, b); }
+internal static bool eqDefined<T>(T a, T b) { return AreEqual(a, b); }
 
 internal static T sum<T>(T a, T b)
-    where T : NumAlias
+    where T : /* Number */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
 internal static T sumInline<T>(T a, T b)
-    where T : cmplib.Num
+    where T : /* interface{~int | ~float64} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
 internal static @string str<T>(T v)
@@ -84,19 +70,16 @@ internal static @string str<T>(T v)
 { return v.String(); }
 
 internal static @string describe<T>(T v)
-    where T : NumStringAlias
+    where T : NumString<T>, new()
 { return (v + builtin.ConvertToType<T>(1)).String(); }
 
 internal static @string describeInline<T>(T v)
-    where T : cmplib.NumStr
+    where T : ConstraintAliases.cmplib_package.NumStrᴛ1<T>, new()
 { return (v * builtin.ConvertToType<T>(2)).String(); }
 
-partial struct set<K> /*map[K, bool]*/
-    where K : CmpAlias;
+partial struct set<K> /*map[K, bool]*/;
 
-internal static void add<K>(this set<K> s, K k)
-    where K : CmpAlias
-{
+internal static void add<K>(this set<K> s, K k) {
     k = k.ΔCopy();
 
     s[k] = true;

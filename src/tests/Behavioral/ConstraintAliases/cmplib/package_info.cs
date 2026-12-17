@@ -29,9 +29,6 @@ using static go.ConstraintAliases.cmplib_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b207e696e747d", "NumStrᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b7e696e74207c207e666c6f617436347d", "Numᴛ1")]
-[assembly: GoTypeAlias("Key", "go.comparable")]
-[assembly: GoTypeAlias("Num", "go.ConstraintAliases.cmplib_package.Numᴛ1")]
-[assembly: GoTypeAlias("NumStr", "go.ConstraintAliases.cmplib_package.NumStrᴛ1")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -54,7 +51,7 @@ using static go.ConstraintAliases.cmplib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("cmplib.go", "cmplib.cs", "AA0UooKCpg==")]
+[assembly: GoPositionMap("cmplib.go", "cmplib.cs", "AAsUgoKCpg==")]
 // </GoSourcePositionMaps>
 
 namespace go.ConstraintAliases;
