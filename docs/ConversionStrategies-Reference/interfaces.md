@@ -497,7 +497,9 @@ test package.)
 
 The receiver simple name only PRE-FILTERS that scan. It is read without type arguments, so a generic
 struct's `this ж<Cache<K, V>>` passes, and a receiver spelled through a using alias of another name
-(`using Chain = …poolChain;` with `this ж<Chain>`) passes when the method's file declares that alias.
+(`using Chain = …poolChain;` with `this ж<Chain>`) passes when that alias is in scope there: the
+method's file declares it, or any file declares it as a global using, which is how the converter
+writes a Go alias (`type LineReader = lineReader` in internal/runtime/cgroup's export_test.go).
 Each candidate's receiver is then bound in the compilation, and the method counts only when the
 bound type is the struct itself or, for a generic struct, an instantiation of its definition (its
 `ж` type argument for the direct form). A struct with no local declaration can still share its
@@ -524,7 +526,10 @@ FindStructDeclaration's base-name + arity fallback in GeneratorExecutionContextE
 the package (the reviewer's probe FB1 emitted BoxжSink<T> over main's ж<Box<T>>); the prefilter's
 GetSimpleName kept type arguments, so a generic receiver never reached IsReceiverTypeOf; an aliased
 receiver of another name never passed the prefilter. Row red at 78629cbad4: CS0246 x2, CS1501,
-CS1929. -->
+CS1929. Fold (COORD 20261217T191147Z): the alias check read only the method's own file, though the
+converter writes an alias as a global using in its declaring file; and a verbatim generic name
+(`@event<int>`) kept its @ against a symbol Name that has none. std census of in-package _test.go
+methods whose receiver is an alias: 2, both in internal/runtime/cgroup, beside their alias. -->
 <!-- 2026-12-17, seat
 claude/p2-foreign-adapter-same-name: GetBoxReceiverMethodNamesBySimpleName and
 GetRefReceiverMethodNamesBySimpleName took a simple name until this seat; their doc comment said a
