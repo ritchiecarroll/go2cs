@@ -12,23 +12,23 @@ internal static T Get<T>(this gval<T> g) { return g.v.ΔCopy(); }
 
 internal static void Set<T>(this ref gval<T> g, T v) { g.v = v.ΔCopy(); }
 
-internal partial interface localIface_getter /*dyn*/ {
+internal partial interface localIface_getter<T> /*dyn*/ {
     T Get();
 }
 
 internal static (bool, T) localIface<T>(T v) {
-    localIface_getter g = default;
+    localIface_getter<T> g = default;
     var isNil = g == nil;
     g = new gval<T>(v.ΔCopy());
     return (isNil, g.Get());
 }
 
-internal partial interface localIfaceSecond_setter /*dyn*/ {
+internal partial interface localIfaceSecond_setter<V> /*dyn*/ {
     void Set(V _);
 }
 
 internal static V localIfaceSecond<K, V>(K k, V v) {
-    localIfaceSecond_setter s = new gvalжlocalIfaceSecond_setter<V>(Ꮡ(new gval<V>()));
+    localIfaceSecond_setter<V> s = new gvalжlocalIfaceSecond_setter<V>(Ꮡ(new gval<V>()));
     s.Set(v);
     return s._<ж<gval<V>>>().Get();
 }

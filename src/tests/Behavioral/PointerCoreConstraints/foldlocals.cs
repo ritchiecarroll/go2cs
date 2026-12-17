@@ -17,37 +17,35 @@ partial interface incr {
 internal static nint keyedInnerElems(ж<ctr> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var g = slice<slice<incr>>([new golib.SparseArray<incr>{[1] = new ctrжincr(p)}.slice()]);
+    var g = slice<slice<incr>>([new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡp)}.slice()]);
     g[0][1].Inc();
-    var m = new map<@string, slice<incr>>{["k"] = new golib.SparseArray<incr>{[0] = new ctrжincr(p)}.slice()};
+    var m = new map<@string, slice<incr>>{["k"] = new golib.SparseArray<incr>{[0] = new ctrжincr(Ꮡp)}.slice()};
     m["k"][0].Inc();
-    var a = new array<incr>[]{new golib.SparseArray<incr>{[1] = new ctrжincr(p)}.array(2)}.array();
+    var a = new array<incr>[]{new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡp)}.array(2)}.array();
     a[0][1].Inc();
     return p.n;
 }
 
-internal static nint addrErased(ж<cell> Ꮡp)
+internal static nint addrErased(ж<cell> pʗp)
     /* where P : *cell (erased: P renders as ж<cell>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
     ref var p = ref heap(pʗp, out var Ꮡp);
 
     var q = Ꮡp;
     ((q.ValueSlot).Value).v = 3;
-    return (p).v;
+    return (p.Value).v;
 }
 
-internal static (nint, bool) repointErased(ж<cell> Ꮡp, ж<cell> Ꮡother)
+internal static (nint, bool) repointErased(ж<cell> pʗp, ж<cell> Ꮡother)
     /* where P : *cell (erased: P renders as ж<cell>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
     ref var other = ref Ꮡother.DerefOrNull();
     ref var p = ref heap(pʗp, out var Ꮡp);
 
     var q = Ꮡp;
     q.ValueSlot = Ꮡother;
-    (p).v = 9;
-    return ((other).v, AreEqual(Ꮡp, Ꮡother));
+    (p.Value).v = 9;
+    return ((other).v, AreEqual(p, Ꮡother));
 }
 
 internal static nint passErased(ж<cell> Ꮡp)
@@ -58,24 +56,25 @@ internal static nint passErased(ж<cell> Ꮡp)
     return (p).v;
 }
 
-internal static nint addrThenPass(ж<cell> p)
+internal static nint addrThenPass(ж<cell> pʗp)
     /* where P : *cell (erased: P renders as ж<cell>) */
 {
-    var q = p;
+    ref var p = ref heap(pʗp, out var Ꮡp);
+
+    var q = Ꮡp;
     return passErased(q.ValueSlot) + passErased(p);
 }
 
 internal partial class namedPtrPtr_pp /*ж<ж<cell>>*/;
 
-internal static nint namedPtrPtr(ж<cell> Ꮡp)
+internal static nint namedPtrPtr(ж<cell> pʗp)
     /* where P : *cell (erased: P renders as ж<cell>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
     ref var p = ref heap(pʗp, out var Ꮡp);
 
     var q = new namedPtrPtr_pp(Ꮡp);
     ((q.ValueSlot).Value).v = 4;
-    return (p).v;
+    return (p.Value).v;
 }
 
 internal static void foldLocals() {
