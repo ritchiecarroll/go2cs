@@ -11,6 +11,10 @@
 //     and a pointer deref, and a type parameter into `any`
 //   - a defined slice type into its literal, a defined array type into its literal, and the ok
 //     value into a defined bool
+//   - a nil *T into `any` stays a typed nil (non-nil, its type named), directly, through a field,
+//     a map element and the two-value form
+//   - a defined func type and its literal, both ways, and a nil func
+//   - a clause that reads its target first, in a loop with a default, sees the value just received
 package main
 
 import (
@@ -186,6 +190,85 @@ func namedOk(ch chan int) (int, flag) {
 	return v, ok
 }
 
+type fn func() int
+
+type anyHolder struct{ v any }
+
+func nilIntoAny(ch chan *myErr) (any, bool) {
+	var b any
+	select {
+	case b = <-ch:
+	}
+	_, isErr := b.(*myErr)
+	return b, isErr
+}
+
+func nilIntoAnyField(ch chan *myErr) bool {
+	h := anyHolder{}
+	select {
+	case h.v = <-ch:
+	}
+	return h.v == nil
+}
+
+func nilIntoAnyMap(ch chan *myErr) bool {
+	m := map[string]any{}
+	select {
+	case m["k"] = <-ch:
+	}
+	return m["k"] == nil
+}
+
+func nilIntoAnyOk(ch chan *myErr) (bool, bool) {
+	var b any
+	var ok bool
+	select {
+	case b, ok = <-ch:
+	}
+	return b == nil, ok
+}
+
+func toFunc(ch chan fn) int {
+	var f func() int
+	select {
+	case f = <-ch:
+	}
+	return f()
+}
+
+func toFn(ch chan func() int) int {
+	var f fn
+	select {
+	case f = <-ch:
+	}
+	return f()
+}
+
+func nilFunc(ch chan fn) bool {
+	f := func() int { return 0 }
+	select {
+	case f = <-ch:
+	}
+	return f == nil
+}
+
+func readFirst(ch chan np) []int {
+	var seen []int
+	var q *node
+	for i := 0; i < 4; i++ {
+		select {
+		case q = <-ch:
+			seen = append(seen, q.val)
+		default:
+			seen = append(seen, -1)
+		}
+		if i == 1 {
+			ch <- &node{20 + i}
+		}
+	}
+	return seen
+}
+
 func main() {
 	ch := make(chan np, 1)
 	orig := &node{1}
@@ -241,4 +324,25 @@ func main() {
 	fmt.Println(namedOk(ci))
 	close(ci)
 	fmt.Println(namedOk(ci))
+
+	ce <- nil
+	b, isErr := nilIntoAny(ce)
+	fmt.Printf("nil into any: %v %T %v\n", b == nil, b, isErr)
+	ce <- nil
+	fmt.Println("nil into any field is nil:", nilIntoAnyField(ce))
+	ce <- nil
+	fmt.Println("nil into any map is nil:", nilIntoAnyMap(ce))
+	ce <- nil
+	fmt.Println("nil into any ok:")
+	fmt.Println(nilIntoAnyOk(ce))
+	cf := make(chan fn, 1)
+	cf <- func() int { return 11 }
+	fmt.Println("func:", toFunc(cf))
+	cg := make(chan func() int, 1)
+	cg <- func() int { return 12 }
+	fmt.Println("fn:", toFn(cg))
+	cf <- nil
+	fmt.Println("nil func is nil:", nilFunc(cf))
+	ch <- &node{13}
+	fmt.Println("read first:", readFirst(ch))
 }

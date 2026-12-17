@@ -11,7 +11,8 @@
 // value into a defined bool. Go assigns the value, which is assignable to the target; the case
 // bound the target in the `out` slot, and `out` takes no conversion, not even an implicit one
 // (CS1503). The case now receives into a temp and stores it, converted as an assignment converts,
-// as the clause body's first statement.
+// as the clause body's first statement. That includes the empty interface, where a nil *T must stay
+// a typed nil (a bare store made it Go's nil interface, silently), and a defined func type.
 
 package main
 
@@ -35,6 +36,8 @@ func (e *myErr) Error() string { return e.msg }
 type ints []int
 
 type flag bool
+
+type fn func() int
 
 func param(p *node, ch chan np) int {
 	select {
@@ -84,6 +87,22 @@ func namedOk(ch chan int) (int, flag) {
 	return v, ok
 }
 
+func nilAny(ch chan *myErr) any {
+	var b any
+	select {
+	case b = <-ch:
+	}
+	return b
+}
+
+func toFunc(ch chan fn) int {
+	var f func() int
+	select {
+	case f = <-ch:
+	}
+	return f()
+}
+
 func same(ch chan *node) int {
 	var q *node
 	select {
@@ -101,7 +120,7 @@ func toMap(ch chan *node) int {
 }
 
 func main() {
-	fmt.Println(param, local, toError, toAny, toSlice, namedOk, same, toMap)
+	fmt.Println(param, local, toError, toAny, toSlice, namedOk, nilAny, toFunc, same, toMap)
 }
 `
 
@@ -119,13 +138,16 @@ func TestSelectReceiveConvertsIntoAnAssignableTarget(t *testing.T) {
 		{"a value into the empty interface", "case 0 when chᴛ1.ꟷᐳ(out var xᴛ1): {\n        x = xᴛ1;", "ꟷᐳ(out x)"},
 		{"a defined slice into its literal", "case 0 when chᴛ1.ꟷᐳ(out var sᴛ1): {\n        s = sᴛ1;", "ꟷᐳ(out s)"},
 		{"the ok value into a defined bool", "case 0 when chᴛ1.ꟷᐳ(out v, out var okᴛ1): {\n        ok = okᴛ1;", "ꟷᐳ(out v, out ok)"},
+		// A nil *T keeps its type in the empty interface, as the plain assignment's `b = p.OrTypedNil()` does.
+		{"a pointer into the empty interface", "case 0 when chᴛ1.ꟷᐳ(out var bᴛ1): {\n        b = bᴛ1.OrTypedNil();", "b = bᴛ1;"},
+		{"a defined func into its literal", "case 0 when chᴛ1.ꟷᐳ(out var fᴛ1): {\n        f = (fᴛ1 is {} fnᴛ1 ? new Func<nint>(fnᴛ1) : null);", "f = fᴛ1;"},
 	} {
 		if !strings.Contains(emitted, c.want) {
 			t.Errorf("%s: want %q", c.name, c.want)
 		}
 
 		if strings.Contains(emitted, c.not) {
-			t.Errorf("%s: still %q, a target the slot cannot convert into", c.name, c.not)
+			t.Errorf("%s: still %q, unconverted", c.name, c.not)
 		}
 	}
 
