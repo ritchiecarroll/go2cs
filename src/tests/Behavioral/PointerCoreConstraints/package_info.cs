@@ -73,12 +73,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct anonStruct_st<P> {}
+    internal partial struct anonStruct_st {}
     internal partial struct cell {}
     internal partial struct ev {}
     internal partial struct intSlot<P> {}
-    [GoLocalName("pair")] internal partial struct localPair_pair<P> {}
-    internal partial struct localPair_st<P> {}
+    [GoLocalName("pair")] internal partial struct localPair_pair<T> {}
+    internal partial struct localPair_st<T> {}
     internal partial struct slotOf<P, T> {}
     internal partial struct thing {}
     internal partial struct viaField_type {}

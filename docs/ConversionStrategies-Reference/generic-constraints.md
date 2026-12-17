@@ -230,7 +230,11 @@ interface. -->
 generic type or function (`intSlot[P]{p: p}`, `identity[P](p)`) or as a container's element, key or value type,
 renders as `ж<T>`, since the C# parameter list has no `P` left to name. A field of that type is the pointer, so
 `*s.p` reads `s.p.Value`; and a `P` value going into a struct field, slice, array, map key, map value, map index or
-channel of `P` or of `*T` is the box, as a plain `*T` parameter's is:
+channel of `P` or of `*T` is the box, as a plain `*T` parameter's is. That holds on every path a literal has: a keyed
+element (`[...]P{1: p}` emits `{[1] = Ꮡp}`), the inner literal of a nested elided one (`[][]P{{p}}` emits
+`[[Ꮡp]]`), and an anonymous struct or local type over `P`, whose lifted declaration binds what the pointer type
+names and not `P` (`struct{ p P }` under `[P *cell]` lifts as a non-generic `anonStruct_st`, under `[P *T, T any]`
+as `localPair_st<T>`):
 
 <!-- source: src/tests/Behavioral/PointerCoreConstraints/erasedtypeargs.go:26-30 -->
 ```go
@@ -256,8 +260,15 @@ internal static nint viaIntSlot(ж<nint> Ꮡp)
 identifier, and `convIdent` rendered it by name (CS0246). The value sites asked whether a type was a
 `*types.Pointer`, which an erased `P` is not, so they passed the deref alias where the box belongs, and the
 dereference of a `P` field took the pointer-type spelling `ж<s.p>`. They now ask `paramPointerType` and
-`typeIsErasedPointerCore`. (Guarded by `PointerCoreConstraints`, every form above, values vs Go, and by
-`TestErasedTypeParamIsThePointerTypeWhereWritten`.)
+`typeIsErasedPointerCore`. Three literal paths asked the same question separately and are now answered the same way:
+the keyed element arm of `convKeyValueExpr` handled a map's value but not an array's or slice's, so a keyed element
+of a plain `*T` parameter (`[]*T{2: p}`) passed the deref alias as well (CS0029); the elided inner literal's
+`elidedPointerElemContext` asked only for a `*types.Pointer` (CS0029); and the lifted type's parameter list
+(`localTypeUsedTypeParams`) listed `P`, which the C# parameter list does not have (CS0246). (Guarded by
+`PointerCoreConstraints`, every form above, values vs Go, and by `TestErasedTypeParamIsThePointerTypeWhereWritten`
+and `TestErasedTypeParamGoesIntoACompositeLiteralAsTheBox`.)<!-- P1, 2026-12-17, the reviewer's three loud
+siblings on the NOTE 6 seat (c62dc1ce29): keyed elements, nested elided literals, an anonymous struct. All three
+failed the build by name at that tip; the keyed form failed for a plain *T parameter at that tip too. -->
 
 Erasure is deliberately gated to the identity case: **function** type parameters whose constraint
 type-set is a single non-tilde pointer term. The other pointer sets are not erased — an approximate

@@ -9,8 +9,8 @@ internal static (nint, nint, bool, nint) keyedElems(ж<cell> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var a = new array<ж<cell>>(2){[1] = p};
-    var s = new slice<ж<cell>>(3){[2] = p};
+    var a = new array<ж<cell>>(2){[1] = Ꮡp};
+    var s = new slice<ж<cell>>(3){[2] = Ꮡp};
     (a[1].Value).v++;
     (s[2].Value).v++;
     return (len(a), len(s), a[0] == nil && AreEqual(a[1], Ꮡp) && AreEqual(s[2], Ꮡp), (p).v);
@@ -19,8 +19,8 @@ internal static (nint, nint, bool, nint) keyedElems(ж<cell> Ꮡp)
 internal static (nint, nint, bool, nint) keyedPlainElems(ж<cell> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var a = new array<ж<cell>>(2){[1] = p};
-    var s = new slice<ж<cell>>(3){[2] = p};
+    var a = new array<ж<cell>>(2){[1] = Ꮡp};
+    var s = new slice<ж<cell>>(3){[2] = Ꮡp};
     a[1].v++;
     s[2].v++;
     return (len(a), len(s), a[0] == nil && a[1] == Ꮡp && s[2] == Ꮡp, p.v);
@@ -31,16 +31,16 @@ internal static (bool, nint) nestedElided(ж<cell> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var ss = slice<slice<ж<cell>>>([[p]]);
-    var m = new map<ж<cell>, slice<ж<cell>>>{[Ꮡp] = [p]};
-    var aa = new array<ж<cell>>[]{array<ж<cell>>([p])}.array(2, () => new(1));
+    var ss = slice<slice<ж<cell>>>([[Ꮡp]]);
+    var m = new map<ж<cell>, slice<ж<cell>>>{[Ꮡp] = [Ꮡp]};
+    var aa = new array<ж<cell>>[]{array<ж<cell>>([Ꮡp])}.array(2, () => new(1));
     (ss[0][0].Value).v++;
     (m[Ꮡp][0].Value).v++;
     (aa[0][0].Value).v++;
     return (AreEqual(ss[0][0], Ꮡp) && AreEqual(m[Ꮡp][0], Ꮡp) && AreEqual(aa[0][0], Ꮡp) && aa[1][0] == nil, (p).v);
 }
 
-internal partial struct anonStruct_st<P> /*dyn*/ {
+internal partial struct anonStruct_st /*dyn*/ {
     internal ж<cell> p;
 }
 
@@ -49,18 +49,18 @@ internal static (bool, nint) anonStruct(ж<cell> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var st = new anonStruct_st<P>(Ꮡp);
-    var kt = new anonStruct_st<P>(p: Ꮡp);
+    var st = new anonStruct_st(Ꮡp);
+    var kt = new anonStruct_st(p: Ꮡp);
     (st.p.Value).v++;
     (kt.p.Value).v++;
     return (AreEqual(st.p, Ꮡp) && AreEqual(kt.p, Ꮡp), (p).v);
 }
 
-internal partial struct localPair_st<P> /*dyn*/ {
+internal partial struct localPair_st<T> /*dyn*/ {
     internal ж<T> p;
 }
 
-internal partial struct localPair_pair<P> /*dyn*/ {
+internal partial struct localPair_pair<T> /*dyn*/ {
     internal ж<T> a, b;
 }
 
@@ -69,8 +69,8 @@ internal static T localPair<T>(ж<T> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var st = new localPair_st<P>(Ꮡp);
-    var pr = new localPair_pair<P>(Ꮡp, st.p);
+    var st = new localPair_st<T>(Ꮡp);
+    var pr = new localPair_pair<T>(Ꮡp, st.p);
     if (!AreEqual(pr.a, pr.b)) {
         T zero = builtin.GoZero<T>();
         return zero;
