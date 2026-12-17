@@ -451,6 +451,7 @@ var (
 
 	procCreateIoCompletionPort             = modkernel32.NewProc("CreateIoCompletionPort")
 	procSetFileCompletionNotificationModes = modkernel32.NewProc("SetFileCompletionNotificationModes")
+	procGetQueuedCompletionStatus          = modkernel32.NewProc("GetQueuedCompletionStatus")
 )
 
 var fds uintptr
@@ -585,6 +586,19 @@ var gpc2 = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
 
 var gr2, _, _ = syscall.SyscallN(procCloseHandle.Addr(), fds)
 `, "cannot follow a CloseHandle call in a package-level initializer", nil, ""},
+	// A spread whose call passes a pointer still stops: its keep-alive temps have nowhere to be declared in
+	// the init method, and their KeepAlive statements would land in the next function's body.
+	{"pkgqueued.go", `
+var qn uint32
+var qkey uintptr
+var qovp *syscall.Overlapped
+var gqx = first(syscall.SyscallN(procGetQueuedCompletionStatus.Addr(), fds, uintptr(unsafe.Pointer(&qn)), uintptr(unsafe.Pointer(&qkey)), uintptr(unsafe.Pointer(&qovp)), 0))
+`, "cannot follow a GetQueuedCompletionStatus call in a package-level initializer", nil, ""},
+	// The same with a pointer completion key.
+	{"pkgkey.go", `
+var kkey uint32
+var gkx = first(syscall.SyscallN(procCreateIoCompletionPort.Addr(), fds, 0, uintptr(unsafe.Pointer(&kkey)), 0))
+`, "cannot follow a CreateIoCompletionPort call in a package-level initializer", nil, ""},
 	// A spread into a static field, a variable with nothing in another file to wait for, has no statement after it.
 	{"pkgfield.go", `
 var procCloseHandle *syscall.LazyProc
@@ -622,7 +636,14 @@ func varRead(h syscall.Handle, ov *syscall.Overlapped) uintptr {
 	var r, _, _ = syscall.SyscallN(procReadFile.Addr(), uintptr(h), 0, 0, 0, uintptr(unsafe.Pointer(ov)))
 	return r
 }
-`, "cannot declare the OVERLAPPED of a ReadFile call here (a case label, a package-level initializer or a var declaration of several names", nil, ""},
+`, "cannot declare the OVERLAPPED of a ReadFile call here (a case label, a package-level initializer, a var declaration of several names or another position with no statement before it)", nil, ""},
+	// Nor does the index of an increment statement: the stop names it as another such position.
+	{"incread.go", `
+func incRead(h syscall.Handle, ov *syscall.Overlapped, a []int) int {
+	a[first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), 0, 0, 0, uintptr(unsafe.Pointer(ov))))]++
+	return a[0]
+}
+`, "cannot declare the OVERLAPPED of a ReadFile call here (a case label, a package-level initializer, a var declaration of several names or another position with no statement before it)", nil, ""},
 	// A for INIT clause has no statement after it either; the stop renders the note it would have run.
 	{"forinit.go", `
 func forInit(h syscall.Handle) int {
