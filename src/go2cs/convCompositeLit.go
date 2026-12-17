@@ -685,7 +685,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				if _, isSig := named.Underlying().(*types.Signature); isSig {
 					wrapDelegate = !types.Identical(types.Unalias(valueType), types.Unalias(fieldVar.Type()))
 				}
-			} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !typeContainsTypeParams(fieldVar.Type()) && !signatureMentionsTypeParams(fieldVar.Type()) {
+			} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !v.typeParamsOutOfScope(fieldVar.Type()) {
 				// The MIRROR: STRUCTURAL func-type field ← value rendering as a named delegate.
 				// Same two named-rendering shapes as the call-site rule (convCallExpr): a value
 				// whose GO type is a named func type, and a `:=` local
@@ -1397,7 +1397,7 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 		return
 	}
 
-	if _, isSig := elementType.Underlying().(*types.Signature); !isSig || typeContainsTypeParams(elementType) || signatureMentionsTypeParams(elementType) {
+	if _, isSig := elementType.Underlying().(*types.Signature); !isSig || v.typeParamsOutOfScope(elementType) {
 		return
 	}
 
@@ -1408,7 +1408,7 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 
 		eltType := v.info.TypeOf(elt)
 
-		if eltType == nil || types.Identical(eltType, elementType) || typeContainsTypeParams(eltType) || signatureMentionsTypeParams(eltType) {
+		if eltType == nil || types.Identical(eltType, elementType) || v.typeParamsOutOfScope(eltType) {
 			continue
 		}
 
@@ -1624,7 +1624,7 @@ func (v *Visitor) elidedElemContext(elem types.Type, elts []ast.Expr) *CallExprC
 	}
 
 	if !isEmptyInterfaceTarget(elem) {
-		return v.elidedPointerElemContext(elem, elts)
+		return v.withFuncElementConversions(v.elidedPointerElemContext(elem, elts), elem, elts)
 	}
 
 	context := DefaultCallExprContext()
@@ -1639,6 +1639,35 @@ func (v *Visitor) elidedElemContext(elem types.Type, elts []ast.Expr) *CallExprC
 	}
 
 	return context
+}
+
+// withFuncElementConversions adds the typed path's per-element func conversion (recordFuncElementConversions) to an
+// ELIDED literal's element context, so the inner `{h}` of `[][]nf{{h}, {h, h}}` converts each element as the explicit
+// `[]nf{h}` does; the bare element was CS0029. A nil context stays nil unless an element converts.
+func (v *Visitor) withFuncElementConversions(context *CallExprContext, elem types.Type, elts []ast.Expr) *CallExprContext {
+	if _, isSig := elem.Underlying().(*types.Signature); !isSig {
+		return context
+	}
+
+	if context != nil {
+		v.recordFuncElementConversions(elts, elem, context)
+		return context
+	}
+
+	candidate := DefaultCallExprContext()
+
+	// Preserve the nil-context default, u8StringOK true per element (see elidedPointerElemContext).
+	for i := range elts {
+		candidate.u8StringArgOK[i] = true
+	}
+
+	v.recordFuncElementConversions(elts, elem, candidate)
+
+	if len(candidate.nilSafeDelegateArgs) == 0 && len(candidate.wrapArgWithNew) == 0 {
+		return nil
+	}
+
+	return candidate
 }
 
 // elidedPointerElemContext renders a bare pointer-typed IDENT element of an ELIDED (type-inferred)

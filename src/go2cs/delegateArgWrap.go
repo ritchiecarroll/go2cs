@@ -190,6 +190,13 @@ func (v *Visitor) nilSafeDelegateCopy(targetName string, rendered string) string
 	return fmt.Sprintf("(%s is {} %s ? new %s(%s) : null)", parenthesizedOperand(rendered), temp, targetName, temp)
 }
 
+// typeParamsOutOfScope reports whether t mentions a type parameter the converted function does not declare, in its
+// type parameter list or its receiver's, so that the delegate name t renders as is not in scope where a value of t is
+// written. A type that mentions no type parameter is in scope.
+func (v *Visitor) typeParamsOutOfScope(t types.Type) bool {
+	return (typeContainsTypeParams(t) || signatureMentionsTypeParams(t)) && !v.typeParamsDeclaredByCurrentFunc(t)
+}
+
 // funcSlotDelegateName is the delegate a slot of Go type target renders as, when a func value of Go type source
 // reaching it needs a conversion at all: both func types, distinct, and rendered differently. A type that mentions a
 // type parameter takes part only where every type parameter it mentions is the converted function's own, in its type
@@ -209,10 +216,8 @@ func (v *Visitor) funcSlotDelegateName(targetExpr ast.Expr, target types.Type, s
 		return "", false
 	}
 
-	for _, t := range []types.Type{target, source} {
-		if (typeContainsTypeParams(t) || signatureMentionsTypeParams(t)) && !v.typeParamsDeclaredByCurrentFunc(t) {
-			return "", false
-		}
+	if v.typeParamsOutOfScope(target) || v.typeParamsOutOfScope(source) {
+		return "", false
 	}
 
 	targetName := v.getCSharpTypeName(target)

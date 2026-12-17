@@ -71,12 +71,12 @@ internal static pair<K, V> twoParams<K, V>(map<K, V> m) {
 }
 
 internal static T sliceElems<T>(Func<T> h) {
-    var fs = slice<gf<T>>([h, h]);
+    var fs = slice<gf<T>>([(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null), (h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null)]);
     return fs[1]();
 }
 
 internal static T arrayElems<T>(Func<T> h) {
-    var @as = array<gf<T>>([h, h]);
+    var @as = array<gf<T>>([(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null), (h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null)]);
     return @as[0]();
 }
 
@@ -94,7 +94,7 @@ partial struct gbox<T> {
 }
 
 internal static T plainField<T>(gf<T> x) {
-    var b = new sbox<T>(f: x);
+    var b = new sbox<T>(f: (x is {} fnᴛ1 ? new Func<T>(fnᴛ1) : null));
     return b.f();
 }
 
@@ -106,12 +106,12 @@ internal static T namedField<T>(Func<T> h) {
 internal delegate nint nf();
 
 internal static nint nested(Func<nint> h) {
-    var fs = slice<slice<nf>>([[h], [h, h]]);
+    var fs = slice<slice<nf>>([[(h is {} fnᴛ1 ? new nf(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new nf(fnᴛ2) : null), (h is {} fnᴛ3 ? new nf(fnᴛ3) : null)]]);
     return fs[1][1]();
 }
 
 internal static T nestedGeneric<T>(Func<T> h) {
-    var fs = slice<slice<gf<T>>>([[h], [h, h]]);
+    var fs = slice<slice<gf<T>>>([[(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)]]);
     return fs[1][0]();
 }
 
