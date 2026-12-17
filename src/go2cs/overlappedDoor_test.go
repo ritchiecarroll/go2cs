@@ -219,6 +219,73 @@ func closeSpread(args ...uintptr) error {
 	return nil
 }
 
+// CONDITIONS - a call whose results go straight into a condition is hoisted into a tuple temp, and the
+// door's statements run right after it, on every path the condition takes.
+func first(r1, r2 uintptr, e syscall.Errno) uintptr { return r1 }
+
+func ifElse(h syscall.Handle, buf *byte, n uint32, ov *syscall.Overlapped) int {
+	if first(syscall.SyscallN(procReadDirectoryChangesW.Addr(), uintptr(h), uintptr(unsafe.Pointer(buf)), uintptr(n), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)) != 0 {
+		return 1
+	} else {
+		return 0
+	}
+}
+
+func elseIf(h syscall.Handle, buf *byte, n uint32, ov *syscall.Overlapped) int {
+	if h == 0 {
+		return 2
+	} else if first(syscall.SyscallN(procReadDirectoryChangesW.Addr(), uintptr(h), uintptr(unsafe.Pointer(buf)), uintptr(n), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)) != 0 {
+		return 1
+	}
+	return 0
+}
+
+func switchTag(h syscall.Handle, buf *byte, n uint32, ov *syscall.Overlapped) int {
+	switch first(syscall.SyscallN(procReadDirectoryChangesW.Addr(), uintptr(h), uintptr(unsafe.Pointer(buf)), uintptr(n), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)) {
+	case 0:
+		return 0
+	}
+	return 1
+}
+
+func forCond(h syscall.Handle, buf *byte, n uint32, ov *syscall.Overlapped) int {
+	count := 0
+	for first(syscall.SyscallN(procReadDirectoryChangesW.Addr(), uintptr(h), uintptr(unsafe.Pointer(buf)), uintptr(n), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)) != 0 {
+		count++
+	}
+	return count
+}
+
+// A ROUTINE - any argument after the OVERLAPPED whose name mentions a routine.
+func submitRoutineFn(h syscall.Handle, buf *byte, n uint32, ov *syscall.Overlapped, routineFn uintptr) error {
+	r1, _, e1 := syscall.SyscallN(procReadDirectoryChangesW.Addr(), uintptr(h), uintptr(unsafe.Pointer(buf)), uintptr(n), 0, 0, 0, uintptr(unsafe.Pointer(ov)), routineFn)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// ONE EVALUATION - a handle reached through a call, or converted from one.
+type sock struct{ h syscall.Handle }
+
+func (s *sock) inner() *sock { return s }
+
+func cancelInner(s *sock, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procCancelIoEx.Addr(), uintptr(s.inner().h), uintptr(unsafe.Pointer(ov)))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func cancelConverted(ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procCancelIoEx.Addr(), uintptr(syscall.Handle(nextFd())), uintptr(unsafe.Pointer(ov)))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
 // CONTROL - a pointer argument that is not an OVERLAPPED, on a proc the door does not know.
 func control(handle syscall.Handle, high *uint32) uint32 {
 	r0, _, _ := syscall.SyscallN(procGetFileSize.Addr(), uintptr(handle), uintptr(unsafe.Pointer(high)))
@@ -230,6 +297,7 @@ func main() {
 	fmt.Println(submit, dequeue, post, harvest, cancel, associate, modesN, modesCounted, closeIt, control, w)
 	fmt.Println(submitFd, cancelFd, associateNamed, wsaSend)
 	fmt.Println(submitNext, cancelNext, closeNext, submitRoutineBuf, closeSpread)
+	fmt.Println(ifElse, elseIf, switchTag, forCond, submitRoutineFn, cancelInner, cancelConverted)
 }
 `
 
@@ -319,6 +387,37 @@ func TestOverlappedDoorRouting(t *testing.T) {
 		t.Errorf("submitRoutineBuf: only an argument named as the routine, after the OVERLAPPED, is the routine:\n%s", body)
 	}
 
+	// A call in a condition: the door's after-call statement is the line right after the tuple temp, so it
+	// runs whichever way the condition goes.
+	for _, function := range []string{"ifElse", "elseIf", "switchTag", "forCond"} {
+		body := emittedFunction(t, mainCs, function)
+		lines := strings.Split(body, "\n")
+		ok := false
+
+		for i, line := range lines {
+			if strings.Contains(line, "= syscall.SyscallN(") && i+1 < len(lines) {
+				ok = strings.HasPrefix(strings.TrimSpace(lines[i+1]), door+"Submitted(")
+				break
+			}
+		}
+
+		if !ok {
+			t.Errorf("%s: Submitted must follow the call's tuple temp, before the condition is tested:\n%s", function, body)
+		}
+	}
+
+	// Any argument after the OVERLAPPED whose name mentions a routine is the routine.
+	if body := emittedFunction(t, mainCs, "submitRoutineFn"); !strings.Contains(body, ", (uintptr)h, routineFn") {
+		t.Errorf("submitRoutineFn: routineFn after the OVERLAPPED is the routine:\n%s", body)
+	}
+
+	// A handle reached through a call, or a conversion of one, is evaluated once.
+	for _, c := range []struct{ function, call string }{{"cancelInner", "inner()"}, {"cancelConverted", "nextFd()"}} {
+		if body := emittedFunction(t, mainCs, c.function); strings.Count(body, c.call) != 1 {
+			t.Errorf("%s: the handle's %s must be evaluated exactly once:\n%s", c.function, c.call, body)
+		}
+	}
+
 	// A spread argument list keeps today's emission.
 	if body := emittedFunction(t, mainCs, "closeSpread"); strings.Contains(body, door) {
 		t.Errorf("closeSpread: a spread argument list must not reach the door:\n%s", body)
@@ -335,49 +434,113 @@ func TestOverlappedDoorRouting(t *testing.T) {
 	}
 }
 
-const overlappedDoorNoHandleGo = `package main
+const overlappedDoorStopsMainGo = `package main
 
 import (
 	"fmt"
 	"syscall"
-	"unsafe"
 )
 
 var (
-	modkernel32  = syscall.NewLazyDLL("kernel32.dll")
-	procReadFile = modkernel32.NewProc("ReadFile")
+	modkernel32                    = syscall.NewLazyDLL("kernel32.dll")
+	procReadFile                   = modkernel32.NewProc("ReadFile")
+	procCloseHandle                = modkernel32.NewProc("CloseHandle")
+	procCancelIoEx                 = modkernel32.NewProc("CancelIoEx")
+	procPostQueuedCompletionStatus = modkernel32.NewProc("PostQueuedCompletionStatus")
 )
 
-// A covered call whose first parameter is a pointer: the door cannot name its handle.
-func readP(p *byte, ov *syscall.Overlapped) error {
-	r1, _, e1 := syscall.SyscallN(procReadFile.Addr(), uintptr(unsafe.Pointer(p)), 0, 0, 0, uintptr(unsafe.Pointer(ov)))
-	if r1 == 0 {
-		return e1
-	}
-	return nil
+var fds uintptr
+
+func nextFd() uintptr {
+	fds++
+	return fds
 }
 
+func flag() bool { return fds > 0 }
+
+func first(r1, r2 uintptr, e syscall.Errno) uintptr { return r1 }
+
 func main() {
-	fmt.Println(readP)
+	fmt.Println(flag())
 }
 `
 
-// TestOverlappedDoorStopsWithoutAHandle: a covered call with no handle in its first position stops the
-// file's conversion by name (GO2CS2008), never a Submit on handle 0.
-func TestOverlappedDoorStopsWithoutAHandle(t *testing.T) {
+// overlappedDoorStops: one file per shape, each converted alone, and the stop it must make ("" for none).
+var overlappedDoorStops = []struct{ file, source, stop string }{
+	// A pointer in the handle position, SyscallN's form.
+	{"readp.go", `
+func readP(p *byte, ov *syscall.Overlapped) uintptr {
+	r1, _, _ := syscall.SyscallN(procReadFile.Addr(), uintptr(unsafe.Pointer(p)), 0, 0, 0, uintptr(unsafe.Pointer(ov)))
+	return r1
+}
+`, "cannot find the handle of a ReadFile call"},
+	// A pointer in the handle position, Syscall6's form, which counts first.
+	{"syscall6p.go", `
+func readP6(p *byte, ov *syscall.Overlapped) uintptr {
+	r1, _, _ := syscall.Syscall6(procReadFile.Addr(), 5, uintptr(unsafe.Pointer(p)), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)
+	return r1
+}
+`, "cannot find the handle of a ReadFile call"},
+	// No handle at all.
+	{"closenone.go", `
+func closeNone() uintptr {
+	r1, _, _ := syscall.SyscallN(procCloseHandle.Addr())
+	return r1 + uintptr(unsafe.Sizeof(r1))
+}
+`, "cannot find the handle of a CloseHandle call"},
+	// CloseHandle needs its handle with no OVERLAPPED in the call.
+	{"closep.go", `
+func closeP(p *byte) uintptr {
+	r1, _, _ := syscall.SyscallN(procCloseHandle.Addr(), uintptr(unsafe.Pointer(p)))
+	return r1
+}
+`, "cannot find the handle of a CloseHandle call"},
+	// PostQueuedCompletionStatus needs none: its OVERLAPPED is the packet's, not a request on the handle.
+	{"postp.go", `
+func postP(p *byte, ov *syscall.Overlapped) uintptr {
+	r1, _, _ := syscall.SyscallN(procPostQueuedCompletionStatus.Addr(), uintptr(unsafe.Pointer(p)), 0, 0, uintptr(unsafe.Pointer(ov)))
+	return r1
+}
+`, ""},
+	// A door call after && may not run, and its after-call statement has nowhere to go.
+	{"shortcircuit.go", `
+func readIfFlag(h syscall.Handle, p *byte, ov *syscall.Overlapped) int {
+	if flag() && first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), uintptr(unsafe.Pointer(p)), 1, 0, uintptr(unsafe.Pointer(ov)))) != 0 {
+		return 1
+	}
+	return 0
+}
+`, "cannot follow a ReadFile call"},
+	// So does one in a case label, which runs only when the labels before it did not match.
+	{"caselabel.go", `
+func readInCase(h syscall.Handle, p *byte, ov *syscall.Overlapped) int {
+	switch {
+	case h == 0:
+		return 2
+	case first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), uintptr(unsafe.Pointer(p)), 1, 0, uintptr(unsafe.Pointer(ov)))) != 0:
+		return 1
+	}
+	return 0
+}
+`, "cannot follow a ReadFile call"},
+	// A handle that is a call, after ||: hoisting it would run it when the operand does not.
+	{"shorthandle.go", `
+func cancelIfFlag(ov *syscall.Overlapped) int {
+	if !flag() || first(syscall.SyscallN(procCancelIoEx.Addr(), nextFd(), uintptr(unsafe.Pointer(ov)))) != 0 {
+		return 1
+	}
+	return 0
+}
+`, "cannot evaluate the handle of a CancelIoEx call once"},
+}
+
+// TestOverlappedDoorStops: each shape the door cannot route stops its file's conversion by name
+// (GO2CS2008), never a Submit on handle 0 or an after-call statement on one path only.
+func TestOverlappedDoorStops(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
-
-	takeDroppedFiles()
-	t.Cleanup(func() { takeDroppedFiles() })
-
-	root := t.TempDir()
-	appDir := filepath.Join(root, "app")
-
-	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/overlappeddoornohandle\n\ngo 1.23\n")
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), overlappedDoorNoHandleGo)
 
 	goRoot := build.Default.GOROOT
 
@@ -385,31 +548,53 @@ func TestOverlappedDoorStopsWithoutAHandle(t *testing.T) {
 		goRoot = runtime.GOROOT()
 	}
 
-	options := Options{
-		goRoot:              goRoot,
-		goPath:              build.Default.GOPATH,
-		go2csPath:           filepath.Join(root, "out"),
-		recurse:             true,
-		targetPlatform:      "windows/amd64",
-		indentSpaces:        4,
-		preferVarDecl:       true,
-		useChannelOperators: true,
-	}
+	for _, c := range overlappedDoorStops {
+		t.Run(c.file, func(t *testing.T) {
+			takeDroppedFiles()
+			t.Cleanup(func() { takeDroppedFiles() })
 
-	build.Default.GOROOT = options.goRoot
-	build.Default.GOPATH = options.goPath
+			root := t.TempDir()
+			appDir := filepath.Join(root, "app")
 
-	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
-		t.Fatalf("ConvertModule: %v", err)
-	}
+			writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/overlappeddoorstops\n\ngo 1.23\n")
+			writeModuleFile(t, filepath.Join(appDir, "main.go"), overlappedDoorStopsMainGo)
+			writeModuleFile(t, filepath.Join(appDir, c.file), "package main\n\nimport (\n\t\"syscall\"\n\t\"unsafe\"\n)\n"+c.source)
 
-	err := droppedFileError()
+			options := Options{
+				goRoot:              goRoot,
+				goPath:              build.Default.GOPATH,
+				go2csPath:           filepath.Join(root, "out"),
+				recurse:             true,
+				targetPlatform:      "windows/amd64",
+				indentSpaces:        4,
+				preferVarDecl:       true,
+				useChannelOperators: true,
+			}
 
-	if err == nil {
-		t.Fatal("a ReadFile call with a pointer first parameter must stop the file's conversion; no file was dropped")
-	}
+			build.Default.GOROOT = options.goRoot
+			build.Default.GOPATH = options.goPath
 
-	if !strings.Contains(err.Error(), "cannot find the handle of a ReadFile call") {
-		t.Errorf("the stop must name the call: %v", err)
+			if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+				t.Fatalf("ConvertModule: %v", err)
+			}
+
+			err := droppedFileError()
+
+			if c.stop == "" {
+				if err != nil {
+					t.Fatalf("%s must convert: %v", c.file, err)
+				}
+
+				return
+			}
+
+			if err == nil {
+				t.Fatalf("%s must stop its conversion (%q); no file was dropped", c.file, c.stop)
+			}
+
+			if !strings.Contains(err.Error(), c.file+" (.cs): ") || !strings.Contains(err.Error(), c.stop) {
+				t.Errorf("%s: the stop must name the call (%q): %v", c.file, c.stop, err)
+			}
+		})
 	}
 }
