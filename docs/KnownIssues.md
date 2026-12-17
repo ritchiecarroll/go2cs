@@ -2781,6 +2781,27 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## With go2cs 1.26.11.1 or earlier, a constraint written through an alias of comparable does not compile {#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile}
+
+**Symptom.** A converted package fails to build with CS0305 (`Using the generic type 'comparable<T>' requires 1 type
+arguments`, or the same for a constraint interface such as `Number<ΔT>`) on a `global using` line, when it declares
+an alias of `comparable`, of a type-set constraint or of an interface literal with a type term (`type Key =
+comparable`, `type NumAlias = Number`). A constraint written as `type Cmp interface{ comparable }` fails with CS0315,
+an inline `[T interface{ comparable }]` with a parse error, and an alias of `any` used as a constraint with CS0702.
+
+**Cause.** The converter declared every alias as a `global using`, which cannot name `comparable` or a constraint
+interface C# declares generic, and it decided a constraint written through an alias by its name rather than by the
+interface the name stands for.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround.** Write the constraint itself instead of the name: `[T comparable]`, `[T Number]`.
+
+<!-- 2026-12-17 (P1, NOTE1). Measured with src/tests/Behavioral/ConstraintAliases converted by the converter at
+     c62dc1ce29 (the sub-library stops at CS0305 x3) and with probes of each form above. Read at the tag, not run:
+     nuget-1.26.11.1's getGenericDefinition has no *types.Alias arm and no constraintDeclaredTarget, and its
+     visitTypeSpec declares every alias as a `global using`. -->
+
 ## With go2cs 1.26.11.1 or earlier, the address of an array element through a pointer type parameter is a copy {#with-go2cs-126111-or-earlier-the-address-of-an-array-element-through-a-pointer-type-parameter-is-a-copy}
 
 **Symptom.** In a generic function whose type parameter is exactly a pointer to an array, `[P *[3]int]` or
