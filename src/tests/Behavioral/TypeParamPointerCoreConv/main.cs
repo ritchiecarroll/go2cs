@@ -402,9 +402,9 @@ internal static void inc(this ref cell c) { c.x++; }
 internal static nint elemIndexAddrP<P>(P p, nint i)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 {
-    var q = Ꮡ(p.Value[1]);
+    var q = (p?.Box).at<nint>(1);
     q.Value = 41;
-    var r = Ꮡ(p.Value[i]);
+    var r = (p?.Box).at<nint>(i);
     r.Value += 1;
     return p.Value[1] + p.Value[i];
 }
@@ -412,9 +412,9 @@ internal static nint elemIndexAddrP<P>(P p, nint i)
 internal static nint elemFieldAddrP<P>(P p)
     where P : /* ~*[2]go2cs/TypeParamPointerCoreConv.cell */ ICorePointer<P, array<cell>>
 {
-    var q = Ꮡ(p.Value[1]).Ꮡx;
+    var q = (p?.Box).at<cell>(1).Ꮡx;
     q.Value = 7;
-    var c = Ꮡ(p.Value[0]);
+    var c = (p?.Box).at<cell>(0);
     c.inc();
     return p.Value[1].x + p.Value[0].x;
 }
@@ -424,9 +424,9 @@ internal static nint elemIndexAddrExact(ж<array<nint>> Ꮡp, nint i)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var q = Ꮡ(p[1]);
+    var q = Ꮡp.at<nint>(1);
     q.Value = 41;
-    var r = Ꮡ(p[i]);
+    var r = Ꮡp.at<nint>(i);
     r.Value += 1;
     return p[1] + p[i];
 }
@@ -436,9 +436,9 @@ internal static nint elemFieldAddrExact(ж<array<cell>> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var q = Ꮡ(p[1]).Ꮡx;
+    var q = Ꮡp.at<cell>(1).Ꮡx;
     q.Value = 7;
-    var c = Ꮡ(p[0]);
+    var c = Ꮡp.at<cell>(0);
     c.inc();
     return p[1].x + p[0].x;
 }

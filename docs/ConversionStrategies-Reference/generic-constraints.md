@@ -472,10 +472,17 @@ An index or a slice of such a `P` goes through the same `Value`, so `p[1] = 9` w
 `p[:]` shares it: `p.Value[1] = 9`, `p.Value[..]`, and `p.Value[1].x += 10` for an array of structs. Go has no
 `p.arr` for a type parameter, so the address of an array field's element is taken through `(*p)`, and it goes through
 the pointer's box, as `&(*p).v` does: `&(*p).arr[1]` is `(p?.Box).at(arrHolder.Ꮡarr, 1)`, and a nested
-`&(*p).in.arr[0]` is `(p?.Box).Ꮡin.at(arrHolder.Ꮡarr, 0)`. (Guarded by the same row's index, slice and element
-address arms, values vs Go.)<!-- 2026-12-16 (P1, COORD order 13:25Z item 4, NIT2 and NOTE5): at a12693c69e an index
-and a slice indexed P itself (CS0021), and the element address took a copy's field, `Ꮡ(p.Value).arr.at<nint>(1)`
-(CS1061 on the array value). -->
+`&(*p).in.arr[0]` is `(p?.Box).Ꮡin.at(arrHolder.Ꮡarr, 0)`. The address of an element of the array `P` points to,
+`&p[i]`, is taken through the box too, `(p?.Box).at<nint>(i)`, so a write through it reaches the array; `&p[1].x` is
+`(p?.Box).at<cell>(1).Ꮡx`. The erased `[P *[3]int]` takes the plain pointer's `Ꮡp.at<nint>(i)`. (Guarded by the same
+row's index, slice and element address arms, values vs Go, and by
+`TestTypeParamArrayElementAddressAliases`.)<!-- 2026-12-16 (P1, COORD order 13:25Z item 4, NIT2 and NOTE5): at
+a12693c69e an index and a slice indexed P itself (CS0021), and the element address took a copy's field,
+`Ꮡ(p.Value).arr.at<nint>(1)` (CS1061 on the array value). 2026-12-17 (P1, COORD 232748Z fold, P3's MUST-FIX 1 and
+NOTE 3): at f98bfbe65c `&p[1]` boxed a copy of the element, `Ꮡ(p.Value[1])`, and the erased form's `Ꮡ(p[1])` did the
+same at master 2fee9c02ae; the row's four arms printed 5 [1 2 3] 3 [{1} {2}] where Go prints 45 [1 41 4] 9 [{2} {7}],
+on both forms. The pointer-to-array arm of the index address and exprIsIndexableElement asked for a *types.Pointer,
+which a type parameter is not. -->
 
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
