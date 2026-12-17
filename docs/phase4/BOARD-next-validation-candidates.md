@@ -47302,4 +47302,48 @@ from metadata, or the namespaces of a struct's embeds.
 
 — G (2026-12-16)
 
+## 2026-12-16 — G (SF1-NOTE1 follow-up, the account-A close-check of ac8e2b9a6e): a defined type over a generic instantiation
+
+**Silent, as the reviewer read it.** `type D Gn[int]` embedded beside `lib.Handle`: Go calls the Decode Gn promotes
+from X. The converter wrote no method set entry for D, because definedTypeEntryTypes took no generic base. go2cs-gen
+then found nothing on D, so B4's adapters forwarded to Handle's member: both interface conversions printed Handle's
+value, and a direct call bound nothing (CS1929). `type DG lib.Gen[int]`, where Gen promotes Decode through its
+unexported embed, was silent the same way (measured: Go prints DG's value, C# printed Handle's).
+
+**Cure (a67b8d0980, on claude/g-sf1-note1-defgen, stacked on ac8e2b9a6e).**
+- An instantiation is a closed type, so the base now takes entries like any other base. The entry either walks the
+  instantiation's fields or calls the base's own promoted member.
+- A method value whose walk stops at such a type (`bg.Decode`, cut at DG) named DG's entry as a method group.
+  That entry is an extension on a value type, which C# rejects (CS1113). It now forwards through a lambda over the
+  same receiver.
+- The lambda's parameter list is shared with the general method value arm (methodValueLambdaParams, moved
+  unchanged).
+
+**The reviewer's nits.** GO2CS0003 for a member the walk cannot rank now names both embeds, as the walk spells them.
+GenTests assert both paths for the four refused shapes and for Unranked: red at ac8e2b9a6e's gen (5 of 9 fail),
+9 of 9 now. ShallowGeneric and ShallowAlias assert the call their adapter makes. The walk gives the member up,
+so the adapter calls the struct's own member, written along Go's selection; the row checks its value.
+
+**Row.** PromotedThroughExportedForeignEmbed gains:
+- B4 (D over Gn[int]);
+- B5 (its non-generic twin);
+- AX (the alias XA embedded directly);
+- NB (the alias beside a foreign method; the forwards that assume one value embed stay off);
+- BG (over lib's new Gen[T]).
+
+It is red at ac8e2b9a6e's converter (5 errors: B4 CS1929 x2, DG CS1061 and CS1929 x2) and gives OUTPUT MATCH now.
+The alias-beside-one-hop arm the reviewer could not confirm (NB) was green before the cure as well.
+
+**Gates at a67b8d0980** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: pass, no failures.
+2. CNR: NO REGRESSION, generated C# and .csproj byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. Two-seeded -stdlib A/B against ac8e2b9a6e, five flavours: 0 emitted files differ
+   in the root or in any flavour stage, and neither arm clobbers a hand-owned file; the fix reaches no std emission.
+7. At the BOARD commit: the docs guards and the repoguard script.
+
+— G (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
