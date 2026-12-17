@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -37,8 +38,8 @@ public class FriendBridgeBoxReceiverTests
         }
         """;
 
-    private static Compilation Compile(string source) =>
-        CSharpCompilation.Create("bridge", [CSharpSyntaxTree.ParseText(Declarations), CSharpSyntaxTree.ParseText(source)]);
+    private static Compilation Compile(params string[] sources) =>
+        CSharpCompilation.Create("bridge", [CSharpSyntaxTree.ParseText(Declarations), .. sources.Select(source => CSharpSyntaxTree.ParseText(source))]);
 
     private static INamedTypeSymbol Struct(Compilation compilation, string metadataName) =>
         compilation.GetTypeByMetadataName(metadataName) ?? throw new AssertFailedException($"no type {metadataName}");
@@ -187,6 +188,54 @@ public class FriendBridgeBoxReceiverTests
             "ref Chain binds poolChain");
         Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolDequeue"), compilation).Count,
             "the alias names poolChain only");
+    }
+
+    [TestMethod]
+    public void AGlobalUsingAliasInAnotherFileNamesTheStruct()
+    {
+        // The converter writes a Go alias as a GLOBAL using in the file that declares it, sync's own shape:
+        // export_test.go has `type Chain = poolChain`, and another _test.go file declares `func (c *Chain)
+        // PushHead(v any) bool`. A global using is compilation-wide, so the alias names the struct in every file.
+        Compilation compilation = Compile(
+            """
+            global using Chain = global::go.sync_package.poolChain;
+            """,
+            """
+            using go;
+
+            static partial class sync_internal_test_package
+            {
+                internal static bool PushHead(this ж<Chain> Ꮡc, object val) => true;
+                internal static bool PopHead(this ref Chain c) => true;
+            }
+            """);
+
+        INamedTypeSymbol chain = Struct(compilation, "go.sync_package+poolChain");
+
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(chain, compilation).Contains("PushHead"),
+            "ж<Chain> binds poolChain through another file's global using");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(chain, compilation).Contains("PopHead"),
+            "ref Chain binds poolChain through another file's global using");
+        Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolDequeue"), compilation).Count,
+            "the alias names poolChain only");
+    }
+
+    [TestMethod]
+    public void AQualifiedGenericLookupMatchesAVerbatimName()
+    {
+        // NIT 2 of the follow-up's review: a Go name that is a C# keyword is written verbatim, `@event`, in the
+        // request as in the declaration, and the symbol's Name carries no `@`.
+        Compilation compilation = Compile(
+            """
+            namespace go.FB.@internal
+            {
+                public static partial class impl_package { [GoType] public partial struct @event<T> { } }
+            }
+            namespace go { public class GoTypeAttribute : System.Attribute { } }
+            """);
+
+        Assert.IsNotNull(compilation.FindStructDeclaration("go.FB.@internal.impl_package.@event<int>"), "the verbatim name matches");
+        Assert.IsNull(compilation.FindStructDeclaration("go.FB.@internal.main_package.@event<int>"), "another package's still misses");
     }
 
     [TestMethod]
