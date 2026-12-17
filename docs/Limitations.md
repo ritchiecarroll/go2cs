@@ -492,15 +492,17 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
     `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
     conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
-    package-level initializer, or in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
-    none of which has a statement before it to hold the `OVERLAPPED` in. Assign its results first with `:=` or
-    `=`, as Go programs usually do.
+    package-level initializer, in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
+    or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
+    increment statement (`a[first(syscall.SyscallN(...))]++`). Assign its results first with `:=` or `=`, as Go
+    programs usually do.
   * A `CloseHandle`, `CreateIoCompletionPort` or `SetFileCompletionNotificationModes` call that is itself deferred
     or started with `go` stops the conversion with an error that names the call, since the bookkeeping after it
     would run before the call. So does any call go2cs routes this way in a package-level initializer, whose
     bookkeeping has no statement to follow, unless its results are passed straight to another call
     (`var n = first(syscall.SyscallN(...))`) in an initializer go2cs moves into an init method, as it does one
-    that reads a variable declared in another file: the bookkeeping then runs between the two calls. Call it from
+    that reads a variable declared in another file, and it passes no pointer: the bookkeeping then runs between
+    the two calls. Call it from
     a function, as Go programs usually do. One that is an argument of a deferred call runs at the `defer`
     statement, and is converted.
   * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
