@@ -47,6 +47,7 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(arrOuter))]
+[assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(deep))]
 [assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(node))]
@@ -60,7 +61,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaCgpSUgoKUgoKCgqSClIKUlIKUgpSCgoLSgpSCgoKCsoKUgoK0goKCgoKCgoLUgoKCxIKCgqKCgpSCgoKCgICSgoKAgJKAgJKCgoKCgg==", "377-377:1;380-380:2;381-381:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaUooKCgoKmooKCgoKmwoKCgoKmwoKCgoKmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKCgoKC1IKCgsSCgoKigoKUgoKCgoCAkoKCgICSgICSgoKCgoLC8g==", "411-411:1;414-414:2;415-415:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
