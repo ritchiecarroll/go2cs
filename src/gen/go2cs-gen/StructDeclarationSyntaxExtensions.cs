@@ -1008,11 +1008,18 @@ public static class StructDeclarationSyntaxExtensions
     /// (<c>this ж&lt;Replacer&gt;</c> via an imported alias, but <c>this
     /// ж&lt;global::go.sync_package.poolChain&gt;</c> once a <c>go/*</c> package in the closure
     /// shadows the root namespace), so the receiver is matched on the LAST dotted segment of the ж
-    /// type argument instead. Narrow by construction — it is consulted only where the struct has no
-    /// local declaration, so a same-simple-named local type cannot be the one found.
+    /// type argument instead. The simple name only PRE-FILTERS: each candidate's receiver is then bound
+    /// in the compilation and kept only when its ж type argument IS <paramref name="structType"/>. A
+    /// struct with no local declaration can still share its simple name with an unrelated local one, and
+    /// that local struct's methods are not the foreign struct's: client-go's tools/events declares its
+    /// own EventSinkImpl and passes typed/core/v1's EventSinkImpl as a record.EventSink, and taking the
+    /// local Create/Update/Patch as bridge methods left the adapter forwarding <c>m_box.Create(event)</c>,
+    /// which C# bound to the local extension (CS1501 x3). Behavioral row ForeignAdapterSameNameStruct.
     /// </summary>
-    public static HashSet<string> GetBoxReceiverMethodNamesBySimpleName(string simpleTypeName, Compilation compilation)
+    public static HashSet<string> GetBoxReceiverMethodNamesBySimpleName(INamedTypeSymbol structType, Compilation compilation)
     {
+        string simpleTypeName = structType.Name;
+
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
                 .DescendantNodes()
@@ -1034,7 +1041,11 @@ public static class StructDeclarationSyntaxExtensions
 
                 string argument = paramType.Substring(PointerPrefix.Length + 1, paramType.Length - PointerPrefix.Length - 2);
 
-                return Common.GetSimpleName(argument) == simpleTypeName;
+                if (Common.GetSimpleName(argument) != simpleTypeName)
+                    return false;
+
+                return compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type is INamedTypeSymbol { TypeArguments.Length: 1 } box &&
+                       IsReceiverTypeOf(box.TypeArguments[0], structType);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
@@ -1054,10 +1065,13 @@ public static class StructDeclarationSyntaxExtensions
     /// cannot observe, so the SOURCE form is the evidence, exactly the assumption
     /// <c>MethodInfo.IsRefRecv</c> already encodes for a locally-declared struct. Matching is by the
     /// receiver's SIMPLE name for the same reason the box scan's is: the bridge spells the type
-    /// through whatever qualification its own file needs.
+    /// through whatever qualification its own file needs. As there, the simple name only pre-filters and the
+    /// bound receiver type must be <paramref name="structType"/> itself.
     /// </remarks>
-    public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(string simpleTypeName, Compilation compilation)
+    public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(INamedTypeSymbol structType, Compilation compilation)
     {
+        string simpleTypeName = structType.Name;
+
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
                 .DescendantNodes()
@@ -1076,10 +1090,20 @@ public static class StructDeclarationSyntaxExtensions
 
                 string paramType = firstParam.Type?.ToString() ?? "";
 
-                return paramType.Length > 0 && Common.GetSimpleName(paramType) == simpleTypeName;
+                if (paramType.Length == 0 || Common.GetSimpleName(paramType) != simpleTypeName)
+                    return false;
+
+                return compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type is ITypeSymbol receiverType &&
+                       IsReceiverTypeOf(receiverType, structType);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
+
+    // A bound receiver type is the struct's when it is the struct, or, for a generic struct, an instantiation of
+    // its definition (a bridge method on a generic receiver is generic over the struct's own parameters).
+    private static bool IsReceiverTypeOf(ITypeSymbol receiverType, INamedTypeSymbol structType) =>
+        SymbolEqualityComparer.Default.Equals(receiverType, structType) ||
+        SymbolEqualityComparer.Default.Equals(receiverType.OriginalDefinition, structType.OriginalDefinition);
 
     /// <summary>
     /// METADATA counterpart to <see cref="GetBoxReceiverMethodNames(string, Compilation)"/>: gets the

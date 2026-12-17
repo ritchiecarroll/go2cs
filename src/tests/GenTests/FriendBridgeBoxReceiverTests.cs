@@ -21,8 +21,27 @@ namespace go2cs.Tests;
 [TestClass]
 public class FriendBridgeBoxReceiverTests
 {
+    // The receiver types the bridges below name, declared so the scans can BIND each candidate's receiver: a
+    // simple-name match only pre-filters, and the bound type has to be the struct asked about.
+    private const string Declarations =
+        """
+        namespace go
+        {
+            public class ж<T> { }
+            public static partial class sync_package { public partial struct poolChain { } public partial struct poolDequeue { } }
+            public static partial class strings_package { public partial struct Replacer { } public partial struct Builder { } }
+        }
+        namespace go.crypto
+        {
+            public static partial class tls_package { public partial struct SessionState { } public partial struct ticketKey { } }
+        }
+        """;
+
     private static Compilation Compile(string source) =>
-        CSharpCompilation.Create("bridge", [CSharpSyntaxTree.ParseText(source)]);
+        CSharpCompilation.Create("bridge", [CSharpSyntaxTree.ParseText(Declarations), CSharpSyntaxTree.ParseText(source)]);
+
+    private static INamedTypeSymbol Struct(Compilation compilation, string metadataName) =>
+        compilation.GetTypeByMetadataName(metadataName) ?? throw new AssertFailedException($"no type {metadataName}");
 
     [TestMethod]
     public void QualifiedBoxParameterStillMatchesTheProductionReceiver()
@@ -31,14 +50,16 @@ public class FriendBridgeBoxReceiverTests
         // root namespace is shadowed: the bridge spells the receiver fully qualified.
         Compilation compilation = Compile(
             """
-            partial class sync_internal_test_package
+            using go;
+
+            static partial class sync_internal_test_package
             {
                 internal static bool PushHead(this ж<global::go.sync_package.poolChain> Ꮡc, any val) => true;
                 internal static bool Unrelated(this ж<global::go.sync_package.poolDequeue> Ꮡd) => true;
             }
             """);
 
-        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("poolChain", compilation);
+        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolChain"), compilation);
 
         Assert.IsTrue(found.Contains("PushHead"), "the qualified ж parameter names poolChain");
         Assert.IsFalse(found.Contains("Unrelated"), "a different receiver type must not match");
@@ -51,15 +72,19 @@ public class FriendBridgeBoxReceiverTests
         // it bare. Both are the same receiver.
         Compilation compilation = Compile(
             """
-            partial class strings_internal_test_package
+            using go;
+            using static go.strings_package;
+            using Replacer = global::go.strings_package.Replacer;
+
+            static partial class strings_internal_test_package
             {
                 internal static void Reset(this ж<Replacer> Ꮡr) { }
                 internal static void Bare(this ж<Builder> Ꮡb) { }
             }
             """);
 
-        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("Replacer", compilation).Contains("Reset"));
-        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("Builder", compilation).Contains("Bare"));
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.strings_package+Replacer"), compilation).Contains("Reset"));
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.strings_package+Builder"), compilation).Contains("Bare"));
     }
 
     [TestMethod]
@@ -69,14 +94,14 @@ public class FriendBridgeBoxReceiverTests
         // box's ref-returning `.Value`; only the direct-ж form binds the box itself.
         Compilation compilation = Compile(
             """
-            partial class sync_internal_test_package
+            static partial class sync_internal_test_package
             {
                 internal static bool PopHead(this ref global::go.sync_package.poolChain c) => true;
                 internal static bool Copy(this global::go.sync_package.poolChain c) => true;
             }
             """);
 
-        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("poolChain", compilation);
+        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolChain"), compilation);
 
         Assert.AreEqual(0, found.Count, "neither a ref nor a value receiver is a direct-ж primary");
     }
@@ -90,7 +115,9 @@ public class FriendBridgeBoxReceiverTests
         // the RecvGenerator ж-twin). Box and value receivers belong to the other scans.
         Compilation compilation = Compile(
             """
-            partial class tls_internal_test_package
+            using go;
+
+            static partial class tls_internal_test_package
             {
                 internal static bool unmarshal(this ref global::go.crypto.tls_package.SessionState s, slice<byte> b) => true;
                 internal static void marshal(this ж<global::go.crypto.tls_package.SessionState> Ꮡs) { }
@@ -99,11 +126,60 @@ public class FriendBridgeBoxReceiverTests
             }
             """);
 
-        HashSet<string> found = StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName("SessionState", compilation);
+        HashSet<string> found = StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(Struct(compilation, "go.crypto.tls_package+SessionState"), compilation);
 
         Assert.IsTrue(found.Contains("unmarshal"), "the qualified ref parameter names SessionState");
         Assert.IsFalse(found.Contains("marshal"), "a direct-ж receiver is the box scan's, not the ref scan's");
         Assert.IsFalse(found.Contains("copy"), "a value receiver is not a ref receiver");
         Assert.IsFalse(found.Contains("other"), "a different receiver type must not match");
+    }
+
+    // The shape client-go's tools/events builds: a package converts ANOTHER package's *EventSinkImpl to an
+    // interface while declaring its own EventSinkImpl, whose methods share the foreign struct's names. The
+    // scans serve the foreign struct, which has no local declaration; taking the local struct's methods as its
+    // bridge methods left the adapter forwarding `m_box.Create(event)`, which C# bound to the LOCAL extension
+    // (CS1501 x3). Behavioral row ForeignAdapterSameNameStruct.
+    private const string SameNameSource =
+        """
+        namespace go.k8s.io.client_go.kubernetes.typed.core
+        {
+            public static partial class v1_package { public partial struct EventSinkImpl { } }
+        }
+        namespace go.k8s.io.client_go.tools
+        {
+            public static partial class events_package { public partial struct EventSinkImpl { } }
+
+            public static partial class eventsᴛEventSinkImpl
+            {
+                public static int Create(this ref events_package.EventSinkImpl e, string ctx, int n) => n;
+                public static int Keep(this ж<events_package.EventSinkImpl> Ꮡe, string ctx) => 0;
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void ASameNamedLocalStructsRefMethodsAreNotTheForeignStructs()
+    {
+        Compilation compilation = Compile(SameNameSource);
+        INamedTypeSymbol foreign = Struct(compilation, "go.k8s.io.client_go.kubernetes.typed.core.v1_package+EventSinkImpl");
+        INamedTypeSymbol local = Struct(compilation, "go.k8s.io.client_go.tools.events_package+EventSinkImpl");
+
+        Assert.IsFalse(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(foreign, compilation).Contains("Create"),
+            "the local EventSinkImpl's Create is not a bridge method of the foreign EventSinkImpl");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(local, compilation).Contains("Create"),
+            "the control: the local struct's own ref method still matches");
+    }
+
+    [TestMethod]
+    public void ASameNamedLocalStructsBoxMethodsAreNotTheForeignStructs()
+    {
+        Compilation compilation = Compile(SameNameSource);
+        INamedTypeSymbol foreign = Struct(compilation, "go.k8s.io.client_go.kubernetes.typed.core.v1_package+EventSinkImpl");
+        INamedTypeSymbol local = Struct(compilation, "go.k8s.io.client_go.tools.events_package+EventSinkImpl");
+
+        Assert.IsFalse(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(foreign, compilation).Contains("Keep"),
+            "the local EventSinkImpl's direct-box Keep is not a bridge method of the foreign EventSinkImpl");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(local, compilation).Contains("Keep"),
+            "the control: the local struct's own direct-box method still matches");
     }
 }
