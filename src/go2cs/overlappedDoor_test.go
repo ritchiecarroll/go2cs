@@ -447,9 +447,14 @@ var (
 	procCloseHandle                = modkernel32.NewProc("CloseHandle")
 	procCancelIoEx                 = modkernel32.NewProc("CancelIoEx")
 	procPostQueuedCompletionStatus = modkernel32.NewProc("PostQueuedCompletionStatus")
+
+	procCreateIoCompletionPort             = modkernel32.NewProc("CreateIoCompletionPort")
+	procSetFileCompletionNotificationModes = modkernel32.NewProc("SetFileCompletionNotificationModes")
 )
 
 var fds uintptr
+
+func use(uintptr) {}
 
 func nextFd() uintptr {
 	fds++
@@ -532,6 +537,61 @@ func cancelIfFlag(ov *syscall.Overlapped) int {
 	return 0
 }
 `, "cannot evaluate the handle of a CancelIoEx call once"},
+	// A deferred observer runs at unwind; its note would run at the defer statement, before it.
+	{"deferclose.go", `
+func deferClose(h syscall.Handle) {
+	defer syscall.SyscallN(procCloseHandle.Addr(), uintptr(h))
+	use(0)
+}
+`, "cannot follow a deferred or spawned CloseHandle call"},
+	// So does a spawned one, on another goroutine.
+	{"goassoc.go", `
+func goAssociate(h, port syscall.Handle) {
+	go syscall.SyscallN(procCreateIoCompletionPort.Addr(), uintptr(h), uintptr(port), 0, 0)
+}
+`, "cannot follow a deferred or spawned CreateIoCompletionPort call"},
+	// The counted form, deferred.
+	{"defermodes.go", `
+func deferModes(h syscall.Handle) {
+	defer syscall.Syscall(procSetFileCompletionNotificationModes.Addr(), 2, uintptr(h), 1, 0)
+}
+`, "cannot follow a deferred or spawned SetFileCompletionNotificationModes call"},
+	// A door call that is an ARGUMENT of a deferred call runs at the defer statement: its note follows it.
+	{"deferarg.go", `
+func deferArg(h syscall.Handle) {
+	defer use(first(syscall.SyscallN(procCloseHandle.Addr(), uintptr(h))))
+}
+`, ""},
+	// A package-level initializer has no statement after it: the note would land in the next function's body.
+	{"pkgtuple.go", `
+var gr, _, _ = syscall.SyscallN(procCloseHandle.Addr(), fds)
+`, "cannot follow a CloseHandle call in a package-level initializer"},
+	{"pkgfirst.go", `
+var gpc = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
+`, "cannot follow a CloseHandle call in a package-level initializer"},
+	// A function literal in a package-level initializer has its own statements.
+	{"pkgfunclit.go", `
+var closer = func(h uintptr) uintptr {
+	r1, _, _ := syscall.SyscallN(procCloseHandle.Addr(), h)
+	return r1
+}
+`, ""},
+	// A package-level funnel call the door does not route queues nothing.
+	{"pkgread.go", `
+var gread, _, _ = syscall.SyscallN(procReadFile.Addr(), fds, 0, 0, 0, 0)
+`, ""},
+	// A case label has no statement before it to declare the OVERLAPPED's temp in.
+	{"caselookup.go", `
+func cancelInCase(h syscall.Handle, ov *syscall.Overlapped) int {
+	switch {
+	case h == 0:
+		return 2
+	case first(syscall.SyscallN(procCancelIoEx.Addr(), uintptr(h), uintptr(unsafe.Pointer(ov)))) != 0:
+		return 1
+	}
+	return 0
+}
+`, "cannot declare the OVERLAPPED of a CancelIoEx call"},
 }
 
 // TestOverlappedDoorStops: each shape the door cannot route stops its file's conversion by name
@@ -558,7 +618,13 @@ func TestOverlappedDoorStops(t *testing.T) {
 
 			writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/overlappeddoorstops\n\ngo 1.23\n")
 			writeModuleFile(t, filepath.Join(appDir, "main.go"), overlappedDoorStopsMainGo)
-			writeModuleFile(t, filepath.Join(appDir, c.file), "package main\n\nimport (\n\t\"syscall\"\n\t\"unsafe\"\n)\n"+c.source)
+			imports := "import \"syscall\"\n"
+
+			if strings.Contains(c.source, "unsafe.") {
+				imports = "import (\n\t\"syscall\"\n\t\"unsafe\"\n)\n"
+			}
+
+			writeModuleFile(t, filepath.Join(appDir, c.file), "package main\n\n"+imports+c.source)
 
 			options := Options{
 				goRoot:              goRoot,
