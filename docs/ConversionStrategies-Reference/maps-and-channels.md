@@ -600,6 +600,37 @@ output-compared against `go run`, and by the converter test `TestLocalNonStructT
      of scope: CS0246 in its generated part at the red commit (localKinds_arr, localKinds_ap, localBoundTypes_mp).
      visitArrayType's written-name fast path kept `P` for an erased element. -->
 
+A local **interface** type binds the same way, `type getter interface{ Get() T }` lifting as `localIface_getter<T>`,
+and the implementation record for a generic type that satisfies it names both open, as the record for a package-level
+generic interface does:
+
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.go:14-17 -->
+```go
+func localIface[T any](v T) (bool, T) {
+	type getter interface{ Get() T }
+	var g getter
+	isNil := g == nil
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.cs.target:15-21 -->
+```csharp
+internal partial interface localIface_getter<T> /*dyn*/ {
+    T Get();
+}
+
+internal static (bool, T) localIface<T>(T v) {
+    localIface_getter<T> g = default;
+    var isNil = g == nil;
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:42 -->
+```csharp
+[assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
+```
+(Guarded by `GenericLiftAndDeepEmbed`, a value and a pointer implementation, output-compared against `go run`, and
+by `TestErasedAndLocalShapesBindAsTheirOuterForms`.)<!-- 2026-12-17, P1 pair A fold (the reviewer's SF2 on
+1a2ef8c37c): visitInterfaceType lifted a local interface with the parameters its method set captured, none for a
+named one, so `T Get()` named T out of scope (CS0246), and the record named the closed form. The lifted name also
+loses its GoDynamicTypeLift records, as a lifted generic local struct has none. -->
+
 **The ALIAS kind takes the lift too — and for a different reason.** A local declaration that emits a
 `using` ALIAS rather than a nested type — a real `type X = Y`, or a defined type over a *named*
 interface such as `type X any` — takes the hoist as well. It needs no member-level redirection (an alias is emitted at

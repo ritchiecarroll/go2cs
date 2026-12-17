@@ -2241,7 +2241,8 @@ pointer type `*T` directly.
      4 admitted). 2026-12-17, P1 pair A: the local form joined when the other local kinds began to bind the enclosing
      type parameters; before, `type pt *V` in a generic function lifted as a non-generic `partial class f_pt /*ж<V>*/`
      (CS0246). The test now has 7 refused shapes and 7 admitted. Census (GOROOT go1.26.12 and the behavioral corpus, a
-     source grep for function-local `type X *...`): no such declaration is in a generic function. -->
+     source grep for function-local `type X *...`): no such declaration is in a generic function. The pair A fold
+     walks the whole type rather than eight levels deep: 9 refused shapes, 7 admitted. -->
 
 ## A generic defined type over a named interface is refused {#generic-defined-interface-refused}
 

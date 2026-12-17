@@ -214,6 +214,33 @@ indexer form. (Guarded by the `SparseArrayIfaceElem` behavioral test — a funct
 literal with untyped named-const keys immediately indexed, the package-level form, and a
 named-`uint`-keyed form, elements read back and output-compared vs Go.)
 
+A **pointer** going into such an interface element is the pointer itself, keyed or positional, a map value, and the
+element of an elided inner literal alike: a `*ctr` parameter `p` the function also dereferences wraps its box `Ꮡp`,
+never the dereferenced local `p`, so a pointer method called through the element (`g[0][1].Inc()`) writes the value
+`p` points to and not a copy:
+
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldlocals.go:14-17 -->
+```go
+func keyedInnerElems(p *ctr) int {
+	g := [][]incr{{1: p}}
+	g[0][1].Inc()
+	m := map[string][]incr{"k": {0: p}}
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldlocals.cs.target:17-22 -->
+```csharp
+internal static nint keyedInnerElems(ж<ctr> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var g = slice<slice<incr>>([new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡp)}.slice()]);
+    g[0][1].Inc();
+    var m = new map<@string, slice<incr>>{["k"] = new golib.SparseArray<incr>{[0] = new ctrжincr(Ꮡp)}.slice()};
+```
+(Guarded by `PointerCoreConstraints`, output-compared against `go run`, and by the converter tests
+`TestPointerParamIntoInterfaceElementIsTheBox` and `TestErasedAndLocalShapesBindAsTheirOuterForms`.)<!-- 2026-12-17,
+P1 pair A fold (the reviewer's SF1 on 1a2ef8c37c): the keyed arm of an elided inner literal asked whether its element
+type was a pointer, which an interface is not, so it wrapped the dereferenced local, `new ctrжincr(p)`, which the
+adapter does not take (CS1503), where the outer literal's element already wrapped `Ꮡp`. -->
+
 A keyed (sparse, constant-index) literal of a **named array-wrapper** type — internal/trace's
 `timedEventArgs{1: uint64(ev.StkID)}` (`tracev1.go`) <!-- `oldtrace.go` before Go 1.26 --> where `type timedEventArgs [4]uint64`
 — backs onto the golib `array<T>(length)` (which has an indexer setter), not a raw C# array. The wrapper's constructor
