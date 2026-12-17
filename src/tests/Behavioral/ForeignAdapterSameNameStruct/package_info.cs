@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(go.ForeignAdapterSameNameStruct.impl_package.Box<>), typeof(go.ForeignAdapterSameNameStruct.api_package.Sink), Pointer = true)]
+[assembly: GoImplement<Box<@string>, localSink>(Pointer = true)]
 [assembly: GoImplement<SinkImpl, localSink>(Pointer = true)]
 [assembly: GoImplement<go.ForeignAdapterSameNameStruct.impl_package.SinkImpl, go.ForeignAdapterSameNameStruct.api_package.Sink>(Pointer = true)]
 // </InterfaceImplementations>
@@ -45,6 +47,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Box<>))]
 [assembly: GoFieldAccess(typeof(SinkImpl))]
 [assembly: GoFieldAccess(typeof(go.ForeignAdapterSameNameStruct.impl_package.SinkImpl))]
 
@@ -56,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4qlJSggIDugoKCgoKUgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4qlJSggIDqlJTegoKCgoKUgpSCgoKUgoKUgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +76,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface localSink {}
+    [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct SinkImpl {}
     // </TypeAccessibility>
 
