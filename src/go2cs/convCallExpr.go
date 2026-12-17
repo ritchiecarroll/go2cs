@@ -6833,6 +6833,15 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 					}
 				}
 
+				// A type parameter that stands for a pointer, erased or with one core pointer type, converted to that
+				// pointer written as a type literal, `(*[3]int)(p)` under `[P *[3]int]` or `[P ~*[3]int]`: claimed so
+				// the conversion arms below take it, the erased identity rendering the operand's box (`Ꮡp`) and the
+				// core form going through ICorePointer (`p?.Box`). Unclaimed, the regular call path cast the operand,
+				// `(ж<array<nint>>)(p)`, which for the deref alias of an erased parameter is the array (CS0030).
+				if pointer, ok := v.typeParamPointerCore(argType); ok && types.Identical(types.NewPointer(elemType), pointer) {
+					return true, "*" + v.getAliasQualifiedTypeName(elemType, false)
+				}
+
 				// Go 1.17 slice-to-array-POINTER — `(*[32]byte)(x)` with a SLICE argument
 				// (edwards25519 fiatScalarFromBytes' input, CS0030): claimed so the
 				// slice-to-array conversion arm boxes the golib copy.
