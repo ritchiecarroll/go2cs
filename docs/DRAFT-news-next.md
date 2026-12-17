@@ -257,3 +257,9 @@
   <!-- delegateArgWrap.go funcSlotDelegateName, convCallExpr.go named delegate arguments and convCompositeLit.go
        element and field slots take typeParamsDeclaredByCurrentFunc; elidedElemContext gains the func element
        conversion; behavioral row GenericFuncTypeAssign; NOTE 2 of the select-convert review and its A-review. -->
+- SEAT claude/p2-elided-struct-func-field — **A struct element written without its type converts a func field's
+  value.** In `[]pbox{…}` with `type pbox struct{ f nf }`, an element `{f: h}` or `{h}` for a `func() int` value `h`
+  did not build (CS1503), nor did the same element of a `[]*pbox` or of a generic struct; the explicit `pbox{f: h}`
+  already did. Each now converts as the explicit literal does.
+  <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
+       row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
