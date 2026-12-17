@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<ctr, incr>(Pointer = true)]
 [assembly: GoImplement<ev, fmt_package.Stringer>(Pointer = true)]
+[assembly: GoImplement<rctr, incr>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -47,6 +48,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(ctr))]
+[assembly: GoFieldAccess(typeof(rctr))]
 [assembly: GoFieldAccess(typeof(thing))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -62,7 +64,8 @@ using static go.main_package;
 [assembly: GoPositionMap("erasedtypeargs.go", "erasedtypeargs.cs", "AAwUkPigpMKCgoKClKbCgoKmwoKCgoKCgoKCgoKCgoKClKaCgoKC")]
 [assembly: GoPositionMap("erasedvalues.go", "erasedvalues.cs", "AAoWooKmwKSigoKCgoKmooKmooKUgrzApIKCgoKUgqSClIKC", "36-36:1")]
 [assembly: GoPositionMap("foldlocals.go", "foldlocals.cs", "AAoU2KKCgoKCgoKqwoKCptKCgoKmwKTCgsbChIKmgoKCgoKCkoKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKCgpaCgoKCgoKWgoKCgoKCgg==")]
+[assembly: GoPositionMap("foldrecv.go", "foldrecv.cs", "AAoUlIKCgoKCgoKCgqaCgoKCgoKCgoLmgoKCgoKCgpSCgqaCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKCgoKWgoKCgoKCloKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,6 +87,7 @@ public static partial class main_package
     internal partial struct cell {}
     internal partial struct ctr {}
     internal partial struct ev {}
+    internal partial struct holders_t {}
     internal partial struct intSlot<P> {}
     [GoLocalName("mp")] internal partial struct localBoundTypes_mp<T> {}
     [GoLocalName("ps")] internal partial struct localBoundTypes_ps<T> {}
@@ -91,6 +95,7 @@ public static partial class main_package
     [GoLocalName("ps")] internal partial struct localErasedTypes_ps {}
     [GoLocalName("pair")] internal partial struct localPair_pair<T> {}
     internal partial struct localPair_st<T> {}
+    internal partial struct rctr {}
     internal partial struct slotOf<P, T> {}
     internal partial struct thing {}
     internal partial struct viaField_type {}

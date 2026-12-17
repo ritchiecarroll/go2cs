@@ -138,6 +138,7 @@ internal static void main() {
 
     localTypes();
     localIfaces();
+    localEmbedded();
 }
 
 } // end main_package

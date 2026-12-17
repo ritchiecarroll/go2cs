@@ -153,4 +153,5 @@ func main() {
 
 	localTypes()
 	localIfaces()
+	localEmbedded()
 }

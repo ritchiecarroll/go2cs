@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("676f3263732f47656e657269634c696674416e6444656570456d6265642e626f7468", "localEmbeds_both")]
+[assembly: GoDynamicTypeLift("696e746572666163657b676f3263732f47656e657269634c696674416e6444656570456d6265642e6765747465723b20676f3263732f47656e657269634c696674416e6444656570456d6265642e7365747465727d", "localEmbeds_both")]
 [assembly: GoDynamicTypeLift("7374727563747b4b204b3b205620567d", "entries_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b4b657920413b2056616c20427d", "Items_R0")]
 // </ExportedTypeAliases>
@@ -38,9 +40,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both), Pointer = true)]
 [assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<>), Pointer = true)]
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
 [assembly: GoImplement<Named, Getter<slice<nint>>>]
+[assembly: GoImplement<localWrapped_tagged<T>, fmt_package.Stringer>]
+[assembly: GoImplement<localWrapped_wrap<T>, localWrapped_getter<T>>(Pointer = true)]
+[assembly: GoImplement<localWrapped_wrap<T>, localWrapped_getter<T>>]
+[assembly: GoImplement<localWrapped_wrap<T>, peeker<T>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,9 +61,10 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("localembed.go", "localembed.cs", "ABQQgo6CggAIDgAOBIKOgoKCpoKCgoKC")]
 [assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEgqaCgoI=")]
 [assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoI=", "76-76:1;117-117:1;143-143:1;147-147:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoKC", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,18 +80,26 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("both")] internal partial interface localEmbeds_both {}
+    [GoLocalName("getter")] internal partial interface localEmbeds_getter<T> {}
+    [GoLocalName("setter")] internal partial interface localEmbeds_setter<T> {}
     [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<V> {}
     [GoLocalName("getter")] internal partial interface localIface_getter<T> {}
+    [GoLocalName("getter")] internal partial interface localWrapped_getter<T> {}
+    internal partial interface peeker<T> {}
     [GoLocalName("entry")] [GoValueClone("k", "v")] internal partial struct Count_entry<K, V> {}
     internal partial struct bag<T> {}
     [GoValueClone("ΔK", "ΔV")] internal partial struct entries_R0<K, V> {}
     [GoValueClone("v")] internal partial struct gval<T> {}
+    internal partial struct label {}
     [GoLocalName("ap")] internal partial struct localKinds_ap<V> {}
     [GoLocalName("arr")] internal partial struct localKinds_arr<V> {}
     [GoLocalName("ch")] internal partial struct localKinds_ch<V> {}
     [GoLocalName("nest")] internal partial struct localKinds_nest<V> {}
     [GoLocalName("ks")] internal partial struct localOneOfTwo_ks<K, V> {}
     [GoLocalName("vs")] internal partial struct localOneOfTwo_vs<V> {}
+    [GoLocalName("tagged")] [GoValueClone("v")] internal partial struct localWrapped_tagged<T> {}
+    [GoLocalName("wrap")] [GoValueClone("gval")] internal partial struct localWrapped_wrap<T> {}
     [GoLocalName("ts")] internal partial struct size_ts<T> {}
     public partial interface Getter<T> {}
     [GoValueClone("Val")] public partial struct Box<T> {}
