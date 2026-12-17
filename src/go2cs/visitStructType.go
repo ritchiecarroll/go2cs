@@ -1025,7 +1025,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					// be an unbound generic, so the record takes the open typeof form.
 					promotedRecordName := structTypeName
 
-					if recordName, ok := openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+					if recordName, ok := v.openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
 						promotedRecordName = recordName
 					}
 
@@ -1069,7 +1069,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					// definition, `GoImplement(typeof(gw<>), typeof(worker), Pointer = true)`, the form the
 					// interface-conversion path records an open generic target in (openGenericImplementRecordName).
 					// The bare name `GoImplement<gw, worker>` named no type at all (CS0305).
-					if recordName, ok := openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+					if recordName, ok := v.openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
 						pointerRecordName = PointerPrefix + "<" + recordName + ">"
 					}
 

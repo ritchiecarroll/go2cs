@@ -77,6 +77,12 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 				for i := 0; i < args.Len(); i++ {
 					walk(args.At(i))
 				}
+			} else if functionLocalNamed(typ) {
+				// A FUNCTION-LOCAL named type closes over the enclosing function's parameters it mentions, which Go
+				// spells nowhere (`type getter interface{ Get() T }` in a generic function lifts as `localIface_getter<T>`),
+				// so it is walked through: an interface reaching T only through the local interfaces it embeds
+				// (`type both interface{ getter; setter }`) lifted binding nothing (CS0246).
+				walk(typ.Underlying())
 			}
 		case *types.Alias:
 			walk(types.Unalias(typ))
@@ -102,24 +108,56 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 	return captured
 }
 
-// localInterfaceTypeArgs returns, for a FUNCTION-LOCAL named interface that closes over the enclosing function's type
-// parameters (`type getter interface{ Get() T }`), the parameters it mentions: its lift's C# type arguments
-// (`localIface_getter<T>`, visitInterfaceType), which Go spells nowhere, so an implement record takes them as the
-// interface's type arguments (genericInterfaceRecordName). It returns nil for any other type.
-func localInterfaceTypeArgs(t types.Type) []*types.TypeParam {
-	named, ok := types.Unalias(t).(*types.Named)
-
-	if !ok || named.TypeArgs().Len() > 0 || !isInterfaceType(named) {
-		return nil
-	}
-
+// functionLocalNamed reports whether a named type is declared inside a function rather than at package level.
+func functionLocalNamed(named *types.Named) bool {
 	obj := named.Obj()
 
-	if obj == nil || obj.Pkg() == nil || obj.Parent() == nil || obj.Parent() == obj.Pkg().Scope() {
+	return obj != nil && obj.Pkg() != nil && obj.Parent() != nil && obj.Parent() != obj.Pkg().Scope()
+}
+
+// localTypeArgs returns, for a FUNCTION-LOCAL named type that closes over the enclosing function's type parameters
+// (`type getter interface{ Get() T }`, `type wrap struct{ gval[T] }`), the parameters its lift declares, in order: its
+// C# type arguments (`localIface_getter<T>`, `localWrapped_wrap<T>`), which Go spells nowhere, so an implement record
+// takes them as the type's own (genericInterfaceRecordName, openGenericImplementRecordName). An interface lifts with
+// what liftCapturedTypeParams finds (visitInterfaceType), any other local type with what localTypeUsedTypeParams finds
+// (visitStructType, visitTypeSpec), which binds what an erased parameter's pointer type mentions in its place. It
+// returns nil for any other type.
+func (v *Visitor) localTypeArgs(t types.Type) []*types.TypeParam {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok || named.TypeArgs().Len() > 0 || !functionLocalNamed(named) {
 		return nil
 	}
 
-	return liftCapturedTypeParams(named.Underlying())
+	if isInterfaceType(named) {
+		return liftCapturedTypeParams(named.Underlying())
+	}
+
+	used := v.localTypeUsedTypeParams(named)
+
+	if len(used) == 0 {
+		return nil
+	}
+
+	byName := map[string]*types.TypeParam{}
+
+	for _, typeParam := range v.enclosingFuncTypeParams() {
+		byName[typeParam.Obj().Name()] = typeParam
+	}
+
+	args := make([]*types.TypeParam, 0, len(used))
+
+	for _, name := range used {
+		typeParam, found := byName[name]
+
+		if !found {
+			return nil
+		}
+
+		args = append(args, typeParam)
+	}
+
+	return args
 }
 
 // capturedLiftKey identifies a capturing lift by the parameter OBJECTS it closes over and its signature:

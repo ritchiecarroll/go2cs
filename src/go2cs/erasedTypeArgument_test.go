@@ -392,3 +392,106 @@ func main() {
 		t.Errorf("want the open record %q in package_info.cs:\n%s", record, packageInfo)
 	}
 }
+
+// TestLocalTypesAndHeldReceiversBindTheirOpenForms locks the second fold: a local interface that reaches T only through
+// the local interfaces it embeds lifts with T; a local struct of a generic function converted to an interface is
+// recorded over its open definition, whatever the interface; and a pointer receiver stored whole as a value (an
+// interface element, a map key or value, a var declaration, an any slot) takes the box as its receiver.
+func TestLocalTypesAndHeldReceiversBindTheirOpenForms(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	dir := convertErasedFixtureDir(t, "foldshapes2", `package main
+
+import "fmt"
+
+type gval[T any] struct{ v T }
+
+func (g gval[T]) Get() T { return g.v }
+
+func (g *gval[T]) Set(v T) { g.v = v }
+
+type peeker[T any] interface{ Get() T }
+
+type label string
+
+func (l label) String() string { return string(l) }
+
+func embeds[T any](x any) bool {
+	type getter interface{ Get() T }
+	type setter interface{ Set(T) }
+	type both interface {
+		getter
+		setter
+	}
+	_, ok := x.(both)
+	var held both = &gval[T]{}
+	return ok && held != nil
+}
+
+func wrapped[T any](v T) string {
+	type wrap struct{ gval[T] }
+	type tagged struct {
+		label
+		v T
+	}
+	var d peeker[T] = wrap{gval[T]{v}}
+	var s fmt.Stringer = tagged{"t", v}
+	_ = d
+	return s.String()
+}
+
+type incr interface{ Inc() }
+
+type rctr struct{ n int }
+
+func (r *rctr) Inc() { r.n++ }
+
+func (r *rctr) held() int {
+	g := []incr{1: r}
+	m := map[*rctr]incr{r: r}
+	var w any = r
+	_, _, _ = g, m, w
+	return r.n
+}
+
+func main() {
+	_ = embeds[int](nil)
+	_ = wrapped(1)
+	_ = (&rctr{}).held()
+}
+`)
+
+	mainCs := readErasedFixtureFile(t, dir, "main.cs")
+	packageInfo := readErasedFixtureFile(t, dir, "package_info.cs")
+
+	for _, want := range []string{
+		"internal partial interface embeds_both<T>",      // the embedding interface binds T
+		"embeds_both<T> held = new gvalжembeds_both<T>(", // and is named with it
+		"internal static nint held(this ж<rctr> Ꮡr)",     // the receiver is the box
+		"[1] = new rctrжincr(Ꮡr)",                        // an interface element holds the pointer
+		"[Ꮡr] = new rctrжincr(Ꮡr)",                       // a map key and value hold it too
+		"any w = Ꮡr",                                     // and an any declaration
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(gval<>), typeof(embeds_both<>), Pointer = true)]",
+		"[assembly: GoImplement(typeof(wrapped_wrap<>), typeof(peeker<>))]",
+		"[assembly: GoImplement(typeof(wrapped_tagged<>), typeof(fmt_package.Stringer))]",
+	} {
+		if !strings.Contains(packageInfo, want) {
+			t.Errorf("want the open record %q in package_info.cs:\n%s", want, packageInfo)
+		}
+	}
+
+	if strings.Contains(packageInfo, "GoImplement<wrapped_") {
+		t.Errorf("a local generic type is recorded closed, over an unbound T:\n%s", packageInfo)
+	}
+}

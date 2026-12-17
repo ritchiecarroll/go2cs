@@ -1352,6 +1352,11 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				keyContext.compositeType = callContext.keyValueCompositeType
 
 				keyStr := v.sparseArrayKey(kv.Key, keyContext)
+
+				if callContext.keyValueSource == MapSource {
+					keyStr = v.mapSourceKey(kv.Key, keyContext)
+				}
+
 				valStr := v.cloneValueCopy(nil, kv.Value, v.convExpr(kv.Value, v.erasedPointerCoreInterfaceContexts(elementType, kv.Value, v.pointerValueContexts(kv.Value))))
 
 				if callContext.keyValueSource == MapSource {
