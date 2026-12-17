@@ -621,7 +621,7 @@ internal static (bool, T) localIface<T>(T v) {
     localIface_getter<T> g = default;
     var isNil = g == nil;
 ```
-<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:42 -->
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:43 -->
 ```csharp
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
 ```
@@ -630,6 +630,42 @@ by `TestErasedAndLocalShapesBindAsTheirOuterForms`.)<!-- 2026-12-17, P1 pair A f
 1a2ef8c37c): visitInterfaceType lifted a local interface with the parameters its method set captured, none for a
 named one, so `T Get()` named T out of scope (CS0246), and the record named the closed form. The lifted name also
 loses its GoDynamicTypeLift records, as a lifted generic local struct has none. -->
+
+An interface that reaches `T` only through the local interfaces it **embeds** binds it the same way
+(`localEmbeds_both<T>`, whose bases are `localEmbeds_getter<T>` and `localEmbeds_setter<T>`). A local **struct** of a
+generic function lifts over the parameters it names too, so one converted to an interface is recorded by its open
+definition, whatever the interface: a local one, a generic package-level one, or `fmt.Stringer`, by value and by
+pointer:
+
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localembed.go:27-39 -->
+```go
+func localWrapped[T any](v T) (T, T, T, string) {
+	type getter interface{ Get() T }
+	type wrap struct{ gval[T] }
+	type tagged struct {
+		label
+		v T
+	}
+	var c getter = wrap{gval[T]{v}}
+	var d peeker[T] = wrap{gval[T]{v}}
+	var e getter = &wrap{gval[T]{v}}
+	var s fmt.Stringer = tagged{"t", v}
+	return c.Get(), d.Get(), e.Get(), s.String()
+}
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:44-47 -->
+```csharp
+[assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>), Pointer = true)]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(peeker<>))]
+```
+(Guarded by `GenericLiftAndDeepEmbed`, output-compared against `go run`, and by
+`TestLocalTypesAndHeldReceiversBindTheirOpenForms`.)<!-- 2026-12-17, P1 pair A fold 2 (the A-reviewer's OPEN 1 and
+item 3 on dcc22668f3): liftCapturedTypeParams stopped at a named type, so an interface that embeds local interfaces
+over T lifted binding nothing (CS0246 on T, then CS0535/CS0540 in the generated pointer adapter); it now walks through
+a function-local named type. A local struct's conversion was recorded closed, `GoImplement<localWrapped_wrap<T>, …>`,
+with T unbound (CS0246 in package_info.cs); localTypeArgs gives the record the parameters the lift declares. -->
 
 **The ALIAS kind takes the lift too — and for a different reason.** A local declaration that emits a
 `using` ALIAS rather than a nested type — a real `type X = Y`, or a defined type over a *named*

@@ -241,6 +241,36 @@ P1 pair A fold (the reviewer's SF1 on 1a2ef8c37c): the keyed arm of an elided in
 type was a pointer, which an interface is not, so it wrapped the dereferenced local, `new ctrжincr(p)`, which the
 adapter does not take (CS1503), where the outer literal's element already wrapped `Ꮡp`. -->
 
+A **pointer receiver** stored whole is the pointer in the same way, so a method that puts its receiver into an
+interface or `any` element, a map key or value, a `var` declaration or an `any` field takes the box as its receiver,
+and the stored value is that box:
+
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldrecv.go:12-16 -->
+```go
+func (r *rctr) elems() int {
+	g := []incr{1: r}
+	g[1].Inc()
+	h := [][]incr{{r}}
+	h[0][0].Inc()
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldrecv.cs.target:13-19 -->
+```csharp
+internal static nint elems(this ж<rctr> Ꮡr) {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    var g = new slice<incr>(2){[1] = new rctrжincr(Ꮡr)};
+    g[1].Inc();
+    var h = slice<slice<incr>>([[new rctrжincr(Ꮡr)]]);
+    h[0][0].Inc();
+```
+(Guarded by `PointerCoreConstraints`, output-compared against `go run`, and by
+`TestLocalTypesAndHeldReceiversBindTheirOpenForms`.)<!-- 2026-12-17, P1 pair A fold 2 (the A-reviewer's item 2 on
+dcc22668f3): bodyUsesReceiverAsPointerValue promoted a receiver stored as a POINTER element only, so a receiver
+method kept `this ref rctr r` and each held form wrapped or stored the dereferenced value (CS1503, CS0029, CS0411; 12
+errors in foldrecv.cs at that tip). A var declaration, an interface or any element of a slice, array or map, a map
+key and an any struct field now promote it. A pointer key beside a non-empty interface value took no key conversion
+on convCompositeLit's interface-element route; mapSourceKey gives it convKeyValueExpr's. -->
+
 A keyed (sparse, constant-index) literal of a **named array-wrapper** type — internal/trace's
 `timedEventArgs{1: uint64(ev.StkID)}` (`tracev1.go`) <!-- `oldtrace.go` before Go 1.26 --> where `type timedEventArgs [4]uint64`
 — backs onto the golib `array<T>(length)` (which has an indexer setter), not a raw C# array. The wrapper's constructor
