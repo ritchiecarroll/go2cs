@@ -147,7 +147,7 @@ func TestLocalNamesAreRecordedOnTheType(t *testing.T) {
 		`[GoLocalName("local")] internal partial struct main_local {}`,
 		`[GoLocalName("localMap")] internal partial struct main_localMap {}`,
 		`[GoLocalName("localNum")] internal partial struct main_localNum {}`,
-		`[GoLocalName("localPtr")] internal partial class main_localPtr {}`,
+		`[GoLocalName("localPtr")] internal partial struct main_localPtr {}`,
 	} {
 		if !strings.Contains(packageInfo, want) {
 			t.Errorf("want %s in package_info.cs:\n%s", want, packageInfo)
