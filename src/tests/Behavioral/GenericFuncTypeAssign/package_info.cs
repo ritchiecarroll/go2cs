@@ -41,6 +41,11 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(pbox))]
+[assembly: GoFieldAccess(typeof(tbox<>))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoSgoKmgoKCpoKCpoKmlIKmgoKCpoKCgpTqopKCgqaCooKmgoKmgoKmgoIACg6CgqaCgsqCgqaCgqaCgoKCgoKCgoKCgoKCgoKC", "42-45:1;52-52:1;59-59:1;106-106:1;107-107:2;108-108:3;109-109:4;110-110:5;112-112:6;115-115:7;116-116:8;117-117:9;118-118:10;119-119:11;120-120:12;121-121:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoSgoKmgoKCpoKCpoKmlIKmgoKCpoKCgpTqopKCgqaCooKmgoKmgoKmgoIACg6CgqaCgsqCgqaCguqCgoIABxCCgoKCgoKCgoKmgoKCgoKCgoKCgoKCgoKCgoKC", "42-45:1;52-52:1;59-59:1;131-131:1;132-132:2;133-133:3;134-134:4;135-135:5;137-137:6;140-140:7;141-141:8;142-142:9;143-143:10;144-144:11;145-145:12;146-146:13;147-147:14;148-148:15")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,7 +72,9 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoValueClone("v")] internal partial struct box<T> {}
     internal partial struct gbox<T> {}
+    internal partial struct pbox {}
     internal partial struct sbox<T> {}
+    internal partial struct tbox<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
