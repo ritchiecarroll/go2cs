@@ -98,6 +98,7 @@ internal static void main() {
     fmt.Println(sum<nint>(1, 2), sum(1.5D, (float64)2D), sumInline<nint>(3, 4), len(s));
     fmt.Println(str((Celsius)21), str<labelжStringerᴾ>(p), describe((Celsius)9), describeInline((Celsius)4));
     fmt.Println(cmplib.Has(slice<@string>(["a", "b"]), (@string)"b"), cmplib.Has(slice<ж<label>>([p]), Ꮡ(new label("x"))));
+    aliasFold();
 }
 
 } // end main_package

@@ -27,7 +27,10 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b53686f77282920737472696e673b20436f6e73747261696e74416c69617365732e4e756d416c6961737d", "inlM_T")]
 [assembly: GoTypeAlias("AnyAlias", "object")]
+[assembly: GoTypeAlias("IntGetter", "go.main_package.Getter<nint>")]
+[assembly: GoTypeAlias("ShowAlias", "go.main_package.Shower")]
 [assembly: GoTypeAlias("Stringish", "go.fmt_package.Stringer")]
 // </ExportedTypeAliases>
 
@@ -40,7 +43,14 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(Celsius), typeof(NumString<Celsius>))]
 [assembly: GoImplement(typeof(Celsius), typeof(go.ConstraintAliases.cmplib_package.NumStrᴛ1<Celsius>))]
+[assembly: GoImplement(typeof(Deg), typeof(NumShow2<Deg>))]
+[assembly: GoImplement(typeof(Deg), typeof(NumShow<Deg>))]
+[assembly: GoImplement(typeof(Deg), typeof(inlM_T<Deg>))]
 [assembly: GoImplement<Celsius, fmt_package.Stringer>]
+[assembly: GoImplement<Deg, CmpShow>]
+[assembly: GoImplement<Deg, NumOf<nint>>]
+[assembly: GoImplement<Deg, Shower>(Pointer = true)]
+[assembly: GoImplement<box, Getter<nint>>]
 [assembly: GoImplement<label, go.fmt_package.Stringer>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 
@@ -55,7 +65,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABo4AAwWlJSgpJSUlJSUkJSQlJCUkJSQuKDUgoKCgoKCgoKC")]
+[assembly: GoPositionMap("aliasfold.go", "aliasfold.cs", "AD52uJS4kJSQlJCUkJSQlKKCgpSmkJSQlJCUkJSQ9KimkJTCgpSmhJKmgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABo4AAwWlJSgpJSUlJSUkJSQlJCUkJSQuKDUgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,12 +82,25 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface inlM_T<ΔT> {}
+    internal partial struct box {}
     internal partial struct label {}
     internal partial struct set<K> {}
     public partial interface Cmp {}
+    public partial interface CmpShow {}
+    public partial interface Getter<T> {}
+    public partial interface NumOf<T> {}
+    public partial interface NumOrStr<ΔT> {}
+    public partial interface NumShow2<ΔT> {}
+    public partial interface NumShow<ΔT> {}
     public partial interface NumString<ΔT> {}
     public partial interface Number<ΔT> {}
+    public partial interface Shower {}
+    public partial interface SliceOf<E> {}
     public partial struct Celsius {}
+    public partial struct Deg {}
+    public partial struct Name {}
+    public partial struct Row {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

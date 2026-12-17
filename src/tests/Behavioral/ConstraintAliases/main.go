@@ -76,4 +76,5 @@ func main() {
 	fmt.Println(sum(1, 2), sum(1.5, 2), sumInline(3, 4), len(s))
 	fmt.Println(str(Celsius(21)), str(p), describe(Celsius(9)), describeInline(Celsius(4)))
 	fmt.Println(cmplib.Has([]string{"a", "b"}, "b"), cmplib.Has([]*label{p}, &label{"x"}))
+	aliasFold()
 }
