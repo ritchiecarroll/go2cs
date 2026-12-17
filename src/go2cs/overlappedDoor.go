@@ -175,14 +175,14 @@ func overlappedDoorNeedsHandle(proc string, submitsOrLooksUp bool) bool {
 }
 
 // mentionsRoutine reports whether a funnel argument names a completion routine: an identifier whose
-// name ends in "routine" (mkwinsyscall spells the parameter completionRoutine, x/sys croutine). It is
+// name mentions "routine" (mkwinsyscall spells the parameter completionRoutine, x/sys croutine). It is
 // asked only of the arguments after the OVERLAPPED, where Win32 puts the routine, so a buffer called
 // routineBuf before it stays a retain.
 func mentionsRoutine(arg ast.Expr) bool {
 	found := false
 
 	ast.Inspect(arg, func(n ast.Node) bool {
-		if ident, ok := n.(*ast.Ident); ok && strings.HasSuffix(strings.ToLower(ident.Name), "routine") {
+		if ident, ok := n.(*ast.Ident); ok && strings.Contains(strings.ToLower(ident.Name), "routine") {
 			found = true
 		}
 
@@ -229,6 +229,11 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 	if callExpr.Ellipsis.IsValid() {
 		return
 	}
+
+	// An operand after && or ||, or a case label, may not run: a statement after the call would run on one
+	// path only, and a handle hoisted ahead of the statement would run when the operand does not.
+	conditional := v.shortCircuitPrefix != nil
+	queuedBefore := len(v.pendingSyscallKeepAlive)
 
 	routine := "default"
 	routineIndex := -1
@@ -277,6 +282,10 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 		// The door reads the handle after the call, so a handle that is a call (nextFd()) is evaluated
 		// once, into a temp the system call and the door both read.
 		if !sideEffectFree(v.info, callExpr.Args[handleIndex]) {
+			if conditional {
+				panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot evaluate the handle of a %s call once in an operand that may not run (after && or ||, or in a case label); docs/Limitations.md, user-owned IOCP", proc))
+			}
+
 			if v.hoistedDecls == nil {
 				panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot hoist the handle of a %s call here; docs/Limitations.md, user-owned IOCP", proc))
 			}
@@ -340,4 +349,33 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 	for _, temp := range dequeueTemps {
 		v.queueOverlappedDoorStatement(fmt.Sprintf("%s.Dequeue(%s);", overlappedDoorClass, temp))
 	}
+
+	if conditional && len(v.pendingSyscallKeepAlive) > queuedBefore {
+		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot follow a %s call in an operand that may not run (after && or ||, or in a case label); docs/Limitations.md, user-owned IOCP", proc))
+	}
+}
+
+// takeOverlappedDoorStatements removes the door's after-call statements queued since index from the pending
+// list and returns them, so a call hoisted into a tuple temp ahead of a condition (`if first(SyscallN(..)) !=
+// 0`) has them written right after that temp, on every path the condition then takes, rather than drained
+// by the first statement of one branch. KeepAlives stay queued: any later use keeps the box live.
+func (v *Visitor) takeOverlappedDoorStatements(index int) []string {
+	if index > len(v.pendingSyscallKeepAlive) {
+		return nil
+	}
+
+	var statements []string
+	kept := v.pendingSyscallKeepAlive[:index]
+
+	for _, name := range v.pendingSyscallKeepAlive[index:] {
+		if strings.HasPrefix(name, overlappedDoorStatementPrefix) {
+			statements = append(statements, keepAliveStatement(name))
+		} else {
+			kept = append(kept, name)
+		}
+	}
+
+	v.pendingSyscallKeepAlive = kept
+
+	return statements
 }

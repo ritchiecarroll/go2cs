@@ -479,10 +479,17 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     later field with `unsafe.Add` is refused by name.
   * A completion routine is refused by name: `ReadFileEx`, `ReadDirectoryChangesW` with a non-zero routine, a non-nil
     `croutine` to `golang.org/x/sys/windows`'s `WSASend`, `WSARecv`, `WSASendTo` or `WSARecvFrom`, or to `syscall`'s
-    `WSASendTo`. `syscall`'s `WSASend`, `WSARecv` and `WSARecvFrom` are hand-written to reach the system's poller,
-    and do not refuse one.
+    `WSASendTo`. `syscall`'s `WSASend`, `WSARecv`, `WSARecvFrom` and `WSASendto` (the `Sockaddr` form) are
+    hand-written to reach the system's poller, and do not refuse one.
   * The handle is the call's first argument, whatever its Go type is called, evaluated once. A call go2cs routes this
-    way whose first argument is missing or a pointer stops the conversion with an error that names the call.
+    way whose first argument is missing or a pointer stops the conversion with an error that names the call. A
+    handle held in a variable is read again after the arguments before the `OVERLAPPED`, and after the call for
+    `CloseHandle`, `CreateIoCompletionPort` and `SetFileCompletionNotificationModes`, so an argument whose own call
+    changes that variable leaves the door with the new value.
+  * Such a call whose results feed a condition (`if first(syscall.SyscallN(...)) != 0`, a `switch` tag, a `for`
+    condition) is converted, and the door's bookkeeping runs before the condition is tested. One after `&&` or
+    `||`, or in a `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call,
+    it stops the conversion with an error that names the call. Assign its results first, as Go programs usually do.
   * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
     The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
     `GetOverlappedResult` reports the operation complete.
