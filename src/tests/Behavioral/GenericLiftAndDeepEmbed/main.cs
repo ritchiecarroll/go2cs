@@ -137,6 +137,7 @@ internal static void main() {
     }
 
     localTypes();
+    localIfaces();
 }
 
 } // end main_package

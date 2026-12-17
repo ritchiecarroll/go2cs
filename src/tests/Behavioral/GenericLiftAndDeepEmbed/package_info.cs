@@ -27,6 +27,10 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("676f3263732f47656e657269634c696674416e6444656570456d6265642e676574746572", "localIface_getter")]
+[assembly: GoDynamicTypeLift("676f3263732f47656e657269634c696674416e6444656570456d6265642e736574746572", "localIfaceSecond_setter")]
+[assembly: GoDynamicTypeLift("696e746572666163657b476574282920547d", "localIface_getter")]
+[assembly: GoDynamicTypeLift("696e746572666163657b5365742856297d", "localIfaceSecond_setter")]
 [assembly: GoDynamicTypeLift("7374727563747b4b204b3b205620567d", "entries_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b4b657920413b2056616c20427d", "Items_R0")]
 // </ExportedTypeAliases>
@@ -38,6 +42,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter), Pointer = true)]
+[assembly: GoImplement(typeof(gval<>), typeof(localIface_getter))]
 [assembly: GoImplement<Named, Getter<slice<nint>>>]
 // </InterfaceImplementations>
 
@@ -52,8 +58,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEgqaCgoI=")]
 [assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpg==", "76-76:1;117-117:1;143-143:1;147-147:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoI=", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,9 +76,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("setter")] internal partial interface localIfaceSecond_setter {}
+    [GoLocalName("getter")] internal partial interface localIface_getter {}
     [GoLocalName("entry")] [GoValueClone("k", "v")] internal partial struct Count_entry<K, V> {}
     internal partial struct bag<T> {}
     [GoValueClone("ΔK", "ΔV")] internal partial struct entries_R0<K, V> {}
+    [GoValueClone("v")] internal partial struct gval<T> {}
     [GoLocalName("ap")] internal partial struct localKinds_ap<V> {}
     [GoLocalName("arr")] internal partial struct localKinds_arr<V> {}
     [GoLocalName("ch")] internal partial struct localKinds_ch<V> {}

@@ -152,4 +152,5 @@ func main() {
 	}
 
 	localTypes()
+	localIfaces()
 }

@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<ctr, incr>(Pointer = true)]
 [assembly: GoImplement<ev, fmt_package.Stringer>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -45,6 +46,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(cell))]
+[assembly: GoFieldAccess(typeof(ctr))]
 [assembly: GoFieldAccess(typeof(thing))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -59,7 +61,8 @@ using static go.main_package;
 [assembly: GoPositionMap("erasedlocals.go", "erasedlocals.cs", "AAoSwoaCguaihoKmooKCgoKCpoKCgoKC")]
 [assembly: GoPositionMap("erasedtypeargs.go", "erasedtypeargs.cs", "AAwUkPigpMKCgoKClKbCgoKmwoKCgoKCgoKCgoKCgoKClKaCgoKC")]
 [assembly: GoPositionMap("erasedvalues.go", "erasedvalues.cs", "AAoWooKmwKSigoKCgoKmooKmooKUgrzApIKCgoKUgqSClIKC", "36-36:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKCloKCgoKCgpaCgoKCgoKC")]
+[assembly: GoPositionMap("foldlocals.go", "foldlocals.cs", "AAoU2KKCgoKCgoKq0oKCpuKCgoKmwKSigsbShIKmgoKCgoKCkoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUgoKCgpaCgoKCgoKWgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,8 +78,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("pp")] internal partial class namedPtrPtr_pp {}
+    internal partial interface incr {}
     internal partial struct anonStruct_st {}
     internal partial struct cell {}
+    internal partial struct ctr {}
     internal partial struct ev {}
     internal partial struct intSlot<P> {}
     [GoLocalName("mp")] internal partial struct localBoundTypes_mp<T> {}
