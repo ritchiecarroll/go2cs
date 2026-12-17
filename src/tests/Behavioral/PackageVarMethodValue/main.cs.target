@@ -125,7 +125,8 @@ internal static void main() {
     fs();
     fmt.Println("slice   ", gs[0].n);
 
-    var fe = Ꮡ(ge).inc;
+    var recvʗ3 = ge.T;
+    var fe = recvʗ3.inc;
     fe();
     fmt.Println("embedptr", ge.n);
 }

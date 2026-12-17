@@ -798,7 +798,7 @@ public static partial void TestConnCloseBreakingWrite(ж<testing.T> t) { GoFrame
     if (srv == nil) {
         t.Fatal(serr);
     }
-    defer(() => Ꮡsconn.ValueSlot.Close(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡsconn.ValueSlot, ref ᒐ);
 
     var connClosed = new channel<EmptyStruct>(0);
     var connClosedʗ1 = connClosed;

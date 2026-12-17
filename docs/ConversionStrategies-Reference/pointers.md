@@ -4937,28 +4937,30 @@ A pointer to an array is itself the box the chain roots on:
     var p = pr.at<row>(1).at(row.Ꮡcells, 2);
 ```
 
-A pointer-method VALUE reached through an element's embedded pointer binds that pointer, so the element's copy box
-serves as its receiver when the array has no box:
+A pointer-method VALUE reached through an element's embedded pointer binds that pointer, read at the binding, as Go
+evaluates it there; no box of the element is needed:
 
 <!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:230 -->
 ```go
 	f := r[0].Bump
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:266 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:266-267 -->
 ```csharp
-    var f = Ꮡ(r[0]).Bump;
+    var recvʗ1 = r[0].Ep;
+    var f = recvʗ1.Bump;
 ```
 
-The same holds for a value field of the element, any number of fields down: the copy of the field holds the same
-pointer.
+The same holds for a value field of the element, any number of fields down: the field's embedded pointer is the
+receiver.
 
 <!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:276 -->
 ```go
 	f := r[0].in.Bump
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:324 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:326-327 -->
 ```csharp
-    var f = Ꮡ(r[0].@in).Bump;
+    var recvʗ1 = r[0].@in.Ep;
+    var f = recvʗ1.Bump;
 ```
 
 A deferred promoted method keeps the element box whatever the index holds, a shift or a string key with a bracket in
@@ -4968,7 +4970,7 @@ it included:
 ```go
 		defer pss[i>>1][0].mids[1].inc()
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:281 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:283 -->
 ```csharp
             defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
 ```

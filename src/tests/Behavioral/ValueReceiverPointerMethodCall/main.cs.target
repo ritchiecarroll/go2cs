@@ -93,7 +93,8 @@ partial struct handle {
 internal static void remake(this handle h) { h.RemakeString(); }
 
 internal static void remakeMethodValue(this handle h) {
-    var remake = Ꮡ(h).RemakeString;
+    var recvʗ1 = h.Tag;
+    var remake = recvʗ1.RemakeString;
     remake();
 }
 
@@ -146,7 +147,8 @@ internal static void main() {
     var (p4, p5) = (Ꮡ(new Tag(str: "p4")), Ꮡ(new Tag(str: "p5")));
     var (h4, h5) = (new handle(p4), new handle(p5));
     h4.RemakeString();
-    var remake = Ꮡ(h5).RemakeString;
+    var recvʗ1 = h5.Tag;
+    var remake = recvʗ1.RemakeString;
     remake();
     fmt.Println(p4.str, p4.pExt, p5.str, p5.pExt);
 
