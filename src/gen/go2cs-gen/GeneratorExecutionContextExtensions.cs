@@ -63,7 +63,8 @@ public static class GeneratorExecutionContextExtensions
         // the declaration's package, and a same-named, same-arity generic struct of ANOTHER package is
         // not it: main's own `Box[T]` is not impl's `Box[T]`, which a foreign record names and whose
         // declaration this compilation does not hold. A request spelled the way a converted file
-        // spells it (unqualified, or through an import alias) keeps the name + arity match.
+        // spells it (unqualified, or through an import alias) keeps the name + arity match. A verbatim name
+        // (`@event<int>`) is compared without its `@`, as the symbol's Name carries none.
         string? genericBaseName = null;
         string? genericQualifier = null;
         int genericArity = 0;
@@ -73,7 +74,7 @@ public static class GeneratorExecutionContextExtensions
         {
             string baseName = structTypeName[..ltIndex];
             int lastDot = baseName.LastIndexOf('.');
-            genericBaseName = lastDot >= 0 ? baseName[(lastDot + 1)..] : baseName;
+            genericBaseName = (lastDot >= 0 ? baseName[(lastDot + 1)..] : baseName).TrimStart('@');
             genericArity = CountTopLevelTypeArguments(structTypeName);
 
             if (lastDot > 0 && NormalizeQualifier(baseName[..lastDot]) is var qualifier && (qualifier == "go" || qualifier.StartsWith("go.", StringComparison.Ordinal)))

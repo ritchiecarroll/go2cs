@@ -1019,6 +1019,7 @@ public static class StructDeclarationSyntaxExtensions
     public static HashSet<string> GetBoxReceiverMethodNamesBySimpleName(INamedTypeSymbol structType, Compilation compilation)
     {
         string simpleTypeName = structType.Name;
+        HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
 
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
@@ -1041,7 +1042,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 string argument = paramType.Substring(PointerPrefix.Length + 1, paramType.Length - PointerPrefix.Length - 2);
 
-                if (!ReceiverSpellingMayName(argument, simpleTypeName, method.SyntaxTree))
+                if (!ReceiverSpellingMayName(argument, simpleTypeName, method.SyntaxTree, globalAliases))
                     return false;
 
                 return compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type is INamedTypeSymbol { TypeArguments.Length: 1 } box &&
@@ -1071,6 +1072,7 @@ public static class StructDeclarationSyntaxExtensions
     public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(INamedTypeSymbol structType, Compilation compilation)
     {
         string simpleTypeName = structType.Name;
+        HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
 
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
@@ -1090,7 +1092,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 string paramType = firstParam.Type?.ToString() ?? "";
 
-                if (paramType.Length == 0 || !ReceiverSpellingMayName(paramType, simpleTypeName, method.SyntaxTree))
+                if (paramType.Length == 0 || !ReceiverSpellingMayName(paramType, simpleTypeName, method.SyntaxTree, globalAliases))
                     return false;
 
                 return compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type is ITypeSymbol receiverType &&
@@ -1100,13 +1102,15 @@ public static class StructDeclarationSyntaxExtensions
     }
 
     // The receiver as the method's file spells it may name the struct: its simple name without type arguments
-    // (`Cache<K, V>` for a generic struct), or a using alias the file declares (`using Chain = …poolChain;` with
-    // `this ж<Chain>`). Only a pre-filter: the bound receiver decides (IsReceiverTypeOf).
-    private static bool ReceiverSpellingMayName(string spelled, string simpleTypeName, SyntaxTree tree)
+    // (`Cache<K, V>` for a generic struct), or a using alias in scope there: one the file declares (`using Chain =
+    // …poolChain;` with `this ж<Chain>`), or a GLOBAL using alias any file of the compilation declares, which is how
+    // the converter writes a Go alias (sync's export_test.go `type Chain = poolChain`, with `func (c *Chain)
+    // PushHead` in another test file). Only a pre-filter: the bound receiver decides (IsReceiverTypeOf).
+    private static bool ReceiverSpellingMayName(string spelled, string simpleTypeName, SyntaxTree tree, HashSet<string> globalAliases)
     {
         string name = Common.GetSimpleName(spelled, dropGeneric: true);
 
-        if (name == simpleTypeName)
+        if (name == simpleTypeName || globalAliases.Contains(name))
             return true;
 
         return tree.GetRoot()
@@ -1114,6 +1118,13 @@ public static class StructDeclarationSyntaxExtensions
             .OfType<UsingDirectiveSyntax>()
             .Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
     }
+
+    // The names of every global using alias the compilation declares: a global using is compilation-wide.
+    private static HashSet<string> GlobalUsingAliasNames(Compilation compilation) =>
+        new(compilation.SyntaxTrees
+            .SelectMany(tree => tree.GetRoot() is CompilationUnitSyntax unit ? unit.Usings : default)
+            .Where(directive => directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) && directive.Alias is not null)
+            .Select(directive => directive.Alias!.Name.Identifier.ValueText), StringComparer.Ordinal);
 
     // A bound receiver type is the struct's when it is the struct, or, for a generic struct, an instantiation of
     // its definition (a bridge method on a generic receiver is generic over the struct's own parameters).
