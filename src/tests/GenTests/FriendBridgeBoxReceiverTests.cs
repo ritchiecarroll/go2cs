@@ -28,7 +28,7 @@ public class FriendBridgeBoxReceiverTests
         namespace go
         {
             public class ж<T> { }
-            public static partial class sync_package { public partial struct poolChain { } public partial struct poolDequeue { } }
+            public static partial class sync_package { public partial struct poolChain { } public partial struct poolDequeue { } public partial struct Cache<K, V> { } }
             public static partial class strings_package { public partial struct Replacer { } public partial struct Builder { } }
         }
         namespace go.crypto
@@ -132,6 +132,82 @@ public class FriendBridgeBoxReceiverTests
         Assert.IsFalse(found.Contains("marshal"), "a direct-ж receiver is the box scan's, not the ref scan's");
         Assert.IsFalse(found.Contains("copy"), "a value receiver is not a ref receiver");
         Assert.IsFalse(found.Contains("other"), "a different receiver type must not match");
+    }
+
+    [TestMethod]
+    public void AGenericStructsBridgeMethodsMatchItsDefinition()
+    {
+        // A bridge method on a GENERIC production struct is generic over the struct's own parameters, and its file
+        // spells the receiver with them (`ж<Cache<K, V>>`): the pre-filter compares the name without them, and the
+        // bound receiver, an instantiation of the struct's definition, is the struct.
+        Compilation compilation = Compile(
+            """
+            using go;
+            using static go.sync_package;
+
+            static partial class sync_internal_test_package
+            {
+                internal static int Len<K, V>(this ж<Cache<K, V>> Ꮡc) => 0;
+                internal static int Peek<K, V>(this ref Cache<K, V> c) => 0;
+                internal static int Other(this ж<poolChain> Ꮡc) => 0;
+            }
+            """);
+
+        INamedTypeSymbol cache = Struct(compilation, "go.sync_package+Cache`2");
+        HashSet<string> box = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(cache, compilation);
+
+        Assert.IsTrue(box.Contains("Len"), "the generic receiver ж<Cache<K, V>> names Cache");
+        Assert.IsFalse(box.Contains("Other"), "a different receiver type must not match");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(cache, compilation).Contains("Peek"),
+            "the generic ref receiver names Cache");
+    }
+
+    [TestMethod]
+    public void AnAliasOfAnotherNameNamesTheStruct()
+    {
+        // A file can spell the receiver through a using alias of ANOTHER name. The alias is not the struct's
+        // name, so only binding it shows it is the struct.
+        Compilation compilation = Compile(
+            """
+            using go;
+            using Chain = global::go.sync_package.poolChain;
+
+            static partial class sync_internal_test_package
+            {
+                internal static bool PushHead(this ж<Chain> Ꮡc, object val) => true;
+                internal static bool PopHead(this ref Chain c) => true;
+            }
+            """);
+
+        INamedTypeSymbol chain = Struct(compilation, "go.sync_package+poolChain");
+
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(chain, compilation).Contains("PushHead"),
+            "ж<Chain> binds poolChain");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(chain, compilation).Contains("PopHead"),
+            "ref Chain binds poolChain");
+        Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolDequeue"), compilation).Count,
+            "the alias names poolChain only");
+    }
+
+    [TestMethod]
+    public void AQualifiedGenericLookupDoesNotReturnAnotherPackagesSameNamedStruct()
+    {
+        // SF1 of the same-name seat's review: main declares its own Box[T] and converts impl's *Box[int] to an
+        // interface. impl's declaration is not in this compilation, so the qualified lookup must miss rather than
+        // fall back to main's same-named, same-arity Box<T> by name and arity alone.
+        Compilation compilation = Compile(
+            """
+            namespace go.FB
+            {
+                public static partial class main_package { [GoType] public partial struct Box<T> { } }
+            }
+            namespace go { public class GoTypeAttribute : System.Attribute { } }
+            """);
+
+        Assert.IsNull(compilation.FindStructDeclaration("go.FB.impl_package.Box<int>"), "impl's Box is not main's Box");
+        Assert.IsNull(compilation.FindStructDeclaration("global::go.FB.impl_package.Box<int>"), "nor with global::");
+        Assert.IsNotNull(compilation.FindStructDeclaration("go.FB.main_package.Box<int>"), "the control: main's own Box, qualified");
+        Assert.IsNotNull(compilation.FindStructDeclaration("Box<int>"), "the control: an unqualified spelling keeps the name + arity match");
     }
 
     // The shape client-go's tools/events builds: a package converts ANOTHER package's *EventSinkImpl to an

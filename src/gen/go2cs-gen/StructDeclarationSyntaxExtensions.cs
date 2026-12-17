@@ -1041,7 +1041,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 string argument = paramType.Substring(PointerPrefix.Length + 1, paramType.Length - PointerPrefix.Length - 2);
 
-                if (Common.GetSimpleName(argument) != simpleTypeName)
+                if (!ReceiverSpellingMayName(argument, simpleTypeName, method.SyntaxTree))
                     return false;
 
                 return compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type is INamedTypeSymbol { TypeArguments.Length: 1 } box &&
@@ -1090,13 +1090,29 @@ public static class StructDeclarationSyntaxExtensions
 
                 string paramType = firstParam.Type?.ToString() ?? "";
 
-                if (paramType.Length == 0 || Common.GetSimpleName(paramType) != simpleTypeName)
+                if (paramType.Length == 0 || !ReceiverSpellingMayName(paramType, simpleTypeName, method.SyntaxTree))
                     return false;
 
                 return compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type is ITypeSymbol receiverType &&
                        IsReceiverTypeOf(receiverType, structType);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
+    }
+
+    // The receiver as the method's file spells it may name the struct: its simple name without type arguments
+    // (`Cache<K, V>` for a generic struct), or a using alias the file declares (`using Chain = …poolChain;` with
+    // `this ж<Chain>`). Only a pre-filter: the bound receiver decides (IsReceiverTypeOf).
+    private static bool ReceiverSpellingMayName(string spelled, string simpleTypeName, SyntaxTree tree)
+    {
+        string name = Common.GetSimpleName(spelled, dropGeneric: true);
+
+        if (name == simpleTypeName)
+            return true;
+
+        return tree.GetRoot()
+            .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+            .OfType<UsingDirectiveSyntax>()
+            .Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
     }
 
     // A bound receiver type is the struct's when it is the struct, or, for a generic struct, an instantiation of
