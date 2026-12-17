@@ -991,10 +991,12 @@ Go assigns a received value to any target it is assignable to, so the target's t
 type: a `chan np` (with `type np *node`) into a `*node`, a `chan *myErr` into an `error`, a `chan int` into an `any`, a
 defined slice or array type into its literal, or the ok value into a defined bool. A C# `out` argument takes no
 conversion, not even an implicit one, so the case receives into a temp of the element type and the clause body stores
-it first, converted as an assignment converts it. An interface target takes the interface conversion (here the adapter
-a pointer needs); every other pair is an implicit C# conversion:
+it first, converted as an assignment converts it. The temp has no expression of its own, so it takes the by-type
+conversion every converter-minted temp bound for a typed slot takes (a spread argument and a forwarded result take it
+too). A non-empty interface target takes the interface conversion (here the adapter a pointer needs); a func type
+that renders as another delegate takes the nil-safe delegate copy; every other pair is an implicit C# conversion:
 
-<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:109-115 -->
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:113-119 -->
 ```go
 func toError(ch chan *myErr) error {
 	var e error
@@ -1022,7 +1024,7 @@ internal static error toError(channel<ж<myErr>> ch) {
 The store is the target's own assignment. A pointer parameter repoints its box and re-aliases, as a plain `p = q` does
 (see [pointers](pointers.md)); a map element stores through the indexer, as in the section above:
 
-<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:43-48 -->
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:47-52 -->
 ```go
 func param(p *node, ch chan np) int {
 	select {
@@ -1047,18 +1049,55 @@ internal static nint param(ж<node> Ꮡp, channel<np> ch) {
 }
 ```
 
+The empty interface takes the typed-nil boundary, as the plain assignment `b = p` does (`b = p.OrTypedNil()`): a nil
+`*T` received into `any` is Go's non-nil interface over a nil pointer, whose type is `*T`. A bare store would make it
+the nil interface, silently:
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:197-204 -->
+```go
+func nilIntoAny(ch chan *myErr) (any, bool) {
+	var b any
+	select {
+	case b = <-ch:
+	}
+	_, isErr := b.(*myErr)
+	return b, isErr
+}
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.cs.target:251-261 -->
+```csharp
+internal static (any, bool) nilIntoAny(channel<ж<myErr>> ch) {
+    any b = default;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var bᴛ1): {
+        b = bᴛ1.OrTypedNil();
+        break;
+    }}
+    var (_, isErr) = b._<ж<myErr>>(ᐧ);
+    return (b, isErr);
+}
+```
+
 Each of the two values converts on its own: in `case v, ok = <-ch:` with `var ok flag`, the value keeps `out v` and
 only the ok value takes a temp. A target of the received type keeps the direct `out`.
 
 Guarded by: `SelectRecvConvertedTarget` (a defined pointer and its literal both ways, into a local, a comma-ok local,
 a pointer parameter, the method's receiver, a func literal's and a captured local; a value into `any`, `error` with a
-nil pointer, a named interface, a field, a map element, a pointer's target and from a type parameter; a defined slice,
-a defined array and a defined bool for ok), output-compared with Go.
+nil pointer, a named interface, a field, a map element, a pointer's target and from a type parameter; a nil pointer
+into `any` directly, through a field, a map element and the two-value form; a defined func type both ways and a nil
+func; a defined slice, a defined array and a defined bool for ok; a clause that reads its target first, in a loop with
+a default), output-compared with Go.
 <!-- 2026-12-17 (P2, COORD 20261217T024713Z, the select-gap queue item after T38): at f4f50da5d0 every one of these
      targets was bound in the `out` slot and failed CS1503 (16 sites in the row). selectCommBinding receives into a
      temp when the target's type is not types.Identical to the received type (selectReceiveConverts), converting
      through convertToInterfaceType for a non-empty interface. Census: GOROOT std and its tests, windows/linux/darwin,
      hold no such select site. -->
+<!-- 2026-12-17 (P2, reviewer CHANGES via COORD 20261217T042342Z): at 5440ce356e only a NON-empty interface target was
+     converted, so a nil *T into `any` stored the bare temp and became the nil interface (silent: `true <nil> false`
+     where Go prints `false *main.myErr true`), and a defined func type either way was CS0029. selectReceivedValue now
+     calls spreadResultForParam, the by-type conversion the spread argument and the forwarded result already use. -->
 
 ## Known exposure: marker-shaped USER identifiers can collide with synthetic names
 

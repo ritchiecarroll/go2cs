@@ -640,16 +640,14 @@ func (v *Visitor) selectReceiveConverts(lhs ast.Expr, received types.Type) bool 
 }
 
 // selectReceivedValue returns the temp a converting comm clause received into, converted to the target's type as an
-// assignment converts its value: a non-empty interface target takes the interface conversion (the adapter a pointer
-// needs, and its implement record); every other assignable pair is an implicit C# conversion.
+// assignment converts its value. The temp has no AST of its own, so it takes the by-type conversion every
+// converter-minted temp bound for a typed slot takes (spreadResultForParam, as a spread argument and a forwarded
+// result do): a non-empty interface takes the interface conversion (the adapter a pointer needs, and its implement
+// record); the empty interface takes the typed-nil boundary, so a nil *T stays Go's non-nil interface over a nil
+// pointer (`b = bᴛ1.OrTypedNil();`, as the plain assignment's `b = p.OrTypedNil()`); a func type of another delegate
+// takes the nil-safe delegate copy; every other assignable pair is an implicit C# conversion.
 func (v *Visitor) selectReceivedValue(lhs ast.Expr, received types.Type, tempName string) string {
-	lhsType := v.getType(lhs, false)
-
-	if lhsIsInterface, isEmpty := isInterface(lhsType); lhsIsInterface && !isEmpty {
-		return v.convertToInterfaceType(lhsType, received, tempName)
-	}
-
-	return tempName
+	return v.spreadResultForParam(v.getType(lhs, false), received, tempName)
 }
 
 // selectReceiveStore renders the clause body's first statement for a comm clause that received into a temp: the

@@ -57,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABE2AAkMAAsUotamgoLWpoKCgtamgoLWpqLWpoKCkuimgoKC1qaCgtamgoLWpoKC1qaCgtamgvqCgtamgoKC1qaCgtamgoLWpoKC1qaCgoLWpoKCgoKCgoKCgpKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCkoI=", "84-88:1;94-94:1", "", "100=Invoke/1/1/4")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABE+AAkMAAsUotamgoLWpoKCgtamgoLWpqLWpoKCkuimgoKC1qaCgtamgoLWpoKC1qaCgtamgvqCgtamgoKC1qaCgtamgoLWpoKC1qaCgoLWAAgOgoLWgqaCgtamgoLWpoKCgtamgoLWpoKC1qaCgtamgoKCgrS0pIKmpoKCgoKCgoKCgpKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCkoKkgoKCgoKCgoKCkoKCgoKCgoKCgg==", "88-92:1;98-98:1;248-248:1;339-339:1;342-342:2", "", "100=Invoke/1/1/4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +75,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial class np {}
     internal partial interface stringer {}
+    internal partial struct anyHolder {}
     internal partial struct arr2 {}
     internal partial struct flag {}
     internal partial struct holder {}

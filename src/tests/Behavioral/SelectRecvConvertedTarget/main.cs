@@ -202,7 +202,7 @@ internal static any toAnyT<T>(channel<T> ch) {
     var chᴛ1 = ch;
     switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
     case 0 when chᴛ1.ꟷᐳ(out var xᴛ1): {
-        x = xᴛ1;
+        x = (xᴛ1).OrTypedNilOf();
         break;
     }}
     return x;
@@ -240,6 +240,113 @@ internal static (nint, flag) namedOk(channel<nint> ch) {
         break;
     }}
     return (v, ok);
+}
+
+internal delegate nint fn();
+
+partial struct anyHolder {
+    internal any v;
+}
+
+internal static (any, bool) nilIntoAny(channel<ж<myErr>> ch) {
+    any b = default;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var bᴛ1): {
+        b = bᴛ1.OrTypedNil();
+        break;
+    }}
+    var (_, isErr) = b._<ж<myErr>>(ᐧ);
+    return (b, isErr);
+}
+
+internal static bool nilIntoAnyField(channel<ж<myErr>> ch) {
+    var h = new anyHolder();
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var hᴛ1): {
+        h.v = hᴛ1.OrTypedNil();
+        break;
+    }}
+    return h.v == nil;
+}
+
+internal static bool nilIntoAnyMap(channel<ж<myErr>> ch) {
+    var m = new map<@string, any>{};
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var mᴛ1): {
+        m["k"] = mᴛ1.OrTypedNil();
+        break;
+    }}
+    return m["k"] == nil;
+}
+
+internal static (bool, bool) nilIntoAnyOk(channel<ж<myErr>> ch) {
+    any b = default;
+    bool ok = default;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var bᴛ1, out ok): {
+        b = bᴛ1.OrTypedNil();
+        break;
+    }}
+    return (b == nil, ok);
+}
+
+internal static nint toFunc(channel<fn> ch) {
+    Func<nint> f = default;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var fᴛ1): {
+        f = (fᴛ1 is {} fnᴛ1 ? new Func<nint>(fnᴛ1) : null);
+        break;
+    }}
+    return f();
+}
+
+internal static nint toFn(channel<Func<nint>> ch) {
+    fn f = default;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var fᴛ1): {
+        f = (fᴛ1 is {} fnᴛ1 ? new fn(fnᴛ1) : null);
+        break;
+    }}
+    return f();
+}
+
+internal static bool nilFunc(channel<fn> ch) {
+    var f = [GoFunc("nilFunc.func1")] nint () => 0;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var fᴛ1): {
+        f = (fᴛ1 is {} fnᴛ1 ? new Func<nint>(fnᴛ1) : null);
+        break;
+    }}
+    return f == nil;
+}
+
+internal static slice<nint> readFirst(channel<np> ch) {
+    slice<nint> seen = default;
+    ж<node> q = default;
+    for (nint i = 0; i < 4; i++) {
+        var chᴛ1 = ch;
+        switch (builtin.trySelect(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+        case 0 when chᴛ1.ꟷᐳ(out var qᴛ1): {
+            q = qᴛ1;
+            seen = append(seen, q.val);
+            break;
+        }
+        default: {
+            seen = append(seen, (nint)(-1));
+            break;
+        }}
+        if (i == 1) {
+            ch.ᐸꟷ(Ꮡ(new node(20 + i)));
+        }
+    }
+    return seen;
 }
 
 internal static void main() {
@@ -300,6 +407,28 @@ internal static void main() {
     close(ci);
     var (ᴛ5, ᴛ6) = namedOk(ci);
     fmt.Println(ᴛ5, ᴛ6);
+
+    ce.ᐸꟷ(default);
+    var (b, isErr) = nilIntoAny(ce);
+    fmt.Printf("nil into any: %v %T %v\n"u8, b == nil, b, isErr);
+    ce.ᐸꟷ(default);
+    fmt.Println("nil into any field is nil:", nilIntoAnyField(ce));
+    ce.ᐸꟷ(default);
+    fmt.Println("nil into any map is nil:", nilIntoAnyMap(ce));
+    ce.ᐸꟷ(default);
+    fmt.Println("nil into any ok:");
+    var (ᴛ7, ᴛ8) = nilIntoAnyOk(ce);
+    fmt.Println(ᴛ7, ᴛ8);
+    var cf = new channel<fn>(1);
+    cf.ᐸꟷ([GoFunc("main.func1")] () => 11);
+    fmt.Println("func:", toFunc(cf));
+    var cg = new channel<Func<nint>>(1);
+    cg.ᐸꟷ([GoFunc("main.func2")] () => 12);
+    fmt.Println("fn:", toFn(cg));
+    cf.ᐸꟷ(default);
+    fmt.Println("nil func is nil:", nilFunc(cf));
+    ch.ᐸꟷ(Ꮡ(new node(13)));
+    fmt.Println("read first:", readFirst(ch));
 }
 
 } // end main_package
