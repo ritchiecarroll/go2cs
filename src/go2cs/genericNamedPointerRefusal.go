@@ -49,8 +49,9 @@ func (refusal *genericNamedPointerRefusal) report() {
 }
 
 // refuseGenericNamedPointers finds every type declaration of the package, at package level or in a function body,
-// that declares a generic named pointer type or a defined type over an instantiated one. It returns nil when there
-// is none.
+// that declares a generic named pointer type or a defined type over an instantiated one, or, in a generic function's
+// body, a pointer type over that function's type parameters (`type pt *T`), which lifts as a generic named pointer
+// would. It returns nil when there is none.
 func refuseGenericNamedPointers(pkg *packages.Package) *genericNamedPointerRefusal {
 	if pkg.Types == nil || pkg.TypesInfo == nil {
 		return nil
@@ -60,41 +61,18 @@ func refuseGenericNamedPointers(pkg *packages.Package) *genericNamedPointerRefus
 	refusal := &genericNamedPointerRefusal{pkgPath: pkg.PkgPath}
 
 	for _, file := range pkg.Syntax {
-		ast.Inspect(file, func(node ast.Node) bool {
-			typeSpec, ok := node.(*ast.TypeSpec)
+		for _, decl := range file.Decls {
+			// The enclosing function's signature, for a pointer type declared in a generic function's body.
+			var enclosing *types.Signature
 
-			if !ok || typeSpec.Assign.IsValid() {
-				return true
+			if funcDecl, ok := decl.(*ast.FuncDecl); ok {
+				if fn, ok := info.Defs[funcDecl.Name].(*types.Func); ok {
+					enclosing, _ = fn.Type().(*types.Signature)
+				}
 			}
 
-			named, ok := info.Defs[typeSpec.Name].Type().(*types.Named)
-
-			if !ok {
-				return true
-			}
-
-			if _, isPointer := named.Underlying().(*types.Pointer); !isPointer {
-				return true
-			}
-
-			var text string
-
-			if named.TypeParams().Len() > 0 {
-				text = fmt.Sprintf("type %s is a generic named pointer type, which go2cs does not convert: its pointer class takes no type parameters; "+
-					"declare the pointer type for each type argument the package uses (`type %sInt *int`), or use the pointer type `*T` directly (docs/KnownIssues.md#generic-named-pointer-refused)",
-					typeSpec.Name.Name, typeSpec.Name.Name)
-			} else if base, ok := types.Unalias(info.TypeOf(typeSpec.Type)).(*types.Named); ok && base.TypeArgs().Len() > 0 {
-				text = fmt.Sprintf("type %s is defined over %s, an instantiation of a generic named pointer type, which go2cs does not convert; "+
-					"define it over the pointer type it names (`type %s %s`; docs/KnownIssues.md#generic-named-pointer-refused)",
-					typeSpec.Name.Name, types.TypeString(base, types.RelativeTo(pkg.Types)), typeSpec.Name.Name, types.TypeString(named.Underlying(), types.RelativeTo(pkg.Types)))
-			} else {
-				return true
-			}
-
-			refusal.sites = append(refusal.sites, genericNamedPointerSite{position: pkg.Fset.Position(typeSpec.Name.Pos()), text: text})
-
-			return true
-		})
+			refusal.inspect(pkg, decl, enclosing)
+		}
 	}
 
 	if len(refusal.sites) == 0 {
@@ -102,4 +80,129 @@ func refuseGenericNamedPointers(pkg *packages.Package) *genericNamedPointerRefus
 	}
 
 	return refusal
+}
+
+// inspect appends a site for each refused type declaration inside decl, whose enclosing function's signature is
+// enclosing (nil for a declaration outside any function).
+func (refusal *genericNamedPointerRefusal) inspect(pkg *packages.Package, decl ast.Decl, enclosing *types.Signature) {
+	info := pkg.TypesInfo
+
+	ast.Inspect(decl, func(node ast.Node) bool {
+		typeSpec, ok := node.(*ast.TypeSpec)
+
+		if !ok || typeSpec.Assign.IsValid() {
+			return true
+		}
+
+		named, ok := info.Defs[typeSpec.Name].Type().(*types.Named)
+
+		if !ok {
+			return true
+		}
+
+		if _, isPointer := named.Underlying().(*types.Pointer); !isPointer {
+			return true
+		}
+
+		var text string
+
+		if named.TypeParams().Len() > 0 {
+			text = fmt.Sprintf("type %s is a generic named pointer type, which go2cs does not convert: its pointer class takes no type parameters; "+
+				"declare the pointer type for each type argument the package uses (`type %sInt *int`), or use the pointer type `*T` directly (docs/KnownIssues.md#generic-named-pointer-refused)",
+				typeSpec.Name.Name, typeSpec.Name.Name)
+		} else if base, ok := types.Unalias(info.TypeOf(typeSpec.Type)).(*types.Named); ok && base.TypeArgs().Len() > 0 {
+			text = fmt.Sprintf("type %s is defined over %s, an instantiation of a generic named pointer type, which go2cs does not convert; "+
+				"define it over the pointer type it names (`type %s %s`; docs/KnownIssues.md#generic-named-pointer-refused)",
+				typeSpec.Name.Name, types.TypeString(base, types.RelativeTo(pkg.Types)), typeSpec.Name.Name, types.TypeString(named.Underlying(), types.RelativeTo(pkg.Types)))
+		} else if typeParam := boundTypeParamOf(named.Underlying(), enclosing); typeParam != nil {
+			text = fmt.Sprintf("type %s is declared in a generic function and its pointer type names the function's type parameter %s, which go2cs does not convert: "+
+				"a function-local type lifts with the function's type parameters, and its pointer class takes none; use the pointer type `%s` directly (docs/KnownIssues.md#generic-named-pointer-refused)",
+				typeSpec.Name.Name, typeParam.Obj().Name(), types.TypeString(named.Underlying(), types.RelativeTo(pkg.Types)))
+		} else {
+			return true
+		}
+
+		refusal.sites = append(refusal.sites, genericNamedPointerSite{position: pkg.Fset.Position(typeSpec.Name.Pos()), text: text})
+
+		return true
+	})
+}
+
+// boundTypeParamOf returns the first type parameter of the generic function whose signature is enclosing that t
+// names and the emitted function still binds, or nil. A type parameter the function ERASES (its constraint a single
+// pointer term, `[P *cell]`) renders as its pointer type, so it binds what that pointer names instead: `*P` under
+// `[P *cell]` names nothing, under `[P *T, T any]` it names T.
+func boundTypeParamOf(t types.Type, enclosing *types.Signature) *types.TypeParam {
+	if enclosing == nil {
+		return nil
+	}
+
+	ownErased := map[*types.TypeParam]*types.Pointer{}
+
+	for i := range enclosing.TypeParams().Len() {
+		typeParam := enclosing.TypeParams().At(i)
+
+		if pointer, erased := pointerCoreConstraint(typeParam); erased {
+			ownErased[typeParam] = pointer
+		}
+	}
+
+	var found *types.TypeParam
+
+	var walk func(types.Type, int)
+
+	walk = func(current types.Type, depth int) {
+		if found != nil || current == nil || depth > 8 {
+			return
+		}
+
+		switch shape := current.(type) {
+		case *types.TypeParam:
+			if pointer, erased := ownErased[shape]; erased {
+				walk(pointer, depth+1)
+				return
+			}
+
+			found = shape
+		case *types.Pointer:
+			walk(shape.Elem(), depth+1)
+		case *types.Slice:
+			walk(shape.Elem(), depth+1)
+		case *types.Array:
+			walk(shape.Elem(), depth+1)
+		case *types.Map:
+			walk(shape.Key(), depth+1)
+			walk(shape.Elem(), depth+1)
+		case *types.Chan:
+			walk(shape.Elem(), depth+1)
+		case *types.Struct:
+			for i := range shape.NumFields() {
+				walk(shape.Field(i).Type(), depth+1)
+			}
+		case *types.Signature:
+			for i := range shape.Params().Len() {
+				walk(shape.Params().At(i).Type(), depth+1)
+			}
+
+			for i := range shape.Results().Len() {
+				walk(shape.Results().At(i).Type(), depth+1)
+			}
+		case *types.Named:
+			for i := range shape.TypeArgs().Len() {
+				walk(shape.TypeArgs().At(i), depth+1)
+			}
+
+			// A type declared in the same function body lifts binding what IT names (`type np *node` over a local
+			// `type node struct{ v T }` names T); a package-level type binds nothing of the function's.
+			if object := shape.Obj(); object.Pkg() != nil && object.Parent() != nil && object.Parent() != object.Pkg().Scope() {
+				walk(shape.Underlying(), depth+1)
+			}
+		case *types.Alias:
+			walk(shape.Rhs(), depth+1)
+		}
+	}
+
+	walk(t, 0)
+
+	return found
 }

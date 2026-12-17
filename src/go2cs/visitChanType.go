@@ -60,6 +60,7 @@ func (v *Visitor) emitDefinedChanType(elemGoType types.Type, identType types.Typ
 	// A generic defined channel (`type Pipe[T any] chan T`) declares its type parameters and their
 	// constraints, as the map, array and slice shells do. A non-generic channel renders "" for both.
 	typeParams, constraints := v.getGenericDefinition(identType)
+	typeParams = v.liftedDeclTypeParams(identType, typeParams)
 
 	// A lifted function-local type's Go name rides its accessibility record where one is written.
 	localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))

@@ -183,3 +183,116 @@ func main() {
 		}
 	}
 }
+
+// TestLocalNonStructTypeBindsTheTypeParameters guards a slice, array, map, channel, func or defined-over-instantiation
+// type declared in a generic function: its lifted declaration binds the enclosing type parameters it names, as a
+// lifted local struct's does (liftedDeclTypeParams), every use names the constructed type (liftLocalTypeDecl's
+// registration), and a slice over an erased P spells P's pointer type (visitArrayType). One line per mechanism.
+// Behavioral GenericLiftAndDeepEmbed and PointerCoreConstraints run the shapes against Go.
+func TestLocalNonStructTypeBindsTheTypeParameters(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertErasedFixture(t, "localgeneric", `package main
+
+import "sync/atomic"
+
+type cell struct{ v int }
+
+type bag[T any] struct{ items []T }
+
+func (b *bag[T]) size() int {
+	type ts []T
+	return len(ts(b.items))
+}
+
+func kinds[K comparable, V any](k K, v V) V {
+	type ch chan V
+	type fn func(K) V
+	type ks map[K][]V
+	type ap atomic.Pointer[V]
+	c := make(ch, 1)
+	c <- v
+	f := fn(func(K) V { return v })
+	m := ks{k: nil}
+	var q ap
+	_, _ = m, q
+	return f(<-c)
+}
+
+func erased[P *cell](p P) int {
+	type ps []P
+	return len(ps{p})
+}
+
+func main() {
+	c := cell{}
+	_ = (&bag[int]{}).size() + kinds(1, 2) + erased(&c)
+}
+`)
+
+	for _, want := range []string{
+		"internal partial struct size_ts<T> /*[]T*/;\n",                                        // a slice over a receiver's parameter
+		"    return len((size_ts<T>)b.items);\n",                                               // and its use names the constructed type
+		"internal partial struct kinds_ch<V> /*chan V*/;\n",                                    // a channel binds the one it names
+		"internal delegate V kinds_fn<K, V>(K _Δp0);\n",                                        // a func type
+		"internal partial struct kinds_ks<K, V> /*map[K, slice<V>]*/;\n",                       // a map
+		"internal partial struct kinds_ap<V> /*global::go.sync.atomic_package.Pointer<V>*/;\n", // a type over an instantiation
+		"internal partial struct erased_ps /*[]ж<cell>*/;\n",                                   // a slice over an erased P binds nothing
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("a local type over a type parameter lost its binding: want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+}
+
+// TestPointerParamIntoInterfaceElementIsTheBox guards a keyed or positional element of an interface-typed slice,
+// array or map literal from a pointer parameter: the element's adapter wraps the pointer
+// (`Ꮡp`), never the dereferenced value, which the adapter cannot take (CS1503) and which would be a copy.
+func TestPointerParamIntoInterfaceElementIsTheBox(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertErasedFixture(t, "ifaceelem", `package main
+
+import "fmt"
+
+type cell struct{ v int }
+
+func (c *cell) String() string { return fmt.Sprint(c.v) }
+
+func plain(p *cell) int {
+	s := []fmt.Stringer{1: p}
+	a := [...]fmt.Stringer{2: p}
+	m := map[int]fmt.Stringer{1: p}
+	l := []fmt.Stringer{p}
+	p.v++
+	return len(s) + len(a) + len(m) + len(l)
+}
+
+func main() {
+	c := cell{}
+	_ = plain(&c)
+}
+`)
+
+	for _, want := range []string{
+		"[1] = new cellжStringer(Ꮡp)}", // a keyed slice element and a keyed map value
+		"[2] = new cellжStringer(Ꮡp)}", // a keyed array element
+		"([new cellжStringer(Ꮡp)])",    // a positional element
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("a pointer parameter went into an interface element as its value: want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	if strings.Contains(mainCs, "Stringer(p)") {
+		t.Errorf("an interface element wraps the dereferenced value of a pointer parameter:\n%s", mainCs)
+	}
+}

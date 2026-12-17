@@ -1325,7 +1325,9 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		}
 	}
 
-	// Convert elements with potential interface casting
+	// Convert elements with potential interface casting. A POINTER element or value goes in as its box
+	// (pointerValueContexts): the pointer adapter wraps the box, and a deref-aliased parameter's value alias in its
+	// place is CS1503 (`[]fmt.Stringer{p}`, `[]fmt.Stringer{1: p}`, `map[int]fmt.Stringer{1: p}`).
 	if needsInterfaceCast && !isEmpty {
 		elements := &strings.Builder{}
 
@@ -1350,7 +1352,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				keyContext.compositeType = callContext.keyValueCompositeType
 
 				keyStr := v.sparseArrayKey(kv.Key, keyContext)
-				valStr := v.cloneValueCopy(nil, kv.Value, v.convExpr(kv.Value, v.erasedPointerCoreInterfaceContexts(elementType, kv.Value, nil)))
+				valStr := v.cloneValueCopy(nil, kv.Value, v.convExpr(kv.Value, v.erasedPointerCoreInterfaceContexts(elementType, kv.Value, v.pointerValueContexts(kv.Value))))
 
 				if callContext.keyValueSource == MapSource {
 					expr = fmt.Sprintf("[%s] = %s", keyStr, v.convertToInterfaceType(elementType, v.getType(kv.Value, false), valStr))
@@ -1359,7 +1361,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				}
 			} else {
 				// Handle regular elements
-				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.cloneValueCopy(nil, elt, v.convExpr(elt, v.erasedPointerCoreInterfaceContexts(elementType, elt, nil))))
+				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.cloneValueCopy(nil, elt, v.convExpr(elt, v.erasedPointerCoreInterfaceContexts(elementType, elt, v.pointerValueContexts(elt)))))
 			}
 
 			if takesBuiltin {
@@ -1931,4 +1933,18 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 	}
 
 	return marked
+}
+
+// pointerValueContexts renders a POINTER-typed value as the pointer itself, the box (`Ꮡp`) of a deref-aliased
+// parameter rather than its value alias, as the call-argument and struct-field interface arms do; nil for any other
+// value, which keeps its default rendering.
+func (v *Visitor) pointerValueContexts(expr ast.Expr) []ExprContext {
+	if _, isPtr := v.paramPointerType(v.getType(expr, false)); !isPtr {
+		return nil
+	}
+
+	identContext := DefaultIdentContext()
+	identContext.isPointer = true
+
+	return []ExprContext{identContext}
 }

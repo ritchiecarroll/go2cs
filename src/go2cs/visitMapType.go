@@ -68,6 +68,7 @@ func (v *Visitor) emitDefinedMapType(keyGoType, valueGoType types.Type, identTyp
 	// constraints, as the array and slice shells do: without them the shell is a non-generic struct over an
 	// unbound T. A non-generic map renders "" for both, so its emission is unchanged.
 	typeParams, constraints := v.getGenericDefinition(identType)
+	typeParams = v.liftedDeclTypeParams(identType, typeParams)
 
 	// A lifted function-local type's Go name rides its accessibility record where one is written.
 	localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
