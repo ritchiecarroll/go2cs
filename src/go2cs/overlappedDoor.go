@@ -235,6 +235,10 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 	conditional := v.shortCircuitPrefix != nil
 	queuedBefore := len(v.pendingSyscallKeepAlive)
 
+	// A package-level initializer has no statement after it: a queued statement would be drained by the
+	// first statement of the next function converted.
+	packageLevel := !v.inFunction
+
 	routine := "default"
 	routineIndex := -1
 	overlappedIndex := -1
@@ -265,6 +269,12 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 			routine = args[i]
 			routineIndex = i
 		}
+	}
+
+	// The OVERLAPPED's temp is declared ahead of the statement (convSyscallFunnelCall). A case label or a
+	// package-level initializer has no statement to declare it before, so the door would name an undeclared temp.
+	if overlappedIndex != -1 && v.hoistedDecls == nil {
+		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot declare the OVERLAPPED of a %s call here (a case label or a package-level initializer has no statement before it); docs/Limitations.md, user-owned IOCP", proc))
 	}
 
 	// The handle is the procedure's first parameter, by position, whatever its Go type is named: a
@@ -352,6 +362,25 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 
 	if conditional && len(v.pendingSyscallKeepAlive) > queuedBefore {
 		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot follow a %s call in an operand that may not run (after && or ||, or in a case label); docs/Limitations.md, user-owned IOCP", proc))
+	}
+
+	if packageLevel && len(v.pendingSyscallKeepAlive) > queuedBefore {
+		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot follow a %s call in a package-level initializer (no statement follows it); docs/Limitations.md, user-owned IOCP", proc))
+	}
+}
+
+// rejectDeferredOverlappedDoor stops a deferred or spawned call to one of the door's handle observers. Such a
+// call takes the general path (convCallExpr), and the note after it would run at the defer or go statement,
+// before the call itself. A submit, a post, a lookup and a dequeue carry a pointer, which
+// rejectDeferredSyscallKeepAlive already stops.
+func rejectDeferredOverlappedDoor(callExpr *ast.CallExpr) {
+	if callExpr.Ellipsis.IsValid() {
+		return
+	}
+
+	switch proc := funnelProcName(callExpr); proc {
+	case "CreateIoCompletionPort", "SetFileCompletionNotificationModes", "CloseHandle":
+		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot follow a deferred or spawned %s call (its note would run at the defer or go statement, before the call); docs/Limitations.md, user-owned IOCP", proc))
 	}
 }
 

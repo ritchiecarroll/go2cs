@@ -516,18 +516,19 @@ func readIfFlag(h syscall.Handle, p *byte, ov *syscall.Overlapped) int {
 	return 0
 }
 `, "cannot follow a ReadFile call"},
-	// So does one in a case label, which runs only when the labels before it did not match.
+	// So does one in a case label, which runs only when the labels before it did not match. A CloseHandle,
+	// whose note needs no temp: one with an OVERLAPPED stops first, at its temp (caselookup.go).
 	{"caselabel.go", `
-func readInCase(h syscall.Handle, p *byte, ov *syscall.Overlapped) int {
+func closeInCase(h syscall.Handle) int {
 	switch {
 	case h == 0:
 		return 2
-	case first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), uintptr(unsafe.Pointer(p)), 1, 0, uintptr(unsafe.Pointer(ov)))) != 0:
+	case first(syscall.SyscallN(procCloseHandle.Addr(), uintptr(h))) != 0:
 		return 1
 	}
 	return 0
 }
-`, "cannot follow a ReadFile call"},
+`, "cannot follow a CloseHandle call"},
 	// A handle that is a call, after ||: hoisting it would run it when the operand does not.
 	{"shorthandle.go", `
 func cancelIfFlag(ov *syscall.Overlapped) int {

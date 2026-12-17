@@ -401,6 +401,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			return v.convSyscallFunnelCall(callExpr)
 		}
 
+		rejectDeferredOverlappedDoor(callExpr)
 		v.rejectDeferredSyscallKeepAlive(callExpr)
 	}
 

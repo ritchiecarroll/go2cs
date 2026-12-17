@@ -487,9 +487,17 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     `CloseHandle`, `CreateIoCompletionPort` and `SetFileCompletionNotificationModes`, so an argument whose own call
     changes that variable leaves the door with the new value.
   * Such a call whose results feed a condition (`if first(syscall.SyscallN(...)) != 0`, a `switch` tag, a `for`
-    condition) is converted, and the door's bookkeeping runs before the condition is tested. One after `&&` or
-    `||`, or in a `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call,
-    it stops the conversion with an error that names the call. Assign its results first, as Go programs usually do.
+    condition) is converted, and the door's bookkeeping runs before the condition is tested. A `for` condition
+    whose loop has a post statement (`i++`) and whose call passes a pointer, as every call with an `OVERLAPPED`
+    does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
+    `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
+    conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, which has
+    nowhere to hold it before the label is tested. Assign its results first, as Go programs usually do.
+  * A `CloseHandle`, `CreateIoCompletionPort` or `SetFileCompletionNotificationModes` call that is itself deferred
+    or started with `go` stops the conversion with an error that names the call, since the bookkeeping after it
+    would run before the call. So does any call go2cs routes this way in a package-level initializer, whose
+    bookkeeping has no statement to follow. Call it from a function, as Go programs usually do. One that is an
+    argument of a deferred call runs at the `defer` statement, and is converted.
   * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
     The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
     `GetOverlappedResult` reports the operation complete.
