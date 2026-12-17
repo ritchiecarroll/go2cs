@@ -191,7 +191,11 @@ func (v *Visitor) nilSafeDelegateCopy(targetName string, rendered string) string
 }
 
 // funcSlotDelegateName is the delegate a slot of Go type target renders as, when a func value of Go type source
-// reaching it needs a conversion at all: both func types, distinct, neither generic, and rendered differently.
+// reaching it needs a conversion at all: both func types, distinct, and rendered differently. A type that mentions a
+// type parameter takes part only where every type parameter it mentions is the converted function's own, in its type
+// parameter list or its receiver's, so that the delegate name it renders as is in scope: inside `func f[T any]`, a
+// `func() T` reaching a `gf[T]` slot is `new gf<T>(h)`, as Go converts it. A generic callee's own parameter type
+// is not in scope at its call site and stays as it is.
 func (v *Visitor) funcSlotDelegateName(targetExpr ast.Expr, target types.Type, source types.Type) (string, bool) {
 	if types.Identical(source, target) {
 		return "", false
@@ -205,8 +209,10 @@ func (v *Visitor) funcSlotDelegateName(targetExpr ast.Expr, target types.Type, s
 		return "", false
 	}
 
-	if typeContainsTypeParams(target) || typeContainsTypeParams(source) || signatureMentionsTypeParams(target) || signatureMentionsTypeParams(source) {
-		return "", false
+	for _, t := range []types.Type{target, source} {
+		if (typeContainsTypeParams(t) || signatureMentionsTypeParams(t)) && !v.typeParamsDeclaredByCurrentFunc(t) {
+			return "", false
+		}
 	}
 
 	targetName := v.getCSharpTypeName(target)
