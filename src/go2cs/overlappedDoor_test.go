@@ -169,6 +169,56 @@ func wsaSend(s syscall.Handle, bufs *syscall.WSABuf, bufcnt uint32, sent *uint32
 	return nil
 }
 
+// ONE EVALUATION - a handle that is a call is evaluated once, for the system call and the door alike.
+var fds uintptr
+
+func nextFd() uintptr {
+	fds++
+	return fds
+}
+
+func submitNext(buf *byte, buflen uint32, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procReadDirectoryChangesW.Addr(), nextFd(), uintptr(unsafe.Pointer(buf)), uintptr(buflen), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func cancelNext(ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procCancelIoEx.Addr(), nextFd(), uintptr(unsafe.Pointer(ov)))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func closeNext() error {
+	r1, _, e1 := syscall.SyscallN(procCloseHandle.Addr(), nextFd())
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// NOT A ROUTINE - a buffer whose name contains "routine", before the OVERLAPPED.
+func submitRoutineBuf(h syscall.Handle, routineBuf *byte, n uint32, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procReadDirectoryChangesW.Addr(), uintptr(h), uintptr(unsafe.Pointer(routineBuf)), uintptr(n), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+// SPREAD - an argument list the door cannot see into is left alone.
+func closeSpread(args ...uintptr) error {
+	r1, _, e1 := syscall.SyscallN(procCloseHandle.Addr(), args...)
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
 // CONTROL - a pointer argument that is not an OVERLAPPED, on a proc the door does not know.
 func control(handle syscall.Handle, high *uint32) uint32 {
 	r0, _, _ := syscall.SyscallN(procGetFileSize.Addr(), uintptr(handle), uintptr(unsafe.Pointer(high)))
@@ -179,6 +229,7 @@ func main() {
 	var w *watch
 	fmt.Println(submit, dequeue, post, harvest, cancel, associate, modesN, modesCounted, closeIt, control, w)
 	fmt.Println(submitFd, cancelFd, associateNamed, wsaSend)
+	fmt.Println(submitNext, cancelNext, closeNext, submitRoutineBuf, closeSpread)
 }
 `
 
@@ -256,6 +307,23 @@ func TestOverlappedDoorRouting(t *testing.T) {
 		t.Errorf("wsaSend: a croutine *byte must reach Submit as the routine, not as default:\n%s", body)
 	}
 
+	// A handle that is a call is evaluated once: hoisted to one temp the call and the door both read.
+	for _, function := range []string{"submitNext", "cancelNext", "closeNext"} {
+		if body := emittedFunction(t, mainCs, function); strings.Count(body, "nextFd()") != 1 || !strings.Contains(body, door) {
+			t.Errorf("%s: the handle nextFd() must be evaluated exactly once, and the call must still reach the door:\n%s", function, body)
+		}
+	}
+
+	// A buffer named routineBuf, before the OVERLAPPED, is a retain and never the routine.
+	if body := emittedFunction(t, mainCs, "submitRoutineBuf"); !strings.Contains(body, ", (uintptr)h, default, ") {
+		t.Errorf("submitRoutineBuf: only an argument named as the routine, after the OVERLAPPED, is the routine:\n%s", body)
+	}
+
+	// A spread argument list keeps today's emission.
+	if body := emittedFunction(t, mainCs, "closeSpread"); strings.Contains(body, door) {
+		t.Errorf("closeSpread: a spread argument list must not reach the door:\n%s", body)
+	}
+
 	// A lookup releases nothing, so CancelIoEx leaves no harvest after the call.
 	if body := emittedFunction(t, mainCs, "cancel"); strings.Contains(body, door+"Harvested(") {
 		t.Errorf("cancel: CancelIoEx must not harvest:\n%s", body)
@@ -264,5 +332,84 @@ func TestOverlappedDoorRouting(t *testing.T) {
 	// The control keeps today's emission: its pointer routes through the keepalive temp alone.
 	if body := emittedFunction(t, mainCs, "control"); strings.Contains(body, door) || !strings.Contains(body, "(uintptr)ᴋ") {
 		t.Errorf("control: a pointer that is not an OVERLAPPED must keep its keepalive temp and never reach the door:\n%s", body)
+	}
+}
+
+const overlappedDoorNoHandleGo = `package main
+
+import (
+	"fmt"
+	"syscall"
+	"unsafe"
+)
+
+var (
+	modkernel32  = syscall.NewLazyDLL("kernel32.dll")
+	procReadFile = modkernel32.NewProc("ReadFile")
+)
+
+// A covered call whose first parameter is a pointer: the door cannot name its handle.
+func readP(p *byte, ov *syscall.Overlapped) error {
+	r1, _, e1 := syscall.SyscallN(procReadFile.Addr(), uintptr(unsafe.Pointer(p)), 0, 0, 0, uintptr(unsafe.Pointer(ov)))
+	if r1 == 0 {
+		return e1
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println(readP)
+}
+`
+
+// TestOverlappedDoorStopsWithoutAHandle: a covered call with no handle in its first position stops the
+// file's conversion by name (GO2CS2008), never a Submit on handle 0.
+func TestOverlappedDoorStopsWithoutAHandle(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	takeDroppedFiles()
+	t.Cleanup(func() { takeDroppedFiles() })
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/overlappeddoornohandle\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), overlappedDoorNoHandleGo)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "windows/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	err := droppedFileError()
+
+	if err == nil {
+		t.Fatal("a ReadFile call with a pointer first parameter must stop the file's conversion; no file was dropped")
+	}
+
+	if !strings.Contains(err.Error(), "cannot find the handle of a ReadFile call") {
+		t.Errorf("the stop must name the call: %v", err)
 	}
 }

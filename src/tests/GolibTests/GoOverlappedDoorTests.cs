@@ -636,7 +636,7 @@ public class GoOverlappedDoorTests
     }
 
     [TestMethod]
-    public void AQueuedCallWhileOneIsInFlightCountsOne()
+    public unsafe void AQueuedCallWhileOneIsInFlightCountsOne()
     {
         ж<Watch> w = @new<Watch>();
         ж<Ov> key = w.of(Watch.Ꮡov);
@@ -644,11 +644,32 @@ public class GoOverlappedDoorTests
         uintptr address = SubmitPending(key, handle);
         Associate(handle, skip: true);
 
-        GoOverlappedDoor.Submit(key, handle, default);
+        // A completed status in the word, so only the count-before leg can count this call.
+        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
+        Block(again)[0] = 0;
         GoOverlappedDoor.NoteFunnelError(0);
         GoOverlappedDoor.Submitted(key);
 
         Assert.AreEqual(2, Count(address), "with one in flight the status word is not this call's, so a success counts whatever the modes say");
+        GC.KeepAlive(w);
+    }
+
+    [TestMethod]
+    public unsafe void AFailedCallWhileOneIsInFlightCountsNothing()
+    {
+        ж<Watch> w = @new<Watch>();
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr handle = NextHandle();
+        Associate(handle, skip: false);
+        uintptr address = SubmitPending(key, handle);
+
+        // A completed status in the word: without the count-before leg this would read as a synchronous completion on a port.
+        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
+        Block(again)[0] = 0;
+        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
+        GoOverlappedDoor.Submitted(key);
+
+        Assert.AreEqual(1, Count(address), "a call that failed with one in flight issued nothing");
         GC.KeepAlive(w);
     }
 
@@ -703,7 +724,102 @@ public class GoOverlappedDoorTests
         GC.KeepAlive(live);
     }
 
+    // ---- the quarantine's length ---------------------------------------------------------------------
+
+    private static object Gate => typeof(GoOverlappedDoor).GetField("s_gate", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+
+    private static object StateOf(uintptr address)
+    {
+        FieldInfo map = typeof(GoOverlappedDoor).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
+        return ((IDictionary)map.GetValue(null)!)[(nuint)address]!;
+    }
+
+    // What ~Record does for an idle record, under the door's gate.
+    private static void FreeBlockOf(object state)
+    {
+        MethodInfo free = typeof(GoOverlappedDoor).GetMethod("FreeBlock", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        lock (Gate)
+            free.Invoke(null, [state]);
+    }
+
+    // How many records the door keeps on the root of the record that owns state.
+    private static int RecordsOnRootOf(object state)
+    {
+        object weak = state.GetType().GetField("Record")!.GetValue(state)!;
+        object?[] target = [null];
+        weak.GetType().GetMethod("TryGetTarget")!.Invoke(weak, target);
+        object root = target[0]!.GetType().GetProperty("RootObject")!.GetValue(target[0])!;
+        object table = typeof(GoOverlappedDoor).GetField("s_roots", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        object?[] found = [root, null];
+
+        return (bool)table.GetType().GetMethod("TryGetValue")!.Invoke(table, found)! ? ((ICollection)found[1]!).Count : 0;
+    }
+
+    private static uintptr SubmitIdle(ж<Watch> w)
+    {
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr address = GoOverlappedDoor.Submit(key, NextHandle(), default);
+        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
+        GoOverlappedDoor.Submitted(key);
+
+        return address;
+    }
+
+    [TestMethod]
+    public void ATombstoneLastsSixtyFourFrees()
+    {
+        CollectFully();
+
+        ж<Watch>[] values = new ж<Watch>[65];
+
+        for (int i = 0; i < values.Length; i++)
+            values[i] = @new<Watch>();
+
+        uintptr first = SubmitIdle(values[0]);
+        FreeBlockOf(StateOf(first));
+
+        for (int i = 1; i < 64; i++)
+            FreeBlockOf(StateOf(SubmitIdle(values[i])));
+
+        DequeueAt(first, out ж<Ov>? stale);
+
+        Assert.IsTrue(stale is null || stale.IsNilPointer, "after 63 later frees the first block is still a tombstone");
+
+        FreeBlockOf(StateOf(SubmitIdle(values[64])));
+        DequeueAt(first, out ж<Ov>? released);
+
+        Assert.IsFalse(released is null || released.IsNilPointer, "the 64th later free returns it to the allocator, and its address passes through as it converts today");
+        GC.KeepAlive(values);
+    }
+
     // ---- a record found after its finalizer (P3 close-check item 4) --------------------------------
+
+    [TestMethod]
+    public void ARecordWhoseBlockWasFreedIsNotFoundAgain()
+    {
+        ж<Watch> w = @new<Watch>();
+        ж<Ov> key = w.of(Watch.Ꮡov);
+        uintptr handle = NextHandle();
+        uintptr address = GoOverlappedDoor.Submit(key, handle, default);
+        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
+        GoOverlappedDoor.Submitted(key);
+        object state = StateOf(address);
+
+        // What ~Record leaves for an idle record when Go hands the object back (runtime.SetFinalizer).
+        FreeBlockOf(state);
+
+        Assert.IsFalse(GoOverlappedDoor.TryLookup(key, handle, out _), "a record whose block is freed answers no lookup");
+        Assert.AreEqual(0, RecordsOnRootOf(state), "and is dropped from its root");
+
+        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
+        GoOverlappedDoor.NoteFunnelError(ErrorIoPending);
+        GoOverlappedDoor.Submitted(key);
+
+        Assert.AreNotEqual((nuint)address, (nuint)again, "a resubmit takes a new block");
+        Assert.AreEqual(1, Count(again));
+        GC.KeepAlive(w);
+    }
 
     [TestMethod]
     public void ARecordWhoseBlockWasParkedIsNotFoundAgain()
@@ -719,6 +835,7 @@ public class GoOverlappedDoorTests
         state.GetType().GetField("Parked")!.SetValue(state, true);
 
         Assert.IsFalse(GoOverlappedDoor.TryLookup(key, handle, out _), "a parked record answers no lookup");
+        Assert.AreEqual(0, RecordsOnRootOf(state), "and is dropped from its root");
 
         uintptr again = GoOverlappedDoor.Submit(key, handle, default);
         GoOverlappedDoor.NoteFunnelError(ErrorIoPending);
