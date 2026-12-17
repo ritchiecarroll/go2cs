@@ -152,3 +152,74 @@ func main() {
 		}
 	}
 }
+
+// TestAliasInsideAConstraintIsReadThrough guards an alias reached inside a constraint, which getConstraintsFromType
+// reads through to the type it names: an alias of an instantiated method-set interface (`IntGetter = Getter[int]`)
+// keeps its name and the method-set arm, as at the base, where counting it as one operator-free term sent it to the
+// composite arm's `new()` (CS1929, CS0310); a generic alias of one (`GA[int]`, `GA[T]`) names the instantiated
+// interface; an alias embedded beside a method, or a union term, keeps the operators of the type it names (CS0019 when
+// it held none). A function-local alias's comment opens its own line. One line per mechanism. Behavioral
+// ConstraintAliases runs the shapes against Go.
+func TestAliasInsideAConstraintIsReadThrough(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertErasedFixture(t, "aliasinside", `package main
+
+type Getter[T any] interface{ Get() T }
+
+type GA[T any] = Getter[T]
+
+type IntGetter = Getter[int]
+
+type Number interface{ ~int | ~float64 }
+
+type NumAlias = Number
+
+type NumShow interface {
+	NumAlias
+	Show() string
+}
+
+type NumOrStr interface{ NumAlias | ~string }
+
+type box struct{ v int }
+
+func (b box) Get() int { return b.v }
+
+func get[G GA[int]](g G) int { return g.Get() }
+
+func get2[G IntGetter](g G) int { return g.Get() }
+
+func getT[T any, G GA[T]](g G) T { return g.Get() }
+
+func bump[T NumShow](v T) string { return (v + 1).Show() }
+
+func plus[T NumOrStr](a, b T) T { return a + b }
+
+func local() int {
+	type N = Number
+	return 1
+}
+
+func main() {
+	_ = get(box{1}) + get2(box{2}) + getT[int](box{3}) + plus(1, 2) + local()
+}
+`)
+
+	for _, want := range []string{
+		"    where G : IntGetter\n",    // an alias of an instantiated method-set interface
+		"    where G : Getter<nint>\n", // a generic alias, instantiated
+		"    where G : Getter<T>\n",    // a generic alias over the function's parameter
+		"partial interface NumShow<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ {\n", // an embedded alias's operators
+		"partial interface NumOrStr<ΔT> /*operators = Sum, Comparable, Ordered*/ {\n",            // an alias as a union term
+		"internal static nint local() {\n    // type N = Number\n",                               // a local alias's comment on its own line
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("an alias inside a constraint was not read through: want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+}

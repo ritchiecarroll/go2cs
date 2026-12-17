@@ -610,6 +610,13 @@ func (v *Visitor) getConstraintsFromType(typ types.Type) []types.Type {
 			constraints = append(constraints, v.getConstraintsFromType(term.Type())...)
 		}
 
+	case *types.Alias:
+		// An alias stands for the type it names (`type NumAlias = Number` embedded in a constraint, a union term
+		// `NumAlias | ~string`, an alias of an instantiated method-set interface `type IntGetter = Getter[int]`), so
+		// its terms are that type's. Taken as one term of its own it held no operators, which emptied a nested
+		// alias's arithmetic (CS0019) and sent a method-set alias to the composite arm's `new()` (CS1929, CS0310).
+		constraints = append(constraints, v.getConstraintsFromType(types.Unalias(t))...)
+
 	case *types.Pointer, *types.Array, *types.Chan, *types.Struct:
 		// These composite types are valid constraints, add them directly
 		constraints = append(constraints, t)

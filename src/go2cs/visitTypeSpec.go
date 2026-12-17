@@ -109,7 +109,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				showWarning("%s: generic type alias %s of an anonymous %s is not supported: its uses will not compile", v.fset.Position(typeSpec.Pos()), typeSpec.Name.Name, strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", typeSpecType), "*types.")))
 			}
 
-			v.writeOutputLn("// type %s", strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
+			v.writeDeclarationComment(strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
 			return
 		}
 
@@ -147,7 +147,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// GoTypeAlias record. An anonymous target was lifted above, and a constraint written through the alias names
 		// that lift by its GoDynamicTypeLift record, in this package or an importer.
 		if isConstraintOnlyInterface(typeSpecType) {
-			v.writeOutputLn("// type %s", oneLineDeclaration(v.getPrintedNode(typeSpec)))
+			v.writeDeclarationComment(oneLineDeclaration(v.getPrintedNode(typeSpec)))
 			return
 		}
 
@@ -1160,4 +1160,18 @@ func oneLineDeclaration(printed string) string {
 	}
 
 	return joined.String()
+}
+
+// writeDeclarationComment writes the one-line `// type <declaration>` comment that stands for a type declaration with
+// no C# form (a generic alias, an alias of a constraint-only interface). In a function body it opens its own line,
+// as every statement does; written as a line of its own there, the first one landed on the function's opening line
+// (`local() {    // type N = Number`). At package scope it is a line of its own, as before.
+func (v *Visitor) writeDeclarationComment(declaration string) {
+	if v.inFunction {
+		v.outputBuilder.WriteString(v.newline)
+		v.writeOutput("// type %s", declaration)
+		return
+	}
+
+	v.writeOutputLn("// type %s", declaration)
 }
