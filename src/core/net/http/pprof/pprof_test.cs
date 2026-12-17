@@ -58,17 +58,17 @@ internal partial struct TestHandlers_testCases /*dyn*/ {
 
 public static void TestHandlers(ж<testing.T> t) {
     var testCases = slice<TestHandlers_testCases>([
-        new("/debug/pprof/<script>scripty<script>", Index, http.StatusNotFound, "text/plain; charset=utf-8", "", slice<byte>("Unknown profile\n"u8)),
-        new("/debug/pprof/heap", Index, http.StatusOK, "application/octet-stream", @"attachment; filename=""heap""", default),
-        new("/debug/pprof/heap?debug=1", Index, http.StatusOK, "text/plain; charset=utf-8", "", default),
-        new("/debug/pprof/cmdline", Cmdline, http.StatusOK, "text/plain; charset=utf-8", "", default),
-        new("/debug/pprof/profile?seconds=1", Profile, http.StatusOK, "application/octet-stream", @"attachment; filename=""profile""", default),
-        new("/debug/pprof/symbol", Symbol, http.StatusOK, "text/plain; charset=utf-8", "", default),
-        new("/debug/pprof/trace", Trace, http.StatusOK, "application/octet-stream", @"attachment; filename=""trace""", default),
-        new("/debug/pprof/mutex", Index, http.StatusOK, "application/octet-stream", @"attachment; filename=""mutex""", default),
-        new("/debug/pprof/block?seconds=1", Index, http.StatusOK, "application/octet-stream", @"attachment; filename=""block-delta""", default),
-        new("/debug/pprof/goroutine?seconds=1", Index, http.StatusOK, "application/octet-stream", @"attachment; filename=""goroutine-delta""", default),
-        new("/debug/pprof/", Index, http.StatusOK, "text/html; charset=utf-8", "", slice<byte>("Types of profiles available:"u8))
+        new("/debug/pprof/<script>scripty<script>", new http.HandlerFunc(Index), http.StatusNotFound, "text/plain; charset=utf-8", "", slice<byte>("Unknown profile\n"u8)),
+        new("/debug/pprof/heap", new http.HandlerFunc(Index), http.StatusOK, "application/octet-stream", @"attachment; filename=""heap""", default),
+        new("/debug/pprof/heap?debug=1", new http.HandlerFunc(Index), http.StatusOK, "text/plain; charset=utf-8", "", default),
+        new("/debug/pprof/cmdline", new http.HandlerFunc(Cmdline), http.StatusOK, "text/plain; charset=utf-8", "", default),
+        new("/debug/pprof/profile?seconds=1", new http.HandlerFunc(Profile), http.StatusOK, "application/octet-stream", @"attachment; filename=""profile""", default),
+        new("/debug/pprof/symbol", new http.HandlerFunc(Symbol), http.StatusOK, "text/plain; charset=utf-8", "", default),
+        new("/debug/pprof/trace", new http.HandlerFunc(Trace), http.StatusOK, "application/octet-stream", @"attachment; filename=""trace""", default),
+        new("/debug/pprof/mutex", new http.HandlerFunc(Index), http.StatusOK, "application/octet-stream", @"attachment; filename=""mutex""", default),
+        new("/debug/pprof/block?seconds=1", new http.HandlerFunc(Index), http.StatusOK, "application/octet-stream", @"attachment; filename=""block-delta""", default),
+        new("/debug/pprof/goroutine?seconds=1", new http.HandlerFunc(Index), http.StatusOK, "application/octet-stream", @"attachment; filename=""goroutine-delta""", default),
+        new("/debug/pprof/", new http.HandlerFunc(Index), http.StatusOK, "text/html; charset=utf-8", "", slice<byte>("Types of profiles available:"u8))
     ]);
     foreach (var (_, vᴛ1) in range(testCases)) {
         ref var tc = ref heap(new TestHandlers_testCases(), out var Ꮡtc);
