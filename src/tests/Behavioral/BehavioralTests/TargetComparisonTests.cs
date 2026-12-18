@@ -913,6 +913,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
+    public void CheckExportedFieldTypeArgUnexported() => CheckTarget("ExportedFieldTypeArgUnexported");
+
+    [TestMethod]
     public void CheckExportedFuncOfUnexportedFuncType() => CheckTarget("ExportedFuncOfUnexportedFuncType");
 
     [TestMethod]

@@ -910,6 +910,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
+    public void CheckExportedFieldTypeArgUnexported() => CheckTarget("ExportedFieldTypeArgUnexported");
+
+    [TestMethod]
     public void CheckExportedFuncOfUnexportedFuncType() => CheckTarget("ExportedFuncOfUnexportedFuncType");
 
     [TestMethod]

@@ -276,3 +276,9 @@
   `(s.fn)()` or `(strings.ToUpper)("q")`, which was CS1525, CS0118 or CS0426.
   <!-- convSelectorExpr.go nameablePromotionPath (promotedThroughHop); methodValuePastPointerRefusal.go,
        TestMethodValuePastPointerSites; COORD 002741Z, ruling 011028Z. -->
+- SEAT claude/p2-exported-field-type-args — **An exported field may name an unexported type as a type argument.**
+  A field such as `Pods lib.Box[*pod]`, or an embed of `lib.Box[*pod]` as client-go's listers write it, failed to
+  build when `pod` was unexported (CS0052, and CS0050, CS0051, CS0053 in the generated accessors). The type is now
+  made public, as it already was when the field named it directly.
+  <!-- typeAccessibilityOperations.go collectUnexportedNamedTypes TypeArgs; behavioral row
+       ExportedFieldTypeArgUnexported; COORD 002741Z (NOTE1). -->
