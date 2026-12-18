@@ -721,6 +721,26 @@ func fnAddOv(h syscall.Handle, p *byte, ov *syscall.Overlapped) uintptr {
 	return r
 }
 `, "door cannot take the OVERLAPPED of a ReadFile call here", nil, ""},
+	// The left side's index operand runs before the call (bump changes the pointer), so the temp takes the box at the
+	// argument; a left side that evaluates nothing does not change that a statement's first call reads ahead.
+	{"fnidxlhs.go", `
+func bump(p **byte) int { *p = nil; return 0 }
+
+func fnIdxLhs(h uintptr, b *byte, a []uintptr) {
+	a[bump(&b)], _, _ = syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0)", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// An if statement's init runs before its condition, so the condition's call is not its statement's first.
+	{"fnifinit.go", `
+func bump(p **byte) int { *p = nil; return 0 }
+
+func fnIfInit(h uintptr, b *byte) int {
+	if n := bump(&b); first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0 {
+		return n
+	}
+	return 1
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0)", "System.GC.KeepAlive(ᴋ0);"}, ""},
 	// A case label, evaluated only when the cases before it fail, has no statement before it to declare the temp in.
 	{"fncasebuf.go", `
 func fnCaseBuf(h uintptr, b *byte) int {
