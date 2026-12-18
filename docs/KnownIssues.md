@@ -1954,6 +1954,27 @@ to which a value of a defined pointer type over `*int` passes as it is.
      exact pointer term (crypto/x509's `string | *net.IPNet`, ecdsa's point constraints) is not this issue: those
      packages build. Pin: TestApproxPointerConstraintKnownIssuePinned (src/go2cs/approxPointerConstraintPin_test.go). -->
 
+## A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
+
+**Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and
+operand of type 'T'`) where a generic function compares a type parameter with `nil` and the type parameter's type set
+mixes nilable kinds: `func isNil[T ~*int | ~[]int](p T) bool { return p == nil }`.
+
+**Cause.** go2cs converts `p == nil` on a type parameter through the nil check of the type set's one kind: a pointer
+set, a slice, map or channel core each has one. A set that mixes kinds has none of them, so the comparison is emitted
+as `p == default`, which C# does not bind on a type parameter with no constraint.
+
+**Workaround.** Split the function by kind, one whose type set holds the pointer types (`[T ~*int]`) and one whose
+type set holds the slice types (`[T ~[]int]`). Each compares with `nil` and converts.
+<!-- 2026-12-16 (P1, COORD 20261216T002727Z, from P3's NIT1 item c on claude/p1-typeparam-pointer-nil 246f87f62a):
+     disclosed, with the fix left to the ICorePointer family. Measured on a probe at 07ab276ca0, converted on linux:
+     `internal static bool mixed<T>(T p) { return p == default; }`; go run prints `false true false true` for
+     `mixed(&x), mixed[*int](nil), mixed([]int{1}), mixed[[]int](nil)`. Census by go/packages with tests (a
+     measurement harness, never committed; positive control a probe, mixed found, an all-slice set not): 0 nil
+     comparisons on a type parameter of mixed nilable kinds in std on windows (969 packages), linux (972) and darwin
+     (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). Pin:
+     TestMixedNilableTypeSetNilCompareKnownIssuePinned (src/go2cs/mixedNilableTypeSetPin_test.go). -->
+
 ## A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter

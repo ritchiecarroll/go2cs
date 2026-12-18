@@ -237,6 +237,46 @@ GOROOT/src/go/types/predicates.go:566 `func clone[P *T, T any](p P) P {` in Go 1
 `PointerCoreConstraints` — clone/read/write/round-trip through `[P *T]` and the swapped-order
 `[T any, P *T]`, flat-copy independence verified, values vs Go.)
 
+### A pointer type set that is not erased compares with `nil` through golib's nil check
+
+A type parameter whose type set is all pointers but is not erased, an approximate `[T ~*int]`, a union such as
+`[T ~*int | ~*string]` or `[T *A | *B]`, or a generic type's `[P ~*int]`, is an unconstrained C# `T`. C# binds no
+`==` on it, so `p == nil` cannot be the `p == default` a concrete pointer uses (CS8761). The comparison asks golib's
+one nilness rule instead, which answers a `ж<T>` box and a defined pointer type such as `type IntPtr *int` alike:
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreNil/main.go:17-19 -->
+```go
+func isNil[T ~*int](p T) bool { return p == nil }
+
+func notNil[T ~*int](p T) bool { return nil != p }
+```
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreNil/main.cs.target:15-17 -->
+```csharp
+internal static bool isNil<T>(T p) { return GoReflect.IsNilGoValue(p); }
+
+internal static bool notNil<T>(T p) { return !GoReflect.IsNilGoValue(p); }
+```
+
+`return nil` and `var z T = nil` are `default`, a null reference for every such type argument, and a `case nil:` in
+a switch on the parameter compares through `AreEqual`. A `comparable` embedded beside the pointer terms
+(`interface{ ~*int; comparable }`), directly or through a named interface, leaves the type set as it is and takes the
+same check, as does `any` beside them, and so does a parenthesized `(nil)`. (Guarded by `TypeParamPointerCoreNil`: both operand orders,
+nil assigned and compared, an approximate union, a `case nil` switch, a generic type's field, `*int` and `IntPtr`
+type arguments, a nil read out of a slice, an embedded `comparable`, one through a named interface, `any` and a parenthesized nil, values vs Go.)
+
+A type set that mixes nilable kinds, such as `[T ~*int | ~[]int]`, has no core type and takes none of these checks:
+its nil comparison still emits `p == default` and does not compile (see
+[Known issues](../KnownIssues.md#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile)).<!-- 2026-12-15 (P1, COORD 213214Z): the exact pointer
+union came first (typeParamPointerTerms, PointerUnionNilCompare); the approximate set fell through to
+`p == default`, CS8761 x6 on the row at 2fee9c02ae. Census with tests: 0 such comparisons in std on windows, linux
+and darwin, and 0 in atlas ranks 1-25 on linux and windows. 2026-12-16 (P1, COORD 002727Z, from P3's NIT1 on
+246f87f62a): the embedded comparable (the pointer-terms walk rejected it) and the parenthesized nil (the nil test read
+the raw operand) both emitted `p == default`; folded with a row arm each, red first. The mixed set is disclosed, and
+its fix belongs with the ICorePointer family. 2026-12-16 (P1, COORD 032755Z, from P3's
+close-check NIT1): comparable through a named interface and `any` beside the term still emitted `p == default`; the
+walk now skips any embedded element that adds no term, with a row arm each, red first. -->
+
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
 Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one
