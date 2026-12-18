@@ -57,4 +57,21 @@ partial struct EWrap {
     /*embed*/ public ET ET;
 }
 
+partial struct vhidden {
+    public nint Elem;
+    internal nint elem;
+}
+
+partial struct VHold {
+    /*embed*/ internal vhidden vhidden;
+}
+
+partial struct vdeeper {
+    /*embed*/ internal vhidden vhidden;
+}
+
+partial struct VHold2 {
+    /*embed*/ internal vdeeper vdeeper;
+}
+
 } // end lib_package

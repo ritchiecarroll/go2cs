@@ -52,6 +52,15 @@ public class CrossPackagePromotedForwarderTests
 
             public class GoEmbeddedAttribute : System.Attribute { }
 
+            // What MemberRecordGenerator writes on a struct for each `/*embed*/` field, read back from METADATA.
+            public enum GoMemberFact : byte { Embedded = 1 }
+
+            [System.AttributeUsage(System.AttributeTargets.Struct, AllowMultiple = true)]
+            public sealed class GoMemberRecordAttribute : System.Attribute
+            {
+                public GoMemberRecordAttribute(string member, GoMemberFact fact) { }
+            }
+
             public class GoPromotedAttribute : System.Attribute
             {
                 public int Depth { get; init; }
@@ -133,8 +142,9 @@ public class CrossPackagePromotedForwarderTests
 
                 public partial struct DeepM { public HasM ʗHasM; }
 
-                // Veiled shows M as an accessor property only: the field lies below an embed no consumer can see, at
-                // a depth no consumer can read.
+                // Veiled shows M as an accessor property only: the field lies below a backing field no member record
+                // marks as an embed, at a depth no consumer can read. The converter never emits this; a hand-written
+                // package, or one built before member records, can.
                 internal partial struct veil { public int M; }
 
                 public partial struct Veiled
@@ -142,6 +152,23 @@ public class CrossPackagePromotedForwarderTests
                     internal veil veil;
                     private static int s_m;
                     public ref int M => ref s_m;
+                }
+
+                // `type Shrouded struct{ shroud }`, shroud unexported and holding `M int` and `m int`, as the converter
+                // emits it: the embed is an internal field its member record marks, shroud is internal, and the
+                // accessor for M is public. The walk reads M at its depth, one level below the embed.
+                internal partial struct shroud
+                {
+                    public int M;
+                    internal int m;
+                }
+
+                [GoMemberRecord("shroud", GoMemberFact.Embedded)]
+                public partial struct Shrouded
+                {
+                    internal shroud shroud;
+
+                    [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref int M => ref shroud.M;
                 }
             }
 
@@ -454,6 +481,102 @@ public class CrossPackagePromotedForwarderTests
                 {
                     public partial ref xa_package.Wrap Wrap { get; }
                     public partial ref xa_package.Veiled Veiled { get; }
+                }
+            }
+        }
+        """;
+
+    // Shrouded's M is two levels below a struct that embeds it, behind lib's unexported embed (the account-A reviewer's
+    // MUST-FIX 1 on fold 3). ShroudedBelow: local's M, one level down, wins. ShroudedDeep: deep's M, two levels down,
+    // ties the field, and Go promotes neither. ShroudedWrap: xa.Wrap's M, two levels down by its mark, ties it too.
+    // ShroudedDeeper: deeper's M, three levels down, is hidden by it. shroud's own m is xa's name: deep's m, two
+    // levels down, is promoted past it.
+    private const string ShroudedConsumer =
+        """
+        using go;
+
+        namespace go
+        {
+            [GoPackage("main")]
+            public static partial class main_package
+            {
+                [GoType] partial struct local
+                {
+                }
+
+                internal static int M(this local l) => 1;
+
+                [GoType] partial struct deep
+                {
+                }
+
+                internal static int M(this deep d) => 2;
+
+                internal static int m(this deep d) => 2;
+
+                [GoType] partial struct localDeep
+                {
+                    internal partial ref deep deep { get; }
+                }
+
+                [GoType] partial struct localDeeper
+                {
+                    internal partial ref localDeep localDeep { get; }
+                }
+
+                [GoType] partial struct ShroudedBelow
+                {
+                    internal partial ref local local { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+
+                [GoType] partial struct ShroudedDeep
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+
+                [GoType] partial struct ShroudedWrap
+                {
+                    public partial ref xa_package.Wrap Wrap { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+
+                [GoType] partial struct ShroudedDeeper
+                {
+                    internal partial ref localDeeper localDeeper { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+            }
+        }
+        """;
+
+    // The -tests seam: a struct of xa's own Go package, compiled in another assembly. shroud's unexported m is this Go
+    // package's name here, so it ties deep's m two levels down and Go promotes neither.
+    private const string ShroudedSeamConsumer =
+        """
+        using go;
+
+        namespace go
+        {
+            [GoPackage("xa")]
+            public static partial class xa_seam_package
+            {
+                [GoType] partial struct deep
+                {
+                }
+
+                internal static int m(this deep d) => 2;
+
+                [GoType] partial struct localDeep
+                {
+                    internal partial ref deep deep { get; }
+                }
+
+                [GoType] partial struct SeamDeep
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
                 }
             }
         }
@@ -880,6 +1003,46 @@ public class CrossPackagePromotedForwarderTests
 
         StringAssert.Contains(GeneratedFor(run, "VeiledBelow"), "[global::go.GoPromoted(Depth = 1)] public static int M(this global::go.main_package.VeiledBelow target) => target.local.M();",
             "VeiledBelow forwards M to local's");
+    }
+
+    // Another package's field promoted through its UNEXPORTED embed ranks at its depth (the account-A reviewer's
+    // MUST-FIX 1 on fold 3). The walk reached it, but its struct is internal, so the field was not accessible here,
+    // was not ranked, and, being found, was not floored either: ShroudedDeep, ShroudedWrap and ShroudedDeeper promoted
+    // the M Go promotes from none. Its depth is readable, so nothing is refused.
+    [TestMethod]
+    [DataRow("ShroudedDeep", "'localDeep.M' is HIDDEN by a field 'M' at depth 2", "target.localDeep.M()")]
+    [DataRow("ShroudedDeeper", "'localDeeper.M' is HIDDEN by a field 'M' at depth 2", "target.localDeeper.M()")]
+    [DataRow("ShroudedWrap", null, "target.Wrap.M()")]
+    public void AFieldBehindAnUnexportedForeignEmbedRanksAtItsDepth(string structName, string? says, string forwarder)
+    {
+        string generated = GeneratedFor(GenerateClean(ShroudedConsumer), structName);
+
+        Assert.IsFalse(generated.Contains(forwarder), $"{structName} writes no forwarder to {forwarder}\n{generated}");
+
+        if (says is not null)
+            StringAssert.Contains(generated, says, $"{structName} says why\n{generated}");
+    }
+
+    // The controls: a shallower method wins over the field, and the unexported field m is xa's own name, which hides
+    // nothing of this package's m.
+    [TestMethod]
+    public void AFieldBehindAnUnexportedForeignEmbedHidesNoShallowerMethodAndNoUnexportedName()
+    {
+        Run run = GenerateClean(ShroudedConsumer);
+
+        StringAssert.Contains(GeneratedFor(run, "ShroudedBelow"), "[global::go.GoPromoted(Depth = 1)] public static int M(this global::go.main_package.ShroudedBelow target) => target.local.M();",
+            "ShroudedBelow forwards M to local's");
+        StringAssert.Contains(GeneratedFor(run, "ShroudedDeep"), "=> target.localDeep.m();", "ShroudedDeep forwards m to deep's");
+    }
+
+    // Across the -tests seam the unexported field is this Go package's own name, and it ranks.
+    [TestMethod]
+    public void AnUnexportedFieldRanksWithinItsOwnGoPackageAcrossTheTestsSeam()
+    {
+        string generated = GeneratedFor(GenerateClean(ShroudedSeamConsumer), "SeamDeep");
+
+        Assert.IsFalse(generated.Contains("target.localDeep.m()"), $"SeamDeep writes no forwarder to deep's m\n{generated}");
+        StringAssert.Contains(generated, "'localDeep.m' is HIDDEN by a field 'm' at depth 2", $"SeamDeep says why\n{generated}");
     }
 
     [TestMethod]

@@ -1175,9 +1175,13 @@ calling the method through the embed path Go's promotion walks:
   own level or one below. `struct{ U; in2 }`, where `U` reaches `T.Elem()` two levels down and `in2` a
   field `Elem` two levels down, promoted `T.Elem` where Go promotes neither, and reflect listed it.
   go2cs-gen now walks every field below each embed, of this package or another, at the depth Go
-  reaches it. Another package's struct can show a field only as an accessor, for a field below an
-  embed this package cannot see; where that field's unknown depth could decide the method, the struct
-  is refused (GO2CS0003) rather than guessed.
+  reaches it. That includes an exported field behind another package's UNEXPORTED embed: in
+  `struct{ lib.Hold; m1 }`, where `Hold` embeds lib's `hidden` and `hidden` holds `Elem int`, the field
+  ties `m1`'s `Elem()` two levels down, so neither is promoted, though C# here cannot reach `hidden`.
+  An unexported field of another package is that package's own name and hides nothing here. A struct
+  built without member records can show a field only as an accessor, with no embed marked below it;
+  where that field's unknown depth could decide the method, the struct is refused (GO2CS0003) rather
+  than guessed.
 - **An adapter goes through the embed Go selects.** An adapter of a struct with a POINTER embed
   forwarded every member the embed's type held through that pointer, at whatever depth it held it.
   `struct{ Y; *D }`, where `Y` declares `Decode` and `D`'s entry reaches one two levels down, called

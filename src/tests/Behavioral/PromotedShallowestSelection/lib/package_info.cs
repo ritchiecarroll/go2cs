@@ -77,6 +77,8 @@ public static partial class lib_package
     // <TypeAccessibility>
     internal partial interface decoderI {}
     internal partial struct dec {}
+    internal partial struct vdeeper {}
+    internal partial struct vhidden {}
     public partial interface Decoder {}
     public partial struct Box {}
     public partial struct Direct {}
@@ -85,6 +87,8 @@ public static partial class lib_package
     public partial struct ET {}
     public partial struct EWrap {}
     public partial struct Gen<T> {}
+    public partial struct VHold {}
+    public partial struct VHold2 {}
     public partial struct Wrap {}
     // </TypeAccessibility>
 

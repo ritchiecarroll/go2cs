@@ -44,3 +44,16 @@ type ET struct{}
 func (ET) Elem() string { return "lib.ET.Elem" }
 
 type EWrap struct{ ET }
+
+// vhidden is unexported: its fields promote through VHold one level down and through VHold2 two levels down.
+// Elem is exported, so it ranks against another package's method Elem; elem is this package's own name.
+type vhidden struct {
+	Elem int
+	elem int
+}
+
+type VHold struct{ vhidden }
+
+type vdeeper struct{ vhidden }
+
+type VHold2 struct{ vdeeper }

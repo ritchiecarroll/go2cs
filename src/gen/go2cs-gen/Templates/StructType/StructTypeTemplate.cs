@@ -1763,6 +1763,20 @@ internal class StructTypeTemplate : TemplateBase
                (memberGoPackage is not null && memberGoPackage == EnclosingGoPackageIdentity);
     }
 
+    // Whether a field of another assembly's struct ranks against this package's members of its name. Go selects by
+    // name and depth, and an exported name is one name across packages, so an exported field ranks wherever the walk
+    // finds it, behind an unexported embed too: in `struct{ lib.Hold; m1 }`, where Hold embeds lib's unexported hidden
+    // and hidden holds `Elem int`, the field two levels down ties m1's Elem() two levels down and Go promotes neither.
+    // PromotesFromMetadata's accessibility test is the wrong question here: hidden is internal, so its public Elem is
+    // not accessible to this compilation, and the field was neither ranked nor floored (silent). An unexported name
+    // is its package's own, so another package's `elem` hides nothing of this package's `elem`; across the -tests
+    // seam the package is this Go package, and its unexported names rank.
+    private bool RanksFromMetadata(ISymbol member, string? memberGoPackage)
+    {
+        return member.DeclaredAccessibility == Accessibility.Public ||
+               (memberGoPackage is not null && memberGoPackage == EnclosingGoPackageIdentity);
+    }
+
     // METADATA sibling of the syntax method harvests (GetExtensionMethods /
     // GetBoxReceiverExtensionMethods), for an embedded struct whose SOURCE this compilation cannot
     // see. A converted Go method is a static extension on the TYPE's containing package class, so
@@ -2122,10 +2136,11 @@ internal class StructTypeTemplate : TemplateBase
     }
 
     // The fields of another assembly's struct and of those below it, at the depth Go reaches each, as far as this
-    // assembly sees them; returns every name found, Go-visible here or not. A field is ranked where Go lets this package
-    // select it (PromotesFromMetadata: exported, or of this Go package across the -tests seam). An embed is a field with
-    // the Go embed mark, or the legacy inline backing field (`ʗ<Embed>`), walked whether or not this package may name it,
-    // since an unexported embed's exported fields promote in Go. An accessor property for a name nothing found below
+    // assembly sees them; returns every name found, Go-visible here or not. A field is ranked where its name is one
+    // this package's names can collide with (RanksFromMetadata: exported, or of this Go package across the -tests
+    // seam), whether or not this assembly may access it. An embed is a field with the Go embed mark, or the legacy
+    // inline backing field (`ʗ<Embed>`), walked whether or not this package may name it, since an unexported embed's
+    // exported fields promote in Go. An accessor property for a name nothing found below
     // holds is a field below an embed this assembly cannot see: its depth is unknown, one level down at the least.
     private HashSet<string> MetadataFieldsBelow(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path)
     {
@@ -2158,7 +2173,7 @@ internal class StructTypeTemplate : TemplateBase
 
             held.Add(name);
 
-            if (legacyInline || PromotesFromMetadata(fieldSymbol, package))
+            if (legacyInline || RanksFromMetadata(fieldSymbol, package))
                 RecordField(name, depth);
 
             if (!legacyInline && !MemberMarkers.IsGoEmbedded(fieldSymbol))

@@ -158,6 +158,8 @@ public static @string Elem(this ET _) { return "ET.Elem"; }
 
 public static @string Kind(this ET _) { return "ET.Kind"; }
 
+internal static @string elem(this ET _) { return "ET.elem"; }
+
 partial struct EU {
     /*embed*/ public ET ET;
 }
@@ -223,6 +225,31 @@ partial struct gin2<T> {
 [StructLayout(LayoutKind.Explicit, Size = 8)] partial struct LibMethod {
     [FieldOffset(0)] /*embed*/ public readonly PromotedShallowestSelection.lib_package.EWrap EWrap;
     [FieldOffset(0)] /*embed*/ internal ein2 ein2;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 24)] partial struct GV2a {
+    [FieldOffset(0)] /*embed*/ public PromotedShallowestSelection.lib_package.VHold VHold;
+    [FieldOffset(16)] /*embed*/ public readonly EU EU;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 24)] partial struct GV2b {
+    [FieldOffset(0)] /*embed*/ public PromotedShallowestSelection.lib_package.VHold VHold;
+    [FieldOffset(16)] /*embed*/ public readonly EU2 EU2;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 24)] partial struct GV2d {
+    [FieldOffset(0)] /*embed*/ public PromotedShallowestSelection.lib_package.VHold2 VHold2;
+    [FieldOffset(16)] /*embed*/ public readonly EU2 EU2;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 24)] partial struct GV2c1 {
+    [FieldOffset(0)] /*embed*/ public PromotedShallowestSelection.lib_package.VHold VHold;
+    [FieldOffset(16)] /*embed*/ public readonly ET ET;
+}
+
+[StructLayout(LayoutKind.Explicit, Size = 24)] partial struct GV2c2 {
+    [FieldOffset(0)] /*embed*/ public PromotedShallowestSelection.lib_package.VHold2 VHold2;
+    [FieldOffset(16)] /*embed*/ public readonly EU EU;
 }
 
 partial interface elemer {
@@ -340,6 +367,15 @@ internal static void main() {
     f.Elem = 3;
     var m = new Method2();
     fmt.Println(f.Elem, f.EU2.Elem(), m.Elem(), m.ein3.Elem, new Tie2().Kind());
+
+    elems("GV2a", new GV2a());
+    elems("GV2b", new GV2b());
+    elems("GV2d", new GV2d());
+    elems("GV2c1", new GV2c1());
+    elems("GV2c2", new GV2c2());
+    var g = new GV2b();
+    g.Elem = 7;
+    fmt.Println(g.Elem, g.EU2.Elem(), new GV2a().elem(), new GV2b().elem(), new GV2d().elem());
 }
 
 } // end main_package

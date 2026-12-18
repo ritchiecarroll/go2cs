@@ -167,6 +167,9 @@ func (ET) Elem() string { return "ET.Elem" }
 
 func (ET) Kind() string { return "ET.Kind" }
 
+// elem is this package's own name: no field elem of another package can hide it.
+func (ET) elem() string { return "ET.elem" }
+
 type EU struct{ ET }
 
 type EU2 struct{ EU }
@@ -228,6 +231,34 @@ type LibField struct {
 type LibMethod struct {
 	lib.EWrap
 	ein2
+}
+
+// Another package's field promoted through an UNEXPORTED embed ranks like any other: two levels down it ties the
+// method two down and hides the one three down, three levels down it ties the method three down. Its unexported
+// field elem is another package's name, so it hides nothing of this package's elem.
+type GV2a struct {
+	lib.VHold
+	EU
+}
+
+type GV2b struct {
+	lib.VHold
+	EU2
+}
+
+type GV2d struct {
+	lib.VHold2
+	EU2
+}
+
+type GV2c1 struct {
+	lib.VHold
+	ET
+}
+
+type GV2c2 struct {
+	lib.VHold2
+	EU
 }
 
 type elemer interface{ Elem() string }
@@ -336,4 +367,13 @@ func main() {
 	f.Elem = 3
 	m := Method2{}
 	fmt.Println(f.Elem, f.EU2.Elem(), m.Elem(), m.ein3.Elem, Tie2{}.Kind())
+
+	elems("GV2a", GV2a{})
+	elems("GV2b", GV2b{})
+	elems("GV2d", GV2d{})
+	elems("GV2c1", GV2c1{})
+	elems("GV2c2", GV2c2{})
+	g := GV2b{}
+	g.Elem = 7
+	fmt.Println(g.Elem, g.EU2.Elem(), GV2a{}.elem(), GV2b{}.elem(), GV2d{}.elem())
 }
