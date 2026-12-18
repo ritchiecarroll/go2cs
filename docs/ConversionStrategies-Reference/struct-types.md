@@ -909,7 +909,7 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
   operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:46, 49-50, 66, 72 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
 ```csharp
 [assembly: GoImplicitConv<anonBox_V, hertz>]
 …
@@ -924,14 +924,16 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
 ### Two lifts of one unnamed type
 The same unnamed struct type written in two places is ONE Go type. The lifter gives both places one C# type when
 they are in one function, or when the second is written below a signature or package-level declaration that
-already registered its lift. It makes TWO when a function's own slot takes its value from a declaration BELOW
-it (a later function's result or parameter, a later type's field, a later alias). The value then moves between
+already registered its lift. A function's own slot written ABOVE a type whose field repeats the struct takes that
+field's lift too (`collectPendingPackageAnonStructLifts` names the field first, and the slot resolves to it after
+the files are visited). It makes TWO when a function's own slot takes its value from a declaration BELOW it (a
+later function's result or parameter, a later alias). The value then moves between
 two C# types with nothing written in Go, exactly as a named and an unnamed value do, so the same pass records
 the pair (`recordStructLiftMove`), and a comparison or `switch` casts one operand to the other's lift
 (`structLiftComparisonCast`). Where the lifter already made one type there is no move between two types and
-nothing is recorded; the converter's unit matrix holds six such one-lift forms to no record.
+nothing is recorded; the converter's unit matrix holds eight such one-lift forms to no record.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:542-546, 618-622, 642-645 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:542-546, 618-622, 642-645, 664 -->
 ```go
 func liftVar() int {
 	var x struct{ Bpm int } = laterTempo()
@@ -949,20 +951,22 @@ func laterTempo() (r struct{ Bpm int }) {
 	r.Bpm = 60
 	return
 }
+…
+type laterBox struct{ V struct{ Bpm int } }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:674-828 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:670-784 -->
 ```csharp
 internal static nint liftVar() {
-    liftVar_x x = laterTempo();
+    laterBox_V x = laterTempo();
     x.Bpm++;
     return x.Bpm + laterTempo().Bpm;
 }
 …
 internal static (bool, bool) liftCompare(nint bpm) {
-    liftCompare_x x = default;
+    laterBox_V x = default;
     x.Bpm = bpm;
-    return (x == (liftCompare_x)laterTempo(), (liftCompare_x)laterTempo() != x);
+    return (x == (laterBox_V)laterTempo(), (laterBox_V)laterTempo() != x);
 }
 …
 internal static laterTempo_r /*r*/ laterTempo() {
@@ -973,11 +977,10 @@ internal static laterTempo_r /*r*/ laterTempo() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:54, 60 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:55-56 -->
 ```csharp
-[assembly: GoImplicitConv<laterTempo_r, liftCompare_x>]
-…
-[assembly: GoImplicitConv<laterTempo_r, liftVar_x>]
+[assembly: GoImplicitConv<laterBox_V, laterTempo_r>]
+[assembly: GoImplicitConv<laterTempo_r, laterBox_V>]
 ```
 
 (Guarded by the `ForeignAndUnnamedStructConversion` behavioral test, three packages whose output is compared with

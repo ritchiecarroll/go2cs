@@ -624,6 +624,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				collectHandOwnedDecls(files, packageTypes, info, options.targetPlatform)
 				collectMovedInitVars(fset, packageTypes, info, pkg.Syntax)
 				collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
+				collectPendingPackageAnonStructLifts(files, info)
 				collectPublicizedTypes(packageTypes, fset)
 
 				// ж-box A1: the ref-lowering classification runs in the hand-owned-sibling driver
@@ -767,6 +768,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// Find unexported types used as exported struct fields so they can be emitted as public
 		// (an exported field's type must be at least as accessible — CS0051/CS0052).
 		collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
+		collectPendingPackageAnonStructLifts(files, info)
 		collectPublicizedTypes(packageTypes, fset)
 
 		// Find this package's definition-side one-arg //go:linkname handles (Go 1.23's opt-in that

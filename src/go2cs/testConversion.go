@@ -3464,6 +3464,9 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	computeImportAliasRenames(allEntries, pkg.Types, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), true)
 	computeSelfAlias(pkg.Types, packageNamespace)
 	collectPackageLevelLiteralStructFieldTypes(allEntries, pkg.Types, pkg.TypesInfo)
+	// The visits below convert only the selected test files; production's lifts arrive through the
+	// seeded production registry, so only those files' declarations are pending.
+	collectPendingPackageAnonStructLifts(selected, pkg.TypesInfo)
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
 
 	// Bind the //go:cgo_import_dynamic pragmas here too, and not only because the sequence is

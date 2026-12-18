@@ -2347,6 +2347,13 @@ func resolveImplicitConvTypeName(name string) (string, bool) {
 			return resolved, true
 		}
 
+		// A function-local slot that adopted a package-level declaration's field lift carries the declared-lift key
+		// (declaredAnonStructLiftKey), which the shared registry does not hold. The move into that slot still needs
+		// its record: the value can come from another lift of the same signature (a call-boundary result).
+		if resolved := lookupDeclaredAnonStructLift(signature); resolved != "" {
+			return resolved, true
+		}
+
 		return "", false
 	}
 
