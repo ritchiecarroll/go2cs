@@ -74,6 +74,7 @@ internal static void main() {
     importedArm();
     foreignArm();
     ptrFieldArm();
+    namedPtrArm();
 }
 
 } // end main_package

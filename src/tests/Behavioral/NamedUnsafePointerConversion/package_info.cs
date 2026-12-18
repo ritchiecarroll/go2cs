@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cell))]
 [assembly: GoFieldAccess(typeof(lazyNode))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -54,8 +55,9 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("foreign.go", "foreign.cs", "AAoagoKCgoKC")]
-[assembly: GoPositionMap("imported.go", "imported.cs", "AAgalIKCloKCgoKCgg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgoI=")]
+[assembly: GoPositionMap("imported.go", "imported.cs", "AAkalIKCloKCgoKCgpiCkg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEklJSUlIKCpriCgpSCpoKUgsaCgpSCgpSCgoKUlJaCgoKUgoKC")]
+[assembly: GoPositionMap("namedptr.go", "namedptr.cs", "ABMwgoKAkqaCgoKUooKClIKUgoKClIKUmIKCgoKCgpSClIKCgpSCgoKC", "26-26:1")]
 [assembly: GoPositionMap("ptrfield.go", "ptrfield.cs", "ABIsgoKCrIKCgoKCpqKCAAUSgoKCgJKogoKAkqaCgoKWgoKCgoKCgoKWgoKClIKUgoKCpoKCgoKCloKCgoKCgg==", "53-53:1;60-60:1")]
 // </GoSourcePositionMaps>
 
@@ -72,6 +74,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial class cellptr {}
+    internal partial class intptr {}
+    internal partial class intptrptr {}
     internal partial struct cell {}
     internal partial struct lazyNode {}
     internal partial struct stringptr {}

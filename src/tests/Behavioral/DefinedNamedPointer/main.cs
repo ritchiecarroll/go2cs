@@ -145,8 +145,8 @@ internal static void main() {
     @try("13 nil P and P2 through unsafe.Pointer and uintptr", [GoFunc("main.func13")] () => {
         P np = default;
         P2 n2 = default;
-        return fmt.Sprint((uintptr)((@unsafe.Pointer)(uintptr)(np)), " ", ((@unsafe.Pointer)(uintptr)(np)) == nil, " ",
-            (uintptr)((@unsafe.Pointer)(uintptr)(n2)), " ", ((@unsafe.Pointer)(uintptr)(n2)) == nil, " ", ((@unsafe.Pointer)(uintptr)(new P2(ppʗ9))) == @unsafe.Pointer.FromPinnedBox(ppʗ9));
+        return fmt.Sprint((uintptr)np, " ", @unsafe.Pointer.FromPinnedBox<pair>(np) == nil, " ",
+            (uintptr)n2, " ", @unsafe.Pointer.FromPinnedBox<pair>(n2) == nil, " ", @unsafe.Pointer.FromPinnedBox<pair>(new P2(ppʗ9)) == @unsafe.Pointer.FromPinnedBox(ppʗ9));
     });
 }
 

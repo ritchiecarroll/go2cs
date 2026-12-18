@@ -2,6 +2,7 @@
 package spl
 
 import (
+	"bytes"
 	"sync/atomic"
 	"unsafe"
 )
@@ -10,6 +11,22 @@ import (
 type Ptr unsafe.Pointer
 
 var kept [2]Ptr
+
+type secret struct{ v int }
+
+// P is an exported defined pointer type over an unexported element.
+type P *secret
+
+func NewP(v int) P { return &secret{v: v} }
+
+func GetP(p P) int { return p.v }
+
+// R is a defined pointer type over a type from a package its importer need not import.
+type R *bytes.Buffer
+
+func NewR(s string) R { return bytes.NewBufferString(s) }
+
+func LenR(r R) int { return (*bytes.Buffer)(r).Len() }
 
 // ReadInt reads the int a Ptr points at, plus add.
 func ReadInt(p Ptr, add int) int {
