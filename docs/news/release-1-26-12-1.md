@@ -670,6 +670,19 @@
        WitnessNamedPointerMethod and the shapeWitness_test.go tests (with P3's SF1 and NOTE1 folds). The std census
        of affected declarations, over go1.26.12 for windows, linux and darwin: 0. The rule:
        docs/ConversionStrategies-Reference (generic-constraints.md, the shape witness sections). -->
+- **A generic that keeps or writes a `[]T` parameter shares the caller's slice.** A generic function whose type
+  parameter is constrained by a named interface it needs, and whose body may write a `[]T` parameter or keep it, as
+  zap's `Objects[T zapcore.ObjectMarshaler](key string, values []T)` keeps it in the field it returns, converts with a
+  shape-witness type parameter, `Objects<T, TΔObjectMarshaler>`, and a call passes the caller's slice as it is. A
+  later write the caller makes to the slice is then seen where Go sees it. Such a call with a slice of pointers
+  stopped with `GO2CS2006`, since the slice was copied element by element to reach the constraint. A call with a
+  value type of another package, as zap's `ExampleObjects` makes with a `[]addr`, takes a dynamic witness over that
+  type, where it was refused with `GO2CS2013`. A generic whose body only reads the slice is unchanged. C# source
+  written by hand that calls such a generic adds the witness argument. No package of the converted standard library
+  declares one.
+  <!-- 2026-12-15 (P1): COORD GO 131518Z (inbox/P1), branch claude/p1-zap-slice-widening; the guard row
+       WitnessRetainedSlice and TestShapeWitnessSelection (Reversed) and TestShapeWitnessForeignInstantiations (the
+       value arms). The std census of affected declarations, over go1.26.12 for windows, linux and darwin: 0. -->
 - **An unnamed array literal now reads `array<nint>([1, 2, 3])`.**
   On every converted platform, a Go array literal of an unnamed array type converts to a call of golib's
   `array<T>(…)` over a C# collection expression, where it was `new nint[]{1, 2, 3}.array()`. C# source written by

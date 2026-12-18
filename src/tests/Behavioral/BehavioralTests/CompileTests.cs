@@ -4117,6 +4117,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
 
     [TestMethod]
+    public void CheckWitnessRetainedSlice() => CheckTarget("WitnessRetainedSlice");
+
+    [TestMethod]
     public void CheckWitnessTupleInterfaceSlot() => CheckTarget("WitnessTupleInterfaceSlot");
 
     [TestMethod]

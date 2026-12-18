@@ -350,6 +350,14 @@ func shapeWitnessAliasingReach(t types.Type, tp *types.TypeParam, isParam bool) 
 	return false
 }
 
+// shapeWitnessSliceKept reports whether parameter j of fn is a plain []T over tp that fn's body may write or keep (zap's
+// Objects, which converts its values to a slice type and stores it): class B's element-wise copy would lose Go's
+// aliasing there, and GO2CS2006 refuses it, so the position is witnessed instead and the caller's slice binds as it is.
+// A body proven read-only for the slice keeps class B's copy, which no write can tell apart.
+func shapeWitnessSliceKept(writes *sliceWriteAnalysis, fn *types.Func, j int, tp *types.TypeParam) bool {
+	return typeParamIsSliceParameter(fn.Type().(*types.Signature).Params().At(j).Type(), tp) && writes.sliceArgWrite(fn, j) != ""
+}
+
 // shapeWitnessMethodsUseTypeParam reports whether a generic named type's OWN methods call a method through one of its
 // type parameters: then the type carries the witness parameter.
 func shapeWitnessMethodsUseTypeParam(pkg *packages.Package, named *types.Named) bool {
@@ -459,6 +467,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	// too, whose witness interface this package declares when that package does not (shapeWitnessMintsInterface).
 	intrinsic := map[types.Object]bool{}
 	library := pkg.Name != "main"
+	writes := newSliceWriteAnalysis(pkg)
 
 	// Declaration-level selection.
 	for _, file := range files {
@@ -502,7 +511,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					}
 
 					for j := range sig.Params().Len() {
-						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp, true) {
+						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp, true) || shapeWitnessSliceKept(writes, fn, j, tp) {
 							tps[i] = tp
 						}
 					}
@@ -1777,10 +1786,11 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 	return "", fmt.Sprintf("the type argument %s has no witness form", arg)
 }
 
-// shapeWitnessForeignArg is the canonical witness for a pointer argument under an interface ANOTHER package declares,
-// decided from that package's source alone (COORD's ruling (b)), so every importer names the same C# type for one Go
-// type: the pair witness that package's own instantiations emit (`decl.LжObjectΔshape`), else its dynamic witness
-// (`decl.ObjectΔshapeDyn<ж<elem.Cfg>>`), which binds E's methods at first call from E's generated method set.
+// shapeWitnessForeignArg is the canonical witness for a pointer or a value argument under an interface ANOTHER package
+// declares, decided from that package's source alone (COORD's ruling (b)), so every importer names the same C# type
+// for one Go type: the pair witness that package's own instantiations emit (`decl.LжObjectΔshape`), else its dynamic
+// witness (`decl.ObjectΔshapeDyn<ж<elem.Cfg>>`, `decl.ObjectΔshapeDyn<elem.Val>`), which binds E's methods at first
+// call from E's generated method set.
 func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifaceType *types.Interface, render bool, form shapeWitnessForm, carrier types.Object) (string, string) {
 	ifacePkg := iface.Obj().Pkg()
 	obj := iface.Origin().Obj()
@@ -1841,10 +1851,38 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 		}
 	}
 
+	// A VALUE type argument (zap's ExampleObjects handing a []addr to Objects) takes the home's dynamic witness: it binds
+	// E's value-receiver methods from E's generated method set exactly as it binds a box's (GoShapeWitness.Bind), and no
+	// assembly has to name a pair for it. A named func type is the exception: it converts to a C# delegate, which has no
+	// generated method set, so the witness would compile and fail when it binds.
+	if named, ok := types.Unalias(arg).(*types.Named); ok && !types.IsInterface(named) {
+		if named.TypeArgs() != nil || named.Obj().Pkg() == nil || !shapeWitnessNameable(named.Obj(), v.pkg) {
+			return "", fmt.Sprintf("the value type %s is not a non-generic named type this package can name", arg)
+		}
+
+		if _, ok := named.Underlying().(*types.Signature); ok {
+			return "", fmt.Sprintf("the value type %s is a func type, which has no generated method set for a witness to bind", arg)
+		}
+
+		if !types.Implements(named, ifaceType) {
+			return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", named.Obj().Name(), iface.Obj().Name())
+		}
+
+		if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
+			return "", fmt.Sprintf("a value witness for %s, a generic constraint of another package, has no canonical form", iface.Obj().Name())
+		}
+
+		if !render {
+			return ShapeWitnessDynSuffix, ""
+		}
+
+		return witness(ShapeWitnessDynSuffix), ""
+	}
+
 	pointer, ok := types.Unalias(arg).(*types.Pointer)
 
 	if !ok {
-		return "", fmt.Sprintf("the type argument %s is not a pointer, and only a pointer takes a witness of another package", arg)
+		return "", fmt.Sprintf("the type argument %s is not a pointer or a named value type, and has no witness of another package", arg)
 	}
 
 	elem, ok := types.Unalias(pointer.Elem()).(*types.Named)
