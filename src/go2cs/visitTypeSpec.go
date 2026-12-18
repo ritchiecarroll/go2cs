@@ -1061,7 +1061,13 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 	// `go` namespace in this package's closure or chain would capture the leading `go` (spf13/viper's
 	// record for its decodeHook field, typed by go-viper/mapstructure's DecodeHookFunc, beside the
 	// go.yaml.in/yaml/v3 import: CS0234).
-	return globalQualifyRooted(fmt.Sprintf("%s.%s_package.%s%s", RootNamespace, convertToCSTypeName(obj.Pkg().Path()), aliasName, DescriptorCarrierSuffix))
+	//
+	// The class is the one the declaring package is emitted in (packageClassPath), not one named for the import
+	// path's last element: gopkg.in/inf.v0 is `package inf`, class inf_package in namespace go.gopkg.@in.inf.v0, and
+	// the path alone spelled go.gopkg.@in.inf_package.v0_package (CS0234 in its test project's records).
+	qualified := getSanitizedImport(packageClassPath(obj.Pkg().Path(), obj.Pkg().Name())+PackageSuffix) + "." + aliasName + DescriptorCarrierSuffix
+
+	return globalQualifyRooted(RootNamespace + "." + convertToCSTypeName(qualified))
 }
 
 // descriptorCarrierPackage resolves the loaded handle whose SYNTAX the predicate above reads - the

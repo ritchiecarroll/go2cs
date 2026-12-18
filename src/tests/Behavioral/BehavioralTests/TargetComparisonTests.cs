@@ -1027,6 +1027,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignCarrierRootShadow() => CheckTarget("ForeignCarrierRootShadow");
 
     [TestMethod]
+    public void CheckForeignCarrierVersionedPath() => CheckTarget("ForeignCarrierVersionedPath");
+
+    [TestMethod]
     public void CheckForeignConstraintProxy() => CheckTarget("ForeignConstraintProxy");
 
     [TestMethod]

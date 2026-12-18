@@ -992,6 +992,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignCarrierRootShadow() => CheckTarget("ForeignCarrierRootShadow");
 
     [TestMethod]
+    public void CheckForeignCarrierVersionedPath() => CheckTarget("ForeignCarrierVersionedPath");
+
+    [TestMethod]
     public void CheckForeignConstraintProxy() => CheckTarget("ForeignConstraintProxy");
 
     [TestMethod]
