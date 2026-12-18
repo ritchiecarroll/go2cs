@@ -814,7 +814,10 @@ public class ImplementGenerator : ISourceGenerator
             // and the public RecvGenerator twins — so the syntax scan above finds none and every
             // promoted forwarder deref'd to the value (`this.Timer.Value.Reset(d)`, CS1929).
             // Resolve the hop element's SYMBOL from the struct and union its metadata box methods:
-            // those bind on the embedded box field exactly as a local direct-ж primary does.
+            // those bind on the embedded box field exactly as a local direct-ж primary does. An
+            // INTERNAL one binds too when this assembly is granted the hop's internals: a white-box
+            // test adapter over a production type (x/crypto ssh/agent's keyringExtended embeds
+            // *keyring, whose List and Lock are internal; CS1929 ×8 when they were deref'd).
             if (embedHops.Count == 1)
             {
                 INamedTypeSymbol? hopElement = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType)
@@ -823,7 +826,7 @@ public class ImplementGenerator : ISourceGenerator
                 if (hopElement is not null &&
                     !SymbolEqualityComparer.Default.Equals(hopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
                 {
-                    embedHopBoxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(hopElement));
+                    embedHopBoxMethods.UnionWith(StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(hopElement, syntaxContext.SemanticModel.Compilation.Assembly));
                 }
             }
 
@@ -893,7 +896,9 @@ public class ImplementGenerator : ISourceGenerator
                 if (gateHopElement is not null &&
                     !SymbolEqualityComparer.Default.Equals(gateHopElement.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly))
                 {
-                    embedHopMemberNames.UnionWith(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(gateHopElement).Keys);
+                    // Read with the current assembly, as the hop's box methods are above: a granted test
+                    // assembly's hop type has internal value methods the gate must route to it.
+                    embedHopMemberNames.UnionWith(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(gateHopElement, syntaxContext.SemanticModel.Compilation.Assembly).Keys);
                 }
             }
 

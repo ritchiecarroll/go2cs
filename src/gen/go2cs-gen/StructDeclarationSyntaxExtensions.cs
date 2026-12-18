@@ -1172,8 +1172,10 @@ public static class StructDeclarationSyntaxExtensions
     /// <paramref name="current"/> the answer is the public rule alone, which is what the LOCAL-struct embed
     /// scans keep asking: a test-declared struct embedding a production type binds the embed's internal
     /// method through the promoted forwarder TypeGenerator writes on it (<c>m_box.n()</c>, guarded by
-    /// WhiteboxPromotedMarkerTests), so only ImplementGenerator's FOREIGN-struct pointer arm, whose struct
-    /// has no such forwarder in this assembly, passes the current assembly.
+    /// WhiteboxPromotedMarkerTests). The callers that pass the current assembly read a FOREIGN type, which has
+    /// no such forwarder in this assembly: ImplementGenerator's foreign-struct pointer arm, and its two reads
+    /// of a pointer embed's foreign hop type, the single-hop box-method scan and the mixed-embed member gate
+    /// (WhiteboxPointerEmbedHopTests).
     /// </summary>
     public static bool ForeignExtensionBinds(IMethodSymbol method, IAssemblySymbol? current) =>
         method.DeclaredAccessibility == Accessibility.Public ||
