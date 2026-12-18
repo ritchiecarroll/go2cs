@@ -1963,6 +1963,8 @@
     <Project Path="tests/Behavioral/WitnessKeptBody/api/WitnessKeptBody.api.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/check/WitnessKeptBody.check.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/lib/WitnessKeptBody.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessNamedPointerMethod/WitnessNamedPointerMethod.csproj" />
+    <Project Path="tests/Behavioral/WitnessNamedPointerMethod/lib/WitnessNamedPointerMethod.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/WitnessTupleInterfaceSlot.csproj" />
     <Project Path="tests/Behavioral/WitnessTupleInterfaceSlot/lib/WitnessTupleInterfaceSlot.lib.csproj" />
     <Project Path="tests/Behavioral/WrittenCaptureParam/WrittenCaptureParam.csproj" />

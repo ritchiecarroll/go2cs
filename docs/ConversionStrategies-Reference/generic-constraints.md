@@ -437,10 +437,10 @@ panics as a Go runtime error. It is declared beside the interface's other witnes
 a package other than `main` takes that interface, since only another package can need it.
 
 An exported generic of a package other than `main` is witnessed from its declaration alone, whether or not its own
-package instantiates it, when a selected type parameter is not the pointer-method idiom's: its importers instantiate
-it, and its C# arity must not depend on which of them are converted. Such a generic may also be constrained by
-another package's interface. That interface's witnesses are declared by its own package when that package has an
-exported witnessed generic under it; otherwise the generic's package declares them under a qualified name
+package instantiates it, when a selected type parameter is not the inline-spelled pointer-method idiom's: its
+importers instantiate it, and its C# arity must not depend on which of them are converted. Such a generic may also
+be constrained by another package's interface. That interface's witnesses are declared by its own package when that
+package has an exported witnessed generic under it; otherwise the generic's package declares them under a qualified name
 (`apiꓸObjectΔshape`, `apiꓸObjectΔshapeOf`, `apiꓸObjectΔshapeDyn`). client-go's gentype and listers are the shape:
 
 <!-- source: src/tests/Behavioral/WitnessDeclIntrinsic/lib/lib.go:38-43 -->
@@ -556,21 +556,47 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
 A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
 calls the method converts. So is a type parameter whose constraint is not a named interface
 (`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
+A generic interface is not witnessed, so an exported generic that hands its witnessed `P` to one
+(`NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P]`) is refused there too.
 
-A pointer-method idiom generic keeps the predicate of its own package: it is witnessed where its package instantiates
-it with a pointer, since its pointer instantiations convert without a witness otherwise. Guarded by the
-`WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `WitnessKeptBody` and `WitnessCrossFamily` behavioral tests (output-compared vs Go) and
-`TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection`, `TestShapeWitnessRefusalsFireBySite` and
-`TestShapeWitnessUnnamedConstraintForward` in `shapeWitness_test.go`.
+A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
+witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness
+otherwise. Spelled with a named generic constraint, as zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` is, an
+importer's pointer instantiation has no conversion without a witness. So an exported generic under a named
+pointer-method constraint is witnessed from its declaration, as above, and an importer passes the dynamic witness:
+
+<!-- source: src/tests/Behavioral/WitnessNamedPointerMethod/lib/lib.go:8-14 -->
+```go
+type MarkerPtr[T any] interface {
+	*T
+	Marker
+}
+
+// Values marks each element through its address, so every write lands in xs.
+func Values[T any, P MarkerPtr[T]](xs []T) []string {
+```
+
+<!-- source: src/tests/Behavioral/WitnessNamedPointerMethod/main.cs:29 -->
+```csharp
+    fmt.Println(lib.Values<item, lib.MarkerPtrΔshapeDyn<ж<item>, item>>(xs));
+```
+
+A package's test files pair their own types with the witness interface its production files declare
+(`itemжMarkerPtrΔshape : MarkerPtrΔshape<ж<item>, item>`), so the test build selects exactly what the production
+build does. Guarded by the `WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `WitnessKeptBody`,
+`WitnessCrossFamily` and `WitnessNamedPointerMethod` behavioral tests (output-compared vs Go) and
+`TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection`, `TestShapeWitnessRefusalsFireBySite`,
+`TestShapeWitnessUnnamedConstraintForward`, `TestShapeWitnessNamedPointerMethodIsIntrinsic` and
+`TestShapeWitnessTestVariantPairsNameProductionsWitness` in `shapeWitness_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
-A generic NAMED type erases its pointer-core parameter only where a shape witness is placed, and stage 1 places one
-only where the type's own package instantiates it at a pointer. zap's `objectValues[T any, P ObjectMarshalerPtr[T]]`
-is the common shape that falls outside: the concrete pointer arrives from importers, through an exported constructor
-that returns an interface. Its `P` stays a C# type parameter, and its `where` clause is dropped with the pointer term,
-so in C# `P` reaches nothing. In Go its type set is exactly `{*T}`, so in every instantiation `P` is `ж<T>`, and the
-body's two value uses convert on that fact:
+A generic NAMED type erases its pointer-core parameter only where a shape witness is placed. Under an inline
+pointer-method constraint, one is placed only where the type's own package instantiates it at a pointer.
+`objectValues[T any, P interface{ *T; ObjectMarshaler }]` is the common shape that falls outside: the concrete pointer
+arrives from importers, through an exported constructor that returns an interface. Its `P` stays a C# type parameter,
+and its `where` clause is dropped with the pointer term, so in C# `P` reaches nothing. In Go its type set is exactly
+`{*T}`, so in every instantiation `P` is `ж<T>`, and the body's two value uses convert on that fact:
 
 <!-- source: src/tests/Behavioral/PointerCoreTypeDynamic/marsh/lib.go:38-46 -->
 ```go
@@ -612,14 +638,12 @@ publishes AOT and prints Go's output. <!-- 2026-12-05 (G): zap layer B seat, Poi
 PublishAot (trimmed, self-contained, win-x64; a 142 MB native exe) and with the template-default publish; both matched
 Go line for line. Every IL trim warning named golib or converted-stdlib code, none the row's assemblies. -->
 
-A method CALL through such a `P` still needs a witness and is not converted. An importer can instantiate the type at
-a pointer when the constraint is spelled inline, as the row does. Through a named constraint, another package's pointer
-instantiation is `GO2CS2005`'s until stage 2 of the witness. zap's own package converts either way, since nothing in it
-instantiates at a pointer.
+A method CALL through such a `P` still needs a witness and is not converted. Under a named constraint, a type that an
+exported generic of its package reaches is witnessed instead (the section above).
 
 Guarded by the `PointerCoreTypeDynamic` behavioral test (two packages: element pointers that alias the importer's
 slice, the interface argument, a `P` return, `P(&x)`, the typed-nil interface, `any`, and a `[P *T]` holder; values
-against Go) and by `TestUnerasedPointerCoreValuesConvert` in `pointerCoreTypeDynamic_test.go` (zap's named spelling,
+against Go) and by `TestUnerasedPointerCoreValuesConvert` in `pointerCoreTypeDynamic_test.go` (the inline spelling,
 each value use's emission, and no double cast).
 
 ## An integer named-numeric wrapper implements the integer operator interfaces
