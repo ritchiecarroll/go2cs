@@ -2811,12 +2811,12 @@ explicitly before the call, so that in Go too the write does not reach what the 
 ## A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
-struct, such as `lib.Pick[*item, struct{ A int }]`, taken in two packages, is two functions in the converted
-program where Go has one: `reflect.ValueOf(f).Pointer()` differs between the two packages, and a map keyed by that
-pointer holds two entries. Within one package every value of it is one function, as in Go, and calling it gives
-Go's result everywhere.
+struct, such as `lib.Pick[*item, struct{ A int }]`, taken in two functions, in one package or two, is two
+functions in the converted program where Go has one: `reflect.ValueOf(f).Pointer()` differs between the two
+functions, and a map keyed by that pointer holds two entries. Within one function every value of it is one
+function, as in Go, and calling it gives Go's result everywhere.
 
-**Cause.** go2cs declares an anonymous struct as a C# type in each package that spells it, so the two packages
+**Cause.** go2cs declares an anonymous struct as a C# type in each function that spells it, so the two functions
 instantiate the function with two different C# types. On the master branch the conversion warns at each such
 function value (`GO2CS2026`), written (`id[struct{ C int }]`) or inferred (`apply(id, struct{ D int }{})`); a call
 is not warned.

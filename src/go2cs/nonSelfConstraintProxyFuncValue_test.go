@@ -94,8 +94,8 @@ func TestFuncValueKeySpellsFunctionLocalTypes(t *testing.T) {
 	}
 }
 
-// A type argument that mentions an anonymous struct is lifted to a C# type per package, so the shared delegate is
-// shared within the package only, where Go reads the value taken in two packages as one function. The conversion warns
+// A type argument that mentions an anonymous struct is lifted to a C# type per function, so the shared delegate is
+// shared within one function only, where Go reads the value taken in two functions as one function (anonA, anonB). The conversion warns
 // (GO2CS2026) at that site, once, and at no site whose type arguments are all named.
 const funcValueAnonymousStructRepro = `package repro
 
@@ -127,6 +127,10 @@ func use() {
 	_ = id[struct{ C int }](struct{ C int }{})
 	_ = (id[struct{ C int }])(struct{ C int }{})
 }
+
+func anonA() any { return id[struct{ E int }] }
+
+func anonB() any { return id[struct{ E int }] }
 `
 
 func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
@@ -155,17 +159,18 @@ func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
 
 	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2026: [^\n]*`).FindAllSubmatch(stderr.Bytes(), -1)
 
-	// Two values through the shared delegate, two plain instantiations (explicit and inferred); never a call.
-	if len(warnings) != 4 {
-		t.Fatalf("want 4 GO2CS2026 warnings (the four anonymous struct values), got %d:\n%s", len(warnings), stderr.String())
+	// Two values through the shared delegate, two plain instantiations (explicit and inferred), and one value in each
+	// of two functions (each function lifts the struct to its own C# type); never a call.
+	if len(warnings) != 6 {
+		t.Fatalf("want 6 GO2CS2026 warnings (the six anonymous struct values), got %d:\n%s", len(warnings), stderr.String())
 	}
 
-	for i, line := range []string{"20", "21", "25", "26"} {
+	for i, line := range []string{"20", "21", "25", "26", "32", "34"} {
 		if string(warnings[i][1]) != line {
 			t.Errorf("warning %d names line %s, want %s: %s", i, warnings[i][1], line, warnings[i][0])
 		}
 
-		if !bytes.Contains(warnings[i][0], []byte("func-value identity across packages is not preserved for this type argument")) {
+		if !bytes.Contains(warnings[i][0], []byte("func-value identity across functions is not preserved for this type argument")) {
 			t.Errorf("warning does not state the limit: %s", warnings[i][0])
 		}
 	}
@@ -176,9 +181,16 @@ func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A warning, not a refusal: every site still takes the shared delegate, and the two anonymous sites share one key.
+	// A warning, not a refusal: every constrained site still takes the shared delegate, and the two anonymous sites
+	// share one key. The plain sites (id) take the method group, one lifted type per function (id<anonA_type>).
 	if n := len(regexp.MustCompile(`GoFuncValue\.Of<`).FindAll(emitted, -1)); n != 4 {
 		t.Errorf("want 4 shared func values, got %d in\n%s", n, emitted)
+	}
+
+	for _, lifted := range []string{"id<anonA_type>", "id<anonB_type>"} {
+		if !bytes.Contains(emitted, []byte(lifted)) {
+			t.Errorf("want %s, each function lifting its own struct type, in\n%s", lifted, emitted)
+		}
 	}
 
 	if n := bytes.Count(emitted, []byte(`"example/repro.pick[*example/repro.item,struct{A int}]"`)); n != 2 {

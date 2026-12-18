@@ -441,7 +441,9 @@ ANONYMOUS struct type argument taken in two packages (go2cs lifts it into each p
 caches); Go would answer one PC. Ruled LOUD (COORD 20261218T045300Z): the conversion warns `GO2CS2026` at such a
 site, once, and at a plain generic func value too, which has the same limit (COORD 20261218T070506Z; one per-file
 pass, `reportFuncValueAnonymousStructTypeArgs`); the cure, one lifted type shared across packages, is queued
-after .5. Census before the warning: 0 sites in std on 5 targets, client-go and behavioral. The same pin found a
+after .5. Correction (2026-12-18, COORD 20261218T085852Z, SHOULD-FIX A): the lift is per FUNCTION, not per
+package, so two functions of ONE package taking the same instantiation also answer two PCs (`anonA`/`anonB` in
+the warning's pin); the warning, KnownIssues and DiagnosticCodes say "within one function". Census before the warning: 0 sites in std on 5 targets, client-go and behavioral. The same pin found a
 wrapper defect: an anonymous struct written in the instantiation was rendered raw (`struct{A int}`, the converter's
 unresolved-dynamic-type gate failed the run), since the wrapper never converted the written type arguments; it now
 converts them first, as the plain instantiation does, so the struct lifts. Not cured here, and older than this seat:
