@@ -169,9 +169,12 @@ internal class ValueAdapterImplTemplate : TemplateBase
                 // interface value, not on the struct, so no extension form can reach it. Ahead of the
                 // inaccessible-marker stub below: the field's member is public in C# and dispatches to the
                 // dynamic value's own method, the one Go calls, even when the interface's member is internal.
+                // An EMPTY field is one this assembly cannot reach (an unexported embed of another package): the forward
+                // names the struct's own public promoted member instead, which its assembly declares.
                 if (PromotedFieldForwards is not null && PromotedFieldForwards.TryGetValue(simpleMethodName, out string? promotedField))
                 {
-                    result.Append($"{method.ReturnType} {method.GetSignature()} => m_value.{promotedField}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");
+                    string promotedTarget = promotedField.Length > 0 ? $"m_value.{promotedField}" : "m_value";
+                    result.Append($"{method.ReturnType} {method.GetSignature()} => {promotedTarget}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");
                     continue;
                 }
 

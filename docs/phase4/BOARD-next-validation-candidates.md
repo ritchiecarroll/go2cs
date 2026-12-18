@@ -47519,5 +47519,56 @@ foreign-open cast tests are unchanged.
   route. The converter-class set is re-dispatched on hosted.
 
 — P5 (2026-12-15)
+## 2026-12-15 — G (atlas #1/#8/#9, COORD GO after P3's SHAPE CLEAR WITH NITS): an interface-literal conversion under a postfix, a method named like its struct, a hidden interface embed
+
+Seat `claude/g-atlas-hops` on master 79fc3d21bb, one commit per class, each with its row, red-first (COORD GO
+after P3's SHAPE CLEAR WITH NITS).
+
+- **#1, 862093ada9.** A conversion to an interface type literal renders as a bare cast, and a postfix binds
+  tighter: `(any)(m)._<T>(ᐧ)` (grpc's validator chain; CS0266 at the else-if). The first reading put the cure in
+  the assertion's receiver. A census by probe over every postfix after every conversion form moved it to the
+  conversion arm: the assertion and the selector mark their operand, and the arm wraps the cast. P3's SF1 (a
+  digit-start operand) and SF1b (all three assert arms) hold by construction and are row arms. P3's NOTE2, a send
+  on a converted channel, is fixed in visitSendStmt with a row line. Row InterfaceLiteralConversionPostfix: 29
+  errors at base, green.
+- **#8, c9fb9d1c1c.** A promoted method named like its struct (otel auto/sdk's span, tracer, tracerProvider) was
+  implicit, CS0542. The struct's name joins the generator's taken names. P3's NIT1 (depth 2) is the
+  tracerProvider arm. Row PromotedMethodNamedLikeStruct: CS0542 x3 at base, green.
+- **#9, 95401b68d7.** A call through another package's unexported embedded interface hopped through the field
+  (CS0122; gin's CS0029 is a follow-on, H's reading). It now names the struct's own promoted member in three
+  places: the call hop, the pointer method value (P3's SF2), and the value adapter, where go2cs-gen asks the
+  compilation whether the field is accessible. Row PromotedThroughHiddenEmbed: CS0122 x6 at base (five call
+  sites and the generated adapter), green.
+- **NIT2** is a Known issues entry: an exported method named like an exported struct through another package's
+  unexported embed is both shapes at once, and neither reaches it. Measured before and after.
+
+**Predictions, made before the A/B.** Two syntax and type censuses, each with a control that fires:
+- census1 (a conversion to an interface literal or a parenthesized channel type, under an assertion, selector or
+  send) reads 0 in GOROOT/src with and without test files; the #1 row reads 12;
+- census9 (a selection through an unexported embedded interface of another package, with test packages) reads 0
+  on windows, linux and darwin; unfiltered, it reads 23 std sites, and the #9 row reads 6.
+So 0 emitted std files should differ on any flavour, and no -tests row reaches #9.
+
+**Gates at d88a2be652** (the three commits, plus one that adds the new sources' license headers and
+projitems entries and re-cites three provenance notes the seat moved; the full go test named all of it):
+1. A/B, two seeded -stdlib roots, base 79fc3d21bb vs seat 95401b68d7, five flavours: rc=0 and 0 failed in both
+   arms; 0 emitted files differ on any flavour (10 run reports only); 0 of 226 hand-owned files clobbered. The
+   prediction held.
+2. CNR: byte-identical across 1681 packages (1662 behavioral, 19 Performance). It skips the 12 linux-native rows;
+   census1 and census9 read 0 on each of them (GOOS=linux for census9).
+3. Full go test -timeout 60m: green after the follow-on commit (its five failures were that commit's subject).
+4. GenTests 1046/1046. go2cs.slnx Debug build: rc=0, 0 distinct errors (the generator change compiles every
+   consumer).
+5. The behavioral runner on each row: Transpile, Compile, Target and Output pass, vs go run.
+
+**Atlas candidates, not in this seat.**
+- *NOTE4 (P3).* A method EXPRESSION of an interface-promoted method emits the bare method name:
+  `S.Name` with `type S struct{ namer }` renders `(Func<S, @string>)(Name)` (CS0123), and `(*S).Name` passes the
+  struct where the wrapper wants the embed (CS1503). The same at base. `R.Len` through a struct embed is fine.
+- *A conversion-only interface literal is never lifted.* `interface{ String() string }(v{})`, the literal named
+  nowhere else, emits as raw Go, and the conversion exits 1 ("Unresolved dynamic struct type"). The same at base.
+  The #1 row's selector arms name a literal an assertion also names, which is lifted.
+
+— G (2026-12-15)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

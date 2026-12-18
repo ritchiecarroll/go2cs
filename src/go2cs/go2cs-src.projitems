@@ -435,6 +435,7 @@
     <None Include="$(MSBuildThisFileDirectory)handOwnTypeAccessibility_test.go" />
     <None Include="$(MSBuildThisFileDirectory)handPackageReadme_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerDataPointer_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)hiddenEmbedPromotion.go" />
     <None Include="$(MSBuildThisFileDirectory)hostFatalClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostFatalModuleEvidence_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostLaunchLoadTime_test.go" />
@@ -497,6 +498,7 @@
     <None Include="$(MSBuildThisFileDirectory)interfaceAdapterNilFrom_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceInheritedMemberDoc_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)interfaceLiteralPostfix.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceEmbedMergedMethod_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceHeaderStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceMethodDiamond_test.go" />

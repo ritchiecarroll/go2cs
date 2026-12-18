@@ -989,6 +989,7 @@
     <Project Path="tests/Behavioral/InterfaceInheritance/InterfaceInheritance.csproj" />
     <Project Path="tests/Behavioral/InterfaceIntraFunction/InterfaceIntraFunction.csproj" />
     <Project Path="tests/Behavioral/InterfaceKeywordParamNames/InterfaceKeywordParamNames.csproj" />
+    <Project Path="tests/Behavioral/InterfaceLiteralConversionPostfix/InterfaceLiteralConversionPostfix.csproj" />
     <Project Path="tests/Behavioral/InterfaceMapKeyPointer/InterfaceMapKeyPointer.csproj" />
     <Project Path="tests/Behavioral/InterfaceSwitchConstCase/InterfaceSwitchConstCase.csproj" />
     <Project Path="tests/Behavioral/InterfaceToInterfaceAdapter/InterfaceToInterfaceAdapter.csproj" />
@@ -1465,6 +1466,11 @@
     <Project Path="tests/Behavioral/PromotedMethodExpr/PromotedMethodExpr.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodFrames/PromotedMethodFrames.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodGenericElement/PromotedMethodGenericElement.csproj" />
+    <Project Path="tests/Behavioral/PromotedMethodNamedLikeStruct/PromotedMethodNamedLikeStruct.csproj" />
+    <Project Path="tests/Behavioral/PromotedMethodNamedLikeStruct/embedded/PromotedMethodNamedLikeStruct.embedded.csproj" />
+    <Project Path="tests/Behavioral/PromotedMethodNamedLikeStruct/noop/PromotedMethodNamedLikeStruct.noop.csproj" />
+    <Project Path="tests/Behavioral/PromotedMethodNamedLikeStruct/sdk/PromotedMethodNamedLikeStruct.sdk.csproj" />
+    <Project Path="tests/Behavioral/PromotedMethodNamedLikeStruct/trace/PromotedMethodNamedLikeStruct.trace.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodSignatureAccess/PromotedMethodSignatureAccess.csproj" />
     <Project Path="tests/Behavioral/PromotedPointerEmbedForeignNamespace/PromotedPointerEmbedForeignNamespace.csproj" />
     <Project Path="tests/Behavioral/PromotedPointerEmbedForeignNamespace/ptrnslib/go.ptrembedns.csproj" />
@@ -1472,6 +1478,8 @@
     <Project Path="tests/Behavioral/PromotedPtrMethodValueSet/PromotedPtrMethodValueSet.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/PromotedTargetParam.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/targetlib/PromotedTargetParam.targetlib.csproj" />
+    <Project Path="tests/Behavioral/PromotedThroughHiddenEmbed/PromotedThroughHiddenEmbed.csproj" />
+    <Project Path="tests/Behavioral/PromotedThroughHiddenEmbed/codec/PromotedThroughHiddenEmbed.codec.csproj" />
     <Project Path="tests/Behavioral/PromotedValueEmbedExprRecv/PromotedValueEmbedExprRecv.csproj" />
     <Project Path="tests/Behavioral/PromotedValueEmbedLib/PromotedValueEmbedLib.csproj" />
     <Project Path="tests/Behavioral/PromotedValueEmbedUser/PromotedValueEmbedUser.csproj" />

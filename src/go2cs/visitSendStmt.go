@@ -54,6 +54,16 @@ func (v *Visitor) visitSendStmt(sendStmt *ast.SendStmt, format FormattingContext
 	defer endOperandOrder()
 
 	chanOperand := v.convExpr(sendStmt.Chan, nil)
+
+	// A channel CONVERSION renders as a cast, `(channel<nint>)(c)`, and the send's member call binds tighter than a cast
+	// in C#: `(channel<nint>)(c).ᐸꟷ(9)` sends on c and casts the void result (CS0030). Wrapped unless the conversion
+	// already renders as one parenthesized expression (interfaceLiteralPostfix.go has the assertion and selector twin).
+	if call, ok := sendStmt.Chan.(*ast.CallExpr); ok && !wrappedWhole(chanOperand) {
+		if tv, isConversion := v.info.Types[call.Fun]; isConversion && tv.IsType() {
+			chanOperand = "(" + chanOperand + ")"
+		}
+	}
+
 	_, chanPlanned := v.operandTemps[ast.Unparen(sendStmt.Chan)]
 	chanHoistLen := 0
 

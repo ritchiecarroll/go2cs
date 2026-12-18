@@ -835,6 +835,23 @@ same-name STRUCT embeds `Builder` and `Reader` as controls; values vs Go) and Ge
 `SameNameInterfaceEmbedTests` (the generated forwards and their compile, with a differently named
 struct as the control).
 
+### A method promoted under its struct's own name is implemented explicitly
+The converse collision is a promoted METHOD named like the struct. go.opentelemetry.io/auto/sdk's unexported `span`
+embeds `noop.Span`, which embeds `embedded.Span`, whose unexported method is `span()`: Go's otel packages keep other
+packages from implementing their interfaces except by embedding. Go sees no conflict. go2cs-gen implements the
+promoted interface on `span`, and an implicit member `span()` inside struct `span` is CS0542. So the struct's own name
+is one go2cs-gen treats as taken, and the promoted member takes the explicit form `embedded.Span.span()`, which is all
+interface dispatch needs. The method is unexported, so no other package calls it by name, and a call within the
+package hops through the embedded field. The same applies at any depth: the sdk's `tracerProvider` gets
+`tracerProvider()` through an own struct and then the noop struct.
+
+An EXPORTED method named like an exported struct, promoted through another package's unexported embed, is a
+limit: see [Known issues](../KnownIssues.md#a-method-named-like-its-struct-through-a-hidden-embed).
+<!-- G, 2026-12-15, atlas class #8 (claude/g-atlas-hops). Measured at base 79fc3d21bb, base go2cs-gen: the row read
+     CS0542 x3 (span, tracer, tracerProvider), the error the otel auto/sdk closure read. -->
+Guarded by: `PromotedMethodNamedLikeStruct` (the three sdk structs, at depths one and two, reached through the trace
+package's interfaces, with a span asserted back to its interface from `any`; values vs Go).
+
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:
 <!-- source: src/tests/Behavioral/CrossPkgUser/main.cs.target:197 -->

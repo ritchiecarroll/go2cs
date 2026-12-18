@@ -1582,6 +1582,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceKeywordParamNames() => CheckTarget("InterfaceKeywordParamNames");
 
     [TestMethod]
+    public void CheckInterfaceLiteralConversionPostfix() => CheckTarget("InterfaceLiteralConversionPostfix");
+
+    [TestMethod]
     public void CheckInterfaceMapKeyPointer() => CheckTarget("InterfaceMapKeyPointer");
 
     [TestMethod]
@@ -2872,6 +2875,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedMethodNamedLikeStruct() => CheckTarget("PromotedMethodNamedLikeStruct");
+
+    [TestMethod]
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]
@@ -2885,6 +2891,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedTargetParam() => CheckTarget("PromotedTargetParam");
+
+    [TestMethod]
+    public void CheckPromotedThroughHiddenEmbed() => CheckTarget("PromotedThroughHiddenEmbed");
 
     [TestMethod]
     public void CheckPromotedUnexportedEmbedChain() => CheckTarget("PromotedUnexportedEmbedChain");

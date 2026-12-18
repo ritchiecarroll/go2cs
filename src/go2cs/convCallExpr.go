@@ -553,7 +553,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 			}
 
-			return castOf(v.getCSharpTypeName(ifaceType), converted)
+			// Wrapped when a type assertion or selector applies to it (interfaceLiteralPostfix.go).
+			return v.interfaceLiteralPostfixCast(callExpr, castOf(v.getCSharpTypeName(ifaceType), converted))
 		}
 	}
 

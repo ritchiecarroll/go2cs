@@ -1128,6 +1128,29 @@ should.
      TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
      changing its wanted line. -->
 
+## A method named like its own struct cannot be called from another package through an unexported embedded interface {#a-method-named-like-its-struct-through-a-hidden-embed}
+
+**Symptom.** A package declares an unexported interface and an exported struct named like one of its methods, which
+the struct gets by embedding it: `type writer interface{ Write() string }` and `type Write struct{ writer }`. Another
+package that calls `w.Write()` on that struct, or puts the struct in an interface of its own and calls `Write`
+through that, does not build. Go calls the promoted method.
+
+**Cause.** A C# member cannot share its enclosing type's name, so go2cs-gen implements the promoted method
+explicitly: interface dispatch reaches it, but a call by name does not. The embedded field that holds the method is
+unexported, so it is internal to the declaring package's assembly, and another package cannot call through it either.
+Either half alone converts: a promoted method named like its struct through an exported embed, or any other promoted
+method through an unexported one.
+
+**Workaround.** None in the calling package. The declaring package can add an exported method of another name that
+calls the promoted one.
+<!-- G, 2026-12-15, the atlas #1/#8/#9 seat (claude/g-atlas-hops), P3's NIT2 on its shape read, ruled a Known issue
+     entry by COORD. Measured on a throwaway probe (deleted): lib declares the interface `writer` and `struct Write`,
+     main calls w.Write(). At the seat's base the call hops through the field, CS0122; with the seat the call names
+     the struct's explicit member, CS1501. Through main's own interface, the generated value adapter forwards
+     through the field at base (CS0122) and, with the seat, names the struct's own member, which is the explicit one
+     (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
+     PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
+
 ## Package initialization outside the standard library: the limits {#package-initialization-outside-the-standard-library}
 A package outside the standard library initializes as Go does: package `main`'s entry point
 initializes every package of the program in Go's order before `main`
