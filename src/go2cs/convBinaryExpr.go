@@ -2426,6 +2426,21 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		rightOperand = v.castNamedUntypedStringConst(binaryExpr.Y, rightOperand)
 	}
 
+	// A CONCATENATION meets the same pair: `unknownPrefix + s` with `s partialName` (protobuf's protodesc,
+	// desc_resolve.go) sees the defined type's `operator +(ReadOnlySpan<byte>, partialName)` and @string's own
+	// `operator +(@string, @string)` as equally good (CS9342), and Go types the constant as partialName here
+	// too, so it takes the same cast and binds the defined type's same-type `+`. Only beside an operand that is
+	// not itself an untyped constant: two of them fold to one untyped string, which keeps its @string form.
+	if binaryExpr.Op == token.ADD {
+		if !v.isUntypedStringConstExpr(binaryExpr.Y) {
+			leftOperand = v.castNamedUntypedStringConst(binaryExpr.X, leftOperand)
+		}
+
+		if !v.isUntypedStringConstExpr(binaryExpr.X) {
+			rightOperand = v.castNamedUntypedStringConst(binaryExpr.Y, rightOperand)
+		}
+	}
+
 	if !context.usePattenMatch {
 		// Check for comparisons between interface and pointer types. Go compares an interface
 		// against a pointer by POINTER IDENTITY (the interface holds the *T); the interface value
@@ -3293,8 +3308,9 @@ func (v *Visitor) nilComparandRendersNil(t types.Type) bool {
 // castNamedUntypedStringConst wraps operand, the emission of expr, in a cast to the defined string type Go
 // typed it as, when expr is an untyped string constant other than a bare literal (a named constant, or an
 // expression over them, isUntypedStringConstExpr) and that type is a defined (named) type whose underlying type
-// is string. Anything else is returned unchanged. A comparison operand takes it (convBinaryExpr) and so does
-// an expression switch's case label (visitSwitchStmt), which builds its own `tag == label`.
+// is string. Anything else is returned unchanged. A comparison operand takes it (convBinaryExpr), as does a
+// concatenation operand beside a non-constant one, the right operand of `+=` (compoundConcatOperand) and an
+// expression switch's case label (visitSwitchStmt), which builds its own `tag == label`.
 func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) string {
 	// A bare string LITERAL emits as a u8 span, which binds the defined type's span operator directly.
 	if _, isLiteral := ast.Unparen(expr).(*ast.BasicLit); isLiteral || !v.isUntypedStringConstExpr(expr) {
@@ -3317,8 +3333,26 @@ func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) str
 	}
 
 	// A constant EXPRESSION (`strconst.Bridge + "x"`) renders as an @string operator expression, so the
-	// cast takes the whole of it: `((M)(strconst.Bridge + "x"u8))`.
+	// cast takes the whole of it: `((M)(strconst.Bridge + "x"u8))`. One that is already one parenthesized
+	// group (`s + (prefix + "z")`) keeps its own parentheses rather than gaining a second pair.
+	if isFullyParenthesized(operand) {
+		return fmt.Sprintf("((%s)%s)", v.getCSharpTypeName(named), operand)
+	}
+
 	return fmt.Sprintf("((%s)(%s))", v.getCSharpTypeName(named), operand)
+}
+
+// compoundConcatOperand casts the right operand of `lhs += c` as convBinaryExpr casts a concatenation's: `acc += prefix`
+// with `acc partialName` renders `acc = acc + prefix` in C#, and meets the same pair of equally good `+` operators
+// (CS9342). visitAssignStmt calls it wherever a compound assignment renders its right side: the all-reassigned
+// branch and each arm of the mixed branch. Any other statement, and any operand castNamedUntypedStringConst leaves
+// alone, is returned unchanged.
+func (v *Visitor) compoundConcatOperand(assignStmt *ast.AssignStmt, rhs ast.Expr, rhsExpr string) string {
+	if assignStmt.Tok != token.ADD_ASSIGN {
+		return rhsExpr
+	}
+
+	return v.castNamedUntypedStringConst(rhs, rhsExpr)
 }
 
 // isUntypedStringConstExpr reports whether expr is an untyped STRING constant built only from string

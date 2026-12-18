@@ -2084,6 +2084,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				rhsExpr = v.renderTupleResultThroughParens(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
 			} else {
 				rhsExpr = v.convExpr(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
+				// The all-reassigned branch: a `+=` whose left side counts as reassigned. A target with no identifier root,
+				// `*f() += c` or `(acc) += c`, takes the mixed branch's no-identifier arm below instead.
+				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 			}
 
 			if signedAssignOmitOperand {
@@ -2580,6 +2583,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
+				// The mixed branch's no-identifier arm: a `+=` target with no identifier root, `*f() += c` or `(acc) += c`.
+				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 				if signedAssignOmitOperand {
 					rhsExpr = ""
@@ -2672,6 +2677,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
+					// The mixed branch's reassigned-identifier arm. No `+=` is known to reach it; the call is kept defensively.
+					rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 					if signedAssignOmitOperand {
 						rhsExpr = ""
@@ -2843,6 +2850,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					rhsExpr := v.convExpr(rhs, v.appendRhsPtrContext(contexts, rhs))
+					// The mixed branch's declared-identifier arm. No `+=` is known to reach it; the call is kept defensively.
+					rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 					v.emitStringConvAsSString = false
 
