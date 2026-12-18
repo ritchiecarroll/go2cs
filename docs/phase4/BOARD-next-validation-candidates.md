@@ -47498,4 +47498,54 @@ Upgrading section says such a caller must rebuild. `<GoBreakFloor>` already name
 
 — G (2026-12-17)
 
+## 2026-12-18 — G (SF1-NOTE1 fold 4, the account-A reviewer's MUST-FIX 1 on fold 3): a field behind another package's unexported embed ranks at its depth
+
+**What the reviewer found.** Fold 3 ranked a field reached through another package's embed only when this
+assembly could access it. A field another package promotes through an UNEXPORTED embed is a public field of an
+internal struct, so it failed that test and went unranked: `struct{ lib.Hold; m1 }`, `struct{ lib.Hold; m2 }`
+and `struct{ lib.Hold2; m2 }` each kept a promoted `Elem` method Go says they do not have.
+
+**What Go says.** A Go probe confirms the three shapes have no `Elem` method, and that the controls
+`struct{ lib.Hold; t }` and `struct{ lib.Hold2; m1 }` keep it. An unexported name is its own package's, so a
+lib field `elem` never hides main's method `elem`.
+
+**Cure (21b54b7e04, on claude/g-sf1-note1-defgen, on top of f168939624).** The metadata walk below a struct
+asks Go's question instead of C#'s: a field ranks when it is exported, or when it belongs to this Go package
+(the -tests seam, where a package's tests compile in their own assembly). The depth is readable, so no
+GO2CS0003 is raised; that refusal stays for an accessor with no marked embed below it.
+
+**Red and green.**
+- PromotedShallowestSelection gains the reviewer's shapes and controls (GV2a, GV2b, GV2d, GV2c1, GV2c2) and an
+  unexported `elem` arm. With the generator at f168939624, exactly the three GV2 lines differ from Go; at the
+  fold it gives OUTPUT MATCH.
+- GenTests: CrossPackagePromotedForwarderTests gains a fixture at the converter's real emission (the internal
+  embed marked by its member record, the public ref accessor) with three arms red at the base, two controls
+  (a shallower method, an unexported name) and a -tests seam arm.
+- Plants: the old predicate restored reds four GenTests arms and the row's three lines; the same-package arm
+  dropped reds the seam arm. Each restore byte-identical.
+
+**The reviewer's NITs.** fdc952349e pins internal/abi's seven suppressed members by name in the selftest cap (a
+planted rename reds it, naming the asset), and the release notes say converted Go never called these members
+while hand-written C# must call through the embed (`x.Type.Elem()`); the Breaks table gains the row.
+
+**Footprint.** The converter source is byte-identical to f168939624, so -stdlib and -tests emission cannot
+move. The generated-source A/B moves only in the row's own files; every other difference is the tree path hash
+in generated file names and their headers, the same set fold 3 measured. No standard-library forwarder moves,
+so the binary-compatibility entries of fold 3 stand unchanged.
+
+**Gates at 0aa5968115** (the docs re-cite on top of fdc952349e):
+1. Full go test: pass.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole: pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors, at the fold and at f168939624.
+6. The behavioral runner on every Promot, Embed and DefinedType row: PASS.
+7. Test-GoApiCompat.ps1: pass, 0 failed.
+
+**Queued, not in this fold.** In a project-reference compilation (design time only) the source-struct walk
+still records every field of another package's struct, unexported ones included; COORD queued the same rule
+there for T39.
+
+— G (2026-12-18)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
