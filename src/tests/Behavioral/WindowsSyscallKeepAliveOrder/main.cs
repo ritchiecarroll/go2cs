@@ -78,10 +78,44 @@ internal static nint forSpill() {
     return n;
 }
 
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object nonemptyˢ = (@string)"nonempty"u8;
+
+internal static any /*msg*/ panicEmpty(ж<byte> b) { any msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panicEmpty.func1")] () => {
+        var r = recover(); if (r != nil) {
+            msg = r;
+        }
+    }, ref ᒐ);
+    var ᴋ5 = b;
+    
+    var (ᴛ13, ᴛ14, ᴛ15) = syscall.SyscallN(procLstrlenA.Addr(), (uintptr)ᴋ5);
+    if (first(ᴛ13, ᴛ14, ᴛ15) == 0) {
+        System.GC.KeepAlive(ᴋ5);
+        throw panic("empty");
+    }
+    msg = nonemptyˢ;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
+
+internal static any /*msg*/ panicAnd(nint i, ж<byte> b) { any msg = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panicAnd.func1")] () => {
+        var r = recover(); if (r != nil) {
+            msg = r;
+        }
+    }, ref ᒐ);
+    var ᴋ6 = false ? b : default;
+        if (i >= 0 && (syscall.SyscallN(procLstrlenA.Addr(), (uintptr)(ᴋ6 = b)) is var (ᴛ16, ᴛ17, ᴛ18) && first(ᴛ16, ᴛ17, ᴛ18) == 0)) {
+        System.GC.KeepAlive(ᴋ6);
+        throw panic("empty");
+    }
+    msg = nonemptyˢ;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
+
 internal static void main() {
     fmt.Println(strlen(Ꮡ(@short, 0)), strlen(Ꮡ(@long, 0)));
     fmt.Println(andVar(), andDefine());
     fmt.Println(forCond(), forSpill());
+    fmt.Println(panicEmpty(Ꮡ(@short, 0)), panicEmpty(Ꮡ(words[3], 0)), panicAnd(0, Ꮡ(@long, 0)), panicAnd(0, Ꮡ(words[3], 0)));
 }
 
 } // end main_package

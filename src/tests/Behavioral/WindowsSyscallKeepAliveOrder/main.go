@@ -73,8 +73,34 @@ func forSpill() int {
 	return n
 }
 
+// A panic the condition guards is a throw: the KeepAlive goes before it, where it is reachable.
+func panicEmpty(b *byte) (msg any) {
+	defer func() {
+		if r := recover(); r != nil {
+			msg = r
+		}
+	}()
+	if first(syscall.SyscallN(procLstrlenA.Addr(), uintptr(unsafe.Pointer(b)))) == 0 {
+		panic("empty")
+	}
+	return "nonempty"
+}
+
+func panicAnd(i int, b *byte) (msg any) {
+	defer func() {
+		if r := recover(); r != nil {
+			msg = r
+		}
+	}()
+	if i >= 0 && first(syscall.SyscallN(procLstrlenA.Addr(), uintptr(unsafe.Pointer(b)))) == 0 {
+		panic("empty")
+	}
+	return "nonempty"
+}
+
 func main() {
 	fmt.Println(strlen(&short[0]), strlen(&long[0]))
 	fmt.Println(andVar(), andDefine())
 	fmt.Println(forCond(), forSpill())
+	fmt.Println(panicEmpty(&short[0]), panicEmpty(&words[3][0]), panicAnd(0, &long[0]), panicAnd(0, &words[3][0]))
 }

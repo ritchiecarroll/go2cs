@@ -10,6 +10,7 @@ package main
 
 import (
 	"go/ast"
+	"go/types"
 	"strings"
 )
 
@@ -42,6 +43,15 @@ func (v *Visitor) visitExprStmt(exprStmt *ast.ExprStmt, format FormattingContext
 
 	defer func() { v.resultDiscardedExpr = savedDiscard }()
 
+	// A panic statement is emitted as a `throw`. A KeepAlive an enclosing condition queued drains after the first
+	// statement converted after it, so when that statement is a panic it goes BEFORE the throw, as it does before a
+	// jump (visitBranchStmt) or a return (visitReturnStmt), or it would be unreachable and nothing would hold the box
+	// during the call in an optimized build. Only the queue as it stands here drains: a funnel named in the panic's own
+	// argument is recorded by the conversion below and still drains after the statement.
+	if format.useNewLine && v.isBuiltinPanicCall(exprStmt.X) {
+		v.drainSyscallKeepAlive()
+	}
+
 	// Go reads the statement's operands after its calls (operandOrder.go).
 	endOperandOrder := v.beginOperandOrder(nil, false, exprStmt.X)
 	defer endOperandOrder()
@@ -66,4 +76,23 @@ func (v *Visitor) visitExprStmt(exprStmt *ast.ExprStmt, format FormattingContext
 	if format.includeSemiColon {
 		v.outputBuilder.WriteString(";")
 	}
+}
+
+// isBuiltinPanicCall reports whether expr is a call of the predeclared panic, which convCallExpr renders as a throw.
+func (v *Visitor) isBuiltinPanicCall(expr ast.Expr) bool {
+	call, isCall := ast.Unparen(expr).(*ast.CallExpr)
+
+	if !isCall {
+		return false
+	}
+
+	ident, isIdent := ast.Unparen(call.Fun).(*ast.Ident)
+
+	if !isIdent || ident.Name != "panic" {
+		return false
+	}
+
+	_, isBuiltin := v.info.Uses[ident].(*types.Builtin)
+
+	return isBuiltin
 }
