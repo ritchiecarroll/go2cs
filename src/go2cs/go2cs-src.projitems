@@ -27,6 +27,7 @@
     <None Include="$(MSBuildThisFileDirectory)aliasArrayFieldZero_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasDirectionalChan_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasDocComments_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)aliasedForeignErrorField_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasKeywordName_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasReceiverForm_test.go" />

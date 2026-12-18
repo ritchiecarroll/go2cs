@@ -85,6 +85,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAliasStructToInterfaceLib() => CheckTarget("AliasStructToInterfaceLib");
 
     [TestMethod]
+    public void CheckAliasedForeignErrorField() => CheckTarget("AliasedForeignErrorField");
+
+    [TestMethod]
     public void CheckAliasedImportRenamedMember() => CheckTarget("AliasedImportRenamedMember");
 
     [TestMethod]

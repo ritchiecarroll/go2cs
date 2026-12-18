@@ -2832,6 +2832,69 @@ lifts from ANY depth of its declared type*. Like its sibling, this is a test-cod
 by the `ElidedStructInterfaceField` extension — a `[]*struct{ want string; error }` whose interface
 field is **embedded**, carrying both a pointer-receiver and a value-receiver implementer.)
 
+## A pointer to an alias of another package's type takes the original type's adapter in an interface field
+A fork of a standard library package declares the original's error types under its own names, as
+aliases: `type ParseError = net.ParseError`. An alias is the same type, so `&ParseError{…}` in an
+`error` slot converts exactly as `&net.ParseError{…}` does, through the original type's generated
+adapter, in every slot a composite reaches: an element of a slice of anonymous structs written
+positionally or by key, an element through a pointer, a named struct, a map value, a variable and a
+call argument.
+
+```go
+type ParseError = net.ParseError
+
+type named struct {
+	in  string
+	err error
+}
+
+elided := []struct {
+	in  string
+	err error
+}{
+	{"a", &ParseError{Type: "IP address", Text: "a"}},
+	{"b", nil},
+}
+ptrs := []*struct{ err error }{{&ParseError{Type: "CIDR", Text: "d"}}}
+typed := named{"e", &ParseError{Type: "MAC", Text: "e"}}
+```
+
+<!-- source: src/tests/Behavioral/AliasedForeignErrorField/main.cs.target:37-45 -->
+```csharp
+var elided = slice<main_elided>([
+    new("a", new Δnet.ParseErrorжerror(Ꮡ(new ParseError(Type: "IP address", Text: "a")))),
+    new("b", default)
+]);
+var keyed = slice<main_elided>([
+    new(@in: "c", err: new fs.PathErrorжerror(Ꮡ(new PathError(Op: "open", Path: "c", Err: fs.ErrNotExist))))
+]);
+var ptrs = slice<ж<main_ptrs>>([Ꮡ(new main_ptrs(new Δnet.ParseErrorжerror(Ꮡ(new ParseError(Type: "CIDR", Text: "d")))))]);
+var typed = new named("e", new Δnet.ParseErrorжerror(Ꮡ(new ParseError(Type: "MAC", Text: "e"))));
+```
+
+The adapter is the original package's, `Δnet.ParseErrorжerror`, so the value in the slot is the
+original's error, and `errors.As(err, &pe)` with `var pe *net.ParseError` finds it. The positional
+slots read the element's pointee through its alias to the named type it stands for; the keyed
+slots, the map value, the variable and the call argument already did. The element itself is read
+through its alias as well, so a value of an alias of a named type that is not a struct takes the
+original's value adapter the same way: with `type IP = net.IP`, `IP{127, 0, 0, 1}` in a positional
+`fmt.Stringer` field is `new net_IPᴠStringer(new IP(new byte[]{127, 0, 0, 1}.slice()))`.
+
+Guarded by: `AliasedForeignErrorField` (each slot above with a `net` and an `io/fs` alias, and
+`errors.As` by the original name, and a `net.IP` alias value in a `fmt.Stringer` field,
+output-compared with Go), and the converter test `TestAliasedForeignErrorFieldTakesTheOriginalsAdapter`
+(three pointer alias slots, the alias value, and the original name as the control).
+<!-- 2026-12-16, P6 item B (COORD 171613Z: client-go stdlib-fork test classes). Both forks ALIAS the standard library
+     error type, so the binding to it was right; the defect was the positional field-cast pass (convCompositeLit.go
+     recordStructFieldInterfaceCasts) reading `&Alias{…}`'s pointee as a *types.Alias rather than the *types.Named,
+     which recorded no GoImplement and passed the box bare (CS1503). Red at master 2fee9c02ae on linux:
+     sigs.k8s.io/json's internal encoding/json tests CS1503 x7 (decode_test, `wantErr error` in a function-local table),
+     a module probe of k8s.io/utils' forked net shape CS1503 x1, and this row's main program CS1503 x3. With the cure
+     the real sigs.k8s.io/json module's two test packages validate (the internal one 639 tests) and the module probe's
+     two packages validate. P3's review (2026-12-16, SHOULD-FIX 1) found the element read cures a second shape, a value
+     of an alias of a named non-struct type in a positional interface field (master: CS1503), pinned by nothing; the
+     row and the unit test now carry it, and planting `implSource := eltType` back reds only that want. -->
+
 ## A keyed element's interface target is the composite's own SLOT, never the LHS variable's type
 A composite literal assigned to an **interface-typed** variable converts to that interface as a
 WHOLE — `visitAssignStmt`'s `convertExprToInterfaceType` (and `visitValueSpec`'s

@@ -84,10 +84,14 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 							// recorded because this arm previously matched only a NAMED value, not a
 							// pointer). types.Implements is tested on the ELEMENT type (the pointer
 							// method set), while the non-interface guard tests the pointee.
-							implSource := eltType
+							//
+							// The pointee is read through its alias: a fork of a standard library package
+							// declares the original's error type under the fork's name (`type ParseError =
+							// net.ParseError`), and `&ParseError{…}` in an `error` field went bare (CS1503).
+							implSource := types.Unalias(eltType)
 
-							if ptr, ok := types.Unalias(eltType).(*types.Pointer); ok {
-								implSource = ptr.Elem()
+							if ptr, ok := implSource.(*types.Pointer); ok {
+								implSource = types.Unalias(ptr.Elem())
 							}
 
 							if named, ok := implSource.(*types.Named); ok {

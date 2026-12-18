@@ -88,6 +88,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAliasStructToInterfaceLib() => CheckTarget("AliasStructToInterfaceLib");
 
     [TestMethod]
+    public void CheckAliasedForeignErrorField() => CheckTarget("AliasedForeignErrorField");
+
+    [TestMethod]
     public void CheckAliasedImportRenamedMember() => CheckTarget("AliasedImportRenamedMember");
 
     [TestMethod]
