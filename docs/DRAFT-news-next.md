@@ -330,3 +330,10 @@
   <!-- initOrderReach.go computeFuncReach (one answer per call-graph component) and initOrderOperations.go collectRefs
        (callees keyed by Origin); pinned by TestInitOrderRelocationIgnoresVisitOrder. COORD 132621Z; the account-A
        reviewer's NIT 1 (CLEAR WITH NITS, COORD 192253Z): `var F = func() int { return even(2) }` moves outside std. -->
+- SEAT claude/p2-select-recv-ptr-param — **Fixed: a `select` case that receives into a pointer parameter did not
+  compile.** `case p = <-ch:` on a `*T` parameter, or on a pointer receiver the method repoints, now repoints the
+  parameter as an assignment does, where the channel's element type is that same `*T`; before, the conversion
+  failed with CS1503.
+  <!-- src/go2cs/visitSelectStmt.go, selectRepointedPointerBinding; COORD 213016Z FOUND from the reviewer's read of
+       the uniform-rule seat. Pinned by TestSelectReceiveRepointsADerefAliasedPointer and PointerParamWalk's
+       select arms, both red at 2fee9c02ae. -->

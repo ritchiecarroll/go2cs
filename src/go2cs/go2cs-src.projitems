@@ -922,6 +922,7 @@
     <None Include="$(MSBuildThisFileDirectory)sameNameDeepInterfaceEmbed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)seededAliasNameCollision_test.go" />
     <None Include="$(MSBuildThisFileDirectory)selectDiscardBlankParam_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)selectRepointedPointerParam_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sameNameImplementRecords_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sameNameImportAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sameNamePackageInterface_test.go" />
