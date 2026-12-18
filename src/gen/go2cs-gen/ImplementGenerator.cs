@@ -2033,6 +2033,7 @@ public class ImplementGenerator : ISourceGenerator
                 Methods = partialMethods,
                 EmbedHop = embedHop,
                 EmbedHopBoxMethods = embedHopBoxMethods,
+                EmbedHopMemberNames = embedHopMemberNames,
                 EmbedHopDeepPaths = embedHopDeepPaths,
                 // The value form promotes through embedded pointers exactly as the adapter does — a
                 // pointer embed's method set is in the STRUCT's method set too, so `var rw ReadWriter =

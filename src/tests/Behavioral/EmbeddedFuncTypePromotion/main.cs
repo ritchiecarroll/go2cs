@@ -51,6 +51,29 @@ partial interface Pinger {
     @string Ping();
 }
 
+partial struct baseClient {
+    internal @string addr;
+}
+
+internal static @string Process(this ref baseClient c, @string cmd) { return c.addr + " <= "u8 + cmd; }
+
+partial struct hooks {
+    internal nint n;
+}
+
+internal static nint Hooks(this hooks h) { return h.n; }
+
+partial struct redisClient {
+    /*embed*/ internal ж<baseClient> baseClient;
+    /*embed*/ internal cmdable cmdable;
+    /*embed*/ internal hooks hooks;
+}
+
+partial interface pingProcessor {
+    @string Ping();
+    @string Process(@string cmd);
+}
+
 partial struct server {
     /*embed*/ public EmbeddedFuncTypePromotion.fnlib_package.Handler Handler;
     internal nint id;
@@ -119,6 +142,14 @@ internal static void main() {
     any acv = cv;
     var (g, ok6) = acv._<main_typeᴛ2>(ᐧ);
     fmt.Println(ok3, ok4, ok5, pg.Ping(), ok6, g.Get("w"));
+
+    ref var rc = ref heap<redisClient>(new redisClient(baseClient: Ꮡ(new baseClient(addr: "r:1")), hooks: new hooks(n: 2)), out var Ꮡrc);
+    var recvʗ1 = rc.baseClient;
+    rc.cmdable = (@string p1) => recvʗ1.Process(p1);
+    pingProcessor pp = rc;
+    fmt.Println(pp.Ping(), "|", pp.Process("x"), rc.Hooks());
+    pingProcessor ppp = new redisClientжpingProcessor(Ꮡrc);
+    fmt.Println(ppp.Ping(), "|", ppp.Process("y"));
 }
 
 } // end main_package
