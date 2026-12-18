@@ -8,7 +8,7 @@ using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 
-namespace go;
+namespace go.golib;
 
 /// <summary>
 /// The one delegate a Go function VALUE stands for, where the converter has to render the value as a lambda.
@@ -25,8 +25,10 @@ namespace go;
 /// <para>
 /// So every site passes its lambda here with the instantiation's Go name, and the first lambda registered under that
 /// name is the delegate every site returns: one method per instantiation in the process, whichever package took the
-/// value first. The cache is per delegate type as well as per name, so two instantiations that spell alike (a
-/// function-local type in two functions) cannot share a delegate of the wrong type.
+/// value first. The table is keyed by delegate type as well as by name, so two instantiations that spell alike (a
+/// function-local type in two functions) cannot share a delegate of the wrong type. It is ONE table for every delegate
+/// type, not a static per type argument, for the reason <see cref="GoBoxTables"/> gives: a per-type table is a new
+/// instantiation of its whole method set for every delegate type a program reaches.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class GoFuncValue
@@ -37,11 +39,11 @@ namespace go;
     /// </summary>
     public static TFunc Of<TFunc>(string goName, TFunc value) where TFunc : Delegate
     {
-        return Cache<TFunc>.s_values.GetOrAdd(goName, value);
+        return (TFunc)s_values.GetOrAdd((typeof(TFunc), goName), value);
     }
 
-    private static class Cache<TFunc> where TFunc : Delegate
-    {
-        internal static readonly ConcurrentDictionary<string, TFunc> s_values = new(StringComparer.Ordinal);
-    }
+    // A ConcurrentDictionary rather than a lock: every site reads the table each time it evaluates the value, and
+    // GetOrAdd reads without locking once the entry exists. Two threads registering one name at once may both run
+    // the add, but only one value is stored and both callers get that one, which is the only property Of needs.
+    private static readonly ConcurrentDictionary<(Type, string), Delegate> s_values = new();
 }
