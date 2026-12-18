@@ -400,3 +400,28 @@ items[0].Name; for _, f = range fs { f() }`) stayed in the element-method set, b
 read `RangeStmt`. The predicate now asks the method object for its declaring receiver (one check that also covers a
 call on an interface value directly), and a range clause's key and value count as non-element assignments. Rows
 `promoted`, `promotedPtr` and `elemMethodRange` hold them; a plant per arm reds exactly its rows.
+
+## 14. A function value (2026-12-18)
+
+COORD 20261216T183809Z, NOTE 2: a function value of an instantiation (`f := lib.Names[*item]`, `g := lib.Mix[*item]`)
+failed CS0311 with no GO2CS diagnostic. The call routes of this design live at the call site, and a function value has
+none. Probing found the same defect on every route, not only the proxy: `lib.Walk[*item]` (the `[]N` widening to the
+constraint) and `lib.Make[*item]` (the func-result projection) emitted the box too, and an INFERRED value (`var f
+func(*item) string = lib.One`, `apply(lib.One, x)`) took the proxy and failed CS0123/CS8917, since the proxy's method
+group does not convert to a delegate over the box.
+
+**The cure** (`nonSelfConstraintProxyFuncValue.go`): the value is a lambda with Go's parameter types whose body is the
+call the converter makes, position by position: a direct `T` passes the box (it converts to the proxy); a `[]T` or
+`...T` widens element-wise (from `ᴛi.slice()` for `...T`); a func-result parameter widens through
+`funcResultWidening`, which the call site now shares instead of carrying its own copy; a result of a proxied `T` casts
+back. A position no call converts declines, leaving the emission as it was.
+
+**GO2CS2006.** Each widening in the lambda is a copy made at every call through the value, so `funcValueWideningSites`
+examines the callee as a call does (`sliceArgWrite`, `callbackBeforeRead`). The defer/go statement checks do not
+apply: the copy is made when the call through the value runs, not when a statement is evaluated. The non-self route's
+refusals by name (`refuseNonSelfConstraintProxies`) already read every instantiation, values included.
+
+Pins, red at `354c485e9d` and green at the cut: the behavioral row `ConstraintFuncValue` (11 compile errors at the base;
+explicit and inferred values, own-package generic, `T` result, variadic with listed, spread, empty and nil arguments,
+`Walk`, `Make`, and the direct calls beside them), and `TestSliceWideningFuncValueWriteRefused` /
+`TestSliceWideningFuncValueReadOnlyConverts`. Not probed: a function value under a SELF-referential proxy.
