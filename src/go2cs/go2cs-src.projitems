@@ -119,6 +119,8 @@
     <None Include="$(MSBuildThisFileDirectory)foreignUnexportedPromotionRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerGlyphRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetgoCgoPackSuite_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)outputFileNames.go" />
+    <None Include="$(MSBuildThisFileDirectory)outputFileNames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageBuildFiles_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internalPackageMarking.go" />
     <None Include="$(MSBuildThisFileDirectory)internalPackageMarking_test.go" />

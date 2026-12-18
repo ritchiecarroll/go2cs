@@ -3327,7 +3327,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 			continue
 		}
 
-		outputFile := filepath.Join(outputPath, strings.TrimSuffix(filepath.Base(entry.filePath), ".go")+".cs")
+		outputFile := filepath.Join(outputPath, goFileOutputStem(entry.filePath)+".cs")
 		manual, err := containsManualConversionMarker(outputFile)
 		if err != nil {
 			return nil, nil, err
@@ -3400,7 +3400,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		}
 
 		prodEntry := entry
-		prodOutput := filepath.Join(outputPath, strings.TrimSuffix(filepath.Base(entry.filePath), ".go")+".cs")
+		prodOutput := filepath.Join(outputPath, goFileOutputStem(entry.filePath)+".cs")
 
 		if manual, err := containsManualConversionMarker(prodOutput); err == nil {
 			prodEntry.manualConversion = manual
@@ -3529,7 +3529,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		visitor := newFileVisitor(pkg.Fset, pkg.Types, pkg.TypesInfo, options, globalIdentNames, globalScope, needsNoInlining, entry)
 		visitor.visitFile(entry.file)
 
-		baseName := strings.TrimSuffix(filepath.Base(entry.filePath), ".go")
+		baseName := goFileOutputStem(entry.filePath)
 
 		if entry.manualConversion {
 			// Hand-owned destination: the visit above already fed this file's package-wide state;

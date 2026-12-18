@@ -1474,6 +1474,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckImmediatelyInvokedFunc() => CheckTarget("ImmediatelyInvokedFunc");
 
     [TestMethod]
+    public void CheckImplSuffixGoFile() => CheckTarget("ImplSuffixGoFile");
+
+    [TestMethod]
     public void CheckImplicitConvArgumentParameter() => CheckTarget("ImplicitConvArgumentParameter");
 
     [TestMethod]
@@ -4191,7 +4194,7 @@ public class C3_TargetComparisonTests : BehavioralTestBase
             if (goSrcFile.EndsWith("_test.go", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            string transpiledFile = Path.Combine(projPath, $"{Path.GetFileNameWithoutExtension(goSrcFile)}.cs");
+            string transpiledFile = ConvertedFileNames.CsFileFor(Path.Combine(projPath, Path.GetFileName(goSrcFile)));
             string targetFile = $"{transpiledFile}.target";
 
             Assert.IsTrue(FileMatch(transpiledFile, targetFile), $"Go source file converted to C# \"{transpiledFile}\" does not match target \"{targetFile}\"");
