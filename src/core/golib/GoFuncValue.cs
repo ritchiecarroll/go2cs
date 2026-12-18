@@ -42,5 +42,8 @@ namespace go.golib;
         return (TFunc)s_values.GetOrAdd((typeof(TFunc), goName), value);
     }
 
+    // A ConcurrentDictionary rather than a lock: every site reads the table each time it evaluates the value, and
+    // GetOrAdd reads without locking once the entry exists. Two threads registering one name at once may both run
+    // the add, but only one value is stored and both callers get that one, which is the only property Of needs.
     private static readonly ConcurrentDictionary<(Type, string), Delegate> s_values = new();
 }
