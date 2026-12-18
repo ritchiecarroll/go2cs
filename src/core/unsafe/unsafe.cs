@@ -2409,13 +2409,29 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // model). Reading the n elements through the pinned referent is still exact; writes through the
     // result do not reach the source.
     //
+    // ONE VARIABLE of the element's own type, `unsafe.Slice(&k, 1)` with k an int: a box over an unmanaged T keeps its
+    // value in a one-element pinnable array (StandardBox's slot), so the slice aliases that array, as Go's aliases k. The
+    // copy below read a snapshot instead: a write through s[0] did not reach k, nor a write to k s[0] (COORD 005734Z,
+    // item 2). Only where the pointer names that array's first element, so a field's container is never taken for it.
+    if (n <= 1 && ptr.PinnableStorage is T[] { Length: > 0 } own &&
+        System.Runtime.CompilerServices.Unsafe.AreSame(ref ptr.ValueSlot, ref own[0]))
+        return new slice<T>(own, 0, n, n);
+
     // An element that holds a reference has no such read: a span over its storage cannot be made (the
     // CLR refuses it with an ArgumentException, which no recover reaches and which ended the program),
     // and a copy would be silently wrong, since Go's slice aliases the elements and a write through it is
-    // seen through the source. `unsafe.Slice((**int)(unsafe.Pointer(&s[0])), n)` over a []PT with
-    // `type PT *int` is the shape (COORD 165611Z, the reviewer's RD6): refused by name instead.
+    // seen through the source. Such elements alias only a Go slice or array of their own type (the window
+    // above): a variable, a field, and elements of another type have no array to alias here, since a box
+    // holds a managed value inline. `unsafe.Slice(&x, 1)` with `x := &n`, and `unsafe.Slice((**int)(unsafe
+    // .Pointer(&s[0])), n)` over a []PT with `type PT *int` (COORD 165611Z and 005734Z, the reviewer's RD6),
+    // are refused by name instead. A zero length is Go's empty slice, which aliases nothing.
     if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
-        throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: ptr does not point into a Go slice or array of {GoReflect.GoTypeName(typeof(T))}, and elements that hold references cannot be viewed through another element type here");
+    {
+        if (n == 0)
+            return new slice<T>(System.Array.Empty<T>());
+
+        throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: elements that hold references are viewed only in a Go slice or array of {GoReflect.GoTypeName(typeof(T))} here, and ptr points into none (a variable, a field, or elements of another type)");
+    }
 
     fixed (T* pointer = &ptr.Value)
         return new slice<T>(new ReadOnlySpan<T>(pointer, n));

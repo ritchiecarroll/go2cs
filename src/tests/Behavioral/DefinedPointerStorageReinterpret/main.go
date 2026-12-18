@@ -50,6 +50,7 @@ func main() {
 	assertArm()
 	reflectArm()
 	holderArm()
+	layoutArm()
 	genericArm()
 	collectArm()
 	childArm("nil")

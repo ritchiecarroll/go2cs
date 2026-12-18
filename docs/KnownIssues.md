@@ -120,21 +120,56 @@ this address.
      CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers, whose panic assertion reds
      at a cure. -->
 
-## `unsafe.Slice` over pointer elements of another type is refused {#unsafe-slice-over-pointer-elements-of-another-type-is-refused}
+## A struct viewed as another struct of another field order reads only its scalars {#a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars}
 
-`unsafe.Slice(p, n)`, where `p` points into a slice or array whose elements hold pointers but have a different type
-than `*p`, panics with `elements that hold references cannot be viewed through another element type here`. Go
-returns a slice that shares the elements. For `type PT *int` and `s` a `[]PT`,
-`unsafe.Slice((**int)(unsafe.Pointer(&s[0])), len(s))` is refused, where Go reads and writes `s` through it. When the
-element types match, as in `unsafe.Slice(&s[0], len(s))` over a `[]*int`, the slice shares the elements, as in Go.
-To view the elements as another pointer type, convert them one at a time: `(*int)(s[i])`.
-<!-- 2026-12-17, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z, the A-reviewer's RD6 "slice view" probe): at
-     aa2ae8173b the read panicked by name ("dereference of a managed pointer with no address"); at 5d3f9c0b92, where a
-     defined pointer type became a struct over its box, unsafe.Slice's fallback built a span over reference-bearing
-     elements and the CLR's ArgumentException (unsafe.cs, "Only value types without pointers or references are
-     supported") ended the program, which no recover reaches. The fold refuses by name before the span; COORD ruled the
-     refusal right for that fold and this line owed. Pinned by PointerWordViewTests
-     .AnUnsafeSliceOverReferenceElementsOfAnotherTypeIsRefusedByName, which reds with the refusal removed. -->
+`v := (*T)(unsafe.Pointer(&s))`, where `s` and `T` have the same fields in the same order but one of them wraps a
+pointer that the other holds bare, reads and writes a field that holds no pointer, such as an `int` beside the
+pointer, as Go does: `v.b`, `v.b = 6` and `&v.b` reach `s.b`. Reading the pointer field (`*v.a`), the whole struct
+(`*v`), or a field of the unnamed view (`(*T)(unsafe.Pointer(&s)).b`) panics with `runtime error: dereference of a
+managed pointer with no address (*T over 0x… — the order token of a reference-bearing pointee at offset 0, Q44 §10.3
+arm 2a; …)`. Go reads `s` through the view. For `type PT *int`, it is `withPT{a PT; b int}` read as `withIP{a *int;
+b int}`, or the reverse, from a variable or a slice element alike. .NET places a defined pointer, a `type UP
+unsafe.Pointer`, or an embedded one-pointer struct after a scalar beside it, and a bare pointer before it, so the two
+layouts disagree where Go's agree, and storage that holds a pointer has no address to read the other layout at. A
+`[2]PT` read as `[2]*int` is refused the same way. A view whose fields sit at the same place on both sides works as in
+Go: two `PT` fields read as two `*int` fields, or a lone `PT` read as a `*int`. Workaround: name the view and read its
+scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
+<!-- 2026-12-18, claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 4 and NIT 3a; the A-reviewer's RD7, RD8 and RD6s
+     struct views): the fold's ReinterpretAliasing.LayoutCompatible requires equal CLR field offsets, so the view is a
+     native box over the source's order token; before it, the view aliased and read the box's reference as b (the seat
+     read's MUST-FIX 1). At 41db85fbc4 one view answered two texts by which field was read first: the field read
+     (ж.NativeBox.cs FieldRef) tested the field's own layout before the token, and the whole-value read the struct's. Fold
+     2 tests the token first in both, and a field of the view is the source's own field at the same Go offset where one
+     of that type is there (ж<T>.TokenField, FieldRefBox.NativeFieldAt), the interior walk the token-arithmetic arm
+     already takes; `&v.b` had read as the nil pointer. The unnamed view's field is emitted as a whole-value read
+     (`.Value.b`), which this does not reach. Pinned by GolibTests ReinterpretClrFieldOrderTests and by the row
+     DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
+     the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
+
+## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
+
+`unsafe.Slice(p, n)` with `n` above zero, where the element type holds a pointer (a pointer, a string, a struct with
+a pointer field) and `p` does not point into a slice or array of that element type, panics with `elements that hold
+references are viewed only in a Go slice or array of T here, and ptr points into none`. Go returns a slice that
+shares the memory. Two shapes reach it:
+- a variable or a field: `x := &n; s := unsafe.Slice(&x, 1)`, `unsafe.Slice(&st.p, 1)`, a `string` variable, a
+  struct variable that holds a pointer;
+- elements of another type: for `type PT *int` and `s` a `[]PT`, `unsafe.Slice((**int)(unsafe.Pointer(&s[0])),
+  len(s))`.
+A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
+elements. So does one variable of a type that holds no pointer, `unsafe.Slice(&k, 1)` for an `int k`, and any
+`unsafe.Slice(p, 0)`, which is Go's empty slice. Workaround: keep such values in a slice, `xs := []*int{&n}` and
+`unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time, `(*int)(s[i])`.
+<!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
+     single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
+     no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
+     a span over reference-bearing elements and the CLR's ArgumentException ("Only value types without pointers or
+     references are supported") ended the program, which no recover reaches. Fold 1 refused the shape by name; fold 2
+     names the single-variable shapes in the text and here (a box holds a managed value inline, with no array to alias),
+     makes n == 0 Go's empty slice for every element type, and aliases one variable of a reference-free type through its
+     box's pinnable one-element slot, which had read a snapshot (`unsafe.Slice(&k, 1)`; s[0] = 9 left k at 7). Pinned by
+     PointerWordViewTests .AnUnsafeSliceOverReferenceElementsOfAnotherTypeIsRefusedByName and the row's "slice of a
+     variable" and "slice of a pointer, n 0" arms, each red with its code removed. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
@@ -2632,7 +2667,7 @@ occurs on the JIT and under Native AOT.
 - **`github.com/json-iterator/go`** works only for a flat struct of `int64`, `string` and interface fields. Beyond
   that:
   - an `int` field, or a field of a defined integer type such as `type MyInt int64`, in a struct that holds a
-    reference panics with `runtime error: dereference of a managed pointer with no address (*Int64 over … Q44 §10.3
+    reference panics with `runtime error: dereference of a managed pointer with no address (*int64 over … Q44 §10.3
     arm 2a; a Go-layout byte offset into CLR-laid-out storage cannot be honoured)` where it is the struct's first
     field;
   - a pointer field panics with `unsafe.Pointer word: the slot is a native box over Go storage that nothing holds

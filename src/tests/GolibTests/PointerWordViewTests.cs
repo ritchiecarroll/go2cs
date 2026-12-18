@@ -62,7 +62,7 @@ public class PointerWordViewTests
         }
         catch (PanicException panic)
         {
-            StringAssert.Contains(panic.Message, "elements that hold references cannot be viewed through another element type");
+            StringAssert.Contains(panic.Message, "elements that hold references are viewed only in a Go slice or array");
         }
     }
 }

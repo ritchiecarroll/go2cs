@@ -20,8 +20,9 @@ namespace GolibTests;
 /// reference it wraps is placed BEFORE it. Go lays both out in source order, so <c>(*withIP)(unsafe.Pointer(&amp;w))</c>
 /// reads <c>w.b</c> as <c>v.b</c> in Go. Here the same alias would read the box's reference as <c>v.b</c>, and a write
 /// through it would store a scalar into a reference slot (COORD 163508Z, item 1, the option A seat read). Such a pair
-/// cannot alias in this model, so it keeps the routes after the alias arm, where the dereference refuses by name ("its CLR
-/// layout is not its Go layout"). A pair whose fields sit at the same offsets on both sides (<c>twoPT{a, b PT}</c> over <c>twoIP{a, b *int}</c>) keeps
+/// cannot alias in this model, so it keeps the routes after the alias arm: the view is a box over the source's order
+/// token, a whole-value read refuses by name ("dereference of a managed pointer with no address"), and a field read reaches
+/// the source's own field at the same Go offset where one of that type is there (the scalar beside the reference). A pair whose fields sit at the same offsets on both sides (<c>twoPT{a, b PT}</c> over <c>twoIP{a, b *int}</c>) keeps
 /// aliasing, as it matches Go.
 /// </summary>
 [TestClass]
@@ -133,8 +134,8 @@ public class ReinterpretClrFieldOrderTests
         ж<withPT> w = Ꮡ(new withPT { a = new PT { m_value = Ꮡ(n) }, b = 5 });
 
         ж<withIP> v = w.Reinterpret<withPT, withIP>();
-        StringAssert.Contains(PanicText(() => _ = v.Value.b), "its CLR layout is not its Go layout");
-        StringAssert.Contains(PanicText(() => v.Value.b = 6), "its CLR layout is not its Go layout");
+        StringAssert.Contains(PanicText(() => _ = v.Value.b), "dereference of a managed pointer with no address");
+        StringAssert.Contains(PanicText(() => v.Value.b = 6), "dereference of a managed pointer with no address");
 
         Assert.AreEqual((nint)5, w.Value.b, "the source's scalar is untouched");
     }
@@ -146,7 +147,7 @@ public class ReinterpretClrFieldOrderTests
         ж<withIP> w = Ꮡ(new withIP { a = Ꮡ(n), b = 5 });
 
         ж<withPT> v = w.Reinterpret<withIP, withPT>();
-        StringAssert.Contains(PanicText(() => _ = v.Value.b), "its CLR layout is not its Go layout");
+        StringAssert.Contains(PanicText(() => _ = v.Value.b), "dereference of a managed pointer with no address");
     }
 
     [TestMethod]
@@ -155,7 +156,7 @@ public class ReinterpretClrFieldOrderTests
         ж<withUP> w = Ꮡ(new withUP { b = 5 });
 
         ж<withRawUP> v = w.Reinterpret<withUP, withRawUP>();
-        StringAssert.Contains(PanicText(() => _ = v.Value.b), "its CLR layout is not its Go layout");
+        StringAssert.Contains(PanicText(() => _ = v.Value.b), "dereference of a managed pointer with no address");
     }
 
     [TestMethod]
@@ -165,11 +166,31 @@ public class ReinterpretClrFieldOrderTests
         ж<nested> w = Ꮡ(new nested { i = new inner { p = Ꮡ(n) }, b = 5 });
 
         ж<flat> v = w.Reinterpret<nested, flat>();
-        StringAssert.Contains(PanicText(() => _ = v.Value.b), "its CLR layout is not its Go layout");
+        StringAssert.Contains(PanicText(() => _ = v.Value.b), "dereference of a managed pointer with no address");
 
         ж<flat> f = Ꮡ(new flat { p = Ꮡ(n), b = 5 });
         ж<nested> back = f.Reinterpret<flat, nested>();
-        StringAssert.Contains(PanicText(() => _ = back.Value.b), "its CLR layout is not its Go layout");
+        StringAssert.Contains(PanicText(() => _ = back.Value.b), "dereference of a managed pointer with no address");
+    }
+
+    // ONE TEXT, whichever field is read first (COORD 005734Z NIT 3a): the view is a box over the source's order token, and
+    // at 41db85fbc4 a field read tested the field's own layout before the token (the reference field `a` answered "its CLR
+    // layout is not its Go layout") while a scalar field answered the token's text. A field of the view that is the
+    // source's own field at the same Go offset is read there, as Go reads it (ж<T>.TokenField): that cure is pinned by the
+    // row DefinedPointerStorageReinterpret's "struct view scalar" arm over converted types, red with it removed. These
+    // hand-written stand-ins carry no converted Go layout, so the scalar is not asserted here.
+    [TestMethod]
+    public void AFieldOfTheViewAnswersTheWholeValueReadsText()
+    {
+        nint n = 7;
+        ж<withPT> w = Ꮡ(new withPT { a = new PT { m_value = Ꮡ(n) }, b = 5 });
+        ж<withIP> v = w.Reinterpret<withPT, withIP>();
+
+        const string noAddress = "dereference of a managed pointer with no address";
+        StringAssert.Contains(PanicText(() => _ = v.field((ref withIP s) => ref s.a)), noAddress);
+        StringAssert.Contains(PanicText(() => _ = v.of((ref withIP s) => ref s.a).Value), noAddress);
+        StringAssert.Contains(PanicText(() => _ = v.Value.b), noAddress);
+        Assert.AreEqual((nint)5, w.Value.b, "the source is untouched");
     }
 
     // A field pair of two CLASSES (ж<nint> beside unsafe.Pointer, or a defined pointer's box beside uintptr's number) has

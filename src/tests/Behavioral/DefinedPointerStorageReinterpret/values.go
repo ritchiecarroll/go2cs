@@ -168,3 +168,69 @@ func holderArm() {
 		return fmt.Sprint(r, *h.p)
 	})
 }
+
+// A defined pointer beside a scalar, and the bare pointer beside one: Go lays both out in source order, so a view of
+// one as the other reads b as b. The CLR lays the defined pointer (a struct over its box) after the scalar and the
+// bare pointer before it, so the view cannot alias here and refuses by name. Each arm prints "ok" for Go's reading
+// or for that refusal, and anything else for a view that aliased the wrong word; it reads only b, never through a.
+type withPT struct {
+	a PT
+	b int
+}
+
+type withIP struct {
+	a *int
+	b int
+}
+
+func honestB(read func() int) (out string) {
+	defer func() {
+		if r := recover(); r != nil {
+			out = "ok"
+		}
+	}()
+	if b := read(); b != 5 {
+		return fmt.Sprint("b read as ", b)
+	}
+	return "ok"
+}
+
+func layoutArm() {
+	n := 7
+	arm("struct view var", func() string {
+		w := withPT{PT(&n), 5}
+		return honestB(func() int { return (*withIP)(unsafe.Pointer(&w)).b })
+	})
+	arm("struct view elem", func() string {
+		s := []withPT{{PT(&n), 5}}
+		return honestB(func() int { return (*withIP)(unsafe.Pointer(&s[0])).b })
+	})
+	arm("struct view back", func() string {
+		w := withIP{&n, 5}
+		return honestB(func() int { return (*withPT)(unsafe.Pointer(&w)).b })
+	})
+	// The view named, and only its scalar read, written and addressed (the A-reviewer's RD7): the scalar is the source's
+	// own field at the same Go offset, so this is Go's reading wherever the struct reads above refuse.
+	arm("struct view scalar", func() string {
+		w := withPT{PT(&n), 5}
+		v := (*withIP)(unsafe.Pointer(&w))
+		r := v.b
+		v.b = 6
+		p := &v.b
+		return fmt.Sprint(r, " ", w.b, " ", *p)
+	})
+	// unsafe.Slice over one variable of its own element type aliases it, and a zero length is the empty slice.
+	arm("slice of a variable", func() string {
+		k := 7
+		s := unsafe.Slice(&k, 1)
+		s[0] = 9
+		r := k
+		k = 11
+		return fmt.Sprint(len(s), r, s[0])
+	})
+	arm("slice of a pointer, n 0", func() string {
+		x := &n
+		s := unsafe.Slice(&x, 0)
+		return fmt.Sprint(len(s), cap(s), s == nil)
+	})
+}

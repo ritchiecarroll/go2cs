@@ -228,4 +228,64 @@ internal static void holderArm() {
     });
 }
 
+partial struct withPT {
+    internal PT a;
+    internal nint b;
+}
+
+partial struct withIP {
+    internal ж<nint> a;
+    internal nint b;
+}
+
+internal static @string /*out*/ honestB(Func<nint> read) { @string @out = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("honestB.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @out = "ok";
+        }
+    }, ref ᒐ);
+    nint b = read(); if (b != 5) {
+        @out = fmt.Sprint("b read as ", b); goto ᒐdone;
+    }
+    @out = "ok";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return @out; }
+
+internal static void layoutArm() {
+    ref var n = ref heap<nint>(7, out var Ꮡn);
+    arm("struct view var", [GoFunc("layoutArm.func1")] () => {
+        ref var w = ref heap<withPT>(new withPT(new PT(Ꮡn), 5), out var Ꮡw);
+        return honestB([GoFunc("layoutArm.func1.1")] () => (Ꮡw.Reinterpret<withPT, withIP>()).Value.b);
+    });
+    arm("struct view elem", [GoFunc("layoutArm.func2")] () => {
+        var s = slice<withPT>([new(new PT(Ꮡn), 5)]);
+        var sʗ1 = s;
+        return honestB([GoFunc("layoutArm.func2.1")] () => (Ꮡ(sʗ1, 0).Reinterpret<withPT, withIP>()).Value.b);
+    });
+    arm("struct view back", [GoFunc("layoutArm.func3")] () => {
+        ref var w = ref heap<withIP>(new withIP(Ꮡn, 5), out var Ꮡw);
+        return honestB([GoFunc("layoutArm.func3.1")] () => (Ꮡw.Reinterpret<withIP, withPT>()).Value.b);
+    });
+    arm("struct view scalar", [GoFunc("layoutArm.func4")] () => {
+        ref var w = ref heap<withPT>(new withPT(new PT(Ꮡn), 5), out var Ꮡw);
+        var v = Ꮡw.Reinterpret<withPT, withIP>();
+        nint r = v.b;
+        v.b = 6;
+        var p = v.Ꮡb;
+        return fmt.Sprint(r, " ", w.b, " ", p.Value);
+    });
+    arm("slice of a variable", [GoFunc("layoutArm.func5")] () => {
+        ref var k = ref heap<nint>(7, out var Ꮡk);
+        var s = @unsafe.Slice(Ꮡk, 1);
+        s[0] = 9;
+        nint r = k;
+        k = 11;
+        return fmt.Sprint(len(s), r, s[0]);
+    });
+    arm("slice of a pointer, n 0", [GoFunc("layoutArm.func6")] () => {
+        ref var x = ref heap<ж<nint>>(Ꮡn, out var Ꮡx);
+        var s = @unsafe.Slice(Ꮡx, 0);
+        return fmt.Sprint(len(s), cap(s), s == nil);
+    });
+}
+
 } // end main_package

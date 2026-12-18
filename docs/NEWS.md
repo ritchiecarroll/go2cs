@@ -57,8 +57,12 @@ security release.
   is Go's: an untyped constant shifted into a named integer type, integer constants above `MaxInt64`, exact float
   constants, `float32` rounding and complex division. A file written for Go before 1.22 gets one loop variable per
   loop, as that Go gave it. A call of a pointer method on a captured struct, or on a parenthesized operand, works on
-  the variable, not on a copy.
-  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each. -->
+  the variable, not on a copy. `unsafe.Slice(&k, 1)` over one `int` variable shares it, so a write through the
+  slice reaches `k`, where it reached a copy.
+  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each.
+       unsafe.Slice: claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 2, accepted 011903Z): measured at 41db85fbc4,
+       `k := 7; s := unsafe.Slice(&k, 1); s[0] = 9` left k at 7 (a snapshot, unsafe.cs's fixed-span fallback); the row
+       DefinedPointerStorageReinterpret's "slice of a variable" arm pins it, red with the alias removed. -->
 - **`reflect.TypeFor` describes an array type with its length.** `reflect.TypeFor[[4]int32]()`, and the same array
   reached through a pointer, slice, map value, channel or another array, now carries its length, so `Len`, `Size`,
   `reflect.New` and `reflect.Zero` answer as Go does, and so does an array used as a map key (see below). An array
@@ -1483,7 +1487,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:3191-3195#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:3242-3246#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the
