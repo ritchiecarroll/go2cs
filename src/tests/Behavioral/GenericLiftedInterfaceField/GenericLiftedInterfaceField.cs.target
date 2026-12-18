@@ -46,7 +46,7 @@ internal partial interface newCounter_R0 /*dyn*/ {
 
 internal static newCounter_R0 newCounter() { return new counterжnewCounter_R0(Ꮡ(new counter())); }
 
-internal static (T, bool) check<T, V>(constraints<T, V> c, V s) {
+internal static partial (T, bool) check<T, V>(constraints<T, V> c, V s) {
     s = s.ΔCopy();
 
     if (c.excluded != nil) {
@@ -67,7 +67,7 @@ internal static (T, bool) check<T, V>(constraints<T, V> c, V s) {
     return (zero, false);
 }
 
-internal static void main() {
+internal static partial void main() {
     var d = new constraints<@string, @string>("dns", newDNS("a"), newDNS("x"));
     var (ᴛ1, ᴛ2) = check(d, (@string)"a");
     fmt.Println(ᴛ1, ᴛ2);

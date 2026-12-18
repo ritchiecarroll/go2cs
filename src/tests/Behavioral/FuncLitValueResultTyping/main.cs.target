@@ -8,7 +8,7 @@ partial class main_package {
 
 public delegate (T, error) Op<T>();
 
-public static (T, error) Retry<T>(Op<T> o) {
+public static partial (T, error) Retry<T>(Op<T> o) {
     return o();
 }
 
@@ -25,24 +25,24 @@ internal static error fill(ref Raw r) {
     return default;
 }
 
-internal static void use(Func<(slice<byte>, error)> f) {
+internal static partial void use(Func<(slice<byte>, error)> f) {
     var (b, err) = f();
     fmt.Println("use:", (@string)b, err);
 }
 
-internal static void takeInt(Func<(nint, error)> f) {
+internal static partial void takeInt(Func<(nint, error)> f) {
     var (n, err) = f();
     fmt.Println("takeInt:", n, err);
 }
 
-internal static void takeNamed(Func<(Kind, error)> k, Func<(Flag, error)> f, Func<(Label, error)> l) {
+internal static partial void takeNamed(Func<(Kind, error)> k, Func<(Flag, error)> f, Func<(Label, error)> l) {
     var (kv, _) = k();
     var (fv, _) = f();
     var (lv, err) = l();
     fmt.Println("takeNamed:", kv, fv, lv, err);
 }
 
-internal static void takeConsts(Func<(nint, error)> i, Func<(nint, error)> n, Func<(int8, error)> q, Func<(float64, error)> x, Func<(Kind, error)> k) {
+internal static partial void takeConsts(Func<(nint, error)> i, Func<(nint, error)> n, Func<(int8, error)> q, Func<(float64, error)> x, Func<(Kind, error)> k) {
     var (iv, _) = i();
     var (nv, _) = n();
     var (qv, _) = q();
@@ -51,13 +51,13 @@ internal static void takeConsts(Func<(nint, error)> i, Func<(nint, error)> n, Fu
     fmt.Println("takeConsts:", iv, nv, qv, xv, kv, err);
 }
 
-internal static void takeNamedConsts(Func<(Label, error)> l, Func<(Flag, error)> f) {
+internal static partial void takeNamedConsts(Func<(Label, error)> l, Func<(Flag, error)> f) {
     var (lv, _) = l();
     var (fv, err) = f();
     fmt.Println("takeNamedConsts:", lv, fv, err);
 }
 
-internal static void takeExprs(Func<(nint, error)> i, Func<(Kind, error)> k, Func<(float64, error)> x, Func<(Kind, error)> t) {
+internal static partial void takeExprs(Func<(nint, error)> i, Func<(Kind, error)> k, Func<(float64, error)> x, Func<(Kind, error)> t) {
     var (iv, _) = i();
     var (kv, _) = k();
     var (xv, _) = x();
@@ -65,12 +65,12 @@ internal static void takeExprs(Func<(nint, error)> i, Func<(Kind, error)> k, Fun
     fmt.Println("takeExprs:", iv, kv, xv, tv, err);
 }
 
-internal static void takePair(Func<(nint, nint)> f) {
+internal static partial void takePair(Func<(nint, nint)> f) {
     var (ᴛ1, ᴛ2) = f();
     fmt.Println(ᴛ1, ᴛ2);
 }
 
-internal static void takeChan(Func<(/*<-*/channel<nint>, error)> f) {
+internal static partial void takeChan(Func<(/*<-*/channel<nint>, error)> f) {
     var (c, err) = f();
     fmt.Println("takeChan:", ᐸꟷ(c), err);
 }

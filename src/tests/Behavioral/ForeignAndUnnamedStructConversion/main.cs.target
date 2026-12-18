@@ -293,7 +293,7 @@ internal static nint setDerefForeign(lib.Pitch p) {
 internal static nint variadicLocal(hertz h) { return takeAnons(h, h); }
 internal static nint methodForeign(lib.Pitch p) { return new taker().anon(p); }
 
-internal static nint funcValueLocal(hertz h) {
+internal static partial nint funcValueLocal(hertz h) {
     var f = takeAnon;
     return f(h);
 }
@@ -452,7 +452,7 @@ internal static nint backSetDerefLocal(anonBox_V a) {
 internal static nint backVariadicForeign(anonBox_V a) { return takePitches(a, a); }
 internal static nint backMethodLocal(anonBox_V a) { return new taker().local(a); }
 
-internal static nint backFuncValueForeign(anonBox_V a) {
+internal static partial nint backFuncValueForeign(anonBox_V a) {
     var f = takeForeign;
     return f(a);
 }

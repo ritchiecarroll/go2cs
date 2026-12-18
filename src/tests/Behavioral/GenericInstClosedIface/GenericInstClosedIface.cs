@@ -58,7 +58,7 @@ partial struct holder {
     internal nint n;
 }
 
-internal static void show(valuer v) {
+internal static partial void show(valuer v) {
     var p = v.val();
     fmt.Println("argument", p.x, p.y);
 }

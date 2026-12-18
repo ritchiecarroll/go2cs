@@ -17,30 +17,30 @@ partial struct poller {
     internal @string name;
 }
 
-internal static void run(this poller p, ConditionFunc c, channel<EmptyStruct> done) {
+internal static partial void run(this poller p, ConditionFunc c, channel<EmptyStruct> done) {
     var (ok, err) = c();
     fmt.Println(p.name, ok, err);
     close(done);
 }
 
-internal static void poll(nint n, ConditionFunc c, channel<EmptyStruct> done) {
+internal static partial void poll(nint n, ConditionFunc c, channel<EmptyStruct> done) {
     var (ok, err) = c();
     fmt.Println("poll", n, ok, err);
     close(done);
 }
 
-internal static void pollPlain(Func<(bool, error)> c, channel<EmptyStruct> done) {
+internal static partial void pollPlain(Func<(bool, error)> c, channel<EmptyStruct> done) {
     var (ok, err) = c();
     fmt.Println("plain", ok, err);
     close(done);
 }
 
-internal static void test(Pred p, nint x, channel<EmptyStruct> done) {
+internal static partial void test(Pred p, nint x, channel<EmptyStruct> done) {
     fmt.Println("pred", x, p(x));
     close(done);
 }
 
-internal static void runCheck(Check<nint> c, channel<EmptyStruct> done) {
+internal static partial void runCheck(Check<nint> c, channel<EmptyStruct> done) {
     fmt.Println("check", c(4));
     close(done);
 }
@@ -55,7 +55,7 @@ internal static void all(channel<EmptyStruct> done, params ꓸꓸꓸConditionFun
     close(done);
 }
 
-internal static void report(ConditionFunc c) {
+internal static partial void report(ConditionFunc c) {
     var (ok, _) = c();
     fmt.Println("deferred", ok);
 }

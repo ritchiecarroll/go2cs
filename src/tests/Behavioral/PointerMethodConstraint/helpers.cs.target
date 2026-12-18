@@ -18,7 +18,7 @@ partial interface SetGetter<T> {
     @string Get();
 }
 
-public static @string Direct<T, PTΔSetGetter>(ж<T> v, @string s)
+public static partial @string Direct<T, PTΔSetGetter>(ж<T> v, @string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
@@ -41,12 +41,12 @@ public static partial void StartSet<T, PTΔSetGetter>(ж<T> v, @string s)
     goǃ(ᴛ1 => PTΔSetGetter.Set(v, ᴛ1), s);
 }
 
-internal static void setVia<T, PTΔSetGetter>(ж<T> p, @string s)
+internal static partial void setVia<T, PTΔSetGetter>(ж<T> p, @string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 { PTΔSetGetter.Set(p, s); }
 
-public static @string Inferred<T, PTΔSetGetter>(@string s)
+public static partial @string Inferred<T, PTΔSetGetter>(@string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
@@ -56,7 +56,7 @@ public static @string Inferred<T, PTΔSetGetter>(@string s)
     return PTΔSetGetter.Get(p);
 }
 
-public static (bool, bool, bool, @string) Compare<T, PTΔSetGetter>()
+public static partial (bool, bool, bool, @string) Compare<T, PTΔSetGetter>()
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
@@ -71,7 +71,7 @@ public static (bool, bool, bool, @string) Compare<T, PTΔSetGetter>()
     return (AreEqual(q, r), AreEqual(q, other), x != nil, PTΔSetGetter.Get(q));
 }
 
-public static @string Explicit<T, PTΔSetGetter>(nint n, ж<T> p)
+public static partial @string Explicit<T, PTΔSetGetter>(nint n, ж<T> p)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
@@ -102,7 +102,7 @@ partial interface AliasSetter<T> {
     @string Get();
 }
 
-public static @string ViaAlias<T, PTΔAliasSetter>(ж<T> v, @string s)
+public static partial @string ViaAlias<T, PTΔAliasSetter>(ж<T> v, @string s)
     /* where PT : AliasSetter[T] (erased: PT renders as ж<T>) */
     where PTΔAliasSetter : struct, AliasSetterΔshape<ж<T>, T>
 {
@@ -116,7 +116,7 @@ public partial interface ViaInlineAlias_PT<T> /*dyn*/ {
     void Set(@string _);
 }
 
-public static void ViaInlineAlias<T, PTΔViaInlineAlias_PT>(ж<T> v, @string s)
+public static partial void ViaInlineAlias<T, PTΔViaInlineAlias_PT>(ж<T> v, @string s)
     /* where PT : ViaInlineAlias_PT<T> (erased: PT renders as ж<T>) */
     where PTΔViaInlineAlias_PT : struct, ViaInlineAlias_PTΔshape<ж<T>, T>
 {

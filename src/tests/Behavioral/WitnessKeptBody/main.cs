@@ -7,7 +7,7 @@ using WitnessKeptBody;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var (p, q) = (Ꮡ(new api.Pod(Name: "p")), Ꮡ(new api.Pod(Name: "q")));
     var c = lib.NewClient<ж<api.Pod>, ж<api.PodList>, lib.namedΔshapeDyn<ж<api.Pod>>, lib.apiꓸObjectΔshapeDyn<ж<api.PodList>>>(Ꮡ(new api.PodList()), p, q);
     var objs = c.Objects();

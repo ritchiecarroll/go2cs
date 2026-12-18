@@ -6,7 +6,7 @@ partial class main_package {
 
 internal delegate void handler(@string msg);
 
-internal static void invoke(this handler h, @string msg) { h(msg); }
+internal static partial void invoke(this handler h, @string msg) { h(msg); }
 
 internal static handler wrap(handler h) { return h; }
 
@@ -34,7 +34,7 @@ internal static handler makePlain(nint n) {
     });
 }
 
-internal static void main() {
+internal static partial void main() {
     var (h, label, err) = makeHandlers("go");
     fmt.Println(label, err);
     h.invoke("ping");

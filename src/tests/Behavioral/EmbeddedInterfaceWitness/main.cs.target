@@ -28,7 +28,7 @@ partial struct holder {
 
 internal static @string Write(this holder h, @string s) { return h.prefix + s; }
 
-internal static void check(@string label, any value) {
+internal static partial void check(@string label, any value) {
     if (value._<iolike.ReadWriter>(out var rw)) {
         fmt.Println(label, "ReadWriter: yes", rw.Read(), rw.Write("x"));
     } else {
@@ -57,7 +57,7 @@ internal partial struct LocalPromotion_inner /*dyn*/ {
     /*embed*/ public EmbeddedInterfaceWitness.iolike_package.Reader Reader;
 }
 
-public static void LocalPromotion() {
+public static partial void LocalPromotion() {
     var w = new LocalPromotion_inner(Reader: new iolike.Base(Tag: "local"));
     fmt.Println("local direct:", w.Reader.Read());
 
@@ -75,7 +75,7 @@ partial struct conflicted {
     /*embed*/ public EmbeddedInterfaceWitness.iolike_package.Reader Reader;
 }
 
-internal static void checkConflicted() {
+internal static partial void checkConflicted() {
     any v = new conflicted(Base: new iolike.Base(Tag: "conf"));
 
     var (_, ok) = v._<iolike.Reader>(ᐧ); if (ok) {
@@ -104,7 +104,7 @@ internal static @string Read(this pointerOnly recvᴛ) => recvᴛ.ReadWriter.Rea
 
 internal static @string Write(this ref pointerOnly p, @string s) { return "po:"u8 + s; }
 
-internal static void checkPointerOnly() {
+internal static partial void checkPointerOnly() {
     any ptr = Ꮡ(new pointerOnly());
 
     if (ptr._<iolike.ReadWriter>(out var rw)) {

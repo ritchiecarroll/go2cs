@@ -91,7 +91,7 @@ internal static void sliceOfArrays() {
     fmt.Println("slice of arrays", g[1][1].Δslots[0].n);
 }
 
-internal static void nestedField() {
+internal static partial void nestedField() {
     var s = slice<outer>([new(), new()]);
     var p = Ꮡ(s, 1).at(outer.Ꮡmids, 1).Ꮡcounter;
     p.n = 2;
@@ -101,7 +101,7 @@ internal static void nestedField() {
     fmt.Println("nested field and pointer method", s[1].mids[1].counter.n, s[0].mids[0].counter.n);
 }
 
-internal static void promotedMethod() {
+internal static partial void promotedMethod() {
     var s = slice<pouter>([new(), new()]);
     s[1].mids[1].counter.inc();
     var g = Ꮡ(s, 0).at(pouter.Ꮡmids, 1).inc;
@@ -127,7 +127,7 @@ partial struct R {
     internal Arr f;
 }
 
-internal static void k1NamedArrayField() {
+internal static partial void k1NamedArrayField() {
     ref var r = ref heap<R>(new R(f: new Arr(new S[]{new(n: 1), new(n: 1)}.array())), out var Ꮡr);
     var p = Ꮡr.of(R.Ꮡf).at<S>(1);
     p.n += 5;
@@ -261,7 +261,7 @@ partial struct Hp {
     internal Ap a;
 }
 
-internal static void methodValueEmbedPtr() {
+internal static partial void methodValueEmbedPtr() {
     var r = mkAp();
     var recvʗ1 = r[0].Ep;
     var f = recvʗ1.Bump;
@@ -321,7 +321,7 @@ partial struct wrap2 {
     internal wrap w;
 }
 
-internal static void methodValueFieldHop() {
+internal static partial void methodValueFieldHop() {
     var r = array<wrap>([new(new Elp(Ꮡ(new Ep()))), new(new Elp(Ꮡ(new Ep())))]);
     var recvʗ1 = r[0].@in.Ep;
     var f = recvʗ1.Bump;

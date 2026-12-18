@@ -377,7 +377,7 @@ internal class InterfaceImplTemplate : TemplateBase
                     bool shadowed = ShadowedMemberNames.Contains(simpleMethodName.TrimStart('@'));
 
                     result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' {(shadowed ? "explicit" : "implicit")} implementation mapped to promoted interface receiver method{(shadowed ? ", the struct's own member of that name shadows it" : "")}:\r\n        ");
-                    result.Append($"[{NonUserCodeAttribute}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
+                    result.Append($"[{ForwarderAttributes}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
                 else if (!methodOverriden && method.IsInaccessibleMarker && method.ForwardTargetReachable == false)
                 {
@@ -440,14 +440,14 @@ internal class InterfaceImplTemplate : TemplateBase
                             string staticMember = simpleMethodName.TrimStart('@');
                             string staticClass = ValueEmbedHopPromotedMethods?.Contains(staticMember) is true ? ValueEmbedHopPromotedClass! :
                                 ValueEmbedHopHolderClasses is not null && ValueEmbedHopHolderClasses.TryGetValue(staticMember, out string? holderClass) ? holderClass : ValueEmbedHopStaticClass;
-                            result.Append($"[{NonUserCodeAttribute}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{simpleMethodName}{method.GetGenericSignature()}({staticArgs});");
+                            result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{simpleMethodName}{method.GetGenericSignature()}({staticArgs});");
                             continue;
                         }
 
                         receiver = $"this.{ValueEmbedHop}";
                     }
 
-                    result.Append($"[{NonUserCodeAttribute}] {method.ReturnType} {method.GetSignature()} => {receiver}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");
+                    result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {receiver}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
             }
 

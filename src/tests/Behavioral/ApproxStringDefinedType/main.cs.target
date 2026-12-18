@@ -254,7 +254,7 @@ internal static @string order<T>(T t, nint n)
     return "none";
 }
 
-internal static @string show<T>(T t, Func<T, @string> str)
+internal static partial @string show<T>(T t, Func<T, @string> str)
     where T : /* ~string */ IByteSeq<T, byte>, IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return str(t) + "/"u8 + t.ToGoString(); }
 

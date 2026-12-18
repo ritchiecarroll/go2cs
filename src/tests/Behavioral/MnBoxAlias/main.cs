@@ -164,7 +164,7 @@ internal static void bumpCell(ref cell c) {
     c.v += 20;
 }
 
-internal static void writer2(Action first, Action second) {
+internal static partial void writer2(Action first, Action second) {
     ᐸꟷ(ready);
     first();
     resume.ᐸꟷ(new EmptyStruct());
@@ -173,7 +173,7 @@ internal static void writer2(Action first, Action second) {
     resume.ᐸꟷ(new EmptyStruct());
 }
 
-internal static void writer(Action write) {
+internal static partial void writer(Action write) {
     ᐸꟷ(ready);
     write();
     resume.ᐸꟷ(new EmptyStruct());

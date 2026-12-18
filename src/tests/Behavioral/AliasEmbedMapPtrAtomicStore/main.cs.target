@@ -19,7 +19,7 @@ partial struct extensionTypeDescriptor {
 internal static @string Kind(this ref extensionTypeDescriptor x) { return x.kind; }
 internal static libꓸExtensionDescriptor Descriptor(this ref extensionTypeDescriptor x) { return x.ExtensionDescriptor; }
 
-internal static @string describe(libꓸExtensionDescriptor d) {
+internal static partial @string describe(libꓸExtensionDescriptor d) {
     lib.ExtensionTypeDescriptor t = new extensionTypeDescriptorжExtensionTypeDescriptor(Ꮡ(new extensionTypeDescriptor(ExtensionDescriptor: d, kind: "ext")));
     lib.FieldDescriptor f = t;
     return fmt.Sprintf("%s %d %t %s %d"u8, t.Name(), t.Number(), t.IsExtension(), t.Kind(), f.Number() + t.Descriptor().Number());
@@ -33,7 +33,7 @@ partial struct outerDesc {
     /*embed*/ internal innerDesc innerDesc;
 }
 
-internal static @string describeDeep(libꓸExtensionDescriptor d) {
+internal static partial @string describeDeep(libꓸExtensionDescriptor d) {
     lib.FieldDescriptor f = new outerDescжFieldDescriptor(Ꮡ(new outerDesc(new innerDesc(d))));
     return fmt.Sprintf("%s %d %t"u8, f.Name(), f.Number(), f.IsExtension());
 }

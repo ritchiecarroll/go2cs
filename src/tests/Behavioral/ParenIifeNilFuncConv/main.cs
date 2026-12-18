@@ -6,7 +6,7 @@ partial class main_package {
 
 internal delegate nint handlerFunc(@string _);
 
-internal static nint call(this handlerFunc h, @string s) {
+internal static partial nint call(this handlerFunc h, @string s) {
     if (h == nil) {
         return -1;
     }

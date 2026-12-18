@@ -1183,6 +1183,35 @@ their depth, so neither can be ranked against the other.
      the same-depth pair below Far (S{lib.Handle; M}, M{N}, N{O}, O{P; Q}) prints Handle's value twice under go run,
      and an end-to-end build of it reports one GO2CS0003 naming Decode. -->
 
+## A value method called through a nil pointer can panic with Go's wrapper text where Go prints the nil-pointer text {#a-value-method-through-a-nil-pointer-panics-with-the-wrapper-text}
+
+**Symptom.** A struct `T` declares a value method `M`, a nil `*T` is converted to an interface that has `M`, and
+`M` is called through that interface in the same function (`var s I = p; s.M()`). Both programs panic, but Go's
+message can be `runtime error: invalid memory address or nil pointer dereference` where the converted program's is
+`value method pkg.T.M called using nil *T pointer`. The panic value is a `runtime.Error` in both programs.
+
+**Cause.** Go raises the `value method ...` text from the method wrapper it generates for `*T`, and go2cs raises the
+same text wherever a nil `*T` reaches a declared value method through an interface: the adapter for a conversion in
+the source, whether `T` is the package's own type or another package's (`time.Time` through `fmt.Stringer`), the
+shells a type assertion or type switch builds, and `reflect`. When Go's compiler can see the dynamic
+type at the call, as it can when the conversion and the call are in one function, it calls `T.M` on `*p` directly
+and prints the nil-pointer text instead, so Go's message depends on its optimizer. A call in another function, such
+as one taking the interface as a parameter that Go does not inline, prints the wrapper's text in both programs.
+
+**Workaround.** Test a recovered panic as a `runtime.Error` rather than by its text.
+<!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
+     204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
+     so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:909 (`ValueMethodRecvCall`), and
+     :1021 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
+     golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
+     closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
+     Pinned by NilValueMethodDynamicShell (routes 1 and 2; its nvlib sibling package and time.Time for a foreign
+     struct), NilPointerValueReceiverCall (route 1), GolibTests NilValueMethodShellTests (route 3) and GenTests
+     PointerAdapterValueMethodNilTests and ForeignPointerAdapterValueMethodNilTests (route 1). klog v2.140.0
+     -tests: 12 verdicts failed on this text, all through route 2. -->
+
 ## Package initialization outside the standard library: the limits {#package-initialization-outside-the-standard-library}
 A package outside the standard library initializes as Go does: package `main`'s entry point
 initializes every package of the program in Go's order before `main`

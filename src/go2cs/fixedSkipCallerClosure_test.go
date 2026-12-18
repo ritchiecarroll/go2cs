@@ -129,7 +129,7 @@ func markedFixedSkipFixture(t *testing.T, dir, goRoot, skipExpr string) map[stri
 		files = append(files, newFileEntry(file, pkg.CompiledGoFiles[i], false))
 	}
 
-	marked := computeNoInliningClosure(files, pkg.Types, pkg.TypesInfo, fixedSkipClosureApplies(pkg.Dir, goRoot))
+	marked := computeNoInliningClosure(files, pkg.Types, pkg.TypesInfo, fixedSkipClosureApplies(pkg.Dir, goRoot), pkg)
 
 	names := map[string]bool{}
 

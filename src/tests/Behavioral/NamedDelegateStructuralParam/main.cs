@@ -12,7 +12,7 @@ internal static @string tag(this Handler h) {
 
 public delegate @string Plain(nint _Δp0, @string _Δp1);
 
-internal static @string invoke(Func<nint, @string, @string> f, nint n, @string s) {
+internal static partial @string invoke(Func<nint, @string, @string> f, nint n, @string s) {
     return f(n, s);
 }
 

@@ -18,7 +18,7 @@ internal static nint Value⁔(/*this*/ Gauge g) { return (nint)g * 2; }
 
 public delegate nint Meter();
 
-internal static nint Value⁔(/*this*/ Meter m) { return m(); }
+internal static partial nint Value⁔(/*this*/ Meter m) { return m(); }
 
 partial struct Tally {
     public nint N;

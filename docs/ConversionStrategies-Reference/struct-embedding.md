@@ -732,9 +732,9 @@ type Client struct {
 ```csharp
 internal delegate @string cmdable(@string cmd);
 
-internal static @string Ping(this cmdable c) { return c("ping"); }
+internal static partial @string Ping(this cmdable c) { return c("ping"); }
 
-internal static @string Get(this cmdable c, @string key) { return c("get "u8 + key); }
+internal static partial @string Get(this cmdable c, @string key) { return c("get "u8 + key); }
 
 partial struct Client {
     /*embed*/ internal cmdable cmdable;

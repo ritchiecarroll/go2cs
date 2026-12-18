@@ -6,7 +6,7 @@ using Δsync = sync_package;
 
 partial class main_package {
 
-public static ж<T> Make<T, PTΔSetter>(@string s)
+public static partial ж<T> Make<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -15,7 +15,7 @@ public static ж<T> Make<T, PTΔSetter>(@string s)
     return p;
 }
 
-public static (bool, T) ZeroThenSet<T, PTΔSetter>(@string s)
+public static partial (bool, T) ZeroThenSet<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -26,7 +26,7 @@ public static (bool, T) ZeroThenSet<T, PTΔSetter>(@string s)
     return (wasNil, p.ValueSlot.ΔCopy());
 }
 
-public static (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
+public static partial (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -55,7 +55,7 @@ public static T Later<T, PTΔSetter>(@string s)
     return v.ΔCopy();
 }
 
-public static T Boxed<T, PTΔSetter>(@string s)
+public static partial T Boxed<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -65,7 +65,7 @@ public static T Boxed<T, PTΔSetter>(@string s)
     return a._<ж<T>>().ValueSlot.ΔCopy();
 }
 
-internal static void setOne<T, PTΔSetter>(ж<T> p, @string s)
+internal static partial void setOne<T, PTΔSetter>(ж<T> p, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 { PTΔSetter.Set(p, s); }
@@ -94,7 +94,7 @@ partial struct Holder<T, PTΔSetter>
     internal ж<T> p;
 }
 
-public static ж<T> Load<T, PTΔSetter>(this ref Holder<T, PTΔSetter> h, @string s)
+public static partial ж<T> Load<T, PTΔSetter>(this ref Holder<T, PTΔSetter> h, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -149,7 +149,7 @@ public partial interface Describe_PT<T> /*dyn*/ :
     void Set(@string _);
 }
 
-public static @string Describe<T, PTΔDescribe_PT>(@string s)
+public static partial @string Describe<T, PTΔDescribe_PT>(@string s)
     /* where PT : Describe_PT<T> (erased: PT renders as ж<T>) */
     where PTΔDescribe_PT : struct, Describe_PTΔshape<ж<T>, T>
 {

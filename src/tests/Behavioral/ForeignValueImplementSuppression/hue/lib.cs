@@ -25,7 +25,7 @@ internal static (uint32, uint32) Shade⁔(/*this*/ Gray g) {
 
 public delegate (uint32 l, uint32 a) Tinter();
 
-internal static (uint32, uint32) Shade⁔(/*this*/ Tinter f) { return f(); }
+internal static partial (uint32, uint32) Shade⁔(/*this*/ Tinter f) { return f(); }
 
 public static Tint Default = new Shade(L: 1, A: 2);
 public static Tint DefaultGray = new Gray(Y: 4);

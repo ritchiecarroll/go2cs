@@ -850,7 +850,7 @@ func main() {}
 		{"a return", "return ((any)(n).OrTypedNilOf())?._<Node>();"},
 		{"a parameter as an argument", "public static bool Arg<S>(ж<S> n)"},
 		{"a parameter as an argument", "return kind(((any)(n).OrTypedNilOf())?._<Node>());"},
-		{"a declaration", "public static nint Decl<S>(ж<S> n)"},
+		{"a declaration", "public static partial nint Decl<S>(ж<S> n)"}, // partial: its interface call keeps its frame (callerInliningAnalysis.go)
 		{"a declaration", "Node p = ((any)(n).OrTypedNilOf())?._<Node>();"},
 		{"an assignment", "p = ((any)(n).OrTypedNilOf())?._<Node>();"},
 		{"a composite-literal element and an explicit conversion", "public static slice<Node> Pair<S>(ж<S> a, ж<S> b)"},

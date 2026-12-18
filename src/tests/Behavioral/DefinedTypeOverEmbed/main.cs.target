@@ -112,7 +112,7 @@ internal static void poke(this ref X x) {
     x.Own = 3;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var d = ref heap<D>(new D(new S(U: Ꮡ(new U()))), out var Ꮡd);
     Ꮡd.of(D.ᏑT).set(3);
     fmt.Println(d.get());

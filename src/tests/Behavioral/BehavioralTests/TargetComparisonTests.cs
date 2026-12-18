@@ -373,6 +373,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCallerLineStackLocal() => CheckTarget("CallerLineStackLocal");
 
     [TestMethod]
+    public void CheckCallerViaCallDepth() => CheckTarget("CallerViaCallDepth");
+
+    [TestMethod]
+    public void CheckCallerViaInterface() => CheckTarget("CallerViaInterface");
+
+    [TestMethod]
     public void CheckCanonicalTypeIdentity() => CheckTarget("CanonicalTypeIdentity");
 
     [TestMethod]
@@ -2486,6 +2492,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNilSliceConversion() => CheckTarget("NilSliceConversion");
+
+    [TestMethod]
+    public void CheckNilValueMethodDynamicShell() => CheckTarget("NilValueMethodDynamicShell");
 
     [TestMethod]
     public void CheckNilVarNamedFuncConv() => CheckTarget("NilVarNamedFuncConv");

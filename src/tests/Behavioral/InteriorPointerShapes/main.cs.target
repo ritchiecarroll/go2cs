@@ -33,7 +33,7 @@ internal static uintptr wordOf(Func<nint, nint, nint> fʗp) {
     return (uintptr)GoFuncCookie.Of(f);
 }
 
-internal static nint callWord(uintptr x, nint a, nint b) {
+internal static partial nint callWord(uintptr x, nint a, nint b) {
     return GoFuncCookie.Func<Func<nint, nint, nint>>(x)(a, b);
 }
 

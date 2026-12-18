@@ -27,7 +27,7 @@ internal static void round(@string tag) {
     fmt.Println(tag, "size", s1, ok4, s2, ok5, s3, ok6);
 }
 
-internal static (@string, nint) primeLate() {
+internal static partial (@string, nint) primeLate() {
     return latelib.Prime();
 }
 

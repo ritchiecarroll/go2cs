@@ -113,6 +113,15 @@ func resetLoadScopedCaches() {
 	descriptorCompanionCacheLock.Lock()
 	descriptorCompanionCache = map[*types.Func][]int{}
 	descriptorCompanionCacheLock.Unlock()
+
+	// An imported package's no-inline set holds that package's objects from THIS load (callerInliningAnalysis.go).
+	importedNoInliningSetsLock.Lock()
+	importedNoInliningSets = map[*types.Package]map[types.Object]bool{}
+	importedNoInliningSetsLock.Unlock()
+
+	importedCallDepthCarrierSetsLock.Lock()
+	importedCallDepthCarrierSets = map[*types.Package]map[types.Object][]callDepthCarrier{}
+	importedCallDepthCarrierSetsLock.Unlock()
 }
 
 // collectCaptureModeMethods records every non-generic pointer-receiver method whose body

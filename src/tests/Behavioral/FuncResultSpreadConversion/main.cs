@@ -12,7 +12,7 @@ internal static (context.Context, context.CancelCauseFunc) pairS() {
     return context.WithCancelCause(context.Background());
 }
 
-internal static void use(context.Context ctx, Action<error> cancel) {
+internal static partial void use(context.Context ctx, Action<error> cancel) {
     cancel(errors.New("spread"));
     fmt.Println(ctx.Err(), context.Cause(ctx));
 }

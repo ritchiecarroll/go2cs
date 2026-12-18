@@ -11,7 +11,7 @@ partial class main_package {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string abcdˢ = "abcd"u8;
 
-internal static void main() {
+internal static partial void main() {
     var @in = new ifaceꓸInput(Resolver: new reg_TypesжunmarshalInputᴛ1_Resolver(reg.Global), Depth: 1);
     var (v, err) = @in.Resolver.FindByName((@string)"ab");
     fmt.Println(v + @in.Depth, err == nil);

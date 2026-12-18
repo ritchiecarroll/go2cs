@@ -42,7 +42,7 @@ partial interface Setter<T> {
     void Set(@string _);
 }
 
-public static T New<T, PTΔSetter>(@string s)
+public static partial T New<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -93,7 +93,7 @@ partial interface ResetPtr<T> :
 
 public static void Reset(this ref Count c) { c.C = 0; }
 
-public static T Cleared<T, PTΔResetPtr>(T vʗp)
+public static partial T Cleared<T, PTΔResetPtr>(T vʗp)
     /* where PT : ResetPtr[T] (erased: PT renders as ж<T>) */
     where PTΔResetPtr : struct, ResetPtrΔshape<ж<T>, T>
 {
@@ -110,7 +110,7 @@ partial struct Box<T, PTΔSetter>
     internal slice<T> items;
 }
 
-public static void Put<T, PTΔSetter>(this ref Box<T, PTΔSetter> b, @string s)
+public static partial void Put<T, PTΔSetter>(this ref Box<T, PTΔSetter> b, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -119,9 +119,9 @@ public static void Put<T, PTΔSetter>(this ref Box<T, PTΔSetter> b, @string s)
     b.items = append(b.items, v.ΔCopy());
 }
 
-internal static Ref apply(Func<@string, Ref> f, @string s) { return f(s); }
+internal static partial Ref apply(Func<@string, Ref> f, @string s) { return f(s); }
 
-public static bool SetOrSkip<T, PTΔSetter>(ж<T> p, @string s)
+public static partial bool SetOrSkip<T, PTΔSetter>(ж<T> p, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {

@@ -7,7 +7,7 @@ using SameNamePackagePromotion.meta;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     ref var r = ref heap<rbacv1.Role>(new rbacv1.Role(TypeMeta: new metav1.TypeMeta(Kind: "Role", APIVersion: "rbac/v1"), ObjectMeta: new metav1.ObjectMeta(Name: "reader")), out var Ꮡr);
     Ꮡr.of(rbacv1.Role.ᏑObjectMeta).SetSelfLink("/roles/reader");
     Ꮡr.of(rbacv1.Role.ᏑObjectMeta).SetLabels(new map<@string, @string>{["tier"] = "read"});

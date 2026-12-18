@@ -25,7 +25,7 @@ internal static void parenDeref(this ref Arr r) {
     ((r))[0].Inc();
 }
 
-internal static void parenIdent(this ref Arr r) {
+internal static partial void parenIdent(this ref Arr r) {
     Ꮡ(r.Value, 1).Inc();
     var f = Ꮡ(r.Value, 0).Inc;
     f();
@@ -45,7 +45,7 @@ internal static void bump(this ref C c) { c.x.n += 100; }
 
 partial struct Cs /*[2]C*/;
 
-internal static void indexCall(this ref Cs r) {
+internal static partial void indexCall(this ref Cs r) {
     (Ꮡ(r.Value, 1).get().Value).Inc();
     Ꮡ(r.Value, 0).bump();
     var f = Ꮡ(r.Value, 1).bump;

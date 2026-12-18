@@ -83,7 +83,11 @@ namespace go.testing_runtime;
 /// <c>-timeout</c>, …) are the only ones that could collide — Go's <c>-test.</c> prefix exists
 /// precisely to make collision impossible — and across all of GOROOT's non-<c>cmd</c> test sources
 /// exactly one such definition exists (<c>-v</c>, in <c>cmd/compile/internal/ssa</c>, which is not
-/// converted). The guard is cheap and the package's own flag rightly wins.
+/// converted). The guard is cheap and the package's own flag rightly wins. A test that defines one
+/// while it RUNS is a different case the guard cannot see, so a bare spelling is defined only when the
+/// host's own parse read it as a flag (<see cref="TestOptions.BareSpellings"/>): klog's calldepth-test
+/// calls <c>klog.InitFlags(nil)</c> inside the test, which defines <c>v</c>, and the pipeline starts the
+/// host with <c>-test.*</c> spellings alone.
 /// </para>
 /// </remarks>
 internal static class TestFlagBridge
@@ -234,17 +238,40 @@ internal static class TestFlagBridge
         // what flag.Parse() is about to read. TestOptions.Parse has already consumed them; these
         // definitions exist so the parse recognizes them, exactly as Go's -test.* definitions do.
         // Go's flag package strips one OR two leading dashes, so `--json` finds the name `json`.
-        registrar.Bool("json", options.Json, "emit go test -json events on stdout");
-        registrar.String("result", options.ResultFile ?? "", "write the run's result JSON to `file`");
-        registrar.String("junit", options.JUnitFile ?? "", "write the run's JUnit XML to `file`");
-        registrar.Bool("v", options.Verbose, "verbose: print additional output");
-        registrar.Bool("short", options.Short, "run smaller test suite to save time");
-        registrar.String("run", options.RunPattern, "run only tests and examples matching `regexp`");
-        registrar.String("skip", options.SkipPattern, "do not list or run tests matching `regexp`");
-        registrar.Int("count", options.Count, "run tests and benchmarks `n` times");
-        registrar.Int("parallel", options.Parallel, "run at most `n` tests in parallel");
-        registrar.String("shuffle", options.ShuffleValue, "randomize the execution order of tests and benchmarks");
-        registrar.Duration("timeout", options.Timeout, "panic test binary after duration `d`");
+        //
+        // Each is defined ONLY when TestOptions.Parse read it as a flag (TestOptions.BareSpellings).
+        // Go's testing defines no bare name at all, so a test is free to define one on
+        // flag.CommandLine while it runs: klog's calldepth-test calls klog.InitFlags(nil) inside
+        // TestCallDepth, which defines `v`, and a host that had defined every bare spelling at start
+        // turned that into "flag redefined: v" before any check ran (2026-12-16). The pipeline starts a
+        // host with -test.* spellings alone, so there it defines none; a person who types `-v` still
+        // has it parsed. The set is the host parse's own, not re-derived from the command line, so it
+        // agrees with what flag.Parse() reads: a value is never a spelling (`-skip -v`), and a value of
+        // "--" does not end the flags (`-skip -- -v`).
+        bool StartedWith(string name) => options.BareSpellings.Contains(name);
+
+        if (StartedWith("json"))
+            registrar.Bool("json", options.Json, "emit go test -json events on stdout");
+        if (StartedWith("result"))
+            registrar.String("result", options.ResultFile ?? "", "write the run's result JSON to `file`");
+        if (StartedWith("junit"))
+            registrar.String("junit", options.JUnitFile ?? "", "write the run's JUnit XML to `file`");
+        if (StartedWith("v"))
+            registrar.Bool("v", options.Verbose, "verbose: print additional output");
+        if (StartedWith("short"))
+            registrar.Bool("short", options.Short, "run smaller test suite to save time");
+        if (StartedWith("run"))
+            registrar.String("run", options.RunPattern, "run only tests and examples matching `regexp`");
+        if (StartedWith("skip"))
+            registrar.String("skip", options.SkipPattern, "do not list or run tests matching `regexp`");
+        if (StartedWith("count"))
+            registrar.Int("count", options.Count, "run tests and benchmarks `n` times");
+        if (StartedWith("parallel"))
+            registrar.Int("parallel", options.Parallel, "run at most `n` tests in parallel");
+        if (StartedWith("shuffle"))
+            registrar.String("shuffle", options.ShuffleValue, "randomize the execution order of tests and benchmarks");
+        if (StartedWith("timeout"))
+            registrar.Duration("timeout", options.Timeout, "panic test binary after duration `d`");
     }
 
     /// <summary>

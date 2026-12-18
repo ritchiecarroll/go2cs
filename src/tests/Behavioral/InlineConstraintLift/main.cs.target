@@ -22,11 +22,11 @@ public partial interface Show_T /*dyn*/ {
     @string Name();
 }
 
-public static @string Show<T>(T t)
+public static partial @string Show<T>(T t)
     where T : Show_T
 { return "<"u8 + t.Name() + ">"u8; }
 
-internal static @string show<T>(T t)
+internal static partial @string show<T>(T t)
     where T : Show_T
 { return "["u8 + t.Name() + "]"u8; }
 
@@ -35,7 +35,7 @@ public partial interface Label_T /*dyn*/ {
     nint Tag();
 }
 
-public static @string Label<T>(T t)
+public static partial @string Label<T>(T t)
     where T : Label_T
 {
     t = t.ΔCopy();
@@ -69,7 +69,7 @@ partial struct pair<T>
     internal T a, b;
 }
 
-internal static @string joined<T>(this pair<T> p)
+internal static partial @string joined<T>(this pair<T> p)
     where T : Show_T
 {
     p = p.ΔClone();
@@ -87,7 +87,7 @@ partial struct slot<T>
     internal T v;
 }
 
-internal static @string get<T>(this slot<T> s)
+internal static partial @string get<T>(this slot<T> s)
     where T : nameI
 { return s.v.Name(); }
 
@@ -95,7 +95,7 @@ public partial interface Both_C /*dyn*/ {
     nint Tag();
 }
 
-public static @string Both<A, B, C>(A a, B b, C c)
+public static partial @string Both<A, B, C>(A a, B b, C c)
     where A : Show_T
     where B : Show_T
     where C : Both_C
@@ -110,7 +110,7 @@ public partial interface Min_T<T> /*dyn*/ {
     bool Less(T _);
 }
 
-public static T Min<T>(T a, T b)
+public static partial T Min<T>(T a, T b)
     where T : Min_T<T>
 {
     a = a.ΔCopy();
@@ -122,7 +122,7 @@ public static T Min<T>(T a, T b)
     return a;
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(Show(new namer("x")));
     fmt.Println(show(new namer("y")));
     fmt.Println(Label(new tagged("t", 7)));

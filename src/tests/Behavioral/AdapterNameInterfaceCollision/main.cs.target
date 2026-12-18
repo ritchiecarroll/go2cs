@@ -29,7 +29,7 @@ internal static nint Remaining(this ref src s) {
     return len(s.data) - s.pos;
 }
 
-internal static @string viaForeign(Δio.Reader r) {
+internal static partial @string viaForeign(Δio.Reader r) {
     var buf = new slice<byte>(4);
     var (n, err) = r.Read(buf);
     if (err != nil) {
@@ -38,7 +38,7 @@ internal static @string viaForeign(Δio.Reader r) {
     return (@string)(buf.slice(0, n));
 }
 
-internal static @string viaLocal(Reader r) {
+internal static partial @string viaLocal(Reader r) {
     nint before = r.Remaining();
     var buf = new slice<byte>(3);
     var (n, err) = r.Read(buf);
