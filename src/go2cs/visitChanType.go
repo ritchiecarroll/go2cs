@@ -64,7 +64,7 @@ func (v *Visitor) emitDefinedChanType(elemGoType types.Type, identType types.Typ
 	// A lifted function-local type's Go name rides its accessibility record where one is written.
 	localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
 
-	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
+	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
 	// A DIRECTIONAL defined channel type carries its direction chain on the wrapper as TYPE-level descriptor
 	// cargo (increment E3 follow-up 7e-b): the marker stays `chan T` -- go2cs-gen dispatches the Channel
 	// template on that prefix -- and `[GoChanDir(...)]` beside it is what reflect's descriptor reads back,

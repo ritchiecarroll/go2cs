@@ -536,7 +536,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// parameters and constraints, as every other generic defined kind does (visitArrayType,
 			// visitMapType); the GoType string names the instantiation in those parameters' terms.
 			typeParams, constraints := v.getGenericDefinition(identType)
-			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(rhsType))
+			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+wrapperValueCloneAttr(rhsType))
 
 			// cmd/cgo writes a C struct no preamble defines as a type over runtime/cgo's Incomplete (cmd/cgo gcc.go,
 			// `incomplete`), a zero-size type Go only ever holds by pointer. A converted package does not reference

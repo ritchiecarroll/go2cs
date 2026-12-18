@@ -70,7 +70,7 @@ public static partial class deep_package
 
     // <TypeAccessibility>
     public partial interface Named {}
-    public partial struct Box<T, TΔNamed> {}
+    [GoTypeArgs("T")] public partial struct Box<T, TΔNamed> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

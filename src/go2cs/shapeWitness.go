@@ -33,6 +33,7 @@ import (
 	"go/types"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -4156,4 +4157,70 @@ func shapeWitnessErasedPosition(origin types.Object, i int) bool {
 
 	_, ok := pointerMethodCore(decl.tps[i])
 	return ok
+}
+
+// goTypeArgsAttr is the [GoTypeArgs] stamp of a generic named type declared through the pointer-method idiom, or "".
+// Its C# type does not spell Go's type arguments: an erased parameter is dropped (`Tagged<T>`) or held by a shape
+// witness (`Box<T, PTΔSetter>`), so golib would print `Box[main.Label,main.LabelжSetterΔshape]` where Go prints
+// `Box[main.Label,*main.Label]`, and a carrier's witness parameter is not one of Go's arguments either. The stamp
+// lists Go's parameters in order, each a C# type parameter by its emitted name or, for an erased one, a pointer to
+// its element's (`[GoTypeArgs("T", "*T")]`), and golib builds the name from it.
+func (v *Visitor) goTypeArgsAttr(identType types.Type) string {
+	named, ok := types.Unalias(identType).(*types.Named)
+
+	if !ok || named.TypeParams().Len() == 0 {
+		return ""
+	}
+
+	typeParams := named.TypeParams()
+	witness := v.shapeWitnessDeclOfList(named, nil, typeParams)
+
+	if witness == nil {
+		return ""
+	}
+
+	csName := func(typeParam *types.TypeParam) string {
+		name := typeParam.Obj().Name()
+
+		if csReservedTypeNames.Contains(name) {
+			name = getSanitizedIdentifier(name)
+		}
+
+		return name
+	}
+
+	args := make([]string, typeParams.Len())
+	erased := false
+
+	for i := range typeParams.Len() {
+		typeParam := typeParams.At(i)
+		args[i] = strconv.Quote(csName(typeParam))
+
+		if witness.tps[i] == nil {
+			continue
+		}
+
+		pointer, ok := pointerMethodCore(typeParam)
+
+		if !ok {
+			continue
+		}
+
+		elem, ok := types.Unalias(pointer.Elem()).(*types.TypeParam)
+
+		if !ok || elem.Index() >= typeParams.Len() || typeParams.At(elem.Index()) != elem || witness.tps[elem.Index()] != nil {
+			return ""
+		}
+
+		args[i] = strconv.Quote("*" + csName(elem))
+		erased = true
+	}
+
+	// A CARRIER (a type whose own methods call T's) gains a witness type parameter after Go's own, which golib would
+	// otherwise print as an argument: `Funcs[*pod]` is `Funcs<ж<pod>, podжAgentΔshape>`.
+	if !erased && !witness.carrier {
+		return ""
+	}
+
+	return fmt.Sprintf("[GoTypeArgs(%s)] ", strings.Join(args, ", "))
 }

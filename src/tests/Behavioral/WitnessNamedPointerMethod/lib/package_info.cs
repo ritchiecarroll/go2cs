@@ -70,7 +70,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct values<T, PΔMarkerPtr> {}
+    [GoTypeArgs("T", "*T")] internal partial struct values<T, PΔMarkerPtr> {}
     public partial interface First_P<T> {}
     public partial interface Marker {}
     public partial interface MarkerPtr<T> {}

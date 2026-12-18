@@ -80,9 +80,9 @@ public static partial class decl_package
     public partial interface Object {}
     public partial interface Setter<T> {}
     public partial interface named {}
-    [GoValueClone("last")] public partial struct Applier<C, CΔnamed> {}
+    [GoTypeArgs("C")] [GoValueClone("last")] public partial struct Applier<C, CΔnamed> {}
     [GoBoxViews] public partial struct L {}
-    public partial struct Store<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct Store<T, TΔObject> {}
     // </TypeAccessibility>
 
     // This package initializes from ᴛᴛinit (package_init.cs). A program's entry point runs

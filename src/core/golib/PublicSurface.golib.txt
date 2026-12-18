@@ -184,6 +184,9 @@ go.GoSyntheticPC
 go.GoTakesCSharpStringAttribute
 go.GoTestMatchingConsoleOutputAttribute
 go.GoTwinForwarderAttribute
+# go.GoTypeArgsAttribute: added 2026-12-16 with the pointer-method type-name cure, on each generic type whose C# type parameters are not Go's.
+# Ruled 2026-12-16 (10:35:51Z, GO with the stamp): a converter-emitted attribute, as GoNameAttribute; [go-tier2] by ruling
+go.GoTypeArgsAttribute
 go.GoTypeAliasAttribute
 go.GoTypeAttribute
 go.GoTypeOps

@@ -47,7 +47,7 @@ func (v *Visitor) writeFuncTypeDelegate(resultsSignature, parameterSignature str
 	// A func type declared inside a function body is lifted to member level, as every other local type kind is
 	// (liftLocalTypeDecl): C# declares no delegate in a method body. Its Go name rides [GoLocalName], so reflection
 	// prints `main.aFunc`, not the lifted `main.grouped_aFunc`. A package-level declaration is unchanged.
-	localName := v.localNameAttrFor(identType)
+	localName := v.localNameAttrFor(identType) + v.goTypeArgsAttr(identType)
 	name, target, finish := v.liftLocalTypeDecl(name, identType)
 
 	// The delegate's access follows its Go name at package level (getGoAccess: a Δ-led name is exported), as its

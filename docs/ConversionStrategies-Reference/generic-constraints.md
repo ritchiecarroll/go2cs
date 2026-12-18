@@ -446,7 +446,7 @@ instantiation, because the constraint's own `*T` term is the argument, so its ty
 (`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
 emitted in `package_info.cs`:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:149-169 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:168-189 -->
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
@@ -502,7 +502,7 @@ public static @string CoverForward<T, PTΔSetGetter>(@string s)
 The bridge is declared once in `package_info.cs`, generic over the callee interface's own type parameters, so every
 forward between the two interfaces with the same arrangement of type arguments shares it:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:174 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:194 -->
 ```csharp
     public readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
 ```
@@ -548,6 +548,29 @@ call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
 
+Neither C# type spells Go's type arguments, so the type's name would not be Go's: `Tagged<T>` has no argument where
+`PT` was, and `Box<T, PTΔSetter>` holds the witness struct there. The type's record in `package_info.cs` therefore
+carries Go's parameter list, a C# type parameter by name or a pointer to one, and golib builds the reflect and `%T`
+name from it: `[GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> {}` prints
+`main.Box[main.Label,*main.Label]` as Go does, and `Tagged[Label, *Label]` prints `main.Tagged[main.Label,*main.Label]`.
+A `Box` instantiated where `PT` reaches it through a bridge (`Box<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>>`)
+is named from the same stamp, so no witness or bridge appears in the name.
+`%v` prints no type name; `%#v` does, through the same name. A generic func type becomes a delegate, which has no
+record, so the delegate's own declaration carries the stamp: `[GoTypeArgs("T", "*T")] public delegate T FnOf<T>(T _)`
+prints `main.FnOf[main.Num,*main.Num]`. A generic type whose own methods call through a method constraint carries
+a witness type parameter that is not one of Go's arguments (`Funcs<T, TΔAgent>` for `type Funcs[T Agent]`), so it
+takes the stamp too: `[GoTypeArgs("T")]`, and `Funcs[*pod]` prints `main.Funcs[*main.pod]`.
+<!-- Carrier stamp: 2026-12-16, C1, NOTE 4 of P3 SEAT READ 85, ruled onto the stamp seat by COORD
+     20261216T140906Z. Before it `Funcs[*pod]` printed main.Funcs[*main.pod,main.podжAgentΔshape]. From here the
+     stamp is emitted where a parameter is erased OR the declaration is a witness carrier, so the "no other record
+     moves" below no longer holds: every carrier's record gains it. -->
+<!-- Delegate stamp: 2026-12-16, C1, folding P3 SEAT READ 85 SHOULD-FIX 1 (before it %T of a non-nil
+     Fn[Num, *Num] printed main.Fn[main.Num]). -->
+<!-- 2026-12-16, C1 (claude/c1-typename; COORD 20261216T103551Z ruled GO with the stamp). Before it %T printed
+     main.Tagged[main.Label] and main.Box[main.Label,main.LabelжSetterΔshape] (the retired Known issues entry
+     #pointer-method-type-name). The stamp is emitted only where a parameter is erased (goTypeArgsAttr,
+     shapeWitness.go), so no other record moves. -->
+
 Guarded by the `PointerMethodConstraint` behavioral test (both spellings and every shape above, values against Go),
 the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the unwitnessed refusals that do convert,
 the interface conversions among them, from the declaring package and from an importing one, values against Go), and by
@@ -555,6 +578,8 @@ the interface conversions among them, from the declaring package and from an imp
 `TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the five refusals, by their reasons),
 `TestPointerMethodNarrowerForwardPassesABridge` (the bridges of a narrower named constraint, of two inline constraints
 spelled alike and of a reordering callee, the caller's arity kept, each bridge declared once),
+`TestPointerMethodTypeArgsAreStamped` (the stamp on the erased and the witnessed form, none on a type with no
+erased parameter), GolibTests `ShapeWitnessTypeNameTests` (the name read from the stamp, and an unstamped control),
 `TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, the method call witnessed from its own
 source, the method value refused, a method through a self-referential constraint refused, a method of a generic
 type selecting through its receiver's `PT` refused, an unselected generic type's receiver keeping its `PT` beside a

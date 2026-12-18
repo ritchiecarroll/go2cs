@@ -75,7 +75,7 @@ public static partial class wrap_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Holder<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject> {}
+    [GoTypeArgs("T")] public partial struct Holder<T, TΔObject, TΔcheckꓸObject, TΔlibꓸObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

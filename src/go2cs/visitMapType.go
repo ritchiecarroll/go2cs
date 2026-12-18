@@ -115,7 +115,7 @@ func (v *Visitor) emitDefinedMapType(keyGoType, valueGoType types.Type, identTyp
 	// A lifted function-local type's Go name rides its accessibility record where one is written.
 	localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
 
-	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
+	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
 	goTypeAttr, goTypeComment := goTypeMarker(fmt.Sprintf("map[%s, %s]", rootGoTypeDescriptor(keyType), rootGoTypeDescriptor(valueType)))
 	// The map's own array lengths ride the wrapper as type-level descriptor cargo, each as a comment directly
 	// before the declaration: the KEY's as keyDimsComment (`/*key[2]*/`), then the element's as the dims comment
