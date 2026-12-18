@@ -989,7 +989,8 @@ func shapeWitnessFamilyKey(home *types.Package, iface *types.Named) string {
 }
 
 // shapeWitnessSatisfies reports whether a carrier's own witness for tp serves family: the same home, and the same
-// constraint or one that embeds it (shapeWitnessArg's same-family forward).
+// constraint or one that embeds it (shapeWitnessArg's same-family forward), or two of declPkg's own interfaces a bridge
+// joins (shapeWitnessViaArg), so the forward passes a bridge rather than an extra witness parameter.
 func shapeWitnessSatisfies(declPkg *types.Package, tp *types.TypeParam, family *shapeWitnessExtra) bool {
 	iface := shapeWitnessNamedConstraint(tp)
 
@@ -997,7 +998,13 @@ func shapeWitnessSatisfies(declPkg *types.Package, tp *types.TypeParam, family *
 		return false
 	}
 
-	return shapeWitnessFamilyKey(family.home, iface) == family.key || shapeWitnessEmbeds(iface, family.constraint)
+	if shapeWitnessFamilyKey(family.home, iface) == family.key || shapeWitnessEmbeds(iface, family.constraint) {
+		return true
+	}
+
+	_, bridged := shapeWitnessBridge(iface, family.constraint, declPkg)
+
+	return bridged
 }
 
 // shapeWitnessExtraNames is the witness parameter of each extra family of a carrier's type parameter tp, in order:
@@ -1699,6 +1706,13 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 
 			if types.Identical(enclosing, iface) || shapeWitnessEmbeds(enclosing, iface) {
 				return name, ""
+			}
+
+			// A constraint whose methods are the required one's, without being it or embedding it, forwards through a
+			// static bridge: two inline constraints spelled the same (one type in Go, two lifts in C#), or SetGetter[T]
+			// handed to Setter[T].
+			if via, ok := v.shapeWitnessViaArg(x, enclosing, iface, name, render, form); ok {
+				return via, ""
 			}
 
 			return "", fmt.Sprintf("the type parameter %s forwards a witness for %s where %s is required", x.Obj().Name(), x.Constraint(), iface.Obj().Name())
@@ -2622,6 +2636,252 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	}
 
 	return decl
+}
+
+// ShapeWitnessViaInfix joins a bridge witness's two interfaces: `SetterΔshapeViaSetGetter` serves Setter's witness
+// interface by forwarding to a SetGetter witness (shapeWitnessViaArg).
+const ShapeWitnessViaInfix = "Via"
+
+// shapeWitnessViaArg forwards the enclosing declaration's witness `name`, for its constraint `enclosing`, where a callee
+// requires a witness for `iface`: a different interface that `enclosing` neither is nor embeds, but whose every method
+// `enclosing` has with an identical signature. Go accepts the forward because PT's own constraint satisfies the
+// callee's; C# checks the witness interface nominally, so the site passes a BRIDGE, a static witness of the callee's
+// interface that forwards each method to the enclosing witness:
+//
+//	internal readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string s) => W.Set(self, s); }
+//
+// and the call reads `setOne<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>>(…)`. Two inline constraints spelled the
+// same are one Go type and two C# lifts, so they take a bridge too. The bridge is generic over the callee interface's
+// own type parameters, so one declaration serves every site forwarding between the two interfaces with the same
+// arrangement of type arguments; each of the enclosing interface's type arguments must be one of the callee's, and the
+// method signatures are compared at the bridge's own parameters, so the bridge compiles for every instantiation. Both
+// interfaces must be this package's own. ok is false where any of that fails, and the site is refused as before.
+func (v *Visitor) shapeWitnessViaArg(x *types.TypeParam, enclosing, iface *types.Named, name string, render bool, form shapeWitnessForm) (string, bool) {
+	if v.pkg == nil {
+		return "", false
+	}
+
+	plan, ok := shapeWitnessBridge(enclosing, iface, v.pkg)
+
+	if !ok {
+		return "", false
+	}
+
+	if !render {
+		return ShapeWitnessViaInfix, true
+	}
+
+	bridge := v.shapeWitnessBaseName(plan.callee) + ShapeWitnessSuffix + ShapeWitnessViaInfix + v.shapeWitnessBaseName(plan.caller)
+
+	// Another arrangement of the same two interfaces' type arguments is another bridge.
+	if !plan.identity {
+		for _, position := range plan.positions {
+			bridge += fmt.Sprintf("Δ%d", position)
+		}
+	}
+
+	v.recordShapeWitnessInterface(plan.callee)
+	v.recordShapeWitnessInterface(plan.caller)
+
+	if _, recorded := shapeWitnessPairs[bridge]; !recorded {
+		shapeWitnessPairs[bridge] = v.shapeWitnessViaDecl(bridge, plan.callee, plan.caller)
+	}
+
+	open, close := "<", ">"
+
+	if form != shapeWitnessCSharp {
+		open, close = "[", "]"
+	}
+
+	args := []string{v.shapeWitnessFormType(x, form)}
+
+	for _, arg := range typeListTypes(iface.TypeArgs()) {
+		args = append(args, v.shapeWitnessFormType(arg, form))
+	}
+
+	args = append(args, name)
+
+	return bridge + open + strings.Join(args, ", ") + close, true
+}
+
+// shapeWitnessBridgePlan is a bridge witness's shape (shapeWitnessViaArg): the callee's and the enclosing interface at the
+// bridge's own type parameters (the callee interface's), and where each enclosing type argument sits among them.
+type shapeWitnessBridgePlan struct {
+	callee, caller *types.Named
+	positions      []int
+	identity       bool
+}
+
+// shapeWitnessBridge reports whether a witness for enclosing, an interface of pkg, can serve as one for iface, another
+// interface of pkg, through a bridge: both name the same pointer, each of enclosing's type arguments is one of iface's,
+// and enclosing has each of iface's methods with an identical signature at the bridge's own parameters.
+func shapeWitnessBridge(enclosing, iface *types.Named, pkg *types.Package) (shapeWitnessBridgePlan, bool) {
+	callee, caller := iface.Origin(), enclosing.Origin()
+
+	for _, origin := range []*types.Named{callee, caller} {
+		if obj := origin.Obj(); obj.Pkg() == nil || obj.Pkg().Path() != pkg.Path() {
+			return shapeWitnessBridgePlan{}, false
+		}
+	}
+
+	calleeType, _ := iface.Underlying().(*types.Interface)
+	callerType, _ := enclosing.Underlying().(*types.Interface)
+
+	if calleeType == nil || callerType == nil {
+		return shapeWitnessBridgePlan{}, false
+	}
+
+	// The witness's self is the erased PT, the pointer both constraints name. This comparison is defensive: no Go
+	// reaches it, since a forward to a constraint without the pointer term is refused before a bridge is sought.
+	calleeTerm, calleeHasTerm := interfacePointerTermBesideMethods(calleeType, 0)
+	callerTerm, callerHasTerm := interfacePointerTermBesideMethods(callerType, 0)
+
+	if calleeHasTerm != callerHasTerm || (calleeHasTerm && !types.Identical(calleeTerm, callerTerm)) {
+		return shapeWitnessBridgePlan{}, false
+	}
+
+	calleeArgs := typeListTypes(iface.TypeArgs())
+	callerArgs := typeListTypes(enclosing.TypeArgs())
+	params := callee.TypeParams()
+
+	if params.Len() != len(calleeArgs) || caller.TypeParams().Len() != len(callerArgs) {
+		return shapeWitnessBridgePlan{}, false
+	}
+
+	// Each of the enclosing interface's type arguments, as one of the callee interface's own parameters.
+	own := make([]types.Type, params.Len())
+
+	for i := range params.Len() {
+		own[i] = params.At(i)
+	}
+
+	mapped := make([]types.Type, len(callerArgs))
+	positions := make([]int, len(callerArgs))
+	identity := len(callerArgs) == len(calleeArgs)
+
+	for j, arg := range callerArgs {
+		positions[j] = -1
+
+		for i, calleeArg := range calleeArgs {
+			if types.Identical(calleeArg, arg) {
+				positions[j] = i
+				break
+			}
+		}
+
+		if positions[j] < 0 {
+			return shapeWitnessBridgePlan{}, false
+		}
+
+		mapped[j] = own[positions[j]]
+		identity = identity && positions[j] == j
+	}
+
+	calleeAt, callerAt := callee, caller
+
+	if len(own) > 0 {
+		instance, err := types.Instantiate(nil, callee, own, false)
+
+		if calleeAt, _ = instance.(*types.Named); err != nil || calleeAt == nil {
+			return shapeWitnessBridgePlan{}, false
+		}
+	}
+
+	if len(mapped) > 0 {
+		instance, err := types.Instantiate(nil, caller, mapped, false)
+
+		if callerAt, _ = instance.(*types.Named); err != nil || callerAt == nil {
+			return shapeWitnessBridgePlan{}, false
+		}
+	}
+
+	calleeMethods, _ := calleeAt.Underlying().(*types.Interface)
+	callerMethods, _ := callerAt.Underlying().(*types.Interface)
+
+	if calleeMethods == nil || callerMethods == nil {
+		return shapeWitnessBridgePlan{}, false
+	}
+
+	for i := range calleeMethods.NumMethods() {
+		method := calleeMethods.Method(i)
+		found := false
+
+		for k := range callerMethods.NumMethods() {
+			if other := callerMethods.Method(k); other.Name() == method.Name() {
+				found = types.Identical(method.Type(), other.Type())
+				break
+			}
+		}
+
+		if !found {
+			return shapeWitnessBridgePlan{}, false
+		}
+	}
+	return shapeWitnessBridgePlan{callee: calleeAt, caller: callerAt, positions: positions, identity: identity}, true
+}
+
+// shapeWitnessViaDecl is a bridge witness (shapeWitnessViaArg), one line in package_info.cs: callee's witness interface
+// at the bridge's own parameters, each method forwarded to W, a witness of caller's.
+func (v *Visitor) shapeWitnessViaDecl(name string, callee, caller *types.Named) string {
+	access := "internal"
+
+	if shapeWitnessAccess(callee.Origin().Obj()) == "public" && shapeWitnessAccess(caller.Origin().Obj()) == "public" {
+		access = "public"
+	}
+
+	params := []string{}
+
+	for _, arg := range typeListTypes(callee.TypeArgs()) {
+		params = append(params, v.shapeWitnessDeclType(arg))
+	}
+
+	unused := func(candidate, alternate string) string {
+		for _, param := range params {
+			if param == candidate {
+				return alternate
+			}
+		}
+
+		return candidate
+	}
+
+	self := unused("T", "TΔself")
+	witness := unused("W", "WΔvia")
+	members := []string{}
+	it := callee.Underlying().(*types.Interface)
+
+	for i := range it.NumMethods() {
+		method := it.Method(i)
+		resultType, methodParams, methodArgs := v.shapeWitnessSignature(method)
+		forwarded := "self"
+
+		if methodArgs != "" {
+			forwarded += ", " + methodArgs
+		}
+
+		methodName := getSanitizedFunctionName(method.Name())
+		members = append(members, fmt.Sprintf("public static %s %s(%s) => %s.%s(%s);", resultType, methodName, shapeWitnessParams(self, methodParams), witness, methodName, forwarded))
+	}
+
+	typeParams := append(append([]string{self}, params...), witness)
+
+	return fmt.Sprintf("%s readonly partial struct %s<%s> : %s where %s : struct, %s { %s }", access, name, strings.Join(typeParams, ", "),
+		v.shapeWitnessInterfaceRefDecl(callee, self), witness, v.shapeWitnessInterfaceRefDecl(caller, self), strings.Join(members, " "))
+}
+
+// typeListTypes is a type list's types, none for a nil list.
+func typeListTypes(list *types.TypeList) []types.Type {
+	if list == nil {
+		return nil
+	}
+
+	result := make([]types.Type, list.Len())
+
+	for i := range list.Len() {
+		result[i] = list.At(i)
+	}
+
+	return result
 }
 
 // applyShapeWitnessSection writes the package's per-pair witnesses into package_info.cs, inside the package class after

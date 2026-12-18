@@ -148,6 +148,7 @@ internal static void main() {
     shapes();
     helpers();
     ifaces();
+    forwards();
 }
 
 } // end main_package

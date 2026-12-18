@@ -78,7 +78,55 @@ type SetGetter[T any] interface {
 func setOnly[T any, PT Setter[T]](p PT) { p.Set("x") }
 
 func Narrower[T any, PT SetGetter[T]](p PT) {
-	setOnly[T, PT](p) // REFUSED narrower-forward
+	setOnly[T, PT](p) // BRIDGED narrower-forward
+}
+
+type Labeled[T any, L any] interface {
+	*T
+	Set(string)
+	Label() L
+}
+
+func (r *Ref) Label() string { return "" }
+
+func Unmapped[T any, PT Labeled[T, string]](p PT) {
+	setOnly[T, PT](p) // REFUSED unmapped-forward
+}
+
+type Conv[A any, T any] interface {
+	*T
+	Conv(A) A
+}
+
+type ConvPlus[T any] interface {
+	*T
+	Conv(string) string
+}
+
+func (r *Ref) Conv(s string) string { return s }
+
+func convOne[T any, PT Conv[string, T]](p PT) { p.Conv("x") }
+
+func Concrete[T any, PT ConvPlus[T]](p PT) {
+	convOne[T, PT](p) // REFUSED concrete-forward
+}
+
+type KV[K comparable, V any, T any] interface {
+	*T
+	Put(K, V)
+}
+
+type VK[V any, K comparable, T any] interface {
+	*T
+	Put(K, V)
+}
+
+func (r *Ref) Put(int, int) {}
+
+func pairOne[K comparable, V any, T any, PT KV[K, V, T]](p PT, k K, v V) { p.Put(k, v) }
+
+func Repeated[X comparable, T any, PT VK[X, X, T]](p PT, x X) {
+	pairOne[X, X, T, PT](p, x, x) // REFUSED repeated-forward
 }
 
 func Use() {
@@ -89,6 +137,9 @@ func Use() {
 	_ = Named[Pair[int]]("e") // REFUSED generic-pointer
 	var r Ref
 	Narrower[Ref](&r)
+	Unmapped[Ref](&r)
+	Concrete[Ref](&r)
+	Repeated[int, Ref](&r, 1)
 }
 `
 
@@ -139,7 +190,9 @@ func methodsOnly[T any, PT M]()                     {}
 
 // TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops: both spellings are selected for a witness, and the
 // three shapes the witness does not carry are refused (GO2CS2013) on their own lines and nowhere else: a method value
-// through PT, a pointer to a generic type, and PT forwarded to a callee whose constraint its own neither is nor embeds.
+// through PT, a pointer to a generic type, and PT forwarded to a callee whose constraint its own neither is nor embeds
+// nor reaches through a bridge (one of its type arguments, string, is none of the callee's). The narrower forward a
+// bridge joins converts (TestPointerMethodNarrowerForwardPassesABridge).
 // PT converted to a non-empty interface converts, through its dynamic type.
 func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "pm", pointerMethodFixture)
@@ -153,8 +206,8 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 
 	sort.Strings(selected)
 
-	if fmt.Sprint(selected) != fmt.Sprint([]string{"Inline", "MethodValue", "Named", "Narrower", "ToInterface", "setOnly"}) {
-		t.Errorf("selected %v, want both spellings, the two refused bodies and the forwarding pair", selected)
+	if fmt.Sprint(selected) != fmt.Sprint([]string{"Concrete", "Inline", "MethodValue", "Named", "Narrower", "Repeated", "ToInterface", "Unmapped", "convOne", "pairOne", "setOnly"}) {
+		t.Errorf("selected %v, want both spellings, the two refused bodies and the forwarding functions", selected)
 	}
 
 	if refusal == nil {
@@ -164,7 +217,9 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 	reasons := map[string]string{
 		"REFUSED method-value":     "needs a witness delegate",
 		"REFUSED generic-pointer":  "is not to a non-generic named type this package can name",
-		"REFUSED narrower-forward": "forwards a witness for",
+		"REFUSED unmapped-forward": "forwards a witness for",
+		"REFUSED concrete-forward": "forwards a witness for",
+		"REFUSED repeated-forward": "forwards a witness for",
 	}
 
 	got := map[int]string{}
@@ -322,6 +377,131 @@ func main() {
 
 	if t.Failed() {
 		t.Logf("main.cs:\n%s", main)
+	}
+}
+
+// TestPointerMethodNarrowerForwardPassesABridge: PT forwarded to a callee whose constraint is another interface of the
+// package that PT's own constraint satisfies passes a bridge witness (shapeWitnessViaArg), a static witness of the
+// callee's interface forwarding each method to the caller's: a narrower named constraint, two inline constraints
+// spelled alike, and a callee whose type arguments reorder the caller's. No forward adds a witness parameter to the
+// caller, and each bridge is declared once, generic over the callee interface's own type parameters. The behavioral
+// guard is PointerMethodConstraint (forwards.go).
+func TestPointerMethodNarrowerForwardPassesABridge(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/ptbridge\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Tally struct{ N int }
+
+func (t *Tally) Set(s string) { t.N += len(s) }
+func (t *Tally) Get() string  { return "" }
+func (t *Tally) Put(n int)    { t.N += n }
+func (t *Tally) Peek() int    { return t.N }
+
+type Setter[T any] interface {
+	*T
+	Set(string)
+}
+
+type SetGetter[T any] interface {
+	*T
+	Set(string)
+	Get() string
+}
+
+func setOne[T any, PT Setter[T]](p PT, s string) { p.Set(s) }
+
+func Narrower[T any, PT SetGetter[T]](p PT, s string) { setOne[T, PT](p, s) }
+
+func inlineSet[T any, PT interface {
+	*T
+	Set(string)
+}](p PT, s string) {
+	p.Set(s)
+}
+
+func InlineForward[T any, PT interface {
+	*T
+	Set(string)
+}](p PT, s string) {
+	inlineSet[T, PT](p, s)
+}
+
+type Putter[V any, T any] interface {
+	*T
+	Put(V)
+}
+
+type Holder[T any, V any] interface {
+	*T
+	Put(V)
+	Peek() V
+}
+
+func putOne[T any, V any, PT Putter[V, T]](p PT, v V) { p.Put(v) }
+
+func Reordered[T any, V any, PT Holder[T, V]](p PT, v V) { putOne[T, V, PT](p, v) }
+
+func main() {
+	var t Tally
+	Narrower[Tally](&t, "a")
+	InlineForward[Tally](&t, "b")
+	Reordered[Tally](&t, 3)
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	out := filepath.Join(options.go2csPath, "src", "example.com", "ptbridge")
+	main := readGenerated(t, filepath.Join(out, "main.cs"))
+	info := readGenerated(t, filepath.Join(out, "package_info.cs"))
+
+	for _, arm := range []struct{ name, text, want string }{
+		{"a narrower forward passes the bridge", main, "setOne<T, SetterΔshapeViaSetGetter<ж<T>, T, PTΔSetGetter>>(p, s);"},
+		{"the narrower forward's caller keeps its arity", main, "Narrower<T, PTΔSetGetter>(ж<T> p, @string s)"},
+		{"two inline constraints spelled alike are bridged", main, "inlineSet<T, inlineSet_PTΔshapeViaInlineForward_PT<ж<T>, T, PTΔInlineForward_PT>>(p, s);"},
+		{"a reordering forward names its positions", main, "putOne<T, V, PutterΔshapeViaHolderΔ1Δ0<ж<T>, V, T, PTΔHolder>>(p, v);"},
+		{"the reordering caller keeps its arity", main, "Reordered<T, V, PTΔHolder>(ж<T> p, V v)"},
+		{"the bridge forwards to the caller's witness", info, "readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }"},
+		{"a reordering bridge instantiates the caller at its own parameters", info, "PutterΔshapeViaHolderΔ1Δ0<TΔself, V, T, W> : PutterΔshape<TΔself, V, T> where W : struct, HolderΔshape<TΔself, T, V>"},
+	} {
+		if !strings.Contains(arm.text, arm.want) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+
+	if strings.Contains(main, "Δmainꓸ") {
+		t.Errorf("a forward added an extra witness parameter:\n%s", main)
+	}
+
+	if n := strings.Count(info, "struct SetterΔshapeViaSetGetter<"); n != 1 {
+		t.Errorf("SetterΔshapeViaSetGetter declared %d times, want once", n)
 	}
 }
 
