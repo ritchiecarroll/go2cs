@@ -4118,6 +4118,18 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWaitGroupReuse() => CheckTarget("WaitGroupReuse");
 
     [TestMethod]
+    public void CheckWindowsIocpAsyncBufferLifetime() => CheckTarget("WindowsIocpAsyncBufferLifetime");
+
+    [TestMethod]
+    public void CheckWindowsIocpContainerOf() => CheckTarget("WindowsIocpContainerOf");
+
+    [TestMethod]
+    public void CheckWindowsIocpRearmUnderCancel() => CheckTarget("WindowsIocpRearmUnderCancel");
+
+    [TestMethod]
+    public void CheckWindowsIocpTwoOverlappeds() => CheckTarget("WindowsIocpTwoOverlappeds");
+
+    [TestMethod]
     public void CheckWindowsNewCallback() => CheckTarget("WindowsNewCallback");
 
     [TestMethod]

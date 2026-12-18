@@ -316,7 +316,11 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		if len(exprs) == 1 && callArgs == nil && !spreadArg && (tupleHoist != nil || shortCircuit) {
 			if innerCall, isCall := expr.(*ast.CallExpr); isCall {
 				if tuple, isTuple := v.getExprType(innerCall).(*types.Tuple); isTuple && tuple.Len() > 1 {
+					queuedBefore := len(v.pendingSyscallKeepAlive)
+					savedSpreadSink := v.overlappedDoorSpreadSink
+					v.overlappedDoorSpreadSink = !shortCircuit && !globalFieldHoist
 					innerExpr := v.convExpr(innerCall, contexts)
+					v.overlappedDoorSpreadSink = savedSpreadSink
 					tempNames := make([]string, tuple.Len())
 
 					if shortCircuit {
@@ -348,6 +352,14 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 						tupleHoist.WriteString(v.indent(v.indentLevel))
 						tupleHoist.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), innerExpr))
 						tupleHoist.WriteString(v.newline)
+
+						// The user-owned IOCP door's after-call statements run right after the call, ahead of
+						// any condition its results feed (overlappedDoor.go).
+						for _, statement := range v.takeOverlappedDoorStatements(queuedBefore) {
+							tupleHoist.WriteString(v.indent(v.indentLevel))
+							tupleHoist.WriteString(statement)
+							tupleHoist.WriteString(v.newline)
+						}
 					}
 
 					// A result converts into its parameter as a written argument does: a func of another func type

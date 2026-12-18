@@ -204,6 +204,10 @@ private static unsafe (uintptr r1, uintptr r2, Errno err) syscalln(nuint fn, Rea
         ? NativeStructMarshal.CallDeep(words, fn, &callNative)
         : callNative(fn, words);
 
+    // The user-owned completion port's door reads this call's last error after the statement that
+    // made it (golib GoOverlappedDoor.Submitted / Harvested / the handle observers).
+    go.golib.GoOverlappedDoor.NoteFunnelError(lastError);
+
     return (r1, r2, (Errno)(uint32)lastError);
 }
 

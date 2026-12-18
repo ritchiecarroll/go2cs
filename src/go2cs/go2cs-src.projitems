@@ -785,6 +785,8 @@
     <None Include="$(MSBuildThisFileDirectory)oracleTestArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)oracleVetOffRefusal_integration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)orphanDisclosureCheck_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)overlappedDoor.go" />
+    <None Include="$(MSBuildThisFileDirectory)overlappedDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageClassNaming_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageLevelAnonStructLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageLevelLiteralLiftAccess_test.go" />

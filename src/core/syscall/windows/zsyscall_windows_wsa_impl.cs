@@ -872,11 +872,16 @@ partial class syscall_package
         uintptr address = 0;
 
         if (Ꮡo != nil) {
-            if (!GoAsyncIO.TryGetOperationAddress(Ꮡo, out nuint native)) {
+            if (GoAsyncIO.TryGetOperationAddress(Ꮡo, out nuint native)) {
+                address = native;
+            }
+            else if (go.golib.GoOverlappedDoor.TryLookup(Ꮡo, (uintptr)s, out uintptr doorBlock)) {
+                // A program's own completion port: cancel the door's copy, the one the kernel holds.
+                address = doorBlock;
+            }
+            else {
                 return ((error)ERROR_NOT_FOUND);
             }
-
-            address = native;
         }
 
         var (r1, _, e1) = Syscall(procCancelIoEx.Addr(), 2, (uintptr)s, address, 0);
