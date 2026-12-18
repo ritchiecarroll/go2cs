@@ -1199,6 +1199,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
 
     [TestMethod]
+    public void CheckGenericFuncTypeArgImplement() => CheckTarget("GenericFuncTypeArgImplement");
+
+    [TestMethod]
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]

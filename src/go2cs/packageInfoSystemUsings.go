@@ -48,19 +48,7 @@ var packageInfoSystemClashes []string
 // An external test package's package_info.cs also carries `using static` of the package it tests, so that package's
 // names count with its own.
 func systemUsingClashes(pkg *types.Package) []string {
-	if pkg == nil {
-		return nil
-	}
-
-	scopes := []*types.Scope{pkg.Scope()}
-
-	if tested, isExternalTest := strings.CutSuffix(pkg.Path(), "_test"); isExternalTest {
-		for _, imported := range pkg.Imports() {
-			if imported.Path() == tested {
-				scopes = append(scopes, imported.Scope())
-			}
-		}
-	}
+	scopes := packageInfoTypeScopes(pkg)
 
 	enumName := func(name string) bool { return name == "MethodImplOptions" || name == "EditorBrowsableState" }
 	seen := map[string]bool{}
@@ -96,6 +84,27 @@ func systemUsingClashes(pkg *types.Package) []string {
 	}
 
 	return clashes
+}
+
+// packageInfoTypeScopes returns the scopes whose names a package_info.cs of pkg reads bare: pkg's own, and for an
+// external test package the scope of the package it tests, whose `using static` the file also carries. Nil for a nil
+// pkg.
+func packageInfoTypeScopes(pkg *types.Package) []*types.Scope {
+	if pkg == nil {
+		return nil
+	}
+
+	scopes := []*types.Scope{pkg.Scope()}
+
+	if tested, isExternalTest := strings.CutSuffix(pkg.Path(), "_test"); isExternalTest {
+		for _, imported := range pkg.Imports() {
+			if imported.Path() == tested {
+				scopes = append(scopes, imported.Scope())
+			}
+		}
+	}
+
+	return scopes
 }
 
 // respellSystemAttributes rewrites a holder declaration or a forwarder line, in either spelling, to the short one

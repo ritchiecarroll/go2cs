@@ -1234,6 +1234,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
 
     [TestMethod]
+    public void CheckGenericFuncTypeArgImplement() => CheckTarget("GenericFuncTypeArgImplement");
+
+    [TestMethod]
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]

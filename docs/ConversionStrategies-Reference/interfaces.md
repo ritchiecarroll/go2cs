@@ -2725,6 +2725,28 @@ The csproj template also imports `System.Numerics` as a global using, so the sam
 
 Foreign types are always package-qualified already (dotted) and are left untouched; a name listed without arity can root a reference that would not have collided (ValueAndInterfaceEmbedUnion's `Converter` interface, beside the generic `System.Converter<TInput, TOutput>`), which is harmless. (Guarded by the `SystemCollidingTypeName` behavioral test.)
 
+Only a name the package itself declares is rooted. The converter writes a Go func type as the framework delegate,
+`Action` or `Func<…>`, so a generic type instantiated over one records the delegate bare, and rooting it at the
+package class named a type that does not exist there (CS0426). The rooter consults the listed names the package
+declares as package-scope types, with those of the package an external test package tests, so a delegate stays
+bare beside a declared `Int32` that is rooted:
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeArgImplement/package_info.cs:39-43 -->
+```csharp
+[assembly: GoImplement<Box<Action>, Getter>]
+[assembly: GoImplement<Box<Func<go.main_package.Int32, go.main_package.Int32>>, Getter>]
+[assembly: GoImplement<Box<Func<nint, @string>>, Getter>]
+[assembly: GoImplement<Box<Func<nint>>, Getter>]
+[assembly: GoImplement<Box<go.main_package.Int32>, Getter>]
+```
+
+A type declared inside a function is lifted under a prefixed name (`main_Int32`), so it never reaches the set's
+spelling.
+<!-- G, 2026-12-16, P3's NOTE2 from the C2 #7 read. At the base converter the row's package_info roots every
+     Action and Func, CS0426 x8. -->
+Guarded by: `GenericFuncTypeArgImplement` (`Box` over a func type with no parameters, with parameters and results,
+inside a slice and a map, over a declared `Int32` and a func of it, and a pointer-receiver `PBox`; values vs Go).
+
 ## A name both `-tests` variant classes declare is qualified with the FILE's anchor class
 The same file-scope ambiguity has a second source under `-tests`. The test metadata carries a
 `using static` for the package under test (`<pkg>_package`), for its internal test bridge

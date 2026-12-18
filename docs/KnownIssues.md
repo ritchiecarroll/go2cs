@@ -1368,6 +1368,30 @@ func type, `named(double)(7)`. Both build and run as in Go.
      main.cs(14,32) CS0246 for the call, while `f := (func(int) int)(double); f(8)` and `(named)(double)(7)` build
      and print Go's 16, 14 and 2. Same emission at the AL2 fold 3 base. -->
 
+## A method promoted through hidden fields of two other packages cannot be called from a third {#a-method-promoted-through-hidden-fields-of-two-other-packages}
+
+**Symptom.** A package declares an exported struct over an unexported interface it embeds:
+`type Inner struct{ decI }` in lib2. A second package holds that struct inside an unexported struct of its own and
+exports a struct over that: `type chainHolder struct{ lib2.Inner }` and `type Chain struct{ chainHolder }` in lib.
+Go promotes `Decode` to `Chain`. A third package that calls `c.Decode()` on a `lib.Chain`, embeds `lib.Chain` and
+calls `Decode` through it, or converts a `lib.Chain` to an interface with `Decode`, does not build (CS1061 at the
+call, CS0117 in the interface adapter).
+
+**Cause.** The middle package cannot name the first package's unexported interface, so it records nothing that
+ties `Chain` to the promoted method, and go2cs-gen writes `Chain` no member for it. The caller cannot walk to
+`Inner` either: the field between them is unexported, so it is internal to the middle package's assembly.
+
+**Workaround.** None in the calling package. The middle package can declare an exported method that calls the
+promoted one, `func (c Chain) Decode() string { return c.chainHolder.Decode() }`; with it, the third package's
+call, embed and interface conversion build and run as in Go.
+<!-- 2026-12-16 (G, NOTE2 seat, COORD's order to disclose and pin the chain found in the SF1-NOTE1 read). Measured
+     on a three-package row, plain and with the workaround, against go run: at the SF1-NOTE1 converter and
+     go2cs-gen the plain row fails in main (CS1061 x2, CS0117 x2) and the workaround matches go run. Before
+     SF1-NOTE1 the middle package recorded the promotion through lib2's decI and failed to build itself (CS0122),
+     with or without the workaround; this entry describes the shape once both seats land. Pinned by
+     TestPromotionChainThroughThreePackagesPinned (src/go2cs/promotionChainThreePackagesPin_test.go), which holds
+     on either side of SF1-NOTE1 and turns red when lib records the chain through something it can name. -->
+
 ## A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes

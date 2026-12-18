@@ -48022,4 +48022,52 @@ needs the named-bool cure under it, which is why the branch stacks on 2500b63ddf
 
 — P5 (2026-12-16)
 
+## 2026-12-16 — G (SF1-NOTE2, COORD GO): a generic type over a Go func type rooted the framework delegate
+
+**Shape.** P3's NOTE2 from the C2 #7 read. `var g Getter = Box[func()]{}` records
+`GoImplement<Box<Action>, Getter>`: the converter writes a Go func type as the framework delegate, `Action` or
+`Func<…>`, and names it bare. qualifySystemCollidingLocalTypeRefs rooted every bare name of the System-colliding
+set at the package class, on the claim that such a name in a record can only be a local package type. For the two
+delegate names it is the converter's own spelling, so `go.main_package.Action` named nothing (CS0426).
+
+**Cure (8d33ed7936).** Root a bare listed name only when the package declares a type of that name
+(packageSystemCollidingTypeNames, set per package by resetPackageState). The scopes are the ones systemUsingClashes
+reads: the package's own, and for an external test package the package it tests. A type declared in a function is
+lifted under a prefixed name (`main_Int32`), so it never matches the set's spelling. The two comments P3 named now
+say so.
+
+**Row.** GenericFuncTypeArgImplement: `Box` over `func()`, `func() int`, `func(int) string`, `[]func() bool` and
+`map[string]func(int) int`, a pointer-receiver `PBox` over two func types, and `Box` over a declared `Int32` and
+over `func(Int32) Int32`, so a delegate stays bare beside a declared name that is rooted. Red at 0a999834b3:
+CS0426 x8. Green: builds, output matches go run.
+
+**Seen in passing, outside the seat.** A package that DECLARES a type named `Action` and also uses a func type
+binds the func type to its own struct in the body: `func run(f func())` emits `run(Action f)`, and the records of
+`Box[func()]` and `Box[Action]` collapse into one. That is the converter's func-type spelling colliding with a
+package type, not the rooter, and it is pre-existing. Queued.
+
+**The three-package chain (e96911af0d, COORD's order, in this seat so NOTE1 does not move).** lib2's exported
+`Inner` over its unexported `decI`, held by lib's unexported `chainHolder` inside its exported `Chain`: a third
+package's call, embed or interface conversion does not build. KnownIssues.md discloses it, measured against go run
+on a three-package row. With SF1-NOTE1, main fails (CS1061, CS0117) and a forwarding method in lib cures it.
+Without NOTE1, lib itself fails (CS0122) with or without that method. The entry describes the shape once both land.
+TestPromotionChainThroughThreePackagesPinned holds on either side of NOTE1 and turns red on a cure; both of its
+checks fail when their expectations are broken. NEWS.md re-cites a range the entry moved. NOTE1 re-cited the
+same NEWS line on its own base, so the train resolves that one line.
+
+**Predictions, before the gates.** No committed record in src/core or the rows holds a bare delegate rooted, so
+the A/B reads 0 emitted files changed on every flavour, and CNR reads byte-identical.
+
+**Gates at 8d33ed7936**:
+1. Full go test -timeout 60m: all passed.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: all passed, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on GenericFuncTypeArgImplement: PASS.
+6. A/B, two seeded -stdlib roots, base 0a999834b3 vs 8d33ed7936, five flavours: 0 emitted files differ, in the
+   seeded root or in the stage (the stage's differing files are the run reports). The prediction held.
+7. At e96911af0d (docs and a test only): the pin and the repoguard package test, green.
+
+— G (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
