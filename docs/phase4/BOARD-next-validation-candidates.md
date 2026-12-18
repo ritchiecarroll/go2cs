@@ -47448,4 +47448,54 @@ path hash in generated file names.
 
 — G (2026-12-17)
 
+## 2026-12-17 — G (SF1-NOTE1 fold 3, the account-A reviewer's OPEN 1 on fold 2): a field at any depth ranks against a promoted method
+
+**What the reviewer found.** Fold 2 ranked a field against a promoted method only at the first level below the
+struct. Go ranks every occurrence of a name by depth, a field counting like a method, so a field two levels down
+still hides a method three levels down, and ties one at its own depth. go2cs-gen promoted the method in both
+shapes: `Tie2`, `Tie2P` and `Field2` had a method Go says they do not have. A field reached through another
+package's embed went unranked too, so `LibMethod` kept a forwarder Go does not promote.
+
+**Cure (e0ee0d1969, on claude/g-sf1-note1-defgen, on top of fe70820564).**
+- The walk below a struct now records every field at its depth: through defined types, with generic type
+  arguments substituted, and through another package's embeds as compiled metadata shows them.
+- The hide check, the cross-package forwarder mint and the cross-declared rival all ask one question: does a
+  field of the name sit at or above the method's depth? A field that hides or ties the method stops it.
+- Where another package's struct holds the name below an embed this assembly cannot see, the field's depth
+  cannot be read. When that depth could decide the selection, the type is refused with GO2CS0003 instead of
+  guessed. When the method is shallower than the deepest field could be, it is forwarded as before.
+
+**Red and green.**
+- PromotedShallowestSelection gains Tie2, Tie2P, Tie2D, Tie2G, Field2, Method2, LibField and LibMethod, a
+  reflect probe of each method list, and a lib wrapper whose field sits under a foreign embed. With the
+  generator at fe70820564, five of its lines differ from Go; at the fold it gives OUTPUT MATCH.
+- GenTests: CrossPackagePromotedForwarderTests gains the deeper field, the foreign-embed field, a deeper-field
+  control and the unreadable-depth refusal; five arms are red at the base. Full GenTests pass, 0 failed.
+- Plants: ten sites (nine generator, one row), each failing its own test by name, each restore byte-identical.
+
+**Footprint.** The converter source is byte-identical to fe70820564, so -stdlib and -tests emission cannot move.
+The generated-source A/B (go2cs.slnx at both refs) moves only in the new row's own files. No forwarder outside
+the row is newly hidden: the standard library's field-hidden methods were all at the first level, which fold 2
+already handled. Every other difference is the tree path in `#line` directives and the path hash in generated
+file names and their headers.
+
+**Binary compatibility.** Fold 2's removals break callers built against 1.26.11.1: seven members of
+internal/abi on each of its six assets, the only failures push-nuget's guard read in a pack-only rehearsal of
+fold 3 (42 of them). ff86129ef1 adds the apicompat-generated entries and a selftest cap that bounds them.
+`CompatibilitySuppressions.xml` announces each, on the reference and every runtime asset, and the release notes'
+Upgrading section says such a caller must rebuild. `<GoBreakFloor>` already names 1.26.12.1.
+
+**Gates at 2e05e9f836** (the docs re-cite on top of e0ee0d1969; the guard at ff86129ef1):
+1. Full go test: pass.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole: pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors, at the fold and at fe70820564.
+6. The behavioral runner on every Promot, Embed and DefinedType row: PASS.
+7. push-nuget's binary-compatibility guard over the pack-only rehearsal: 42 failures without the entries, CLEAN
+   with them (every asset compared); the break floor and the pack floor CLEAN.
+8. Test-GoApiCompat.ps1: pass, 0 failed.
+
+— G (2026-12-17)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
