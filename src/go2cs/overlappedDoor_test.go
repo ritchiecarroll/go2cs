@@ -646,6 +646,20 @@ var procWriteFile *syscall.LazyProc
 var tb byte
 var ftr, _, _ = syscall.SyscallN(procWriteFile.Addr(), 7, uintptr(unsafe.Pointer(&tb)), 1, 0, 0)
 `, "WriteFile call in a package-level initializer cannot pass a pointer", nil, "package main\n\nfunc main() {}\n"},
+	// Controls: a pointer in a funnel call that has a statement around it converts, in a function literal of a
+	// package-level initializer and in a return statement.
+	{"pkgfunclitbuf.go", `
+var lb byte
+var writer = func(h uintptr) uintptr {
+	r1, _, _ := syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(&lb)), 1, 0, 0)
+	return r1
+}
+`, "", nil, ""},
+	{"retbuf.go", `
+func retBuf(h uintptr, b *byte) (uintptr, uintptr, syscall.Errno) {
+	return syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+}
+`, "", nil, ""},
 	// A function literal in a package-level initializer has its own statements.
 	{"pkgfunclit.go", `
 var closer = func(h uintptr) uintptr {
