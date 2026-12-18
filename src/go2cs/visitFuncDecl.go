@@ -2838,6 +2838,9 @@ var linknameForwardTargets = map[string]bool{
 	"reflect.mapassign":   true,
 	"reflect.mapaccess":   true,
 	"reflect.unsafe_New":  true,
+	// reflect2's typelinks2 pull (type_map.go), the type table its TypeByName walks. Bodyless in reflect (the runtime
+	// pushes it); the bridge answers reflect's own managed typelinks, which has no linker table and returns none.
+	"reflect.typelinks": true,
 }
 
 // linknameForwardHandleElsewhere names linknameForwardTargets rows that packageFuncAccess widens
@@ -2899,6 +2902,7 @@ var linknameForwardBridges = map[string]string{
 	"reflect.mapassign":    "reflect.GoLinknameMapassign",
 	"reflect.mapaccess":    "reflect.GoLinknameMapaccess",
 	"reflect.unsafe_New":   "reflect.GoLinknameUnsafeNew",
+	"reflect.typelinks":    "reflect.GoLinknameTypelinks",
 }
 
 // linknameForwardPushOnly names linknameForwardBridges rows whose target Go's reflect does NOT DECLARE at all: the
@@ -2927,6 +2931,14 @@ var linknameForwardBridgeOverBody = map[string]bool{
 // and a ref to each of the two words, in the puller's own field names, so the bridge writes the words Go writes.
 const linknameBridgeIterWords types.BasicKind = -1
 
+// linknameBridgePointerSlice and linknameBridgeInt32Slices are linknameForwardBridgeShapes result elements that are not
+// basic kinds: []unsafe.Pointer and [][]int32, typelinks' sections and offsets. Each is the same golib slice type on
+// both sides of the forward, so the result passes through unchanged.
+const (
+	linknameBridgePointerSlice types.BasicKind = -2
+	linknameBridgeInt32Slices  types.BasicKind = -3
+)
+
 // linknameBridgeShape is the one pull shape a linknameForwardBridges bridge answers: the puller's parameter kinds and
 // result kinds, in order, with no variadic.
 type linknameBridgeShape struct {
@@ -2953,6 +2965,8 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"reflect.mapaccess": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.UnsafePointer}, results: []types.BasicKind{types.UnsafePointer}},
 	// func unsafe_New(rtype unsafe.Pointer) unsafe.Pointer
 	"reflect.unsafe_New": {params: []types.BasicKind{types.UnsafePointer}, results: []types.BasicKind{types.UnsafePointer}},
+	// func typelinks2() (sections []unsafe.Pointer, offset [][]int32)
+	"reflect.typelinks": {params: []types.BasicKind{}, results: []types.BasicKind{linknameBridgePointerSlice, linknameBridgeInt32Slices}},
 }
 
 // linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
@@ -2994,12 +3008,34 @@ func linknameSignatureHasShape(signature *types.Signature, shape linknameBridgeS
 	}
 
 	for i, kind := range shape.results {
-		if !isBasicKind(signature.Results().At(i).Type(), kind) {
+		if !linknameResultHasKind(signature.Results().At(i).Type(), kind) {
 			return false
 		}
 	}
 
 	return true
+}
+
+// linknameResultHasKind reports whether t is a linknameForwardBridgeShapes result element: a basic kind, or one of the
+// slice elements linknameBridgePointerSlice and linknameBridgeInt32Slices name.
+func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
+	switch kind {
+	case linknameBridgePointerSlice:
+		return isSliceOf(t, func(elem types.Type) bool { return isBasicKind(elem, types.UnsafePointer) })
+	case linknameBridgeInt32Slices:
+		return isSliceOf(t, func(elem types.Type) bool {
+			return isSliceOf(elem, func(inner types.Type) bool { return isBasicKind(inner, types.Int32) })
+		})
+	}
+
+	return isBasicKind(t, kind)
+}
+
+// isSliceOf reports whether t is an unnamed slice whose element satisfies elem.
+func isSliceOf(t types.Type, elem func(types.Type) bool) bool {
+	slice, isSlice := types.Unalias(t).(*types.Slice)
+
+	return isSlice && elem(slice.Elem())
 }
 
 // isBasicKind reports whether t is the basic type of kind (an unnamed basic type, as the pull declares it).

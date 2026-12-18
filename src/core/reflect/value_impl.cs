@@ -47,9 +47,10 @@
 //   reflect_mapiternext; src/runtime/map.go, funcs reflect_makemap, reflect_mapaccess, reflect_mapassign;
 //   src/runtime/malloc.go, func reflect_unsafe_New (the bodies those pulls reach in Go). The same contracts through
 //   reflect's own MapRange, MakeMapWithSize, SetMapIndex, MapIndex and New; an entry's word is a copy of the entry.
-// - makeReflectValue, unwrapShell, makeTypedValue, packInterfaceValue, the token helpers, canonType,
-//   tryConvertOnlyShape, promotedFieldByName, the haveIdentical*Shape helpers and the other unexported helpers:
-//   original go2cs code. The managed-model machinery the members call, golib's GoReflect bridge beneath them.
+// - GoLinknameTypelinks, makeReflectValue, unwrapShell, makeTypedValue, packInterfaceValue, the token helpers,
+//   canonType, tryConvertOnlyShape, promotedFieldByName, the haveIdentical*Shape helpers and the other unexported
+//   helpers: original go2cs code. The managed-model machinery the members call, golib's GoReflect bridge beneath
+//   them.
 
 using go;
 using go.@internal;
@@ -2183,6 +2184,16 @@ public static @unsafe.Pointer GoLinknameMapaccess(@unsafe.Pointer rtype, @unsafe
 // `func unsafe_New(rtype unsafe.Pointer) unsafe.Pointer`. A pointer to a new zero value of the type (New).
 public static @unsafe.Pointer GoLinknameUnsafeNew(@unsafe.Pointer rtype) {
     return @unsafe.Pointer.FromBoxObject(New(linknameType(rtype, "reflect.unsafe_New")).live);
+}
+
+// GoLinknameTypelinks is the body a //go:linkname pull of reflect.typelinks forwards to: reflect2's
+// `func typelinks2() (sections []unsafe.Pointer, offset [][]int32)`, the type table its TypeByName walks. It answers
+// reflect's own typelinks, which has no linker table in a managed process and returns no sections, so reflect2's
+// TypeByName finds nothing there. That empty answer is the contract the go2cs fork of reflect2 states for the pull
+// (src/forks/github.com/modern-go/reflect2@v1.0.2/FORK.md, row 5), not a stub's: before this bridge the pull was a
+// throwing stub, a NotImplementedException that recover cannot catch.
+public static (slice<@unsafe.Pointer> sections, slice<slice<int32>> offset) GoLinknameTypelinks() {
+    return typelinks();
 }
 
 // MakeSlice creates a new zero-initialized slice value for the specified slice type, length,
