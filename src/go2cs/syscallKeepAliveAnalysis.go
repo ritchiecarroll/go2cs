@@ -247,6 +247,13 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	args := make([]string, len(callExpr.Args))
 	temps := make(map[int]string)
 
+	// The statement's own prelude, or a var declaration of several names' keep-alive sink.
+	declSink := v.hoistedDecls
+
+	if declSink == nil {
+		declSink = v.syscallKeepAliveDeclSink
+	}
+
 	for i, arg := range callExpr.Args {
 		source := pointerDerivedArgSource(v.info, arg)
 
@@ -281,8 +288,8 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 		tempName := fmt.Sprintf("ᴋ%d", v.syscallKeepAliveCounter)
 		v.syscallKeepAliveCounter++
 
-		if v.hoistedDecls != nil {
-			v.hoistedDecls.WriteString(fmt.Sprintf("%s%svar %s = %s;", v.newline, v.indent(v.indentLevel), tempName, boxExpr))
+		if declSink != nil {
+			declSink.WriteString(fmt.Sprintf("%s%svar %s = %s;", v.newline, v.indent(v.indentLevel), tempName, boxExpr))
 		}
 
 		v.pendingSyscallKeepAlive = append(v.pendingSyscallKeepAlive, tempName)
@@ -294,17 +301,24 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	// (overlappedDoor.go).
 	v.applyOverlappedDoor(callExpr, args, temps)
 
-	// A package-level initializer has no statement before the call to declare a pointer's keep-alive temp in,
-	// nor one after it to keep the box alive to: the temp would be undeclared and its KeepAlive drained into the
-	// first function converted after it. The door's own package-level stops fire first, above.
-	if !v.inFunction && v.hoistedDecls == nil && len(temps) > 0 {
+	// A position with no statement before it (a package-level initializer, a case label, an increment statement's
+	// operand) has nowhere to declare a pointer's keep-alive temp in: the temp would be undeclared (CS0103) and its
+	// KeepAlive drained after an unrelated statement. The door's own stops fire first, above. At package level no
+	// sink is ever set (every hoistedDecls setter is a function's statement or a statement prelude, and only a var
+	// declaration of several names in a function sets syscallKeepAliveDeclSink), so there the position is always
+	// the initializer itself, and the stop says so.
+	if declSink == nil && len(temps) > 0 {
 		name := funnelProcName(callExpr)
 
 		if name == "" {
 			name = v.getPrintedNode(callExpr.Fun)
 		}
 
-		panic(fmt.Sprintf("go2cs: a %s call in a package-level initializer cannot pass a pointer (the temp that keeps it alive has no statement to be declared in); call it from a function. docs/Limitations.md, system calls", name))
+		if !v.inFunction {
+			panic(fmt.Sprintf("go2cs: a %s call in a package-level initializer cannot pass a pointer (the temp that keeps it alive has no statement to be declared in); call it from a function. docs/Limitations.md, system calls", name))
+		}
+
+		panic(fmt.Sprintf("go2cs: a %s call here cannot pass a pointer (a case label, an increment statement or another position with no statement before it has nowhere to declare the temp that keeps it alive); assign its results first with := or =. docs/Limitations.md, system calls", name))
 	}
 
 	// The hoisted-decls convention is a LEADING newline+indent per entry (see visitExprStmt's own
@@ -315,8 +329,8 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	// (an argument list, a lambda body) where that would be correct; a funnel call is always the
 	// whole RHS of a standalone statement, the one shape where the following text is a new
 	// statement in its own right.
-	if v.hoistedDecls != nil && len(v.pendingSyscallKeepAlive) > 0 {
-		v.hoistedDecls.WriteString(v.newline + v.indent(v.indentLevel))
+	if declSink != nil && len(v.pendingSyscallKeepAlive) > 0 {
+		declSink.WriteString(v.newline + v.indent(v.indentLevel))
 	}
 
 	return fmt.Sprintf("%s(%s)", funcExpr, strings.Join(args, ", "))

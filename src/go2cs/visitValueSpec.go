@@ -183,7 +183,18 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				tuple, isTuple := v.info.TypeOf(valueSpec.Values[0]).(*types.Tuple)
 
 				if isTuple && tuple.Len() == len(valueSpec.Names) {
+					// A funnel call passing a pointer declares its keep-alive temp before the declaration, as a var of
+					// one name does (syscallKeepAliveDeclSink); the statement drain keeps it alive after.
+					keepAliveSink := &strings.Builder{}
+					savedKeepAliveSink := v.syscallKeepAliveDeclSink
+					v.syscallKeepAliveDeclSink = keepAliveSink
 					value := v.convExpr(ast.Unparen(valueSpec.Values[0]), contexts)
+					v.syscallKeepAliveDeclSink = savedKeepAliveSink
+					prelude := v.newline
+
+					if keepAliveSink.Len() > 0 {
+						prelude = strings.TrimRight(keepAliveSink.String(), " \t")
+					}
 
 					if valueSpec.Type == nil && !v.anyNameHasHeapBox(valueSpec.Names) {
 						names := make([]string, len(valueSpec.Names))
@@ -192,7 +203,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							names[i] = getSanitizedIdentifier(v.getIdentName(ident))
 						}
 
-						v.outputBuilder.WriteString(v.newline)
+						v.outputBuilder.WriteString(prelude)
 						v.writeOutput("var (%s) = %s;", strings.Join(names, ", "), value)
 						return
 					}
@@ -207,7 +218,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						}
 					}
 
-					v.outputBuilder.WriteString(v.newline)
+					v.outputBuilder.WriteString(prelude)
 					v.writeOutput("var (%s) = %s;", strings.Join(temps, ", "), value)
 
 					for i, ident := range valueSpec.Names {

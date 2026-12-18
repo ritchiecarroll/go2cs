@@ -433,11 +433,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        the same shape at `real(m) + ratio*imag(m)`. -->
   * In a cgo package, a pointer into Go memory rebuilt from a number can reach C unchecked in three narrow
     cases ([cgo](#cgo)).
-* **A system call in a package-level initializer cannot pass a pointer.** go2cs keeps the memory a pointer
-  argument names alive across the call with a temporary declared in the statement before it, and a package-level
-  initializer has no statement before it. So `var n = first(syscall.SyscallN(p.Addr(), uintptr(unsafe.Pointer(&b))))`,
-  or `var r, _, _ = syscall.Syscall(...)` with a pointer argument, stops the conversion with an error that names the
-  call. Make the call from a function, `init` included, as Go programs usually do.
+* **A system call that passes a pointer needs a statement before it.** go2cs keeps the memory a pointer argument
+  names alive across the call with a temporary declared in the statement before the call. A package-level
+  initializer has none, so a call there that passes a pointer (`var n = first(syscall.SyscallN(p.Addr(),
+  uintptr(unsafe.Pointer(&b))))`, or `var r, _, _ = syscall.Syscall(...)`) stops the conversion with an error that
+  names the call; make the call from a function, `init` included, as Go programs usually do. Inside a function, a
+  case label, the operand of an increment statement (`a[first(syscall.SyscallN(...))]++`) and any other position
+  with no statement before it stop the same way; assign the call's results first with `:=` or `=`. A `var`
+  declaration of several names inside a function converts.
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
   process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
   `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
