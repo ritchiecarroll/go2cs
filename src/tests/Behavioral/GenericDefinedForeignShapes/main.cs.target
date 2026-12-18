@@ -9,6 +9,10 @@ partial class main_package {
 partial struct user {
 }
 
+partial struct MID<T> /*global::go.GenericDefinedForeignShapes.gdlib_package.ID<T>*/;
+
+partial struct MIntID /*global::go.GenericDefinedForeignShapes.gdlib_package.ID<nint>*/;
+
 internal static void main() {
     gdlib.ID<user> id = gdlib.First<user>();
     fmt.Println(id, id.Next(), (nint)id.Next().Next());
@@ -41,6 +45,17 @@ internal static void main() {
     var w = gdlib.NewW<nint>(7);
     gdlib.Namer wn = new gdlib_WᴠNamer<nint>(w);
     fmt.Println(wn.Name(), w.Name(), w.Namer.Name());
+
+    gdlib.UID<user> u = (gdlib.UID<user>)4;
+    fmt.Println(u, u.Int(), (nint)u + 1, ((gdlib.ID<user>)(nint)u).Next(), u + 2);
+    gdlib.UKey<nint, @string> uk = (gdlib.UKey<nint, @string>)(@string)"k";
+    fmt.Println(((@string)uk) + "!", len(uk), ((gdlib.Key<nint, @string>)(@string)uk).String());
+    gdlib.IntID ii = (gdlib.IntID)9;
+    fmt.Println(ii, (nint)ii, ((gdlib.ID<nint>)(nint)ii).Next());
+    MID<user> m = (MID<user>)id;
+    fmt.Println(m, (nint)m * 3, m < ((MID<user>)(gdlib.ID<T>)7));
+    MIntID mi = (MIntID)gdlib.First<nint>();
+    fmt.Println(mi + 1, (nint)mi);
 }
 
 } // end main_package

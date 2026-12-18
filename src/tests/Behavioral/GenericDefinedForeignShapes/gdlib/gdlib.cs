@@ -61,4 +61,12 @@ internal static @string Name⁔<T>(/*this*/ W<T> w) {
 
 public static W<T> NewW<T>(T v) { return new W<T>(Namer: new embeddedNamer(), V: v.ΔCopy()); }
 
+partial struct UID<T> /*ID<T>*/;
+
+internal static nint Int⁔<T>(/*this*/ UID<T> u) { return (nint)u; }
+
+partial struct UKey<K, V> /*Key<K, V>*/;
+
+partial struct IntID /*ID<nint>*/;
+
 } // end gdlib_package

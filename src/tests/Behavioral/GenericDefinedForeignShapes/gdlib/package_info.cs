@@ -55,7 +55,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("gdlib.go", "gdlib.cs", "AAkgusqQupSUAAkMAAkYAAYUoKQ=")]
+[assembly: GoPositionMap("gdlib.go", "gdlib.cs", "AAkgusqQupSUAAkMAAkYAAYUoKS+")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericDefinedForeignShapes;
@@ -77,8 +77,11 @@ public static partial class gdlib_package
     public partial struct Code<T> {}
     public partial struct ID<T> {}
     public partial struct Inner {}
+    public partial struct IntID {}
     public partial struct Key<K, V> {}
     public partial struct Small<T> {}
+    public partial struct UID<T> {}
+    public partial struct UKey<K, V> {}
     [GoValueClone("V")] public partial struct ViaPtr<T> {}
     [GoValueClone("V")] public partial struct W<T> {}
     // </TypeAccessibility>
@@ -106,6 +109,7 @@ public static partial class gdlib_package
 [GoMethodHost(typeof(gdlib_package.ID<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛID;
 [GoMethodHost(typeof(gdlib_package.Inner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛInner;
 [GoMethodHost(typeof(gdlib_package.Key<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛKey;
+[GoMethodHost(typeof(gdlib_package.UID<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛUID;
 [GoMethodHost(typeof(gdlib_package.W<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛW;
 [GoMethodHost(typeof(gdlib_package.embeddedNamer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gdlibᴛembeddedNamer;
 // </MethodHolders>
@@ -127,6 +131,9 @@ partial class gdlibᴛInner {
 }
 partial class gdlibᴛKey {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String<K, V>(this Key<K, V> k) => gdlib_package.String⁔<K, V>(k);
+}
+partial class gdlibᴛUID {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Int<T>(this UID<T> u) => gdlib_package.Int⁔<T>(u);
 }
 partial class gdlibᴛW {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<T>(this W<T> w) => gdlib_package.Name⁔<T>(w);

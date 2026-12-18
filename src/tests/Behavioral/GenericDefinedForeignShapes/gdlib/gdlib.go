@@ -63,3 +63,16 @@ type W[T any] struct {
 func (w W[T]) Name() string { return "own:" + fmt.Sprint(w.V) }
 
 func NewW[T any](v T) W[T] { return W[T]{Namer: embeddedNamer{}, V: v} }
+
+// UID is a generic defined type over another generic defined type over int. Its
+// declaration flattens to the basic underlying, as `type P Plain` does, or int(u)
+// and every conversion of a UID does not build (CS0030).
+type UID[T any] ID[T]
+
+func (u UID[T]) Int() int { return int(u) }
+
+// UKey carries two type parameters over a two-parameter base.
+type UKey[K comparable, V any] Key[K, V]
+
+// IntID is a non-generic defined type over an instantiation.
+type IntID ID[int]
