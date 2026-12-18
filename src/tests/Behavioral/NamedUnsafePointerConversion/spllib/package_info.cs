@@ -49,7 +49,7 @@ using static go.go.namedunsafeptr.spl_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("spl.go", "spl.cs", "AAoYgqiU")]
+[assembly: GoPositionMap("spl.go", "spl.cs", "AAwegqiUloKogoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.go.namedunsafeptr;
@@ -74,5 +74,6 @@ public static partial class spl_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }
