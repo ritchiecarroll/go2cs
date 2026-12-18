@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("FuncTypeNilConversion.go", "FuncTypeNilConversion.cs", "AA08hoKUgpSCmoKWgpSCloKWgpyCgoKCgqaigoKUpqCkoA==")]
+[assembly: GoPositionMap("FuncTypeNilConversion.go", "FuncTypeNilConversion.cs", "AA1MhoKUgpSCmoKWgpSCloKWgpyCgoKCgpyClIKCgpSCgpaClIKYgpaCAAoOlJSCgqaCppSigoKUpqCkoA==", "102-102:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct genericHolder<T> {}
+    internal partial struct holder {}
     public partial struct Point {}
     // </TypeAccessibility>
 
