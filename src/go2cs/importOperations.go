@@ -467,6 +467,23 @@ func hasGoFiles(dirPath string) bool {
 	return len(matches) > 0
 }
 
+// importContext is go/build's default context with Dir set to the directory of the package being converted, so an
+// import resolves as it does from inside that package's module, wherever the converter was started.
+//
+// For a module import go/build runs `go list` in its context's Dir, or in the process's working directory when Dir is
+// empty, and that directory decides the main module; Import's srcDir does not (it only turns modules off inside
+// GOROOT/src and anchors vendor lookups). With Dir empty, the converter's output depended on where it was started:
+// run from inside the importing module a sub-package import resolved here, run from anywhere else it failed and fell
+// through to getLocalModulePackageInfo, and the two did not always agree (ForeignCarrierVersionedPath, whose
+// sub-package sits in the directory inf.v0, lost its carrier adapter and GoImplement record from src/go2cs). Before
+// any package is loaded packageSourceDir is empty and Dir stays empty, as before.
+func importContext() *build.Context {
+	context := build.Default
+	context.Dir = packageSourceDir
+
+	return &context
+}
+
 // getImportPackageInfo returns information about whether the packages are from the standard
 // library and their physical directories.
 //
@@ -493,7 +510,7 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 			}
 		}
 
-		pkg, err := build.Import(importPath, "", build.FindOnly)
+		pkg, err := importContext().Import(importPath, "", build.FindOnly)
 
 		// go/build (GOPATH-based) cannot resolve a LOCAL/USER module reached via a `replace`
 		// directive or otherwise outside GOPATH/GOROOT. Fall back to the module-aware go/packages
