@@ -60,4 +60,6 @@ public static @string Make<H>(Func<H> mk)
     where H : Namer
 { return mk().Name(); }
 
+public static @string Mk() { return "mk"; }
+
 } // end lib_package

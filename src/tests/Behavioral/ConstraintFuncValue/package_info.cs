@@ -36,8 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.ConstraintFuncValue.other_package.Item, go.ConstraintFuncValue.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<item, go.ConstraintFuncValue.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<item, go.ConstraintFuncValue.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<twin, go.ConstraintFuncValue.lib_package.Namer>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwWlpCUlIKCloKCgoKCggAIBoKWgoKW", "29-29:1;41-41:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8cooKUqJCU2JSUgoKWgoKCgoKCAAgGgpaCgpYACAaCgoKUgoKCgqaWgg==", "43-43:1;55-55:2;63-63:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +74,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct item {}
+    internal partial struct twin {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -82,5 +85,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }

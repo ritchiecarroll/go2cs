@@ -2681,6 +2681,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 			}
 
+			// An untyped nil passed where the callee's parameter is a type parameter whose type
+			// argument renders as a constraint proxy (`lib.One[*item](nil)`): the box converts to
+			// the proxy, but golib's `nil` reaches the box only by a conversion of its own, and C#
+			// chains no two (CS1503). Cast it to the box, as the type argument spells it.
+			if i < len(callExpr.Args) && argIsUntypedNil(callExpr.Args[i], v.info) {
+				if box, ok := v.proxiedParameterBox(callExpr, i); ok {
+					if callExprContext.castArgToType == nil {
+						callExprContext.castArgToType = make(map[int]string)
+					}
+
+					callExprContext.castArgToType[i] = box
+				}
+			}
+
 			// A SLICE or ARRAY of the variadic ELEMENT type, passed as the SOLE argument of the
 			// variadic slot, needs the identical cast for the identical reason — C# binding the
 			// NORMAL form where Go means one element — but reached through a conversion rather
@@ -4312,6 +4326,18 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// and wrote its capture copies inside the call (`goǃ((⏎var cʗ2 = cʗ1;⏎() => …`).
 			if funcLit, isLit := ast.Unparen(paren.X).(*ast.FuncLit); isLit {
 				callee = funcLit
+			}
+
+			// A parenthesized GENERIC FUNCTION callee (`(lib.One[*item])(y)`, `(lib.One)(y)`) is the
+			// same callee as the bare one. Rendered parenthesized, it carried the instantiation's own
+			// type arguments inside the parentheses and phase 8 appended the call's after them:
+			// `(lib.One<ж<item>>)<itemжNamerᴾ>(y)`, CS0119.
+			if funIdent := getCallFunIdent(ast.Unparen(paren.X)); funIdent != nil {
+				if _, isInstance := v.info.Instances[funIdent]; isInstance {
+					if _, isFunc := v.info.ObjectOf(funIdent).(*types.Func); isFunc {
+						callee = ast.Unparen(paren.X)
+					}
+				}
 			}
 		}
 
@@ -9162,4 +9188,44 @@ func (v *Visitor) markDeferFuncLitArg(callExpr *ast.CallExpr, i int, deferParamT
 			callExprContext.genericResultInferredFuncArgs[i] = true
 		}
 	}
+}
+
+// proxiedParameterBox is the box type of parameter i of a generic function call when the parameter is a type parameter
+// whose type argument renders as a constraint proxy: what an argument there converts from.
+func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bool) {
+	funIdent := getCallFunIdent(callExpr.Fun)
+
+	if funIdent == nil {
+		return "", false
+	}
+
+	instance, ok := v.info.Instances[funIdent]
+
+	if !ok || instance.TypeArgs == nil {
+		return "", false
+	}
+
+	fn, ok := v.info.ObjectOf(funIdent).(*types.Func)
+
+	if !ok {
+		return "", false
+	}
+
+	signature, ok := fn.Origin().Type().(*types.Signature)
+
+	if !ok || signature.Variadic() && i >= signature.Params().Len()-1 || i >= signature.Params().Len() {
+		return "", false
+	}
+
+	typeParam, ok := signature.Params().At(i).Type().(*types.TypeParam)
+
+	if !ok || typeParam.Index() >= instance.TypeArgs.Len() {
+		return "", false
+	}
+
+	if _, proxied := v.constraintProxySigArg(funIdent, instance.TypeArgs, typeParam.Index()); !proxied {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(instance.TypeArgs.At(typeParam.Index())), true
 }

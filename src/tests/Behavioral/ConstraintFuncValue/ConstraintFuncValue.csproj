@@ -187,7 +187,10 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
+    <ProjectReference Include="$(go2csPath)core/runtime/runtime.csproj" />
     <ProjectReference Include="lib/ConstraintFuncValue.lib.csproj" />
+    <ProjectReference Include="other/ConstraintFuncValue.other.csproj" />
   </ItemGroup>
 
   <ItemGroup>

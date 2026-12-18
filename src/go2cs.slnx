@@ -568,6 +568,7 @@
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncValue/ConstraintFuncValue.csproj" />
     <Project Path="tests/Behavioral/ConstraintFuncValue/lib/ConstraintFuncValue.lib.csproj" />
+    <Project Path="tests/Behavioral/ConstraintFuncValue/other/ConstraintFuncValue.other.csproj" />
     <Project Path="tests/Behavioral/ConstraintProxyEmbeddedInterface/ConstraintProxyEmbeddedInterface.csproj" />
     <Project Path="tests/Behavioral/Constraints/Constraints.csproj" />
     <Project Path="tests/Behavioral/CrashGoroutineCreatedBy/CrashGoroutineCreatedBy.csproj" />

@@ -172,8 +172,9 @@ func TestSliceWideningFuncValueReadOnlyConverts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if want := "var f = (slice<ж<item>> ᴛ0) => reverse<Named>(builtin.widen<ж<item>, Named>(ᴛ0, elemᴛ0 => new itemжNamed(elemᴛ0)));"; !bytes.Contains(emitted, []byte(want)) {
-		t.Errorf("the func value is not the widening lambda; want %q in\n%s", want, emitted)
+	// One delegate per instantiation (golib GoFuncValue), named as Go names the function: a value's identity is Go's.
+	if want := `var f = GoFuncValue.Of<Action<slice<ж<item>>>>("example/repro.reverse[*example/repro.item]", [GoWrapper("reverse[...]")] (slice<ж<item>> ᴛ0) => reverse<Named>(builtin.widen<ж<item>, Named>(ᴛ0, elemᴛ0 => new itemжNamed(elemᴛ0))));`; !bytes.Contains(emitted, []byte(want)) {
+		t.Errorf("the func value is not the shared widening lambda; want %q in\n%s", want, emitted)
 	}
 }
 

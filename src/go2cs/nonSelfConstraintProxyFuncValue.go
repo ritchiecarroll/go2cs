@@ -31,6 +31,16 @@
 // pack's own slice, which is the caller's slice for a spread and nil for no arguments, as at a call. Each widening is
 // a copy, so the GO2CS2006 gate examines the callee of a func value as it does for a call (funcValueWideningSites).
 // The non-self route's refusals by name apply to a func value already: they read every instantiation, not only calls.
+//
+// A lambda is a method per SITE, and a func value's identity is its method, where Go has one function per
+// instantiation: `reflect.ValueOf(f).Pointer()` is equal for two sites and two packages taking `lib.One[*item]`, and
+// differs for `lib.One[*other]`. So each lambda is registered with golib's GoFuncValue under the instantiation's Go
+// name, spelled by import path (funcValueKey), and the first one registered is the delegate every site returns. The
+// lambda carries Go's name for the function (`[GoWrapper("One[...]", "example/lib")]`), so runtime.FuncForPC reads
+// `example/lib.One[...]`, and its frame is elided as Go elides the instantiation wrapper:
+//
+//	h := lib.One[*item]           var h = GoFuncValue.Of<Func<ж<item>, @string>>("example/lib.One[*example.item]",
+//	                                  [GoWrapper("One[...]", "example/lib")] (ж<item> ᴛ0) => lib.One<itemжNamerᴾ>(ᴛ0));
 
 package main
 
@@ -248,7 +258,100 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 	// A result of a proxied type parameter casts back to the box, exactly as at a call.
 	call = v.proxiedResultCast(&ast.CallExpr{Fun: valueExpr}, call)
 
-	return fmt.Sprintf("(%s) => %s", strings.Join(declarations, ", "), call), true
+	lambda := fmt.Sprintf("%s(%s) => %s", v.funcValueWrapperAttribute(fn), strings.Join(declarations, ", "), call)
+
+	// One delegate per instantiation, shared by every site and package (golib GoFuncValue), so its identity is Go's.
+	return fmt.Sprintf("GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), v.funcValueKey(fn, instance), lambda), true
+}
+
+// funcValueWrapperAttribute names the lambda as Go names the function a value of the instantiation calls, in the
+// package that declares it: `[GoWrapper("One[...]", "example/lib")]`, so runtime.FuncForPC reads `example/lib.One[...]`.
+// Go's value is an instantiation wrapper, which a traceback elides, as runtime.Callers does a marked frame.
+func (v *Visitor) funcValueWrapperAttribute(fn *types.Func) string {
+	goName := fn.Name() + "[...]"
+
+	if pkg := fn.Pkg(); pkg != nil && pkg != v.pkg && !v.whiteboxProductionObject(fn.Origin()) {
+		return fmt.Sprintf("[GoWrapper(%q, %q)] ", goName, pkg.Path())
+	}
+
+	return fmt.Sprintf("[GoWrapper(%q)] ", goName)
+}
+
+// funcValueKey is the name golib's GoFuncValue shares a value's delegate under: the instantiation with every package
+// spelled by import path, which every package taking the value spells alike (`example/lib.One[*example/other.Item]`).
+// A type declared inside a function is spelled the same in two functions, so where a type argument mentions one, its
+// C# rendering is appended, which is unique to the declaration; such a type never leaves its package.
+func (v *Visitor) funcValueKey(fn *types.Func, instance types.Instance) string {
+	qualifier := func(pkg *types.Package) string { return pkg.Path() }
+	args := make([]string, instance.TypeArgs.Len())
+	local := []string{}
+
+	for i := range args {
+		arg := instance.TypeArgs.At(i)
+		args[i] = types.TypeString(arg, qualifier)
+
+		if typeMentionsFunctionLocalType(arg, map[types.Type]bool{}) {
+			local = append(local, v.getCSharpTypeName(arg))
+		}
+	}
+
+	key := fmt.Sprintf("%s.%s[%s]", fn.Pkg().Path(), fn.Name(), strings.Join(args, ","))
+
+	if len(local) > 0 {
+		key += " " + strings.Join(local, ",")
+	}
+
+	return key
+}
+
+// typeMentionsFunctionLocalType reports whether typ mentions a named type declared inside a function.
+func typeMentionsFunctionLocalType(typ types.Type, seen map[types.Type]bool) bool {
+	if typ == nil || seen[typ] {
+		return false
+	}
+
+	seen[typ] = true
+
+	switch t := types.Unalias(typ).(type) {
+	case *types.Pointer:
+		return typeMentionsFunctionLocalType(t.Elem(), seen)
+	case *types.Slice:
+		return typeMentionsFunctionLocalType(t.Elem(), seen)
+	case *types.Array:
+		return typeMentionsFunctionLocalType(t.Elem(), seen)
+	case *types.Chan:
+		return typeMentionsFunctionLocalType(t.Elem(), seen)
+	case *types.Map:
+		return typeMentionsFunctionLocalType(t.Key(), seen) || typeMentionsFunctionLocalType(t.Elem(), seen)
+	case *types.Tuple:
+		for i := range t.Len() {
+			if typeMentionsFunctionLocalType(t.At(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Signature:
+		return typeMentionsFunctionLocalType(t.Params(), seen) || typeMentionsFunctionLocalType(t.Results(), seen)
+	case *types.Struct:
+		for i := range t.NumFields() {
+			if typeMentionsFunctionLocalType(t.Field(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Named:
+		if obj := t.Obj(); obj != nil && obj.Pkg() != nil && obj.Parent() != nil && obj.Parent() != obj.Pkg().Scope() {
+			return true
+		}
+
+		if args := t.TypeArgs(); args != nil {
+			for i := range args.Len() {
+				if typeMentionsFunctionLocalType(args.At(i), seen) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
 }
 
 // constrainedFuncValueArgument is what the wrapper passes for parameter `index`, named `name` in the lambda: the

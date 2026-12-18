@@ -42,3 +42,6 @@ func Walk[N Namer](ns []N) string {
 
 // Make reaches H only as a func result: the func-result projection.
 func Make[H Namer](mk func() H) string { return mk().Name() }
+
+// Mk is an ordinary function: its value is a method group, the control for identity.
+func Mk() string { return "mk" }

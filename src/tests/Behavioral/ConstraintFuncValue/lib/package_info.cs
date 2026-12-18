@@ -49,7 +49,7 @@ using static go.ConstraintFuncValue.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgMkJbSgpSowoKClKjCgoKUqKKCgpSokA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAgMkJbSgpSowoKClKjCgoKUqKKCgpSokJY=")]
 // </GoSourcePositionMaps>
 
 namespace go.ConstraintFuncValue;

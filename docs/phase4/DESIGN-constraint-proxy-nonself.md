@@ -425,3 +425,24 @@ Pins, red at `354c485e9d` and green at the cut: the behavioral row `ConstraintFu
 explicit and inferred values, own-package generic, `T` result, variadic with listed, spread, empty and nil arguments,
 `Walk`, `Make`, and the direct calls beside them), and `TestSliceWideningFuncValueWriteRefused` /
 `TestSliceWideningFuncValueReadOnlyConverts`. Not probed: a function value under a SELF-referential proxy.
+
+**Identity (fold, 2026-12-18, COORD 20261218T034933Z).** The A-reviewer's SHOULD-FIX 1: a lambda at every site is a
+method per site, and golib's synthetic PC is keyed on the method, so two sites taking `lib.One[*item]` answered two
+PCs, `runtime.FuncForPC` named the C# lambda (`main.main.func0`), and a lookup by `Pointer()` missed. Go, measured on
+go1.26.12: one PC per instantiation, equal across sites and across two packages, different for `lib.One[*twin]`, named
+`example/lib.One[...]`. The ruling's own example, a static field in a generated holder, gives one delegate per
+ASSEMBLY, and two packages that take the same instantiation would still answer two PCs. So the registry is in golib:
+`GoFuncValue.Of<TFunc>(goName, lambda)` keeps the first lambda registered under the instantiation's Go name (every
+package spelled by import path, `funcValueKey`) per delegate type, and every site and package gets that delegate. A
+type declared in a function spells alike in two functions, so the key then also carries the type's C# name
+(`TestFuncValueKeySpellsFunctionLocalTypes`). The lambda is `[GoWrapper("One[...]", "<path>")]`: FuncForPC reads Go's
+name, and runtime.Callers skips the frame, as Go's traceback skips its instantiation wrapper. Not honoured: an
+ANONYMOUS struct type argument taken in two packages (go2cs lifts it into each package, two C# types, two delegate
+caches); Go would answer one PC.
+
+The same fold takes two call forms that failed at the base with the same callee path (COORD's NOTES 3 and 4): a
+parenthesized generic callee `(lib.One[*item])(y)` now renders bare (it emitted `(lib.One<ж<item>>)<itemжNamerᴾ>(y)`,
+CS0119), and an untyped `nil` passed to a proxied parameter is cast to the box, `lib.One<itemжNamerᴾ>((ж<item>)(nil))`
+(the proxy converts from the box, and C# chains no second conversion from golib's `nil`: CS1503). The callee guard
+(`instantiation == v.calleeExpr`) is pinned by an explicit-instantiation call in the row: with it off, the call renders
+as the shared lambda followed by type arguments.
