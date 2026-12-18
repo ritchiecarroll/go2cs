@@ -685,6 +685,33 @@ func fnIncBuf(h uintptr, b *byte, a []int) int {
 	return a[0]
 }
 `, "WriteFile call here cannot pass a pointer", nil, ""},
+	// The sink is the declaration's own: a function literal in its initializer does not reach it, so a case label
+	// inside the literal still stops.
+	{"fnvarlit.go", `
+func pair(f func(*byte) int) (uintptr, int) { return 0, f(nil) }
+
+func fnVarLit(h uintptr) uintptr {
+	var r, _ = pair(func(b *byte) int {
+		switch {
+		case first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0:
+			return 1
+		}
+		return 0
+	})
+	return r
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
+	// Nor does a case label after the declaration.
+	{"fnvarcase.go", `
+func fnVarCase(h uintptr, b *byte) int {
+	var r, _, _ = syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+	switch {
+	case first(syscall.SyscallN(procWriteFile.Addr(), r, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0:
+		return 1
+	}
+	return 0
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
 	// A function literal in a package-level initializer has its own statements.
 	{"pkgfunclit.go", `
 var closer = func(h uintptr) uintptr {
