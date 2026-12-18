@@ -374,11 +374,11 @@
     <None Include="$(MSBuildThisFileDirectory)forClauseReAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignAdapterCollision_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignAliasElementAddress_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)foreignCarrierOpenCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignConstraintProxy.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignConstraintProxy_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignFieldConsumer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignGenericAdapter_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignGenericOpenInterfaceCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases.go" />

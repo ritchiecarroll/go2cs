@@ -47326,4 +47326,198 @@ spelled only in Generated/, so neither the converter nor the guard reads them, a
   Batch latency), not background GC alone, so the gap is regime variance, not the stamped types' contents.
   Allocation and GC counts are equal. The record is i9's growth/PRED-gbv-conc.md.
 
+## 2026-12-15 — P5 (client-go L4e, COORD 20261215T035347Z): another package's generic converted to its generic interface inside a generic function — CURED, claude/p5-clientgo-l4e
+
+**The shape.** L4d's shape 3: a generic function converts another package's generic type, instantiated at its own
+type parameters, to that package's generic interface (client-go's `register[T cache.Object]` registering a
+`cache.TypedResourceEventHandlerFuncs[T]`). Before the cure the importer recorded nothing for the open cast and the
+cast named the closed casts' adapter (CS1503), or, by pointer, recorded `T` out of scope and go2cs-gen's adapter
+failed CS0246 with the duplicate-class cascade.
+
+**The row**, `ForeignGenericOpenInterfaceCast` (5f50800400, red): a witness carrier (`cache.HandlerFuncs[T]` as
+`Handler[T]`) by value and by pointer, a plain generic (`lib.Box[T]` as `Getter[T]`) by value and by pointer, and
+`lib.Pair[K, V]` as `Valuer[V]` (the interface takes the type's second parameter), each beside a closed control.
+Red per arm at the L4d converter with the scope-fixed generator, each arm alone beside the closed controls, built
+on linux: carrier value CS1503 x1; carrier pointer CS0246 x18, CS0111 x4, CS0579 x2, CS0102 x1 and a cascade
+CS0051; Box value CS1503 x1; Box pointer CS0246 x7, CS0111 x4, CS0579 x2, CS0102 x1; Pair CS1503 x1. Controls alone
+build and match `go run`.
+
+**The cure** (f23d30d024). Converter (`foreignGenericInterfaceAdapterIsOpen`, interfaceConversion.go): the importer
+records the two DEFINITIONS, package-qualified, with the interface's argument positions, and the cast names the
+generic adapter with the function's own type arguments, witness included
+(`new cache_HandlerFuncsᴠHandler<T, TΔObject>(...)`). Only when every method the interface requires is declared on
+the definition itself; a promoted method, and an interface argument that is none of the type's parameters
+(`Box[[]T]` as `Getter[[]T]`), keep the earlier emission. Generator: the definition-record arm drops its
+same-assembly gate, and the value route takes a foreign struct definition's generic class. At the cure every arm,
+and all arms together, build and match `go run`; 1cf6146e88 commits the cured emission and golden. The L4d Known
+issues pin (`TestForeignCarrierOpenCastNamesClosedAdapter`, named in the L4d entry above) is renamed and rewritten
+as `TestForeignGenericOpenInterfaceCastRecordsDefinitions`: red when the eligibility is neutered and when the
+promoted-method check is removed, both restored byte-identical.
+
+**FINDING 1, cured in the seat (unpredicted).** A foreign closed pointer adapter was declared public whenever both of
+its sides were, so the closed pointer control `&cache.HandlerFuncs[*pod]` (the importer's `pod` emitted internal)
+failed CS0051 at the adapter's constructor and masked three red arms. That route now scopes the adapter internal
+when any type argument, at any depth, is not public (`TypeArgumentsPublic`, ImplementGenerator.cs). Scope census:
+the generated output of seven rows that carry foreign or open definition records (GenericForeignAdapterInstantiations,
+GenericDelegateAdapter, ValueAdapterIfaceSourceGeneric, WitnessForeignCarrierAlias, PointerAdapterGenericInterface,
+OpenGenericPointerImplement, GenericStructInterfaceRecord), built with the L4d generator and with the cure's: 231
+generated files byte-identical, 83 adapter classes with the same scope on both sides (80 internal, 3 public); the
+seven interceptor files are identical in content and differ only in their path-hash file names (the two trees).
+Negative control: one byte planted in a cure-side file made the diff name it; restored identical. **Adapters whose
+scope moved: 0.** WitnessForeignCarrierAlias's closed pointer adapter over `*pod` stays public because that row's
+`pod` is public in C# (its exported alias exposes it). By derivation the corpus-wide count is 0 too: the route
+moves only an adapter that was public over a less accessible type argument, which is CS0051 in any project, and
+every project the gates build compiled before the cure.
+
+**FINDING 2, pre-existing, disclosed (COORD 20261215T044535Z).** Two closed pointer conversions of one foreign
+generic, each to its own instantiation of a generic interface (`Box[int]` as `Getter[int]`, `Box[string]` as
+`Getter[string]`), both name `lib_BoxжGetter`, which go2cs-gen mints twice: CS0102 x1, CS0111 x4, CS0579 x2 on the
+probe arm, at the L4d converter and at the cure alike. Known issues entry plus pin
+`TestForeignClosedPointerAdaptersShareOneName` (red when the fixture's second conversion becomes a value
+conversion; restored byte-identical); generic-constraints.md's "One shape keeps its earlier emission" bullet is
+corrected. The cure is P5's next seat: census first, then (a) the shared open definition at closed sites or (b) a
+per-instantiation suffix.
+
+**Docs** (fdb04b467d): the L4d Known issues entry moves under Issues in older versions, restated for 1.26.12.1
+(CS0305, CS1503/CS0246, CS0051; the release half read at the release branch, not run), anchor unchanged; the
+generic-constraints reference gains the open-route paragraph from the row's golden. Two citations re-cited: NEWS's
+KnownIssues lines (moved by the inserts) and source-generators.md's ImplementGenerator.cs:2034, which the cure
+commit moved to 2052. TestDocsProvenanceNotesResolve read that one note red in the docs tree before the re-cite,
+so f23d30d024 and 1cf6146e88 carry it (by reading; not run at those commits); the tip does not.
+
+**Gates at fdb04b467d.**
+- converter go test (`-count=1 -timeout 30m ./...`): all packages ok, repoguard included; docsamples ok.
+- the row: all four phases pass. CNR: NO REGRESSION, byte-identical across 1684 packages (1665 behavioral, 19
+  Performance; 13 platform-exclusive skipped by name).
+- two-seeded `-stdlib`, five flavours, the L4d binary (c34d79319b) against the tip: 0 files differ (357 to 361
+  converted per target in both arms; 2599 artifacts already current, 359 written in each).
+- predictions, scored as worded: std 0, MET. CNR, no change outside the committed row, MET. Gen output of existing
+  records byte-identical, MET (0 scope moves). MISSED: I did not predict the CS0051 scope defect, found by the
+  closed controls; and I did not run repoguard at the cure commit, where the cure's own line shift broke a citation.
+
+— P5 (2026-12-15)
+
+## 2026-12-15 — P5 (client-go L4e fold, COORD 20261215T070429Z): a composite type argument on the foreign open route — CURED, claude/p5-clientgo-l4e-f1
+
+**What P3 found** (cure read 20261215T064758Z, SF1). The L4e cure took the open route only when the interface's
+type arguments were the type's own parameters. A composite of the function's parameter, `lib.Box[[]U]` as
+`lib.Getter[[]U]` or `&lib.Box[map[string]U]`, fell to the closed route: the importer recorded `Box<slice<U>>` in
+an assembly attribute, where `U` is out of scope, and the cast named a closed adapter (CS0246, CS1503).
+Pre-existing at the L4d converter. This entry supersedes the L4e entry's sentence that such a shape keeps the
+earlier emission.
+
+**The red arms** (09ed416183). The row gains `nested[T]` (`Box[[]T]` as `Getter[[]T]`, by value), `keyed[T]`
+(`&Box[map[string]T]` as `Getter[map[string]T]`) and `same[T]` (`Pair[T, T]` as `Valuer[T]`, where the interface's
+argument matches both of the type's arguments). `go run` prints `composite [4] m 9`. At the L4e binary the row
+fails: rc 1, 28 distinct errors (CS0246 x14, `package_info.cs` among them; CS0102 x2, CS0111 x7, CS0579 x4,
+CS8646 x1).
+
+**The cure** (abb93ca184, interfaceConversion.go). `foreignGenericInterfaceRecordName` maps each interface
+argument to a target argument by `types.Identical` at the site, which needs the site to mention a type parameter.
+It then confirms the mapping at the definitions: it instantiates the type's origin at its own parameters, and the
+interface's origin at the parameters in the chosen positions, and asks `types.Implements`. Where two positions are
+identical (`Pair[T, T]`), the search takes the first that the definitions confirm. A shape-witness carrier keeps
+the L4e rule. The open eligibility now covers any target that contains a type parameter, and the closed value
+record is skipped when the open route is taken. The cast names the generic adapter at the site's own arguments:
+`new lib_BoxᴠGetter<slice<U>>(...)`, `new lib_BoxжGetter<map<@string, U>>(...)` and
+`new lib_PairᴠValuer<U, U>(...)`, with `InterfaceArguments = new[] { 1 }` on the Pair record. The new unit test is
+`TestForeignGenericOpenInterfaceCastCompositeArguments`. At the base source it fails on all three records and all
+three casts. The L4e test's slices arm moves to the cured cast. 632993760e commits the cured emission and golden
+(+15 lines in each, CR-stripped identical).
+
+**NIT1** (`foreignOpenInterfaceAdapterArguments` cuts the rendered name at its first `<`). This is kept as it is
+and pinned. The first `<` always opens the target's own argument list, because Go declares no type inside a
+generic type, so a rendered name has no `<` before that list. The function's comment now says so, and the
+composite test asserts the full argument text of all three casts, nested arguments included.
+
+**Docs** (cb5923409d). generic-constraints.md gains the composite paragraph from the golden (main.cs.target:41-47),
+and its limit sentence is narrowed to the witness carrier. The older-versions Known issues entry names the
+composite and repeated shapes. The F2 entry is retitled to cover the value form too (CS8646, `lib_BoxᴠGetter`
+minted twice), with its anchor unchanged. The F2 pin `TestForeignClosedPointerAdaptersShareOneName` gains two value
+conversions and asserts both closed value records and casts. NEWS re-cites the moved KnownIssues lines (3021-3025
+to 3034-3038).
+
+**Gates at cb5923409d.**
+- converter go test (`-count=1 -timeout 30m ./...`): all packages ok, repoguard included, RC 0. docsamples ok.
+- the row: all four phases pass (`run-behavioral.ps1 --filter ForeignGenericOpenInterfaceCast`, run on the cure's
+  converter; the later commits change only comments, tests and docs). CNR at the tip binary: NO REGRESSION, byte-identical across 1684 packages (1665 behavioral, 19 Performance; 13 platform-exclusive skipped
+  by name). Tree clean afterwards.
+- two-seeded `-stdlib`, five flavours, the L4e binary (866122ae8e) against the fold: 0 files differ (357 to 361
+  converted per target in both arms; 2599 artifacts already current, 359 written in each).
+- no gen, golib or corpus source changes, so no gen identity leg was run.
+- predictions, scored as worded: std 0, MET. CNR shows no change outside the committed row, MET. The three arms
+  build and match `go run`, MET. Not measured: go test at the intermediate commits. It was run at cb5923409d only.
+
+— P5 (2026-12-15)
+
+## 2026-12-15 — P5 (client-go L4e fold residual, P3 close-check 20261215T091222Z): a func-typed type argument on the foreign open route — CURED, claude/p5-clientgo-l4e-f1
+
+**What P3 found** (close-check of 866122ae8e..999ea18a75, CLOSED + SF1 residual). The fold's eligibility asked
+`typeContainsTypeParams` of the target, which does not see a type parameter inside a FUNC type. So
+`func deferred[U any](u U) lib.Getter[func() U] { return &lib.Box[func() U]{V: ...} }` took the closed route,
+recorded `Box<Func<U>>` with `U` out of scope in an assembly attribute, and named a closed adapter.
+
+**The red arm** (ec5b958f17). The row gains `deferred[T]` (`&Box[func() T]` as `Getter[func() T]`). `go run`
+prints `func 5`. At the fold binary (999ea18a75) the row fails: rc 1, 21 distinct errors (CS0246 x7, CS0426 x7,
+CS0111 x4, CS0579 x2, CS0102 x1).
+
+**The cure** (c0f7e099d4, interfaceConversion.go). The open eligibility reads
+`recordableBase && (targetIsOpenGeneric || mentionsTypeParam(targetType, ...))`. mentionsTypeParam walks
+signatures, so a func type over the parameter now counts. The cast names
+`new lib_BoxжGetter<Func<U>>(Ꮡ(new lib.Box<Func<U>>(...)))` and records only the two definitions.
+`TestForeignGenericOpenInterfaceCastCompositeArguments` gains the func arm: the cast, and no `Func<U>` in
+`package_info.cs`. With the gate set back to typeContainsTypeParams it fails on both (:365 cast missing, :372
+instantiation recorded); restored. 74259b6ae2 commits the cured emission and golden (+7 lines each, CR-stripped
+identical). The row builds and matches `go run`.
+
+**Docs** (c712fb04a5, 9b1f06f22d). generic-constraints.md shows the func arm in both snippets (main.go:33-46,
+main.cs.target:41-53) and names func-typed arguments in the guard sentence. KnownIssues.md adds the func-typed
+shape to the open-conversion symptom. NEWS re-cites the moved KnownIssues lines (3034-3038 to 3037-3041).
+
+**Gates at 9b1f06f22d** (linux; go test and CNR at c712fb04a5, docs-only after):
+- go test -count=1 ./...: all ok except repoguard's TestDocsProvenanceNotesResolve, which named the NEWS note.
+  Re-cited in 9b1f06f22d, and repoguard re-run is ok.
+- docsamples ok.
+- CNR NO REGRESSION, byte-identical across 1684 packages (1665 behavioral, 19 Performance; 13 platform-exclusive
+  skipped).
+- Two-seeded five-flavour std, the fold binary against the residual binary: 0 files differ (357 to 361 converted
+  per target).
+
+## 2026-12-15 — P5 (client-go L4e, COORD 140006Z): a foreign pointer-to-interface cast re-entered packageLock — CURED, claude/p5-clientgo-l4e-f1
+
+**What hosted found.** tests-cnr windows on 60910131f7 read crypto/ecdsa, crypto/tls and crypto/x509 NOT MEASURED
+(37 failures in 3 of 243 rows), each `-tests` convert exiting 2 with unresolved ADAPTER markers. Unseated from T38.
+
+**Root.** A self-deadlock, not an emission defect. In convertToInterfaceTypeSlot's no-exported-adapter branch, L4e
+(f23d30d024) read the foreign open route's record names while holding packageLock (interfaceConversion.go:1165).
+Each name asks shapeWitnessArity, whose first foreign load of the struct's package computes that package's witness
+selection, and that reaches genericFuncSource (methodSetConstraintNeed.go:83), which takes packageLock again. Go's
+`sync.Mutex` is not re-entrant. The read ran for every cast through the branch, not only the open route: the
+crypto rows reach it with a non-generic cast (elliptic.CurveParams to Curve).
+
+**Bisect** (crypto/ecdsa `-tests` convert, linux): c34d79319b exit 0; 866122ae8e, 999ea18a75 and 60910131f7 exit 2
+("all goroutines are asleep"). L4e introduced it; the fold and residual inherit it. Master 2fee9c02ae does not
+carry L4e and is clean.
+
+**Red arm** (fc93c34446). TestForeignInterfaceCastDoesNotReenterThePackageLock converts a three-package fixture
+(lib's witnessed generic Total instantiates gen.Count; app casts &lib.S to a local interface in app.go and in
+app_test.go) through the production and the `-tests` driver, each under a 2-minute deadline that panics with
+every goroutine's stack. At the red arm the production arm hangs and the stack names both sites; with only
+interfaceConversion.go restored, the `-tests` arm alone hangs the same way.
+
+**Cure** (7e5754e2ca). The record names are read before packageLock and only when the target is a foreign open
+interface; the lock then covers only the registry reads and writes. Both guard arms pass, and the existing
+foreign-open cast tests are unchanged.
+
+**Gates at 7e5754e2ca** (linux):
+- go test -count=1 -timeout 40m ./...: all ok.
+- tests-cnr, the three rows: NO REGRESSION (ecdsa 3s, tls 79s, x509 22s); all 243 rows: NO REGRESSION, byte for
+  byte CR-stripped (1417s).
+- CNR NO REGRESSION, byte-identical across 1684 packages (1665 behavioral, 19 Performance; 13 platform-exclusive
+  skipped).
+- No two-seeded std emission: the cure reorders a lock and skips a read that had no side effect on any other
+  route. The converter-class set is re-dispatched on hosted.
+
+— P5 (2026-12-15)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

@@ -2115,32 +2115,36 @@ so each type is converted with one choice.
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
-## Another package's generic type converted to its generic interface inside a generic function does not build {#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build}
+## Two conversions of another package's generic type to its generic interface, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
 
-**Symptom.** A generic function converts another package's generic type, instantiated at the function's own type
-parameter, to that package's generic interface, and the interface's type parameter has a method constraint. This is
-the form a client-go program takes when it registers a handler from a generic helper:
-`func register[T cache.Object](inf cache.TypedSharedIndexInformer[T]) { inf.AddTypedEventHandler(cache.TypedResourceEventHandlerFuncs[T]{...}) }`.
-The converted project fails to build with CS1503 at the cast.
+**Symptom.** A package converts two instantiations of another package's generic type, each to the matching
+instantiation of that package's generic interface, both by pointer
+(`var a lib.Getter[int] = &lib.Box[int]{V: 3}` and `var b lib.Getter[string] = &lib.Box[string]{V: "one"}`) or both
+by value (`lib.Box[int]{V: 1}` and `lib.Box[string]{V: "q"}`). The converted project fails to build with CS0102,
+CS0111 and CS0579 in generated adapter code, and by value also with CS8646.
 
-**Cause.** The constraint gives both generic types a shape witness parameter. A cast at a concrete type, such as
-`*v1.Pod`, gets a record and an adapter for that type in the importing package. A cast at the function's own type
-parameter has no such record, so it names the adapter of the concrete casts, which does not take the open type.
+**Cause.** Each conversion gets its own adapter class, and both are named from the two generic type names without
+their type arguments, `lib_BoxжGetter` by pointer and `lib_BoxᴠGetter` by value. go2cs-gen then declares one class
+twice.
 
-In go2cs 1.26.12.1 the concrete casts fail too, as does an alias of such a type (client-go's
-`type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*v1.Pod]`), with CS0305: they name the type without
-its witness. That part is fixed on the master branch for the next release.
-
-**Workaround.** Convert at a concrete type, outside the generic function: build the handler where the type
-argument is known and pass the interface value into the helper. With 1.26.12.1 that form fails as well.
-<!-- 2026-12-15, P5 L4d seat (COORD 20261215T000001Z item 4: cure in L4e, disclose until then). Measured on the
-     scratch probe p5-l4d-probe (consumer generic `register[T cache.Object]`), built from the cure's prototype, whose
-     emission the cure binary at f6d91e5c97 reproduces byte for byte in all four files: CS1503 x1 at the cast,
-     "cannot convert from TypedResourceEventHandlerFuncs<T, TΔObject> to TypedResourceEventHandlerFuncs<go.ж<pod>,
-     ...ObjectΔshapeDyn<...>>". Before the L4d cure the same site read CS0246 x16 in generated adapter code instead.
-     Pinned by TestForeignCarrierOpenCastNamesClosedAdapter (src/go2cs): it asserts the cast names the closed adapter
-     and no open record of the foreign pair exists; L4e's cure turns it red and retires this entry. The workaround is
-     the row WitnessForeignCarrierAlias's own form (casts in main at *pod), which builds and matches Go. -->
+**Workaround.** Make the conversion inside a generic function over the type argument,
+`func getter[T any](v T) lib.Getter[T] { return &lib.Box[T]{V: v} }`, and call it at each type: that conversion
+gets one generic adapter that serves every instantiation. With go2cs 1.26.12.1 that form fails as well
+([below](#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build)).
+<!-- 2026-12-15, P5 L4e (FINDING 2; COORD 20261215T044535Z: disclose in L4e's docs commit with a pin, cure in the next
+     seat). Measured on the scratch probe arm ctlbox2 of the ForeignGenericOpenInterfaceCast arms (Box[int] and
+     Box[string], pointer casts to Getter[int] and Getter[string]), built on linux: CS0102 x1, CS0111 x4, CS0579 x2,
+     at the L4d converter and at the L4e cure alike. The arm ctlbox (Box[*pod] in place of Box[string]) reads the same
+     codes, plus CS0051 before the L4e scope fix. Pinned by TestForeignClosedPointerAdaptersShareOneName (src/go2cs):
+     it asserts both closed records and both casts naming lib_BoxжGetter; a cure changes the casts and turns it red.
+     The workaround is read, not built: the ForeignGenericOpenInterfaceCast row builds the open Box[T] pointer
+     adapter beside one closed one (lib_BoxжGetter<T> and lib_BoxжGetter, different arities). Two VALUE conversions of
+     one such pair were not measured. Release 1.26.12.1 has the same naming (read at claude/r-release-1.26.12.1,
+     60d270a661, not run). -->
+<!-- 2026-12-15, P5 L4e fold, the value form measured for the F2 census: arm ctlval2 (Box[int] and Box[string] by value
+     to Getter[int] and Getter[string], beside one Box[string] pointer cast), built on linux at the L4e cure: rc 1,
+     CS0102 x1, CS0111 x3, CS0579 x2, CS8646 x1; both value casts name lib_BoxᴠGetter. The title was "Two pointer
+     conversions ..."; the anchor is kept. TestForeignClosedPointerAdaptersShareOneName now pins both forms. -->
 
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
@@ -2785,6 +2789,61 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.12.1 or earlier, another package's generic type converted to its generic interface does not build {#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build}
+
+**Symptom.** A program converts another package's generic type to that package's generic interface, and the
+interface's type parameter has a method constraint, as client-go's informers do:
+`inf.AddTypedEventHandler(cache.TypedResourceEventHandlerFuncs[*v1.Pod]{...})`. The converted project fails to build
+with CS0305 at the conversion, as does an alias of such a type
+(`type PodHandlerFuncs = cache.TypedResourceEventHandlerFuncs[*v1.Pod]`). The same conversion inside a generic
+function, at the function's own type parameter
+(`func register[T cache.Object](inf cache.TypedSharedIndexInformer[T]) { inf.AddTypedEventHandler(cache.TypedResourceEventHandlerFuncs[T]{...}) }`),
+fails with CS1503 at the cast, or with CS0246 in generated adapter code for a pointer conversion, and so does a
+conversion at a composite of the type parameter (`lib.Box[[]T]{...}` as `lib.Getter[[]T]`), at a func type over it
+(`&lib.Box[func() T]{...}` as `lib.Getter[func() T]`) or at one parameter
+repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`). A pointer
+conversion at a type the program keeps unexported (`&cache.TypedResourceEventHandlerFuncs[*pod]{...}`) fails with
+CS0051.
+
+**Cause.** The constraint gives both generic types a shape witness parameter, which the converted names left out
+(CS0305). A conversion at the function's own type parameter had no record, so it named the adapter of the
+concrete conversions, or recorded its type parameter where it is not in scope. A pointer adapter over an
+unexported type argument was declared public.
+
+**Fix.** Re-convert with a go2cs release after 1.26.12.1. The concrete conversion and the alias spell the witness
+(`cache.TypedResourceEventHandlerFuncs<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>`); the conversion inside a generic
+function records the two generic definitions and names one generic adapter
+(`new cache_HandlerFuncsᴠHandler<T, TΔObject>(...)`, `new lib_BoxᴠGetter<slice<T>>(...)`); the pointer adapter over
+an unexported type is internal.
+
+**Workaround.** None in 1.26.12.1 short of avoiding the conversion: implement the interface on a type of your own
+package and convert that.
+<!-- 2026-12-15, P5 L4e fold residual (P3 close-check 20261215T091222Z): the func-typed shape added to the symptom. Red
+     in the row's deferred arm at 999ea18a75 (CS0246 x7, CS0426 x7, CS0111 x4, CS0579 x2, CS0102 x1), green at the cure. -->
+<!-- 2026-12-15, P5 L4e fold (P3 20261215T064758Z SF1, COORD 20261215T070429Z): the composite and repeated-parameter
+     shapes added to the symptom and the fix. Pre-existing at c34d79319b and at 866122ae8e alike; red in the
+     ForeignGenericOpenInterfaceCast row's nested/keyed/same arms at 866122ae8e (CS0246 x14 with T in package_info.cs,
+     CS0102 x2, CS0111 x7, CS0579 x4, CS8646 x1), green at the fold. -->
+<!-- 2026-12-15, P5 L4d seat (COORD 20261215T000001Z item 4: cure in L4e, disclose until then). Measured on the
+     scratch probe p5-l4d-probe (consumer generic `register[T cache.Object]`), built from the cure's prototype, whose
+     emission the cure binary at f6d91e5c97 reproduces byte for byte in all four files: CS1503 x1 at the cast,
+     "cannot convert from TypedResourceEventHandlerFuncs<T, TΔObject> to TypedResourceEventHandlerFuncs<go.ж<pod>,
+     ...ObjectΔshapeDyn<...>>". Before the L4d cure the same site read CS0246 x16 in generated adapter code instead.
+     Pinned by TestForeignCarrierOpenCastNamesClosedAdapter (src/go2cs): it asserts the cast names the closed adapter
+     and no open record of the foreign pair exists; L4e's cure turns it red and retires this entry. The workaround is
+     the row WitnessForeignCarrierAlias's own form (casts in main at *pod), which builds and matches Go. -->
+<!-- 2026-12-15, P5 L4e (COORD 20261215T035347Z: "the L4d KI entry corrected and moved in L4e's docs commit"). Moved
+     here from the current list and restated as fixed: the CS0305 half is the L4d cure (the WitnessForeignCarrierAlias
+     row), the generic-function half the L4e cure (the ForeignGenericOpenInterfaceCast row, red per arm at the L4d
+     converter: CS1503 by value, CS0246 with CS0111, CS0579 and CS0102 by pointer), the CS0051 half L4e's FINDING 1
+     (ImplementGenerator.cs TypeArgumentsPublic; the row's closed pointer control at *pod). The pin above was renamed
+     and rewritten as TestForeignGenericOpenInterfaceCastRecordsDefinitions, which now asserts the open records and
+     casts. The release half is read, not run: claude/r-release-1.26.12.1 at 60d270a661 carries the same-assembly gate
+     on the definition-record arm and the closed foreign adapter's public scope, and predates the L4d cure. The old
+     Workaround (convert at a concrete type, outside the generic function) built only on master after L4d; in
+     1.26.12.1 the concrete form fails with CS0305, so the entry's workaround is now a different form, read and not
+     built at that release. The anchor is unchanged. -->
 
 ## With go2cs 1.26.11.1 or earlier, an interface value of a generic interface, converted to another interface, does not build {#an-interface-value-of-a-generic-interface-converted-to-another-interface-does-not-build}
 
