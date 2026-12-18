@@ -36,11 +36,11 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<c, Converter>]
-[assembly: GoImplement<convertFailer, Converter>]
+[assembly: GoImplement<c, go.main_package.Converter>]
+[assembly: GoImplement<convertFailer, go.main_package.Converter>]
 [assembly: GoImplement<convertWrapper, Both>(Pointer = true)]
 [assembly: GoImplement<convertWrapper, Both>]
-[assembly: GoImplement<convertWrapper, Converter>(Promoted = true)]
+[assembly: GoImplement<convertWrapper, go.main_package.Converter>(Promoted = true)]
 [assembly: GoImplement<w, Writer>]
 [assembly: GoImplement<writeFailer, Writer>]
 [assembly: GoImplement<writeWrapper, Both>(Pointer = true)]
