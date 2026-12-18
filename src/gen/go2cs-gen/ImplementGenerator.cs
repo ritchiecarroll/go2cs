@@ -2280,7 +2280,7 @@ public class ImplementGenerator : ISourceGenerator
     /// at the call site and needs no explicit argument list. Inert for a non-generic struct, whose
     /// original definition is itself.
     /// </remarks>
-    private static bool IsForeignReceiverOf(ITypeSymbol receiverParameterType, ITypeSymbol structType)
+    internal static bool IsForeignReceiverOf(ITypeSymbol receiverParameterType, ITypeSymbol structType)
     {
         if (SymbolEqualityComparer.Default.Equals(receiverParameterType, structType))
             return true;

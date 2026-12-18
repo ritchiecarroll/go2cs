@@ -1092,6 +1092,10 @@ public static class StructDeclarationSyntaxExtensions
     /// exactly as a local direct-ж primary would. Mirrors the foreignStruct arm's boxBound scan: a
     /// ж-extension binds cross-assembly when <see cref="ForeignExtensionBinds"/> says the code compiled
     /// into <paramref name="current"/> can call it (unexported RecvGenerator twins are internal).
+    /// An INSTANTIATED generic embed (<c>*impl.Box[int]</c>, the symbol <c>Box&lt;nint&gt;</c>) is named by the OPEN
+    /// receiver its extensions declare (<c>Self&lt;T&gt;(this ж&lt;Box&lt;T&gt;&gt;)</c>), so the receiver is matched as the
+    /// foreign-struct arm matches it (<see cref="ImplementGenerator.IsForeignReceiverOf"/>); compared as constructed
+    /// types the two never matched, and the forwarder deref'd to the value (<c>this.Box.Value.Self()</c>, CS1929).
     /// </summary>
     public static HashSet<string> GetForeignBoxReceiverMethodNames(INamedTypeSymbol embedType, IAssemblySymbol? current = null)
     {
@@ -1110,7 +1114,7 @@ public static class StructDeclarationSyntaxExtensions
             if (method.Parameters[0].Type is INamedTypeSymbol recvType &&
                 recvType.Name == "ж" &&
                 recvType.TypeArguments.Length == 1 &&
-                SymbolEqualityComparer.Default.Equals(recvType.TypeArguments[0], embedType))
+                ImplementGenerator.IsForeignReceiverOf(recvType.TypeArguments[0], embedType))
             {
                 boxMethods.Add(method.Name);
             }

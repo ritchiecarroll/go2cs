@@ -23,10 +23,17 @@ public static class GeneratorExecutionContextExtensions
         // (crypto/elliptic's `P256PointжnistPoint` self-referential-constraint proxy), slicing the
         // name into garbage so the struct declaration it names can never resolve (a struct embedding
         // a generic instantiation over such a proxy then promotes nothing — CS1061/CS1929/CS1501).
-        int startIndex = typeName.IndexOf($"{PointerPrefix}<", StringComparison.Ordinal);
+        // Only a box at the TOP level counts: a value type whose type ARGUMENT is a box (`Box<ж<nint>>`,
+        // Go's Box[*int]) names Box, not nint. Read as the first `ж<` anywhere, the request became the
+        // argument, so a struct embedding `*Box[*int]` promoted Box's members with Box's own unbound T
+        // (CS0246).
+        string bare = typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName["global::".Length..] : typeName;
 
-        if (startIndex > -1 && typeName.EndsWith(">"))
-            typeName = typeName[(startIndex + 2)..^1];
+        if (bare.StartsWith("go.", StringComparison.Ordinal))
+            bare = bare["go.".Length..];
+
+        if (bare.StartsWith($"{PointerPrefix}<", StringComparison.Ordinal) && bare.EndsWith(">", StringComparison.Ordinal))
+            typeName = bare[(PointerPrefix.Length + 1)..^1];
 
         return typeName;
     }
