@@ -707,7 +707,7 @@ func CoverForward[T any, PT SetGetter[T]](s string) string {
 
 <!-- source: src/tests/Behavioral/PointerMethodConstraint/forwards.cs.target:35-42 -->
 ```csharp
-public static @string CoverForward<T, PTΔSetGetter>(@string s)
+public static partial @string CoverForward<T, PTΔSetGetter>(@string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {

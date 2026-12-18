@@ -629,7 +629,7 @@ internal partial interface localIface_getter<T> /*dyn*/ {
     T Get();
 }
 
-internal static (bool, T) localIface<T>(T v) {
+internal static partial (bool, T) localIface<T>(T v) {
     localIface_getter<T> g = default;
     var isNil = g == nil;
 ```

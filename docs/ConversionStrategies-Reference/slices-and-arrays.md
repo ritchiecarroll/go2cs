@@ -228,7 +228,7 @@ func keyedInnerElems(p *ctr) int {
 ```
 <!-- source: src/tests/Behavioral/PointerCoreConstraints/foldlocals.cs.target:17-22 -->
 ```csharp
-internal static nint keyedInnerElems(ж<ctr> Ꮡp) {
+internal static partial nint keyedInnerElems(ж<ctr> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var g = slice<slice<incr>>([new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡp)}.slice()]);
@@ -255,7 +255,7 @@ func (r *rctr) elems() int {
 ```
 <!-- source: src/tests/Behavioral/PointerCoreConstraints/foldrecv.cs.target:13-19 -->
 ```csharp
-internal static nint elems(this ж<rctr> Ꮡr) {
+internal static partial nint elems(this ж<rctr> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     var g = new slice<incr>(2){[1] = new rctrжincr(Ꮡr)};

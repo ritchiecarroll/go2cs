@@ -1458,7 +1458,7 @@ func plain[T any](h func() T) T {
 
 <!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:11-13 -->
 ```csharp
-internal static T plain<T>(Func<T> h) {
+internal static partial T plain<T>(Func<T> h) {
     gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
     return f();
 ```
@@ -1476,7 +1476,7 @@ func nestedGeneric[T any](h func() T) T {
 
 <!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:113-114 -->
 ```csharp
-internal static T nestedGeneric<T>(Func<T> h) {
+internal static partial T nestedGeneric<T>(Func<T> h) {
     var fs = slice<slice<gf<T>>>([[(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)]]);
 ```
 
