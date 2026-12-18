@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsWgoIABhDagICmABEagIA=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwegoIABhDagICmlgARGoCAppaCAB0oAAkO2pKg6AAJDtqSoAAKDA==")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedPointerEmbedUnexportedTail;
@@ -70,15 +70,25 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct counter {}
+    internal partial struct gate {}
+    [GoValueClone("cells")] internal partial struct grid {}
+    internal partial struct link {}
+    internal partial struct link2 {}
     internal partial struct lister<T> {}
     internal partial struct mid {}
     internal partial struct wrap {}
+    public partial struct Board {}
+    [GoValueClone("cells")] public partial struct Cells {}
+    public partial struct Chain {}
+    public partial struct Chain2 {}
     public partial struct Client<T> {}
     public partial struct Deep {}
+    public partial struct GridIn {}
     public partial struct Inner {}
     public partial struct Open {}
     public partial struct Outer {}
     public partial struct Plain {}
+    public partial struct PtrIn {}
     public partial struct Rev {}
     public partial struct Tally {}
     public partial struct Third {}
@@ -91,6 +101,7 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
 
@@ -101,8 +112,10 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Cells)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCells;
 [GoMethodHost(typeof(lib_package.Tally)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTally;
 [GoMethodHost(typeof(lib_package.counter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛcounter;
+[GoMethodHost(typeof(lib_package.grid)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛgrid;
 [GoMethodHost(typeof(lib_package.lister<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛlister;
 // </MethodHolders>
 
@@ -111,12 +124,24 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛCells {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put(this ref Cells c, nint i, nint v) => lib_package.Put⁔(ref c, i, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Both(this Cells c) => lib_package.Both⁔(c);
+}
 partial class libᴛTally {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Plus(this ref Tally t, nint n) => lib_package.Plus⁔(ref t, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Total(this Tally t) => lib_package.Total⁔(t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Report(this Tally t) => lib_package.Report⁔(t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Send(this Tally t, channel/*<-*/<nint> c) => lib_package.Send⁔(t, c);
 }
 partial class libᴛcounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Bump(this ref counter c) => lib_package.Bump⁔(ref c);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Read(this counter c) => lib_package.Read⁔(c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Show(this counter c) => lib_package.Show⁔(c);
+}
+partial class libᴛgrid {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Set(this ref grid g, nint i, nint v) => lib_package.Set⁔(ref g, i, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Sum(this grid g) => lib_package.Sum⁔(g);
 }
 partial class libᴛlister {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Add<T>(this ref lister<T> l, T v) => lib_package.Add⁔<T>(ref l, v);

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"PromotedPointerEmbedUnexportedTail/lib"
 )
@@ -41,6 +42,48 @@ type valueHolder struct{ lib.Plain }
 type local struct{ lib.Plain }
 
 type localHolder struct{ *local }
+
+// Holders whose promotion path passes a POINTER after the foreign unexported hop.
+type ptrInHolder struct{ *lib.PtrIn }
+
+type chainHolder struct{ *lib.Chain }
+
+type gridHolder struct{ *lib.GridIn }
+
+type chain2Holder struct{ *lib.Chain2 }
+
+type boardHolder struct{ *lib.Board }
+
+func apply(f func() int) int { return f() }
+
+// reportLater defers a value-receiver method past lib's unexported link: the defer binds a copy of the Tally.
+func reportLater(ch chainHolder) {
+	defer ch.Report()
+	ch.Plus(10)
+}
+
+// showAfterBump calls a value-receiver method through the pointer, past lib's unexported embed. Deferring it, as a
+// method value would, is refused by GO2CS2026 (methodValuePastPointerRefusal_test.go pins that shape).
+func showAfterBump(pi ptrInHolder) {
+	pi.Bump()
+	pi.Show()
+}
+
+// point is local: parenthesized calls of its methods in go and defer statements, and on a local value whose
+// address only the call takes, are the plain calls.
+type point struct{ x, y int }
+
+func (p *point) Move(d int) { p.x += d }
+
+func (p point) Report(c chan<- int) { c <- p.x + p.y }
+
+func moveLater() (out int) {
+	r := point{1, 2}
+	defer func() { out = r.x }()
+	defer (r.Move)(100)
+	r.Move(5)
+	return 0
+}
 
 func main() {
 	e := events{lib.NewClient[string]("events")}
@@ -92,4 +135,70 @@ func main() {
 	read := p.Read
 	p.Bump()
 	fmt.Println(p.Read(), vh.Read(), oh.Read(), th.Peek(), lh.Read(), read(), plainHolder.Read(p))
+
+	// A pointer hop beyond the unexported one. A method value binds a copy of the receiver at binding: through an
+	// exported field Go promotes past lib's unexported link (Chain -> link -> *Tally), the binding names that field.
+	// A method value of pi.Read or g.Sum, whose value lies past the unexported embed itself, is refused by GO2CS2026;
+	// their calls convert.
+	pi := ptrInHolder{lib.NewPtrIn()}
+	pi.Bump()
+	pi.Bump()
+	ch := chainHolder{lib.NewChain()}
+	ch.Plus(3)
+	cht := ch.Total
+	ch.Plus(4)
+	g := gridHolder{lib.NewGridIn()}
+	g.Set(0, 5)
+	g.Set(1, 6)
+	fmt.Println(pi.Read(), cht(), ch.Total(), g.Sum())
+	showAfterBump(pi)
+
+	// More bindings past an exported field Go promotes through the unexported hop: a deferred and a spawned call,
+	// an argument, an unexported POINTER hop followed by an exported value field, and an array-holding receiver,
+	// each of which binds a copy. A parenthesized call is a plain call.
+	reportLater(ch)
+	sent := make(chan int)
+	go ch.Send(sent)
+	fmt.Println("sent", <-sent)
+	go (ch.Send)(sent)
+	viaEmbed := <-sent
+	pp := &point{7, 1}
+	go (pp.Report)(sent)
+	viaPointer := <-sent
+	go (point{8, 2}.Report)(sent)
+	fmt.Println("sent", viaEmbed, viaPointer, <-sent, moveLater())
+	var sb strings.Builder
+	(sb.WriteString)("built")
+	fmt.Println(sb.String())
+	fmt.Println(apply(ch.Total), (pi.Read)())
+	c2 := chain2Holder{lib.NewChain2()}
+	c2.Plus(2)
+	c2t := c2.Total
+	c2.Plus(5)
+	b := boardHolder{lib.NewBoard()}
+	b.Put(0, 1)
+	b.Put(1, 2)
+	both := b.Both
+	b.Put(1, 40)
+	fmt.Println(c2t(), c2.Total(), both(), b.Both())
+	fs := fnHolder{fn: func() int { return 7 }, add: func(d int) int { return d + 1 }}
+	fo := fnOuter{f: fs}
+	twice := func(d int) int { return d * 2 }
+	fmt.Println((fs.fn)(), (fs.add)(2), (fo.f.add)(3), (strings.ToUpper)("q"), (twice)(4))
+	(fmt.Println)("paren", "func")
+	fmt.Println(deferValue(fs))
+}
+
+// A parenthesized func VALUE is the plain call too: a func-typed field, a qualified function, a local func.
+type fnHolder struct {
+	fn  func() int
+	add func(int) int
+}
+
+type fnOuter struct{ f fnHolder }
+
+func deferValue(fs fnHolder) (out int) {
+	defer (fs.fn)()
+	defer func() { out = (fs.add)(out) }()
+	return 40
 }

@@ -45,6 +45,13 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.PromotedPointerEmbedUnexportedTail.lib_package.Client<>))]
 
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("main.cs", 187, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 190, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 194, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 196, 5, 3)]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -53,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwagpSCgrgALS6CgoKChsaCgpSCgpSCgpSCgoKUgoKWgoKCgoKCgoKCgpaCgpKC", "", "92=PromotedPointerEmbedUnexportedTail/lib.counter.Read")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0cgpSCgrgAOkSWgpKCmIKC7pSUgoKAkoKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKCgpKCgpKCgoKCkoKCkoKCgoIACxaCkpCS", "82-82:1;184-184:1;184-184:2;186-186:3;202-202:1", "135=PromotedPointerEmbedUnexportedTail/lib.counter.Read;148=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;173=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;176=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;181=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "86:17,187:21,190:21,194:21,196:21,235:17", "105:45,106:9,237:46,238:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,13 +76,21 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct boardHolder {}
+    internal partial struct chain2Holder {}
+    internal partial struct chainHolder {}
     internal partial struct deepHolder {}
     internal partial struct events {}
+    internal partial struct fnHolder {}
+    internal partial struct fnOuter {}
+    internal partial struct gridHolder {}
     internal partial struct local {}
     internal partial struct localHolder {}
     internal partial struct openHolder {}
     internal partial struct outerHolder {}
     internal partial struct plainHolder {}
+    internal partial struct point {}
+    internal partial struct ptrInHolder {}
     internal partial struct revHolder {}
     internal partial struct thirdHolder {}
     internal partial struct valueHolder {}
@@ -88,6 +103,8 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedPointerEmbedUnexportedTailꓸlib() => builtin.initPackage(typeof(PromotedPointerEmbedUnexportedTail.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

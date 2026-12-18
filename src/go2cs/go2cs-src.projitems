@@ -697,6 +697,8 @@
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodlessFuncTypeLocal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodSetConstraintNeed.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodValuePastPointerRefusal.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodValuePastPointerRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)mixedKeyedComposite_test.go" />
     <None Include="$(MSBuildThisFileDirectory)mixedNilableTypeSetPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)moduleAncestryEmission_test.go" />
@@ -790,6 +792,8 @@
     <None Include="$(MSBuildThisFileDirectory)packageStateOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)packageVarFuncSlot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenMethodCalls.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenMethodCalls_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityShiftCountCast_test.go" />

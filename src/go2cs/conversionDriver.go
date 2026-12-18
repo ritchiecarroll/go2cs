@@ -290,6 +290,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	for _, pkg := range pkgs {
 		reportRangeFuncKept(pkg.PkgPath, rangeFuncLoad[pkg])
 
+		// One form for a parenthesized method call, `(o.Read)()`, before any pass reads the syntax (parenMethodCalls.go).
+		normalizeParenMethodCalls(pkg)
+
 		// Keep production reference spelling stable between ordinary and -tests conversion:
 		// go/packages omits `_test.go` from this production package, so cheaply scan the
 		// build-selected in-package test files for declarator names before collision analysis.
@@ -496,6 +499,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		if refusal := refuseFuncTypeParams(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
+		}
+
+		// ...and a method value of a value method promoted through a pointer past another package's unexported embed, whose
+		// binding walk would name that embed (methodValuePastPointerRefusal.go).
+		if refusal := refuseMethodValuesPastPointer(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticMethodValuePastPointerRefused, refusal)
 		}
 
 		// Which structs hold their arrays inline (inlineArrayAdmission.go): decided once, from the package's non-test
