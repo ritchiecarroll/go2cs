@@ -3019,6 +3019,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectArrayStoreCopies() => CheckTarget("ReflectArrayStoreCopies");
 
     [TestMethod]
+    public void CheckReflectArrayTypeArgField() => CheckTarget("ReflectArrayTypeArgField");
+
+    [TestMethod]
     public void CheckReflectAssignabilityNamed() => CheckTarget("ReflectAssignabilityNamed");
 
     [TestMethod]

@@ -1,0 +1,72 @@
+namespace go;
+
+using fmt = fmt_package;
+using reflect = reflect_package;
+using lib = ReflectArrayTypeArgField.lib_package;
+using ReflectArrayTypeArgField;
+
+partial class main_package {
+
+partial struct Plain<T> {
+    public T V;
+}
+
+partial struct Pair<T> {
+    public array<T> A = new(2);
+}
+
+partial struct Outer {
+    public Plain<array<nint>> P;
+}
+
+partial struct Fixed {
+    public array<nint> Empty = new(0);
+    public array<lib.Item> Three = new(3);
+}
+
+partial struct local {
+    public @string S;
+}
+
+internal static void @try(@string label, Func<@string> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(label + ":", "panic:", r);
+        }
+    }, ref ᒐ);
+    var evalᴛ1 = f();
+    fmt.Println(label + ":", evalᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static @string describe(reflect.Type t) {
+    return fmt.Sprint(t.Kind(), " ", t.Len());
+}
+
+public static T Zero<T>(this Plain<T> p) {
+    T z = builtin.GoZero<T>();
+    return z;
+}
+
+internal static void main() {
+    @try("foreign zero", [GoFunc("main.func1")] () => describe(reflect.TypeOf(new Plain<array<lib.Item>>()).Field(0).Type));
+    @try("local zero", [GoFunc("main.func2")] () => describe(reflect.TypeOf(new Plain<array<local>>()).Field(0).Type));
+    @try("int zero", [GoFunc("main.func3")] () => describe(reflect.TypeOf(new Plain<array<nint>>()).Field(0).Type));
+    @try("field set", [GoFunc("main.func4")] () => describe(reflect.TypeOf(new Plain<array<lib.Item>>(V: new lib.Item[]{}.array(3))).Field(0).Type));
+    @try("var zero", [GoFunc("main.func5")] () => {
+        Plain<array<byte>> z = new();
+        return describe(reflect.TypeOf(z.ΔClone()).Field(0).Type);
+    });
+    @try("pointer elem", [GoFunc("main.func6")] () => describe(reflect.TypeOf(Ꮡ(new Plain<array<lib.Item>>())).Elem().Field(0).Type));
+    @try("inside a struct", [GoFunc("main.func7")] () => describe(reflect.TypeOf(new Outer()).Field(0).Type.Field(0).Type));
+    @try("array of the parameter", [GoFunc("main.func8")] () => describe(reflect.TypeOf(new Pair<array<nint>>()).Field(0).Type));
+    @try("kind only", [GoFunc("main.func9")] () => reflect.TypeOf(new Plain<array<nint>>()).Field(0).Type.Kind().String());
+
+    @try("declared [0]", [GoFunc("main.func10")] () => describe(reflect.TypeOf(new Fixed()).Field(0).Type));
+    @try("declared [3]", [GoFunc("main.func11")] () => describe(reflect.TypeOf(new Fixed()).Field(1).Type));
+    @try("slice argument", [GoFunc("main.func12")] () => reflect.TypeOf(new Plain<slice<nint>>()).Field(0).Type.String());
+    @try("value length", [GoFunc("main.func13")] () => fmt.Sprint(len(new Plain<array<nint>>(V: array<nint>([1, 2, 3])).V)));
+
+    fmt.Println("not reached in the conversion:", new Plain<array<nint>>().Zero());
+}
+
+} // end main_package

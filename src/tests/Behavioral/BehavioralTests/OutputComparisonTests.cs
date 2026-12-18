@@ -2960,6 +2960,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectArrayStoreCopies() => CheckTarget("ReflectArrayStoreCopies");
 
     [TestMethod]
+    public void CheckReflectArrayTypeArgField() => CheckTarget("ReflectArrayTypeArgField");
+
+    [TestMethod]
     public void CheckReflectAssignabilityNamed() => CheckTarget("ReflectAssignabilityNamed");
 
     [TestMethod]
