@@ -1054,6 +1054,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignEmbedSealedMarker() => CheckTarget("ForeignEmbedSealedMarker");
 
     [TestMethod]
+    public void CheckForeignGenericClosedAdapterPairs() => CheckTarget("ForeignGenericClosedAdapterPairs");
+
+    [TestMethod]
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
 
     [TestMethod]

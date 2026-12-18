@@ -742,15 +742,18 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
-	// A FOREIGN generic delegate whose every instantiation satisfies the interface the same way takes ONE generic value
-	// adapter over the definition, as the pointer arm's open foreign generic does (see foreignGenericAdapterIsOpen): the
-	// record names the DEFINITION and the cast site instantiates the adapter. On the closed route a second instantiation
-	// composed the same non-generic class again (CS0102).
-	openForeignGenericDelegate := false
+	// A FOREIGN generic delegate or struct whose every instantiation satisfies the interface the same way takes ONE
+	// generic value adapter over the definition, as the pointer arm's open foreign generic does (see
+	// foreignGenericAdapterIsOpen): the record names the DEFINITION and the cast site instantiates the adapter. On the
+	// closed route a second instantiation composed the same non-generic class again (CS0102/CS0111/CS0579/CS8646):
+	// otel's metricdata `Histogram[int64]` and `Histogram[float64]`, both converted by value to the `Aggregation` marker.
+	// A shape-witness carrier keeps the closed route: its C# definition carries witness parameters the instantiation's
+	// Go arguments do not name.
+	openForeignGenericValue := false
 
-	if recordableValueForeign && !targetIsOpenGeneric && v.genericDelegateAdapterTypeArguments(targetType) != "" {
-		if named, ok := types.Unalias(targetType).(*types.Named); ok {
-			openForeignGenericDelegate = foreignGenericAdapterIsOpen(named, interfaceType)
+	if recordableValueForeign && !targetIsOpenGeneric && v.genericAdapterTypeArguments(targetType) != "" {
+		if named, ok := types.Unalias(targetType).(*types.Named); ok && !isInterfaceType(named) && shapeWitnessArity(named.Origin().Obj()) == 0 {
+			openForeignGenericValue = foreignGenericAdapterIsOpen(named, interfaceType)
 		}
 	}
 
@@ -766,10 +769,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// The type argument may also be a COMPOSITE of the function's type parameters (`Box[[]U]` as `Getter[[]U]`), which
 	// targetIsOpenGeneric does not see: that cast took the closed route and recorded `Box<slice<U>>`, the type parameter
 	// in an assembly attribute again (CS0246), beside a cast naming the closed adapter (CS1503). It takes the open route
-	// (foreignGenericInterfaceRecordName) and no closed record. The test is mentionsTypeParam, the one that helper
-	// applies to the site, because a parameter can sit inside a func type (`Box[func() U]`), which
-	// typeContainsTypeParams does not walk: that cast recorded `Box<Func<U>>` (CS0246).
-	foreignOpenInterface := v.foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType, targetTypeName, interfaceTypeName, recordableBase && (targetIsOpenGeneric || mentionsTypeParam(targetType, map[types.Type]bool{})))
+	// (foreignGenericInterfaceRecordName) and no closed record, as does a parameter inside a func type
+	// (`Box[func() U]`), which typeContainsTypeParams does not walk: that cast recorded `Box<Func<U>>` (CS0246).
+	//
+	// A CLOSED instantiation takes the open route too, at its closed arguments (`new lib_StreamжBidi<nint, @string>`):
+	// the closed adapter's name carries no type arguments, so two closed instantiations of one pair composed one class
+	// twice (grpc's generic streams, CS0102/CS0111). The record helper confirms the pair at the definitions, which is
+	// what leaves an argument-dependent pair (and a shape-witness carrier, `HandlerFuncs[*pod]`) on the closed route.
+	foreignOpenInterface := v.foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType, targetTypeName, interfaceTypeName, recordableBase)
 
 	if foreignOpenInterface && !pointerTarget {
 		if ifaceRecord, positions, ok := foreignGenericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); ok {
@@ -793,11 +800,11 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			recordName = PointerPrefix + "<" + targetTypeName + ">"
 		}
 
-		if openForeignGenericDelegate {
+		if openForeignGenericValue {
 			if openRecord, ok := openGenericImplementRecordName(targetType, targetTypeName); ok {
 				recordName = openRecord
 			} else {
-				openForeignGenericDelegate = false
+				openForeignGenericValue = false
 			}
 		}
 
@@ -1022,11 +1029,12 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			}
 		}
 
-		// An open foreign generic delegate's adapter is generic over the definition (see openForeignGenericDelegate).
+		// An open foreign generic delegate's or struct's adapter is generic over the definition (see
+		// openForeignGenericValue).
 		typeArgs := ""
 
-		if openForeignGenericDelegate {
-			typeArgs = v.genericDelegateAdapterTypeArguments(targetType)
+		if openForeignGenericValue {
+			typeArgs = v.genericAdapterTypeArguments(targetType)
 		} else if foreignOpenInterface {
 			// The open interface pair's adapter is generic over the definition's C# parameters, witness parameters
 			// included, so its arguments are the target's own as rendered: `cache_HandlerFuncsᴠHandler<T, TΔObject>`.
@@ -1517,8 +1525,9 @@ func wholeTypeAliasAdapterBase(aliasQualified, adapterBase, targetTypeName strin
 // It cannot when a required method mentions a type parameter (internal/sync's HashTrieMap[any, any]
 // against sync's mapInterface, `Load(key K)`): an adapter open over K could not implement the
 // interface's `Load(any)`. Go's own rule then lets exactly one instantiation satisfy the interface,
-// so the closed route is collision-free there. A method reached by PROMOTION, a generic interface,
-// and an interface the definition does not implement keep the closed route too.
+// so the closed route is collision-free there. A generic interface and an interface the definition does
+// not implement keep the closed route too, and so does a method PROMOTED through anything but one embedded
+// interface field (openAdapterPromotion).
 //
 // The converter decides and the record says which: an open pair records the generic's DEFINITION
 // (the typeof form, `GoImplement(typeof(Expected<>), typeof(Field), Pointer = true)`), which is the
@@ -1548,9 +1557,9 @@ func foreignGenericAdapterIsOpen(named *types.Named, interfaceType types.Type) b
 		required := iface.Method(i)
 		selection := methods.Lookup(required.Pkg(), required.Name())
 
-		// A missing method (the definition does not implement it) or a PROMOTED one (reached through
-		// an embedded field, whose forwarding the generic adapter does not compose) keeps the closed route.
-		if selection == nil || len(selection.Index()) != 1 {
+		// A missing method (the definition does not implement it), or one promoted by a route the generic adapter
+		// is not measured to compose, keeps the closed route.
+		if selection == nil || (len(selection.Index()) != 1 && !openAdapterPromotion(origin, selection)) {
 			return false
 		}
 
@@ -1564,24 +1573,26 @@ func foreignGenericAdapterIsOpen(named *types.Named, interfaceType types.Type) b
 	return true
 }
 
-// foreignGenericInterfaceAdapterIsOpen reports whether a conversion of an OPEN instantiation of a FOREIGN generic type
+// foreignGenericInterfaceAdapterIsOpen reports whether a conversion of an instantiation of a FOREIGN generic type
 // (the pointee, for a pointer target) to a generic interface goes through ONE generic adapter over both definitions,
 // written in the consuming package: `cache_HandlerFuncsᴠHandler<T, TΔObject> : Handler<T, TΔObject>` for client-go's
 // handler funcs passed by value inside a generic function, `cache_HandlerFuncsжHandler<T, TΔObject>` by pointer.
 //
 // It can when
-//   - eligible holds (the caller's recordable pair, converted at an instantiation that carries type parameters),
+//   - eligible holds (the caller's recordable pair),
 //   - the type is declared in another assembly (not the -tests production-under-test package, not the white-box
 //     bridge's production side, whose adapters follow the same-assembly routes) and is not itself an interface,
 //   - the interface's arguments are the type's own arguments, position for position (foreignGenericInterfaceRecordName:
 //     the function's type parameters, or composites of them such as `[]U`), so go2cs-gen constructs the interface over
 //     the definition's parameters and every instantiation satisfies it the same way, and
 //   - every method the interface requires is declared on the definition itself, in the receiver form the conversion
-//     reaches (the pointer method set for a pointer, the value method set otherwise). A PROMOTED method keeps today's
-//     routes: the generic adapter forwards to the foreign extension host, which carries only declared methods.
+//     reaches (the pointer method set for a pointer, the value method set otherwise), or is promoted from one embedded
+//     interface field (openAdapterPromotion). Any other promotion keeps today's routes.
 //
-// The closed route stays for a closed instantiation (`HandlerFuncs[*pod]`), whose non-generic adapter shares the name
-// at another arity.
+// A CLOSED instantiation is eligible too, at its closed arguments: the closed route's adapter name carries no type
+// arguments, so two closed instantiations of one pair composed one class twice. The closed route stays for an
+// argument-dependent pair, which the definitions do not confirm, and for a shape-witness carrier (`HandlerFuncs[*pod]`),
+// whose non-generic adapter shares the name at another arity.
 func (v *Visitor) foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType types.Type, targetTypeName, interfaceTypeName string, eligible bool) bool {
 	if !eligible {
 		return false
@@ -1631,12 +1642,38 @@ func (v *Visitor) foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType
 	for i := range iface.NumMethods() {
 		required := iface.Method(i)
 
-		if selection := methods.Lookup(required.Pkg(), required.Name()); selection == nil || len(selection.Index()) != 1 {
+		if selection := methods.Lookup(required.Pkg(), required.Name()); selection == nil || (len(selection.Index()) != 1 && !openAdapterPromotion(named.Origin(), selection)) {
 			return false
 		}
 	}
 
 	return true
+}
+
+// openAdapterPromotion reports whether a method the generic DEFINITION origin reaches by promotion is promoted from
+// one embedded INTERFACE field, the one promotion the open adapter is measured to compose: google.golang.org/grpc's
+// GenericClientStream embeds ClientStream, so BidiStreamingClient's CloseSend reaches it through the embed. go2cs-gen
+// forwards such a member on the open route exactly as on the closed one, by pointer through the box's value
+// (`m_box.Value.CloseSend()`, the member TypeGenerator promotes onto the struct) and by value through the embedded
+// field (`m_value.Named.Name()`), so nothing in the forward names a type argument. Two closed instantiations of
+// grpc's pair composed one closed class twice; pinned by
+// TestForeignClosedInstantiationsTakeTheOpenAdapterThroughPromotion. A promotion through an embedded struct or
+// pointer, or deeper than one field, keeps the closed route: its forwarding takes go2cs-gen's other hops, which no
+// open route has been measured through.
+func openAdapterPromotion(origin *types.Named, selection *types.Selection) bool {
+	if len(selection.Index()) != 2 {
+		return false
+	}
+
+	structType, ok := origin.Underlying().(*types.Struct)
+
+	if !ok || selection.Index()[0] >= structType.NumFields() {
+		return false
+	}
+
+	field := structType.Field(selection.Index()[0])
+
+	return field.Embedded() && isInterfaceType(field.Type())
 }
 
 // foreignOpenInterfaceAdapterArguments renders the type-argument list of an open foreign interface pair's generic
@@ -2035,18 +2072,12 @@ func foreignGenericInterfaceRecordName(targetType, interfaceType types.Type, int
 		return "", nil, false
 	}
 
-	// The site must be open: an argument that mentions no type parameter anywhere is a closed site (its own route).
-	open := false
-
-	for i := range count {
-		if mentionsTypeParam(target.TypeArgs().At(i), map[types.Type]bool{}) {
-			open = true
-		}
-	}
-
-	if !open {
-		return "", nil, false
-	}
+	// A CLOSED site takes the same route: the definitions confirm below that every instantiation satisfies the
+	// interface the same way, so two closed instantiations of one pair (grpc's GenericClientStream[Req, Res] as
+	// BidiStreamingClient[Req, Res] at two message pairs) share the one generic adapter. On the closed route each
+	// composed the same un-suffixed class again (CS0102/CS0111). An argument-dependent pair, which only the closed
+	// arguments satisfy, fails that confirmation and keeps the closed route, where exactly one instantiation can
+	// satisfy the interface; so does a shape-witness carrier (above).
 
 	candidates := make([][]int, ifaceCount)
 

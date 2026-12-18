@@ -51,7 +51,7 @@ internal static void main() {
     Local loc = back;
     fmt.Println(loc.When(key), AreEqual(back, l), typed != nil);
 
-    var ints = ((Ints)new gilib_CounterжTypedLimiter(lib.NewCounter<nint>()));
+    var ints = ((Ints)new gilib_CounterжTypedLimiter<nint>(lib.NewCounter<nint>()));
     fmt.Println(ints.When(7), ints.When(7), ints.When(8));
 
     Names n = new table(new map<@string, nint>{["a"] = 1});

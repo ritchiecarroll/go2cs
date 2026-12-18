@@ -43,9 +43,6 @@ using static go.main_package;
 [assembly: GoImplement(typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Pair<,>), typeof(go.ForeignGenericOpenInterfaceCast.lib_package.Valuer<>), InterfaceArguments = new[] { 1 })]
 [assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>, go.ForeignGenericOpenInterfaceCast.cache_package.Handler<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>>(Pointer = true)]
 [assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.cache_package.HandlerFuncs<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>, go.ForeignGenericOpenInterfaceCast.cache_package.Handler<ж<pod>, go.ForeignGenericOpenInterfaceCast.cache_package.ObjectΔshapeDyn<ж<pod>>>>]
-[assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.lib_package.Box<@string>, go.ForeignGenericOpenInterfaceCast.lib_package.Getter<@string>>(Pointer = true)]
-[assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.lib_package.Box<nint>, go.ForeignGenericOpenInterfaceCast.lib_package.Getter<nint>>]
-[assembly: GoImplement<go.ForeignGenericOpenInterfaceCast.lib_package.Pair<@string, bool>, go.ForeignGenericOpenInterfaceCast.lib_package.Valuer<bool>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
