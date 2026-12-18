@@ -12,6 +12,13 @@
 // (msgp's Reader.Read beside *fwd.Reader, gorm's DB.Exec beside *sql.DB, go-mssqldb's Conn.Close
 // beside *tls.Conn): the friend-bridge receiver scan matched by simple name, took the local Ring's
 // Len for container/ring's, and forwarded a bare m_box.Len() that binds only the local (CS1929).
+// (5) a LOCAL struct embedding a FOREIGN GENERIC pointer (*atomic.Pointer[int]) beside a value embed:
+// the generic's methods are extensions over the OPEN type (Load<T>(this ж<Pointer<T>>)), which the
+// hop's box-method scan compared with Pointer<nint> by exact type. The hop then provided no member,
+// and with a value embed beside it Load and Store left the hop and bound nothing (CS7036). (6) the
+// same foreign generic pointer at depth one beside a DEPTH-TWO local provider of Load and Store: Go
+// promotes the shallower atomic methods, and the generator that missed them forwarded to the deeper
+// local ones instead, which compiled and printed the wrong value.
 package main
 
 import (
@@ -19,6 +26,7 @@ import (
 	"container/ring"
 	"fmt"
 	"os"
+	"sync/atomic"
 	"text/tabwriter"
 
 	"ForeignPtrEmbedIfaceLib"
@@ -77,6 +85,38 @@ type Ring struct{ n int }
 
 func (r *Ring) Len() int { return r.n }
 
+// hooks is a value embed beside holder's foreign generic pointer embed.
+type hooks struct{ n int }
+
+func (h hooks) Hooks() int { return h.n }
+
+// holder embeds a foreign generic pointer beside a value embed.
+type holder struct {
+	*atomic.Pointer[int]
+	hooks
+}
+
+// loadStorer is satisfied by holder through the promoted *atomic.Pointer[int] Load and Store.
+type loadStorer interface {
+	Load() *int
+	Store(*int)
+}
+
+// deep provides Load and Store at depth two inside outer.
+type deep struct{ v *int }
+
+func (d deep) Load() *int    { return d.v }
+func (d *deep) Store(p *int) { d.v = p }
+
+// mid carries deep one level down.
+type mid struct{ deep }
+
+// outer embeds a foreign generic pointer at depth one beside mid; Go picks the atomic Load and Store.
+type outer struct {
+	*atomic.Pointer[int]
+	mid
+}
+
 func main() {
 	// VALUE-form conversion: the generated partial struct forwards Add/Total through the
 	// embedded ж<Meter> box; the interface value's copy still aliases the same Meter.
@@ -128,4 +168,22 @@ func main() {
 
 	var s lener = &sink{n: 9}
 	fmt.Println("sink:", s.Len())
+
+	h := holder{Pointer: new(atomic.Pointer[int]), hooks: hooks{n: 2}}
+	x, y := 5, 7
+	var hv loadStorer = h
+	hv.Store(&x)
+	fmt.Println("atomic value:", *hv.Load())
+	var hp loadStorer = &h
+	hp.Store(&y)
+	fmt.Println("atomic pointer:", *hp.Load(), h.Hooks())
+
+	hundred, z, w2 := 100, 11, 13
+	o := outer{Pointer: new(atomic.Pointer[int]), mid: mid{deep{v: &hundred}}}
+	var ov loadStorer = o
+	ov.Store(&z)
+	fmt.Println("depth value:", *ov.Load(), *o.mid.deep.v)
+	var op loadStorer = &o
+	op.Store(&w2)
+	fmt.Println("depth pointer:", *op.Load(), *o.mid.deep.v)
 }

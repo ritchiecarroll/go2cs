@@ -1037,6 +1037,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
 
     [TestMethod]
+    public void CheckForeignGenericPtrEmbed() => CheckTarget("ForeignGenericPtrEmbed");
+
+    [TestMethod]
     public void CheckForeignIfaceFieldPointer() => CheckTarget("ForeignIfaceFieldPointer");
 
     [TestMethod]

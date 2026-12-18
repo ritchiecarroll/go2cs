@@ -801,6 +801,7 @@
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/ForeignGenericOpenInterfaceCast.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/cache/ForeignGenericOpenInterfaceCast.cache.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/lib/ForeignGenericOpenInterfaceCast.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericPtrEmbed/ForeignGenericPtrEmbed.csproj" />
     <Project Path="tests/Behavioral/ForeignInterfaceFieldPromotion/ForeignInterfaceFieldPromotion.csproj" />
     <Project Path="tests/Behavioral/ForeignInterfaceFieldPromotion/lib/ForeignInterfaceFieldPromotion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignIfaceFieldPointer/ForeignIfaceFieldPointer.csproj" />

@@ -577,6 +577,19 @@ public class ImplementGenerator : ISourceGenerator
             // Get all extension methods for the struct, any directly defined receivers
             // take precedence over promoted interface methods that have the same name
             (StructDeclarationSyntax? structDecl, Compilation? compilation) = context.GetStructDeclaration(structType.ToDisplayString());
+
+            // The lookup is by NAME, and a generic instantiation matches by base name and arity alone, so a FOREIGN
+            // `atomic.Pointer[int]` found this package's own `Pointer[T]`. The record was then built as the LOCAL
+            // type's: an open `Pointerжloader<T>` over the local Pointer (CS0029) where the cast site names
+            // `atomic_Pointerжloader` (CS0246). A declaration in THIS compilation must declare the record's own type.
+            if (structDecl is not null && ReferenceEquals(compilation, context.Compilation) &&
+                compilation.GetSemanticModel(structDecl.SyntaxTree).GetDeclaredSymbol(structDecl) is INamedTypeSymbol declaredStruct &&
+                !SymbolEqualityComparer.Default.Equals(declaredStruct.OriginalDefinition, structType.OriginalDefinition))
+            {
+                structDecl = null;
+                compilation = null;
+            }
+
             IEnumerable<MethodInfo>? structMethods = structDecl is null ? [] : structDecl.GetExtensionMethods(compilation!);
             HashSet<string> overrides = new(structMethods?.Select(method => method.Name) ?? [], StringComparer.Ordinal);
 

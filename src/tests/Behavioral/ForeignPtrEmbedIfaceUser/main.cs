@@ -4,9 +4,11 @@ using list = container.list_package;
 using ring = container.ring_package;
 using fmt = fmt_package;
 using os = os_package;
+using atomic = sync.atomic_package;
 using tabwriter = text.tabwriter_package;
 using ForeignPtrEmbedIfaceLib = ForeignPtrEmbedIfaceLib_package;
 using container;
+using sync;
 using text;
 using Δio = io_package;
 
@@ -63,6 +65,38 @@ partial struct Ring {
 
 public static nint Len(this ref Ring r) { return r.n; }
 
+partial struct hooks {
+    internal nint n;
+}
+
+internal static nint Hooks(this hooks h) { return h.n; }
+
+partial struct holder {
+    /*embed*/ public ж<sync.atomic_package.Pointer<nint>> Pointer;
+    /*embed*/ internal hooks hooks;
+}
+
+partial interface loadStorer {
+    ж<nint> Load();
+    void Store(ж<nint> _);
+}
+
+partial struct deep {
+    internal ж<nint> v;
+}
+
+internal static ж<nint> Load(this deep d) { return d.v; }
+internal static void Store(this ref deep d, ж<nint> p) { d.v = p; }
+
+partial struct mid {
+    /*embed*/ internal deep deep;
+}
+
+partial struct outer {
+    /*embed*/ public ж<sync.atomic_package.Pointer<nint>> Pointer;
+    /*embed*/ internal mid mid;
+}
+
 internal static void main() {
     ref var box = ref heap<meterBox>(new meterBox(Meter: ForeignPtrEmbedIfaceLib.NewMeter()), out var Ꮡbox);
     accumulator a = box;
@@ -105,6 +139,34 @@ internal static void main() {
 
     lener s = new sinkжlener(Ꮡ(new sink(n: 9)));
     fmt.Println("sink:", s.Len());
+
+    ref var h = ref heap<holder>(new holder(Pointer: @new<atomic.Pointer<nint>>(), hooks: new hooks(n: 2)), out var Ꮡh);
+    ref var x = ref heap<nint>(out var Ꮡx);
+    x = 5;
+    ref var y = ref heap<nint>(out var Ꮡy);
+    y = 7;
+    loadStorer hv = h;
+    hv.Store(Ꮡx);
+    fmt.Println("atomic value:", hv.Load().Value);
+    loadStorer hp = new holderжloadStorer(Ꮡh);
+    hp.Store(Ꮡy);
+    var evalᴛ1 = hp.Load();
+    var evalᴛ2 = h.Hooks();
+    fmt.Println("atomic pointer:", evalᴛ1.Value, evalᴛ2);
+
+    ref var hundred = ref heap<nint>(out var Ꮡhundred);
+    hundred = 100;
+    ref var z = ref heap<nint>(out var Ꮡz);
+    z = 11;
+    ref var w2 = ref heap<nint>(out var Ꮡw2);
+    w2 = 13;
+    ref var o = ref heap<outer>(new outer(Pointer: @new<atomic.Pointer<nint>>(), mid: new mid(new deep(v: Ꮡhundred))), out var Ꮡo);
+    loadStorer ov = o;
+    ov.Store(Ꮡz);
+    fmt.Println("depth value:", ov.Load().Value, o.mid.deep.v.Value);
+    loadStorer op = new outerжloadStorer(Ꮡo);
+    op.Store(Ꮡw2);
+    fmt.Println("depth pointer:", op.Load().Value, o.mid.deep.v.Value);
 }
 
 } // end main_package
