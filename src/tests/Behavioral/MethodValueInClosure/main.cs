@@ -77,8 +77,9 @@ internal static Func<nint> boxedLocal() {
     var pʗ1 = p;
     return [GoFunc("boxedLocal.func1")] () => {
         var nʗ1 = Ꮡn.Value;
+        var recvʗ1 = Ꮡn.Value;
         
-        var f = () => nʗ1.Val();
+        var f = () => recvʗ1.Val();
         Ꮡn.Value.kind = 6;
         return f() + pʗ1.kind * 0;
     };

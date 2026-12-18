@@ -156,14 +156,15 @@ internal static partial void main() {
     th.Third.Spin();
     var lh = new localHolder(Ꮡ(new local()));
     lh.local.Bump();
-    var bump = Ꮡ(p).Bump;
+    var recvʗ1 = p.Plain;
+    var bump = recvʗ1.Bump;
     bump();
     fmt.Println(oh.Outer.Bump(), rh.Rev.Plus(5), th.Third.Spin(), lh.local.Bump(), bump());
 
     var vh = new valueHolder();
     vh.Bump();
-    var recvʗ1 = p.Plain.Value;
-    var read = () => recvʗ1.Read();
+    var recvʗ2 = p.Plain.Value;
+    var read = () => recvʗ2.Read();
     p.Plain.Bump();
     fmt.Println(p.Plain.Value.Read(), vh.Plain.Read(), oh.Outer.Value.Inner.Read(), th.Third.Value.Shell.Peek(), lh.local.Value.Plain.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.Read()))(p));
 
@@ -172,8 +173,8 @@ internal static partial void main() {
     pi.Bump();
     var ch = new chainHolder(lib.NewChain());
     ch.Plus(3);
-    var recvʗ2 = ch.Chain.Value.Tally.Value;
-    var cht = () => recvʗ2.Total();
+    var recvʗ3 = ch.Chain.Value.Tally.Value;
+    var cht = () => recvʗ3.Total();
     ch.Plus(4);
     var g = new gridHolder(lib.NewGridIn());
     g.Set(0, 5);
@@ -198,18 +199,18 @@ internal static partial void main() {
     ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
     Ꮡsb.WriteString("built");
     fmt.Println(sb.String());
-    var recvʗ3 = ch.Chain.Value.Tally.Value;
-    fmt.Println(apply(() => recvʗ3.Total()), pi.PtrIn.Value.Read());
+    var recvʗ4 = ch.Chain.Value.Tally.Value;
+    fmt.Println(apply(() => recvʗ4.Total()), pi.PtrIn.Value.Read());
     var c2 = new chain2Holder(lib.NewChain2());
     c2.Plus(2);
-    var recvʗ4 = c2.Chain2.Value.Tally;
-    var c2t = () => recvʗ4.Total();
+    var recvʗ5 = c2.Chain2.Value.Tally;
+    var c2t = () => recvʗ5.Total();
     c2.Plus(5);
     var b = new boardHolder(lib.NewBoard());
     b.Put(0, 1);
     b.Put(1, 2);
-    var recvʗ5 = b.Board.Value.Cells.Value.ΔClone();
-    var both = () => recvʗ5.Both();
+    var recvʗ6 = b.Board.Value.Cells.Value.ΔClone();
+    var both = () => recvʗ6.Both();
     b.Put(1, 40);
     fmt.Println(c2t(), c2.Chain2.Value.Total(), both(), b.Board.Value.Both());
 

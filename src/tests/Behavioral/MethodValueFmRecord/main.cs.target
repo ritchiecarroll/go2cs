@@ -36,7 +36,8 @@ internal static void main() {
     fmt.Println("literal calling the same method:     ", nameOf((literal).OrTypedNilFunc()));
 
     var tʗ2 = t;
-    var bound = () => tʗ2.valueMethod();
+    var recvʗ2 = t;
+    var bound = () => recvʗ2.valueMethod();
     t.n = 2;
     fmt.Println("bound receiver is a copy:            ", bound());
 

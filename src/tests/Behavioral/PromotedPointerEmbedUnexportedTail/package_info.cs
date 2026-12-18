@@ -47,10 +47,10 @@ using static go.main_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 187, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 190, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 194, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 196, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 188, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 191, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 195, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 197, 5, 3)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -60,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0cgpSCgrgAOkSWgpKCmIKC7pSUgoKAkoKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCgoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKCgpKCgpKCgoKCkoKCkoKCgoIACxaCkpCS", "82-82:1;184-184:1;184-184:2;186-186:3;202-202:1", "135=PromotedPointerEmbedUnexportedTail/lib.counter.Read;148=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;173=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;176=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;181=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "86:17,187:21,190:21,194:21,196:21,235:17", "105:45,106:9,237:46,238:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0cgpSCgrgAOkSWgpKCmIKC7pSUgoKAkoKCAAkGgoKCgobGgoKUgoKUgoKUgoKClIKCloKCgoKCgoKCkoKWgoKSgpyCgoKCgpKCgoKCgpqCgpKCkoKCkoKCgoKCgpKCgpKCgoKCkoKCkoKCgoIACxaCkpCS", "82-82:1;184-184:1;184-184:2;186-186:3;202-202:1", "135=PromotedPointerEmbedUnexportedTail/lib.counter.Read;148=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;173=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;176=PromotedPointerEmbedUnexportedTail/lib.Tally.Total;181=PromotedPointerEmbedUnexportedTail/lib.Cells.Both", "", "86:17,188:21,191:21,195:21,197:21,236:17", "105:45,106:9,238:46,239:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

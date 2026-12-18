@@ -28,6 +28,8 @@ internal static nint Ping(this ref point p, channel/*<-*/<nint> c) {
     return p.x;
 }
 
+internal static void Report(this ref point p, nint n) { fmt.Println("void", n, p.x); }
+
 partial struct outer {
     /*embed*/ internal ж<point> point;
 }
@@ -75,8 +77,14 @@ internal static void Move(this alt recvᴛ, nint d) => global::System.Runtime.Co
 // Go method set entry for 'alt.Ping()', which outer promotes from an embedded field; alt is defined over it.
 internal static nint Ping(this alt recvᴛ, channel/*<-*/<nint> c) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Ping(c);
 
+// Go method set entry for 'alt.Report()', which outer promotes from an embedded field; alt is defined over it.
+internal static void Report(this alt recvᴛ, nint n) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Report(n);
+
 // Go method set entry for 'alt.Reset()', which outer promotes from an embedded field; alt is defined over it.
 internal static void Reset(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Reset();
+
+// Go method set entry for 'alt.Say()', which outer promotes from an embedded field; alt is defined over it.
+internal static nint Say(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Say();
 
 // Go method set entry for 'alt.Show()', which outer promotes from an embedded field; alt is defined over it.
 internal static nint Show(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Show();
@@ -87,6 +95,26 @@ partial struct chained {
 
 partial struct twoPtr {
     /*embed*/ internal ж<outer> outer;
+}
+
+partial struct twoPtrValue {
+    /*embed*/ internal ж<ptrThenValue> ptrThenValue;
+}
+
+partial struct valueBelow {
+    /*embed*/ internal ptrThenValue ptrThenValue;
+}
+
+partial struct pvpv {
+    /*embed*/ internal ж<valueBelow> valueBelow;
+}
+
+partial struct panelHolder {
+    /*embed*/ public ж<PromotedPointerEmbedDeferGo.lib_package.Panel> Panel;
+}
+
+partial struct panelValue {
+    /*embed*/ public PromotedPointerEmbedDeferGo.lib_package.Panel Panel;
 }
 
 internal static nint moved(outer o) { GoFrame ᒐ = default; try {
@@ -190,6 +218,192 @@ internal static partial void spawnedResult(ж<outer> Ꮡop, ж<point> other, cha
     op.point = other;
 }
 
+internal static void valueEmbedViaPointer(ж<ptrThenValue> Ꮡop, ж<midv> other) { GoFrame ᒐ = default; try {
+    ref var op = ref Ꮡop.DerefOrNull();
+
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.midv.of(midv.Ꮡpoint), ref ᒐ);
+    op.midv = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void valueEmbedViaElement(slice<ptrThenValue> vs, ж<midv> other) { GoFrame ᒐ = default; try {
+    var vsʗ1 = vs;
+    defer(ᴛ0 => ᴛ0.Show(), vsʗ1[0].midv.of(midv.Ꮡpoint), ref ᒐ);
+    vs[0].midv = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void valueEmbedWrittenThrough(ptrThenValue v) { GoFrame ᒐ = default; try {
+    var vʗ1 = v;
+    defer(ᴛ0 => ᴛ0.Show(), vʗ1.midv.of(midv.Ꮡpoint), ref ᒐ);
+    v.midv.point = new point(9, 0);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void spawnedValueEmbed(ж<ptrThenValue> Ꮡop, ж<midv> other, channel<nint> c) {
+    ref var op = ref Ꮡop.DerefOrNull();
+
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Ping(ᴛ1), Ꮡop.Value.midv.of(midv.Ꮡpoint), c.AsSendOnly());
+    op.midv = other;
+}
+
+internal static void twoPointersThenValue(twoPtrValue t, ж<midv> other) { GoFrame ᒐ = default; try {
+    var tʗ1 = t;
+    defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ);
+    t.ptrThenValue.midv = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void pointerValuePointerValue(pvpv p, ж<midv> other) { GoFrame ᒐ = default; try {
+    var pʗ1 = p;
+    defer(ᴛ0 => ᴛ0.Show(), pʗ1.valueBelow.Value.ptrThenValue.midv, ref ᒐ);
+    p.valueBelow.ptrThenValue.midv = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void twoPointersThenValueVoid(twoPtrValue t, ж<midv> other) { GoFrame ᒐ = default; try {
+    var tʗ1 = t;
+    defer(tʗ1.ptrThenValue.Value.midv.Report, (nint)77, ref ᒐ);
+    t.ptrThenValue.midv = other;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodValueViaPointer(ж<outer> Ꮡop, ж<point> other) {
+    ref var op = ref Ꮡop.DerefOrNull();
+
+    var recvʗ1 = op.point;
+    var f = () => recvʗ1.Get();
+    op.point = other;
+    fmt.Println("value", f());
+}
+
+internal static void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<midv> other) {
+    ref var vp = ref Ꮡvp.DerefOrNull();
+
+    var recvʗ1 = vp.midv;
+    var f = () => recvʗ1.Get();
+    vp.midv = other;
+    fmt.Println("value", f());
+}
+
+internal static void methodValueReassignedParameter(ж<point> Ꮡp, ж<point> other) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var recvʗ1 = Ꮡp;
+    var f = () => recvʗ1.Get();
+    Ꮡp = other; p = ref Ꮡp.DerefOrNull();
+    fmt.Println("value", f(), p.x);
+}
+
+internal static void reassignedParameter(ж<point> Ꮡp, ж<point> other) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
+    Ꮡp = other; p = ref Ꮡp.DerefOrNull();
+    _ = Ꮡp;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void reassignedPromotedParameter(ж<outer> Ꮡop, ж<outer> other) { GoFrame ᒐ = default; try {
+    ref var op = ref Ꮡop.DerefOrNull();
+
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.point, ref ᒐ);
+    Ꮡop = other; op = ref Ꮡop.DerefOrNull();
+    _ = Ꮡop;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void reassignedValueTailParameter(ж<midv> Ꮡp, ж<midv> other) { GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
+    Ꮡp = other; p = ref Ꮡp.DerefOrNull();
+    _ = Ꮡp;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void methodValueOfValue(outer o, ж<point> other) {
+    var recvʗ1 = o.point;
+    var f = recvʗ1.Get;
+    o.point = other;
+    fmt.Println("value", f());
+}
+
+internal static void methodValueOfValueBelowPointer(ptrThenValue t, ж<midv> other) {
+    var recvʗ1 = t.midv;
+    var f = recvʗ1.Get;
+    t.midv = other;
+    fmt.Println("value", f());
+}
+
+internal static void foreignTwoPointers(panelHolder ph) { GoFrame ᒐ = default; try {
+    var phʗ1 = ph;
+    defer(phʗ1.Panel.Value.Frame.Say, ref ᒐ);
+    ph.Panel.Value.Reframe(2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void foreignOnePointer(panelValue pv) { GoFrame ᒐ = default; try {
+    var pvʗ1 = pv;
+    defer(pvʗ1.Panel.Frame.Say, ref ᒐ);
+    pv.Panel.Reframe(2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void foreignMethodValue(panelHolder ph) {
+    var recvʗ1 = ph.Panel.Value.Frame;
+    var f = recvʗ1.Say;
+    ph.Panel.Value.Reframe(2);
+    f();
+}
+
+internal static void rangeReassignedParameter(ж<point> Ꮡp, slice<ж<point>> ps) { GoFrame ᒐ = default; try {
+    ref var pΔ1 = ref Ꮡp.DerefOrNull();
+
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ);
+    var recvʗ1 = Ꮡp;
+    var f = () => recvʗ1.Get();
+    foreach (var (_, vᴛ1) in range(ps)) {
+        Ꮡp = vᴛ1;
+        pΔ1 = ref Ꮡp.DerefOrNull();
+
+    }
+    fmt.Println("range", f(), pΔ1.x);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial interface shower {
+    nint Show();
+}
+
+internal static void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
+    defer(ᴛ0 => ᴛ0.Show(), sΔ1, ref ᒐ);
+    foreach (var (_, vᴛ1) in range(ss)) {
+        sΔ1 = vᴛ1;
+
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static nint Say(this ж<point> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    if (Ꮡp == nil) {
+        fmt.Println("say nil");
+        return 0;
+    }
+    fmt.Println("say", p.x);
+    return p.x;
+}
+
+internal static ж<point> /*r*/ namedResultReturned(ж<point> b) { ж<point> r = default; GoFrame ᒐ = default; try {
+    defer(ᴛ0 => ᴛ0.Say(), r, ref ᒐ);
+    var recvʗ1 = r;
+    var f = () => recvʗ1.Say();
+    var fʗ1 = f;
+    defer(() => fʗ1(), ref ᒐ);
+    r = b;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
+
+partial interface sayer {
+    nint Say();
+}
+
+internal static sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("namedInterfaceResult.func1")] () => {
+        fmt.Println("recovered", recover() != nil);
+    }, ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Say(), s, ref ᒐ);
+    s = new pointжsayer(b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
+
 internal static void nilEmbedded() { GoFrame ᒐ = default; try {
     defer([GoFunc("nilEmbedded.func1")] () => {
         fmt.Println("recovered", recover() != nil);
@@ -273,6 +487,29 @@ internal static partial void main() {
     fmt.Println("ping", ᐸꟷ(c));
     nilEmbedded();
     nilOuter();
+    valueEmbedViaPointer(Ꮡ(new ptrThenValue(Ꮡ(new midv(new point(1, 0))))), Ꮡ(new midv(new point(2, 0))));
+    valueEmbedViaElement([new(Ꮡ(new midv(new point(1, 0))))], Ꮡ(new midv(new point(2, 0))));
+    valueEmbedWrittenThrough(new ptrThenValue(Ꮡ(new midv(new point(1, 0)))));
+    spawnedValueEmbed(Ꮡ(new ptrThenValue(Ꮡ(new midv(new point(1, 0))))), Ꮡ(new midv(new point(2, 0))), c);
+    fmt.Println("ping", ᐸꟷ(c));
+    twoPointersThenValue(new twoPtrValue(Ꮡ(new ptrThenValue(Ꮡ(new midv(new point(1, 0)))))), Ꮡ(new midv(new point(2, 0))));
+    pointerValuePointerValue(new pvpv(Ꮡ(new valueBelow(new ptrThenValue(Ꮡ(new midv(new point(1, 0))))))), Ꮡ(new midv(new point(2, 0))));
+    twoPointersThenValueVoid(new twoPtrValue(Ꮡ(new ptrThenValue(Ꮡ(new midv(new point(1, 0)))))), Ꮡ(new midv(new point(2, 0))));
+    methodValueViaPointer(Ꮡ(new outer(Ꮡ(new point(1, 0)))), Ꮡ(new point(2, 0)));
+    methodValueBelowPointer(Ꮡ(new ptrThenValue(Ꮡ(new midv(new point(1, 0))))), Ꮡ(new midv(new point(2, 0))));
+    methodValueReassignedParameter(Ꮡ(new point(1, 0)), Ꮡ(new point(2, 0)));
+    reassignedParameter(Ꮡ(new point(1, 0)), Ꮡ(new point(2, 0)));
+    reassignedPromotedParameter(Ꮡ(new outer(Ꮡ(new point(1, 0)))), Ꮡ(new outer(Ꮡ(new point(2, 0)))));
+    reassignedValueTailParameter(Ꮡ(new midv(new point(1, 0))), Ꮡ(new midv(new point(2, 0))));
+    methodValueOfValue(new outer(Ꮡ(new point(1, 0))), Ꮡ(new point(2, 0)));
+    methodValueOfValueBelowPointer(new ptrThenValue(Ꮡ(new midv(new point(1, 0)))), Ꮡ(new midv(new point(2, 0))));
+    foreignTwoPointers(new panelHolder(lib.NewPanel(1)));
+    foreignOnePointer(new panelValue(lib.NewPanel(1).Value));
+    foreignMethodValue(new panelHolder(lib.NewPanel(1)));
+    rangeReassignedParameter(Ꮡ(new point(1, 0)), [Ꮡ(new point(2, 0))]);
+    rangeReassignedInterface(new pointжshower(Ꮡ(new point(1, 0))), [new pointжshower(Ꮡ(new point(2, 0)))]);
+    namedResultReturned(Ꮡ(new point(2, 0)));
+    namedInterfaceResult(Ꮡ(new point(2, 0)));
 }
 
 } // end main_package

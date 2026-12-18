@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgMlNoACQyW")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoQlNoACQyW3AANEJY=")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedPointerEmbedDeferGo;
@@ -70,8 +70,12 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct link {}
+    internal partial struct rim {}
     public partial struct Chain {}
     public partial struct Counter {}
+    public partial struct Frame {}
+    public partial struct Panel {}
+    public partial struct Spot {}
     public partial struct Tally {}
     // </TypeAccessibility>
 
@@ -82,6 +86,7 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
 
@@ -94,6 +99,8 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Chain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛChain;
 [GoMethodHost(typeof(lib_package.Counter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounter;
+[GoMethodHost(typeof(lib_package.Panel)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPanel;
+[GoMethodHost(typeof(lib_package.Spot)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSpot;
 [GoMethodHost(typeof(lib_package.Tally)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTally;
 // </MethodHolders>
 
@@ -108,6 +115,12 @@ partial class libᴛChain {
 partial class libᴛCounter {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ref Counter c, nint d) => lib_package.Add⁔(ref c, d);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Report(this ref Counter c, channel/*<-*/<nint> @out) => lib_package.Report⁔(ref c, @out);
+}
+partial class libᴛPanel {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Reframe(this ref Panel p, nint n) => lib_package.Reframe⁔(ref p, n);
+}
+partial class libᴛSpot {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Say(this ref Spot s) => lib_package.Say⁔(ref s);
 }
 partial class libᴛTally {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Plus(this ref Tally t, nint d) => lib_package.Plus⁔(ref t, d);

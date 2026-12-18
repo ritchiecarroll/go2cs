@@ -1300,7 +1300,11 @@ through a pointer embed that lies past an unexported embed of another package: `
 `type In struct{ *counter }` in `lib` and `Read` declared on `counter`. The diagnostic names the binding, the method,
 the unexported embed and the pointer embed. A deferred or `go` statement's call of a POINTER-receiver method promoted
 through a pointer embed past such an embed is refused the same way: `defer h.Inc()` over `type h struct{ *lib.PtrIn }`,
-with `type PtrIn struct{ *counter }` in `lib` and `Inc` declared on `*counter`.
+with `type PtrIn struct{ *counter }` in `lib` and `Inc` declared on `*counter`, and so is one that returns a result,
+`defer h.N()`, whose earlier closure form built but read the pointer when the deferred call ran. So is a method value
+of such a pointer method, `f := h.Inc`, and a deferred, spawned or bound pointer method declared on a value embed
+below another package's unexported POINTER embed: `defer x.Add()` over `type x struct{ *lib.Row }`, with
+`type Row struct{ *cell }` and `type cell struct{ Tally }` in `lib` and `Add` declared on `*Tally`.
 
 **Cause.** Go binds a copy of the value the method is declared on, reached through the pointers when the binding
 runs, so a later write through the pointer does not change what the bound method reads. That value is reached only
@@ -1312,12 +1316,16 @@ that Go promotes onto the struct (`ch.Total` through `type Chain struct{ link }`
 holds only value embeds from there on (`type Plain struct{ counter }`). For a deferred or spawned pointer method Go
 binds the pointer embed itself, `*counter`, when the statement runs; the walk to it names the unexported embed, and the
 generated forwarder on `lib.PtrIn` would read the pointer when the deferred call runs instead, so a later `Swap` of the
-embed would move the call. It converts where Go promotes an exported pointer embed past the unexported one
-(`defer h.Plus()` through `type Chain struct{ link }`, `type link struct{ *Tally }`).
+embed would move the call. The same holds for a method value, and for a method on a value embed below that pointer,
+whose final receiver lies inside the pointee the unexported embed points at. It converts where Go promotes an exported
+pointer embed past the unexported one (`defer h.Plus()` through `type Chain struct{ link }`, `type link
+struct{ *Tally }`), and where the unexported embed is a VALUE below the last pointer, which the generated forwarder
+walks inside the pointee the statement already read (`bump := p.Bump` over `type Plain struct{ counter }`).
 
 **Workaround.** Call the method inside a func literal, `func() int { return p.Read() }`. It reads the value at each
 call, not at the binding, so bind it where no write follows, or copy what it needs first. For a deferred pointer method,
-`defer func() { h.Inc() }()` likewise reads the pointer when the deferred call runs.
+`defer func() { h.Inc() }()` likewise reads the pointer when the deferred call runs, and `func() { h.Inc() }` does for
+a method value.
 
 **Cure.** go2cs-gen could emit, in `lib`, a binder on the struct that holds the unexported embed, which copies the
 value where the embed can be named. That is planned for a later release.
@@ -1337,6 +1345,12 @@ value where the embed can be named. That is planned for a later release.
      and 4 refused sites found of 2 and 4): 0 sites in std on linux, windows and darwin, 0 in std with tests on linux.
      At the seat tip the refused forms were CS0122 (`hʗ1.PtrIn.Value.counter.Inc`) or CS1503. Pinned by
      TestMethodValuePastPointerSites (4 refused shapes added, 3 converting) and TestDeferredPointerMethodPastPointerText. -->
+<!-- 2026-12-16, P2, uniform-rule cut claude/p2-promoted-value-embed-defer (COORD 191851Z, 195716Z): a method value
+     of a pointer method past such a hop, and a pointer method on a value below another package's unexported pointer,
+     joined the refusal. Census by the converter's own predicate (refuseMethodValuesPastPointer at the cut; a
+     measurement harness, never committed; positive control a probe module, 3 refused sites found of 3): 0 sites in
+     std on windows, linux and darwin, and 0 in std with tests on all three. Pinned by TestMethodValuePastPointerSites
+     (5 refused shapes added, 3 converting) and TestPointerMethodValuePastPointerText. -->
 
 ## A conversion to a func type literal that is called at once does not build {#func-type-literal-conversion-called-at-once}
 

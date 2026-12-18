@@ -1357,6 +1357,11 @@ func paramReassigned(info *types.Info, body *ast.BlockStmt, param *types.Var) bo
 			if is(node.X) {
 				reassigned = true
 			}
+		case *ast.RangeStmt:
+			// `for _, p = range ps` assigns p each iteration.
+			if node.Tok == token.ASSIGN && ((node.Key != nil && is(node.Key)) || (node.Value != nil && is(node.Value))) {
+				reassigned = true
+			}
 		case *ast.UnaryExpr:
 			if node.Op == token.AND && is(node.X) {
 				reassigned = true

@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<point, sayer>(Pointer = true)]
+[assembly: GoImplement<point, shower>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -45,16 +47,20 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(go.PromotedPointerEmbedDeferGo.lib_package.Counter))]
 [assembly: GoFieldAccess(typeof(go.PromotedPointerEmbedDeferGo.lib_package.Tally))]
+[assembly: GoFieldAccess(typeof(midv))]
 [assembly: GoFieldAccess(typeof(outer))]
 [assembly: GoFieldAccess(typeof(point))]
+[assembly: GoFieldAccess(typeof(ptrThenValue))]
+[assembly: GoFieldAccess(typeof(valueBelow))]
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("main.cs", 189, 5, 0)]
-[assembly: GoBoundedGoroutine("main.cs", 218, 5, 1)]
-[assembly: GoBoundedGoroutine("main.cs", 226, 5, 2)]
-[assembly: GoBoundedGoroutine("main.cs", 239, 5, 3)]
-[assembly: GoBoundedGoroutine("main.cs", 248, 5, 4)]
+[assembly: GoBoundedGoroutine("main.cs", 217, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 243, 5, 1)]
+[assembly: GoBoundedGoroutine("main.cs", 432, 5, 2)]
+[assembly: GoBoundedGoroutine("main.cs", 440, 5, 3)]
+[assembly: GoBoundedGoroutine("main.cs", 453, 5, 4)]
+[assembly: GoBoundedGoroutine("main.cs", 462, 5, 5)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -64,7 +70,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUloKCpoKCAD9CgpKmgpKClIKSlIKClIKQopKogpKCgpSCkoKUgpKClIKSgpSCkpaigoKUgpKCmKKCgpSCkoKUgpKClKKCqoKAkoKSgpSCgJKCkoKUgoKCgpKSgoKCgpKSgpKCkJCCkpKCgoKCgpKSgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKC", "81-81:1;148-148:1;155-155:1;176-176:1", "", "", "170:17,176:17,182:17,189:21,199:17,209:17", "115:39,116:9,194:47,195:9,204:44,205:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwalJSUloKCpoKCqABYXIKSpoKSgpSCkpSCgpSCkKKSqIKSgoKUgpKClIKSgpSCkoKUgpKWooKClIKSgpiigoKUgpKClIKSgpSigqyigoKUgpKClIKSgpSigqqCkoKUgpKClIKSgpSikoKmopKCpqKSgqaigoKClKKCgoKWooKCgpaCkoKmgpKCqIKSgpSCkoKUgpKCqKKCksSC2IKCtJaigoKUgqiCgpKS7IKAkoKqgoCSgpKClIKAkoKSgpSCgoKCkpKCgoKCkpKCkoKQkIKSkoKCgoKCkpKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "98-98:1;308-308:1;316-316:1;323-323:1;344-344:1", "", "", "198:17,204:17,210:17,217:21,224:17,230:17,236:17,243:21,249:17,255:17,295:17,303:17,311:17,352:17,368:17,387:17,391:17,403:17,413:17,423:17", "143:39,144:9,400:56,401:9,408:47,409:9,418:44,419:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +86,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface sayer {}
+    internal partial interface shower {}
     internal partial struct alt {}
     internal partial struct chained {}
     internal partial struct counted {}
@@ -87,9 +95,14 @@ public static partial class main_package
     internal partial struct midv {}
     internal partial struct mixed {}
     internal partial struct outer {}
+    internal partial struct panelHolder {}
+    internal partial struct panelValue {}
     internal partial struct point {}
     internal partial struct ptrThenValue {}
+    internal partial struct pvpv {}
     internal partial struct twoPtr {}
+    internal partial struct twoPtrValue {}
+    internal partial struct valueBelow {}
     internal partial struct wrap2 {}
     public partial struct Counter {}
     // </TypeAccessibility>
@@ -101,6 +114,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸPromotedPointerEmbedDeferGoꓸlib() => builtin.initPackage(typeof(PromotedPointerEmbedDeferGo.lib_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }
