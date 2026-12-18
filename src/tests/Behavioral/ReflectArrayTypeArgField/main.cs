@@ -59,12 +59,13 @@ internal static void main() {
     @try("pointer elem", [GoFunc("main.func6")] () => describe(reflect.TypeOf(Ꮡ(new Plain<array<lib.Item>>())).Elem().Field(0).Type));
     @try("inside a struct", [GoFunc("main.func7")] () => describe(reflect.TypeOf(new Outer()).Field(0).Type.Field(0).Type));
     @try("array of the parameter", [GoFunc("main.func8")] () => describe(reflect.TypeOf(new Pair<array<nint>>()).Field(0).Type));
-    @try("kind only", [GoFunc("main.func9")] () => reflect.TypeOf(new Plain<array<nint>>()).Field(0).Type.Kind().String());
+    @try("array of the parameter, element", [GoFunc("main.func9")] () => describe(reflect.TypeOf(new Pair<array<nint>>()).Field(0).Type.Elem()));
+    @try("kind only", [GoFunc("main.func10")] () => reflect.TypeOf(new Plain<array<nint>>()).Field(0).Type.Kind().String());
 
-    @try("declared [0]", [GoFunc("main.func10")] () => describe(reflect.TypeOf(new Fixed()).Field(0).Type));
-    @try("declared [3]", [GoFunc("main.func11")] () => describe(reflect.TypeOf(new Fixed()).Field(1).Type));
-    @try("slice argument", [GoFunc("main.func12")] () => reflect.TypeOf(new Plain<slice<nint>>()).Field(0).Type.String());
-    @try("value length", [GoFunc("main.func13")] () => fmt.Sprint(len(new Plain<array<nint>>(V: array<nint>([1, 2, 3])).V)));
+    @try("declared [0]", [GoFunc("main.func11")] () => describe(reflect.TypeOf(new Fixed()).Field(0).Type));
+    @try("declared [3]", [GoFunc("main.func12")] () => describe(reflect.TypeOf(new Fixed()).Field(1).Type));
+    @try("slice argument", [GoFunc("main.func13")] () => reflect.TypeOf(new Plain<slice<nint>>()).Field(0).Type.String());
+    @try("value length", [GoFunc("main.func14")] () => fmt.Sprint(len(new Plain<array<nint>>(V: array<nint>([1, 2, 3])).V)));
 
     fmt.Println("not reached in the conversion:", new Plain<array<nint>>().Zero());
 }

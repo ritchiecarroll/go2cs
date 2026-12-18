@@ -5,7 +5,8 @@ field set: panic: runtime error: the length of [?]lib.Item is not known (the len
 var zero: panic: runtime error: the length of [?]uint8 is not known (the length of [?]uint8 is not carried for an unnamed array type argument)
 pointer elem: panic: runtime error: the length of [?]lib.Item is not known (the length of [?]lib.Item is not carried for an unnamed array type argument)
 inside a struct: panic: runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
-array of the parameter: panic: runtime error: the length of [?][?]int is not known (the length of [?][?]int is not carried for an unnamed array type argument)
+array of the parameter: array 2
+array of the parameter, element: panic: runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
 kind only: array
 declared [0]: array 0
 declared [3]: array 3

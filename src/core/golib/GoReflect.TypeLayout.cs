@@ -1389,7 +1389,41 @@ public static partial class GoReflect
             return null;
 
         object? zero = s_zeroInstances.GetOrAdd(declaringType, static t => Activator.CreateInstance(t));
-        return zero is null ? null : ArrayDimsOfValue(field.GetValue(zero));
+
+        if (zero is null)
+            return null;
+
+        object? value = field.GetValue(zero);
+
+        // An array no initializer sized is a field whose type is a TYPE PARAMETER (Plain[[3]int]'s `V T`), or the
+        // element of an array of one (`A [2]T`): the length is the type argument's, and C# spells [3]int and [5]int
+        // as the one array<nint>, so the zero instance holds an unsized default. Measuring it would answer 0 for every
+        // length; leaving it out of the dims makes the descriptor refuse that length by name, as for any array type
+        // built without a value.
+        return sizedArrayDims(value);
+    }
+
+    // ArrayDimsOfValue, stopping at the first default array no constructor sized: `V T` (null, no length known) or
+    // `A [2]T` ([2], the outer length known and the inner one not). Those are the levels ArrayDimsOfValue measures.
+    private static nint[]? sizedArrayDims(object? value)
+    {
+        System.Collections.Generic.List<nint> lengths = [];
+
+        for (object? level = value; level is IArray array and not ISlice;)
+        {
+            if (level is IUnsizedArray { IsUnsized: true })
+                return lengths.Count == 0 ? null : [.. lengths];
+
+            Type? elem = ElementType(level.GetType());
+
+            if (elem is null || KindOf(elem) != Array || array.Length == 0)
+                break;
+
+            lengths.Add(array.Length);
+            level = firstArrayElement(level, elem);
+        }
+
+        return ArrayDimsOfValue(value);
     }
 
     /// <summary>

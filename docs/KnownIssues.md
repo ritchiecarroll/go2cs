@@ -1520,6 +1520,10 @@ rather than answer 0. These types carry no length:
   `new(map[[2]int]bool)`;
 - the key under a nil defined pointer to a map with an array key, `reflect.TypeOf(pm).Elem().Key()` for `var pm PM`
   and `type PM *map[[2]int32]bool`;
+- a struct field whose type is a type parameter with an unnamed array type argument,
+  `reflect.TypeOf(Plain[[3]int]{}).Field(0).Type` for `type Plain[T any] struct{ V T }`, whether or not the field
+  holds a value, and the element of a field that is an array of such a parameter, `Field(0).Type.Elem()` for
+  `A [2]T` (`[2][?]int`: the outer length is known);
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for

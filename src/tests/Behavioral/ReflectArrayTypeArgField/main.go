@@ -62,6 +62,9 @@ func main() {
 		return describe(reflect.TypeOf(Outer{}).Field(0).Type.Field(0).Type)
 	})
 	try("array of the parameter", func() string { return describe(reflect.TypeOf(Pair[[3]int]{}).Field(0).Type) })
+	try("array of the parameter, element", func() string {
+		return describe(reflect.TypeOf(Pair[[3]int]{}).Field(0).Type.Elem())
+	})
 	try("kind only", func() string { return reflect.TypeOf(Plain[[3]int]{}).Field(0).Type.Kind().String() })
 
 	// Controls: an array field whose length the struct declares, and a parameter that is not an array.
