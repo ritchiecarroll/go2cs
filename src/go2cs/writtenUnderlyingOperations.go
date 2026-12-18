@@ -100,13 +100,14 @@ func writtenRHSIsNamedType(named *types.Named, base *types.Named) bool {
 }
 
 // flattensToBasicUnderlying reports whether a defined type written over `base` is emitted as a wrapper of
-// base's BASIC underlying (`/*@string*/`, `/*num:int64*/`) rather than of `base` itself: base is a
-// non-generic named type over a basic type, in this package or another (visitIdent, and visitTypeSpec's
-// foreign-basic arm). Such a wrapper converts only to and from that basic type, never to `base`.
+// base's BASIC underlying (`/*@string*/`, `/*num:int64*/`) rather than of `base` itself: base is a named
+// type over a basic type, in this package or another, generic and instantiated or not (`type P Plain`,
+// `type UID[T any] ID[T]`; visitIdent, and visitTypeSpec's named-basic arm). Such a wrapper converts only
+// to and from that basic type, never to `base`.
 func flattensToBasicUnderlying(base *types.Named) bool {
 	_, isBasic := base.Underlying().(*types.Basic)
 
-	return isBasic && base.TypeArgs().Len() == 0 && base.TypeParams().Len() == 0
+	return isBasic
 }
 
 // foreignWrittenBase returns the named type ANOTHER package declares that `named` was written over —
