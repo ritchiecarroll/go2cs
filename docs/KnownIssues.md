@@ -1382,14 +1382,12 @@ defines the type.
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
-**Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:
+**Symptom.** The converted package fails to build (CS0246, CS1503 or CS0029) at one of these Go shapes:
 
 - a generic type declared inside a function and instantiated there:
   `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
-- a local type whose field is named like a type parameter it reaches only through another local type:
-  `type inner struct{ x K }; type outer struct{ K int; in inner }` inside `func f[K comparable]`;
 - two generic functions that return the same anonymous struct with their type parameters in a different
   order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
 - a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
@@ -1398,7 +1396,8 @@ defines the type.
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first and fourth shapes name the lift by the wrong spelling or parameter order.
+parameters at all. The first shape and the shape with the parameters in a different order name the lift by the
+wrong spelling or parameter order.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -1416,7 +1415,11 @@ Each shape fails at build time; none builds and then runs differently.
      2026-12-15 (P5, L4d seat claude/p5-clientgo-l4d): the nested-path render moved pin 2 without curing it. The alias
      read `go.example.com.main_package/swapped_pair<go.K, go.V>` (the path left in) and now reads
      `go.example.com.main_package.swapped_pair<go.K, go.V>`; it still names the function's parameters, so the shape
-     still does not build and its line here stands. -->
+     still does not build and its line here stands.
+     2026-12-18 (P1, pair A fold 2 on claude/p1-pair-a): shape (3) is cured and its line retired. The field-rename
+     walk (liftCapturedTypeParams, liftedTypeParams.go) now descends through a function-local named type, so outer's
+     field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
+     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run. -->
 
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
