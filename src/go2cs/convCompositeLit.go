@@ -589,6 +589,15 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		// (keyed elements take convKeyValueExpr's `any`-field arm instead).
 		v.markAnyFieldLits(structType, compositeLit.Elts, callContext)
 
+		// A positional field between a parameter with one core pointer type and its unnamed pointer.
+		v.markCorePointerElems(func(i int) types.Type {
+			if i < structType.NumFields() {
+				return structType.Field(i).Type()
+			}
+
+			return nil
+		}, compositeLit.Elts, callContext)
+
 		v.recordStructFieldInterfaceCasts(compositeLit, structType, callContext)
 
 		// A NAMED FUNC-type field initialized with a value of a DIFFERENT delegate type must
@@ -865,6 +874,9 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		if isEmptyInterfaceTarget(elementType) {
 			v.markEmptyInterfaceElems(compositeLit.Elts, callContext)
 		}
+
+		// An element between a parameter with one core pointer type and its unnamed pointer (`[]P{q}`).
+		v.markCorePointerElems(func(int) types.Type { return elementType }, compositeLit.Elts, callContext)
 	}
 
 	// A NARROW-INTEGER element type (int8/uint8/int16/uint16) receiving a binary/unary
@@ -1797,6 +1809,39 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
 				context.markAnyBoxedTypeParamArg(i)
 			}
+		}
+	}
+}
+
+// markCorePointerElems marks the positional elements of a composite literal that cross between a parameter with one
+// core pointer type and its unnamed pointer, by the slot type slotOf gives each (corePointerArgTargets): `[]P{q}` and
+// `holder[P]{q}` take `P.FromBox(Ꮡq)`, a P element of a `[]*T` the box it holds. A keyed element routes through
+// convKeyValueExpr instead.
+func (v *Visitor) markCorePointerElems(slotOf func(int) types.Type, elts []ast.Expr, context *CallExprContext) {
+	if context == nil {
+		return
+	}
+
+	for i, elt := range elts {
+		if _, keyed := elt.(*ast.KeyValueExpr); keyed {
+			continue
+		}
+
+		slotType := slotOf(i)
+
+		if slotType == nil {
+			continue
+		}
+
+		eltType := v.getType(elt, false)
+		_, intoCore := v.unerasedCorePointerType(slotType)
+		_, eltIsPointer := types.Unalias(eltType).(*types.Pointer)
+		_, slotIsPointer := types.Unalias(slotType).(*types.Pointer)
+		_, outOfCore := v.unerasedCorePointerType(eltType)
+
+		if (intoCore && eltIsPointer) || (slotIsPointer && outOfCore) {
+			context.markCorePointerArg(i, slotType)
+			delete(context.anyBoxedPtrArgs, i)
 		}
 	}
 }

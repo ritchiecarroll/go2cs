@@ -37,7 +37,7 @@ public static (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
     ref var w = ref heap(builtin.GoZero<T>(), out var Ꮡw);
     PTΔSetter.Set(Ꮡw, s);
     p.ValueSlot = w.ΔCopy();
-    var q = (ж<T>)(p);
+    var q = p;
     return (before, q.ValueSlot.ΔCopy());
 }
 

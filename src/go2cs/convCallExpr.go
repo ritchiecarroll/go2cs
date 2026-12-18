@@ -605,6 +605,29 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// The mirror: an ERASED pointer parameter converted to its own pointer type (`(*node)(p)` under `[T *node]`) is
+		// the identity too, and its identifier renders in pointer context for the same reason: `Ꮡp`, never the alias.
+		if sourceParam, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok {
+			if pointer, erased := v.typeParamErased(sourceParam); erased {
+				if targetType := v.info.TypeOf(callExpr); targetType != nil && types.Identical(types.Unalias(targetType), pointer) {
+					if ident, ok := ast.Unparen(arg).(*ast.Ident); ok {
+						ptrContext := DefaultIdentContext()
+						ptrContext.isPointer = true
+
+						return v.convIdent(ident, ptrContext)
+					}
+
+					return v.convExpr(arg, nil)
+				}
+			}
+		}
+
+		// A conversion between a type parameter with a core pointer type and that pointer, or a named pointer over it,
+		// goes through golib's ICorePointer (typeParamCorePointer): `(*node)(p)` is `p?.Box`, `T(q)` is `T.FromBox(q)`.
+		if converted, ok := v.corePointerConversion(callExpr, arg); ok {
+			return converted
+		}
+
 		// A conversion between two NAMED pointer types over one pointer type — `P2(np)` and `P(q)` under
 		// `type P *pair; type P2 P` — passes the box from one wrapper class to the other: the operand
 		// hands out its `ж<pair>` (nil-safely, a nil wrapper giving a nil box) and the target wraps it.
@@ -3235,6 +3258,13 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				for j := i; j <= lastArg; j++ {
+					// A value of a parameter with one core pointer type passes the box it holds
+					// (pointerIntoUnerasedPointerCore).
+					if _, core := v.unerasedCorePointerType(v.getType(callExpr.Args[j], false)); core {
+						callExprContext.markCorePointerArg(j, paramType)
+						continue
+					}
+
 					argIsUnsafePtr := false
 
 					if argType := v.getType(callExpr.Args[j], false); argType != nil {
@@ -3332,6 +3362,34 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 					// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
 					return fmt.Sprintf("%s(%s.%s)", ident.Name, v.convExpr(callExpr.Args[0], nil), v.pointerWrapperMember(v.info.TypeOf(callExpr.Args[0]), "Value"))
+				}
+			}
+
+			// A TYPE PARAMETER whose core type is a pointer to an array (`[P ~*[3]int]`, or the erased `[P *[3]int]`):
+			// every type in its set has that array's length.
+			argType := v.getType(callExpr.Args[0], false)
+			corePointer, erasedCore := v.paramPointerType(argType)
+			unerasedCore := false
+
+			if _, isPointer := types.Unalias(argType).(*types.Pointer); isPointer {
+				erasedCore = false
+			} else if !erasedCore {
+				corePointer, unerasedCore = v.unerasedCorePointerType(argType)
+			}
+
+			if erasedCore || unerasedCore {
+				if arr, isArray := corePointer.Elem().Underlying().(*types.Array); isArray {
+					if !v.exprHasCallOrReceive(callExpr.Args[0]) {
+						return fmt.Sprintf("%d", arr.Len())
+					}
+
+					box := v.convExpr(callExpr.Args[0], nil)
+
+					if unerasedCore {
+						box = corePointerBox(box)
+					}
+
+					return fmt.Sprintf("%s(%s.Value)", ident.Name, box)
 				}
 			}
 		}
@@ -3709,6 +3767,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 						for i := 1; i < len(callExpr.Args); i++ {
 							if argType := v.info.TypeOf(callExpr.Args[i]); argType != nil && !types.Identical(types.Unalias(argType), types.Unalias(sliceUnder.Elem())) {
+								// A *T appended to a []P of a parameter with one core pointer type is already a P
+								// (`P.FromBox(Ꮡq)`, corePointerArgTargets).
+								if _, core := callExprContext.corePointerArgTarget(i); core {
+									continue
+								}
+
 								if callExprContext.castArgToType == nil {
 									callExprContext.castArgToType = make(map[int]string)
 								}
@@ -6992,6 +7056,16 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	// probe misread the conversion as a constructor call (`new image.Image(dst)`, CS0144 ×2).
 	// Gated to interface targets: widening every target reroutes `unsafe.Pointer(ptr)`
 	// constructor forms into the conversion arm (13-project churn).
+	// A TYPE PARAMETER whose core is the target pointer, `(*node)(p)` under `[T *node]` or `[T ~*node]`, converts too: the
+	// probe above strips a pointer argument to its element, and a type parameter has none to strip, so it is asked of
+	// the pointer itself. A NAMED pointer argument (`(*node)(np)` with `type NodePtr *node`) keeps the call route, whose
+	// cast binds the wrapper's conversion operator.
+	if isPointer {
+		if _, argIsParam := types.Unalias(originalArgType).(*types.TypeParam); argIsParam && types.ConvertibleTo(originalArgType, types.NewPointer(targetType)) {
+			return true, typeName
+		}
+	}
+
 	convertible := types.ConvertibleTo(argType, targetType)
 
 	if !convertible && originalArgType != nil {
@@ -9140,12 +9214,36 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 				// only into a REAL empty interface: a type-parameter slot (`byVal[U any](u U)`,
 				// append's `...P`) also answers isInterface, and there P is the pointer itself,
 				// passed as its box with no mark, as a `*T` argument is.
-				if !v.typeIsErasedPointerCore(argType) || isEmptyInterfaceTarget(paramType) {
+				// A *T into a slot of a parameter with one core pointer type takes `P.FromBox(box)` instead
+				// (pointerIntoUnerasedPointerCore), where a nil box is P's nil.
+				if _, core := v.unerasedCorePointerType(paramType); core {
+					callExprContext.markCorePointerArg(j, paramType)
+				} else if !v.typeIsErasedPointerCore(argType) || isEmptyInterfaceTarget(paramType) {
 					callExprContext.anyBoxedPtrArgs[j] = true
 				}
 			}
 		}
 	}
+}
+
+// corePointerArgTarget is argument j's slot type when markCorePointerArg recorded one; a nil context has none.
+func (c *CallExprContext) corePointerArgTarget(j int) (types.Type, bool) {
+	if c == nil {
+		return nil, false
+	}
+
+	slotType, ok := c.corePointerArgTargets[j]
+	return slotType, ok
+}
+
+// markCorePointerArg records argument j's slot type for the crossing between a parameter with one core pointer type
+// and its unnamed pointer (corePointerArgTargets).
+func (c *CallExprContext) markCorePointerArg(j int, slotType types.Type) {
+	if c.corePointerArgTargets == nil {
+		c.corePointerArgTargets = make(map[int]types.Type)
+	}
+
+	c.corePointerArgTargets[j] = slotType
 }
 
 // definedArrayTargetName names a slice-to-array conversion's DEFINED array target, the C# type the golib
@@ -9236,5 +9334,100 @@ func (v *Visitor) markDeferFuncLitArg(callExpr *ast.CallExpr, i int, deferParamT
 
 			callExprContext.genericResultInferredFuncArgs[i] = true
 		}
+	}
+}
+
+// corePointerConversion renders a conversion whose source or target is a type parameter with a core pointer type *E
+// that is not erased (typeParamCorePointer): the conversions Go writes between such a P and *E, a named pointer over
+// *E, or another such parameter. C# casts none of them, since P is a type parameter, so they go through golib's
+// ICorePointer, whose constraint the declaration carries: the source hands out its box (`p?.Box`, null-safe because a
+// zero-valued P is a C# null; a named pointer through its conversion operator; *E as itself), and the target takes it
+// (`P.FromBox(box)`, `new NamedPtr(box)`, or the box itself for *E).
+func (v *Visitor) corePointerConversion(callExpr *ast.CallExpr, arg ast.Expr) (string, bool) {
+	targetType := v.info.TypeOf(callExpr)
+	sourceType := v.info.TypeOf(arg)
+
+	if targetType == nil || sourceType == nil {
+		return "", false
+	}
+
+	coreOf := func(t types.Type) (*types.Pointer, bool) {
+		if tp, ok := types.Unalias(t).(*types.TypeParam); ok {
+			if _, erased := v.typeParamErased(tp); !erased {
+				return typeParamCorePointer(tp)
+			}
+		}
+
+		return nil, false
+	}
+
+	targetCore, targetIsParam := coreOf(targetType)
+	sourceCore, sourceIsParam := coreOf(sourceType)
+
+	if !targetIsParam && !sourceIsParam {
+		return "", false
+	}
+
+	// A parameter converted to its own type is itself.
+	if types.Identical(types.Unalias(sourceType), types.Unalias(targetType)) {
+		return v.convExpr(arg, nil), true
+	}
+
+	core := targetCore
+
+	if sourceIsParam {
+		core = sourceCore
+	}
+
+	// Both sides must share the core: Go's conversion rule, which the type checker already held, restated so that no
+	// other shape (an unsafe.Pointer source, say) reaches the members below.
+	sourcePointer, sourceOK := types.Unalias(sourceType).Underlying().(*types.Pointer)
+	targetPointer, targetOK := types.Unalias(targetType).Underlying().(*types.Pointer)
+
+	if sourceIsParam {
+		sourcePointer, sourceOK = sourceCore, true
+	}
+
+	if targetIsParam {
+		targetPointer, targetOK = targetCore, true
+	}
+
+	if !sourceOK || !targetOK || !types.Identical(sourcePointer, core) || !types.Identical(targetPointer, core) {
+		return "", false
+	}
+
+	boxCS := fmt.Sprintf("%s<%s>", PointerPrefix, convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)))
+	expr := v.convExpr(arg, nil)
+
+	// A pointer identifier renders in pointer context, as it does for the erased identity above: a deref-aliased `*T`
+	// parameter `q` is its box `Ꮡq` there, and its alias `q` is a T.
+	if ident, ok := ast.Unparen(arg).(*ast.Ident); ok && !sourceIsParam {
+		ptrContext := DefaultIdentContext()
+		ptrContext.isPointer = true
+		expr = v.convIdent(ident, ptrContext)
+	}
+
+	if v.needsParentheses(arg) {
+		expr = fmt.Sprintf("(%s)", expr)
+	}
+
+	var box string
+
+	switch {
+	case sourceIsParam:
+		box = fmt.Sprintf("%s?.Box", expr)
+	case types.Identical(types.Unalias(sourceType), core):
+		box = expr
+	default:
+		box = fmt.Sprintf("((%s)%s)", boxCS, expr)
+	}
+
+	switch {
+	case targetIsParam:
+		return fmt.Sprintf("%s.FromBox(%s)", v.getCSharpTypeName(targetType), box), true
+	case types.Identical(types.Unalias(targetType), core):
+		return box, true
+	default:
+		return fmt.Sprintf("new %s(%s)", v.getCSharpTypeName(targetType), box), true
 	}
 }

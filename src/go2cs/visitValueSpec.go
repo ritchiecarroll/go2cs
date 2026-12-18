@@ -829,6 +829,14 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						// signature convert implicitly in Go (see funcValueForSlot).
 						valExpr = v.funcValueForSlot(def.Type(), valueSpec.Values[i], valExpr)
 
+						// A value of a parameter with one core pointer type declared as the unnamed `*T` (`var q *node =
+						// p`) is the box it holds (pointerIntoUnerasedPointerCore).
+						if _, isPointer := types.Unalias(def.Type()).(*types.Pointer); isPointer {
+							if converted, ok := v.pointerIntoUnerasedPointerCore(def.Type(), valueSpec.Values[i], valExpr); ok {
+								valExpr = converted
+							}
+						}
+
 						// A slice- or map-cored type parameter as a typed var's value (see coreTypeParamValue).
 						if materialized := v.coreTypeParamValue(def.Type(), v.info.TypeOf(valueSpec.Values[i]), valExpr); materialized != "" {
 							valExpr = materialized

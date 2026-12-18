@@ -1428,9 +1428,10 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 		// A single non-tilde pointer term (`[P *T]`) has a singleton type set — P is
 		// definitionally *T — so P is erased: dropped from the emitted `<...>` list and `where`
 		// clauses, rendering inline as `ж<T>` everywhere it appears (see the getAliasQualifiedTypeName arm and
-		// pointerCoreConstraint). A breadcrumb comment keeps the Go constraint visible. Declined
-		// pointer-core shapes (approximate `~*T`, unions, generic named types) warn instead of
-		// silently mis-emitting the operator-lift fallback.
+		// pointerCoreConstraint). A breadcrumb comment keeps the Go constraint visible. A pointer set with
+		// one core type that is not erased (approximate `~*T`, a union over one pointer, a generic named
+		// type's `[P *T]`) takes ICorePointer (typeParamCorePointer); any other pointer-term shape warns
+		// instead of silently mis-emitting the operator-lift fallback.
 		if pointer, ok := pointerCoreConstraint(typeParam); ok {
 			if eraseAllowed {
 				erasedParams[i] = true
@@ -1440,8 +1441,8 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				continue
 			}
 
-			v.showWarning("@getGenericDefinition - pointer-core constraint `%s` on generic type `%s` is not erased (no stdlib precedent); emission may not compile", v.getAliasQualifiedTypeName(pointer, false), srcType.String())
-		} else if constraintHasPointerTerm(typeParam) && !constraintIsMethodSetWithPointerNamedUnion(typeParam) && !typeParamPointerTerms(typeParam) {
+			// Not erased, it takes ICorePointer below (typeParamCorePointer).
+		} else if _, core := typeParamCorePointer(typeParam); !core && constraintHasPointerTerm(typeParam) && !constraintIsMethodSetWithPointerNamedUnion(typeParam) && !typeParamPointerTerms(typeParam) {
 			v.showWarning("@getGenericDefinition - approximate/union/method-carrying pointer constraint `%s` on `%s` is not erased; emission may not compile", typeParam.Constraint().String(), srcType.String())
 		}
 
@@ -1491,6 +1492,8 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				// `string | []byte` union members share no operators, so suppress the spurious lifted
 				// operator constraints (IAddition/IComparison/...) for it; set in the union branch below.
 				suppressLiftedConstraints := false
+				// A core-pointer set (typeParamCorePointer) takes no `new()`: its box ж<T> is abstract (CS0310).
+				pointerCore := false
 
 				// Check for common Go types, e.g., slice, map, channel, etc. The `string | []byte`
 				// UNION is checked FIRST: its `[]byte | string` ordering starts with "[]" and would
@@ -1561,6 +1564,15 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// surface the `chan ` prefix arms write. The operations on the parameter (receive, send, range, close)
 					// reach it through typeChanCore.
 					typeConstraint = fmt.Sprintf("IChannel<%s>, ISupportMake<%s>", convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)), typeParamNames[i])
+				} else if core, ok := typeParamCorePointer(typeParam); ok {
+					// A pointer set with one core type that is not erased, `[P ~*T]` or `[P *T | NamedPtr]` (or a generic
+					// type's `[P *T]`): a type argument is the box ж<T> or a named pointer type, and both implement golib's
+					// ICorePointer, self-referential in P. Its members are the conversions Go writes between P and *T,
+					// which C# cannot cast between a type parameter and a class: `(*T)(p)` is `p?.Box`, `P(q)` is
+					// `P.FromBox(q)`, and `*p` binds IPointer's Value.
+					typeConstraint = fmt.Sprintf("ICorePointer<%s, %s>", typeParamNames[i], convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)))
+					suppressLiftedConstraints = true
+					pointerCore = true
 				} else if strings.HasPrefix(constraintExpr, "func") {
 					// TODO: Handle function
 					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())
@@ -1749,7 +1761,9 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					}
 				}
 
-				constraintName = fmt.Sprintf("%s, new()", constraintName)
+				if !pointerCore {
+					constraintName = fmt.Sprintf("%s, new()", constraintName)
+				}
 			} else {
 				v.showWarning("@getGenericDefinition - constraint `%s` on `%s` is not an interface", constraintName, srcType.String())
 			}
@@ -3493,6 +3507,69 @@ func embeddedAddsNoTerm(embedded types.Type, depth int) bool {
 	for i := range iface.NumEmbeddeds() {
 		if !embeddedAddsNoTerm(iface.EmbeddedType(i), depth+1) {
 			return false
+		}
+	}
+
+	return true
+}
+
+// typeParamCorePointer returns the core type of a type parameter whose type set is all pointers with ONE underlying
+// pointer type and whose constraint carries no methods: `[P ~*T]`, `[P *T | NamedPtr]` with `type NamedPtr *T`. Go
+// converts such a P to and from that pointer and dereferences it (ICorePointer). A set whose terms have different
+// underlying pointers (`*int | *string`) has no core type, and Go allows none of those operations on it.
+func typeParamCorePointer(tp *types.TypeParam) (*types.Pointer, bool) {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+
+	if !ok || iface.NumMethods() != 0 {
+		return nil, false
+	}
+
+	var core *types.Pointer
+
+	if !interfaceCorePointerTerms(iface, 0, &core) || core == nil {
+		return nil, false
+	}
+
+	return core, true
+}
+
+// interfaceCorePointerTerms is typeParamCorePointer's walk: every term of every embedded element, a nested interface's
+// included, has a pointer underlying type identical to the first one found.
+func interfaceCorePointerTerms(iface *types.Interface, depth int, core **types.Pointer) bool {
+	if depth > 8 || iface.NumEmbeddeds() == 0 {
+		return false
+	}
+
+	same := func(t types.Type) bool {
+		pointer, ok := t.Underlying().(*types.Pointer)
+
+		if !ok {
+			return false
+		}
+
+		if *core == nil {
+			*core = pointer
+		}
+
+		return types.Identical(*core, pointer)
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
+		case *types.Union:
+			for j := range embedded.Len() {
+				if !same(embedded.Term(j).Type()) {
+					return false
+				}
+			}
+		default:
+			if nested, ok := embedded.Underlying().(*types.Interface); ok {
+				if nested.NumMethods() != 0 || !interfaceCorePointerTerms(nested, depth+1, core) {
+					return false
+				}
+			} else if !same(embedded) {
+				return false
+			}
 		}
 	}
 

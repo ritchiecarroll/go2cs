@@ -496,6 +496,41 @@ internal readonly struct AnyElementArrayViewCheck : IArrayViewCheck
 }
 
 /// <summary>
+/// Defines a pointer type whose core type is <c>*</c><typeparamref name="T"/>: the box <see cref="ж{T}"/> itself and every
+/// named pointer type over it (<c>type P *T</c>), which go2cs-gen emits as its own type.
+/// </summary>
+/// <typeparam name="TSelf">The implementing pointer type.</typeparam>
+/// <typeparam name="T">Type the pointer points to.</typeparam>
+/// <remarks>
+/// A type parameter whose type set is all pointers with one core type, <c>[P ~*T]</c> or <c>[P *T | Q]</c>, is not erased
+/// to the box, since its type argument may be a named pointer type. The converter constrains it to this interface, so
+/// that Go's conversions between <c>P</c> and <c>*T</c> are members rather than casts, which C# cannot write between a type
+/// parameter and a class: <c>(*T)(p)</c> is <c>p.Box</c> and <c>P(q)</c> is <c>P.FromBox(q)</c>. Both members are
+/// representation-neutral: <see cref="Box"/> reads the implementer's box, and <see cref="FromBox"/> is a static factory,
+/// which a class or a struct implements alike.
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)] public interface ICorePointer<TSelf, T> : IPointer<T> where TSelf : ICorePointer<TSelf, T>
+{
+    /// <summary>
+    /// Gets the box this pointer holds, <c>(*T)(p)</c>; the nil pointer gives the nil box.
+    /// </summary>
+    ж<T> Box { get; }
+
+    /// <summary>
+    /// Gets the slot this pointer names without its nil check, as <see cref="ж{T}.ValueSlot"/> does: the converter
+    /// reads a dereference whose result is itself reference-like through it.
+    /// </summary>
+    ref T ValueSlot { get; }
+
+    /// <summary>
+    /// Converts a box to this pointer type, <c>P(q)</c>; the nil box gives this type's nil pointer.
+    /// </summary>
+    /// <param name="box">The box to convert.</param>
+    /// <returns>The pointer of this type that holds <paramref name="box"/>.</returns>
+    static abstract TSelf FromBox(ж<T> box);
+}
+
+/// <summary>
 /// Untyped (object-form) access to the slot a pointer names — the store-through/load-through seam
 /// behind the bare-<c>unsafe.Pointer</c> atomic primitives (<c>StorepNoWB</c>/<c>Loadp</c>, the I5
 /// ruling): <c>*(*unsafe.Pointer)(ptr) = val</c> must reach the slot the RETAINED referent names,

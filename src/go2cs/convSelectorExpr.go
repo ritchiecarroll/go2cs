@@ -1121,6 +1121,11 @@ func (v *Visitor) exprIsValueFieldOfPointer(expr ast.Expr) bool {
 			}
 
 			return true
+		case *ast.ParenExpr:
+			// `(*p).in` with p a type parameter, erased or with one core pointer type, whose pointer is to a struct: the
+			// dereferenced parameter is the chain's pointer root, as the pointer itself is for `p.in`.
+			star, ok := b.X.(*ast.StarExpr)
+			return ok && v.typeParamPointerToStruct(star.X)
 		default:
 			return false
 		}

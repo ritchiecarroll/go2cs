@@ -2138,6 +2138,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				if typeParam, ok := v.getType(rhs, false).(*types.TypeParam); ok && isEmptyInterfaceTarget(v.getType(lhs, false)) && !v.typeIsErasedPointerCore(typeParam) {
 					rhsExpr = applyTypedNilTypeParamBox(typeParam, rhsExpr)
 				}
+			} else if _, isPointer := types.Unalias(v.getType(lhs, false)).(*types.Pointer); isPointer {
+				// A value of a parameter with one core pointer type assigned to an LHS of the unnamed `*T` (`r = p`) is
+				// the box it holds (pointerIntoUnerasedPointerCore).
+				if converted, ok := v.pointerIntoUnerasedPointerCore(v.getType(lhs, false), rhs, rhsExpr); ok {
+					rhsExpr = converted
+				}
 			}
 
 			// A `:=` DECLARATION whose RHS is a constant-folded NAMED-NUMERIC conversion

@@ -84,6 +84,13 @@ internal static class PointerTypeTemplate
 
                 static {{targetTypeName}} IPointer<{{targetTypeName}}>.operator ~(IPointer<{{targetTypeName}}> value) => value.Value;
 
+                // Its core pointer (golib ICorePointer), for a type parameter whose core type is *T: `(*T)(p)` is `p?.Box`, the
+                // box this wrapper holds (null for a nil wrapper, as the outbound conversion operator gives), and `P(q)` is
+                // `P.FromBox(q)`, which wraps q.
+                {{PointerPrefix}}<{{targetTypeName}}> ICorePointer<{{className}}, {{targetTypeName}}>.Box => m_value;{{(name("ValueSlot") == "ValueSlot" ? "" : $"\r\n\r\n        ref {targetTypeName} ICorePointer<{className}, {targetTypeName}>.ValueSlot => ref m_value.ValueSlot;")}}
+
+                static {{className}} ICorePointer<{{className}}, {{targetTypeName}}>.FromBox({{PointerPrefix}}<{{targetTypeName}}> box) => new(box);
+
                 // Both INBOUND conversions defer to the box's own operator as well, for the mirror reason:
                 // an address converted into a pointer must ALIAS that address. Reading `*(T*)value` into
                 // a fresh box is a COPY -- a write through the result never reaches the storage the

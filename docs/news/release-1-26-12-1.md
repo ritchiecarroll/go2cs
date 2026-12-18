@@ -271,6 +271,11 @@
          storage 901eb8fbf2, the for-clause tuple copy bb687e3e32; the return shape recorded as a known issue) and
          1dfb01cfdc (claude/p5-return-defer-inplace e12b25a4a6: the return assigns in place; the known issue removed).
          docs/phase4/DESIGN-array-pointer-doors.md 21 and 22: the return shape predates door C. -->
+  - A type parameter whose type set is all pointers with one core type, such as `[T ~*node]` or `[T *node | NodePtr]`,
+    converts to and from `*node`, to a named pointer type, and between two such parameters, and `*p` dereferences
+    it; each was a compile error. An erased `[T *node]` converted to `*node` compiles too.
+    <!-- 2026-12-16 (P1): claude/p1-core-pointer-conv off 2fee9c02ae; golib ICorePointer, go2cs-gen's named pointer
+         template, behavioral TypeParamPointerCoreConv (CS0030 x10, CS1061 x5 at its base). -->
   - A pointer parameter that a function literal assigns is read through its new target after
     the assignment, where the function went on reading the old one, and it may hold nil and pass it on as in Go.
     `for _, n = range n.kids` into a pointer parameter converts and repoints it.

@@ -140,7 +140,22 @@ func (v *Visitor) pointerIntoUnerasedPointerCore(target types.Type, value ast.Ex
 
 	typeParam, ok := types.Unalias(target).(*types.TypeParam)
 
-	if !ok || !v.unerasedPointerCore(typeParam) {
+	if !ok {
+		// The reverse: a value of a parameter with one core pointer type bound for a slot of the UNNAMED pointer type
+		// `*T` (`var q *node = p`, `return p` from a func returning *node). Go assigns it there, as every type in the
+		// set is; in C# it is the box the pointer holds.
+		if _, isPointer := types.Unalias(target).(*types.Pointer); isPointer {
+			if _, core := v.unerasedCorePointerType(v.getType(value, false)); core {
+				// An identifier renders as the P it is: a slot of pointer type renders it in pointer context, where a
+				// P names no box of its own (`Ꮡp`).
+				if ident, ok := ast.Unparen(value).(*ast.Ident); ok {
+					rendered = v.convIdent(ident, DefaultIdentContext())
+				}
+
+				return corePointerBox(rendered), true
+			}
+		}
+
 		return "", false
 	}
 
@@ -148,7 +163,37 @@ func (v *Visitor) pointerIntoUnerasedPointerCore(target types.Type, value ast.Ex
 		return "", false
 	}
 
+	// A parameter constrained to ICorePointer (a pointer type set with one core type, typeParamCorePointer) builds
+	// its value from the box through the constraint, whatever the type argument is: ж<T> or a defined pointer type.
+	// `[P ~*node]` takes a *node in an assignment, a declaration and a return, as Go assigns it to every type in the
+	// set.
+	// An identifier renders in pointer context: a deref-aliased `*T` parameter `q` is its box `Ꮡq` there.
+	if _, core := typeParamCorePointer(typeParam); core && !v.typeIsErasedPointerCore(typeParam) {
+		if ident, ok := ast.Unparen(value).(*ast.Ident); ok {
+			ptrContext := DefaultIdentContext()
+			ptrContext.isPointer = true
+			rendered = v.convIdent(ident, ptrContext)
+		}
+
+		return corePointerFromBox(v.getCSharpTypeName(target), rendered), true
+	}
+
+	if !v.unerasedPointerCore(typeParam) {
+		return "", false
+	}
+
 	return unerasedPointerCoreCast(v.getCSharpTypeName(target), rendered), true
+}
+
+// corePointerFromBox is `P.FromBox(x)`, applied once, as unerasedPointerCoreCast is.
+func corePointerFromBox(typeName string, rendered string) string {
+	prefix := typeName + ".FromBox("
+
+	if strings.HasPrefix(rendered, prefix) && strings.HasSuffix(rendered, ")") {
+		return rendered
+	}
+
+	return prefix + rendered + ")"
 }
 
 // unerasedPointerCoreCast is the cast itself, `(P)(object)(x)`, applied once: the declaration, return and explicit
