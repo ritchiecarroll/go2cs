@@ -6699,8 +6699,10 @@ partial class runtime_package
         while (referent is IInterfaceAdapter { Value: not null } adapter)
             referent = adapter.Value;
 
+        // golib's one unwrap rule (GoFuncPair.Underlying): a defined func type's conversion `Fn(f)` is a delegate over
+        // f's Invoke, and the function it names is f's, as in Go.
         if (referent is Delegate d)
-            return goFrameName(d.Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
+            return goFrameName(global::go.golib.GoFuncPair.Underlying(d).Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
 
         // THE FALLBACK, and it is why this increment is two changes rather than one. A delegate's
         // token is now derived from its TARGET METHOD, so two method values of one method share a

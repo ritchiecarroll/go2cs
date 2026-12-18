@@ -90,4 +90,40 @@ public class GoFuncPairTests
         Assert.IsTrue(chases.Length > 0, "control: the census reads golib's sources");
         CollectionAssert.AreEqual(new[] { "GoFuncPair.cs" }, chases, "one unwrap rule: " + string.Join(", ", chases));
     }
+
+    private sealed class FuncAdapter(object? value) : IInterfaceAdapter
+    {
+        public object? Value => value;
+    }
+
+    // runtime's FuncForPC names the delegate a token resolves to through an interface adapter (managed_impl.cs,
+    // managedFuncName), and a defined func type's conversion `Fn(f)` is a delegate over f's Invoke: that reader is on
+    // the one unwrap rule too, so the copy names f, as in Go, and never Invoke. Only an ADAPTER box reaches that reader:
+    // a delegate registered directly is answered first by its remembered method (Register reads it through Underlying),
+    // and reflect's Pointer() tokens name the MethodInfo, so no Go program hands this branch a delegate today. The rule
+    // holds anyway.
+    [TestMethod]
+    public void FuncForPCNamesTheDelegateADefinedFuncTypeConversionStandsFor()
+    {
+        Func<int, int> plain = Inc;
+        Converter<int, int> converted = new(plain);
+        FuncAdapter plainAdapter = new(plain), convertedAdapter = new(converted);
+        nuint plainToken = ManagedPointerTokens.IdentityToken(plainAdapter);
+        nuint convertedToken = ManagedPointerTokens.IdentityToken(convertedAdapter);
+
+        ManagedPointerTokens.Register(plainToken, plainAdapter);
+        ManagedPointerTokens.Register(convertedToken, convertedAdapter);
+
+        Assert.AreEqual("Invoke", converted.Method.Name, "control: the conversion is a delegate over plain's Invoke");
+        Assert.AreSame(convertedAdapter, ManagedPointerTokens.Resolve(convertedToken), "control: the token resolves to the adapter");
+        Assert.IsNull(ManagedPointerTokens.ResolveDelegateMethod(convertedToken), "control: no remembered method answers first");
+
+        string plainName = (string)go.runtime_package.FuncForPC(plainToken).Name();
+        string convertedName = (string)go.runtime_package.FuncForPC(convertedToken).Name();
+
+        StringAssert.Contains(plainName, nameof(Inc), "control: the plain function's name");
+        Assert.AreEqual(plainName, convertedName, "the converted value names the function it stands for, not Invoke");
+        GC.KeepAlive(plainAdapter);
+        GC.KeepAlive(convertedAdapter);
+    }
 }
