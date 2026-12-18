@@ -1077,7 +1077,8 @@ public static class StructDeclarationSyntaxExtensions
     /// cannot observe, so the SOURCE form is the evidence, exactly the assumption
     /// <c>MethodInfo.IsRefRecv</c> already encodes for a locally-declared struct. Matching is by the
     /// receiver's SIMPLE name for the same reason the box scan's is: the bridge spells the type
-    /// through whatever qualification its own file needs.
+    /// through whatever qualification its own file needs. As there, the simple name only pre-filters and the
+    /// bound receiver type must be <paramref name="structType"/> itself.
     /// </remarks>
     public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(ITypeSymbol structType, Compilation compilation)
     {

@@ -998,6 +998,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignAdapterSameNamePackage() => CheckTarget("ForeignAdapterSameNamePackage");
 
     [TestMethod]
+    public void CheckForeignAdapterSameNameStruct() => CheckTarget("ForeignAdapterSameNameStruct");
+
+    [TestMethod]
     public void CheckForeignAliasElementAddress() => CheckTarget("ForeignAliasElementAddress");
 
     [TestMethod]

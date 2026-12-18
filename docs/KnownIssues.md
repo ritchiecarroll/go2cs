@@ -2365,6 +2365,24 @@ so each type is converted with one choice.
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
+## A generic struct from another package beside a same-named local generic struct does not build {#a-generic-struct-from-another-package-beside-a-same-named-local-generic-struct-does-not-build}
+
+**Symptom.** A package declares a generic struct with the same name and the same number of type parameters as
+another package's generic struct, and converts a pointer to the other package's struct to an interface:
+`type Box[T any] struct{…}` in main beside `var s api.Sink = &impl.Box[int]{}`. The converted project fails to build
+with CS1929, CS7036 and CS0246 in the generated interface adapter.
+
+**Cause.** The source generator looks up the struct's declaration by its name and its number of type parameters
+without its package, so it finds main's `Box[T]` and writes the adapter over the local type.
+
+**Workaround.** Rename one of the two structs (the local one, as `LBox`); the program then builds and runs as in
+Go. A non-generic struct beside a same-named local struct is not affected.
+<!-- 2026-12-17, SF1 of the A-review of seat claude/p2-foreign-adapter-same-name (COORD 20261217T152621Z): the
+     reviewer's probe FB1 (impl.Box[T] with Create(n int); main.Box[T] with Create(tag string, n int)) emits
+     BoxжSink<T> over main's ж<Box<T>>. Seam: FindStructDeclaration's base-name + arity fallback in
+     GeneratorExecutionContextExtensions.cs ignores the package. Pre-existing; the follow-up seat cures it and
+     retires this entry. -->
+
 ## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
 at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
