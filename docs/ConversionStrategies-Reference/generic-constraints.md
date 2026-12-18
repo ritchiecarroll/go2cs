@@ -349,15 +349,21 @@ neither `PT`'s own constraint nor one that constraint embeds. A `PT` converted t
 run time through its dynamic type, as in the unwitnessed function below.
 
 A function its own package never instantiates with a pointer (`inspector.All` in golang.org/x/tools, instantiated
-only by its importers) has no witness, while `PT` is still erased to `ж<T>`, the box of a type parameter, which
-implements no interface in C#. A `PT` converted to a non-empty interface there converts at run time, as
-`((any)(p).OrTypedNilOf())?._<Positioner>()`: the box's dynamic type is the caller's `ж<Item>`, whose methods the
-assertion binds from its own assembly, and a nil `PT` is Go's non-nil interface over a nil pointer. A method called or
-taken as a value through `PT` there (`n.Pos()`) is refused: it is read off the dereferenced `T`, which has none of the
-constraint's methods in C#. Converting `PT` to the interface and calling the method on the interface value is the
-form that converts. Instantiating the function in its own package with a pointer to one of the package's non-generic
-named types gives it a witness for calls from that package, and a call from another package then names that
-package's pair or dynamic witness. A deferred call
+only by its importers) has no witness when its body selects no method through `PT`, and keeps its erased form: `PT` is
+`ж<T>`, the box of a type parameter, which implements no interface in C#. A `PT` converted to a non-empty interface
+there converts at run time, as `((any)(p).OrTypedNilOf())?._<Positioner>()`: the box's dynamic type is the caller's
+`ж<Item>`, whose methods the assertion binds from its own assembly, and a nil `PT` is Go's non-nil interface over a
+nil pointer. A body that selects a method through `PT` (`n.Pos()`) is witnessed from its own source instead, whoever
+instantiates it, since erasure would read the method off the dereferenced `T`, which has none of the constraint's
+methods in C#. The declaring package then publishes the dynamic witness of the constraint, the inline one by its lift,
+and a call from another package names it, or the pair the declaring package emits:
+`shape.IdentInline<elem.Item, shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>>(i)`. Only a constraint that
+mentions `PT` itself (`interface{ *T; Next() PT }`) takes no witness, and a method through it stays refused. A generic
+type its own package never instantiates is not witnessed either: each method's receiver keeps `PT` as the type declares
+it (`Size⁔<S, P>(/*this*/ Slot<S, P> s)`), so its methods convert and an importer's instantiation binds them, but `PT`
+there has no `where` clause and so no methods in C#. A method that selects one through it
+(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused by name. A deferred
+call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
 
@@ -366,8 +372,11 @@ the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the un
 the interface conversions among them, from the declaring package and from an importing one, values against Go), and by
 `TestPointerMethodCoreRecognizesTheIdiom`,
 `TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
-`TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, and the method call and the method value
-refused, where no witness is emitted) and
+`TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, the method call witnessed from its own
+source, the method value refused, a method through a self-referential constraint refused, a method of a generic
+type selecting through its receiver's `PT` refused, and an unselected generic type's receiver keeping its `PT` beside a
+same-named witnessed parameter) and the `ShapeWitnessForeignElement` behavioral test (`Slot`, instantiated only by an
+importer, values against Go) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
 
@@ -1090,7 +1099,11 @@ func Marks[T core.Marker](key string, values []T) Field {
 ```
 
 A value type argument of another package takes the dynamic witness as well (`lib.coreꓸMarkerΔshapeDyn<val>`), which
-binds the value's own methods. A callee proven to read the slice keeps the copy above, which nothing can tell apart
+binds the value's own methods, under a generic constraint too, whose type arguments follow it
+(`shape.GetterΔshapeDyn<elem.Num, nint>`). A value declared in the package that holds the witnesses takes that package's
+generic witness instead (`shape.NamedΔshapeOf<shape.OwnVal>`), the one its own conversion names, so both assemblies name
+one C# type and `==` across them holds as in Go; under a generic constraint that package names it per instantiation, so
+it is refused (`GO2CS2013`). (Guarded by `ShapeWitnessForeignElement`, values vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
 from the caller's slice. (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another
 package, and a kept slice in one package, each written after the call, values vs Go.)
 

@@ -82,6 +82,11 @@ var (
 	// shapeWitnessPairOwners is the element each pointer pair name serves, by the name's two Go-level parts, so two
 	// packages' same-named types (two `v1.ObjectMeta`) are refused rather than sharing one witness.
 	shapeWitnessPairOwners = map[shapeWitnessPairKey]types.Object{}
+
+	// shapeWitnessReceiverOwners is the generic type each method's receiver type parameter belongs to: a receiver list
+	// declares copies of its type's parameters, so shapeWitnessDeclOwning reads their owner here rather than matching
+	// a name, which another declaration's parameter can share.
+	shapeWitnessReceiverOwners = map[*types.TypeParam]types.Object{}
 )
 
 // shapeWitnessPairKey is a pointer pair witness's name before rendering: its element's leading name and its constraint.
@@ -103,6 +108,7 @@ type shapeWitnessPair struct {
 
 func resetShapeWitnessState() {
 	shapeWitnessDecls = map[types.Object]*shapeWitnessDecl{}
+	shapeWitnessReceiverOwners = map[*types.TypeParam]types.Object{}
 	shapeWitnessPairs = map[string]string{}
 	shapeWitnessPairOwners = map[shapeWitnessPairKey]types.Object{}
 	shapeWitnessInlineConstraints = map[*types.TypeParam]*types.Named{}
@@ -527,6 +533,14 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					selected[fn] = &shapeWitnessDecl{obj: fn, tps: tps, carrier: true}
 
 					if library && fn.Exported() && shapeWitnessRefusedAcross(tps) {
+						intrinsic[fn] = true
+					}
+
+					// CLASS B: a body that selects a method through a pointer-method position reaches it only through a
+					// witness, since erasure leaves the box with no methods (shapeWitnessBodyRefusals refuses it
+					// otherwise). It is witnessed from its own source, so an importer's pointer finds the witness its
+					// own package's conversion names; a body that selects none keeps erasure and its arity.
+					if decl.Body != nil && shapeWitnessSelectsPointerMethod(pkg.TypesInfo, decl.Body, shapeWitnessPointerMethodScope(fn, tps)) {
 						intrinsic[fn] = true
 					}
 				}
@@ -1211,8 +1225,10 @@ func shapeWitnessPublishedInterfaces(pkg *types.Package, selection map[types.Obj
 			continue
 		}
 
+		// An inline pointer-method constraint is published by its lift (shapeWitnessNamedConstraint), which is how an
+		// importer's witness names it: `shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>`.
 		for _, tp := range decl.tps {
-			if iface, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && types.IsInterface(iface) && shapeWitnessDeclaresInterface(pkg, iface) {
+			if iface := shapeWitnessNamedConstraint(tp); iface != nil && types.IsInterface(iface) && shapeWitnessDeclaresInterface(pkg, iface) {
 				published[iface.Origin().Obj()] = true
 			}
 		}
@@ -1868,8 +1884,22 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 			return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", named.Obj().Name(), iface.Obj().Name())
 		}
 
-		if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
-			return "", fmt.Sprintf("a value witness for %s, a generic constraint of another package, has no canonical form", iface.Obj().Name())
+		generic := iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0
+
+		// A value declared IN the witness home takes the home's generic witness, the one the home's own conversion names
+		// for it (shapeWitnessArg's local arm), so both assemblies name one C# type: `shape.NamedΔshapeOf<shape.OwnVal>`.
+		// Under a generic constraint the home makes that record per instantiation at its own use sites, so an importer's
+		// instantiation has no record to bind unless the home happened to make the same one.
+		if named.Obj().Pkg().Path() == home.Path() {
+			if generic {
+				return "", fmt.Sprintf("the value type %s is declared in %s, the home of %s's witnesses, which names its witness per instantiation of the generic constraint, so another package's instantiation has no canonical form", named.Obj().Name(), home.Path(), iface.Obj().Name())
+			}
+
+			if !render {
+				return ShapeWitnessGenericSuffix, ""
+			}
+
+			return witness(ShapeWitnessGenericSuffix), ""
 		}
 
 		if !render {
@@ -2878,7 +2908,7 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 			}
 
 			if len(scope) > 0 || len(unwitnessed) > 0 {
-				shapeWitnessBodyRefusals(pkg, funcDecl.Body, scope, unwitnessed, refuse)
+				shapeWitnessBodyRefusals(pkg, funcDecl.Body, scope, unwitnessed, funcDecl.Recv != nil, refuse)
 			}
 		}
 	}
@@ -2929,17 +2959,29 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 // that a plain generic function declares and its witness scope lacks: THE PREDICATE did not keep the function, because
 // nothing in its package instantiates it with a pointer. Each is still erased to its box (pointerCoreConstraint, which
 // does not consult the selection), so with no witness its methods reach nothing (golang.org/x/tools' inspector.All).
+// A method of a generic type answers the same for its receiver's type parameters (`func (b Box[S, P]) Do()`): the
+// type's own witness does not reach them, so a method selected through one reaches nothing either. Each entry names
+// the declaring function, or for a method its receiver's type.
 func shapeWitnessUnwitnessedPointerMethods(fn *types.Func, scope shapeWitnessScope) shapeWitnessScope {
 	sig := fn.Signature()
+	tps, owner := sig.TypeParams(), fn.Name()
 
-	if sig.Recv() != nil || sig.TypeParams() == nil {
+	if sig.Recv() != nil {
+		tps = sig.RecvTypeParams()
+
+		if named := shapeWitnessReceiverNamed(sig.Recv().Type()); named != nil {
+			owner = named.Name()
+		}
+	}
+
+	if tps == nil {
 		return nil
 	}
 
 	var unwitnessed shapeWitnessScope
 
-	for i := range sig.TypeParams().Len() {
-		tp := sig.TypeParams().At(i)
+	for i := range tps.Len() {
+		tp := tps.At(i)
 
 		if _, in := scope[tp]; in {
 			continue
@@ -2950,11 +2992,68 @@ func shapeWitnessUnwitnessedPointerMethods(fn *types.Func, scope shapeWitnessSco
 				unwitnessed = shapeWitnessScope{}
 			}
 
-			unwitnessed[tp] = fn.Name() // the declaring function, which the refusals name
+			unwitnessed[tp] = owner // the declaring function or receiver type, which the refusals name
 		}
 	}
 
 	return unwitnessed
+}
+
+// shapeWitnessMethodThrough reports the type parameter of scope a selector selects a method through, called or not: the
+// one predicate both the selection (shapeWitnessSelectsPointerMethod) and the refusal (shapeWitnessBodyRefusals) read.
+func shapeWitnessMethodThrough(info *types.Info, x *ast.SelectorExpr, scope shapeWitnessScope) (*types.TypeParam, bool) {
+	tv, ok := info.Types[x.X]
+
+	if !ok {
+		return nil, false
+	}
+
+	tp, ok := types.Unalias(tv.Type).(*types.TypeParam)
+
+	if !ok {
+		return nil, false
+	}
+
+	if _, in := scope[tp]; !in {
+		return nil, false
+	}
+
+	selection, ok := info.Selections[x]
+
+	return tp, ok && selection.Kind() == types.MethodVal
+}
+
+// shapeWitnessPointerMethodScope is the positions of tps under the pointer-method idiom, keyed to fn.
+func shapeWitnessPointerMethodScope(fn *types.Func, tps map[int]*types.TypeParam) shapeWitnessScope {
+	scope := shapeWitnessScope{}
+
+	for _, tp := range tps {
+		if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+			scope[tp] = fn.Name()
+		}
+	}
+
+	return scope
+}
+
+// shapeWitnessSelectsPointerMethod reports whether body, function literals included, selects a method through a type
+// parameter of scope.
+func shapeWitnessSelectsPointerMethod(info *types.Info, body *ast.BlockStmt, scope shapeWitnessScope) bool {
+	found := false
+
+	if len(scope) == 0 {
+		return false
+	}
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if x, ok := n.(*ast.SelectorExpr); ok && !found {
+			_, found = shapeWitnessMethodThrough(info, x, scope)
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // shapeWitnessScopeOf is the witness scope a declaration's syntax sees, for the refusal pass: EVERY selected position of
@@ -3166,7 +3265,7 @@ func shapeWitnessSubstituted(named *types.Named, typeArgs *types.TypeList) *type
 // through one, called or not, is refused by name, since the emission reads it off the dereferenced T, which has no
 // methods in C# (CS1929). A value of one converted to a non-empty interface takes the same dynamic conversion, where
 // the box's dynamic type binds *T's methods from its own assembly.
-func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope shapeWitnessScope, unwitnessed shapeWitnessScope, refuse func(token.Pos, string, ...any)) {
+func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope shapeWitnessScope, unwitnessed shapeWitnessScope, method bool, refuse func(token.Pos, string, ...any)) {
 	info := pkg.TypesInfo
 	called := map[*ast.SelectorExpr]bool{}
 
@@ -3205,11 +3304,16 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope 
 			return true
 		}
 
-		if tp, ok := inScope(x.X, unwitnessed); ok {
-			if selection, ok := info.Selections[x]; ok && selection.Kind() == types.MethodVal {
-				fn := unwitnessed[tp]
-				refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a declaration under the pointer-method idiom is witnessed only where its own package instantiates it with a pointer", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
+		if tp, ok := shapeWitnessMethodThrough(info, x, unwitnessed); ok {
+			fn := unwitnessed[tp]
+
+			if method {
+				refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods into a method of the generic type %s. A generic function under the same constraint is witnessed where its own package instantiates it with a pointer; a method of a generic type under the pointer-method idiom is not", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn)
+
+				return true
 			}
+
+			refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a declaration under the pointer-method idiom is witnessed only where its own package instantiates it with a pointer", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
 
 			return true
 		}
@@ -3267,6 +3371,7 @@ func installShapeWitnessSelection(pkg *packages.Package) bool {
 	}
 
 	shapeWitnessDecls = computeShapeWitnessSelection(pkg)
+	shapeWitnessReceiverOwners = shapeWitnessReceiverTypeParamOwners(pkg)
 	shapeWitnessProductionInterfaces = shapeWitnessProductionDeclaredInterfaces(pkg)
 
 	return len(shapeWitnessDecls) > 0
@@ -3674,9 +3779,45 @@ func refuseShapeWitnessTestDivergence(pkg *packages.Package, variant map[types.O
 	return refusal
 }
 
+// shapeWitnessReceiverTypeParamOwners maps each receiver type parameter of a method of a generic type to that type.
+func shapeWitnessReceiverTypeParamOwners(pkg *packages.Package) map[*types.TypeParam]types.Object {
+	owners := map[*types.TypeParam]types.Object{}
+
+	for _, file := range pkg.Syntax {
+		for _, decl := range file.Decls {
+			funcDecl, ok := decl.(*ast.FuncDecl)
+
+			if !ok || funcDecl.Recv == nil {
+				continue
+			}
+
+			fn, ok := pkg.TypesInfo.Defs[funcDecl.Name].(*types.Func)
+
+			if !ok {
+				continue
+			}
+
+			sig := fn.Signature()
+			owner := shapeWitnessReceiverNamed(sig.Recv().Type())
+
+			if owner == nil || sig.RecvTypeParams() == nil {
+				continue
+			}
+
+			for i := range sig.RecvTypeParams().Len() {
+				owners[sig.RecvTypeParams().At(i)] = owner
+			}
+		}
+	}
+
+	return owners
+}
+
 // shapeWitnessDeclOwning is the selected declaration whose witnessed position tp is: by identity for a function's or a
-// type's own list, by name for a generic type's method, whose receiver list declares copies of the type's parameters.
-// Only a pointer-method parameter is asked about (typeParamErased), so a miss costs nothing elsewhere.
+// type's own list, and for a generic type's method, whose receiver list declares copies of the type's parameters, the
+// receiver's own type at the same position. A receiver of a type that is not selected owns nothing, so its pointer-method
+// parameter stays itself, as the type declares it, whatever another declaration's same-named parameter is (P3, SF2 on
+// the class-B fold). Only a pointer-method parameter is asked about (typeParamErased), so a miss costs nothing elsewhere.
 func shapeWitnessDeclOwning(tp *types.TypeParam) *shapeWitnessDecl {
 	if _, ok := pointerMethodCore(tp); !ok {
 		return nil
@@ -3687,7 +3828,29 @@ func shapeWitnessDeclOwning(tp *types.TypeParam) *shapeWitnessDecl {
 			if selected == tp {
 				return decl
 			}
+		}
+	}
 
+	if owner, ok := shapeWitnessReceiverOwners[tp]; ok {
+		if decl := shapeWitnessDecls[owner]; decl != nil {
+			if selected := decl.tps[tp.Index()]; selected != nil {
+				if _, ok := pointerMethodCore(selected); ok {
+					return decl
+				}
+			}
+		}
+
+		return nil
+	}
+
+	// A receiver parameter from syntax the map did not read: the selected generic TYPE whose list holds the same name at
+	// the same position, never a function's.
+	for _, decl := range shapeWitnessDecls {
+		if _, isType := decl.obj.(*types.TypeName); !isType {
+			continue
+		}
+
+		for _, selected := range decl.tps {
 			if selected.Obj().Name() == tp.Obj().Name() && selected.Index() == tp.Index() && selected.Obj().Pkg() == tp.Obj().Pkg() {
 				if _, ok := pointerMethodCore(selected); ok {
 					return decl

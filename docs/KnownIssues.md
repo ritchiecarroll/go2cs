@@ -2216,18 +2216,21 @@ converted to a non-empty interface converts, through its dynamic type):
   exported one of a package it imports): `F[Pair[int]]`, or another package's unexported type reached by inference;
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
   embeds: from `[T any, PT SetGetter[T]]` to `[T any, PT Setter[T]]`, where `SetGetter` lists `Set` without
-  embedding `Setter`.
+  embedding `Setter`. Two inline constraints spelled the same are one type in Go, yet passing `PT` between them
+  is refused today; the same forward through one named constraint converts.
 
-A function its own package never instantiates with a pointer, one written only for its importers, is also refused
-([`GO2CS2013`](DiagnosticCodes.md)) wherever it calls a method through `PT`, because no witness is emitted for it;
-instantiating it in its own package over a non-generic named type that package can name makes it convert, for calls
-from that package and for a pointer instantiation from another package, which names the declaring package's witness.
-Converting `PT` to the interface and calling the method on the interface value converts there:
-`var q Positioner = p; q.Pos()`.
+A function its own package never instantiates with a pointer, one written only for its importers, converts too
+wherever it calls a method through `PT`: it is witnessed from its own source, and an importer's pointer names the
+declaring package's dynamic witness (`shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>`). One whose body calls
+no method through `PT` keeps the erased form. A method called through a `PT` whose constraint mentions `PT` itself
+(`interface{ *T; Next() PT }`) is still refused ([`GO2CS2013`](DiagnosticCodes.md)), since that constraint takes no
+witness; converting `PT` to the interface and calling the method on the interface value converts there:
+`var q Positioner = p; q.Pos()`. A method of a generic type that calls a method through its receiver's `PT`
+(`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way: the type's methods are not
+witnessed, so write the operation as a generic function under the same constraint. Its other methods convert.
 **Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; or instantiate over a
 non-generic named type of the package that declares the method itself; or make the wider constraint embed the narrower one
-(`type SetGetter[T any] interface{ Setter[T]; Get() string }`); or declare a generic written for its importers in the
-package that instantiates it.
+(`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
 A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
 constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with
 [`GO2CS2005`](DiagnosticCodes.md); spelling the constraint inline in the declaring package
