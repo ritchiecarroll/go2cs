@@ -23,10 +23,17 @@ public static class GeneratorExecutionContextExtensions
         // (crypto/elliptic's `P256PointжnistPoint` self-referential-constraint proxy), slicing the
         // name into garbage so the struct declaration it names can never resolve (a struct embedding
         // a generic instantiation over such a proxy then promotes nothing — CS1061/CS1929/CS1501).
-        int startIndex = typeName.IndexOf($"{PointerPrefix}<", StringComparison.Ordinal);
+        // And only at the HEAD of the name (bare, `go.` or `global::go.` qualified): a `ж<` inside a type
+        // argument list is the argument's box, not the name's, and unwrapping there sliced
+        // `lib_package.Indexer<ж<Pod>>` to `Pod>`, so a struct embedding an instantiation at a pointer
+        // type promoted nothing (client-go's `struct{ listers.ResourceIndexer[*v1.Pod] }`).
+        string head = typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName["global::".Length..] : typeName;
 
-        if (startIndex > -1 && typeName.EndsWith(">"))
-            typeName = typeName[(startIndex + 2)..^1];
+        if (head.StartsWith("go.", StringComparison.Ordinal))
+            head = head["go.".Length..];
+
+        if (head.StartsWith($"{PointerPrefix}<", StringComparison.Ordinal) && head.EndsWith(">"))
+            typeName = head[(PointerPrefix.Length + 1)..^1];
 
         return typeName;
     }

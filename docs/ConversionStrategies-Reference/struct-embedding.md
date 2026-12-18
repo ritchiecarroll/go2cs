@@ -126,6 +126,39 @@ compared with Go, and by `GenTests/SameNamePackageIdentityTests`.)<!-- 2026-12-1
 client-go closure (P1's re-measure at b8d59ddcc1), 192 of them in k8s.io/api/rbac/v1; the row read 18 CS1929 at
 88a8e5dd5c (Role 8, RoleList 4, Binding 6). -->
 
+**A generic struct from another package promotes its methods at the embedded instantiation.** Go promotes the
+methods of `lib.Indexer[*Pod]` into `type podLister struct{ lib.Indexer[*Pod] }` as it does a non-generic embed's,
+and client-go's listers rest on it: every `podLister` satisfies `PodLister` through `ResourceIndexer[*v1.Pod]`'s
+`List` and `Get` alone. Two things kept the struct from having them, so its interface implementation called
+`this.List(prefix)` and failed to build (CS0411 where the method holder was in scope, CS1061 or CS1929 where it was
+not). The generator's lookup of an embed by name unwrapped a pointer box wherever `ж<` appeared in the name, so
+`Indexer<ж<Pod>>` was looked up as `Pod>` and no embed at a pointer type argument resolved, in the same package or
+another; it now unwraps a box only at the head of the name. And the embed's methods live in its method holder over
+the type's own parameters (`List<T>(this Indexer<T> r, @string prefix)`), while the sibling class's forwarders
+refused any generic embed. The generator now binds each such method to the instantiation the struct embeds, read by
+binding the embed's own spelling inside the struct's body, so the forwarder names the type arguments where the
+declaration named `T`:
+
+<!-- illustration: go2cs-gen output for the EmbeddedGenericPromotion row (generated files are not tracked) -->
+```csharp
+[global::go.GoPromoted] internal static (global::go.slice<global::go.ж<global::go.main_package.Pod>> ret, global::go.error err) List(this global::go.main_package.podLister target, global::go.@string prefix) => target.Indexer.List(prefix);
+```
+
+with its `ж<podLister>` twin beside it. A constrained type parameter binds the same way, with its shape argument
+(`lib.Kinds[*Pod]` is `Kinds<ж<Pod>, ObjectΔshapeDyn<ж<Pod>>>`). The embed's FIELDS are promoted from the same
+binding: the generator reads them off the constructed type, whose fields already name the type arguments, so
+`type ptrIndexer struct{ *lib.Indexer[int] }` has `public ref global::go.@string Label => ref Indexer.Value.Label` (go2cs-gen output for the row) and `pi.Label`
+reads through the pointer as in Go. (Before, the metadata lookup by the name `Indexer<nint>` found nothing, and the
+struct promoted no field of a generic embed, value or pointer.) A generic ENCLOSING struct gets the same promoted
+FIELDS (`type genPtr[T any] struct{ *lib.Indexer[T] }` reads and writes `gp.Label`), but its METHODS are still not
+served, because their forwarders would need its type parameters and their constraints declared again. (Guarded by
+the `EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another
+package, a same-package generic at a pointer type, a generic enclosing struct at a value and at a pointer embed, and
+run-time method-set assertions, output compared with Go. Also by
+GenTests `CrossPackagePromotedForwarderTests`.)<!-- 2026-12-15, P2 W-L seat: 674 CS0411 in 51
+k8s.io/client-go/listers packages of the client-go closure (pass 5 at the T37 union 2fee9c02ae); the row read 6
+errors at 2fee9c02ae. -->
+
 ## An embedded struct is an INLINE field, so a value copy copies it
 
 Go gives an embedded field no special storage: it is a field like any other, and a struct value copy

@@ -818,6 +818,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEmbeddedFuncTypePromotion() => CheckTarget("EmbeddedFuncTypePromotion");
 
     [TestMethod]
+    public void CheckEmbeddedGenericPromotion() => CheckTarget("EmbeddedGenericPromotion");
+
+    [TestMethod]
     public void CheckEmbeddedIfaceSecondAssert() => CheckTarget("EmbeddedIfaceSecondAssert");
 
     [TestMethod]

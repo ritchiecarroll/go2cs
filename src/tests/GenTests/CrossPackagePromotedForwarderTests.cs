@@ -67,7 +67,7 @@ public class CrossPackagePromotedForwarderTests
 
                 public partial struct Foreign { }
 
-                public partial struct Box<T> { }
+                public partial struct Box<T> { public T Val; public int Tag; }
 
                 internal partial struct hidden { }
 
@@ -110,6 +110,12 @@ public class CrossPackagePromotedForwarderTests
                 public static int M(this Foreign f) => 0;
 
                 public static int Get<T>(this Box<T> b) => 0;
+
+                // Box's methods as its method holder declares them: over the type's own parameter, and
+                // one hand-owned extension on ONE instantiation, which is no method of another.
+                public static T Peek<T>(this Box<T> b, T fallback) => fallback;
+
+                public static int OnlyString(this Box<string> b) => 0;
             }
         }
         """;
@@ -260,7 +266,7 @@ public class CrossPackagePromotedForwarderTests
                     internal partial ref localDeep localDeep { get; }
                 }
 
-                // Generics are not served: a generic enclosing struct, and a generic embed.
+                // A generic enclosing struct is not served; a generic embed of a non-generic one is.
                 [GoType] partial struct Holder<T>
                 {
                     public partial ref xa_package.Inner Inner { get; }
@@ -269,6 +275,20 @@ public class CrossPackagePromotedForwarderTests
                 [GoType] partial struct HasBox
                 {
                     public partial ref xa_package.Box<int> Box { get; }
+                }
+
+                public partial struct Item { }
+
+                // Box at a POINTER to a type of this package (client-go's ResourceIndexer[*v1.Pod]).
+                [GoType] partial struct HasPtrBox
+                {
+                    public partial ref xa_package.Box<ж<Item>> Box { get; }
+                }
+
+                // Box embedded by POINTER (`struct{ *xa.Box[int] }`).
+                [GoType] partial struct HasBoxPtr
+                {
+                    public partial ref ж<xa_package.Box<int>> Box { get; }
                 }
             }
         }
@@ -534,14 +554,44 @@ public class CrossPackagePromotedForwarderTests
     }
 
     [TestMethod]
-    public void GenericsAreNotServedAndABoxedEmbedIsNotMistakenForOne()
+    public void AGenericEmbedPromotesItsFieldsAtTheInstantiation()
     {
         Run run = GenerateClean(Consumer);
 
-        // A generic enclosing struct and a generic embed mint nothing (their forwarders would
-        // need type parameters and constraints re-declared).
+        // Box<T>'s fields are declared over T in metadata; the struct embeds Box<int>, so the promoted accessor
+        // names `int`, and through the pointer embed it descends the box.
+        (string box, _) = Split(GeneratedFor(run, "HasBox"), "mainᴛHasBoxᴛxpkg");
+        StringAssert.Contains(box, "public ref int Val => ref Box.Val;");
+        StringAssert.Contains(box, "public ref int Tag => ref Box.Tag;");
+
+        (string ptrBox, _) = Split(GeneratedFor(run, "HasPtrBox"), "mainᴛHasPtrBoxᴛxpkg");
+        StringAssert.Contains(ptrBox, "public ref global::go.ж<global::go.main_package.Item> Val => ref Box.Val;");
+
+        (string boxPtr, _) = Split(GeneratedFor(run, "HasBoxPtr"), "mainᴛHasBoxPtrᴛxpkg");
+        StringAssert.Contains(boxPtr, "public ref int Val => ref Box.Value.Val;");
+        StringAssert.Contains(boxPtr, "public ref int Tag => ref Box.Value.Tag;");
+    }
+
+    [TestMethod]
+    public void AGenericEmbedIsBoundAGenericStructIsNotServedAndABoxedEmbedIsNotMistakenForOne()
+    {
+        Run run = GenerateClean(Consumer);
+
+        // A generic enclosing struct mints nothing (its forwarders would need type parameters and
+        // constraints re-declared).
         Assert.IsFalse(GeneratedFor(run, "Holder_T_").Contains("ᴛxpkg"), "a generic enclosing struct mints no cross-package forwarder");
-        Assert.IsFalse(GeneratedFor(run, "HasBox").Contains("ᴛxpkg"), "a generic embed mints no cross-package forwarder");
+
+        // A generic EMBED of a non-generic struct is served (client-go's `struct{ listers.ResourceIndexer[*v1.Pod] }`):
+        // each method is bound to the instantiation's arguments, so the forwarder names `int` where Box declared `T`.
+        (_, string boxSibling) = Split(GeneratedFor(run, "HasBox"), "mainᴛHasBoxᴛxpkg");
+        StringAssert.Contains(boxSibling, "[global::go.GoPromoted] public static int Get(this global::go.main_package.HasBox target) => target.Box.Get();");
+        StringAssert.Contains(boxSibling, "public static int Get(this ж<global::go.main_package.HasBox> Ꮡtarget)");
+        StringAssert.Contains(boxSibling, "[global::go.GoPromoted] public static int Peek(this global::go.main_package.HasBox target, int fallback) => target.Box.Peek(fallback);");
+        Assert.IsFalse(boxSibling.Contains(" OnlyString("), "an extension on Box<string> is no method of Box<int>");
+        Assert.IsFalse(boxSibling.Contains("<T>"), "a bound forwarder declares no type parameter");
+
+        (_, string ptrBoxSibling) = Split(GeneratedFor(run, "HasPtrBox"), "mainᴛHasPtrBoxᴛxpkg");
+        StringAssert.Contains(ptrBoxSibling, "public static global::go.ж<global::go.main_package.Item> Peek(this global::go.main_package.HasPtrBox target, global::go.ж<global::go.main_package.Item> fallback) => target.Box.Peek(fallback);");
 
         // The test is on the SYMBOL: `ж<xa.Inner>` is a pointer embed, not a generic one.
         StringAssert.Contains(GeneratedFor(run, "PtrDirect"), "public static class mainᴛPtrDirectᴛxpkg");
@@ -556,8 +606,14 @@ public class CrossPackagePromotedForwarderTests
         // IDE's project-to-project view) its struct is found as SYNTAX and takes the same-package
         // path, exactly as before this class existed. Run-time method sets come from an MSBuild
         // build, where every cross-package embed is metadata.
-        foreach (string source in run.Sources.Values)
-            Assert.IsFalse(source.Contains("ᴛxpkg"), "the CompilationReference view moved: re-measure it against the metadata view");
+        // HasPtrBox is the exception, and it takes the metadata view's form: its embed is spelled
+        // `global::go.xa_package.Box<global::go.ж<global::go.main_package.Item>>`, the syntax lookup across a
+        // CompilationReference splits that name on EVERY dot, its type argument's included, and finds no package
+        // `main_package` declaring `Item>>`, so the embed is read from its symbol as a build reads it.
+        foreach ((string name, string source) in run.Sources.Where(source => !source.Key.Contains("HasPtrBox")))
+            Assert.IsFalse(source.Contains("ᴛxpkg"), $"the CompilationReference view moved ({name}): re-measure it against the metadata view");
+
+        StringAssert.Contains(GeneratedFor(run, "HasPtrBox"), "public static class mainᴛHasPtrBoxᴛxpkg");
 
         //
         // The forwarder itself is public: Name is an exported method, and its return type is public whatever it

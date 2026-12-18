@@ -844,6 +844,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEmbeddedFuncTypePromotion() => CheckTarget("EmbeddedFuncTypePromotion");
 
     [TestMethod]
+    public void CheckEmbeddedGenericPromotion() => CheckTarget("EmbeddedGenericPromotion");
+
+    [TestMethod]
     public void CheckEmbeddedIfaceSecondAssert() => CheckTarget("EmbeddedIfaceSecondAssert");
 
     [TestMethod]
