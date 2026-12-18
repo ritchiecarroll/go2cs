@@ -87,6 +87,96 @@ func TestSliceWideningReadOnlyCalleeStillConverts(t *testing.T) {
 	}
 }
 
+// sliceWideningFuncValueRepro is the repro's reverse used as a FUNC VALUE (nonSelfConstraintProxyFuncValue.go): the
+// value converts to a lambda that widens its argument exactly as a call does, so every call through it hands reverse
+// a copy, and the refusal names the value as it names a call.
+const sliceWideningFuncValueRepro = `package main
+
+import "fmt"
+
+type Named interface{ Name() string }
+
+type item struct{ n string }
+
+func (i *item) Name() string { return i.n }
+
+func reverse[N Named](ns []N) {
+	for i, j := 0, len(ns)-1; i < j; i, j = i+1, j-1 {
+		ns[i], ns[j] = ns[j], ns[i]
+	}
+}
+
+func main() {
+	all := []*item{{"a"}, {"b"}, {"c"}}
+	f := reverse[*item]
+	f(all)
+	for _, x := range all {
+		fmt.Print(x.Name())
+	}
+	fmt.Println()
+}
+`
+
+// TestSliceWideningFuncValueWriteRefused: a func value of a callee that writes its widened slice is refused by name, at
+// the value, and the run exits non-zero. Before the func-value wrapper it emitted reverse<ж<item>> (CS0311) with no
+// diagnostic.
+func TestSliceWideningFuncValueWriteRefused(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/repro\n\ngo 1.24\n",
+		"repro.go": sliceWideningFuncValueRepro,
+	})
+
+	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
+
+	if err == nil {
+		t.Fatalf("reverse writes the widened slice; a func value of it must be refused with a non-zero exit\nstderr:\n%s", stderr)
+	}
+
+	requireStderrLine(t, stderr, dir, "repro.go", "(19,7): error GO2CS2006: reverse used as a func value receives its ns argument as []N at every call through it; reverse may write it or keep it past the call: an element is assigned at repro.go:13")
+}
+
+// TestSliceWideningFuncValueReadOnlyConverts: the same func value of a read-only callee converts, and is the lambda.
+func TestSliceWideningFuncValueReadOnlyConverts(t *testing.T) {
+	dir := t.TempDir()
+
+	readOnly := strings.Replace(sliceWideningFuncValueRepro, "ns[i], ns[j] = ns[j], ns[i]", "_, _ = ns[i].Name(), ns[j].Name()", 1)
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/repro\n\ngo 1.24\n",
+		"repro.go": readOnly,
+	})
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := t.TempDir()
+	var stderr bytes.Buffer
+	cmd := exec.Command(driverBinary(t), "-go2cspath", treeSrc, dir, out)
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=0")
+	cmd.Stdout, cmd.Stderr = &bytes.Buffer{}, &stderr
+
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("a func value of a read-only callee must convert, got %v\nstderr:\n%s", err, stderr.String())
+	} else if strings.Contains(stderr.String(), "GO2CS2006") {
+		t.Fatalf("a func value of a read-only callee was refused\nstderr:\n%s", stderr.String())
+	}
+
+	emitted, err := os.ReadFile(filepath.Join(out, "repro.cs"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "var f = (slice<ж<item>> ᴛ0) => reverse<Named>(builtin.widen<ж<item>, Named>(ᴛ0, elemᴛ0 => new itemжNamed(elemᴛ0)));"; !bytes.Contains(emitted, []byte(want)) {
+		t.Errorf("the func value is not the widening lambda; want %q in\n%s", want, emitted)
+	}
+}
+
 // A callee that reaches N beside its []N parameter (a direct N, or a []N or *N result) calls a method on N, so its
 // clause is kept and the call still copies the slice (class B: with the clause elided, N binds the box and nothing is
 // copied; boxWrite is that row).

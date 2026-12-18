@@ -20,6 +20,11 @@ func (v *Visitor) convIndexListExpr(indexListExpr *ast.IndexListExpr) string {
 		return render
 	}
 
+	// A generic function instantiated as a VALUE under the non-self constraint proxy (see convIndexExpr).
+	if wrapper, ok := v.constrainedFuncValueInstantiation(indexListExpr, indexListExpr.X); ok {
+		return wrapper
+	}
+
 	callExprContext := DefaultCallExprContext()
 	callExprContext.sourceIsTypeParams = true
 

@@ -158,6 +158,10 @@ type Visitor struct {
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).
 	deferGoCallSelector *ast.SelectorExpr
 
+	// The callee expression of the call convCallExpr is rendering, unparenthesized, or nil. An explicit instantiation
+	// there is called, not a value, so it takes the call's route rather than a func value's (nonSelfConstraintProxyFuncValue.go).
+	calleeExpr ast.Expr
+
 	// True while an assignment's operand-order plan is computed (visitAssignStmt): a method value written as a whole
 	// right-hand side there renders through the assignment arm, whose receiver copies differ from the value-argument
 	// arm's (methodValueReceiverSources).

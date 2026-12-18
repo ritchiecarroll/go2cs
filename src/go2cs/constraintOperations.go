@@ -2881,6 +2881,50 @@ func (v *Visitor) funcResultProjectionArgChecked(funIdent *ast.Ident, typeArgs *
 	return nil, nil, nil, false
 }
 
+// funcResultWidening is the argument a func-typed parameter `i` takes where its result projects through the pointer
+// adapter (funcResultProjectionArgChecked): `source`, the caller's delegate, widened per invocation. paramType is the
+// parameter's type, source the argument's rendering. A call passes its argument marker; a func value
+// (nonSelfConstraintProxyFuncValue.go) passes its lambda parameter, so the two make the same conversion.
+func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, paramType types.Type, source string) (string, bool) {
+	ptr, constraint, checkConstraint, ok := v.funcResultProjectionArgChecked(funIdent, typeArgs, i)
+
+	if !ok {
+		return "", false
+	}
+
+	elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, i)
+	wrapped := v.convertToProjectedInterfaceType(constraint, checkConstraint, ptr, elemVar)
+
+	if !isAdapterWrap(wrapped, elemVar) {
+		return "", false
+	}
+
+	// The Go CONSTRUCTOR idiom — `func(A) (T, error)` — takes golib's three-argument widen, so the first result is
+	// projected and the error passes through untouched. The niladic `Func<T>` overload cannot express that delegate
+	// position, and emitting it anyway is what produced crypto/mlkem's CS1526: the lambda matched no overload and the
+	// `new` expression was left without an argument list.
+	paramSig, isFunc := paramType.Underlying().(*types.Signature)
+
+	if isFunc && paramSig.Params().Len() == 1 && paramSig.Results().Len() == 2 {
+		return fmt.Sprintf("builtin.widen<%s, %s, %s>(%s, %s => %s)",
+			v.getCSharpTypeName(paramSig.Params().At(0).Type()),
+			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint),
+			source, elemVar, wrapped), true
+	}
+
+	if isFunc && paramSig.Params().Len() == 0 && paramSig.Results().Len() == 2 {
+		// The NILADIC constructor: `func() (T, error)`. It takes its own helper rather than an overload of `widen`,
+		// because `Func<T>` with `T=(X, error)` and `Func<(T, error)>` with `T=X` are the same closed type — mlkem
+		// reaches this position through `generateKey func() (D, error)` and it was CS0407 ×8 while only the
+		// one-argument form existed.
+		return fmt.Sprintf("builtin.widenResult<%s, %s>(%s, %s => %s)",
+			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
+	}
+
+	return fmt.Sprintf("builtin.widen<%s, %s>(%s, %s => %s)",
+		v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
+}
+
 // funcResultProjection is funcResultProjectionChecked with the CHECKED constraint dropped — the form
 // every caller that only RENDERS or DECIDES takes, and the one the negative controls exercise.
 //

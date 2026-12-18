@@ -463,6 +463,12 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 
 	if !context.suppressGenericTypeArgs && !context.isMethod && !context.isType {
 		if _, isFunc := v.info.Uses[ident].(*types.Func); isFunc {
+			// A type argument taking the non-self constraint proxy: the value is a lambda that makes the proxied call
+			// (nonSelfConstraintProxyFuncValue.go), as the method group converts to no delegate of Go's signature.
+			if wrapper, ok := v.constrainedFuncValueWrapper(ident, ident, name); ok {
+				return wrapper
+			}
+
 			if inst, ok := v.info.Instances[ident]; ok && inst.TypeArgs != nil && inst.TypeArgs.Len() > 0 {
 				// Erased (pointer-core) positions leave the emitted list (see renderedTypeArgs);
 				// a list that erases to empty falls through to the bare form.

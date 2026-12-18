@@ -228,6 +228,8 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 		})
 	}
 
+	sites = append(sites, funcValueWideningSites(pkg, v, analysis)...)
+
 	sort.SliceStable(sites, func(a, b int) bool {
 		if sites[a].position.Filename != sites[b].position.Filename {
 			return sites[a].position.Filename < sites[b].position.Filename
@@ -1092,4 +1094,77 @@ func lengthOnlyRead(info *types.Info, ident *ast.Ident, stack []ast.Node) bool {
 func isBlank(expr ast.Expr) bool {
 	ident, ok := expr.(*ast.Ident)
 	return ok && ident.Name == "_"
+}
+
+// funcValueWideningSites is every generic function used as a VALUE whose wrapper widens a []T parameter, the variadic
+// ...T among them, to the non-self proxy or to the constraint (nonSelfConstraintProxyFuncValue.go). Each call through the value copies the
+// slice it is given, exactly as a call of the function does, so the callee is examined as for a call. The statement
+// checks of a call do not apply: the copy is made when the call through the value runs, not when a defer or go
+// statement is evaluated.
+func funcValueWideningSites(pkg *packages.Package, v *Visitor, analysis *sliceWriteAnalysis) []sliceWideningSite {
+	var sites []sliceWideningSite
+
+	for _, file := range pkg.Syntax {
+		callees := map[*ast.Ident]bool{}
+
+		ast.Inspect(file, func(node ast.Node) bool {
+			if callExpr, ok := node.(*ast.CallExpr); ok {
+				if ident := calleeIdent(callExpr.Fun); ident != nil {
+					callees[ident] = true
+				}
+			}
+
+			return true
+		})
+
+		ast.Inspect(file, func(node ast.Node) bool {
+			ident, ok := node.(*ast.Ident)
+
+			if !ok || callees[ident] {
+				return true
+			}
+
+			fn, _, routes, ok := v.constrainedFuncValue(ident)
+
+			if !ok {
+				return true
+			}
+
+			origin, ok := fn.Origin().Type().(*types.Signature)
+
+			if !ok {
+				return true
+			}
+
+			for i := range origin.Params().Len() {
+				for t := range origin.TypeParams().Len() {
+					typeParam := origin.TypeParams().At(t)
+
+					route, converts := routes[typeParam]
+
+					if !converts || route.kind == funcValueFuncResult || !typeParamIsSliceParameter(origin.Params().At(i).Type(), typeParam) {
+						continue
+					}
+
+					name := analysis.funcName(fn)
+					site := sliceWideningSite{position: pkg.Fset.Position(ident.Pos()), arg: ident.Name}
+					what := fmt.Sprintf("its %s argument", origin.Params().At(i).Name())
+
+					if write := analysis.sliceArgWrite(fn.Origin(), i); write != "" {
+						site.text = fmt.Sprintf("%s used as a func value receives %s as []%s at every call through it; %s may write it or keep it past the call: %s",
+							name, what, typeParam.Obj().Name(), name, write)
+					} else if callback := analysis.callbackBeforeRead(fn.Origin(), i); callback != "" {
+						site.text = fmt.Sprintf("%s used as a func value receives %s as []%s at every call through it; %s runs code its caller supplies and then reads the copy, which a write that code makes to the caller's slice does not reach: %s",
+							name, what, typeParam.Obj().Name(), name, callback)
+					}
+
+					sites = append(sites, site)
+				}
+			}
+
+			return true
+		})
+	}
+
+	return sites
 }
