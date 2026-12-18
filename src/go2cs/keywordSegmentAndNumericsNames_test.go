@@ -74,12 +74,22 @@ func TestReservedDirectorySegmentsAgree(t *testing.T) {
 
 // TestSystemNumericsTypeNamesAreQualified holds the System.Numerics half of systemCollidingTypeNames: the
 // csproj template carries a global `using System.Numerics;`, so a bare local Vector in a file-scope
-// record is ambiguous (CS0104, gonum's mat.Vector) unless rooted at the package class.
+// record is ambiguous (CS0104, gonum's mat.Vector) unless rooted at the package class. Each name is in the
+// set, and, as a type the package declares (the rooting's precondition since the whole-surface set), is rooted.
 func TestSystemNumericsTypeNamesAreQualified(t *testing.T) {
+	saved := packageSystemCollidingTypeNames
+	t.Cleanup(func() { packageSystemCollidingTypeNames = saved })
+	packageSystemCollidingTypeNames = map[string][]int{}
+
 	for _, name := range []string{
 		"BigInteger", "BitOperations", "Complex", "Matrix3x2", "Matrix4x4", "Plane", "Quaternion", "Vector",
 		"Vector2", "Vector3", "Vector4",
 	} {
+		if !systemCollidingTypeNames.Contains(name) {
+			t.Errorf("%s is not in systemCollidingTypeNames", name)
+		}
+
+		packageSystemCollidingTypeNames[name] = []int{0}
 		record := "GoImplement<" + name + ", fmt_package.Stringer>"
 		want := "GoImplement<go.main_package." + name + ", fmt_package.Stringer>"
 

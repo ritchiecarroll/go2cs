@@ -65,7 +65,7 @@ internal static (Tag, error) minimizeAssign(this Tag tʗp) {
     return (t, default);
 }
 
-internal static Tag minimizeMethodValue(this Tag tʗp) {
+internal static partial Tag minimizeMethodValue(this Tag tʗp) {
     ref var t = ref heap(tʗp, out var Ꮡt);
 
     var remake = Ꮡt.RemakeString;
@@ -92,7 +92,7 @@ partial struct handle {
 
 internal static void remake(this handle h) { h.RemakeString(); }
 
-internal static void remakeMethodValue(this handle h) {
+internal static partial void remakeMethodValue(this handle h) {
     var recvʗ1 = h.Tag;
     var remake = recvʗ1.RemakeString;
     remake();
@@ -113,7 +113,7 @@ internal static Tag remakeLocal() {
     return t;
 }
 
-internal static void main() {
+internal static partial void main() {
     var orig = new Tag(str: "a");
 
     var (t, _) = orig.minimize();

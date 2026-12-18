@@ -316,7 +316,7 @@ func main() {
 
 	for _, arm := range []struct{ name, want string }{
 		{"the alias is a one-line comment", "// type S2 = Stringer\n"},
-		{"a constraint written through the alias is the interface it names", "internal static @string viaAlias<T>(T t)\n    where T : Stringer<T>, IByteSeq<T, byte>, new()\n"},
+		{"a constraint written through the alias is the interface it names", "internal static partial @string viaAlias<T>(T t)\n    where T : Stringer<T>, IByteSeq<T, byte>, new()\n"},
 		{"the interface conversion goes through the run-time interface assert", "fmt.Stringer s = ((any)(t).OrTypedNilOf())?._<fmt.Stringer>();"},
 	} {
 		if !strings.Contains(main, arm.want) {

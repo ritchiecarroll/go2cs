@@ -97,7 +97,7 @@ partial struct outer {
     /*embed*/ internal mid mid;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var box = ref heap<meterBox>(new meterBox(Meter: ForeignPtrEmbedIfaceLib.NewMeter()), out var Ꮡbox);
     accumulator a = box;
     a.Add(5);

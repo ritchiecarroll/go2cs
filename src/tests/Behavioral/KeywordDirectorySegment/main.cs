@@ -11,7 +11,7 @@ using KeywordDirectorySegment.Δarray;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var v = structpb.NewValue(2.5D);
     var evalᴛ1 = v.String();
     fmt.Println(v.Number, evalᴛ1);

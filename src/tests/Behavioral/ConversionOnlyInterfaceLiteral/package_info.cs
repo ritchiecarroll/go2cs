@@ -38,12 +38,17 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<p, main_type>(Pointer = true)]
 [assembly: GoImplement<v, main_d>]
 [assembly: GoImplement<v, main_type>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(p))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWggAJBIKUgpaCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWgtgACQSClIKWgoKWlLQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +76,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface main_d {}
     internal partial interface main_type {}
+    internal partial struct p {}
     internal partial struct v {}
     // </TypeAccessibility>
 

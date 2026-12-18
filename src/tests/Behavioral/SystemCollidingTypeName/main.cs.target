@@ -14,7 +14,7 @@ partial interface message {
     @string describe();
 }
 
-internal static void show(message m) { fmt.Println(m.describe()); }
+internal static partial void show(message m) { fmt.Println(m.describe()); }
 
 partial struct Int32 {
     internal int32 v;
@@ -45,7 +45,7 @@ partial struct DayOfWeek /*num:nint*/;
 
 internal static @string describe(this ref DayOfWeek d) { return fmt.Sprint("day ", (nint)(d)); }
 
-internal static void main() {
+internal static partial void main() {
     message m = new ValueType(unit: "cpu in nanoseconds");
     show(m);
 

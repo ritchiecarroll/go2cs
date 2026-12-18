@@ -11,6 +11,10 @@ type v struct{ n int }
 func (x v) String() string { return fmt.Sprint("v", x.n) }
 func (x v) Foo() int       { return x.n + 1 }
 
+type p struct{ n int }
+
+func (x *p) String() string { return fmt.Sprint("p", x.n) }
+
 func main() {
 	fmt.Println(interface{ String() string }(v{1}).String())
 
@@ -21,4 +25,12 @@ func main() {
 	c := interface{ Foo() int }(v{3})
 	var d interface{ Foo() int } = v{3}
 	fmt.Println(c.Foo(), d.Foo())
+
+	// A type switch is a postfix on the conversion as well: the non-empty literal's cast is wrapped before `.(type)`.
+	switch t := interface{ String() string }(&p{5}).(type) {
+	case v:
+		fmt.Println("v", t.n)
+	case *p:
+		fmt.Println("*p", t.n)
+	}
 }

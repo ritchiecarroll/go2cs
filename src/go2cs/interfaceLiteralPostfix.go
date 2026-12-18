@@ -20,7 +20,9 @@ import "go/ast"
 //
 // Go applies two postfixes to an interface value, a type assertion and a selector: an interface cannot be indexed,
 // sliced or called. A parenthesized conversion, `(interface{}(m)).(T)`, renders its own parentheses and is not marked.
-// A type switch's `interface{}(m).(type)` is left alone: `(any)((m).type())` asks the same dynamic value.
+// A type switch's `.(type)` is a postfix too, and is wrapped: for the empty literal `(any)((m).type())` would ask the
+// same dynamic value, but a NON-empty literal's cast converts a value to its adapter, so `(I)((v).type())` casts
+// type()'s result and fails at run time (`interface{ String() string }(&p{5}).(type)`, row ConversionOnlyInterfaceLiteral).
 
 // markInterfaceLiteralPostfixOperand records operand when it is an interface-literal conversion that a type assertion
 // or selector applies to.

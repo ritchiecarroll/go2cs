@@ -18,13 +18,13 @@ import (
 )
 
 func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string {
+	// The asserted operand may be an interface-literal conversion, whose cast must then be wrapped
+	// (interfaceLiteralPostfix.go), a type switch's `.(type)` included.
+	v.markInterfaceLiteralPostfixOperand(typeAssertExpr.X)
+
 	if typeAssertExpr.Type == nil {
 		return fmt.Sprintf("%s.type()", v.convExpr(typeAssertExpr.X, nil))
 	}
-
-	// The asserted operand may be an interface-literal conversion, whose cast must then be wrapped
-	// (interfaceLiteralPostfix.go).
-	v.markInterfaceLiteralPostfixOperand(typeAssertExpr.X)
 
 	// An EMPTY-source assertion (`any`) whose expression still carries a RESOLVABLE concrete type
 	// records that declared pairing, so the nominal adapter — the 1.1 ns fast path — is generated

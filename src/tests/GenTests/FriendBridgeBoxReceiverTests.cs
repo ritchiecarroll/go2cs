@@ -288,6 +288,34 @@ public class FriendBridgeBoxReceiverBindingTests
     }
 
     [TestMethod]
+    public void AnAliasThatBindsNothingNamesNoStruct()
+    {
+        // The alias pre-filter admits every alias, so an alias over a type the compilation does not have leaves the
+        // receiver UNRESOLVED; the unresolved arm answers only for a receiver spelled with the struct's own name.
+        Compilation compilation = Compile(
+            """
+            global using Gone = global::go.missing_package.Thing;
+            """,
+            """
+            using go;
+
+            static partial class sync_internal_test_package
+            {
+                internal static bool PushHead(this ж<Gone> Ꮡc, object val) => true;
+                internal static bool PopHead(this ref Gone c) => true;
+            }
+            """);
+
+        foreach (string name in new[] { "go.sync_package+poolChain", "go.sync_package+poolDequeue" })
+        {
+            INamedTypeSymbol type = Struct(compilation, name);
+
+            Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(type, compilation).Count, $"ж<Gone> is not {name}");
+            Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(type, compilation).Count, $"ref Gone is not {name}");
+        }
+    }
+
+    [TestMethod]
     public void AQualifiedGenericLookupMatchesAVerbatimName()
     {
         // NIT 2 of the follow-up's review: a Go name that is a C# keyword is written verbatim, `@event`, in the

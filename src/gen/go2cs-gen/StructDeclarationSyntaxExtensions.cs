@@ -1058,7 +1058,7 @@ public static class StructDeclarationSyntaxExtensions
 
                 ITypeSymbol? box = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type;
 
-                return IsReceiverOf(box is INamedTypeSymbol { TypeArguments.Length: 1 } pointer ? pointer.TypeArguments[0] : null, structType);
+                return IsReceiverOf(box is INamedTypeSymbol { TypeArguments.Length: 1 } pointer ? pointer.TypeArguments[0] : null, structType, argument);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
@@ -1107,7 +1107,7 @@ public static class StructDeclarationSyntaxExtensions
                 if (paramType.Length == 0 || !ReceiverSpellingMayName(paramType, simpleTypeName, method.SyntaxTree, globalAliases))
                     return false;
 
-                return IsReceiverOf(compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type, structType);
+                return IsReceiverOf(compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type, structType, paramType);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
@@ -1117,12 +1117,13 @@ public static class StructDeclarationSyntaxExtensions
     /// that resolves to ANOTHER type — the consuming package's own same-named struct — is refused:
     /// counting its methods made the foreign adapter forward a bare <c>m_box.M()</c>, which binds only
     /// that local extension (CS1929: fiber via msgp's <c>Reader</c>, gorm's <c>DB</c>, go-mssqldb's
-    /// <c>Conn</c>). An unresolved receiver keeps the name-only answer the scan always gave.
+    /// <c>Conn</c>). An unresolved receiver is the struct's only when it spells the struct's own name: an alias that
+    /// binds nothing (<c>using Gone = …missing…</c>) names no struct, though the pre-filter admits every alias.
     /// </summary>
-    private static bool IsReceiverOf(ITypeSymbol? receiver, ITypeSymbol structType)
+    private static bool IsReceiverOf(ITypeSymbol? receiver, ITypeSymbol structType, string spelled)
     {
         if (receiver is null || receiver.TypeKind == TypeKind.Error)
-            return true;
+            return Common.GetSimpleName(spelled, dropGeneric: true) == structType.Name;
 
         return SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, structType.OriginalDefinition);
     }

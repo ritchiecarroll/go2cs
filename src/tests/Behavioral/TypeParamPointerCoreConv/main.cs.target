@@ -344,11 +344,11 @@ internal static (nint, nint) sizeExact(ж<array<nint>> p)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 { return (3, 3); }
 
-internal static nint sizeCall<P>(Func<P> f)
+internal static partial nint sizeCall<P>(Func<P> f)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 { return len(f(), 3) + cap(f(), 3); }
 
-internal static nint sizeExactCall(Func<ж<array<nint>>> f)
+internal static partial nint sizeExactCall(Func<ж<array<nint>>> f)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 { return len(f(), 3) + cap(f(), 3); }
 

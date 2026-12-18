@@ -11,6 +11,12 @@ partial struct v {
 internal static @string String(this v x) { return fmt.Sprint("v", x.n); }
 internal static nint Foo(this v x) { return x.n + 1; }
 
+partial struct p {
+    internal nint n;
+}
+
+internal static @string String(this ref p x) { return fmt.Sprint("p", x.n); }
+
 internal partial interface main_type /*dyn*/ {
     @string String();
 }
@@ -28,6 +34,16 @@ internal static void main() {
     var c = (main_d)(new v(3));
     main_d d = new v(3);
     fmt.Println(c.Foo(), d.Foo());
+
+    switch (((main_type)(new pжmain_type(Ꮡ(new p(5))))).type()) {
+    case v t: {
+        fmt.Println("v", t.n);
+        break;
+    }
+    case ж<p> t: {
+        fmt.Println("*p", t.n);
+        break;
+    }}
 }
 
 } // end main_package

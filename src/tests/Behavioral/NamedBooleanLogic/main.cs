@@ -48,7 +48,7 @@ x
 """u8.Raw()) != ("g\"h"u8 + t))));
 }
 
-internal static void main() {
+internal static partial void main() {
     Value t = ((boolVal)true);
     Value f = ((boolVal)false);
 
