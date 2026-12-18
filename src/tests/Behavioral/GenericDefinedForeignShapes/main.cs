@@ -9,9 +9,9 @@ partial class main_package {
 partial struct user {
 }
 
-partial struct MID<T> /*global::go.GenericDefinedForeignShapes.gdlib_package.ID<T>*/;
+partial struct MID<T> /*num:nint*/;
 
-partial struct MIntID /*global::go.GenericDefinedForeignShapes.gdlib_package.ID<nint>*/;
+partial struct MIntID /*num:nint*/;
 
 internal static void main() {
     gdlib.ID<user> id = gdlib.First<user>();
@@ -52,9 +52,9 @@ internal static void main() {
     fmt.Println(((@string)uk) + "!", len(uk), ((gdlib.Key<nint, @string>)(@string)uk).String());
     gdlib.IntID ii = (gdlib.IntID)9;
     fmt.Println(ii, (nint)ii, ((gdlib.ID<nint>)(nint)ii).Next());
-    MID<user> m = (MID<user>)id;
-    fmt.Println(m, (nint)m * 3, m < ((MID<user>)(gdlib.ID<T>)7));
-    MIntID mi = (MIntID)gdlib.First<nint>();
+    MID<user> m = (MID<user>)(nint)id;
+    fmt.Println(m, (nint)m * 3, m < ((MID<user>)7));
+    MIntID mi = (MIntID)(nint)gdlib.First<nint>();
     fmt.Println(mi + 1, (nint)mi);
 }
 
