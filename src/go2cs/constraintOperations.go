@@ -830,14 +830,34 @@ func interfacePointerTermBesideMethods(iface *types.Interface, depth int) (*type
 // the same singleton type set). The depth cap guards degenerate self-referential constraint
 // shapes; real constraints nest one or two levels.
 func interfacePointerTerm(iface *types.Interface, depth int) (*types.Pointer, bool) {
-	if depth > 8 || iface.NumMethods() > 0 || iface.NumEmbeddeds() != 1 {
+	if depth > 8 || iface.NumMethods() > 0 {
+		return nil, false
+	}
+
+	// The type set is the one element that adds a term: an element beside it that adds none (`any`, `comparable`, a
+	// methodless interface with no terms) leaves the set as it is, so `interface{ *int; any }` is `[P *int]`.
+	var term types.Type
+
+	for i := range iface.NumEmbeddeds() {
+		if embeddedAddsNoTerm(iface.EmbeddedType(i), 0) {
+			continue
+		}
+
+		if term != nil {
+			return nil, false
+		}
+
+		term = iface.EmbeddedType(i)
+	}
+
+	if term == nil {
 		return nil, false
 	}
 
 	// The single embedded element is the term type directly, a one-term union (go/types wraps
 	// explicit terms in a Union; both shapes appear in practice), or a named constraint interface.
 	// An alias of the pointer (`[P Ptr[T]]` under `type Ptr[T any] = *T`) is the pointer: go/types keeps the alias.
-	switch embedded := types.Unalias(iface.EmbeddedType(0)).(type) {
+	switch embedded := types.Unalias(term).(type) {
 	case *types.Union:
 		if embedded.Len() != 1 || embedded.Term(0).Tilde() {
 			return nil, false
@@ -3555,6 +3575,12 @@ func interfaceCorePointerTerms(iface *types.Interface, depth int, core **types.P
 	}
 
 	for i := range iface.NumEmbeddeds() {
+		// An element that adds no term (`any`, `comparable`, a methodless interface with no terms) leaves the set as
+		// it is.
+		if embeddedAddsNoTerm(iface.EmbeddedType(i), 0) {
+			continue
+		}
+
 		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
 		case *types.Union:
 			for j := range embedded.Len() {
