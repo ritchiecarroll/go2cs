@@ -718,6 +718,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
+    public void CheckDefinedOverPointerTypeArg() => CheckTarget("DefinedOverPointerTypeArg");
+
+    [TestMethod]
     public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]

@@ -692,6 +692,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
+    public void CheckDefinedOverPointerTypeArg() => CheckTarget("DefinedOverPointerTypeArg");
+
+    [TestMethod]
     public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]

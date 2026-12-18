@@ -721,6 +721,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
+    public void CheckDefinedOverPointerTypeArg() => CheckTarget("DefinedOverPointerTypeArg");
+
+    [TestMethod]
     public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]
