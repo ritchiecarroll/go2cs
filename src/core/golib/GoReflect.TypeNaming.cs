@@ -736,10 +736,15 @@ public static partial class GoReflect
         string name = goBareTypeName(t);
 
         if (goPackageNameOf(t.DeclaringType) is { Length: > 0 } packageName)
-            return packageName + "." + name;
+            return (t_typeArgumentDepth > 0 ? GoPackagePath(t) : packageName) + "." + name;
 
         return name;
     }
+
+    // Nonzero while goTypeArgumentName renders a type ARGUMENT: every defined type inside it, at any depth, is
+    // qualified by import path. Per thread, because the rendering is a synchronous recursion through GoTypeName.
+    [ThreadStatic]
+    private static int t_typeArgumentDepth;
 
     // The UNQUALIFIED Go name of a converted named type — GoQualifiedName without the package
     // prefix. An INSTANTIATED generic type replaces the CLR arity spelling (`B`1`) with Go's
@@ -795,7 +800,8 @@ public static partial class GoReflect
     // Go qualifies the type ARGUMENTS of an instantiated type by IMPORT PATH, never by package
     // name — `B[internal/reflectlite_test.A]`, verified against the toolchain by reflectlite's
     // TestNames. A predeclared or unnamed argument keeps its ordinary Go spelling (`B[int]`,
-    // `B[[]byte]`), and nesting recurses through the same rule.
+    // `B[[]byte]`), and nesting recurses through the same rule, into an unnamed argument too:
+    // `B[[]example/lib.Item]`, `B[map[string]*example/lib.Item]`.
     //
     // A pointer-sourced adapter stands for *T here as everywhere (R10, TryAdapterWrappedType), and a
     // self-referential CONSTRAINT PROXY is the one adapter that reaches a type argument: Go's
@@ -809,7 +815,21 @@ public static partial class GoReflect
         string path = GoPackagePath(t);
 
         if (path.Length == 0)
-            return GoTypeName(t);
+        {
+            // An unnamed argument (`*lib.Item`, `[]lib.Item`, `map[string]*lib.Item`, `func(*lib.Item)`, a struct
+            // literal) renders structurally, and Go qualifies every defined type inside it by import path as well:
+            // `main.Plain[[]example/lib.Item]`. GoQualifiedName reads the depth, so the whole recursion follows it.
+            t_typeArgumentDepth++;
+
+            try
+            {
+                return GoTypeName(t);
+            }
+            finally
+            {
+                t_typeArgumentDepth--;
+            }
+        }
 
         return path + "." + goBareTypeName(t);
     }

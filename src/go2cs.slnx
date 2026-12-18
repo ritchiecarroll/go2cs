@@ -1753,6 +1753,8 @@
     <Project Path="tests/Behavioral/TwinMapElemStore/TwinMapElemStore.csproj" />
     <Project Path="tests/Behavioral/TwoLevelDefinedStruct/TwoLevelDefinedStruct.csproj" />
     <Project Path="tests/Behavioral/TwoLevelPointerEmbedBoxPromotion/TwoLevelPointerEmbedBoxPromotion.csproj" />
+    <Project Path="tests/Behavioral/TypeArgumentImportPath/TypeArgumentImportPath.csproj" />
+    <Project Path="tests/Behavioral/TypeArgumentImportPath/lib/TypeArgumentImportPath.lib.csproj" />
     <Project Path="tests/Behavioral/TypeAssert/TypeAssert.csproj" />
     <Project Path="tests/Behavioral/TypeAssertionPanic/TypeAssertionPanic.csproj" />
     <Project Path="tests/Behavioral/TypeAssertionSource/TypeAssertionSource.csproj" />

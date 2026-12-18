@@ -3584,6 +3584,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTwoLevelPointerEmbedBoxPromotion() => CheckTarget("TwoLevelPointerEmbedBoxPromotion");
 
     [TestMethod]
+    public void CheckTypeArgumentImportPath() => CheckTarget("TypeArgumentImportPath");
+
+    [TestMethod]
     public void CheckTypeAssert() => CheckTarget("TypeAssert");
 
     [TestMethod]
