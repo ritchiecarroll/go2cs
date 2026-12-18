@@ -762,7 +762,12 @@ public static partial class GoReflect
         // so an instantiated generic still renders its type arguments below.
         if (goLocalNameOf(t) is { } localName)
         {
-            name = localName.Name;
+            int localArity = name.IndexOf('`');
+
+            // A local type of a generic function is lifted over every one of the function's type
+            // parameters, and Go names it with them all (main.plain[int,string]): the [GoLocalName] stamp
+            // carries no arity suffix either, so the emitted one is kept for the block below.
+            name = localName.Name + (localArity >= 0 ? name[localArity..] : "");
         }
         else if (name.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
         {
