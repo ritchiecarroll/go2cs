@@ -1612,6 +1612,9 @@ crypto-curve family (elliptic, ecdh, nistec) needs to compile:
    Scanning for a *bare* `ж` would mis-slice an embed typed `nistCurve<P256PointжnistPoint>` into garbage
    (its simple name `oint.Value`, its underlying name an unresolvable string), and the embed would promote
    **nothing** (CS1061 on `params`, CS1929/CS1501 on every forwarded method).
+   The same helpers unbox only a TOP-LEVEL `ж<…>`: an instantiation whose type argument is a pointer
+   (`ж<Box<ж<nint>>>`) unboxes once, to `Box<ж<nint>>`, and is never read as a box of `nint`
+   (see [struct-embedding.md](struct-embedding.md)). <!-- 2026-12-18, P2 seat 5 NOTE 4 -->
 
 2. **A generic-instantiation embed resolves to its declaration and substitutes its type arguments.** An
    embed of a generic INSTANTIATION (`nistCurve<P256PointжnistPoint>`) resolves to the generic DECLARATION

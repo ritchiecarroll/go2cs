@@ -263,3 +263,8 @@
   already did. Each now converts as the explicit literal does.
   <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
        row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
+- SEAT claude/p2-generic-pointer-embed — **A generic struct embedded by pointer promotes at its own type arguments.**
+  `struct{ *Box[*int] }` in Box's package did not build (CS0246), nor did an interface adapter for `struct{ *impl.Box[int] }`
+  whose method comes from the foreign Box's pointer receiver (CS1929). Both now build and run as Go does.
+  <!-- go2cs-gen GetUnderlyingTypeName unboxes only a top-level ж<…>; GetForeignBoxReceiverMethodNames matches
+       generic receivers by original definition; behavioral row ForeignGenericPointerEmbed; NOTE 3 and NOTE 4. -->
