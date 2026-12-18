@@ -515,6 +515,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
 
     [TestMethod]
+    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]

@@ -1676,7 +1676,7 @@ public class ImplementGenerator : ISourceGenerator
                     // A LOCAL name is a bare SYMBOL name — UNescaped, unlike display strings — so a
                     // keyword-named struct must be "@"-escaped here or `ж<fixed>` breaks the parse
                     // (the CS0708 'main_package.' cascade). No-op for every other name.
-                    StructName = foreignStruct ? foreignClosedStructName ?? GlobalQualify(structType.GetFullTypeName(true)) : localClosedStructName ?? $"{EscapeCsKeyword(adapterBaseName)}{adapterTypeParameters}",
+                    StructName = foreignStruct ? foreignClosedStructName ?? GlobalQualify(structType.GetFullTypeName(true)) : localClosedStructName ?? $"{EscapeCsRefusedTypeName(adapterBaseName)}{adapterTypeParameters}",
                     InterfaceName = interfaceName,
                     // Adapter class name composes with the shared pointer glyph (CatжAnimal) - always
                     // via Symbols.PointerPrefix so a future symbol change follows automatically.
@@ -1919,8 +1919,10 @@ public class ImplementGenerator : ISourceGenerator
             // the declaration name carries the type-PARAMETER names, and every closed record for
             // the same open pair folds into the first. Constraints are deliberately omitted: a
             // partial declaration may leave them off, they merge from the converter's own
-            // declaration, and omitting them can never produce CS0265.
-            string implStructName = EscapeCsKeyword(structName);
+            // declaration, and omitting them can never produce CS0265. The name is a DECLARATION,
+            // so it takes the type-name escape: C# refuses `partial struct file` (CS9056), `required`
+            // (CS9029) and `scoped` (CS9062), contextual keywords the reserved-word escape leaves bare.
+            string implStructName = EscapeCsRefusedTypeName(structName);
             string implHintName = structName;
             string implTypeKey = structType.ToDisplayString();
             string implTypeParameters = "";
@@ -1929,7 +1931,7 @@ public class ImplementGenerator : ISourceGenerator
             if (structType is INamedTypeSymbol { IsGenericType: true } genericValueStruct)
             {
                 string openTypeParameters = $"<{string.Join(", ", genericValueStruct.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
-                implStructName = $"{EscapeCsKeyword(genericValueStruct.Name)}{openTypeParameters}";
+                implStructName = $"{EscapeCsRefusedTypeName(genericValueStruct.Name)}{openTypeParameters}";
                 implHintName = $"{genericValueStruct.Name}{openTypeParameters}";
                 implTypeKey = genericValueStruct.OriginalDefinition.ToDisplayString();
                 implTypeParameters = string.Join(", ", genericValueStruct.TypeParameters.Select(typeParameter => typeParameter.Name));

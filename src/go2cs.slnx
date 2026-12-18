@@ -577,6 +577,7 @@
     <Project Path="tests/Behavioral/ConstraintProxyEmbeddedInterface/ConstraintProxyEmbeddedInterface.csproj" />
     <Project Path="tests/Behavioral/Constraints/Constraints.csproj" />
     <Project Path="tests/Behavioral/ConversionOnlyInterfaceLiteral/ConversionOnlyInterfaceLiteral.csproj" />
+    <Project Path="tests/Behavioral/ContextualKeywordTypeNames/ContextualKeywordTypeNames.csproj" />
     <Project Path="tests/Behavioral/CrashGoroutineCreatedBy/CrashGoroutineCreatedBy.csproj" />
     <Project Path="tests/Behavioral/DeadlockGoroutineBlocks/DeadlockGoroutineBlocks.csproj" />
     <Project Path="tests/Behavioral/CrossPackageArrayZeroValue/CrossPackageArrayZeroValue.csproj" />

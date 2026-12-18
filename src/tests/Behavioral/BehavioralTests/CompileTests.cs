@@ -529,6 +529,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
 
     [TestMethod]
+    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]
