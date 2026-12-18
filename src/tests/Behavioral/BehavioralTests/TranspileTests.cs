@@ -1030,6 +1030,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignEmbedSealedMarker() => CheckTarget("ForeignEmbedSealedMarker");
 
     [TestMethod]
+    public void CheckForeignGenericPointerEmbed() => CheckTarget("ForeignGenericPointerEmbed");
+
+    [TestMethod]
     public void CheckForeignIfaceFieldPointer() => CheckTarget("ForeignIfaceFieldPointer");
 
     [TestMethod]

@@ -998,6 +998,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignEmbedSealedMarker() => CheckTarget("ForeignEmbedSealedMarker");
 
     [TestMethod]
+    public void CheckForeignGenericPointerEmbed() => CheckTarget("ForeignGenericPointerEmbed");
+
+    [TestMethod]
     public void CheckForeignIfaceFieldPointer() => CheckTarget("ForeignIfaceFieldPointer");
 
     [TestMethod]
