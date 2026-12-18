@@ -1033,7 +1033,7 @@ func Bytes(m *Mreqn) []byte {
     [FieldOffset(8)] public int32 Ifindex;
 }
 ```
-<!-- source: src/tests/Behavioral/InlineArrayFields/main.go:108-114 -->
+<!-- source: src/tests/Behavioral/InlineArrayFields/main.go:111-117 -->
 ```go
 	var mq mreqn.Mreqn
 	grp := []byte{224, 0, 0, 1}
@@ -1053,6 +1053,17 @@ func Bytes(m *Mreqn) []byte {
     var mb = mreqn.Bytes(Ꮡmq);
     fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb));
 ```
+
+A literal compared with an inline array is the member's constructor too: `g.Data4 == [8]byte{}` is
+`g.Data4 == new array8<byte>()`, compared by the member's own `==`, and two inline arrays compare the same way. A
+switch on an inline array compares each case with its tag, so an array literal case is the member's constructor as
+well: `case [4]byte{224, 0, 0, 1}:` under `switch mq.Multiaddr` is `case var ᴛ when ᴛ == new array4<byte>(224, 0, 0, 1)`.
+Comparing an inline array with any other array value (a variable, a call result) has no spelling, as a store of one
+has not (below). Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted
+struct's field and switches on it, and by `InlineArrayFields`, whose `main` compares `mreqn`'s fields with literals in
+both operand orders and switches on one, output-compared vs `go run`.
+<!-- x/sys v0.47.0's windows tests, TestGUID: CS0019 x1 with the literal spelled as array<T> (P1, 2026-12-15). The
+     switch form: P3 SF1 on 150919a2f0; at that tip the row's two literal cases read `ᴛ == array<byte>([…])`, CS0019 x2. -->
 
 A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
 error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),

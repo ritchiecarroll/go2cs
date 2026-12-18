@@ -843,6 +843,9 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// test-only package never writes. One `production`, one predicate, one reading.
 	options.testProductionAbsent = !productionClassEmitted(production)
 
+	// The test assembly is named after the production one (testAssemblyName), and a program's is its last segment.
+	options.testProductionExe = getAssemblyOutputType(production.Types) == "Exe"
+
 	internal, external := findTestVariants(loaded, production)
 	if internal == nil && external == nil {
 		return writeNoTestsManifest(production, inputPath, outputPath, targetParts, options)
@@ -3412,8 +3415,13 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Inline arrays (inlineArrayStamp.go): the INTERNAL variant recompiles the production files, so it holds their
 	// structs exactly as the production conversion recorded, applying the recorded rule to the production files and
 	// refusing a record they do not reproduce. Its own -inline-arrays value and its _test.go files never decide. The
-	// EXTERNAL variant declares no production struct and admits nothing.
-	if len(prodEntries) > 0 {
+	// EXTERNAL variant declares no production struct and admits nothing, but it holds another package's admitted structs
+	// as that package does, so it takes an admission that admits nothing and reads their records (inlineArrayHeld). With
+	// none, x/sys's windows tests cloned, compared and sliced windows.GUID's Data4 as an array<byte> it is not (CS1061,
+	// CS0019, CS1503). A standard-library variant still takes none: std holds no array inline (inlineArraysExcluded).
+	if len(prodEntries) == 0 {
+		packageInlineAdmission = computeInlineArrayAdmission(nil, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
+	} else {
 		recorded, ok := readInlineArrayStamp(platformPackageInfoPath(outputPath, options.targetPlatform))
 		stamp, err := inlineArrayTestsStamp(recorded, ok, pkg.PkgPath, options)
 
@@ -5186,6 +5194,15 @@ func writeTestProject(projectFile, projectName, namespace, importPath string, mo
 				references.Add(reference)
 			}
 		}
+	}
+
+	// A test that reads a field held inline binds the go.arrays member that holds it (array8<byte>), so it needs the
+	// family's assembly. The package that declares the field references it (writeProjectFile), and
+	// DisableTransitiveProjectReferences keeps that from reaching here: x/sys's windows tests read GUID.Data4 and
+	// failed CS0012 x5. So the test project references the family whenever a project it compiles against does; the
+	// colocated production project is read under every model, since a recompile compiles its sources here.
+	if testProjectNeedsInlineArrayFamily(projectFile, projectName, references.Keys(), options) {
+		references.Add(inlineArrayFamilyProject)
 	}
 
 	// The template's last-resort go2csPath fallback must be a COMPLETE property value: an
@@ -8638,6 +8655,38 @@ func testHostLaunchDir(inputPath, outputPath string) string {
 	}
 
 	return outputPath
+}
+
+// testProjectNeedsInlineArrayFamily reports whether a project the test project compiles against references the go.arrays
+// family: one of references, or the colocated production project. The standard library and golib, everything under
+// $(go2csPath)core, never hold an array inline (inlineArraysExcluded), so none of them is read. Under -recurse=nuget the
+// go.lib package carries the family, as it does for the production project.
+func testProjectNeedsInlineArrayFamily(projectFile, projectName string, references []string, options Options) bool {
+	if options.nugetRefs && !options.convertStdLib {
+		return false
+	}
+
+	family := `<ProjectReference Include="` + inlineArrayFamilyProject + `" />`
+	projects := append([]string{projectFileBaseName(projectName) + ".csproj"}, references...)
+
+	for _, reference := range projects {
+		if strings.HasPrefix(reference, "$(go2csPath)core/") {
+			continue
+		}
+
+		path := strings.TrimPrefix(reference, "$(go2csPath)")
+		if path != reference {
+			path = filepath.Join(options.go2csPath, filepath.FromSlash(path))
+		} else if !filepath.IsAbs(path) {
+			path = filepath.Join(filepath.Dir(projectFile), filepath.FromSlash(path))
+		}
+
+		if contents, err := os.ReadFile(path); err == nil && strings.Contains(string(contents), family) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // testAssemblyFileName is the name the test project's build gives its assembly and its published host: the project's

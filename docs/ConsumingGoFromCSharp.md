@@ -252,7 +252,7 @@ build time. Give it the same version as your other `go.*` packages, for example:
      with every method and two interfaces the consumer declares (Namer, and generic Source[T]). Without go.gen:
      Namer ok=False, Source[int] ok=False, and thing.(Namer) panics "interface conversion"; the build exits 0 with no
      warning. With go.gen (PrivateAssets="all"): all three match Go. The -recurse=nuget emission:
-     src/go2cs/projectFileWriter.go:426 `<PackageReference Include="go.gen" Version="$(GoStdLibVersion)" PrivateAssets="all" />`. -->
+     src/go2cs/projectFileWriter.go:428 `<PackageReference Include="go.gen" Version="$(GoStdLibVersion)" PrivateAssets="all" />`. -->
 
 ## Numbers
 
