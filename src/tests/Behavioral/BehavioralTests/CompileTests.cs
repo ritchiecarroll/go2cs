@@ -1087,6 +1087,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
+    public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
+
+    [TestMethod]
     public void CheckFuncFieldNestedTupleParam() => CheckTarget("FuncFieldNestedTupleParam");
 
     [TestMethod]

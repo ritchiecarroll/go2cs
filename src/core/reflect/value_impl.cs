@@ -1539,6 +1539,9 @@ private static uintptr sliceStorageToken(object boxed) {
 // A delegate whose target method cannot be read falls back to the instance identity, which is
 // today's behaviour: worse than the collapse but never wrong on its own terms.
 private static uintptr delegateMethodToken(Delegate d) {
+    // golib's one unwrap rule: a defined func type's conversion `Fn(f)` is a delegate over f's Invoke, and the function
+    // is f's, as in Go, so the token reads the delegate the value stands for (GoFuncPair.Underlying).
+    d = global::go.golib.GoFuncPair.Underlying(d);
     System.Reflection.MethodInfo? method = d.Method;
     if (method is null) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(d));

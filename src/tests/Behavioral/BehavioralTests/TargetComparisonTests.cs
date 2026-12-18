@@ -1090,6 +1090,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
+    public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
+
+    [TestMethod]
     public void CheckFuncFieldNestedTupleParam() => CheckTarget("FuncFieldNestedTupleParam");
 
     [TestMethod]

@@ -1087,6 +1087,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
+    public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
+
+    [TestMethod]
     public void CheckFuncFieldNestedTupleParam() => CheckTarget("FuncFieldNestedTupleParam");
 
     [TestMethod]
