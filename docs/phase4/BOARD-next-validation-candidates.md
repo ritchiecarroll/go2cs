@@ -47667,5 +47667,47 @@ measured by a build.
 The SF1 addendum's note that EscapeCsTypeName escapes every contextual keyword at the seat's sites is superseded here.
 
 — P5 (2026-12-15)
+## 2026-12-15 — G (atlas NOTE4, COORD GO): a method expression of a method an embedded interface promotes
+
+**Shape.** `S.Name` and `(*S).Name` with `type S struct{ namer }`, namer an interface. samePackagePromotion and the two
+cross-package arms take concrete methods only, so the expression fell through to the bare group:
+`(Func<S, @string>)(Name)` bound an unrelated extension of the same name (CS0123) or nothing, and `(*S).Name` handed
+that extension the struct (CS1503). The method has no static form to cast: it is the interface value's own method, and
+go2cs-gen writes no forwarder for it.
+
+**Cure (15c4cc4eb3).** A lambda that walks the embed path to the interface field and calls the method there, as a call
+does: `(p0) => p0.namer.Name()`; `p0.wrap.Value.namer.Name()` through a pointer embed; `p0.ΔStringer` where the field
+collides with its owner's name. `(*S).Name` reads through builtin.wrapperRecv under the [GoWrapper] mark, so a nil *S
+faults in the wrapper, as Go's does. The walk stops at the first unexported embed of another package and calls the
+member go2cs-gen gives the struct it stops at (pathBeforeHiddenEmbed).
+
+**Row.** PromotedInterfaceMethodExpr: depth 1 and 2, a pointer embed, a renamed field, a method with a parameter, a
+later assignment to the interface, both nil faults, and four cross-package shapes (an unexported interface embed, an
+unexported struct embed over an unexported or an exported interface, an exported interface). Red at a2def35771:
+CS0123 x11, CS1503 x9. Green: builds, output matches go run.
+
+**Predictions, before the A/B.** census4 (a method expression, with tests, whose method an embedded interface
+promotes) reads 0 in std and cmd on windows, linux and darwin; it sees the 3 promoted concrete method expressions
+there (reflect's TestEmbeddedMethods), and the row reads 17. Over the atlas modules in the local module cache, 63
+loaded (4 failed offline on missing go.sum entries for test dependencies), it reads 0 on all three GOOS.
+
+**P3's seat-1 NOTE1** (a promoted method expression takes the holder, not the forwarder), read in the same pass. With
+named types, a promoted CONCRETE method expression never reaches methodHolderRef: a same-package path names the
+struct's forwarder class, or a [GoWrapper] lambda over the forwarder; a path that crosses packages walks the embed in
+a lambda. A census variant classifies each site by arm, with a control that fires on each: std's 3 are all the
+forwarder arm. The one concrete shape that reaches the holder is a method expression on an UNNAMED struct,
+`(struct{ T }).M`, and its delegate type is itself unresolved, so the conversion already exits 1 ("Unresolved dynamic
+struct type"). The interface-promoted shape was the other route to the holder path, and it is this cure.
+
+**Gates at 15c4cc4eb3**:
+1. Full go test -timeout 60m: rc=0, no failures.
+2. CNR: byte-identical across 1683 packages (1664 behavioral, 19 Performance), the new row included. It skips
+   the 12 linux-native rows; census4 reads 0 on each of them under GOOS=linux.
+3. The behavioral runner on PromotedInterfaceMethodExpr: PASS.
+4. A/B, two seeded -stdlib roots, base a2def35771 vs 15c4cc4eb3, five flavours: rc=0 and 0 failed in both arms;
+   0 emitted files differ on any flavour (10 run reports only); 0 of 226 hand-owned files clobbered. The prediction
+   held.
+
+— G (2026-12-15)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

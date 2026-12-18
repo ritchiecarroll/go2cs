@@ -812,6 +812,21 @@ func (v *Visitor) crossPackagePointerPromotionHop(base string, baseIsBox bool, b
 	return expr
 }
 
+// methodExpressionLambdaParams names a method expression's lambda parameters and the arguments it forwards: the receiver
+// is p0, and the method's own parameters p1..pn are passed through in order.
+func methodExpressionLambdaParams(sig *types.Signature) (params, args []string) {
+	params = []string{"p0"}
+	args = make([]string, 0, sig.Params().Len())
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		name := fmt.Sprintf("p%d", i+1)
+		params = append(params, name)
+		args = append(args, name)
+	}
+
+	return params, args
+}
+
 // crossPackagePromotedReceiver applies crossPackagePromotionHop to a selector's rendered receiver when the selector is a
 // crossPackageValuePromotion; the rendering is returned unchanged otherwise.
 func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, rendered string) string {
@@ -1674,14 +1689,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if _, isInterface := types.Unalias(sel.Recv()).Underlying().(*types.Interface); isInterface {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					// wrapperRecv: a nil receiver faults IN the wrapper, as Go's does, raised as the
 					// wrapper's own panic (the emitter's marker runtime.Callers keeps the frame on).
@@ -1715,6 +1723,31 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			return expr
 		}
 
+		// A method an embedded INTERFACE promotes (`S.Name`, `type S struct{ namer }`) has no static form to cast: it is
+		// the interface value's method, and no forwarder or group names it, so the bare group bound an unrelated
+		// extension of the same name (CS0123) and `(*S).Name` handed it the struct (CS1503). Forward through a lambda
+		// that walks the embed path to the interface field and calls the method there, as a call hops through the field
+		// (`(~c).Context.Done()`): `((Func<S, @string>)((p0) => p0.namer.Name()))`. The walk stops at the first
+		// unexported embed of another package and calls the member go2cs-gen gives the struct it stops at
+		// (hiddenEmbedPromotion.go). A `(*S).Name` receiver reads through the wrapper's nil fault.
+		if path := interfacePromotionPath(sel); path != nil {
+			if fn, ok := sel.Obj().(*types.Func); ok {
+				if sig, ok := fn.Type().(*types.Signature); ok {
+					params, args := methodExpressionLambdaParams(sig)
+
+					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
+					recv, mark := "p0", ""
+
+					if recvIsPtr {
+						recv, mark = v.methodExpressionWrapperReceiver(sel), v.methodExpressionWrapperMark(sel, true)
+					}
+
+					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, mark, strings.Join(params, ", "),
+						crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)), methodName, strings.Join(args, ", "))
+				}
+			}
+		}
+
 		// A VALUE-receiver method promoted through an embed hop that CROSSES packages (`Stamp.Add`, Stamp embedding
 		// time.Time) has no static form on the receiver type to cast: go2cs-gen promotes no method across packages.
 		// Forward through a lambda that walks the embed path explicitly (crossPackageValuePromotion), before the
@@ -1724,14 +1757,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if path := crossPackageValuePromotion(sel, v.pkg); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
 					recv, mark := "p0", ""
@@ -1754,14 +1780,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if path := crossPackagePointerPromotion(sel); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
 					recv := "p0"
@@ -1807,14 +1826,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						}
 					}
 
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					recv := "p0"
 
@@ -1863,14 +1875,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				_, declRecvIsPointer := types.Unalias(sig.Recv().Type()).(*types.Pointer)
 
 				if exprRecvIsPointer && !declRecvIsPointer && !packageDirectBoxReceiverMethods[fn.Origin()] {
-					params := []string{"p0"}
-					args := []string{v.methodExpressionWrapperReceiver(sel) + ".Value"}
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
+					args = append([]string{v.methodExpressionWrapperReceiver(sel) + ".Value"}, args...)
 
 					return fmt.Sprintf("((%s)(%s(%s) => %s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, true), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
 				}

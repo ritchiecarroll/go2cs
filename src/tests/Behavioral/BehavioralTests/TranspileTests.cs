@@ -2896,6 +2896,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedImplFieldShadow() => CheckTarget("PromotedImplFieldShadow");
 
     [TestMethod]
+    public void CheckPromotedInterfaceMethodExpr() => CheckTarget("PromotedInterfaceMethodExpr");
+
+    [TestMethod]
     public void CheckPromotedInterfacePointerRecord() => CheckTarget("PromotedInterfacePointerRecord");
 
     [TestMethod]
