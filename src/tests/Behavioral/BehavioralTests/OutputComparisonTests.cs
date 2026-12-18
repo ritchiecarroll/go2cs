@@ -1235,6 +1235,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericIntegerSliceBound() => CheckTarget("GenericIntegerSliceBound");
 
     [TestMethod]
+    public void CheckGenericInterfaceAnyLiteral() => CheckTarget("GenericInterfaceAnyLiteral");
+
+    [TestMethod]
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]

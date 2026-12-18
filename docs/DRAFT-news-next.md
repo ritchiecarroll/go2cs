@@ -344,3 +344,8 @@
   <!-- src/go2cs/visitSelectStmt.go, selectReceiveConverts; COORD 20261217T024713Z queue item. Pinned by
        TestSelectReceiveConvertsIntoAnAssignableTarget and the SelectRecvConvertedTarget row, both red at
        f4f50da5d0. -->
+- SEAT claude/p2-generic-iface-any-literal — **Fixed: a string literal passed to a method of a generic interface
+  did not build.** With `var l Limiter[any]`, a call like `l.When("x")` failed with `GO2CS0005`; the literal now
+  reaches the method as a Go string, as it does for a method of a generic struct.
+  <!-- hoistedLiteralOperations.go interceptableAnyArgAs; behavioral row GenericInterfaceAnyLiteral and the
+       TestAnySlotsGoInterceptorsCannotReachKeepTheHoist pins; COORD FLEET 021515Z. -->
