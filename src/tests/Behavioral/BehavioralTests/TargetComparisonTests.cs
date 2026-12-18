@@ -280,6 +280,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayValueCopySites() => CheckTarget("ArrayValueCopySites");
 
     [TestMethod]
+    public void CheckArrayViewParameter() => CheckTarget("ArrayViewParameter");
+
+    [TestMethod]
     public void CheckArrayViewWholeAssign() => CheckTarget("ArrayViewWholeAssign");
 
     [TestMethod]

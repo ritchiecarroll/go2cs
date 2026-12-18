@@ -50,6 +50,13 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		}
 	}
 
+	// A parameter a view may reach slices through its box, the window of the array it names, never through its
+	// value (arrayViewParams.go). A view of a field's bytes over a root with no address has no window, and refuses
+	// by name there.
+	if v.isArrayViewParam(sliceExpr.X) {
+		return v.anonymousArrayBoxSlice(v.arrayViewParamBox(sliceExpr.X), sliceExpr)
+	}
+
 	// A slice of a pointer-to-array CONVERSION, `(*[N]T)(p)[lo:hi]`, reads the memory p names, and it is
 	// recognized by its AST and type, not by the emitted text. The forms that wrap the conversion — extra
 	// parentheses, `((*[N]T)(p))[lo:hi]`, and an explicit dereference, `(*(*[N]T)(p))[lo:hi]` (slicing the

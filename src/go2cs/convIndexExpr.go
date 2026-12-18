@@ -392,6 +392,14 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		return fmt.Sprintf("%s.ElementRef(%s)", v.convExpr(star.X, xContexts), index)
 	}
 
+	// `p[i]` and `(*p)[i]`, p a parameter a view may reach, read the element through the parameter's box: every box
+	// kind answers ElementRef, a view in place and an ordinary box through Value (arrayViewParams.go).
+	if base := ast.Unparen(indexExpr.X); v.isArrayViewParam(base) {
+		return fmt.Sprintf("%s.ElementRef(%s)", v.arrayViewParamBox(base), index)
+	} else if star, ok := base.(*ast.StarExpr); ok && v.isArrayViewParam(star.X) {
+		return fmt.Sprintf("%s.ElementRef(%s)", v.arrayViewParamBox(star.X), index)
+	}
+
 	if derefd != nil && ptrDeref == "" {
 		baseExpr, ptrDeref = "("+v.convExpr(derefd, xContexts)+")", ".Value"
 	} else if door, ok := v.twinMapElemDoorFor(indexExpr, context, xContexts); ok {

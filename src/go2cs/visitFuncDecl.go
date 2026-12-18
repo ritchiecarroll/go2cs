@@ -763,6 +763,20 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		v.closureRepointedParams[obj] = true
 	}
 
+	// A pointer parameter a view may reach is read through its box the same way (arrayViewParams.go): the entry
+	// alias would dereference a view, which has no array<E> to answer.
+	for _, obj := range v.arrayViewParamsOf(funcDecl, signature) {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsBoxedLocal(obj) {
+			continue
+		}
+
+		if v.closureRepointedParams == nil {
+			v.closureRepointedParams = map[types.Object]bool{}
+		}
+
+		v.closureRepointedParams[obj] = true
+	}
+
 	if useGoFrame {
 		v.planDeferFinallyLowering(funcDecl)
 	}
