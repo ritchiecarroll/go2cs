@@ -2247,24 +2247,12 @@ interface directly.
      type parameter is refused too (it emitted `global using f_L = ...Unused<go.slice<go.T>>`, naming go.T), and a
      selector's Sel, a struct field's name and a func parameter's name spelled like a type parameter no longer refuse. -->
 
-## A generic defined type over another generic defined type does not build when converted to its basic type {#a-generic-defined-type-over-another-generic-defined-type-does-not-build-when-converted-to-its-basic-type}
-
-**Symptom.** A package declares a generic defined type over another generic defined type of a basic type, `type ID[T
-any] int` and `type UID[T any] ID[T]`, and converts a `UID[T]` to its basic type, `int(u)`. The package's own
-converted project fails to build with CS0030, "Cannot convert type 'UID<T>' to 'nint'".
-
-**Cause.** go2cs writes the declaration of `UID[T]` as a wrapper over `ID<T>` (`partial struct UID<T> /*ID<T>*/;`)
-where a non-generic type over a defined type is written over the basic type (`type PUID Plain` is
-`partial struct PUID /*num:nint*/;`), so go2cs-gen gives `UID<T>` no conversion to `nint`. The non-generic form
-builds.
-
-**Workaround.** Declare the type over the basic type, `type UID[T any] int`, a form that builds.
-<!-- 2026-12-16, P5, the NOTE 4 walls fold (claude/p5-note4-generic-walls; COORD 20261216T222110Z NOTE 2, the account-A
-     reviewer's probe). Reproduced at the seat's converter (cure A f0a5c7c05c, which makes `type ID[T any] int` build):
-     a probe module whose package declares ID[T], UID[T any] ID[T] with `func (u UID[T]) Int() int { return int(u) }`,
-     and the non-generic control Plain/PUID with the same method. go run prints "4 5". The converted package built
-     rc 1, CS0030 x2, both on UID<T>; PUID built. Not a regression: before cure A, `ID<T>` itself was CS0308. Queued
-     as P5's. The workaround's form is the one cure A builds (behavioral GenericDefinedForeignShapes, `ID[T any] int`). -->
+<!-- 2026-12-18, P5 (claude/p5-uid-generic-defined-basic; COORD 20261218T053442Z): the entry "A generic defined type
+     over another generic defined type does not build when converted to its basic type" (added 2026-12-16 by the NOTE 4
+     fold, 3659ec995a) is removed: the converter now writes `type UID[T any] ID[T]` as `partial struct UID<T> /*num:nint*/;`,
+     over the basic underlying, as it writes `type PUID Plain`, so int(u) and ID[T](u) build. No published release carried
+     the entry; before cure A (f0a5c7c05c) `ID<T>` itself was CS0308. Guarded by GenericDefinedForeignShapes (UID, UKey,
+     IntID, MID, MIntID) and genericNamedBasicBase_test.go. -->
 
 ## Reflection names the interface, not a defined type over it {#defined-interface-reflect-name}
 
