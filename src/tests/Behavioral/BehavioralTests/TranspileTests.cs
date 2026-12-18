@@ -2563,6 +2563,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
 
     [TestMethod]
+    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
+
+    [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
 
     [TestMethod]

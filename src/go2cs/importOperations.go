@@ -140,6 +140,11 @@ func getProjectName(importPath string, options Options) (string, string) {
 				// case it was ever needed for.
 				truncatedFallback := ""
 
+				// The nearest command above the package names it when no module root is found, even after a
+				// folder with no Go files below that command set a shorter fallback first: the command stopped the
+				// walk before, so its name is the one a tree with no go.mod kept.
+				commandFallback := false
+
 				for {
 					parentDir := filepath.Dir(currentPath)
 
@@ -175,16 +180,30 @@ func getProjectName(importPath string, options Options) (string, string) {
 
 						break
 					} else if hasMainPackageFile(currentPath, options) {
-						// Found a command main.go, get relative path from its directory to import path
-						relPath := getRelativePath(importPath, currentPath)
+						// A command's main.go ABOVE the package is a FALLBACK name too, never a stop, for the
+						// reason a directory with no Go files is one (issue #35, below): a module keeps
+						// importable packages under its commands' directories (`examples/middleware/
+						// httpmiddleware` under client_golang's `examples/middleware` main, `cmd/tool/internal/x`).
+						// Stopping here named such a package from the command's directory alone, `middleware.
+						// httpmiddleware` in `namespace go`, while every importer spells its import path, `using
+						// httpmiddleware = go.github.com.prometheus.client_golang.examples.middleware.
+						// httpmiddleware_package;`, a namespace nothing declared (CS0234). The go.mod above, when
+						// there is one, names it by its import path like every other package of the module; a
+						// command tree with no module root keeps the name this arm produced, whatever fallback a
+						// folder with no Go files below it set (`tool/gap/sub` stays `tool.gap.sub`, not `sub`).
+						if !commandFallback {
+							if relPath := getRelativePath(importPath, currentPath); relPath != "" {
+								truncatedFallback = filepath.Base(currentPath) + "." + relPath
+							} else {
+								truncatedFallback = filepath.Base(currentPath)
+							}
 
-						if relPath != "" {
-							importPath = filepath.Base(currentPath) + "." + relPath
-						} else {
-							importPath = filepath.Base(currentPath)
+							commandFallback = true
 						}
 
-						break
+						lastGoFilePath = currentPath
+
+						continue
 					} else if !hasGoFiles(currentPath) {
 						// No Go files in this directory: record the last directory that had them as
 						// the fallback name and keep looking for the module root above. Frozen at

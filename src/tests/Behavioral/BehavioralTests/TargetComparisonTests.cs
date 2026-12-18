@@ -2566,6 +2566,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
 
     [TestMethod]
+    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
+
+    [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
 
     [TestMethod]

@@ -282,3 +282,14 @@
   made public, as it already was when the field named it directly.
   <!-- typeAccessibilityOperations.go collectUnexportedNamedTypes TypeArgs; behavioral row
        ExportedFieldTypeArgUnexported; COORD 002741Z (NOTE1). -->
+- T38 claude/p2-main-ancestor-naming — **A package below a command's directory builds.** A module may keep packages
+  under a command, as client_golang keeps `examples/middleware/httpmiddleware` under the command
+  `examples/middleware`. Such a package was named after the command's directory instead of its import path, so the
+  command and any other importer failed to find it (CS0234). It is now named by its import path, like every other
+  package of the module. Reconverting an earlier conversion writes the new project file beside the old one, which
+  is named after the command's directory (`mw/sub/mw.sub.csproj`); delete the old one, or `dotnet build` with no
+  project argument in that folder stops with MSB1011.
+  <!-- importOperations.go getProjectName (a command's main.go above the package is a fallback, not a stop);
+       TestProjectNameBelowACommandIsItsImportPath, behavioral row PackageBelowCommand; COORD 120004Z. P3 seat read
+       92: with no go.mod, the nearest command names the package even past a folder with no Go files (SHOULD-FIX 1);
+       the old project file left beside the new one (NOTE 3). -->
