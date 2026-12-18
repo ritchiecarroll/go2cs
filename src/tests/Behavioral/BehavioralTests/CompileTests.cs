@@ -1684,6 +1684,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckKeyedLiteralOmittedEmbed() => CheckTarget("KeyedLiteralOmittedEmbed");
 
     [TestMethod]
+    public void CheckKeywordDirectorySegment() => CheckTarget("KeywordDirectorySegment");
+
+    [TestMethod]
     public void CheckKeywordNamedTypeAlias() => CheckTarget("KeywordNamedTypeAlias");
 
     [TestMethod]
@@ -3692,6 +3695,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSystemCollidingTypeName() => CheckTarget("SystemCollidingTypeName");
+
+    [TestMethod]
+    public void CheckSystemNumericsTypeNames() => CheckTarget("SystemNumericsTypeNames");
 
     [TestMethod]
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");

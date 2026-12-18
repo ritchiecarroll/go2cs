@@ -1045,6 +1045,11 @@
     <Project Path="tests/Behavioral/KeyedLiteralNamedForeignStruct/win/KeyedLiteralNamedForeignStruct.win.csproj" />
     <Project Path="tests/Behavioral/KeyedLiteralOmittedEmbed/KeyedLiteralOmittedEmbed.csproj" />
     <Project Path="tests/Behavioral/KeyedLiteralOmittedEmbed/lib/KeyedLiteralOmittedEmbed.lib.csproj" />
+    <Project Path="tests/Behavioral/KeywordDirectorySegment/KeywordDirectorySegment.csproj" />
+    <Project Path="tests/Behavioral/KeywordDirectorySegment/array/x/KeywordDirectorySegment.array.x.csproj" />
+    <Project Path="tests/Behavioral/KeywordDirectorySegment/case/lib/KeywordDirectorySegment.case.lib.csproj" />
+    <Project Path="tests/Behavioral/KeywordDirectorySegment/slice/KeywordDirectorySegment.slice.csproj" />
+    <Project Path="tests/Behavioral/KeywordDirectorySegment/struct/KeywordDirectorySegment.struct.csproj" />
     <Project Path="tests/Behavioral/KeywordNamedTypes/KeywordNamedTypes.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/KeywordPackageAliases.csproj" />
     <Project Path="tests/Behavioral/KeywordPackageAliases/kwlib/extension/go.kwlib.extension.csproj" />
@@ -1791,6 +1796,7 @@
     <Project Path="tests/Behavioral/SyscallKeystonePulls/SyscallKeystonePulls.csproj" />
     <Project Path="tests/Behavioral/SystemCertVerify/SystemCertVerify.csproj" />
     <Project Path="tests/Behavioral/SystemCollidingTypeName/SystemCollidingTypeName.csproj" />
+    <Project Path="tests/Behavioral/SystemNumericsTypeNames/SystemNumericsTypeNames.csproj" />
     <Project Path="tests/Behavioral/TcpLoopbackRoundTrip/TcpLoopbackRoundTrip.csproj" />
     <Project Path="tests/Behavioral/TempNamedAfterIdentifier/TempNamedAfterIdentifier.csproj" />
     <Project Path="tests/Behavioral/TempNameFamilies/TempNameFamilies.csproj" />

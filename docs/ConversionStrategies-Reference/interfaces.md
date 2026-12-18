@@ -2747,6 +2747,17 @@ spelling.
 Guarded by: `GenericFuncTypeArgImplement` (`Box` over a func type with no parameters, with parameters and results,
 inside a slice and a map, over a declared `Int32` and a func of it, and a pointer-receiver `PBox`; values vs Go).
 
+The csproj also carries a global `using System.Numerics;`, so the set holds that namespace's public non-generic types (`BigInteger`, `BitOperations`, `Complex`, `Matrix3x2`, `Matrix4x4`, `Plane`, `Quaternion`, `Vector`, `Vector2`, `Vector3`, `Vector4`); `Vector` also stands for the generic `Vector<T>`. gonum's `mat.Vector` and prometheus common/model's `Vector` are the real cases:
+
+<!-- source: src/tests/Behavioral/SystemNumericsTypeNames/package_info.cs:39-41 -->
+```csharp
+[assembly: GoImplement<go.main_package.Complex, fmt_package.Stringer>]
+[assembly: GoImplement<go.main_package.Quaternion, fmt_package.Stringer>(Pointer = true)]
+[assembly: GoImplement<go.main_package.Vector, fmt_package.Stringer>]
+```
+
+The generic-only names (the generic-math interfaces such as `INumber<TSelf>`) are left out: only a Go generic type of the same name and arity could meet one. (Guarded by `TestSystemNumericsTypeNamesAreQualified` and the `SystemNumericsTypeNames` behavioral test.) <!-- 2026-12-15, atlas class #7 (P6, claude/p6-atlas-naming). -->
+
 ## A name both `-tests` variant classes declare is qualified with the FILE's anchor class
 The same file-scope ambiguity has a second source under `-tests`. The test metadata carries a
 `using static` for the package under test (`<pkg>_package`), for its internal test bridge
