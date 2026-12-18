@@ -1258,6 +1258,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericFuncTypeArgImplement() => CheckTarget("GenericFuncTypeArgImplement");
 
     [TestMethod]
+    public void CheckGenericFuncTypeAssign() => CheckTarget("GenericFuncTypeAssign");
+
+    [TestMethod]
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]

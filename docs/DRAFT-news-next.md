@@ -368,3 +368,12 @@
   <!-- go2cs-gen StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName /
        GetRefReceiverMethodNamesBySimpleName bind each candidate's receiver; behavioral row
        ForeignAdapterSameNameStruct; GenTests FriendBridgeBoxReceiverTests; COORD GO 121833Z. -->
+- SEAT claude/p2-generic-functype-assign — **Inside a generic function, a func value converts to a defined
+  generic func type.** With `type gf[T any] func() T`, `var f gf[T] = h` for a `func() T` value `h` did not build
+  (CS0029), and neither did an assignment, a result, the conversion back, a `callee[T](h)` argument, a slice or
+  array element (`[]gf[T]{h, h}`) or a func field (`sbox[T]{f: x}`, CS1503). Each now converts as it does outside a
+  generic function. The inner `{h}` of a nested `[][]F` literal also converts now, in any function; it did not
+  build (CS0029).
+  <!-- delegateArgWrap.go funcSlotDelegateName, convCallExpr.go named delegate arguments and convCompositeLit.go
+       element and field slots take typeParamsDeclaredByCurrentFunc; elidedElemContext gains the func element
+       conversion; behavioral row GenericFuncTypeAssign; NOTE 2 of the select-convert review and its A-review. -->

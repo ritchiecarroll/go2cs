@@ -3090,9 +3090,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// for Pull (CS0411), and the untyped `next` result then failed to deconstruct
 				// into the Go-typed pair (CS0029) — internal/synctest's TestIteratorPull, one
 				// root. A callee with no recorded instantiation, or one whose parameter is still
-				// open after substitution (a generic function passing its OWN type parameters
-				// on), fails the unchanged typeContainsTypeParams guard below and keeps the
-				// native conversion.
+				// open after substitution, keeps the native conversion, unless every type
+				// parameter it still names is the converted function's own (a generic function
+				// passing its OWN type parameters on, `callee[T](h)` with h a `func() T` and the
+				// parameter a `gf[T]`): that delegate name is in scope, and the value wraps in
+				// `new gf<T>(…)` as Go converts it.
 				delegateParamType := paramType
 
 				if typeContainsTypeParams(delegateParamType) {
@@ -3115,7 +3117,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						for j := i; j <= lastDelegateArg; j++ {
 							if argType := v.getType(callExpr.Args[j], false); argType != nil && !types.Identical(types.Unalias(argType), types.Unalias(delegateParamType)) {
 								if _, argIsSig := argType.Underlying().(*types.Signature); argIsSig {
-									if _, isLit := callExpr.Args[j].(*ast.FuncLit); !isLit && !typeContainsTypeParams(delegateParamType) {
+									if _, isLit := callExpr.Args[j].(*ast.FuncLit); !isLit && (!typeContainsTypeParams(delegateParamType) || v.typeParamsDeclaredByCurrentFunc(delegateParamType)) {
 										v.recordDelegateArgWrap(callExprContext, j, delegateParamType, callExpr.Args[j], argType)
 									}
 								}

@@ -1261,6 +1261,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericFuncTypeArgImplement() => CheckTarget("GenericFuncTypeArgImplement");
 
     [TestMethod]
+    public void CheckGenericFuncTypeAssign() => CheckTarget("GenericFuncTypeAssign");
+
+    [TestMethod]
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]

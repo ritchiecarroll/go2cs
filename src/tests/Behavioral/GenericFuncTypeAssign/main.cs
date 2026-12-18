@@ -1,0 +1,137 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+internal delegate T gf<T>();
+
+internal delegate V pair<K, V>(K _);
+
+internal static T plain<T>(Func<T> h) {
+    gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+    return f();
+}
+
+internal static T assign<T>(Func<T> h) {
+    gf<T> f = default;
+    f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+    return f();
+}
+
+internal static T back<T>(gf<T> g) {
+    Func<T> h = (g is {} fnᴛ1 ? new Func<T>(fnᴛ1) : null);
+    return h();
+}
+
+internal static gf<T> ret<T>(Func<T> h) {
+    return (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+}
+
+internal static T callee<T>(gf<T> g) { return g(); }
+
+internal static T arg<T>(Func<T> h) {
+    return callee<T>((h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
+}
+
+internal static bool nilFunc<T>() {
+    Func<T> h = default;
+    gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+    return f == nil;
+}
+
+internal static T inLiteral<T>(Func<T> h) {
+    [GoFunc("inLiteral[...].func1")] T run() {
+        gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+        return f();
+    }
+    return run();
+}
+
+partial struct box<T> {
+    internal T v;
+}
+
+internal static gf<T> getter<T>(this box<T> b) {
+    b = b.ΔClone();
+
+    var bʗ1 = b;
+    var h = [GoFunc("box[...].getter.func1")] () => bʗ1.v.ΔCopy();
+    gf<T> f = default;
+    f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+    return f;
+}
+
+internal static pair<K, V> twoParams<K, V>(map<K, V> m) {
+
+    var mʗ1 = m;
+    pair<K, V> p = [GoFunc("twoParams[...].func1")] (K k) => mʗ1[k, builtin.GoZero<V>].ΔCopy();
+    Func<K, V> plainP = (p is {} fnᴛ1 ? new Func<K, V>(fnᴛ1) : null);
+    return (plainP is {} fnᴛ2 ? new pair<K, V>(fnᴛ2) : null);
+}
+
+internal static T sliceElems<T>(Func<T> h) {
+    var fs = slice<gf<T>>([(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null), (h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null)]);
+    return fs[1]();
+}
+
+internal static T arrayElems<T>(Func<T> h) {
+    var @as = array<gf<T>>([(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null), (h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null)]);
+    return @as[0]();
+}
+
+internal static T keyedElems<T>(Func<T> h) {
+    var ks = new slice<gf<T>>(2){[1] = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)};
+    return ks[1]();
+}
+
+partial struct sbox<T> {
+    internal Func<T> f;
+}
+
+partial struct gbox<T> {
+    internal gf<T> g;
+}
+
+internal static T plainField<T>(gf<T> x) {
+    var b = new sbox<T>(f: (x is {} fnᴛ1 ? new Func<T>(fnᴛ1) : null));
+    return b.f();
+}
+
+internal static T namedField<T>(Func<T> h) {
+    var b = new gbox<T>(g: (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
+    return b.g();
+}
+
+internal delegate nint nf();
+
+internal static nint nested(Func<nint> h) {
+    var fs = slice<slice<nf>>([[(h is {} fnᴛ1 ? new nf(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new nf(fnᴛ2) : null), (h is {} fnᴛ3 ? new nf(fnᴛ3) : null)]]);
+    return fs[1][1]();
+}
+
+internal static T nestedGeneric<T>(Func<T> h) {
+    var fs = slice<slice<gf<T>>>([[(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)]]);
+    return fs[1][0]();
+}
+
+internal static void main() {
+    fmt.Println(plain([GoFunc("main.func1")] nint () => 7));
+    fmt.Println(assign([GoFunc("main.func2")] @string () => "s"));
+    fmt.Println(back(new gf<nint>([GoFunc("main.func3")] () => 3)));
+    fmt.Println(ret<float64>([GoFunc("main.func4")] float64 () => 2.5D)());
+    fmt.Println(arg([GoFunc("main.func5")] nint () => 11));
+    fmt.Println(nilFunc<nint>());
+    fmt.Println(inLiteral([GoFunc("main.func6")] @string () => "lit"));
+    fmt.Println(new box<nint>(v: 42).getter()());
+    fmt.Println(twoParams<@string, nint>(new map<@string, nint>{["a"] = 1})("a"));
+    fmt.Println(sliceElems([GoFunc("main.func7")] nint () => 5));
+    fmt.Println(arrayElems([GoFunc("main.func8")] @string () => "arr"));
+    fmt.Println(keyedElems([GoFunc("main.func9")] nint () => 9));
+    fmt.Println(plainField(new gf<@string>([GoFunc("main.func10")] () => "fld")));
+    fmt.Println(namedField([GoFunc("main.func11")] nint () => 13));
+    fmt.Println(nested([GoFunc("main.func12")] () => 17));
+    fmt.Println(nestedGeneric([GoFunc("main.func13")] @string () => "nest"));
+}
+
+} // end main_package
