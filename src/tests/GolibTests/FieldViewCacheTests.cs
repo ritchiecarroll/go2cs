@@ -63,6 +63,16 @@ public class FieldViewCacheTests
         internal static ref leaf ᏑL(ref marked m) => ref m.L;
     }
 
+    // Stamped twice, as a type is when the converter stamps its package_info.cs stub and a hand-owned file that
+    // views it stamps it too: GoBoxViewsAttribute allows multiple, and BoxShape reads IsDefined either way.
+    [GoBoxViews]
+    [GoBoxViews]
+    private struct markedTwice
+    {
+        public leaf L;
+        internal static ref leaf ᏑL(ref markedTwice m) => ref m.L;
+    }
+
     // Two fields of ONE type: two accessors with the same delegate type and the same (null) target that
     // differ only in their method, and a picker whose one instance method reads either field by its target.
     private struct pair
@@ -101,6 +111,20 @@ public class FieldViewCacheTests
         Assert.AreEqual(41, box.Value.I.pad);
         box.Value.I.pad = 42;
         Assert.AreEqual(42, second.Value.pad);
+    }
+
+    [TestMethod]
+    public void ATypeStampedTwiceIsSlottedFromItsFirstMint()
+    {
+        FieldViewCache.Disabled = false;
+
+        Assert.AreEqual(2, typeof(markedTwice).GetCustomAttributes(typeof(GoBoxViewsAttribute), inherit: false).Length,
+            "both stamps are on the type: AllowMultiple, so the second is not CS0579");
+        Assert.IsTrue(BoxShape<markedTwice>.Slotted, "two stamps read as one: the type is slotted before any of()");
+
+        ж<markedTwice> m = Ꮡ(new markedTwice());
+        Assert.IsInstanceOfType(m, typeof(SlottedStandardBox<markedTwice>), "a twice-stamped type mints the slotted box from the first mint");
+        Assert.AreSame(m.of(markedTwice.ᏑL), m.of(markedTwice.ᏑL), "and its view is cached in that slot");
     }
 
     [TestMethod]

@@ -86,11 +86,11 @@ public static partial class poly1305_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("macGeneric")] internal partial struct mac {}
+    [GoBoxViews] [GoValueClone("macGeneric")] internal partial struct mac {}
     [GoValueClone("macState", "buffer")] internal partial struct macGeneric {}
     [GoValueClone("h", "r", "s")] internal partial struct macState {}
     internal partial struct uint128 {}
-    [GoValueClone("mac")] public partial struct MAC {}
+    [GoBoxViews] [GoValueClone("mac")] public partial struct MAC {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

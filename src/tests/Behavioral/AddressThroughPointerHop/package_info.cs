@@ -80,28 +80,28 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Box {}
-    public partial struct Deep {}
+    [GoBoxViews] public partial struct Box {}
+    [GoBoxViews] public partial struct Deep {}
     public partial struct E {}
     [GoValueClone("ea")] public partial struct EA {}
     public partial struct EI {}
-    public partial struct Emb {}
+    [GoBoxViews] public partial struct Emb {}
     [GoValueClone("v")] public partial struct G<T> {}
     [GoValueClone("e")] public partial struct GE<T> {}
-    public partial struct GO<T> {}
-    [GoValueClone("v")] public partial struct GV<T> {}
-    public partial struct Inner {}
-    public partial struct L1 {}
-    public partial struct L2 {}
+    [GoBoxViews] public partial struct GO<T> {}
+    [GoBoxViews] [GoValueClone("v")] public partial struct GV<T> {}
+    [GoBoxViews] public partial struct Inner {}
+    [GoBoxViews] public partial struct L1 {}
+    [GoBoxViews] public partial struct L2 {}
     public partial struct LP {}
     public partial struct LS {}
-    public partial struct M1 {}
-    public partial struct M2 {}
-    public partial struct MF {}
+    [GoBoxViews] public partial struct M1 {}
+    [GoBoxViews] public partial struct M2 {}
+    [GoBoxViews] public partial struct MF {}
     public partial struct N {}
-    public partial struct Outer {}
-    public partial struct OuterA {}
-    public partial struct OuterI {}
+    [GoBoxViews] public partial struct Outer {}
+    [GoBoxViews] public partial struct OuterA {}
+    [GoBoxViews] public partial struct OuterI {}
     public partial struct S {}
     // </TypeAccessibility>
 

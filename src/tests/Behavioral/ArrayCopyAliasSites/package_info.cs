@@ -92,7 +92,7 @@ public static partial class main_package
     public partial interface F {}
     [GoValueClone("Arr")] public partial struct A {}
     public partial struct A2 {}
-    [GoValueClone("A")] public partial struct AE {}
+    [GoBoxViews] [GoValueClone("A")] public partial struct AE {}
     [GoValueClone("A")] public partial struct B {}
     [GoValueClone("V")] public partial struct Cell<T> {}
     [GoValueClone("C", "D")] public partial struct CellPair {}

@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Arr {}
-    public partial struct C {}
+    [GoBoxViews] public partial struct C {}
     public partial struct Cs {}
     public partial struct Ms {}
     public partial struct S {}

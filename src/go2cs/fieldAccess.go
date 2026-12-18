@@ -569,8 +569,18 @@ func (v *Visitor) fieldPropertySelector(selectorExpr *ast.SelectorExpr, pointee 
 	}
 
 	v.recordFieldAccessType(pointee)
+	v.recordPromotedFieldView(selectorExpr, pointee)
 
 	return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))), true
+}
+
+// recordPromotedFieldView records a field view of pointee's boxes for a PROMOTED field selection the generated
+// property serves: that property may walk the embeds' Ꮡ accessors, `ʗp.of(T.ᏑE)…` (a layout twin's chain), where a
+// direct field's property reads `ref ʗp.Value.f` and views nothing.
+func (v *Visitor) recordPromotedFieldView(selectorExpr *ast.SelectorExpr, pointee types.Type) {
+	if selection := v.info.Selections[selectorExpr]; selection != nil && len(selection.Index()) > 1 {
+		v.recordBoxViewType(pointee)
+	}
 }
 
 // fieldPropertyServesSelection reports whether go2cs-gen's field property for pointee serves the field selection
@@ -606,6 +616,7 @@ func (v *Visitor) namedPointerFieldSelector(selectorExpr *ast.SelectorExpr, wrap
 	}
 
 	v.recordFieldAccessType(wrapper)
+	v.recordPromotedFieldView(selectorExpr, pointee)
 
 	return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))), true
 }
@@ -711,6 +722,9 @@ func (v *Visitor) fieldAddressProperty(owner types.Type, sel *ast.SelectorExpr) 
 	}
 
 	v.recordFieldAccessType(owner)
+
+	// The address property is the field's view, `get => ʗp.of(T.Ꮡf‿)`, so owner's boxes are viewed.
+	v.recordBoxViewType(owner)
 
 	return AddressPrefix + v.structFieldBoxName(sel.Sel, sel.X), true
 }
@@ -1016,6 +1030,9 @@ func (v *Visitor) recordFieldAccessType(pointee types.Type) {
 
 	fieldAccessRecords.Add(typeName)
 	packageLock.Unlock()
+
+	// A record is not a field view: the field property a plain read binds is `ref p.Value.f` on a managed box. The
+	// sites whose generated property does call of() record the view themselves (boxViewsStamp.go).
 }
 
 // openGenericTypeName respells a rendered generic type's trailing argument list as its open form, `pair<T>` as

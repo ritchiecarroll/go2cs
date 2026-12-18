@@ -79,14 +79,14 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial class PS {}
-    public partial struct C {}
-    [GoValueClone("v")] public partial struct G<T> {}
+    [GoBoxViews] public partial struct C {}
+    [GoBoxViews] [GoValueClone("v")] public partial struct G<T> {}
     public partial struct Holder {}
-    public partial struct In {}
-    [GoValueClone("a")] public partial struct St {}
-    public partial struct Sv {}
-    public partial struct TV {}
-    public partial struct V {}
+    [GoBoxViews] public partial struct In {}
+    [GoBoxViews] [GoValueClone("a")] public partial struct St {}
+    [GoBoxViews] public partial struct Sv {}
+    [GoBoxViews] public partial struct TV {}
+    [GoBoxViews] public partial struct V {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -83,7 +83,7 @@ public static partial class scanner_package
 
     // <TypeAccessibility>
     public partial struct Position {}
-    [GoValueClone("srcBuf")] public partial struct Scanner {}
+    [GoBoxViews] [GoValueClone("srcBuf")] public partial struct Scanner {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

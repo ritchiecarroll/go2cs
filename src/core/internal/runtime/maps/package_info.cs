@@ -112,7 +112,7 @@ public static partial class maps_package
     internal partial struct unhashableTypeError {}
     public partial struct Iter {}
     public partial struct Map {}
-    public partial struct table {}
+    [GoBoxViews] public partial struct table {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct counter {}
-    internal partial struct holder {}
+    [GoBoxViews] internal partial struct holder {}
     internal partial struct intList {}
     // </TypeAccessibility>
 

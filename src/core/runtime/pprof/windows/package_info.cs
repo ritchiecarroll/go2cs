@@ -102,7 +102,7 @@ public static partial class pprof_package
 
     // <TypeAccessibility>
     internal partial interface countProfile {}
-    internal partial struct cpuᴛ1 {}
+    [GoBoxViews] internal partial struct cpuᴛ1 {}
     [GoLocalName("newFunc")] internal partial struct emitLocation_newFunc {}
     internal partial struct keysByCount {}
     internal partial struct labelContextKey {}
@@ -113,8 +113,8 @@ public static partial class pprof_package
     internal partial struct pcDeck {}
     internal partial struct profMap {}
     internal partial struct profMapEntry {}
-    [GoValueClone("pb")] internal partial struct profileBuilder {}
-    internal partial struct profilesᴛ1 {}
+    [GoBoxViews] [GoValueClone("pb")] internal partial struct profileBuilder {}
+    [GoBoxViews] internal partial struct profilesᴛ1 {}
     [GoValueClone("tmp")] internal partial struct protobuf {}
     internal partial struct runtimeProfile {}
     internal partial struct stackProfile {}

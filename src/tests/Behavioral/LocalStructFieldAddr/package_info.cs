@@ -71,10 +71,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Embed {}
-    public partial struct Outer {}
+    [GoBoxViews] public partial struct Outer {}
     public partial struct PtrHolder {}
-    public partial struct Thing {}
-    public partial struct Wrap {}
+    [GoBoxViews] public partial struct Thing {}
+    [GoBoxViews] public partial struct Wrap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

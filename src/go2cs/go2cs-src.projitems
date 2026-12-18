@@ -102,6 +102,8 @@
     <None Include="$(MSBuildThisFileDirectory)bodyBlankLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boolTypeParamNotPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boundedGoOrdinal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)boxViewsStamp.go" />
+    <None Include="$(MSBuildThisFileDirectory)boxViewsStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)buildConstraints_test.go" />
     <None Include="$(MSBuildThisFileDirectory)buildInfoStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)buildInfoStamp_test.go" />
@@ -562,6 +564,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\behavioralHarnessOptions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\behavioralRunnerUnboundStart_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\bfVerdict_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\boxViewsStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\breakFloorGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\calledWorkflowPermissions_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\contextBudget_test.go" />

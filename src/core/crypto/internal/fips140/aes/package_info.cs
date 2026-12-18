@@ -97,9 +97,9 @@ public static partial class aes_package
     // <TypeAccessibility>
     [GoValueClone("blockExpanded")] internal partial struct block {}
     [GoValueClone("enc", "dec")] internal partial struct blockExpanded {}
-    [GoValueClone("block")] public partial struct Block {}
-    [GoValueClone("b", "iv")] public partial struct CBCDecrypter {}
-    [GoValueClone("b", "iv")] public partial struct CBCEncrypter {}
+    [GoBoxViews] [GoValueClone("block")] public partial struct Block {}
+    [GoBoxViews] [GoValueClone("b", "iv")] public partial struct CBCDecrypter {}
+    [GoBoxViews] [GoValueClone("b", "iv")] public partial struct CBCEncrypter {}
     [GoValueClone("b")] public partial struct CTR {}
     public partial struct KeySizeError {}
     // </TypeAccessibility>

@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct handle {}
-    internal partial struct wrapper {}
+    [GoBoxViews] internal partial struct wrapper {}
     public partial struct Tag {}
     // </TypeAccessibility>
 

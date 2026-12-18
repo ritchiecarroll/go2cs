@@ -511,7 +511,7 @@ public static partial class runtime_package
     internal partial interface stringer {}
     [GoLocalName("cgoSetTracebackFunctionsArg")] internal partial struct SetCgoTraceback_cgoSetTracebackFunctionsArg {}
     internal partial struct _typePair {}
-    internal partial struct activeSweep {}
+    [GoBoxViews] internal partial struct activeSweep {}
     internal partial struct addrRange {}
     internal partial struct addrRanges {}
     internal partial struct adjustinfo {}
@@ -520,11 +520,11 @@ public static partial class runtime_package
     internal partial struct arenaHint {}
     internal partial struct arenaIdx {}
     internal partial struct argset {}
-    internal partial struct atomicHeadTailIndex {}
-    internal partial struct atomicMSpanPointer {}
-    internal partial struct atomicOffAddr {}
-    internal partial struct atomicScavChunkData {}
-    internal partial struct atomicSpanSetSpinePointer {}
+    [GoBoxViews] internal partial struct atomicHeadTailIndex {}
+    [GoBoxViews] internal partial struct atomicMSpanPointer {}
+    [GoBoxViews] internal partial struct atomicOffAddr {}
+    [GoBoxViews] internal partial struct atomicScavChunkData {}
+    [GoBoxViews] internal partial struct atomicSpanSetSpinePointer {}
     internal partial struct bitCursor {}
     internal partial struct bitvector {}
     internal partial struct blockRecord {}
@@ -541,13 +541,13 @@ public static partial class runtime_package
     [GoLocalName("report")] internal partial struct checkFinalizersAndCleanups_report {}
     [GoLocalName("x1t")] internal partial struct check_x1t {}
     [GoLocalName("y1t")] internal partial struct check_y1t {}
-    [GoValueClone("b")] internal partial struct checkmarksMap {}
-    internal partial struct childInfo {}
+    [GoBoxViews] [GoValueClone("b")] internal partial struct checkmarksMap {}
+    [GoBoxViews] internal partial struct childInfo {}
     internal partial struct chunkIdx {}
     internal partial struct closefd_args {}
-    [GoValueClone("stats")] internal partial struct consistentHeapStats {}
-    internal partial struct coro {}
-    [GoValueClone("extra")] internal partial struct cpuProfile {}
+    [GoBoxViews] [GoValueClone("stats")] internal partial struct consistentHeapStats {}
+    [GoBoxViews] internal partial struct coro {}
+    [GoBoxViews] [GoValueClone("extra")] internal partial struct cpuProfile {}
     internal partial struct cpuStats {}
     internal partial struct cpuStatsAggregate {}
     internal partial struct crypto_x509_syscall_args {}
@@ -557,10 +557,10 @@ public static partial class runtime_package
     internal partial struct debugLogReader {}
     [GoValueClone("data", "buf")] internal partial struct debugLogWriter {}
     internal partial struct debugPtrmaskᴛ1 {}
-    internal partial struct debugᴛ1 {}
+    [GoBoxViews] internal partial struct debugᴛ1 {}
     internal partial struct dlogPerM {}
     internal partial struct dloggerFake {}
-    [GoValueClone("w")] internal partial struct dloggerImpl {}
+    [GoBoxViews] [GoValueClone("w")] internal partial struct dloggerImpl {}
     internal partial struct errorAddressString {}
     internal partial struct errorString {}
     internal partial struct exceptionstate64 {}
@@ -568,61 +568,61 @@ public static partial class runtime_package
     internal partial struct fcntl_args {}
     internal partial struct finalStatsAggregate {}
     internal partial struct find_firstFree {}
-    [GoValueClone("subbuckets")] internal partial struct findfuncbucket {}
+    [GoBoxViews] [GoValueClone("subbuckets")] internal partial struct findfuncbucket {}
     internal partial struct fixalloc {}
-    internal partial struct funcInfo {}
+    [GoBoxViews] internal partial struct funcInfo {}
     internal partial struct functab {}
     internal partial struct gList {}
     internal partial struct gQueue {}
-    [GoValueClone("traceSchedResourceState")] internal partial struct gTraceState {}
-    internal partial struct gcBgMarkWorkerNode {}
-    [GoValueClone("pad")] internal partial struct gcBgMarkWorkerNodePadded {}
-    internal partial struct gcBits {}
-    [GoValueClone("bits")] internal partial struct gcBitsArena {}
-    internal partial struct gcBitsArenasᴛ1 {}
+    [GoBoxViews] [GoValueClone("traceSchedResourceState")] internal partial struct gTraceState {}
+    [GoBoxViews] internal partial struct gcBgMarkWorkerNode {}
+    [GoBoxViews] [GoValueClone("pad")] internal partial struct gcBgMarkWorkerNodePadded {}
+    [GoBoxViews] internal partial struct gcBits {}
+    [GoBoxViews] [GoValueClone("bits")] internal partial struct gcBitsArena {}
+    [GoBoxViews] internal partial struct gcBitsArenasᴛ1 {}
     internal partial struct gcBitsHeader {}
-    internal partial struct gcCPULimiterState {}
+    [GoBoxViews] internal partial struct gcCPULimiterState {}
     internal partial struct gcCPULimiterState_bucket {}
-    [GoValueClone("lastConsMark")] internal partial struct gcControllerState {}
-    internal partial struct gcDebugMarkDoneᴛ1 {}
+    [GoBoxViews] [GoValueClone("lastConsMark")] internal partial struct gcControllerState {}
+    [GoBoxViews] internal partial struct gcDebugMarkDoneᴛ1 {}
     internal partial struct gcDrainFlags {}
     internal partial struct gcMarkWorkerMode {}
     internal partial struct gcMode {}
     internal partial struct gcStatsAggregate {}
     internal partial struct gcTrigger {}
     internal partial struct gcTriggerKind {}
-    [GoValueClone("spanq", "stats")] internal partial struct gcWork {}
+    [GoBoxViews] [GoValueClone("spanq", "stats")] internal partial struct gcWork {}
     internal partial struct gclink {}
     internal partial struct gclinkptr {}
-    [GoLocalName("weakHandleBox")] internal partial struct getOrAddWeakHandle_weakHandleBox {}
+    [GoBoxViews] [GoLocalName("weakHandleBox")] internal partial struct getOrAddWeakHandle_weakHandleBox {}
     internal partial struct globalAllocᴛ1 {}
-    [GoValueClone("seed", "state")] internal partial struct globalRandᴛ1 {}
-    internal partial struct godebugInc {}
+    [GoBoxViews] [GoValueClone("seed", "state")] internal partial struct globalRandᴛ1 {}
+    [GoBoxViews] internal partial struct godebugInc {}
     internal partial struct goroutineProfileState {}
     internal partial struct goroutineProfileStateHolder {}
-    internal partial struct goroutineProfileᴛ1 {}
+    [GoBoxViews] internal partial struct goroutineProfileᴛ1 {}
     internal partial struct gsignalStack {}
-    internal partial struct hchan {}
+    [GoBoxViews] internal partial struct hchan {}
     internal partial struct headTailIndex {}
-    [GoValueClone("spans", "pageInUse", "pageMarks", "pageSpecials", "pageUseSpanInlineMarkBits")] internal partial struct heapArena {}
-    [GoValueClone("heapStatsDelta")] internal partial struct heapStatsAggregate {}
-    [GoValueClone("smallAllocCount", "smallFreeCount")] internal partial struct heapStatsDelta {}
+    [GoBoxViews] [GoValueClone("spans", "pageInUse", "pageMarks", "pageSpecials", "pageUseSpanInlineMarkBits")] internal partial struct heapArena {}
+    [GoBoxViews] [GoValueClone("heapStatsDelta")] internal partial struct heapStatsAggregate {}
+    [GoBoxViews] [GoValueClone("smallAllocCount", "smallFreeCount")] internal partial struct heapStatsDelta {}
     internal partial struct hex {}
     internal partial struct hexdumpMarker {}
     [GoValueClone("dataBuf", "toPos")] internal partial struct hexdumper {}
-    [GoValueClone("children")] internal partial struct immortalWeakHandle {}
-    internal partial struct immortalWeakHandleMap {}
+    [GoBoxViews] [GoValueClone("children")] internal partial struct immortalWeakHandle {}
+    [GoBoxViews] internal partial struct immortalWeakHandleMap {}
     internal partial struct initTask {}
     internal partial struct inlineFrame {}
     internal partial struct inlineUnwinder {}
     internal partial struct inlinedCall {}
-    [GoValueClone("entries")] internal partial struct itabTableType {}
+    [GoBoxViews] [GoValueClone("entries")] internal partial struct itabTableType {}
     [GoValueClone("it_interval", "it_value")] internal partial struct itimerval {}
     internal partial struct kevent_args {}
-    internal partial struct keventt {}
+    [GoBoxViews] internal partial struct keventt {}
     internal partial struct lfstack {}
     internal partial struct libcCallInfo {}
-    internal partial struct limiterEvent {}
+    [GoBoxViews] internal partial struct limiterEvent {}
     internal partial struct limiterEventStamp {}
     internal partial struct limiterEventType {}
     internal partial struct linearAlloc {}
@@ -634,13 +634,13 @@ public static partial class runtime_package
     internal partial struct liveUserArenaChunk {}
     internal partial struct lockRank {}
     internal partial struct lockRankStruct {}
-    internal partial struct mLockProfile {}
+    [GoBoxViews] internal partial struct mLockProfile {}
     [GoValueClone("mutex", "cond")] internal partial struct mOS {}
-    internal partial struct mProfCycleHolder {}
+    [GoBoxViews] internal partial struct mProfCycleHolder {}
     internal partial struct mSpanList {}
     internal partial struct mSpanState {}
-    internal partial struct mSpanStateBox {}
-    [GoValueClone("buf")] internal partial struct mTraceState {}
+    [GoBoxViews] internal partial struct mSpanStateBox {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct mTraceState {}
     internal partial struct mWaitList {}
     internal partial struct machMsgTypeNumber {}
     internal partial struct machPort {}
@@ -652,10 +652,10 @@ public static partial class runtime_package
     internal partial struct mach_vm_region_args {}
     internal partial struct madvise_args {}
     internal partial struct markBits {}
-    [GoValueClone("alloc", "reusableNoscan", "stackcache")] internal partial struct mcache {}
+    [GoBoxViews] [GoValueClone("alloc", "reusableNoscan", "stackcache")] internal partial struct mcache {}
     [GoValueClone("partial", "full")] internal partial struct mcentral {}
-    [GoValueClone("ss", "ns")] internal partial struct mcontext64 {}
-    [GoValueClone("future")] internal partial struct memRecord {}
+    [GoBoxViews] [GoValueClone("ss", "ns")] internal partial struct mcontext64 {}
+    [GoBoxViews] [GoValueClone("future")] internal partial struct memRecord {}
     internal partial struct memRecordCycle {}
     [GoValueClone("deps")] internal partial struct metricData {}
     internal partial struct metricFloat64Histogram {}
@@ -663,52 +663,52 @@ public static partial class runtime_package
     internal partial struct metricName {}
     internal partial struct metricSample {}
     internal partial struct metricValue {}
-    [GoValueClone("pages", "arenas", "central")] internal partial struct mheap {}
-    [GoValueClone("mcentral", "pad")] internal partial struct mheap_central {}
+    [GoBoxViews] [GoValueClone("pages", "arenas", "central")] internal partial struct mheap {}
+    [GoBoxViews] [GoValueClone("mcentral", "pad")] internal partial struct mheap_central {}
     internal partial struct mheap_curArena {}
-    internal partial struct mheap_userArena {}
+    [GoBoxViews] internal partial struct mheap_userArena {}
     internal partial struct mlink {}
     internal partial struct mlock_args {}
     internal partial struct moduledata {}
     internal partial struct modulehash {}
-    internal partial struct mspan {}
-    [GoValueClone("heapStats", "pause_ns", "pause_end", "lastScanStats")] internal partial struct mstats {}
+    [GoBoxViews] internal partial struct mspan {}
+    [GoBoxViews] [GoValueClone("heapStats", "pause_ns", "pause_end", "lastScanStats")] internal partial struct mstats {}
     [GoValueClone("v")] internal partial struct neonstate64 {}
     internal partial struct neverCallThisFunction {}
-    internal partial struct newmHandoffᴛ1 {}
+    [GoBoxViews] internal partial struct newmHandoffᴛ1 {}
     internal partial struct notInHeap {}
     internal partial struct notInHeapSlice {}
     internal partial struct note {}
-    internal partial struct notifyList {}
+    [GoBoxViews] internal partial struct notifyList {}
     internal partial struct objptr {}
     internal partial struct offAddr {}
     internal partial struct open_args {}
     internal partial struct pMask {}
-    [GoValueClone("traceSchedResourceState")] internal partial struct pTraceState {}
-    [GoValueClone("summary", "chunks")] internal partial struct pageAlloc {}
-    internal partial struct pageAlloc_scav {}
+    [GoBoxViews] [GoValueClone("traceSchedResourceState")] internal partial struct pTraceState {}
+    [GoBoxViews] [GoValueClone("summary", "chunks")] internal partial struct pageAlloc {}
+    [GoBoxViews] internal partial struct pageAlloc_scav {}
     internal partial struct pageBits {}
     internal partial struct pageCache {}
     internal partial struct pallocBits {}
-    [GoValueClone("pallocBits", "scavenged")] internal partial struct pallocData {}
+    [GoBoxViews] [GoValueClone("pallocBits", "scavenged")] internal partial struct pallocData {}
     internal partial struct pallocSum {}
     internal partial struct pcHeader {}
-    [GoValueClone("entries")] internal partial struct pcvalueCache {}
+    [GoBoxViews] [GoValueClone("entries")] internal partial struct pcvalueCache {}
     internal partial struct pcvalueCacheEnt {}
     internal partial struct persistentAlloc {}
     internal partial struct piController {}
     internal partial struct pinState {}
     [GoValueClone("refStore")] internal partial struct pinner {}
-    internal partial struct pinnerBits {}
+    [GoBoxViews] internal partial struct pinnerBits {}
     internal partial struct plainError {}
-    internal partial struct pollCache {}
-    internal partial struct pollDesc {}
+    [GoBoxViews] internal partial struct pollCache {}
+    [GoBoxViews] internal partial struct pollDesc {}
     internal partial struct pollInfo {}
     internal partial struct proc_regionfilename_args {}
     internal partial struct profAtomic {}
-    internal partial struct profBuf {}
+    [GoBoxViews] internal partial struct profBuf {}
     internal partial struct profIndex {}
-    internal partial struct profᴛ1 {}
+    [GoBoxViews] internal partial struct profᴛ1 {}
     internal partial struct ptabEntry {}
     internal partial struct pthread {}
     internal partial struct pthread_attr_getstacksize_args {}
@@ -735,23 +735,23 @@ public static partial class runtime_package
     internal partial struct randomEnum {}
     internal partial struct randomOrder {}
     internal partial struct reflectMethodValue {}
-    internal partial struct reflectOffsᴛ1 {}
+    [GoBoxViews] internal partial struct reflectOffsᴛ1 {}
     [GoValueClone("x")] internal partial struct regs64 {}
     internal partial struct rtype {}
     internal partial struct runtimeSelect {}
-    internal partial struct rwmutex {}
+    [GoBoxViews] internal partial struct rwmutex {}
     internal partial struct scase {}
     internal partial struct scavChunkData {}
     internal partial struct scavChunkFlags {}
-    internal partial struct scavengeIndex {}
-    internal partial struct scavengerState {}
-    internal partial struct scavengeᴛ1 {}
+    [GoBoxViews] internal partial struct scavengeIndex {}
+    [GoBoxViews] internal partial struct scavengerState {}
+    [GoBoxViews] internal partial struct scavengeᴛ1 {}
     internal partial struct schedStatsAggregate {}
     internal partial struct selectDir {}
     internal partial struct semTable {}
-    [GoValueClone("pad")] internal partial struct semTableᴛ1 {}
+    [GoBoxViews] [GoValueClone("pad")] internal partial struct semTableᴛ1 {}
     internal partial struct semaProfileFlags {}
-    internal partial struct semaRoot {}
+    [GoBoxViews] internal partial struct semaRoot {}
     internal partial struct setitimer_args {}
     internal partial struct sigTabT {}
     [GoValueClone("__sigaction_u")] internal partial struct sigactiont {}
@@ -759,49 +759,49 @@ public static partial class runtime_package
     internal partial struct sigctxt {}
     [GoValueClone("si_value", "__pad")] internal partial struct siginfo {}
     internal partial struct sigset {}
-    [GoValueClone("mask", "wanted", "ignored", "recv")] internal partial struct sigᴛ1 {}
+    [GoBoxViews] [GoValueClone("mask", "wanted", "ignored", "recv")] internal partial struct sigᴛ1 {}
     internal partial struct sizeClassScanStats {}
     internal partial struct sliceInterfacePtr {}
     internal partial struct spanAllocType {}
     internal partial struct spanClass {}
-    [GoValueClone("scans", "marks")] internal partial struct spanInlineMarkBits {}
-    [GoValueClone("ring")] internal partial struct spanQueue {}
-    internal partial struct spanQueue_chain {}
-    internal partial struct spanSPMC {}
+    [GoBoxViews] [GoValueClone("scans", "marks")] internal partial struct spanInlineMarkBits {}
+    [GoBoxViews] [GoValueClone("ring")] internal partial struct spanQueue {}
+    [GoBoxViews] internal partial struct spanQueue_chain {}
+    [GoBoxViews] internal partial struct spanSPMC {}
     internal partial struct spanScanOwnership {}
-    internal partial struct spanSet {}
-    [GoValueClone("spanSetBlockHeader2", "spans")] internal partial struct spanSetBlock {}
-    internal partial struct spanSetBlockAlloc {}
+    [GoBoxViews] internal partial struct spanSet {}
+    [GoBoxViews] [GoValueClone("spanSetBlockHeader2", "spans")] internal partial struct spanSetBlock {}
+    [GoBoxViews] internal partial struct spanSetBlockAlloc {}
     internal partial struct spanSetBlockHeader {}
     [GoValueClone("pad")] internal partial struct spanSetBlockHeader2 {}
     internal partial struct spanSetSpinePointer {}
-    internal partial struct special {}
+    [GoBoxViews] internal partial struct special {}
     internal partial struct specialBubble {}
-    internal partial struct specialCheckFinalizer {}
-    internal partial struct specialCleanup {}
+    [GoBoxViews] internal partial struct specialCheckFinalizer {}
+    [GoBoxViews] internal partial struct specialCleanup {}
     internal partial struct specialPinCounter {}
     internal partial struct specialReachable {}
     internal partial struct specialSecret {}
-    internal partial struct specialTinyBlock {}
-    internal partial struct specialWeakHandle {}
-    internal partial struct specialfinalizer {}
-    internal partial struct specialprofile {}
+    [GoBoxViews] internal partial struct specialTinyBlock {}
+    [GoBoxViews] internal partial struct specialWeakHandle {}
+    [GoBoxViews] internal partial struct specialfinalizer {}
+    [GoBoxViews] internal partial struct specialprofile {}
     internal partial struct specialsIter {}
     internal partial struct srcFunc {}
-    [GoValueClone("free")] internal partial struct stackLargeᴛ1 {}
-    internal partial struct stackObject {}
-    [GoValueClone("obj")] internal partial struct stackObjectBuf {}
+    [GoBoxViews] [GoValueClone("free")] internal partial struct stackLargeᴛ1 {}
+    [GoBoxViews] internal partial struct stackObject {}
+    [GoBoxViews] [GoValueClone("obj")] internal partial struct stackObjectBuf {}
     internal partial struct stackObjectBufHdr {}
     internal partial struct stackObjectRecord {}
-    internal partial struct stackScanState {}
-    [GoValueClone("obj")] internal partial struct stackWorkBuf {}
+    [GoBoxViews] internal partial struct stackScanState {}
+    [GoBoxViews] [GoValueClone("obj")] internal partial struct stackWorkBuf {}
     internal partial struct stackWorkBufHdr {}
     internal partial struct stackfreelist {}
-    [GoValueClone("bytedata")] internal partial struct stackmap {}
-    internal partial struct stackpoolItem {}
-    internal partial struct stackpoolᴛ1 {}
-    [GoValueClone("pad_cgo_0")] internal partial struct stackt {}
-    [GoValueClone("ensured", "heapStats")] internal partial struct statAggregate {}
+    [GoBoxViews] [GoValueClone("bytedata")] internal partial struct stackmap {}
+    [GoBoxViews] internal partial struct stackpoolItem {}
+    [GoBoxViews] internal partial struct stackpoolᴛ1 {}
+    [GoBoxViews] [GoValueClone("pad_cgo_0")] internal partial struct stackt {}
+    [GoBoxViews] [GoValueClone("ensured", "heapStats")] internal partial struct statAggregate {}
     internal partial struct statDep {}
     internal partial struct statDepSet {}
     internal partial struct stkframe {}
@@ -813,8 +813,8 @@ public static partial class runtime_package
     internal partial struct sweepClass {}
     internal partial struct sweepLocked {}
     internal partial struct sweepLocker {}
-    internal partial struct sweepdata {}
-    internal partial struct synctestBubble {}
+    [GoBoxViews] internal partial struct sweepdata {}
+    [GoBoxViews] internal partial struct synctestBubble {}
     internal partial struct synctestDeadlockError {}
     internal partial struct sysMemStat {}
     internal partial struct sysStatsAggregate {}
@@ -825,12 +825,12 @@ public static partial class runtime_package
     internal partial struct taggedPointer {}
     internal partial struct textsect {}
     internal partial struct throwType {}
-    internal partial struct ticksType {}
-    [GoValueClone("counts")] internal partial struct timeHistogram {}
-    internal partial struct timeTimer {}
-    internal partial struct timer {}
+    [GoBoxViews] internal partial struct ticksType {}
+    [GoBoxViews] [GoValueClone("counts")] internal partial struct timeHistogram {}
+    [GoBoxViews] internal partial struct timeTimer {}
+    [GoBoxViews] internal partial struct timer {}
     internal partial struct timerWhen {}
-    internal partial struct timers {}
+    [GoBoxViews] internal partial struct timers {}
     internal partial struct timespec {}
     [GoValueClone("pad_cgo_0")] internal partial struct timeval {}
     internal partial struct tmpBuf {}
@@ -838,26 +838,26 @@ public static partial class runtime_package
     internal partial struct traceAdvancerState {}
     internal partial struct traceArg {}
     internal partial struct traceBlockReason {}
-    [GoValueClone("arr")] internal partial struct traceBuf {}
+    [GoBoxViews] [GoValueClone("arr")] internal partial struct traceBuf {}
     internal partial struct traceBufHeader {}
     internal partial struct traceBufQueue {}
     internal partial struct traceEventWriter {}
     internal partial struct traceFrame {}
     internal partial struct traceGoStopReason {}
     internal partial struct traceLocker {}
-    internal partial struct traceMap {}
-    [GoValueClone("children")] internal partial struct traceMapNode {}
-    internal partial struct traceRegionAlloc {}
-    [GoValueClone("data")] internal partial struct traceRegionAllocBlock {}
+    [GoBoxViews] internal partial struct traceMap {}
+    [GoBoxViews] [GoValueClone("children")] internal partial struct traceMapNode {}
+    [GoBoxViews] internal partial struct traceRegionAlloc {}
+    [GoBoxViews] [GoValueClone("data")] internal partial struct traceRegionAllocBlock {}
     internal partial struct traceRegionAllocBlockHeader {}
     [GoValueClone("statusTraced", "seq")] internal partial struct traceSchedResourceState {}
-    internal partial struct traceStackTable {}
-    internal partial struct traceStringTable {}
+    [GoBoxViews] internal partial struct traceStackTable {}
+    [GoBoxViews] internal partial struct traceStringTable {}
     internal partial struct traceTime {}
-    internal partial struct traceTypeTable {}
+    [GoBoxViews] internal partial struct traceTypeTable {}
     internal partial struct traceWriter {}
     internal partial struct tracestat {}
-    [GoValueClone("full", "doneSema", "stackTab", "stringTab", "typeTab", "cpuLogRead", "cpuLogWrite", "cpuBuf", "markWorkerLabels", "goStopReasons", "goBlockReasons")] internal partial struct traceᴛ1 {}
+    [GoBoxViews] [GoValueClone("full", "doneSema", "stackTab", "stringTab", "typeTab", "cpuLogRead", "cpuLogWrite", "cpuBuf", "markWorkerLabels", "goStopReasons", "goBlockReasons")] internal partial struct traceᴛ1 {}
     [GoValueClone("t")] internal partial struct typeCacheBucket {}
     internal partial struct typePointers {}
     [GoValueClone("uc_stack")] internal partial struct ucontext {}
@@ -865,40 +865,40 @@ public static partial class runtime_package
     internal partial struct uint32InterfacePtr {}
     internal partial struct uint64InterfacePtr {}
     internal partial struct unwindFlags {}
-    internal partial struct unwinder {}
-    internal partial struct updateMaxProcsGState {}
+    [GoBoxViews] internal partial struct unwinder {}
+    [GoBoxViews] internal partial struct updateMaxProcsGState {}
     internal partial struct userArena {}
-    internal partial struct userArenaStateᴛ1 {}
-    [GoValueClone("__sigaction_u")] internal partial struct usigactiont {}
+    [GoBoxViews] internal partial struct userArenaStateᴛ1 {}
+    [GoBoxViews] [GoValueClone("__sigaction_u")] internal partial struct usigactiont {}
     internal partial struct usleep_args {}
-    internal partial struct waitq {}
-    internal partial struct wakeableSleep {}
-    [GoValueClone("buf")] internal partial struct wbBuf {}
+    [GoBoxViews] internal partial struct waitq {}
+    [GoBoxViews] internal partial struct wakeableSleep {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct wbBuf {}
     internal partial struct winlibcall {}
-    internal partial struct workType {}
-    internal partial struct workType_assistQueue {}
-    internal partial struct workType_goroutineLeak {}
-    internal partial struct workType_spanSPMCs {}
-    internal partial struct workType_strongFromWeak {}
-    internal partial struct workType_sweepWaiters {}
-    internal partial struct workType_wbufSpans {}
-    [GoValueClone("obj")] internal partial struct workbuf {}
+    [GoBoxViews] internal partial struct workType {}
+    [GoBoxViews] internal partial struct workType_assistQueue {}
+    [GoBoxViews] internal partial struct workType_goroutineLeak {}
+    [GoBoxViews] internal partial struct workType_spanSPMCs {}
+    [GoBoxViews] internal partial struct workType_strongFromWeak {}
+    [GoBoxViews] internal partial struct workType_sweepWaiters {}
+    [GoBoxViews] internal partial struct workType_wbufSpans {}
+    [GoBoxViews] [GoValueClone("obj")] internal partial struct workbuf {}
     internal partial struct workbufhdr {}
     internal partial struct worldStop {}
     [GoValueClone("pad")] internal partial struct writeBarrierᴛ1 {}
     internal partial struct writeUserArenaHeapBits {}
-    internal partial struct xRegAllocᴛ1 {}
+    [GoBoxViews] internal partial struct xRegAllocᴛ1 {}
     internal partial struct xRegPerG {}
     [GoValueClone("scratch")] internal partial struct xRegPerP {}
     [GoValueClone("regs")] internal partial struct xRegState {}
     [GoValueClone("V0", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "V9", "V10", "V11", "V12", "V13", "V14", "V15", "V16", "V17", "V18", "V19", "V20", "V21", "V22", "V23", "V24", "V25", "V26", "V27", "V28", "V29", "V30", "V31")] internal partial struct xRegs {}
-    internal partial struct Δslice {}
+    [GoBoxViews] internal partial struct Δslice {}
     public partial interface Error {}
-    [GoValueClone("StackRecord")] public partial struct BlockProfileRecord {}
+    [GoBoxViews] [GoValueClone("StackRecord")] public partial struct BlockProfileRecord {}
     public partial struct Frame {}
     [GoValueClone("frameStore")] public partial struct Frames {}
     public partial struct Func {}
-    [GoValueClone("Stack0")] public partial struct MemProfileRecord {}
+    [GoBoxViews] [GoValueClone("Stack0")] public partial struct MemProfileRecord {}
     [GoValueClone("PauseNs", "PauseEnd", "BySize")] public partial struct MemStats {}
     public partial struct MemStats_BySize {}
     public partial struct PanicNilError {}

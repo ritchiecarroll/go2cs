@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct deep {}
+    [GoBoxViews] internal partial struct deep {}
     internal partial struct inner {}
     internal partial struct mid {}
     internal partial struct ptrHolder {}

@@ -95,7 +95,7 @@ public static partial class ecdsa_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct PrivateKey {}
+    [GoBoxViews] public partial struct PrivateKey {}
     public partial struct PublicKey {}
     // </TypeAccessibility>
 

@@ -72,7 +72,7 @@ public static partial class main_package
     public partial struct Calendar {}
     public partial struct Common {}
     public partial struct Deep {}
-    public partial struct Era {}
+    [GoBoxViews] public partial struct Era {}
     public partial struct hidden_Alias {}
     public partial struct hidden_Def {}
     public partial struct hidden_Pair {}

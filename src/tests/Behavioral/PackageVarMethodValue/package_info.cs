@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct E {}
-    public partial struct H {}
+    [GoBoxViews] public partial struct H {}
     public partial struct T {}
     [GoValueClone("vals")] public partial struct Tab {}
     public partial struct V {}

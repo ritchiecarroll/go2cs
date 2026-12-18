@@ -100,13 +100,13 @@ public static partial class context_package
     internal partial interface afterFuncer {}
     internal partial interface canceler {}
     internal partial interface stringer {}
-    internal partial struct afterFuncCtx {}
+    [GoBoxViews] internal partial struct afterFuncCtx {}
     internal partial struct backgroundCtx {}
-    internal partial struct cancelCtx {}
+    [GoBoxViews] internal partial struct cancelCtx {}
     internal partial struct deadlineExceededError {}
     internal partial struct emptyCtx {}
     internal partial struct stopCtx {}
-    internal partial struct timerCtx {}
+    [GoBoxViews] internal partial struct timerCtx {}
     internal partial struct todoCtx {}
     internal partial struct valueCtx {}
     internal partial struct withoutCancelCtx {}

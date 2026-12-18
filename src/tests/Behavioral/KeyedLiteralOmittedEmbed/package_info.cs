@@ -71,7 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoValueClone("embeds")] internal partial struct deep {}
     [GoValueClone("A")] internal partial struct direct {}
-    [GoValueClone("inner")] internal partial struct embeds {}
+    [GoBoxViews] [GoValueClone("inner")] internal partial struct embeds {}
     [GoValueClone("Inner")] internal partial struct foreign {}
     [GoValueClone("gin")] internal partial struct gemb {}
     [GoValueClone("V")] internal partial struct gin<T> {}

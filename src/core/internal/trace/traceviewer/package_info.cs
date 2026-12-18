@@ -113,7 +113,7 @@ public static partial class traceviewer_package
     internal partial struct heapStats {}
     internal partial struct linkedUtilWindow {}
     internal partial struct mmu {}
-    internal partial struct mmuCacheEntry {}
+    [GoBoxViews] internal partial struct mmuCacheEntry {}
     internal partial struct task {}
     public partial struct ArrowEvent {}
     public partial struct AsyncSliceEvent {}

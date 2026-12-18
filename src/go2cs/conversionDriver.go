@@ -893,6 +893,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					outputFileName = platformLayoutPath(packageOutputPath, options.targetPlatform, baseName+".cs")
 				}
 
+				// The own types this compiled file takes field views of get [GoBoxViews] on their stubs
+				// (boxViewsStamp.go). A `.cs.auto` sibling never compiles, and a test file's views never
+				// reach a production box.
+				if !fileEntry.manualConversion && !strings.HasSuffix(fileEntry.filePath, "_test.go") {
+					recordBoxViewSites(visitor.outputBuilder.String(), packageNamespace, getSanitizedImport(packageName+PackageSuffix))
+				}
+
 				if fileEntry.manualConversion {
 					// Hand-owned destination: the visit above already fed this file's package-wide
 					// state (the part its sibling files depend on); emit the auto conversion to the

@@ -131,7 +131,7 @@ public static partial class template_package
     internal partial struct element {}
     internal partial struct escaper {}
     internal partial struct jsCtx {}
-    internal partial struct nameSpace {}
+    [GoBoxViews] internal partial struct nameSpace {}
     internal partial struct rangeContext {}
     internal partial struct state {}
     internal partial struct urlPart {}
@@ -143,7 +143,7 @@ public static partial class template_package
     public partial struct JS {}
     public partial struct JSStr {}
     public partial struct Srcset {}
-    public partial struct Template {}
+    [GoBoxViews] public partial struct Template {}
     public partial struct URL {}
     // </TypeAccessibility>
 

@@ -82,7 +82,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface stamper {}
     internal partial struct core {}
-    internal partial struct counterKind {}
+    [GoBoxViews] internal partial struct counterKind {}
     internal partial struct deviceHandle {}
     internal partial struct kindBase {}
     internal partial struct leftSide {}
@@ -90,18 +90,18 @@ public static partial class main_package
     internal partial struct meta {}
     internal partial struct noop {}
     internal partial struct pair {}
-    internal partial struct rig {}
+    [GoBoxViews] internal partial struct rig {}
     internal partial struct rightSide {}
     public partial interface Abser {}
     public partial interface Describer {}
     public partial interface Pinger {}
-    public partial struct Device {}
+    [GoBoxViews] public partial struct Device {}
     public partial struct Inner {}
     public partial struct Middle {}
     public partial struct MyCustomError {}
     public partial struct MyError {}
     public partial struct Outer {}
-    public partial struct Station {}
+    [GoBoxViews] public partial struct Station {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

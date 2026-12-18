@@ -82,7 +82,7 @@ public static partial class main_package
     internal partial interface main_typeᴛ1 {}
     internal partial interface main_typeᴛ2 {}
     internal partial struct server {}
-    internal partial struct typeDecoder {}
+    [GoBoxViews] internal partial struct typeDecoder {}
     public partial interface Decoder {}
     public partial interface Pinger {}
     public partial struct Client {}

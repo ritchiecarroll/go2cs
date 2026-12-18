@@ -97,10 +97,10 @@ public static partial class textproto_package
     internal partial struct dotReader {}
     internal partial struct dotWriter {}
     internal partial struct sequencer {}
-    public partial struct Conn {}
+    [GoBoxViews] public partial struct Conn {}
     public partial struct Error {}
     public partial struct MIMEHeader {}
-    public partial struct Pipeline {}
+    [GoBoxViews] public partial struct Pipeline {}
     public partial struct ProtocolError {}
     public partial struct Reader {}
     public partial struct Writer {}

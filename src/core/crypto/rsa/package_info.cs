@@ -99,7 +99,7 @@ public static partial class rsa_package
     public partial struct PKCS1v15DecryptOptions {}
     public partial struct PSSOptions {}
     public partial struct PrecomputedValues {}
-    public partial struct PrivateKey {}
+    [GoBoxViews] public partial struct PrivateKey {}
     public partial struct PublicKey {}
     // </TypeAccessibility>
 
