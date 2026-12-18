@@ -48,6 +48,8 @@ using static go.main_package;
 [assembly: GoImplement<holder, loadStorer>]
 [assembly: GoImplement<meterBox, accumulator>(Pointer = true)]
 [assembly: GoImplement<meterBox, accumulator>]
+[assembly: GoImplement<outer, loadStorer>(Pointer = true)]
+[assembly: GoImplement<outer, loadStorer>]
 [assembly: GoImplement<sink, lener>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -62,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADSYAZKAgKLa2gALHIaCgoKCmIKCmIKCgoKWgoKCgoKClIKCgoKYgoKCgoKCgpSClIKygoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADSeAZKAgKLa2gAPIoIAChaGgoKCgpiCgpiCgoKCloKCgoKCgpSCgoKCmIKCgoKCgoKUgpSCsoKCgoKCtNKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,9 +85,12 @@ public static partial class main_package
     internal partial interface flushWriter {}
     internal partial interface lener {}
     internal partial interface loadStorer {}
+    internal partial struct deep {}
     internal partial struct holder {}
     internal partial struct hooks {}
     internal partial struct meterBox {}
+    internal partial struct mid {}
+    internal partial struct outer {}
     internal partial struct sink {}
     public partial struct List {}
     public partial struct Ring {}
