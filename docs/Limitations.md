@@ -433,6 +433,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        the same shape at `real(m) + ratio*imag(m)`. -->
   * In a cgo package, a pointer into Go memory rebuilt from a number can reach C unchecked in three narrow
     cases ([cgo](#cgo)).
+* **A system call in a package-level initializer cannot pass a pointer.** go2cs keeps the memory a pointer
+  argument names alive across the call with a temporary declared in the statement before it, and a package-level
+  initializer has no statement before it. So `var n = first(syscall.SyscallN(p.Addr(), uintptr(unsafe.Pointer(&b))))`,
+  or `var r, _, _ = syscall.Syscall(...)` with a pointer argument, stops the conversion with an error that names the
+  call. Make the call from a function, `init` included, as Go programs usually do.
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
   process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
   `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
@@ -501,10 +506,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     would run before the call. So does any call go2cs routes this way in a package-level initializer, whose
     bookkeeping has no statement to follow, unless its results are passed straight to another call
     (`var n = first(syscall.SyscallN(...))`) in an initializer go2cs moves into an init method, as it does one
-    that reads a variable declared in another file, and it passes no pointer: the bookkeeping then runs between
-    the two calls. Call it from
-    a function, as Go programs usually do. One that is an argument of a deferred call runs at the `defer`
-    statement, and is converted.
+    that reads a variable declared in another file, and it passes no pointer (one that passes a pointer stops, as
+    every system call in a package-level initializer that passes one does): the bookkeeping then runs between the
+    two calls. Call it from a function, as Go programs usually do. One that is an argument of a deferred call runs
+    at the `defer` statement, and is converted.
   * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
     The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
     `GetOverlappedResult` reports the operation complete.

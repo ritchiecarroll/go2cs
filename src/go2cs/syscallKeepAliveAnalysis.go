@@ -294,6 +294,19 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	// (overlappedDoor.go).
 	v.applyOverlappedDoor(callExpr, args, temps)
 
+	// A package-level initializer has no statement before the call to declare a pointer's keep-alive temp in,
+	// nor one after it to keep the box alive to: the temp would be undeclared and its KeepAlive drained into the
+	// first function converted after it. The door's own package-level stops fire first, above.
+	if !v.inFunction && v.hoistedDecls == nil && len(temps) > 0 {
+		name := funnelProcName(callExpr)
+
+		if name == "" {
+			name = v.getPrintedNode(callExpr.Fun)
+		}
+
+		panic(fmt.Sprintf("go2cs: a %s call in a package-level initializer cannot pass a pointer (the temp that keeps it alive has no statement to be declared in); call it from a function. docs/Limitations.md, system calls", name))
+	}
+
 	// The hoisted-decls convention is a LEADING newline+indent per entry (see visitExprStmt's own
 	// comment on its hoistBuf), so the statement that follows — assembled by the caller from this
 	// function's return value — needs its OWN leading newline+indent too, or it lands glued onto
