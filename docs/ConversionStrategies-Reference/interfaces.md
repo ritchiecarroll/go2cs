@@ -950,6 +950,57 @@ on a value and on a pointer, a method value passed as an argument, and the struc
 interface by pointer and by value; through `Handle{decHolder{decoderI}}`, a call, method values through a pointer and
 over a value copy, and the struct as the calling package's interface; values vs Go).
 
+The struct the walk stops at may be EXPORTED, embedded by a struct of the calling package:
+`type Outer struct{ lib.Handle }` over lib's `Handle{holder}` and `holder{decoderI}`. `Outer` reaches `Handle`, so
+every emission walks that far and names `Handle`'s own member: a call and a method value, on a value or through a
+pointer, and a method expression.
+
+<!-- source: src/tests/Behavioral/PromotedThroughExportedForeignEmbed/main.cs.target:95 -->
+```csharp
+    fmt.Println(o.Value.Handle.Decode(), ov.Handle.Decode(), o.Value.Handle.N(), ov.Handle.N());
+```
+
+Nor does `Outer`'s own implementation record name lib's `decoderI`: the converter records an embedded interface for
+the struct only when the calling package can name it, so `Outer` meets lib's exported `Decoder` through its
+`[GoImplement]` record for `Decoder`. go2cs-gen forwards both of `Outer`'s adapters to `Handle`'s member, and walks
+embeds as the converter's call site does: into a struct of the calling package (`type Wrap struct{ Outer }`
+forwards to `this.Outer.Handle.Decode()`), through each of several embeds (`struct{ lib.Handle; lib.Hidden }`
+forwards `Decode` to `Handle` and `Name` to `Hidden`), through a pointer embed by its box
+(`type W2 struct{ PtrOuter }` over `PtrOuter{*lib.Handle}` forwards to `this.PtrOuter.Handle.Value.Decode()`), and
+never past the foreign struct.
+The pointer form forwards to the same member on `m_box.Value`, skipping an interface field of the embed that this
+assembly cannot reach. `type H struct{ lib.Hidden }` over `Hidden{namer}` is the same shape one level shallower.
+
+`Handle`'s member sits at least one depth below `Handle`, behind fields the calling assembly cannot see, so the walk
+looks one level past the foreign struct before it forwards. In `struct{ lib.Handle; L }` with `L struct{ X }`, X's
+`Decode` is at depth 2 and `Handle`'s at 3, so Go calls X's, and the adapters do too. A method of the calling package
+two or more levels below the foreign struct cannot be ranked against the hidden depth, and neither can a second
+foreign struct's member, at the same level or further down; go2cs-gen refuses the record with GO2CS0003 rather than
+guess
+(see [Known issues](../KnownIssues.md#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused)).
+The walk reads each embed by its resolved type, so a generic embed (`struct{ lib.Handle; Gn[int] }` with
+`Gn[T] struct{ X }`) and an alias embed (`L6 struct{ XA }` with `XA = X`) rank the same way. A forward that assumes
+the struct's only value embed holds the member does not apply when a generic embed sits beside it.
+<!-- G, 2026-12-16, P3's SF1 close-check NOTE1, and the NOTE4 subagent read's FINDING 2 (`H{lib.Hidden}`). At the
+     base converter the row's package_info names lib's hidden interfaces in three Promoted records, CS0122. The
+     Wrap and Both arms are the NOTE1 review's SF-1 and SF-2: go2cs-gen took a single foreign value embed only,
+     CS1061 and CS1929 in their adapters. Shallow and W2 are COORD's close-check of the fold (Nit A, Nit B): at the
+     fold's first gen, Shallow's two adapters called Handle's Decode where Go calls X's (it built and printed the
+     wrong value), and W2's two adapters failed CS1929. The refusal is COORD's ruling on the unranked case: a guess
+     that built and ran wrong on a probe (a local X three embeds down beside a member five deep). GenTests
+     ForeignHiddenDepthRankTests asserts it. The A3, A6 and A9 arms are COORD's close-check of fold 2: the walk read
+     embeds by name and type text, skipped `Gn[int]` (generic) and `XA` (an alias, the field's type is X), and
+     forwarded both adapters to Handle's member where Go calls X's (built, printed the wrong value). With the walk
+     reading resolved types, A3 and A9 then failed CS1501 and CS1929: the single-value-embed forwards took the one
+     embed the hop list names for the only one. NA guards those forwards' other side. -->
+Guarded by: `PromotedThroughExportedForeignEmbed` (`Outer` by value and by pointer, a pointer embed, a
+pointer-receiver method of the hidden struct, an exported interface below a hidden struct embed, `H{lib.Hidden}`
+and its pointer embed, `Wrap{Outer}`, `struct{ lib.Handle; lib.Hidden }`, a calling-package method shallower than
+the hidden one, `W2{PtrOuter}`, the same through a generic embed and an alias embed, a generic embed beside a
+local struct over `Handle`, a foreign method beside a generic embed, and each struct as lib's exported interface by
+value and by pointer; values vs Go), and GenTests `ForeignHiddenDepthRankTests` (the refusal, through a generic and an
+alias embed too, two foreign members, the ranked cases, and a foreign member with no local rival).
+
 ## A value embed promotes its pointer-receiver methods into the outer POINTER method set
 Go's rule has no exportedness clause: for `type S struct{ E; … }` embedding `E` **by value**, the method
 set of `*S` contains every **pointer**-receiver method of `E`, because `&s.E` is addressable. (The method

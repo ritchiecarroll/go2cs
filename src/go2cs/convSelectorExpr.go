@@ -836,6 +836,9 @@ func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, r
 		return rendered
 	}
 
+	// The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the struct
+	// it stops at (hiddenEmbedPromotion.go): `o.Value.Handle.N()`, never into lib's hidden `holder`.
+	path = v.pathBeforeHiddenEmbed(path)
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
@@ -1767,7 +1770,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					}
 
 					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, mark, strings.Join(params, ", "),
-						crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), path), methodName, strings.Join(args, ", "))
+						crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)), methodName, strings.Join(args, ", "))
 				}
 			}
 		}
@@ -1789,7 +1792,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						recv = v.methodExpressionWrapperReceiver(sel)
 					}
 
-					if hop := v.crossPackagePointerPromotionHop(recv, recvIsPtr, sel.Recv(), path); hop != "" {
+					if hop := v.crossPackagePointerPromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)); hop != "" {
 						v.addMethodPackageNamespaceUsing(fn.Pkg())
 
 						return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, recvIsPtr),
@@ -2023,6 +2026,15 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			if base := v.convExpr(selectorExpr.X, nil); base != "" {
 				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 			}
+		}
+	}
+
+	// The same interface-promoted method as a METHOD VALUE, reached past an exported embed of another package that
+	// hides a field below it (`fv := ov.Decode` over lib's `Handle{ holder }`): the method group binds the member
+	// go2cs-gen gives the struct the walk stops at, over that struct's value, once (hiddenInterfaceCutMember).
+	if v.isMethodValue(selectorExpr, context.isCallExpr) {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr); ok {
+			return member
 		}
 	}
 
@@ -2703,6 +2715,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					}
 				}
 			}
+		}
+	}
+
+	// A CALL of a method promoted from an interface whose own embedded field is hidden from here, reached past an
+	// EXPORTED embed of another package that hides a field below it: `type Outer struct{ lib.Handle }` over lib's
+	// `Handle{ holder }`, `holder{ decoderI }`. The walk stops at the struct above the first hidden field and calls the
+	// member go2cs-gen gives it there, `o.Value.Handle.Decode()` (hiddenEmbedPromotion.go). The arm below takes the
+	// path whose FIRST hop is hidden.
+	if context.isCallExpr {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr); ok {
+			return member
 		}
 	}
 

@@ -47710,4 +47710,173 @@ struct type"). The interface-promoted shape was the other route to the holder pa
 
 — G (2026-12-15)
 
+## 2026-12-16 — G (SF1-NOTE1, COORD GO): a method promoted through an exported foreign embed over hidden fields
+
+**Shape.** `type Outer struct{ lib.Value }`, where lib's exported `Value` embeds an exported struct whose own embed is
+an unexported interface (`decoderI`), and COORD's FINDING 2 arm `type H struct{ lib.Hidden }` with `Hidden` embedding
+the unexported interface `namer`. deepPromotedInterfaces recorded lib's hidden interface as a Promoted GoImplement on
+the main struct (CS0122). Calls, method values and go2cs-gen's adapters walked into the hidden field (CS0122), or
+named the member on a type that does not carry it (CS1061).
+
+**Cure (converter).** deepPromotedInterfaces skips an interface the current package cannot name
+(namedTypeVisibleFrom), and still walks past hidden struct embeds, so an exported interface below one stays recorded.
+A call or a method value whose path crosses an exported embed and then a hidden one walks to the cut and names the
+member there (hiddenInterfaceCutMember): `o.Value.Handle.Decode()`, `fv = ov.Handle.Decode`. The promoted receiver
+and both cross-package method-expression arms stop at the same cut (pathBeforeHiddenEmbed).
+
+**Cure (go2cs-gen).** The value-form interface adapter forwards to an embed whose type carries the method as a public
+instance member (`this.Handle.Decode()`). bindThroughValueEmbeds skips an embedded interface field the current
+assembly cannot reach (FieldReachable). A last arm before the name-exportedness scope binds a still-unbound member
+through a single value embed from another assembly whose type has it: `m_box.Value.Hidden.Name()`.
+
+**Row.** PromotedThroughExportedForeignEmbed: calls, method values, method expressions and interface conversions on
+the value and the pointer form of both shapes. Red: CS0122 x4 on the Outer shape at 0237d56b62; the H arm's base
+emission records `GoImplement<H, lib_package.namer>(Promoted = true)`, which no consumer can name. Green: builds,
+output matches go run.
+
+**Not measured here.** The A/B measures converter emission only. go2cs-gen's new arms run in every converted project,
+and the stdlib's compile under them is covered by the go2cs.slnx build below, not by a per-package diff.
+
+**Gates at dd6478cfc2** (the code tip; the two commits on it are docs):
+1. Full go test -timeout 60m: one fail, TestDocsProvenanceNotesResolve, a citation the generator edit
+   moved; re-cited in a6470c45f4; see 7.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: all passed, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. A/B, two seeded -stdlib roots, base 362e0e5d26 vs dd6478cfc2, five flavours: 0 emitted
+   files differ in the root or the stage; no hand-owned file clobbered on either arm.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
+## 2026-12-16 — G (SF1-NOTE1 fold, COORD's read CLEAR WITH NITS): go2cs-gen walks to the last nameable embed
+
+**SF-1 and SF-2.** go2cs-gen's two NOTE1 arms took a single value embed of another assembly only, so two shapes the
+converter already walked stayed red in their adapters: `type Wrap struct{ Outer }` one local level above
+`Outer{lib.Handle}` (`this.Outer.Decode()`, `m_box.Decode`: CS1061), and `struct{ lib.Handle; lib.Hidden }` with two
+foreign embeds (a bare `this.Name()` bound another type's extension, CS1929; `m_box.Decode`, CS1061).
+
+**Cure.** One walk serves both adapter forms (ForeignInstanceMemberPath). It goes one Go depth at a time, into the
+calling assembly's structs and through every embed of each, and stops at a foreign struct holding the member as a
+public instance method: `this.Outer.Handle.Decode()`, `m_box.Value.Outer.Handle.Decode()`, `this.Hidden.Name()`.
+A depth where the member is declared any other way (a Go method, an embedded interface field, a pointer embed) or
+found twice ends the walk with no forward, so the other arms keep those members. It replaces NOTE1's
+single-embed arms; the value form forwards before the single-embed static call.
+
+**Row.** PromotedThroughExportedForeignEmbed gains `Wrap`, `Both`, `PtrH{*lib.Hidden}`, and `PtrOuter` as each
+interface by value and by pointer with a method value. Red at the seat base 362e0e5d26: CS0122 x14. The new arms
+at the NOTE1 code: CS1061 x4 and CS1929 x2. Green: builds, output matches go run. The converter is unchanged.
+
+**SF-3, a correction to the NOTE1 entry above.** It said the go2cs.slnx build covers the stdlib's compile under the
+new go2cs-gen arms. go2cs.slnx holds a fraction of the core projects. The measure is the hosted stdlib census
+legs, which compile the full stdlib: both are green on windows and linux at 6adfb675be (GN1). This fold changes
+go2cs-gen again, so its own hosted run re-measures them.
+
+**Pre-existing, outside the seat.** `po.Bump()` on `PtrOuter{*lib.Handle}`, a pointer-receiver method of lib's
+hidden holder, emits `po.Handle.of(lib.Handle.Ꮡholder).Bump()` (CS0117) at the base and at this tip alike.
+
+**Open: the three-package chain.** `lib.Chain{chainHolder{lib2.Inner}}`, with `Inner{decI}` and decI unexported in
+lib2. At the base, lib's own build fails (CS0122 x4 on lib2's decI). Now lib builds, and main's `c.Decode()` stops
+at `c.Chain`, which has no `Decode` (CS1061). lib cannot name decI, so nothing records the promotion for `Chain`,
+and go2cs-gen writes `Chain` no member. A cure needs lib to give `Chain` a forwarder to `Inner`'s member through a
+record that does not name the interface. That is new machinery, so it is left out of the row and queued.
+
+**Gates at 39b786254a** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: all passed.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: all passed, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. No A/B: the converter source is unchanged from 6adfb675be, so -stdlib emission cannot move.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
+## 2026-12-16 — G (SF1-NOTE1 fold 2, close-check nits A and B): a hidden depth the walk cannot rank is refused
+
+**Nit A, a silent wrong call.** `S struct{ lib.Handle; L }` with `L struct{ X }`: Go calls X's `Decode` (depth 2)
+over the one lib.Handle promotes from behind lib's hidden fields (depth 3). At cef6c1a618 both adapters forwarded
+to `this.Handle.Decode()`, so it built and printed the wrong value. ImplementGenerator cannot see that L promotes
+`Decode`: TypeGenerator writes L's promoted class in the same compilation, and one generator does not see
+another's output. The walk took the foreign struct at its embed depth.
+
+**The depth rule (c8c59e6020).** A foreign member found at walk level i sits at Go depth i + 2 or deeper, because
+at least one hidden field lies between. A local declaration at level i + 1 is exactly i + 2, so it is the shallower
+one: the walk looks one level further and gives the member up to the other arms. A local declaration two or more
+levels deeper cannot be ranked against a depth the walk cannot read.
+
+**The unranked case is refused (7bad4b653e, COORD's ruling).** c8c59e6020 kept the foreign member there, which is
+Go's choice only when the hidden member is the shallower. A probe with a local X three embeds down, beside a member
+five deep in lib, built and printed the wrong value. The walk now sets unranked when it keeps a foreign member
+while a struct of this assembly further down declares the name, and the record reports GO2CS0003 naming the member
+and the workaround: declare the method on the struct, calling the one Go selects. With that method, the probe's
+output matches go run. KnownIssues.md describes the refusal.
+
+**Nit B.** `W2 struct{ PtrOuter }` over `PtrOuter{*lib.Handle}` failed CS1929 in both adapters. Pointer embeds are
+walked and spelled through the box: `this.PtrOuter.Handle.Value.Decode()`. The walk serves it; no Known issue.
+
+**Row and tests.** PromotedThroughExportedForeignEmbed gains Shallow and W2, as lib.Decoder by value and by
+pointer, a call and a method value. Deep, the refused shape, is not in the row: an end-to-end build of it reports
+GO2CS0003 naming Decode. New GenTests ForeignHiddenDepthRankTests: the refusal, the ranked case (no forward to
+the foreign member), and a foreign member with no local rival (forwarded). With the refusal disabled, the first
+test fails; restored byte-identical. The converter is unchanged from 6adfb675be.
+
+**The durable cure, queued after T38.** The foreign struct's real hidden depth is readable: a side compilation
+over the same references with MetadataImportOptions.All sees lib's internal fields, so the walk can rank the
+member instead of refusing. Its acceptance is COORD's: Deep and the far probe forward correctly against go run,
+the refusal test flips on purpose, and a cost reading shows the side compilation is created only on an unranked
+hit, with GenTests wall time before and after.
+
+**Gates at aa8438f345** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: all passed.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: all passed, 0 failed (the three new ones among them).
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. No A/B: the converter source is unchanged from 6adfb675be, so -stdlib emission cannot move.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
+## 2026-12-16 — G (SF1-NOTE1 fold 3, close-check of 3136b22a49): the walk reads embeds by resolved type
+
+**Two more silent wrong calls of the Nit A class.** `struct{ lib.Handle; Gn[int] }` with `Gn[T] struct{ X }`, and
+`struct{ lib.Handle; L6 }` with `L6 struct{ XA }`, `XA = X`: Go calls X's `Decode` (depth 2), and both adapters
+forwarded to Handle's. A third, `struct{ Mid9; Gn[int] }` with `Mid9 struct{ lib.Handle }`, did the same one level
+down. The walk enumerated embeds by name and spelled type (GetForeignValueEmbeds), which skips a generic
+instantiation and an alias field (named `XA`, typed `X`). All three built and printed the wrong value at
+3136b22a49's gen.
+
+**Cure (c3c0df4422).** WalkEmbeds takes every field marked a Go embed by its resolved type, plus the property embeds
+the name convention finds. The walk then gave those members up to the single-value-embed forwards, which took the
+one embed the hop list names for the struct's only one: A3 failed CS1501 and A9 CS1929. Those forwards now apply
+only when the struct has no value embed the hop list leaves out (HasUnlistedValueEmbed).
+
+**COORD's loud shapes.** (b) A second foreign member, beside the first or further down
+(`struct{ lib.Far; lib.Far2 }`, `struct{ lib.Far; L{lib.Far2} }`), failed CS1929; it is now GO2CS0003, since
+neither hidden depth can be read. (a) Two methods of the calling package at the same deeper depth below Handle:
+go run prints Handle's value, and the record is refused (one GO2CS0003, built end to end). KnownIssues.md discloses
+both under the refusal entry.
+
+**Row and tests.** PromotedThroughExportedForeignEmbed gains A3, A6 and A9 (red at 3136b22a49's gen: both
+interface conversions printed Handle's value; green now), and NA, `struct{ netip.Addr; Gn[int] }` as fmt.Stringer,
+which guards the single-embed forwards' other side. GenTests ForeignHiddenDepthRankTests gains the generic and alias
+pairs (ranked one level below the foreign struct, refused further down) and the two foreign shapes. All six fail
+at 3136b22a49's gen, and the three earlier ones still pass there.
+
+**Not touched.** The other callers of GetForeignValueEmbeds keep the name convention. They read foreign structs
+from metadata, or the namespaces of a struct's embeds.
+
+**Gates at c3c0df4422** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: pass, no failures.
+2. CNR: NO REGRESSION, generated C# and .csproj byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. No A/B: the converter source is unchanged from 6adfb675be, so -stdlib emission cannot move.
+7. At the BOARD commit: the repoguard package test and the repoguard script, both green.
+
+— G (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

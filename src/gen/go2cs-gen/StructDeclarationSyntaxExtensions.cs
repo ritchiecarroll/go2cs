@@ -835,6 +835,20 @@ public static class StructDeclarationSyntaxExtensions
         return hops;
     }
 
+    /// <summary>
+    /// Whether the struct declares a promoting VALUE embed that <see cref="GetEmbeddedValueHopNames"/> leaves out: a
+    /// generic instantiation (<c>Gn&lt;nint&gt; Gn</c>), whose spelled type it cannot resolve. A struct with one listed
+    /// hop beside such an embed has two value embeds, so a forward that assumes the listed one is the only one is
+    /// wrong: Go may promote the member through the other (<c>struct{ lib.Handle; Gn[int] }</c> calls X's
+    /// <c>Decode</c> through <c>Gn[int]</c>'s embedded X).
+    /// </summary>
+    public static bool HasUnlistedValueEmbed(this StructDeclarationSyntax structDeclaration, Compilation compilation)
+    {
+        HashSet<string> listed = new(structDeclaration.GetEmbeddedValueHopNames(compilation).Select(hop => hop.Name), StringComparer.Ordinal);
+
+        return structDeclaration.EmbedDeclarations(compilation).Any(embed => !embed.Type.ToString().StartsWith("ж<") && !listed.Contains(embed.Name));
+    }
+
     private static bool IsExtensionMethodForStruct(this MethodDeclarationSyntax method, string structName)
     {
         ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();

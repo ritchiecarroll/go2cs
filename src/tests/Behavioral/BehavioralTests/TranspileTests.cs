@@ -2932,6 +2932,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedTargetParam() => CheckTarget("PromotedTargetParam");
 
     [TestMethod]
+    public void CheckPromotedThroughExportedForeignEmbed() => CheckTarget("PromotedThroughExportedForeignEmbed");
+
+    [TestMethod]
     public void CheckPromotedThroughHiddenEmbed() => CheckTarget("PromotedThroughHiddenEmbed");
 
     [TestMethod]

@@ -1151,6 +1151,38 @@ calls the promoted one.
      (CS1501 in the adapter); both measured. Each half alone is pinned by the seat's rows,
      PromotedMethodNamedLikeStruct and PromotedThroughHiddenEmbed. -->
 
+## A method promoted behind another package's hidden fields, beside a deeper or foreign one, is refused {#a-method-promoted-behind-another-packages-hidden-fields-beside-a-deeper-local-one-is-refused}
+
+**Symptom.** A struct embeds another package's exported struct whose method Go promotes through fields that package
+does not export, beside an embed of its own package that reaches a method of the same name two or more fields further
+down: `type S struct{ lib.Far; M }`, with `Decode` four fields down inside `lib.Far`, and `M struct{ L }` over
+`L struct{ X }`, where `X` declares `Decode`. Converting S to an interface with that method (`var d lib.Decoder = s`,
+by value or by pointer) does not build: go2cs-gen reports error GO2CS0003 at S's implementation record, naming the
+method. Go calls whichever method is shallower: X's here, at depth 3, where Far's is at depth 5. The same refusal
+meets two of another package's structs that both promote the method over hidden fields, side by side
+(`struct{ lib.Far; lib.Far2 }`) or one further down (`struct{ lib.Far; L }` over `L struct{ lib.Far2 }`). It does not
+depend on which method Go calls: with two methods of the calling package at the same deeper depth, ambiguous
+between themselves, Go still calls Far's when it is the shallower, and the record is still refused.
+
+**Cause.** go2cs-gen writes the interface's forward for S. It cannot see how deep Far's method sits, because the
+fields between them are internal to lib's assembly; it knows only that it sits at least one field below Far. A
+method of the calling package one field below Far is therefore the shallower one, and is called. Further down, the
+order depends on the hidden depth, so go2cs-gen refuses the record rather than guess. Two foreign structs each hide
+their depth, so neither can be ranked against the other.
+
+**Workaround.** Declare the method on S itself, calling the one Go selects:
+`func (s S) Decode() string { return s.M.Decode() }`.
+<!-- G, 2026-12-16, COORD's close-check of the SF1-NOTE1 fold (Nit A), and COORD's ruling that the unranked case is
+     refused, not guessed. Measured on throwaway probes (deleted) built with the fold's first go2cs-gen, which
+     forwarded to the foreign member: lib's Far over a{b{c{decI}}}, main's S{lib.Far; M} with X three embeds down. go
+     run printed X.Decode three times; the converted program printed X.Decode for the call and Far's value for both
+     interface conversions. With the workaround method on S, the outputs matched. The refusal, the case one field
+     below Far, and a foreign member with no local rival are GenTests ForeignHiddenDepthRankTests; the ranked case
+     runs against Go in the PromotedThroughExportedForeignEmbed row's Shallow arm. Fold 2 (COORD's close-check of
+     3136b22a49): the two foreign shapes failed CS1929 and are now this refusal (GenTests TwoForeign, ForeignBelow);
+     the same-depth pair below Far (S{lib.Handle; M}, M{N}, N{O}, O{P; Q}) prints Handle's value twice under go run,
+     and an end-to-end build of it reports one GO2CS0003 naming Decode. -->
+
 ## Package initialization outside the standard library: the limits {#package-initialization-outside-the-standard-library}
 A package outside the standard library initializes as Go does: package `main`'s entry point
 initializes every package of the program in Go's order before `main`

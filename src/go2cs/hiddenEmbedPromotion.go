@@ -8,7 +8,11 @@
 
 package main
 
-import "go/types"
+import (
+	"fmt"
+	"go/ast"
+	"go/types"
+)
 
 // A method promoted through an embedded INTERFACE is reached in two emissions that name the embedded field: a call
 // hops through it, `(~x).decoderI.Decode(o)` (convSelectorExpr), and a method value through a pointer walks to it,
@@ -28,7 +32,12 @@ import "go/types"
 // embedFieldHiddenFromHere reports whether an embedded field is unexported and declared in another package than the
 // one being converted.
 func (v *Visitor) embedFieldHiddenFromHere(field *types.Var) bool {
-	return field != nil && !field.Exported() && field.Pkg() != nil && v.pkg != nil && field.Pkg().Path() != v.pkg.Path()
+	return embedHiddenFrom(field, v.pkg)
+}
+
+// embedHiddenFrom reports whether an embedded field is unexported and declared in another package than from.
+func embedHiddenFrom(field *types.Var, from *types.Package) bool {
+	return field != nil && !field.Exported() && field.Pkg() != nil && from != nil && field.Pkg().Path() != from.Path()
 }
 
 // pathBeforeHiddenEmbed cuts an embed path at its first field that is hidden from here, so a walk ends at the last
@@ -69,6 +78,63 @@ func (v *Visitor) selectionEndsInHiddenInterface(sel *types.Selection) bool {
 	}
 
 	return v.embedFieldHiddenFromHere(last)
+}
+
+// promotionStructPath returns the embedded fields a promoted method's selection walks, its last hop included: every
+// index but the method's own. Nil when a hop is not a struct field.
+func promotionStructPath(sel *types.Selection) []*types.Var {
+	if sel == nil || len(sel.Index()) < 2 {
+		return nil
+	}
+
+	path := make([]*types.Var, 0, len(sel.Index())-1)
+	owner := sel.Recv()
+
+	for _, idx := range sel.Index()[:len(sel.Index())-1] {
+		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
+
+		if !ok || idx >= structType.NumFields() {
+			return nil
+		}
+
+		field := structType.Field(idx)
+		path = append(path, field)
+		owner = field.Type()
+	}
+
+	return path
+}
+
+// hiddenInterfaceCutMember renders a method promoted from an interface whose own field is hidden from here, selected
+// past an EXPORTED embed of another package that hides a field below it (`type Outer struct{ lib.Handle }` over lib's
+// `Handle{ holder }`, `holder{ decoderI }`): the walk stops at the struct above the first hidden field and names the
+// member go2cs-gen gives it there, `o.Value.Handle.Decode`. A call appends its arguments; a method value binds the
+// group once, over the struct value. Not ok when the FIRST hop is hidden (the interface-hop arm takes that path) or
+// when nothing on the path is hidden.
+func (v *Visitor) hiddenInterfaceCutMember(selectorExpr *ast.SelectorExpr) (string, bool) {
+	sel := v.info.Selections[selectorExpr]
+
+	if sel == nil || sel.Kind() != types.MethodVal || !v.selectionEndsInHiddenInterface(sel) {
+		return "", false
+	}
+
+	path := promotionStructPath(sel)
+
+	if len(path) < 2 || v.embedFieldHiddenFromHere(path[0]) {
+		return "", false
+	}
+
+	cut := v.pathBeforeHiddenEmbed(path)
+
+	if len(cut) == len(path) {
+		return "", false
+	}
+
+	xType := v.info.TypeOf(selectorExpr.X)
+	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
+	receiver := crossPackagePromotionHop(v.convExpr(selectorExpr.X, nil), xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, cut)
+
+	return fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))), true
 }
 
 // interfacePromotionPath returns the embedded fields a method EXPRESSION walks to the embedded interface whose method it
