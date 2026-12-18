@@ -854,6 +854,20 @@ func fnFall(p *byte, x int) int {
 }
 `, "", []string{"var ᴋ0 = p;", "if (x is 1) {", "System.GC.KeepAlive(ᴋ0);", "fallthrough = true;"}, ""},
 	// A case label, evaluated only when the cases before it fail, has no statement before it to declare the temp in.
+	{"fnifpanic.go", `
+func fnIfPanic(p *byte) {
+	if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+		panic("empty")
+	}
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "throw panic(\"empty\");"}, ""},
+	{"fnandpanic.go", `
+func fnAndPanic(i int, b *byte) {
+	if i >= 0 && first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b)))) == 0 {
+		panic("empty")
+	}
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "System.GC.KeepAlive(ᴋ0);", "throw panic(\"empty\");"}, ""},
 	{"fncasebuf.go", `
 func fnCaseBuf(h uintptr, b *byte) int {
 	switch {
