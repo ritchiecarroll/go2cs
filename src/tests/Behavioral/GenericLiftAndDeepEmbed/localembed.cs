@@ -54,12 +54,30 @@ internal static (T, T, T, @string) localWrapped<T>(T v) {
     return (c.Get(), d.Get(), e.Get(), s.String());
 }
 
+internal partial struct fieldThroughLocal_inner<K> /*dyn*/ {
+    internal K x;
+}
+
+internal partial struct fieldThroughLocal_outer<K> /*dyn*/ {
+    public nint ΔK;
+    internal fieldThroughLocal_inner<K> @in;
+}
+
+internal static (nint, K) fieldThroughLocal<K>(K k) {
+    var o = new fieldThroughLocal_outer<K>(ΔK: 1, @in: new fieldThroughLocal_inner<K>(k.ΔCopy()));
+    o.ΔK++;
+    return (o.ΔK, o.@in.x.ΔCopy());
+}
+
 internal static void localEmbedded() {
     var (ok, a) = localEmbeds<nint>(Ꮡ(new gval<nint>()), 7);
     var (no, b) = localEmbeds((@string)"s", (@string)"t");
     var (c, d, e, s) = localWrapped<nint>(5);
     var (f, g, h, t) = localWrapped((@string)"w");
     fmt.Println("local embedded interfaces", ok, a, no, b, c, d, e, s, f, g, h, t);
+    var (n, k) = fieldThroughLocal((@string)"k");
+    var (m, j) = fieldThroughLocal<nint>(9);
+    fmt.Println("field named like a parameter", n, k, m, j);
 }
 
 } // end main_package

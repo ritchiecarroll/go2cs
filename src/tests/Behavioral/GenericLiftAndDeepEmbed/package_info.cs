@@ -59,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("localembed.go", "localembed.cs", "ABQQgo6CggAIDgAOBIKOgoKCpoKCgoKC")]
+[assembly: GoPositionMap("localembed.go", "localembed.cs", "ABQQgo6CggAIDgAOBIKOgoKCAAsKgoyCpoKCgoKCgoKC")]
 [assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEgqaCgoI=")]
 [assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoKC", "76-76:1;117-117:1;143-143:1;147-147:2")]
@@ -88,6 +88,8 @@ public static partial class main_package
     [GoLocalName("entry")] [GoValueClone("k", "v")] internal partial struct Count_entry<K, V> {}
     internal partial struct bag<T> {}
     [GoValueClone("ΔK", "ΔV")] internal partial struct entries_R0<K, V> {}
+    [GoLocalName("inner")] [GoValueClone("x")] internal partial struct fieldThroughLocal_inner<K> {}
+    [GoLocalName("outer")] [GoValueClone("@in")] internal partial struct fieldThroughLocal_outer<K> {}
     [GoValueClone("v")] internal partial struct gval<T> {}
     internal partial struct label {}
     [GoLocalName("ap")] internal partial struct localKinds_ap<V> {}

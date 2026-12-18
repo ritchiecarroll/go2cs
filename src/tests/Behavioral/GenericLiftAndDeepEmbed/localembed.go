@@ -38,10 +38,26 @@ func localWrapped[T any](v T) (T, T, T, string) {
 	return c.Get(), d.Get(), e.Get(), s.String()
 }
 
+// A local type whose field is named like a type parameter it reaches only through another local type renames that
+// field, as any lift over that parameter does.
+func fieldThroughLocal[K comparable](k K) (int, K) {
+	type inner struct{ x K }
+	type outer struct {
+		K  int
+		in inner
+	}
+	o := outer{K: 1, in: inner{k}}
+	o.K++
+	return o.K, o.in.x
+}
+
 func localEmbedded() {
 	ok, a := localEmbeds[int](&gval[int]{}, 7)
 	no, b := localEmbeds("s", "t")
 	c, d, e, s := localWrapped(5)
 	f, g, h, t := localWrapped("w")
 	fmt.Println("local embedded interfaces", ok, a, no, b, c, d, e, s, f, g, h, t)
+	n, k := fieldThroughLocal("k")
+	m, j := fieldThroughLocal(9)
+	fmt.Println("field named like a parameter", n, k, m, j)
 }

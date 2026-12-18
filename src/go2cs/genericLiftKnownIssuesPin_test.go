@@ -6,7 +6,7 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// Pins the five generic-lift shapes docs/KnownIssues.md discloses ("A few generic shapes declared inside a function
+// Pins the four generic-lift shapes docs/KnownIssues.md discloses ("A few generic shapes declared inside a function
 // do not build"). None of them builds today, so none is a behavioral row; each is pinned on the EMISSION instead, so a
 // later change that moves one of them has to move its pin, and with it the Known-issues entry (owner rule of
 // 2026-12-01: a shape that is only disclosed is pinned).
@@ -15,8 +15,9 @@
 //     written from the Go name, `new L<nint>`.
 //  2. A local ALIAS of an anonymous struct over a generic function's type parameters is emitted as a
 //     `global using`, which cannot bind the function's parameters.
-//  3. P3's NIT 2: a local type whose field is named like a type parameter it reaches only through ANOTHER local
-//     named type keeps the field's Go name, so the lift declares `K` twice.
+//  3. Retired: P3's NIT 2, a local type whose field is named like a type parameter it reaches only through ANOTHER
+//     local named type, which kept the field's Go name, now renames it; the row GenericLiftAndDeepEmbed carries it
+//     (fieldThroughLocal in localembed.go).
 //  4. P3's NIT 3: a lift reused through the signature registry takes the READING function's parameter order.
 //  5. P3's FOUND of 2026-12-01: a struct lifted out of a generic function is a different C# type from the same
 //     struct spelled closed, so passing one where the other is declared does not build.
@@ -65,17 +66,6 @@ func swapped[K comparable, V any](m map[K]V) int {
 	return len(out)
 }
 
-// 3. NIT 2.
-func f4[K comparable](k K) int {
-	type inner struct{ x K }
-	type outer struct {
-		K  int
-		in inner
-	}
-	o := outer{K: 1, in: inner{k}}
-	return o.K
-}
-
 // 4. NIT 3.
 func ga[K comparable, V any](k K, v V) []struct {
 	K K
@@ -118,7 +108,7 @@ func plain(e struct {
 func main() {
 	runL("s")
 	mainL()
-	fmt.Println(swapped(map[string]int{"a": 1}), f4("k"), ga("a", 1)[0].K, gb("b", 2)[0].V)
+	fmt.Println(swapped(map[string]int{"a": 1}), ga("a", 1)[0].K, gb("b", 2)[0].V)
 	r := pairs("a", 1)
 	fmt.Println(plain(r[0]))
 }
@@ -170,7 +160,6 @@ func TestGenericLiftKnownIssuesArePinned(t *testing.T) {
 		// Pin 2 moved with the nested-path render (genericArgumentListStart): the path inside the alias is dotted now,
 		// and the alias still names the function's parameters, which a global using cannot bind.
 		{"2. a local alias of a generic anonymous struct is a global using", "global using swapped_pairᴛ1 = go.example.com.main_package.swapped_pair<go.K, go.V>;"},
-		{"3. NIT 2: the field reached through another local type keeps its Go name", "public nint K;"},
 		{"4. NIT 3: the reused lift takes the reading function's parameter order", "internal static slice<ga_R0<V, K>> gb<V, K>(K k, V v)"},
 		// Pin 5 asserts the two declarations as well as the call: a cure keeps the call line and changes one of them.
 		{"5. the lifted struct passed where the closed struct is declared", "fmt.Println(plain(r[0]));"},
