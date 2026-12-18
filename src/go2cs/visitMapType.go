@@ -16,7 +16,50 @@ import (
 
 // Handles map types in context of a TypeSpec
 func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name string) {
+	// An anonymous struct or interface the KEY or the VALUE reaches, at any depth of its composition
+	// (`type M map[string]struct{ X int }`, `map[struct{ A, B int }]string`, `map[string]*struct{…}`), is lifted to a
+	// named type first, named after the map as a named array's element is (visitArrayType). Unlifted, the map's
+	// marker and every literal of the map named the raw `struct{…}`, and the conversion refused it as an unresolved
+	// dynamic type (rc 1). The key and the value lift separately, so each takes a name of its own.
+	v.liftDefinedTypeComponent(mapType.Key, name)
+	v.liftDefinedTypeComponent(mapType.Value, name)
 	v.emitDefinedMapType(v.info.TypeOf(mapType.Key), v.info.TypeOf(mapType.Value), identType, name)
+}
+
+// liftDefinedTypeComponent lifts every anonymous struct or interface a defined map's key or value type, or a defined
+// array's composed element type, reaches, as a named struct's field does (visitStructType): a nested map's key and value
+// (`type N map[string]map[struct{ A int }]struct{ B int }`) are two literals and take two lifts. The walk stops at each
+// literal it finds, whose own fields lift with it. extractStructType and extractInterfaceType's predicates already
+// exclude the empty struct and the empty interface, which map to EmptyStruct and any.
+//
+// A literal that mentions a type parameter (`type L map[string]struct{ V T }` in a generic function, `type G[T any]
+// map[string]struct{ X T }`) is not lifted: a lift is a non-generic type, which would name an unbound T (CS0246). It
+// stays raw, and the conversion refuses it by name as an unresolved dynamic type. A func-typed component (`map[string]
+// func(int) struct{ Y int }`) is not walked, as no lift site walks into a func type.
+func (v *Visitor) liftDefinedTypeComponent(component ast.Expr, name string) {
+	for _, literal := range allAnonymousTypeLiterals(typeSyntaxOf(component), func(candidate ast.Expr) bool {
+		switch typed := candidate.(type) {
+		case *ast.StructType:
+			return !isEmptyStruct(typed)
+		case *ast.InterfaceType:
+			return !isEmptyInterface(typed)
+		}
+
+		return false
+	}) {
+		literalType := v.getType(literal, false)
+
+		if literalType == nil || literalMentionsTypeParam(literalType) || v.liftedTypeExists(literal) {
+			continue
+		}
+
+		switch typed := literal.(type) {
+		case *ast.StructType:
+			v.visitStructType(typed, literalType, name, nil, true, nil)
+		case *ast.InterfaceType:
+			v.visitInterfaceType(typed, literalType, name, nil, true, nil)
+		}
+	}
 }
 
 // emitDefinedMapType writes a defined map type's declaration from its key and value types. A defined type over

@@ -512,6 +512,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]
+    public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]
@@ -2046,6 +2049,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedInterfacePointerMethodSet() => CheckTarget("NamedInterfacePointerMethodSet");
+
+    [TestMethod]
+    public void CheckNamedMapAnonElement() => CheckTarget("NamedMapAnonElement");
 
     [TestMethod]
     public void CheckNamedMapClone() => CheckTarget("NamedMapClone");

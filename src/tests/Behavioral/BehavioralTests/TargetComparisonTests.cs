@@ -529,6 +529,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckConstraints() => CheckTarget("Constraints");
 
     [TestMethod]
+    public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
+
+    [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
 
     [TestMethod]
@@ -2096,6 +2099,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedInterfacePointerMethodSet() => CheckTarget("NamedInterfacePointerMethodSet");
+
+    [TestMethod]
+    public void CheckNamedMapAnonElement() => CheckTarget("NamedMapAnonElement");
 
     [TestMethod]
     public void CheckNamedMapClone() => CheckTarget("NamedMapClone");

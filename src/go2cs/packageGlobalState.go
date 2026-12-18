@@ -508,6 +508,11 @@ var (
 	packageDeclaredAnonStructLiftNames map[string]string
 )
 
+// packageConversionOnlyInterfaceLiterals holds the signature of every non-empty anonymous interface literal this
+// conversion's visited files write only as a conversion's target (collectConversionOnlyInterfaceLiterals), the literals
+// the conversion itself lifts. Guarded by packageLock.
+var packageConversionOnlyInterfaceLiterals map[string]bool
+
 // packagePublicLiftNames holds the package-level lifts this package has DECLARED public: publicized
 // (isPublicizedLiftedType) or public by the name rule, and never a function-local lift, which
 // localTypeAccess pins internal whatever its name reads. A reuse that needs a public type may take
