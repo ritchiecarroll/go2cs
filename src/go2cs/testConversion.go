@@ -4172,6 +4172,21 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		exportedTypeAliases = map[string]string{}
 		packageEmittedTypeAccess = bridgeAccess
 
+		// Import force hooks belong to the emission unit that DECIDED them: each forcing target is
+		// spelled against that unit's own scope (rootQualifyIfAmbiguous, forcingTargetShadowed). The
+		// external variant's hooks are written into package_test_info.cs below, so it contributes none
+		// to the bridge unit. Before this, the external write merged its hooks into this file, where a
+		// merge keeps the FRESH entry, and replaced the bridge's own decision for every import both
+		// variants share. gorilla/websocket: the bridge rooted `go.net.http_package` because its
+		// `using net = go.net_package;` alias shadows the leading segment; the external package does
+		// not import `net`, so it spelled `net.http_package`, and that spelling landed under the alias
+		// (CS0426).
+		savedImportInits := packageImportInits
+
+		if !bridgeVariant {
+			packageImportInits = map[string]string{}
+		}
+
 		bridgeAnchored.install()
 		metadataAnchorClassPrefix = internalAnchor
 		packageMethodHolders = bridgeHolders
@@ -4182,6 +4197,7 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		cgoPseudoPackageStampElsewhere = true
 		err = writePackageInfoFile(unitPath, true)
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
+		packageImportInits = savedImportInits
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
@@ -4196,7 +4212,17 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 	testAnchored.install()
 	metadataAnchorClassPrefix = testAnchor
 	packageMethodHolders = testHolders
+
+	// The same rule in the other direction: the bridge variant's hooks were written into the bridge
+	// unit above, spelled for that unit's scope, so it contributes none to package_test_info.cs.
+	savedImportInits := packageImportInits
+
+	if bridgeVariant {
+		packageImportInits = map[string]string{}
+	}
+
 	err := writePackageInfoFile(testInfoPath, true)
+	packageImportInits = savedImportInits
 	packageMethodHolders = variantHolders
 
 	return unitName, err
