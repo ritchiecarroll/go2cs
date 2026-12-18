@@ -741,6 +741,118 @@ func fnIfInit(h uintptr, b *byte) int {
 	return 1
 }
 `, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0)", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// A function literal in a loop condition declares its temps in its own body, where they read the pointer each time the
+	// literal runs: the condition converts as Go runs it (the while, three-clause and && forms).
+	{"fnlitcond.go", `
+func fnLitCond(b *byte, words [][]byte) int {
+	n := 0
+	for func() bool { r, _, _ := syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b))); return r != 0 }() {
+		n++
+		b = &words[n][0]
+	}
+	return n
+}
+`, "", []string{"while (func(", "var ᴋ0 = Ꮡb;", "(uintptr)ᴋ0);", "System.GC.KeepAlive(ᴋ0);", "return r != 0;"}, ""},
+	{"fnlitthree.go", `
+func fnLitThree(b *byte) int {
+	n := 0
+	for i := 0; func() bool { r, _, _ := syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b))); return r != 0 }(); i++ {
+		n++
+	}
+	return n
+}
+`, "", []string{"for (nint i = 0; func(", "var ᴋ0 = b;", "(uintptr)ᴋ0);", "System.GC.KeepAlive(ᴋ0);", "return r != 0;"}, ""},
+	{"fnlitand.go", `
+func fnLitAnd(b *byte) int {
+	n := 0
+	for n < 10 && func() bool { return first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b)))) != 0 }() {
+		n++
+	}
+	return n
+}
+`, "", []string{"func(", "var ᴋ0 = b;", "(uintptr)ᴋ0);", "System.GC.KeepAlive(ᴋ0);", "return ᴛ"}, ""},
+	// A condition's KeepAlive drains after the first statement converted after it; when that statement is a jump, the
+	// KeepAlive goes before it, as a return's does, or it would be unreachable and nothing would hold the box during the
+	// call in an optimized build.
+	{"fnbrkcond.go", `
+func fnBrkCond(b *byte, stop bool) int {
+	n := 0
+	for n < 10 && first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b)))) != 0 {
+		if stop {
+			break
+		}
+		n++
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "if (stop) {", "System.GC.KeepAlive(ᴋ0);", "break;"}, ""},
+	{"fnifbrk.go", `
+func fnIfBrk(p *byte) int {
+	n := 0
+	for {
+		if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+			break
+		}
+		n++
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "break;"}, ""},
+	{"fnifcont.go", `
+func fnIfCont(p *byte) int {
+	n := 0
+	for n < 10 {
+		n++
+		if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+			continue
+		}
+		n++
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "continue;"}, ""},
+	{"fnifgoto.go", `
+func fnIfGoto(p *byte) int {
+	n := 0
+again:
+	n++
+	if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 && n < 10 {
+		goto again
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "goto again;"}, ""},
+	// A labeled break out of the inner loop is a goto to the outer loop's break label.
+	{"fnlblbrk.go", `
+func fnLblBrk(p *byte) int {
+	n := 0
+outer:
+	for n < 10 {
+		for {
+			if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+				break outer
+			}
+			n++
+		}
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "goto break_outer;"}, ""},
+	// A fallthrough is a flag assignment followed by the next case, so a KeepAlive drained at it is already reachable.
+	{"fnfall.go", `
+func fnFall(p *byte, x int) int {
+	n := 0
+	if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+		switch x {
+		case 1:
+			fallthrough
+		case 2:
+			n++
+		}
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (x is 1) {", "System.GC.KeepAlive(ᴋ0);", "fallthrough = true;"}, ""},
 	// A case label, evaluated only when the cases before it fail, has no statement before it to declare the temp in.
 	{"fncasebuf.go", `
 func fnCaseBuf(h uintptr, b *byte) int {
