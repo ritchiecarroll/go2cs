@@ -386,7 +386,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 									v.outputBuilder.WriteString("var " + temp)
 									commBoxDecls = append(commBoxDecls, fmt.Sprintf("%s.%s(%s);", target, valueAssignMethod(lhsType), temp))
 								} else {
-									boundName, boxDecl = v.selectCommBinding(lhs, assignStmt.Tok == token.DEFINE)
+									boundName, boxDecl = v.selectCommBinding(lhs, assignStmt.Tok == token.DEFINE, selectReceivedType(v.getType(unaryExpr.X, false)))
 									v.outputBuilder.WriteString(boundName)
 
 									if boxDecl != "" {
@@ -405,7 +405,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 										}
 									}
 
-									boundName, boxDecl = v.selectCommBinding(assignStmt.Lhs[1], assignStmt.Tok == token.DEFINE)
+									boundName, boxDecl = v.selectCommBinding(assignStmt.Lhs[1], assignStmt.Tok == token.DEFINE, types.Typ[types.Bool])
 									v.outputBuilder.WriteString(boundName)
 
 									if boxDecl != "" {
@@ -540,7 +540,11 @@ func (v *Visitor) sendRegistration(chanOperand string, sendValue string, operato
 // A non-escaping binding keeps the direct `out var <name>` form (preserving the shadow-rename
 // path — convExpr renders the analyzed name, e.g. `errΔ5`), and an ASSIGN-mode rebind of an
 // existing boxed local already writes through its ref alias — both unchanged, no churn.
-func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName string, boxDecl string) {
+//
+// received is the type the slot receives: the channel's element type for the value, bool for the
+// second (ok) value. An ASSIGN-mode target of another type the value is only assignable to (see
+// selectReceiveConverts) receives into a temp, stored as the clause body's first statement.
+func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool, received types.Type) (boundName string, boxDecl string) {
 	if isDefine {
 		if ident, ok := lhs.(*ast.Ident); ok && ident.Name != "_" {
 			if obj := v.info.Defs[ident]; obj != nil && v.identHasHeapBox(obj, v.getIdentType(ident)) {
@@ -552,30 +556,20 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName stri
 		}
 	}
 
-	// A MAP ELEMENT target (`case m[k] = <-ch:`) is a C# indexer, which cannot take an `out` slot (CS0206):
-	// receive into a temp and store it as the clause body's first statement. Go evaluates the target's
-	// operands only for the chosen case, after the receive, which is where the store runs.
+	// A MAP ELEMENT target (`case m[k] = <-ch:`) is a C# indexer, which cannot take an `out` slot (CS0206), and a
+	// target whose type differs from the received one takes no conversion in an `out` slot (CS1503): receive into a
+	// temp and store it as the clause body's first statement, converted as an assignment converts. Go evaluates the
+	// target's operands only for the chosen case, after the receive, which is where the store runs.
 	if !isDefine {
-		if index, ok := ast.Unparen(lhs).(*ast.IndexExpr); ok {
-			if xType := v.info.TypeOf(index.X); xType != nil {
-				_, isMap := xType.Underlying().(*types.Map)
+		if isMap, converts := v.selectMapElementTarget(lhs), v.selectReceiveConverts(lhs, received); isMap || converts {
+			tempName := v.getTempVarName(valueAssignTempRoot(lhs))
+			value := tempName
 
-				// A type parameter constrained `~map[K]V` indexes the same way.
-				if tp, isTypeParam := types.Unalias(xType).(*types.TypeParam); isTypeParam && typeParamMapCore(tp) != nil {
-					isMap = true
-				}
-
-				if isMap {
-					tempName := v.getTempVarName(valueAssignTempRoot(lhs))
-
-					// The store renders as an assignment's target does: a READ of a map of arrays takes the
-					// zero-factory indexer, which has no setter.
-					indexContext := DefaultIndexExprContext()
-					indexContext.isAssignmentTarget = true
-
-					return "var " + tempName, fmt.Sprintf("%s = %s;", v.convExpr(lhs, []ExprContext{indexContext}), tempName)
-				}
+			if converts {
+				value = v.selectReceivedValue(lhs, received, tempName)
 			}
+
+			return "var " + tempName, v.selectReceiveStore(lhs, isMap, value)
 		}
 	}
 
@@ -590,6 +584,93 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool) (boundName stri
 	}
 
 	return v.convExpr(lhs, nil), ""
+}
+
+// selectReceivedType returns the type a receive from a value of channel type t yields: its element type, read through
+// a type parameter's channel core; nil when t has no channel core.
+func selectReceivedType(t types.Type) types.Type {
+	if channel := typeChanCore(t); channel != nil {
+		return channel.Elem()
+	}
+
+	return nil
+}
+
+// selectMapElementTarget reports whether a comm clause's target is a map element (`case m[k] = <-ch:`), which a C#
+// indexer stores and no `out` slot can name (CS0206). A type parameter constrained `~map[K]V` indexes the same way.
+func (v *Visitor) selectMapElementTarget(lhs ast.Expr) bool {
+	index, ok := ast.Unparen(lhs).(*ast.IndexExpr)
+
+	if !ok {
+		return false
+	}
+
+	xType := v.info.TypeOf(index.X)
+
+	if xType == nil {
+		return false
+	}
+
+	if tp, isTypeParam := types.Unalias(xType).(*types.TypeParam); isTypeParam {
+		return typeParamMapCore(tp) != nil
+	}
+
+	_, isMap := xType.Underlying().(*types.Map)
+
+	return isMap
+}
+
+// selectReceiveConverts reports whether an ASSIGN-mode comm clause target has a type other than the one received,
+// which Go assigns (the value is assignable to it) and a C# `out` slot cannot: `out` takes no conversion at all, not
+// even an implicit one (CS1503). The shapes are a defined pointer or slice type and its underlying literal
+// (`type np *node`: a `chan np` into a `*node`, or a `chan *node` into an `np`), a concrete value into an interface
+// (`case err = <-errc:` on a `chan *MyErr`), and a defined bool for the ok value.
+func (v *Visitor) selectReceiveConverts(lhs ast.Expr, received types.Type) bool {
+	if received == nil {
+		return false
+	}
+
+	if ident, ok := ast.Unparen(lhs).(*ast.Ident); ok && ident.Name == "_" {
+		return false
+	}
+
+	lhsType := v.getType(lhs, false)
+
+	return lhsType != nil && !types.Identical(lhsType, received)
+}
+
+// selectReceivedValue returns the temp a converting comm clause received into, converted to the target's type as an
+// assignment converts its value. The temp has no AST of its own, so it takes the by-type conversion every
+// converter-minted temp bound for a typed slot takes (spreadResultForParam, as a spread argument and a forwarded
+// result do): a non-empty interface takes the interface conversion (the adapter a pointer needs, and its implement
+// record); the empty interface takes the typed-nil boundary, so a nil *T stays Go's non-nil interface over a nil
+// pointer (`b = bᴛ1.OrTypedNil();`, as the plain assignment's `b = p.OrTypedNil()`); a func type of another delegate
+// takes the nil-safe delegate copy; every other assignable pair is an implicit C# conversion.
+func (v *Visitor) selectReceivedValue(lhs ast.Expr, received types.Type, tempName string) string {
+	return v.spreadResultForParam(v.getType(lhs, false), received, tempName)
+}
+
+// selectReceiveStore renders the clause body's first statement for a comm clause that received into a temp: the
+// store of value into the target, written as an assignment writes it. A map element renders as an assignment's
+// target (a READ of a map of arrays takes the zero-factory indexer, which has no setter), and a deref-aliased pointer
+// repoints its box and re-aliases (see selectRepointedPointerBinding).
+func (v *Visitor) selectReceiveStore(lhs ast.Expr, isMap bool, value string) string {
+	if isMap {
+		indexContext := DefaultIndexExprContext()
+		indexContext.isAssignmentTarget = true
+
+		return fmt.Sprintf("%s = %s;", v.convExpr(lhs, []ExprContext{indexContext}), value)
+	}
+
+	if boxName, reAlias := v.selectRepointedPointerBinding(lhs); boxName != "" {
+		if reAlias == "" {
+			return fmt.Sprintf("%s = %s;", boxName, value)
+		}
+
+		return fmt.Sprintf("%s = %s; %s", boxName, value, reAlias)
+	}
+
+	return fmt.Sprintf("%s = %s;", v.convExpr(lhs, nil), value)
 }
 
 // selectRepointedPointerBinding returns the box a comm clause receives into when its ASSIGN-mode target is a

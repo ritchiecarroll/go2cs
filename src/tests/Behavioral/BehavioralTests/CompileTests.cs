@@ -3373,6 +3373,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSelectRecvCommShadowRename() => CheckTarget("SelectRecvCommShadowRename");
 
     [TestMethod]
+    public void CheckSelectRecvConvertedTarget() => CheckTarget("SelectRecvConvertedTarget");
+
+    [TestMethod]
     public void CheckSelectRecvMapElement() => CheckTarget("SelectRecvMapElement");
 
     [TestMethod]
