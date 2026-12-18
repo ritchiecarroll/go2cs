@@ -140,7 +140,9 @@ func fieldCollidesWithOwnerType(fieldName string, xType types.Type) bool {
 		return true
 	}
 
-	named, ok := xType.(*types.Named)
+	// An alias owner (zaptest's `type Buffer = ztest.Buffer`) answers for the type it denotes: the field was
+	// renamed against THAT declaration, and the access must spell the same name (CS0117 otherwise).
+	named, ok := types.Unalias(xType).(*types.Named)
 
 	if !ok {
 		return false
