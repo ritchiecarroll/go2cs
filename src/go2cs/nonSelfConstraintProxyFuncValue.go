@@ -39,7 +39,7 @@
 // lambda carries Go's name for the function (`[GoWrapper("One[...]", "example/lib")]`), so runtime.FuncForPC reads
 // `example/lib.One[...]`, and its frame is elided as Go elides the instantiation wrapper:
 //
-//	h := lib.One[*item]           var h = GoFuncValue.Of<Func<ж<item>, @string>>("example/lib.One[*example.item]",
+//	h := lib.One[*item]           var h = golib.GoFuncValue.Of<Func<ж<item>, @string>>("example/lib.One[*example.item]",
 //	                                  [GoWrapper("One[...]", "example/lib")] (ж<item> ᴛ0) => lib.One<itemжNamerᴾ>(ᴛ0));
 
 package main
@@ -263,7 +263,7 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 	lambda := fmt.Sprintf("%s(%s) => %s", v.funcValueWrapperAttribute(fn), strings.Join(declarations, ", "), call)
 
 	// One delegate per instantiation, shared by every site and package (golib GoFuncValue), so its identity is Go's.
-	return fmt.Sprintf("GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), v.funcValueKey(fn, instance), lambda), true
+	return fmt.Sprintf("golib.GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), v.funcValueKey(fn, instance), lambda), true
 }
 
 // reportFuncValueAnonymousStructTypeArgs warns (GO2CS2026) at each generic function in file taken as a value, not
