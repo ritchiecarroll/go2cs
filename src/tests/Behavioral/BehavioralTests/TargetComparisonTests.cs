@@ -1213,6 +1213,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericConstraintRecord() => CheckTarget("GenericConstraintRecord");
 
     [TestMethod]
+    public void CheckGenericDefinedForeignShapes() => CheckTarget("GenericDefinedForeignShapes");
+
+    [TestMethod]
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]

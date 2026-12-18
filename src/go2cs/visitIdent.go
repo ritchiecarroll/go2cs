@@ -117,12 +117,14 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		// `type IpMaskString IpAddressString` wraps a `[16]byte`, and `IpAddrString`'s own clone
 		// needs a strongly-typed `Clone()` on it. The stamp rides the accessibility record where one
 		// is written, so the declaration here reads as the bare `[GoType]` wrapper it is.
-		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord+wrapperValueCloneAttr(identType))
+		//
+		// A GENERIC defined type (`type ID[T any] int`) declares its type parameters and constraints, as
+		// the array and map shells do; without them the declaration is a non-generic struct over the uses'
+		// `ID<T>` (CS0308).
+		typeParams, constraints := v.getGenericDefinition(identType)
+		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType))
 
-		// The type-parameter list rides the DECLARATION only: the recorded name stays the bare
-		// identifier so the accessibility record, the lifted-type map and every use site keep
-		// their existing spelling (uses render the parameters through their own type resolution).
-		v.writeString(target, "%s%spartial struct %s%s;", inlineAttrs, access, getSanitizedIdentifier(name), goTypeComment)
+		v.writeString(target, "%s%spartial struct %s%s%s%s;", inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	}
 
 	v.writePendingTypeComment(target, identType)

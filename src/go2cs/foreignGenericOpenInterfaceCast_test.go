@@ -415,7 +415,7 @@ func main() {
 
 // TestForeignClosedInstantiationsKeptOnTheClosedRoute pins the closed conversions the F2 cure leaves on the closed
 // route, each of which still collides when two instantiations meet (docs/KnownIssues.md, "Two closed conversions of
-// another package's generic type that stay on the closed route still do not build"). Each pair records two closed
+// another package's generic type that keep their own adapter do not build"). Each pair records two closed
 // instantiations and both casts name one non-generic adapter, which go2cs-gen then declares twice (CS0102, CS0111,
 // CS0579, CS8646): an argument-dependent pair (Entry[string, int] and Entry[string, bool] as Keyed, `Key() K` against
 // `Key() string`), an interface instantiated with the type's argument (Fixed[int] as Conv[int, int], Fixed[string] as
