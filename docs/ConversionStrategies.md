@@ -5727,8 +5727,9 @@ public static float64 Area(this ref Circle c) {
 adapter lambda's parameter ([Reading Converted Code](#reading-converted-code-names-and-glyphs)). Each
 adapter holds the original box, so a method called through it acts on the same `Circle`. The adapters
 sit in a new slice, though, so a callee that writes the slice itself (assigns an element, appends, sorts)
-would write the copy: go2cs refuses such a call by name with
-[`GO2CS2006`](DiagnosticCodes.md) instead of converting it. A `[]Shape`
+would write the copy, and one that keeps it past the call (in a closure or a `go` statement), or a call a
+`defer` or `go` statement runs later, would read the copy after the caller's writes: go2cs refuses such a
+call by name with [`GO2CS2006`](DiagnosticCodes.md) instead of converting it. A `[]Shape`
 argument already satisfies the constraint, so `totalArea(shapes)` stays as Go writes it.
 
 **An operator type set becomes `System.Numerics` operator interfaces**, so `+`, `==` and `<` compile on

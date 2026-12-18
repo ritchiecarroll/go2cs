@@ -4111,6 +4111,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckVariadicClosureSpread() => CheckTarget("VariadicClosureSpread");
 
     [TestMethod]
+    public void CheckVariadicConstraintProxy() => CheckTarget("VariadicConstraintProxy");
+
+    [TestMethod]
     public void CheckVariadicFuncFields() => CheckTarget("VariadicFuncFields");
 
     [TestMethod]

@@ -4114,6 +4114,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckVariadicClosureSpread() => CheckTarget("VariadicClosureSpread");
 
     [TestMethod]
+    public void CheckVariadicConstraintProxy() => CheckTarget("VariadicConstraintProxy");
+
+    [TestMethod]
     public void CheckVariadicFuncFields() => CheckTarget("VariadicFuncFields");
 
     [TestMethod]

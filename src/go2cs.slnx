@@ -1950,6 +1950,8 @@
     <Project Path="tests/Behavioral/VariadicBoxReceiver/VariadicBoxReceiver.csproj" />
     <Project Path="tests/Behavioral/VariadicClosureArgument/VariadicClosureArgument.csproj" />
     <Project Path="tests/Behavioral/VariadicClosureSpread/VariadicClosureSpread.csproj" />
+    <Project Path="tests/Behavioral/VariadicConstraintProxy/VariadicConstraintProxy.csproj" />
+    <Project Path="tests/Behavioral/VariadicConstraintProxy/lib/VariadicConstraintProxy.lib.csproj" />
     <Project Path="tests/Behavioral/VariadicFuncFields/VariadicFuncFields.csproj" />
     <Project Path="tests/Behavioral/VariadicFuncTypeAssert/VariadicFuncTypeAssert.csproj" />
     <Project Path="tests/Behavioral/VariadicFuncValues/VariadicFuncValues.csproj" />

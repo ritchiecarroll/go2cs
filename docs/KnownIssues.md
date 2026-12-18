@@ -3057,6 +3057,50 @@ the two conversions name different adapters.
      (src/go2cs), which asserts every closed record and cast, so a cure of any class turns it red; dropping the
      shapeWitnessArity condition turns it red too. The workaround is read, not built. -->
 
+## A generic callee can miss a write made to a widened `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
+
+**Symptom.** A generic function declares a `[]N` or `...N` parameter, `N` constrained by a method-set interface, and
+is called with a `[]*T`. During the call something writes an element of the caller's slice, and the callee then reads
+that element: Go reads the new element, the converted program the old one, so its output differs from Go's, with no
+diagnostic. go2cs refuses the call by name ([`GO2CS2006`](DiagnosticCodes.md)) where the callee keeps the slice past
+the call, or itself makes a call that can run code its caller supplies and then reads the slice again: a call through
+any func value (a parameter, a local, a struct field, a map element, a value of a `~func` type parameter), or a call
+of a method of an interface or of a type parameter other than the slice's own element type. These writes it does not
+see, and the program converts and differs:
+- a callback the callee hands to a declared function, which calls it. `go/ast`'s `walkList(v, list)`: `Walk` calls
+  `v.Visit`, so a visitor that replaces `n.List[i]` mid-walk is not seen by the rest of the walk;
+- a func value held by a concrete type whose method the callee calls: with `func (o Opts) Run() { o.F() }`, a
+  callee that calls `o.Run()` runs the caller's `F`;
+- a write made by an element's own method, or through a package variable that holds the caller's slice by any
+  declared function the callee calls; and another goroutine writing it while the callee waits.
+
+The refusal also over-approximates, so some calls that cannot differ from Go are refused: a call that writes
+nothing, a deferred call (`defer f()`) that runs after every read, and a call through a func value whose code is in
+fact known. Copying the slice explicitly before the call converts all of these.
+
+**Cause.** go2cs passes such an argument as an element-wise copy (`builtin.widen`). Each element of the copy is an
+adapter over the caller's pointer, so a method call reaches the same object, but the copy is a new slice, and a write
+to the caller's slice after the copy is made does not reach it.
+
+**Workaround.** Declare the parameter as `[]*T`, so the caller's slice is passed as it is, or copy the slice
+explicitly before the call, so that in Go too the write does not reach what the callee reads.
+<!-- 2026-12-16 (C1, cut A fold, COORD 20261216T191243Z ruling (b), 20261216T195622Z direct): measured at a07c4dd647 with a probe whose callee
+     calls a func parameter that writes items[0] (Apply(items, f), ApplyV(f, items...)): Go printed z, the converted
+     program x. The callback that the callee itself calls is now refused by name (callbackBeforeRead,
+     sliceWideningWriteRefusals.go); the cases above are what that check cannot see.
+     2026-12-16 (C1, COORD 20261216T213034Z ruling, 20261216T220401Z arm A + (i)): the predicate is inverted. A
+     reviewer close-check of 52f8283b0a found nine call shapes that still converted where Go prints z (g := f; g(),
+     g := v.Visit; g(), (f)(), o.F(), range over funcs, m["k"](), v.(Visitor).Visit(), Visitor.Visit(v), a ~func
+     type parameter). Now any call that is not a declared function or a concrete method refuses, except the element
+     type's own methods (including through a local only ever assigned one), a closure used only as `_ = h`, len/cap
+     reads, and reads in the call's own arguments. Fold (COORD 20261217T010818Z): a method promoted from an
+     interface embedded in a concrete struct (w.Visit() with type Wrap struct{ Visitor }) and a local reassigned by a
+     range clause (for _, f = range fs) refuse now; both converted silently at 2dde99f010. Census before the cut, on the final predicate: std 5 targets 4 sites
+     0 refused, client-go 0 sites, behavioral 16 sites 0 refused. Census of the reach, before the
+     cut: std on 5 targets has 4 widened sites, all go/ast walkList, each reachable through Walk's v.Visit; client-go
+     tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
+     seat. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
