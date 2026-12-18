@@ -224,15 +224,11 @@ security release.
 
 **Known issues.**
 
-- **Under Native AOT, code that often converts a function to a Go-defined func type is markedly slower.** Native AOT
-  builds of code that frequently converts functions to Go-defined func types (for example, an AST visitor passed to a
-  walk on every node) run markedly slower in this release than in earlier ones, because each such conversion goes
-  through reflection; JIT builds are unaffected, and the next release fixes it
-  ([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
-  tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
-  <!-- COORD's dispatch 2026-12-04T07:49:25Z, item 1d, the line accepted by the owner ("C is fine, fix it in .6"). The
-       conversion is golib builtin.NilSafeDelegateConversion (Delegate.CreateDelegate over the source's Method), which
-       every conversion to a defined func type takes since the defined-func-type delegates (train 10, d62a18c559). -->
+  <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): a first bullet,
+       "Under Native AOT, code that often converts a function to a Go-defined func type is markedly slower", is removed
+       with its Known issues entry. 1.26.12.1 carries the fix (8af9691a5a, on master since 12-04, in the release branch)
+       and no published release carried the slow form (it arrived with train 10, d62a18c559, after nuget-1.26.11.1). It
+       was the line COORD's dispatch 20261204T074925Z item 1d gave, accepted by the owner ("C is fine, fix it in .6"). -->
 - **The standard library's async twins make a Native AOT executable larger**
   ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
 - **In optimized code, `runtime.Caller` can report an earlier line of the calling function**; converted tests are not

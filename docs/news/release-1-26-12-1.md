@@ -554,14 +554,10 @@
        (O2a, field twins), the W9 seats the owner ruled; 2026-12-07 claude/g-clr-named-wrapper-twin (O2b, named-wrapper
        twins, generic and anonymous owners, the named-array admit). -->
 
-- **Newly described: under Native AOT, code that often converts a function to a Go-defined func type is markedly
-  slower.** Native AOT builds of code that frequently converts functions to Go-defined func types (for example, an AST
-  visitor passed to a walk on every node) run markedly slower in this release than in earlier ones, because each such
-  conversion goes through reflection; JIT builds are unaffected, and the next release fixes it
-  ([Known issues](../KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
-  tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
-  <!-- 2026-12-04 (G): COORD's dispatch 20261204T074925Z item 1d, the line the owner accepted ("C is fine, fix it in
-       .6"), word for word. -->
+  <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): a bullet "Newly
+       described: under Native AOT, code that often converts a function to a Go-defined func type is markedly slower"
+       is removed with its Known issues entry. This release carries the fix (8af9691a5a, a nil-safe delegate copy with no
+       reflection, on master since 12-04), and no published release carried the slow form. -->
 - **Newly described: the standard library's async twins make a Native AOT executable larger.** The `go.*` packages
   carry their twins from this release, and a Native AOT publish compiles them whether or not the program opts in
   ([Known issues](../KnownIssues.md#native-aot-async-twins-size)).

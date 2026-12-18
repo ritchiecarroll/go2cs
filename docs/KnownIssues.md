@@ -654,28 +654,13 @@ after 1.26.12.1: the twins move out of the class the packages' extension host re
 assemblies become trimmable, so that a publish leaves out the standard-library code a program never calls.
 The plan to close this gap is on the [Roadmap](Roadmap.md#closing-the-native-aot-size-gap).
 
-## Under Native AOT, converting a function to a Go-defined func type is slow {#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow}
-
-**Symptom.** A Native AOT executable whose code often converts a function to a func type that Go code declared with
-`type` runs markedly slower with the `go.*` 1.26.12.1 packages than with earlier ones. A typical case is an AST
-visitor passed to a walk on every node: `go/ast`'s `Inspect`, for one, converts the function it is given to its own
-func type each time it is called. A program run under the JIT is not affected.
-
-**Cause.** Since 1.26.12.1 a func type declared with `type` is a C# delegate of its own
-([Every defined func type declares its own delegate](ConversionStrategies-Reference/struct-types.md#every-defined-func-type-declares-its-own-delegate)).
-A conversion to it builds the new delegate from the function's target and method through reflection, which the JIT
-makes cheap and Native AOT does not.
-
-**Workaround.** Publish such a program without Native AOT: the converted project's default `dotnet publish`
-(ReadyToRun) runs the same code under the JIT. Where the Go code allows, convert the function once, outside the loop,
-and reuse the converted value. The next release fixes it; it is tracked in
-[issue #43](https://github.com/ritchiecarroll/go2cs/issues/43).
-<!-- 2026-12-04 (G), the .5 release docs seat: COORD's dispatch 20261204T074925Z item 1d gives the line the owner
-     accepted ("C is fine, fix it in .6"); this entry states it with no figure, as the dispatch asks. The conversion is
-     golib's builtin.NilSafeDelegateConversion (src/core/golib/builtin.DelegateConversions.cs: Delegate.CreateDelegate
-     over the source's Target and Method), which every conversion to a defined func type takes since the
-     defined-func-type delegates (train 10, merge d62a18c559); go/ast's Inspect at b84fd81611:
-     src/core/go/ast/walk.cs `Walk(new inspectorᴠVisitor(builtin.NilSafeDelegateConversion<inspector, Func<Node, bool>>(f)), node);`. -->
+<!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): the entry "Under Native
+     AOT, converting a function to a Go-defined func type is slow" is removed, not moved under "Issues in older
+     versions". No published release carried the defect: it arrived with the defined-func-type delegates (train 10,
+     d62a18c559), which nuget-1.26.11.1 (the last release on NuGet) does not contain, and the fix, 8af9691a5a (a
+     conversion to a defined func type copies the delegate nil-safely, with no reflection), is on master since 12-04
+     and in the 1.26.12.1 release branch. Only a build from master between those two commits ran slow, and no page
+     serves that reader. Issue #43 closes at the T39 landing. -->
 
 ## A single-file publish with composite ReadyToRun runs out of memory
 
