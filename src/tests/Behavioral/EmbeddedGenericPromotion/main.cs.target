@@ -86,7 +86,7 @@ partial struct genPtr<T> {
     /*embed*/ public ж<EmbeddedGenericPromotion.lib_package.Indexer<T>> Indexer;
 }
 
-internal static void main() {
+internal static partial void main() {
     PodLister pl = new podLister(lib.New<ж<Pod>>("default", Ꮡ(new Pod(Name: "a")), Ꮡ(new Pod(Name: "b"))));
     var (pods, _) = pl.List("x");
     var (p, _) = pl.Get(1);

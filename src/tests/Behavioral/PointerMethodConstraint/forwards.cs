@@ -10,7 +10,7 @@ internal partial interface inlineSet_PT<T> /*dyn*/ {
     void Set(@string _);
 }
 
-internal static void inlineSet<T, PTΔinlineSet_PT>(ж<T> p, @string s)
+internal static partial void inlineSet<T, PTΔinlineSet_PT>(ж<T> p, @string s)
     /* where PT : inlineSet_PT<T> (erased: PT renders as ж<T>) */
     where PTΔinlineSet_PT : struct, inlineSet_PTΔshape<ж<T>, T>
 {
@@ -32,7 +32,7 @@ public static T InlineForward<T, PTΔInlineForward_PT>(@string s)
     return v.ΔCopy();
 }
 
-public static @string CoverForward<T, PTΔSetGetter>(@string s)
+public static partial @string CoverForward<T, PTΔSetGetter>(@string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
@@ -66,7 +66,7 @@ partial interface Stamper<T> {
     T Keep(T _);
 }
 
-internal static T keepTwice<T, PTΔKeeper>(ж<T> p, T o)
+internal static partial T keepTwice<T, PTΔKeeper>(ж<T> p, T o)
     /* where PT : Keeper[T] (erased: PT renders as ж<T>) */
     where PTΔKeeper : struct, KeeperΔshape<ж<T>, T>
 {
@@ -76,7 +76,7 @@ internal static T keepTwice<T, PTΔKeeper>(ж<T> p, T o)
     return PTΔKeeper.Keep(p, o);
 }
 
-public static T StampForward<T, PTΔStamper>(@string s, T o)
+public static partial T StampForward<T, PTΔStamper>(@string s, T o)
     /* where PT : Stamper[T] (erased: PT renders as ж<T>) */
     where PTΔStamper : struct, StamperΔshape<ж<T>, T>
 {

@@ -65,15 +65,15 @@ internal static T sumInline<T>(T a, T b)
     where T : /* interface{~int | ~float64} */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
-internal static @string str<T>(T v)
+internal static partial @string str<T>(T v)
     where T : Stringish
 { return v.String(); }
 
-internal static @string describe<T>(T v)
+internal static partial @string describe<T>(T v)
     where T : NumString<T>, new()
 { return (v + builtin.ConvertToType<T>(1)).String(); }
 
-internal static @string describeInline<T>(T v)
+internal static partial @string describeInline<T>(T v)
     where T : ConstraintAliases.cmplib_package.NumStrᴛ1<T>, new()
 { return (v * builtin.ConvertToType<T>(2)).String(); }
 

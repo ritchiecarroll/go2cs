@@ -17,7 +17,7 @@ internal static error encodeMsgPack(ж<@string> @out, any v) {
     return (~codec.NewEncoder(@out)).Encode(v);
 }
 
-internal static nint forms(@string s) {
+internal static partial nint forms(@string s) {
     var d = codec.NewDecoderString(s);
     ref var x = ref heap(new @string(), out var Ꮡx);
     (~d).MustDecode(Ꮡx);
@@ -28,7 +28,7 @@ internal static nint forms(@string s) {
     return f() + len(x);
 }
 
-internal static (@string, error) methodValues(@string s) {
+internal static partial (@string, error) methodValues(@string s) {
     var d = codec.NewDecoderString(s);
     var decode = d.Value.Decode;
     ref var x = ref heap(new @string(), out var Ꮡx);
@@ -39,9 +39,9 @@ internal static (@string, error) methodValues(@string s) {
     return (x, evalᴛ1);
 }
 
-internal static error apply(Func<any, error> f, any v) { return f(v); }
+internal static partial error apply(Func<any, error> f, any v) { return f(v); }
 
-internal static (@string, nint, error) methodValuesTwoHops(@string s) {
+internal static partial (@string, nint, error) methodValuesTwoHops(@string s) {
     var h = codec.NewHandle(s);
     var decode = h.Value.Decode;
     ref var x = ref heap(new @string(), out var Ꮡx);
@@ -76,7 +76,7 @@ partial interface decoder {
     error Decode(any v);
 }
 
-internal static (@string, @string, error, error) asInterface(@string s) {
+internal static partial (@string, @string, error, error) asInterface(@string s) {
     var p = codec.NewDecoderString(s);
     decoder byPointer = new codec_Decoderжdecoder(p);
     decoder byValue = new codec_Decoderᴠdecoder(p.Value);

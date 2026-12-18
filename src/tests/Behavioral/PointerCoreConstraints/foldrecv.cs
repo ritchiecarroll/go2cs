@@ -10,7 +10,7 @@ partial struct rctr {
 
 internal static void Inc(this ref rctr r) { r.n++; }
 
-internal static nint elems(this ж<rctr> Ꮡr) {
+internal static partial nint elems(this ж<rctr> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     var g = new slice<incr>(2){[1] = new rctrжincr(Ꮡr)};
@@ -24,7 +24,7 @@ internal static nint elems(this ж<rctr> Ꮡr) {
     return r.n;
 }
 
-internal static nint decls(this ж<rctr> Ꮡr) {
+internal static partial nint decls(this ж<rctr> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     incr x = new rctrжincr(Ꮡr);

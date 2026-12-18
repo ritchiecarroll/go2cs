@@ -12,7 +12,7 @@ partial struct S {
     internal @string name;
 }
 
-internal static void main() {
+internal static partial void main() {
     var s = new S(R: new inf_Halfᴠrounder(new inf.Half(N: 7)), name: "s");
     fmt.Println(s.name, s.R.Round());
 

@@ -18,7 +18,7 @@ internal partial interface localEmbeds_both<T> /*dyn*/ :
 {
 }
 
-internal static (bool, T) localEmbeds<T>(any x, T v) {
+internal static partial (bool, T) localEmbeds<T>(any x, T v) {
     var (_, ok) = x._<localEmbeds_both<T>>(ᐧ);
     localEmbeds_both<T> held = new gvalжlocalEmbeds_both<T>(Ꮡ(new gval<T>()));
     held.Set(v);
@@ -46,7 +46,7 @@ internal partial struct localWrapped_tagged<T> /*dyn*/ {
     internal T v;
 }
 
-internal static (T, T, T, @string) localWrapped<T>(T v) {
+internal static partial (T, T, T, @string) localWrapped<T>(T v) {
     localWrapped_getter<T> c = new localWrapped_wrap<T>(new gval<T>(v.ΔCopy()));
     peeker<T> d = new localWrapped_wrap<T>(new gval<T>(v.ΔCopy()));
     localWrapped_getter<T> e = new localWrapped_wrapжlocalWrapped_getter<T>(Ꮡ(new localWrapped_wrap<T>(new gval<T>(v.ΔCopy()))));

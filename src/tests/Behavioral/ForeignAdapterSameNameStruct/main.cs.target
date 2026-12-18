@@ -38,7 +38,7 @@ partial interface localSink {
     nint Create(@string tag, nint n);
 }
 
-internal static void main() {
+internal static partial void main() {
     var f = Ꮡ(new impl.SinkImpl(Base: 40));
     api.Sink s = new impl_SinkImplжSink(f);
     var (c, u, b) = api.Use(s);

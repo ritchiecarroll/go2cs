@@ -76,9 +76,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoValueClone("t")] internal partial struct box<T> {}
-    internal partial struct rs {}
-    [GoValueClone("a")] internal partial struct rstate {}
-    [GoValueClone("a")] internal partial struct state {}
+    [GoBoxViews] internal partial struct rs {}
+    [GoBoxViews] [GoValueClone("a")] internal partial struct rstate {}
+    [GoBoxViews] [GoValueClone("a")] internal partial struct state {}
     internal partial struct words {}
     // </TypeAccessibility>
 

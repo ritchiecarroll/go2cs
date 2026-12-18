@@ -29,7 +29,7 @@ internal partial interface checkChain_type /*dyn*/ {
     error Validate();
 }
 
-internal static error checkChain(any m, any alt) {
+internal static partial error checkChain(any m, any alt) {
     var (v, ok) = ((any)(m))._<checkChain_type>(ᐧ); if (ok) {
         var err = v.Validate(); if (err != nil) {
             return err;
@@ -40,14 +40,14 @@ internal static error checkChain(any m, any alt) {
     return default;
 }
 
-internal static error checkNamed(any m) {
+internal static partial error checkNamed(any m) {
     var (v, ok) = ((any)(m))._<validator>(ᐧ); if (ok) {
         return v.Validate();
     }
     return errors.New("not a validator");
 }
 
-internal static error checkConcrete(X x) {
+internal static partial error checkConcrete(X x) {
     var (v, ok) = ((any)(x))._<checkChain_type>(ᐧ); if (ok) {
         return v.Validate();
     }
@@ -65,7 +65,7 @@ internal static X single(any m) {
     return ((any)(m))._<X>();
 }
 
-internal static error selected(X x) {
+internal static partial error selected(X x) {
     return ((checkChain_type)(x)).Validate();
 }
 
@@ -82,7 +82,7 @@ internal static (any, bool) toEmpty(any m) {
     return (v, ok);
 }
 
-internal static nint toFunc(any m) {
+internal static partial nint toFunc(any m) {
     var (f, ok) = ((any)(m))._ᶠ<Func<nint>>(ᐧ); if (ok) {
         return f();
     }

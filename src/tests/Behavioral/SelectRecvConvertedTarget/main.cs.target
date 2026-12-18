@@ -9,7 +9,7 @@ partial struct node {
     internal nint val;
 }
 
-partial class np /*ж<node>*/;
+partial struct np /*ж<node>*/;
 
 partial struct myErr {
     internal @string msg;

@@ -93,7 +93,7 @@ public static partial class shape_package
     [GoTypeArgs("T", "U")] [GoValueClone("V")] public partial struct Holder<T, U, TΔGetter> {}
     public partial struct Own {}
     public partial struct OwnVal {}
-    [GoValueClone("V")] public partial struct Slot<S, P> {}
+    [GoBoxViews] [GoValueClone("V")] public partial struct Slot<S, P> {}
     public partial struct Slots<S, P> {}
     // </TypeAccessibility>
 

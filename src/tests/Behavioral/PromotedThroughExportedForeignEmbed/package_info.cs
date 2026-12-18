@@ -154,7 +154,7 @@ public static partial class main_package
     public partial struct Mid9 {}
     public partial struct NA {}
     public partial struct NB {}
-    public partial struct Outer {}
+    [GoBoxViews] public partial struct Outer {}
     public partial struct PtrH {}
     public partial struct PtrOuter {}
     public partial struct Shallow {}

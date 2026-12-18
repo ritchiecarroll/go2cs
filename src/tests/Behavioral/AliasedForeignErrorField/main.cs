@@ -17,7 +17,7 @@ partial struct named {
     internal error err;
 }
 
-internal static @string report(error err) { return err.Error(); }
+internal static partial @string report(error err) { return err.Error(); }
 
 internal partial struct main_elided /*dyn*/ {
     internal @string @in;

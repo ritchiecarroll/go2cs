@@ -39,7 +39,6 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Own, Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<Own, Namer>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -83,6 +82,18 @@ public static partial class lib_package
 
     // <ImportInitializers>
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface NamerΔshape<T> { static abstract @string Name(T self); }
+    public readonly partial struct NamerΔshapeDyn<T> : NamerΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
+    public readonly partial struct NamerΔshapeOf<T> : NamerΔshape<T> where T : Namer { public static @string Name(T self) => self.Name(); }
+    public readonly partial struct OwnжNamerΔshape : NamerΔshape<ж<Own>> { public static @string Name(ж<Own> self) => self.Name(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

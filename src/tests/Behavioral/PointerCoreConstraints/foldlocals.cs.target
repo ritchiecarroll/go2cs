@@ -14,7 +14,7 @@ partial interface incr {
     void Inc();
 }
 
-internal static nint keyedInnerElems(ж<ctr> Ꮡp) {
+internal static partial nint keyedInnerElems(ж<ctr> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var g = slice<slice<incr>>([new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡp)}.slice()]);
@@ -65,7 +65,7 @@ internal static nint addrThenPass(ж<cell> pʗp)
     return passErased(q.ValueSlot) + passErased(p);
 }
 
-internal partial class namedPtrPtr_pp /*ж<ж<cell>>*/;
+internal partial struct namedPtrPtr_pp /*ж<ж<cell>>*/;
 
 internal static nint namedPtrPtr(ж<cell> pʗp)
     /* where P : *cell (erased: P renders as ж<cell>) */

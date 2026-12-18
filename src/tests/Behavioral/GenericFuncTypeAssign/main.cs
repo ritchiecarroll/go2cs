@@ -8,18 +8,18 @@ internal delegate T gf<T>();
 
 internal delegate V pair<K, V>(K _);
 
-internal static T plain<T>(Func<T> h) {
+internal static partial T plain<T>(Func<T> h) {
     gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
     return f();
 }
 
-internal static T assign<T>(Func<T> h) {
+internal static partial T assign<T>(Func<T> h) {
     gf<T> f = default;
     f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
     return f();
 }
 
-internal static T back<T>(gf<T> g) {
+internal static partial T back<T>(gf<T> g) {
     Func<T> h = (g is {} fnᴛ1 ? new Func<T>(fnᴛ1) : null);
     return h();
 }
@@ -28,7 +28,7 @@ internal static gf<T> ret<T>(Func<T> h) {
     return (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
 }
 
-internal static T callee<T>(gf<T> g) { return g(); }
+internal static partial T callee<T>(gf<T> g) { return g(); }
 
 internal static T arg<T>(Func<T> h) {
     return callee<T>((h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
@@ -70,17 +70,17 @@ internal static pair<K, V> twoParams<K, V>(map<K, V> m) {
     return (plainP is {} fnᴛ2 ? new pair<K, V>(fnᴛ2) : null);
 }
 
-internal static T sliceElems<T>(Func<T> h) {
+internal static partial T sliceElems<T>(Func<T> h) {
     var fs = slice<gf<T>>([(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null), (h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null)]);
     return fs[1]();
 }
 
-internal static T arrayElems<T>(Func<T> h) {
+internal static partial T arrayElems<T>(Func<T> h) {
     var @as = array<gf<T>>([(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null), (h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null)]);
     return @as[0]();
 }
 
-internal static T keyedElems<T>(Func<T> h) {
+internal static partial T keyedElems<T>(Func<T> h) {
     var ks = new slice<gf<T>>(2){[1] = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)};
     return ks[1]();
 }
@@ -93,24 +93,24 @@ partial struct gbox<T> {
     internal gf<T> g;
 }
 
-internal static T plainField<T>(gf<T> x) {
+internal static partial T plainField<T>(gf<T> x) {
     var b = new sbox<T>(f: (x is {} fnᴛ1 ? new Func<T>(fnᴛ1) : null));
     return b.f();
 }
 
-internal static T namedField<T>(Func<T> h) {
+internal static partial T namedField<T>(Func<T> h) {
     var b = new gbox<T>(g: (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
     return b.g();
 }
 
 internal delegate nint nf();
 
-internal static nint nested(Func<nint> h) {
+internal static partial nint nested(Func<nint> h) {
     var fs = slice<slice<nf>>([[(h is {} fnᴛ1 ? new nf(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new nf(fnᴛ2) : null), (h is {} fnᴛ3 ? new nf(fnᴛ3) : null)]]);
     return fs[1][1]();
 }
 
-internal static T nestedGeneric<T>(Func<T> h) {
+internal static partial T nestedGeneric<T>(Func<T> h) {
     var fs = slice<slice<gf<T>>>([[(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)]]);
     return fs[1][0]();
 }
@@ -119,7 +119,7 @@ partial struct pbox {
     internal nf f;
 }
 
-internal static nint elidedPlain(Func<nint> h) {
+internal static partial nint elidedPlain(Func<nint> h) {
     var e = slice<pbox>([new(f: (h is {} fnᴛ1 ? new nf(fnᴛ1) : null)), new((h is {} fnᴛ2 ? new nf(fnᴛ2) : null))]);
     var p = slice<ж<pbox>>([Ꮡ(new pbox(f: (h is {} fnᴛ3 ? new nf(fnᴛ3) : null))), Ꮡ(new pbox((h is {} fnᴛ4 ? new nf(fnᴛ4) : null)))]);
     return e[0].f() + e[1].f() + p[0].f() + p[1].f();
@@ -130,7 +130,7 @@ partial struct tbox<T> {
     internal nint n;
 }
 
-internal static T elidedGeneric<T>(Func<T> h) {
+internal static partial T elidedGeneric<T>(Func<T> h) {
     var e = slice<tbox<T>>([new(f: (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)), new((h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), 2)]);
     var p = slice<ж<tbox<T>>>([Ꮡ(new tbox<T>(f: (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)))]);
     var g = h is {} fnᴛ4 ? new gf<T>(fnᴛ4) : null;

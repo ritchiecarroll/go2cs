@@ -8,6 +8,6 @@ partial interface Sink {
     any Self();
 }
 
-public static (nint, nint, bool) Use(Sink s) { return (s.Create(2), s.Update(3), s.Self() != nil); }
+public static partial (nint, nint, bool) Use(Sink s) { return (s.Create(2), s.Update(3), s.Self() != nil); }
 
 } // end api_package

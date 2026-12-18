@@ -69,7 +69,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface counted {}
     internal partial interface versioned {}
-    public partial struct List {}
+    [GoBoxViews] public partial struct List {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

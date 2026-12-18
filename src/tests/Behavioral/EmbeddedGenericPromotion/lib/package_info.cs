@@ -71,7 +71,7 @@ public static partial class lib_package
     // <TypeAccessibility>
     public partial interface Object {}
     public partial struct Indexer<T> {}
-    public partial struct Kinds<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct Kinds<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -6,7 +6,7 @@ using ForeignGenericClosedAdapterPairs;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     lib.Aggregation a = new lib_HistᴠAggregation<int64>(new lib.Hist<int64>(Count: 3));
     lib.Aggregation b = new lib_HistᴠAggregation<float64>(new lib.Hist<float64>(Count: 2.5D));
     fmt.Println("aggregation", lib.Kind(a), lib.Kind(b));

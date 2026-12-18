@@ -12,24 +12,24 @@ partial struct Own {
 
 internal static @string Name⁔(/*this*/ ref Own o) { return o.N; }
 
-public static @string Names<T>(params variadic<T> xsʗp)
-    where T : Namer
+public static @string Names<T, TΔNamer>(params variadic<T> xsʗp)
+    where TΔNamer : struct, NamerΔshape<T>
 {
     var xs = xsʗp.sslice();
 
     @string s = "";
     foreach (var (_, x) in range(xs)) {
-        s += x.Name() + ";"u8;
+        s += TΔNamer.Name(x) + ";"u8;
     }
     return s;
 }
 
-public static @string Tagged<T>(@string tag, params variadic<T> xsʗp)
-    where T : Namer
+public static @string Tagged<T, TΔNamer>(@string tag, params variadic<T> xsʗp)
+    where TΔNamer : struct, NamerΔshape<T>
 {
     var xs = xsʗp;
 
-    return tag + ":"u8 + Names(xs.ꓸꓸꓸ);
+    return tag + ":"u8 + Names<T, TΔNamer>(xs.ꓸꓸꓸ);
 }
 
 public static @string Mix<T>(T first, params variadic<T> restʗp)
@@ -44,7 +44,7 @@ public static @string Mix<T>(T first, params variadic<T> restʗp)
     return s;
 }
 
-public static bool IsNil<T>(params variadic<T> xsʗp)
+public static partial bool IsNil<T>(params variadic<T> xsʗp)
     where T : Namer
 {
     var xs = xsʗp.slice();
@@ -64,7 +64,7 @@ public static nint Count<T>(params variadic<T> xsʗp) {
 public static @string Local() {
     var (a, b) = (Ꮡ(new Own("a")), Ꮡ(new Own("b")));
     var s = slice<ж<Own>>([a, b]);
-    return Names<OwnжNamerᴾ>(a, b) + "|"u8 + Names<OwnжNamerᴾ>(builtin.widen<ж<Own>, OwnжNamerᴾ>(s, elemᴛ0 => new OwnжNamerᴾ(elemᴛ0)).ꓸꓸꓸ) + "|"u8 + Tagged<OwnжNamerᴾ>("t", a, b);
+    return Names<ж<Own>, OwnжNamerΔshape>(a, b) + "|"u8 + Names<ж<Own>, OwnжNamerΔshape>(s.ꓸꓸꓸ) + "|"u8 + Tagged<ж<Own>, OwnжNamerΔshape>("t", a, b);
 }
 
 } // end lib_package

@@ -17,15 +17,15 @@ public static Box<T, TΔNamed> Wrap<T, TΔNamed>(T v)
     where TΔNamed : struct, NamedΔshape<T>
 { return new Box<T, TΔNamed>(V: v.ΔCopy()); }
 
-internal static @string Label⁔<T, TΔNamed>(/*this*/ Box<T, TΔNamed> b)
+internal static partial @string Label⁔<T, TΔNamed>(/*this*/ Box<T, TΔNamed> b)
     where TΔNamed : struct, NamedΔshape<T>
 { return "box("u8 + TΔNamed.Name(b.V) + ")"u8; }
 
-public static @string Describe<T>(T v)
+public static partial @string Describe<T>(T v)
     where T : Named
 { return describe(v); }
 
-internal static @string describe<T>(T v)
+internal static partial @string describe<T>(T v)
     where T : Named
 { return "describe "u8 + v.Rename("~").Name(); }
 
@@ -35,7 +35,7 @@ public partial interface IdentInline_P<S> /*dyn*/ {
     @string Name();
 }
 
-public static @string IdentInline<S, PΔIdentInline_P>(S sʗp)
+public static partial @string IdentInline<S, PΔIdentInline_P>(S sʗp)
     /* where P : IdentInline_P<S> (erased: P renders as ж<S>) */
     where PΔIdentInline_P : struct, IdentInline_PΔshape<ж<S>, S>
 {
@@ -50,7 +50,7 @@ partial interface PtrTo<S> {
     @string Name();
 }
 
-public static @string Ident<S, PΔPtrTo>(S sʗp)
+public static partial @string Ident<S, PΔPtrTo>(S sʗp)
     /* where P : PtrTo[S] (erased: P renders as ж<S>) */
     where PΔPtrTo : struct, PtrToΔshape<ж<S>, S>
 {
@@ -90,7 +90,7 @@ partial struct Holder<T, U, TΔGetter>
     public T V;
 }
 
-internal static U Got⁔<T, U, TΔGetter>(/*this*/ Holder<T, U, TΔGetter> h)
+internal static partial U Got⁔<T, U, TΔGetter>(/*this*/ Holder<T, U, TΔGetter> h)
     where TΔGetter : struct, GetterΔshape<T, U>
 { return TΔGetter.Get(h.V); }
 

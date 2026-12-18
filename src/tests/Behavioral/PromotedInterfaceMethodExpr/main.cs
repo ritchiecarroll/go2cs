@@ -77,7 +77,7 @@ partial struct Q {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string renamedˢ = "renamed"u8;
 
-internal static void local() {
+internal static partial void local() {
     ref var s = ref heap<S>(new S(new impl("s")), out var Ꮡs);
     var byValue = ((Func<S, @string>)((p0) => p0.namer.Name()));
     var byPointer = ((Func<ж<S>, @string>)([GoWrapper("(*S).Name")] (p0) => builtin.wrapperRecv(p0).Value.namer.Name()));
@@ -110,7 +110,7 @@ internal static void crossPackage() {
     fmt.Println(((Func<lib.Shown, @string>)((p0) => p0.Namer.Name()))(sh), ((Func<ж<lib.Shown>, @string>)([GoWrapper("(*Shown).Name", "PromotedInterfaceMethodExpr/lib")] (p0) => builtin.wrapperRecv(p0).Value.Namer.Name()))(Ꮡsh));
 }
 
-internal static void shapes() {
+internal static partial void shapes() {
     ref var o = ref heap<O>(new O(new opsImpl()), out var Ꮡo);
     Funcꓸꓸꓸ<O, nint, nint, nint> sum = ((Funcꓸꓸꓸ<O, nint, nint, nint>)((p0, p1, p2) => p0.ops.Sum(p1, p2)));
     fmt.Println(sum(o, 1), sum(o, 1, 2, 3), ((Funcꓸꓸꓸ<ж<O>, nint, nint, nint>)([GoWrapper("(*O).Sum")] (p0, p1, p2) => builtin.wrapperRecv(p0).Value.ops.Sum(p1, p2)))(Ꮡo, 1, slice<nint>([4, 5]).ꓸꓸꓸ));

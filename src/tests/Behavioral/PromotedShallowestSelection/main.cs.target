@@ -277,14 +277,14 @@ partial interface Bumper {
     void Bump();
 }
 
-internal static @string has(any v) {
+internal static partial @string has(any v) {
     var (d, ok) = v._<lib.Decoder>(ᐧ); if (ok) {
         return d.Decode();
     }
     return "none";
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var s9 = ref heap<S9>(new S9(new Y(), Ꮡ(new D(new Gn<nint>()))), out var Ꮡs9);
     ref var t9 = ref heap<T9>(new T9(new Y(), Ꮡ(new D5(new L()))), out var Ꮡt9);
     ref var t0 = ref heap<T0>(new T0(Ꮡ(new Y()), new L()), out var Ꮡt0);

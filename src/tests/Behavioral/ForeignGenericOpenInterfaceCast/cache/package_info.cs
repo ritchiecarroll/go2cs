@@ -71,9 +71,9 @@ public static partial class cache_package
     // <TypeAccessibility>
     public partial interface Handler<T, TΔObject> {}
     public partial interface Object {}
-    public partial struct HandlerFuncs<T, TΔObject> {}
-    public partial struct Informer<T, TΔObject> {}
-    [GoValueClone("Obj")] public partial struct Item<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct HandlerFuncs<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct Informer<T, TΔObject> {}
+    [GoTypeArgs("T")] [GoValueClone("Obj")] public partial struct Item<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

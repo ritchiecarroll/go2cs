@@ -69,7 +69,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Buffer {}
+    [GoBoxViews] public partial struct Buffer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

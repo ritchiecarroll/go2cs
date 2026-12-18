@@ -34,7 +34,7 @@ internal static @string Render⁔<T>(/*this*/ marks<T> ms) {
     return s;
 }
 
-internal static @string show(core.Marker m) {
+internal static partial @string show(core.Marker m) {
     return m.Mark();
 }
 

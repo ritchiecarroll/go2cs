@@ -9,7 +9,7 @@ partial class main_package {
 partial struct user {
 }
 
-internal static void main() {
+internal static partial void main() {
     gdlib.ID<user> id = gdlib.First<user>();
     fmt.Println(id, id.Next(), (nint)id.Next().Next());
 

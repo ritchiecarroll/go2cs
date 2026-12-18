@@ -7,7 +7,7 @@ using PromotedMethodNamedLikeStruct;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     trace.TracerProvider tp = sdk.NewTracerProvider("svc.");
     var t = tp.Tracer("api");
     var s = t.Start("op");

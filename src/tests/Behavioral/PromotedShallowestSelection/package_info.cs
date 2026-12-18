@@ -94,9 +94,9 @@ public static partial class main_package
     internal partial struct ein2d {}
     internal partial struct ein3 {}
     [GoValueClone("v")] internal partial struct gin2<T> {}
-    internal partial struct mid {}
+    [GoBoxViews] internal partial struct mid {}
     internal partial struct o1 {}
-    internal partial struct o2 {}
+    [GoBoxViews] internal partial struct o2 {}
     internal partial struct o3 {}
     public partial interface Bumper {}
     public partial interface Namer {}

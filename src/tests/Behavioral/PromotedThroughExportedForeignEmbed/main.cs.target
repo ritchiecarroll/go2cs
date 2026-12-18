@@ -213,7 +213,7 @@ partial interface Bumper {
     nint Bump();
 }
 
-internal static void main() {
+internal static partial void main() {
     var o = Ꮡ(new Outer(lib.NewHandle("p")));
     var ov = new Outer(lib.NewHandle("v"));
     fmt.Println(o.Value.Handle.Decode(), ov.Handle.Decode(), o.Value.Handle.N(), ov.Handle.N());

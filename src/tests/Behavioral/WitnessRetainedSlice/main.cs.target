@@ -36,7 +36,7 @@ internal static @string String<T>(this held<T> h) {
     return s;
 }
 
-internal static @string say(local l) {
+internal static partial @string say(local l) {
     return l.Mark();
 }
 
@@ -46,7 +46,7 @@ internal static fmt.Stringer hold<T, TΔlocal>(slice<T> xs)
     return ((held<T>)xs);
 }
 
-internal static void main() {
+internal static partial void main() {
     var xs = slice<ж<item>>([Ꮡ(new item("a")), Ꮡ(new item("b")), Ꮡ(new item("c"))]);
     var f = lib.Marks<ж<item>, lib.coreꓸMarkerΔshapeDyn<ж<item>>>("k", xs);
     xs[1] = Ꮡ(new item("z"));

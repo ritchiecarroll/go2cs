@@ -85,7 +85,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct genIndexer<T> {}
     internal partial struct genPtr<T> {}
-    internal partial struct intLister {}
+    [GoBoxViews] internal partial struct intLister {}
     internal partial struct local<T> {}
     internal partial struct localLister {}
     internal partial struct podFirster {}

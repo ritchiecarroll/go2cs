@@ -16,7 +16,7 @@ partial interface loader {
     ж<nint> Load();
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var a1 = ref heap<nint>(out var Ꮡa1);
     a1 = 3;
     ref var a2 = ref heap<nint>(out var Ꮡa2);

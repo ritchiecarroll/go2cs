@@ -68,9 +68,9 @@ public static partial class spl_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial class P {}
-    public partial class R {}
+    public partial struct P {}
     public partial struct Ptr {}
+    public partial struct R {}
     public partial struct secret {}
     // </TypeAccessibility>
 

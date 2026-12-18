@@ -14,7 +14,7 @@ public static any OwnBox(ж<shape.Own> o) { return shape.Wrap<ж<shape.Own>, sha
 
 public static any OwnValBox(shape.OwnVal v) { return shape.Wrap<shape.OwnVal, shape.NamedΔshapeOf<shape.OwnVal>>(v); }
 
-public static nint NumGot(elem.Num n) { return new shape.Holder<elem.Num, nint, shape.GetterΔshapeDyn<elem.Num, nint>>(V: n).Got(); }
+public static partial nint NumGot(elem.Num n) { return new shape.Holder<elem.Num, nint, shape.GetterΔshapeDyn<elem.Num, nint>>(V: n).Got(); }
 
 public static (@string, bool) Is(any x) {
     switch (x.type()) {
@@ -33,18 +33,18 @@ public static (@string, bool) Is(any x) {
     return ("", false);
 }
 
-public static @string Describe(ж<elem.Item> p) { return shape.Describe<ItemжNamedᴾ>(p); }
+public static partial @string Describe(ж<elem.Item> p) { return shape.Describe<ItemжNamedᴾ>(p); }
 
-public static @string IdentInline(elem.Item i) { return shape.IdentInline<elem.Item, shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
+public static partial @string IdentInline(elem.Item i) { return shape.IdentInline<elem.Item, shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
 
-public static @string Ident(elem.Item i) { return shape.Ident<elem.Item, shape.PtrToΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
+public static partial @string Ident(elem.Item i) { return shape.Ident<elem.Item, shape.PtrToΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
 
 public static (nint, @string) SlotName(elem.Item i) {
     ref var s = ref heap<shape.Slot<elem.Item, ж<elem.Item>>>(new shape.Slot<elem.Item, ж<elem.Item>>(V: i), out var Ꮡs);
     return (s.Size(), Ꮡs.Ptr().Name());
 }
 
-public static (nint, @string, @string, @string) SlotsName(slice<elem.Item> items) {
+public static partial (nint, @string, @string, @string) SlotsName(slice<elem.Item> items) {
     ref var s = ref heap<shape.Slot<elem.Item, ж<elem.Item>>>(new shape.Slot<elem.Item, ж<elem.Item>>(V: items[0]), out var Ꮡs);
     var v = (shape.Slots<elem.Item, ж<elem.Item>>)items;
     v.At(1).Rename("!");

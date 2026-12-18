@@ -59,7 +59,7 @@ internal static nint total(params ꓸꓸꓸsizer itemsʗp) {
     return sum;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var f = ref heap<@file>(new @file(n: 2), out var Ꮡf);
     grower g = new fileжgrower(Ꮡf);
     g.grow(3);

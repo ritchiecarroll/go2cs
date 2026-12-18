@@ -66,28 +66,28 @@ partial struct wrap2 {
 partial struct alt /*outer*/;
 
 // Go method set entry for 'alt.Get()', which outer promotes from an embedded field; alt is defined over it.
-internal static nint Get(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Get();
+[global::go.GoPromoted(Depth = 1)] internal static nint Get(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Get();
 
 // Go method set entry for 'alt.Later()', which outer promotes from an embedded field; alt is defined over it.
-internal static void Later(this alt recvᴛ, channel/*<-*/<nint> c) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Later(c);
+[global::go.GoPromoted(Depth = 1)] internal static void Later(this alt recvᴛ, channel/*<-*/<nint> c) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Later(c);
 
 // Go method set entry for 'alt.Move()', which outer promotes from an embedded field; alt is defined over it.
-internal static void Move(this alt recvᴛ, nint d) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Move(d);
+[global::go.GoPromoted(Depth = 1)] internal static void Move(this alt recvᴛ, nint d) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Move(d);
 
 // Go method set entry for 'alt.Ping()', which outer promotes from an embedded field; alt is defined over it.
-internal static nint Ping(this alt recvᴛ, channel/*<-*/<nint> c) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Ping(c);
+[global::go.GoPromoted(Depth = 1)] internal static nint Ping(this alt recvᴛ, channel/*<-*/<nint> c) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Ping(c);
 
 // Go method set entry for 'alt.Report()', which outer promotes from an embedded field; alt is defined over it.
-internal static void Report(this alt recvᴛ, nint n) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Report(n);
+[global::go.GoPromoted(Depth = 1)] internal static void Report(this alt recvᴛ, nint n) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Report(n);
 
 // Go method set entry for 'alt.Reset()', which outer promotes from an embedded field; alt is defined over it.
-internal static void Reset(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Reset();
+[global::go.GoPromoted(Depth = 1)] internal static void Reset(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Reset();
 
 // Go method set entry for 'alt.Say()', which outer promotes from an embedded field; alt is defined over it.
-internal static nint Say(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Say();
+[global::go.GoPromoted(Depth = 1)] internal static nint Say(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Say();
 
 // Go method set entry for 'alt.Show()', which outer promotes from an embedded field; alt is defined over it.
-internal static nint Show(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Show();
+[global::go.GoPromoted(Depth = 1)] internal static nint Show(this alt recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<alt, outer>(ref recvᴛ).point.Value.Show();
 
 partial struct chained {
     /*embed*/ public ж<PromotedPointerEmbedDeferGo.lib_package.Chain> Chain;
@@ -262,7 +262,7 @@ internal static void twoPointersThenValueVoid(twoPtrValue t, ж<midv> other) { G
     t.ptrThenValue.midv = other;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodValueViaPointer(ж<outer> Ꮡop, ж<point> other) {
+internal static partial void methodValueViaPointer(ж<outer> Ꮡop, ж<point> other) {
     ref var op = ref Ꮡop.DerefOrNull();
 
     var recvʗ1 = op.point;
@@ -271,7 +271,7 @@ internal static void methodValueViaPointer(ж<outer> Ꮡop, ж<point> other) {
     fmt.Println("value", f());
 }
 
-internal static void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<midv> other) {
+internal static partial void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<midv> other) {
     ref var vp = ref Ꮡvp.DerefOrNull();
 
     var recvʗ1 = vp.midv;
@@ -280,7 +280,7 @@ internal static void methodValueBelowPointer(ж<ptrThenValue> Ꮡvp, ж<midv> ot
     fmt.Println("value", f());
 }
 
-internal static void methodValueReassignedParameter(ж<point> Ꮡp, ж<point> other) {
+internal static partial void methodValueReassignedParameter(ж<point> Ꮡp, ж<point> other) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var recvʗ1 = Ꮡp;
@@ -313,14 +313,14 @@ internal static void reassignedValueTailParameter(ж<midv> Ꮡp, ж<midv> other)
     _ = Ꮡp;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void methodValueOfValue(outer o, ж<point> other) {
+internal static partial void methodValueOfValue(outer o, ж<point> other) {
     var recvʗ1 = o.point;
     var f = recvʗ1.Get;
     o.point = other;
     fmt.Println("value", f());
 }
 
-internal static void methodValueOfValueBelowPointer(ptrThenValue t, ж<midv> other) {
+internal static partial void methodValueOfValueBelowPointer(ptrThenValue t, ж<midv> other) {
     var recvʗ1 = t.midv;
     var f = recvʗ1.Get;
     t.midv = other;
@@ -339,7 +339,7 @@ internal static void foreignOnePointer(panelValue pv) { GoFrame ᒐ = default; t
     pv.Panel.Reframe(2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void foreignMethodValue(panelHolder ph) {
+internal static partial void foreignMethodValue(panelHolder ph) {
     var recvʗ1 = ph.Panel.Value.Frame;
     var f = recvʗ1.Say;
     ph.Panel.Value.Reframe(2);

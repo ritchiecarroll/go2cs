@@ -8,7 +8,7 @@ partial interface Sizer {
     nint Len();
 }
 
-internal static void main() {
+internal static partial void main() {
     Table t = default;
     t.Add("a");
     t.Add("b");

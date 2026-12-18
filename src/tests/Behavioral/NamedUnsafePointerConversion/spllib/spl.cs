@@ -15,13 +15,13 @@ public partial struct secret {
     internal nint v;
 }
 
-partial class P /*ж<secret>*/;
+partial struct P /*ж<secret>*/;
 
 public static P NewP(nint v) { return Ꮡ(new secret(v: v)); }
 
 public static nint GetP(P p) { return p.v; }
 
-partial class R /*ж<bytes.Buffer>*/;
+partial struct R /*ж<bytes.Buffer>*/;
 
 public static R NewR(@string s) { return bytes.NewBufferString(s); }
 

@@ -79,7 +79,7 @@ partial struct boardHolder {
     /*embed*/ public ж<PromotedPointerEmbedUnexportedTail.lib_package.Board> Board;
 }
 
-internal static nint apply(Func<nint> f) { return f(); }
+internal static partial nint apply(Func<nint> f) { return f(); }
 
 internal static void reportLater(chainHolder ch) { GoFrame ᒐ = default; try {
     var chʗ1 = ch;

@@ -8,11 +8,11 @@ using sync;
 
 partial class main_package {
 
-partial class intptr /*ж<nint>*/;
+partial struct intptr /*ж<nint>*/;
 
-partial class intptrptr /*ж<intptr>*/;
+partial struct intptrptr /*ж<intptr>*/;
 
-partial class cellptr /*ж<cell>*/;
+partial struct cellptr /*ж<cell>*/;
 
 internal static readonly ж<array<atomic.Int32>> ᏑfinalizedBy = new StaticBox<array<atomic.Int32>>(new array<atomic.Int32>(4));
 internal static ref array<atomic.Int32> finalizedBy => ref ((StaticBox<array<atomic.Int32>>)ᏑfinalizedBy).ValueSlot;

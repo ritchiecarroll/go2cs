@@ -16,7 +16,7 @@ internal partial interface localIface_getter<T> /*dyn*/ {
     T Get();
 }
 
-internal static (bool, T) localIface<T>(T v) {
+internal static partial (bool, T) localIface<T>(T v) {
     localIface_getter<T> g = default;
     var isNil = g == nil;
     g = new gval<T>(v.ΔCopy());
@@ -27,7 +27,7 @@ internal partial interface localIfaceSecond_setter<V> /*dyn*/ {
     void Set(V _);
 }
 
-internal static V localIfaceSecond<K, V>(K k, V v) {
+internal static partial V localIfaceSecond<K, V>(K k, V v) {
     localIfaceSecond_setter<V> s = new gvalжlocalIfaceSecond_setter<V>(Ꮡ(new gval<V>()));
     s.Set(v);
     return s._<ж<gval<V>>>().Get();

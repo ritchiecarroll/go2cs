@@ -55,7 +55,7 @@ public partial interface First_P<T> /*dyn*/ :
     // Derived operators: none
 }
 
-public static @string First<T>(slice<T> xs)
+public static partial @string First<T>(slice<T> xs)
     /* where P : *T (erased: P renders as ж<T>) */
 {
     ж<T> p = Ꮡ(xs, 0);

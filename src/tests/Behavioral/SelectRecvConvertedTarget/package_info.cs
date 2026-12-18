@@ -73,7 +73,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class np {}
     internal partial interface stringer {}
     internal partial struct anyHolder {}
     internal partial struct arr2 {}
@@ -82,6 +81,7 @@ public static partial class main_package
     internal partial struct ints {}
     internal partial struct myErr {}
     internal partial struct node {}
+    internal partial struct np {}
     internal partial struct pt {}
     // </TypeAccessibility>
 

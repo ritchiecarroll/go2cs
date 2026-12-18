@@ -81,7 +81,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("pp")] internal partial class namedPtrPtr_pp {}
     internal partial interface incr {}
     internal partial struct anonStruct_st {}
     internal partial struct cell {}
@@ -95,6 +94,7 @@ public static partial class main_package
     [GoLocalName("ps")] internal partial struct localErasedTypes_ps {}
     [GoLocalName("pair")] internal partial struct localPair_pair<T> {}
     internal partial struct localPair_st<T> {}
+    [GoLocalName("pp")] internal partial struct namedPtrPtr_pp {}
     internal partial struct rctr {}
     internal partial struct slotOf<P, T> {}
     internal partial struct thing {}

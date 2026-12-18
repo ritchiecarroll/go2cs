@@ -92,7 +92,7 @@ public static partial class main_package
     internal partial struct chained {}
     internal partial struct counted {}
     internal partial struct deep {}
-    internal partial struct midv {}
+    [GoBoxViews] internal partial struct midv {}
     internal partial struct mixed {}
     internal partial struct outer {}
     internal partial struct panelHolder {}

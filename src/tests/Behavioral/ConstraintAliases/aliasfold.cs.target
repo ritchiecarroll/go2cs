@@ -70,19 +70,19 @@ public static nint Scale(this Deg d, nint by) { return (nint)d * by; }
 
 partial struct Name /*@string*/;
 
-internal static nint get<G>(G g)
+internal static partial nint get<G>(G g)
     where G : Getter<nint>
 { return g.Get() + 1; }
 
-internal static nint get2<G>(G g)
+internal static partial nint get2<G>(G g)
     where G : IntGetter
 { return g.Get() + 2; }
 
-internal static T getT<T, G>(G g)
+internal static partial T getT<T, G>(G g)
     where G : Getter<T>
 { return g.Get(); }
 
-internal static nint scale<N>(N n)
+internal static partial nint scale<N>(N n)
     where N : NumOf<nint>, IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
 { return (n + builtin.ConvertToType<N>(1)).Scale(3); }
 
@@ -100,15 +100,15 @@ internal static nint total<S>(S s)
     return t;
 }
 
-internal static @string bump<T>(T v)
+internal static partial @string bump<T>(T v)
     where T : NumShow<T>, new()
 { return (v + builtin.ConvertToType<T>(1)).Show(); }
 
-internal static @string bump2<T>(T v)
+internal static partial @string bump2<T>(T v)
     where T : NumShow2<T>, new()
 { return (v + builtin.ConvertToType<T>(2)).Show(); }
 
-internal static @string bumpA<T>(T v)
+internal static partial @string bumpA<T>(T v)
     where T : NumShow<T>, new()
 { return (v + builtin.ConvertToType<T>(3)).Show(); }
 
@@ -126,7 +126,7 @@ internal partial interface inlM_T<ΔT> /*dyn; operators = Sum, Arithmetic, Compa
     @string Show();
 }
 
-internal static @string inlM<T>(T v)
+internal static partial @string inlM<T>(T v)
     where T : inlM_T<T>, new()
 {
     return (v + builtin.ConvertToType<T>(4)).Show();
@@ -136,7 +136,7 @@ internal static T inlU<T>(T a, T b)
     where T : /* ConstraintAliases.NumAlias | ~string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return a + b; }
 
-internal static @string eqShow<T>(T a, T b)
+internal static partial @string eqShow<T>(T a, T b)
     where T : CmpShow
 {
     b = b.ΔCopy();

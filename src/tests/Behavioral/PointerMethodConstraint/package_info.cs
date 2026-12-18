@@ -125,7 +125,7 @@ public static partial class main_package
     [GoTypeArgs("T", "*T")] public partial struct SliceOf<T> {}
     public partial struct Stamp {}
     public partial struct Tag {}
-    [GoTypeArgs("T", "*T")] [GoValueClone("v")] public partial struct Tagged<T> {}
+    [GoBoxViews] [GoTypeArgs("T", "*T")] [GoValueClone("v")] public partial struct Tagged<T> {}
     public partial struct Tally {}
     [GoTypeArgs("A", "*A", "B", "*B")] [GoValueClone("a", "b")] public partial struct Two<A, B> {}
     [GoTypeArgs("Δunion", "*Δunion")] [GoValueClone("v")] public partial struct Uni<Δunion> {}

@@ -109,7 +109,7 @@ partial struct Funcs<T, TΔAgent>
     internal T v;
 }
 
-public static @string Name<T, TΔAgent>(this Funcs<T, TΔAgent> f)
+public static partial @string Name<T, TΔAgent>(this Funcs<T, TΔAgent> f)
     where TΔAgent : struct, AgentΔshape<T>
 { return TΔAgent.ID(f.v); }
 

@@ -74,11 +74,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class cellptr {}
-    internal partial class intptr {}
-    internal partial class intptrptr {}
     internal partial struct cell {}
-    internal partial struct lazyNode {}
+    internal partial struct cellptr {}
+    internal partial struct intptr {}
+    internal partial struct intptrptr {}
+    [GoBoxViews] internal partial struct lazyNode {}
     internal partial struct stringptr {}
     public partial struct Foreign2 {}
     // </TypeAccessibility>

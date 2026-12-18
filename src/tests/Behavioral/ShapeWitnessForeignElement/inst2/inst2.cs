@@ -26,10 +26,10 @@ public static (@string, bool) Is(any x) {
     return ("", false);
 }
 
-public static @string Describe(ж<elem.Item> p) { return shape.Describe<ItemжNamedᴾ>(p); }
+public static partial @string Describe(ж<elem.Item> p) { return shape.Describe<ItemжNamedᴾ>(p); }
 
-public static @string IdentInline(elem.Item i) { return shape.IdentInline<elem.Item, shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
+public static partial @string IdentInline(elem.Item i) { return shape.IdentInline<elem.Item, shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
 
-public static @string Ident(elem.Item i) { return shape.Ident<elem.Item, shape.PtrToΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
+public static partial @string Ident(elem.Item i) { return shape.Ident<elem.Item, shape.PtrToΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
 
 } // end inst2_package

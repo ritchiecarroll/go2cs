@@ -16,7 +16,7 @@ internal static (sealer, error) get() {
     return (lib_LongSealerᴠsealer.ᐧFrom(ᴛ1), ᴛ2);
 }
 
-internal static @string use(sealer s, error err) { return fmt.Sprint(s.Overhead(), err); }
+internal static partial @string use(sealer s, error err) { return fmt.Sprint(s.Overhead(), err); }
 
 internal static void main() {
     sealer s = default;
