@@ -445,6 +445,7 @@ import (
 var (
 	modkernel32                    = syscall.NewLazyDLL("kernel32.dll")
 	procReadFile                   = modkernel32.NewProc("ReadFile")
+	procWriteFile                  = modkernel32.NewProc("WriteFile")
 	procCloseHandle                = modkernel32.NewProc("CloseHandle")
 	procCancelIoEx                 = modkernel32.NewProc("CancelIoEx")
 	procPostQueuedCompletionStatus = modkernel32.NewProc("PostQueuedCompletionStatus")
@@ -607,6 +608,44 @@ func first(r1, r2 uintptr, e syscall.Errno) uintptr { return r1 }
 
 var gfield = first(syscall.SyscallN(procCloseHandle.Addr(), 7))
 `, "cannot follow a CloseHandle call in a package-level initializer", nil, "package main\n\nfunc main() {}\n"},
+	// Any funnel call that passes a pointer in a package-level initializer stops: the temp that keeps the
+	// pointer's box alive has no statement to be declared in, routed by the door or not (P3HR10 ka).
+	{"pkgwrite.go", `
+var kab byte
+var kax = first(syscall.SyscallN(procWriteFile.Addr(), fds, uintptr(unsafe.Pointer(&kab)), 1, 0, 0))
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, ""},
+	// A door call that adds nothing after itself (an OVERLAPPED of 0) and passes a pointer (P3HR12 pj).
+	{"pkgpostkey.go", `
+var pjk uint32
+var pjx = first(syscall.SyscallN(procPostQueuedCompletionStatus.Addr(), fds, 0, uintptr(unsafe.Pointer(&pjk)), 0))
+`, "PostQueuedCompletionStatus call in a package-level initializer cannot pass a pointer", nil, ""},
+	// The same with a buffer (P3HR13 pm).
+	{"pkgreadbuf.go", `
+var pmbuf [8]byte
+var pmn uint32
+var pmx = first(syscall.SyscallN(procReadFile.Addr(), fds, uintptr(unsafe.Pointer(&pmbuf[0])), 8, uintptr(unsafe.Pointer(&pmn)), 0))
+`, "ReadFile call in a package-level initializer cannot pass a pointer", nil, ""},
+	// A tuple initializer go2cs moves into an init method.
+	{"pkgtuplebuf.go", `
+var tub byte
+var tur, _, _ = syscall.SyscallN(procWriteFile.Addr(), fds, uintptr(unsafe.Pointer(&tub)), 1, 0, 0)
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, ""},
+	// A spread into a static field.
+	{"pkgfieldbuf.go", `
+var procWriteFile *syscall.LazyProc
+
+func first(r1, r2 uintptr, e syscall.Errno) uintptr { return r1 }
+
+var fb byte
+var fx = first(syscall.SyscallN(procWriteFile.Addr(), 7, uintptr(unsafe.Pointer(&fb)), 1, 0, 0))
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, "package main\n\nfunc main() {}\n"},
+	// A tuple initializer into a static field.
+	{"pkgfieldtuple.go", `
+var procWriteFile *syscall.LazyProc
+
+var tb byte
+var ftr, _, _ = syscall.SyscallN(procWriteFile.Addr(), 7, uintptr(unsafe.Pointer(&tb)), 1, 0, 0)
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, "package main\n\nfunc main() {}\n"},
 	// A function literal in a package-level initializer has its own statements.
 	{"pkgfunclit.go", `
 var closer = func(h uintptr) uintptr {
