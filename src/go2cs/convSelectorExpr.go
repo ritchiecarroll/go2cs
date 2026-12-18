@@ -1245,6 +1245,20 @@ func (v *Visitor) exprIsIndexableElement(indexExpr *ast.IndexExpr) bool {
 		return isArray
 	}
 
+	// A type parameter whose type is a pointer to an array, erased or with one core pointer type, is the third case:
+	// its underlying type is its constraint, and the index branch aliases its element through the box too.
+	xType := v.getType(indexExpr.X, false)
+	pointer, ok := v.paramPointerType(xType)
+
+	if !ok {
+		pointer, ok = v.unerasedCorePointerType(xType)
+	}
+
+	if ok {
+		_, isArray := pointer.Elem().Underlying().(*types.Array)
+		return isArray
+	}
+
 	return false
 }
 

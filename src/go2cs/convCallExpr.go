@@ -3337,7 +3337,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		//
 		// Go DOES still evaluate operand function calls and channel receives (the spec's
 		// "not evaluated" carries that carve-out), so those keep the evaluating form rather than
-		// having their side effect silently dropped.
+		// having their side effect silently dropped: golib's two-argument `len(f(), N)`, which
+		// evaluates the operand once and answers N, so a nil pointer from the call gives N as well.
 		if (ident.Name == "len" || ident.Name == "cap") && len(callExpr.Args) == 1 {
 			// A pointer-to-array CONVERSION, dereferenced or not: the length is the type's, and a box of the whole
 			// array would answer the length of whatever Go array the address holds (arrayPointerElementDoor.go).
@@ -3366,8 +3367,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						return fmt.Sprintf("%d", arr.Len())
 					}
 
-					// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
-					return fmt.Sprintf("%s(%s.%s)", ident.Name, v.convExpr(callExpr.Args[0], nil), v.pointerWrapperMember(v.info.TypeOf(callExpr.Args[0]), "Value"))
+					// Go evaluates an operand that calls or receives, and the answer is still the type's: a nil pointer
+					// gives N too. golib's two-argument form evaluates the operand and returns N.
+					return fmt.Sprintf("%s(%s, %d)", ident.Name, v.convExpr(callExpr.Args[0], nil), arr.Len())
 				}
 			}
 
@@ -3389,13 +3391,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						return fmt.Sprintf("%d", arr.Len())
 					}
 
-					box := v.convExpr(callExpr.Args[0], nil)
-
-					if unerasedCore {
-						box = corePointerBox(box)
-					}
-
-					return fmt.Sprintf("%s(%s.Value)", ident.Name, box)
+					// The operand is evaluated, once, and a nil pointer still gives N, as for a *[N]T operand above.
+					return fmt.Sprintf("%s(%s, %d)", ident.Name, v.convExpr(callExpr.Args[0], nil), arr.Len())
 				}
 			}
 		}

@@ -697,6 +697,7 @@
     <None Include="$(MSBuildThisFileDirectory)manualTypeReceiverRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)manualTypeUnwrapBox_test.go" />
     <None Include="$(MSBuildThisFileDirectory)mapIndexShift_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)typeParamArrayElementAddress_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeParamUntypedConst_test.go" />
     <None Include="$(MSBuildThisFileDirectory)managedSliceViewRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerComments_test.go" />
@@ -850,6 +851,7 @@
     <None Include="$(MSBuildThisFileDirectory)pointerNamedArraySlice_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerParamNames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerReceiverMark_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerTermBesideNoTerm_test.go" />
     <None Include="$(MSBuildThisFileDirectory)positionCalls_test.go" />
     <None Include="$(MSBuildThisFileDirectory)positionMapOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)positionMap_test.go" />

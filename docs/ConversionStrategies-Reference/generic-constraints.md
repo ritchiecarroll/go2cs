@@ -242,13 +242,19 @@ An element beside the pointer term that adds no term of its own, `any`, `compara
 no terms such as `type Cmp interface{ comparable }`, leaves the type set as it is. `[T interface{ *int; any }]` is
 erased as `[T *int]` is, so the function's C# generic parameter list loses `T` as it does for `[T *int]`, and a call
 passes no type argument for it. `[T interface{ ~*node; any }]` and a generic type's `[P interface{ *node; Cmp }]`
-take `ICorePointer` as `[T ~*node]` and `[P *node]` do. (Guarded by `TypeParamPointerCoreConv`: an exact term beside
-`any` dereferenced and written, an approximate one converted and dereferenced, and a generic type's exact and
-approximate terms beside `Cmp`, values vs Go.)<!-- 2026-12-16 (P1, COORD 061733Z, from P3's NOTE on the nil compare
-seat's fold 2): erasure required one embedded element and the core walk failed on the sibling, so the row's five arms
+take `ICorePointer` as `[T ~*node]` and `[P *node]` do. The pair `[T any, P interface{ *T; comparable }]`, the common
+spelling, is erased as `[T any, P *T]` is. Beside methods, `any` still adds nothing (`interface{ *T; any; Set(int) }`
+converts as `interface{ *T; Set(int) }` does), but `comparable` does not: `interface{ *T; comparable; Set(int) }` is
+refused with `GO2CS2005`. (Guarded by `TypeParamPointerCoreConv`: an exact term beside `any` dereferenced and written,
+an approximate one converted and dereferenced, a generic type's exact and approximate terms beside `Cmp`, and the pair
+on a function and on a generic type, values vs Go; and by `TestPointerTermBesideNoTermElementConverts`.)<!--
+2026-12-16 (P1, COORD 061733Z, from P3's NOTE on the nil compare seat's fold 2): erasure required one embedded
+element and the core walk failed on the sibling, so the row's five arms
 failed CS1061 x2, CS0030 x2, CS0119 x2, CS1929 x2 and CS0118 x2 at the union of the two pointer seats. Census with
 tests: 0 type parameters whose constraint holds a pointer term beside an element that adds no term in std on
-windows (969 packages), linux (972) and darwin (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). -->
+windows (969 packages), linux (972) and darwin (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads).
+P3's read 91 of the seat (COORD 153624Z): the pair arm, the unit arm and the clause on comparable beside methods
+(P3 probe NT2) were folded on the next branch. -->
 
 ### A pointer type set that is not erased compares with `nil` through golib's nil check
 
@@ -311,7 +317,7 @@ func value[T ~*node](p T) int { return (*node)(p).v }
 func wrap[T ~*node](q *node) T { return T(q) }
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:13-19 -->
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:14-20 -->
 ```csharp
 internal static nint value<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
@@ -358,7 +364,7 @@ func (h derefHolder[P]) read() int { return (*h.p).v }
 func (h derefHolder[P]) write(d deep) { *h.p = d }
 ```
 
-<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:113-141 -->
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:114-142 -->
 ```csharp
 internal static ж<nint> addrField<P>(P p)
     where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
@@ -395,12 +401,88 @@ internal static void write⁔<P>(/*this*/ derefHolder<P> h, deep d)
 parameter's form. A `*deep` passed as a `P` argument, listed in a `[]P` or a positional `derefHolder[P]{q}`, or
 appended to a `[]P` is `P.FromBox(q)`. A `P` declared, assigned, returned or passed where `*deep` is expected, which
 Go allows because `*deep` is unnamed, is `(p?.Box)`, and a `*deep` parameter the callee takes by `ref` receives
-`ref (p?.Box).DerefOrNull()`. `len(p)` under `[P ~*[3]int]` is `3`, the length of every type in the set. (Guarded by
-the same row's address, field-dereference, assignability and `len` arms, values vs Go.)<!-- 2026-12-16 (P1, COORD
-095139Z ruling on P3 092753Z MF1/SF2/SF3/NIT4/NOTE5): at 918ef457b3 the row failed CS1525 at the field write
+`ref (p?.Box).DerefOrNull()`. `len(p)` under `[P ~*[3]int]` is `3`, the length of every type in the set. A `len` or
+`cap` whose operand calls or receives, such as `len(f())`, evaluates the operand once and yields the length, so a nil
+result does not panic, as in Go; the call is `len(f(), 3)`, which a plain or named `*[3]int` result takes too.
+(Guarded by the same row's address, field-dereference, assignability and `len` arms, values vs Go.)<!-- 2026-12-16
+(P1, COORD 095139Z ruling on P3 092753Z MF1/SF2/SF3/NIT4/NOTE5): at 918ef457b3 the row failed CS1525 at the field write
 `ж<h.p> = d`, and the emission took the address of a copy (`Ꮡ((p.Value)).Ꮡv`, `Ꮡ(p.Value)`), passed
 `q.OrTypedNil()` into P, and assigned a bare P to ж<deep>. The erased `&(*p).v` lost its write at master. A len or
-cap operand that calls or receives keeps Go's evaluation and reads `(x?.Box).Value`, as a named array pointer does. -->
+cap operand that calls or receives keeps Go's evaluation and reads `(x?.Box).Value`, as a named array pointer does.
+2026-12-16 (P1, COORD 13:25Z order item 3, NIT3): that read threw a nil dereference where Go yields the length;
+golib's two-argument `len(f(), N)` / `cap(f(), N)` evaluate the operand once and return N. -->
+
+A `range` over such a `P` goes through its pointer, as one over a `*[3]int` does. The loop reads the interface's
+`Value`, which names the array rather than a copy of it, so a write through `p` during the loop is seen by the value
+variable; the erased `[P *[3]int]` ranges over its deref alias. A range that keeps at most the index iterates the
+constant length and never reads `p`, so it is fine over a nil `p`, as in Go:
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.go:160-177 -->
+```go
+func sumRange[P ~*[3]int](p P) int {
+	s := 0
+	for i := range p {
+		s += i
+	}
+	for _, v := range p {
+		s += v
+	}
+	for i, v := range p {
+		(*p)[2] = 10
+		s += i * v
+	}
+	n := 0
+	for range p {
+		n++
+	}
+	return s*10 + n
+}
+```
+
+<!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.cs.target:228-247 -->
+```csharp
+internal static nint sumRange<P>(P p)
+    where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
+{
+    nint s = 0;
+    foreach (var i in range(3)) {
+        s += i;
+    }
+    foreach (var (_, v) in range(p.Value)) {
+        s += v;
+    }
+    foreach (var (i, v) in range(p.Value)) {
+        (p.Value)[2] = 10;
+        s += i * v;
+    }
+    nint n = 0;
+    foreach (var _ᴛ1 in range(3)) {
+        n++;
+    }
+    return s * 10 + n;
+}
+```
+
+(Guarded by the same row's range arms: approximate, erased, a named pointer argument and a nil one, values vs
+Go.)<!-- 2026-12-16 (P1, COORD order 13:25Z, NOTE 4): at 2a1a215ca3 all six loops of these arms were
+emitted as C# comments with a WARNING each, and the run exited 0. visitRangeStmt unwrapped a pointer operand by its
+underlying type, which for a type parameter is its constraint. -->
+
+An index or a slice of such a `P` goes through the same `Value`, so `p[1] = 9` writes the array `p` points to and
+`p[:]` shares it: `p.Value[1] = 9`, `p.Value[..]`, and `p.Value[1].x += 10` for an array of structs. Go has no
+`p.arr` for a type parameter, so the address of an array field's element is taken through `(*p)`, and it goes through
+the pointer's box, as `&(*p).v` does: `&(*p).arr[1]` is `(p?.Box).at(arrHolder.Ꮡarr, 1)`, and a nested
+`&(*p).in.arr[0]` is `(p?.Box).Ꮡin.at(arrHolder.Ꮡarr, 0)`. The address of an element of the array `P` points to,
+`&p[i]`, is taken through the box too, `(p?.Box).at<nint>(i)`, so a write through it reaches the array; `&p[1].x` is
+`(p?.Box).at<cell>(1).Ꮡx`. The erased `[P *[3]int]` takes the plain pointer's `Ꮡp.at<nint>(i)`. (Guarded by the same
+row's index, slice and element address arms, values vs Go, and by
+`TestTypeParamArrayElementAddressAliases`.)<!-- 2026-12-16 (P1, COORD order 13:25Z item 4, NIT2 and NOTE5): at
+a12693c69e an index and a slice indexed P itself (CS0021), and the element address took a copy's field,
+`Ꮡ(p.Value).arr.at<nint>(1)` (CS1061 on the array value). 2026-12-17 (P1, COORD 232748Z fold, P3's MUST-FIX 1 and
+NOTE 3): at f98bfbe65c `&p[1]` boxed a copy of the element, `Ꮡ(p.Value[1])`, and the erased form's `Ꮡ(p[1])` did the
+same at master 2fee9c02ae; the row's four arms printed 5 [1 2 3] 3 [{1} {2}] where Go prints 45 [1 41 4] 9 [{2} {7}],
+on both forms. The pointer-to-array arm of the index address and exprIsIndexableElement asked for a *types.Pointer,
+which a type parameter is not. -->
 
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 

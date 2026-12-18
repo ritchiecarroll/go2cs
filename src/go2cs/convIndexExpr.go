@@ -196,6 +196,11 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 					ptrDeref = "." + v.wrapperValueMember(ptr.Elem())
 				}
 			}
+		} else if _, isCore := v.unerasedCorePointerType(typeAndVal.Type); isCore {
+			// A type parameter with a core pointer type to an array (`[P ~*[3]int]`) indexes through the interface's
+			// Value, which names the array rather than a copy, so `p[1] = 9` writes through p, as a range over p
+			// reads it (visitRangeStmt). The bare `p[1]` indexed P itself (CS0021).
+			ptrDeref = ".Value"
 		}
 	}
 

@@ -1845,7 +1845,6 @@ func (v *Visitor) markCorePointerElems(slotOf func(int) types.Type, elts []ast.E
 
 		if (intoCore && eltIsPointer) || (slotIsPointer && outOfCore) {
 			context.markCorePointerArg(i, slotType)
-			delete(context.anyBoxedPtrArgs, i)
 		}
 	}
 }
