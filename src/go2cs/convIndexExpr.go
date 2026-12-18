@@ -74,7 +74,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// passed a typeInfo where ж<typeInfo> was expected (CS1503). The isPointer ident
 			// context renders the box (`building[Ꮡinfo]`), mirroring the pointer-field struct
 			// initializer in convKeyValueExpr.
-			_, mapKeyIsPointer := types.Unalias(mapType.Key()).(*types.Pointer)
+			// An ERASED type-parameter key (`map[P]int`, `[P *T]` erased) is the pointer type itself.
+			_, mapKeyIsPointer := v.paramPointerType(mapType.Key())
 
 			// The box (`Ꮡ`) key rendering applies ONLY where the box exists under the raw name:
 			// a deref-aliased pointer PARAMETER (its value alias `ref var info = ref Ꮡinfo.Value`

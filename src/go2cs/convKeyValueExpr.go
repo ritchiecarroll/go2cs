@@ -58,7 +58,8 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 			if fieldObj := v.info.Uses[keyIdent]; fieldObj != nil {
 				structFieldType = fieldObj.Type()
 
-				if _, isPtr := types.Unalias(fieldObj.Type()).(*types.Pointer); isPtr {
+				// An erased type-parameter field (`slotOf[P, T]{p: p}`) is the pointer type itself (paramPointerType).
+				if _, isPtr := v.paramPointerType(fieldObj.Type()); isPtr {
 					identContext := DefaultIdentContext()
 					identContext.isPointer = true
 					valueContexts = []ExprContext{identContext}
@@ -93,11 +94,24 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 	// pointer-typed value expr sets isPointer so a bare ident renders as its box `Ꮡc` (a value that is
 	// already a box — `&x`, a pointer local — is unaffected). Gated on the map's declared ELEMENT type
 	// being a pointer, so an interface-valued map (`map[K]any{…}`) still routes through the interface
-	// conversion below.
+	// conversion below. A keyed ARRAY or SLICE element (`[...]*T{1: c}`, `[]P{2: p}`) arrives here too, as the sparse
+	// form's MapSource with the array or slice as its composite type, and takes the same box.
 	if context.source == MapSource && context.compositeType != nil {
-		if mapType, ok := types.Unalias(context.compositeType).Underlying().(*types.Map); ok {
-			if _, elemIsPtr := mapType.Elem().Underlying().(*types.Pointer); elemIsPtr {
-				if _, valIsPtr := types.Unalias(v.getExprType(keyValueExpr.Value)).(*types.Pointer); valIsPtr {
+		var elemType types.Type
+
+		switch composite := types.Unalias(context.compositeType).Underlying().(type) {
+		case *types.Map:
+			elemType = composite.Elem()
+		case *types.Array:
+			elemType = composite.Elem()
+		case *types.Slice:
+			elemType = composite.Elem()
+		}
+
+		if elemType != nil {
+			// An erased type parameter is a pointer type on either side (`map[int]P{1: p}`).
+			if _, elemIsPtr := elemType.Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(elemType) {
+				if _, valIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Value)); valIsPtr {
 					identContext := DefaultIdentContext()
 					identContext.isPointer = true
 					valueContexts = []ExprContext{identContext}
@@ -300,8 +314,8 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 		// array-backed, so the sparseArrayKey int-cast path never applies here.)
 		if context.compositeType != nil {
 			if mapType, ok := types.Unalias(context.compositeType).Underlying().(*types.Map); ok {
-				if _, keyIsPtr := mapType.Key().Underlying().(*types.Pointer); keyIsPtr {
-					if _, exprIsPtr := types.Unalias(v.getExprType(keyValueExpr.Key)).(*types.Pointer); exprIsPtr {
+				if _, keyIsPtr := mapType.Key().Underlying().(*types.Pointer); keyIsPtr || v.typeIsErasedPointerCore(mapType.Key()) {
+					if _, exprIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Key)); exprIsPtr {
 						keyIdentContext := DefaultIdentContext()
 						keyIdentContext.isPointer = true
 						keyExpr = v.convExpr(keyValueExpr.Key, []ExprContext{keyIdentContext})

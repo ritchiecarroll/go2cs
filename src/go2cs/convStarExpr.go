@@ -168,6 +168,12 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 				if !selIsPointer {
 					_, selIsPointer = v.unerasedCorePointerType(v.getType(starExpr.X, false))
 				}
+
+				// And a field whose type is an ERASED type parameter (`s.p` of `intSlot[P]` inside a function
+				// whose `[P *int]` is erased) is the pointer type itself, `ж<int>`.
+				if !selIsPointer {
+					_, selIsPointer = v.paramPointerType(v.getType(starExpr.X, false))
+				}
 			}
 		}
 

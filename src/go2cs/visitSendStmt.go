@@ -158,11 +158,13 @@ func (v *Visitor) convSendValueExpr(sendStmt *ast.SendStmt) string {
 	elemIsPointer := false
 
 	if elemType != nil {
+		// An ERASED type-parameter element (`chan P`, `[P *T]` erased) is the pointer type itself.
 		_, elemIsPointer = elemType.Underlying().(*types.Pointer)
+		elemIsPointer = elemIsPointer || v.typeIsErasedPointerCore(elemType)
 	}
 
 	if elemIsNonEmptyIface || elemIsPointer {
-		if _, isPtr := types.Unalias(v.getType(sendStmt.Value, false)).(*types.Pointer); isPtr {
+		if _, isPtr := v.paramPointerType(v.getType(sendStmt.Value, false)); isPtr {
 			identContext := DefaultIdentContext()
 			identContext.isPointer = true
 			contexts = append(contexts, identContext)
