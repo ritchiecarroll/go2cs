@@ -2525,6 +2525,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						}
 					}
 
+					// A FIELD of the converted pointer reads and writes as a named pointer's does, `p.f`: the field property
+					// go2cs-gen emits (fieldPropertySelector), where one serves the selection. Through `.Value` the site read the
+					// WHOLE struct first, and a view whose pointee holds a reference has no address for that read, so
+					// `(*withIP)(unsafe.Pointer(&w)).b` refused where the same view named, `v := …; v.b`, reads w.b as Go
+					// does (COORD 062114Z, the option A unnamed-view follow-up). A selection no property serves keeps `.Value`.
+					if ptr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok && v.fieldPropertyServesSelection(selectorExpr, ptr.Elem()) {
+						v.recordFieldAccessType(ptr.Elem())
+
+						return fmt.Sprintf("(%s).%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+					}
+
 					return fmt.Sprintf("(%s).Value.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 				}
 			}

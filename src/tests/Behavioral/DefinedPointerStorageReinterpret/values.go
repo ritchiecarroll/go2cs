@@ -219,6 +219,15 @@ func layoutArm() {
 		p := &v.b
 		return fmt.Sprint(r, " ", w.b, " ", *p)
 	})
+	// The same view UNNAMED: Go's `(*withIP)(unsafe.Pointer(&w)).b`, read, written and addressed, selects the same
+	// field as the named view above, so it reads Go's answer too.
+	arm("struct view inline", func() string {
+		w := withPT{PT(&n), 5}
+		r := (*withIP)(unsafe.Pointer(&w)).b
+		(*withIP)(unsafe.Pointer(&w)).b = 6
+		p := &(*withIP)(unsafe.Pointer(&w)).b
+		return fmt.Sprint(r, " ", w.b, " ", *p)
+	})
 	// unsafe.Slice over one variable of its own element type aliases it, and a zero length is the empty slice.
 	arm("slice of a variable", func() string {
 		k := 7
