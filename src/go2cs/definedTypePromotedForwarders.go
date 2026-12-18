@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"strings"
 )
@@ -223,22 +224,45 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 		return false
 	}
 
+	if v.fset == nil {
+		return false
+	}
+
+	declaring := definedTypeDeclaringStruct(named, v.fset)
+
+	if declaring == nil || declaring == named {
+		return false
+	}
+
+	_, hasEntry := definedTypeEntryPath(named, declaring, method)
+
+	return hasEntry
+}
+
+// definedTypeDeclaringStruct answers the type whose declaration holds the struct literal named's fields belong to (see
+// definedTypeHasPromotedEntry): named itself where it declares them, the type it is defined over otherwise, or nil.
+// fset may be nil, for a caller that has none (methodsMayStayInPackageClass): the declaration closest before the first
+// field is then found by position alone, which picks the same one, since every file of a FileSet takes a position range
+// of its own and the declaring type sits in the field's file before it.
+func definedTypeDeclaringStruct(named *types.Named, fset *token.FileSet) *types.Named {
+	structType, ok := named.Underlying().(*types.Struct)
+
+	if !ok || structType.NumFields() == 0 {
+		return nil
+	}
+
 	first := structType.Field(0)
 
 	if first.Pkg() == nil {
-		return false
+		return nil
 	}
 
-	fset := v.fset
+	var fieldFile *token.File
 
-	if fset == nil {
-		return false
-	}
-
-	fieldFile := fset.File(first.Pos())
-
-	if fieldFile == nil {
-		return false
+	if fset != nil {
+		if fieldFile = fset.File(first.Pos()); fieldFile == nil {
+			return nil
+		}
 	}
 
 	var declaring *types.Named
@@ -248,7 +272,7 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 	for _, name := range scope.Names() {
 		typeName, ok := scope.Lookup(name).(*types.TypeName)
 
-		if !ok || typeName.IsAlias() || fset.File(typeName.Pos()) != fieldFile || typeName.Pos() > first.Pos() {
+		if !ok || typeName.IsAlias() || (fset != nil && fset.File(typeName.Pos()) != fieldFile) || typeName.Pos() > first.Pos() {
 			continue
 		}
 
@@ -271,13 +295,7 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 		}
 	}
 
-	if declaring == nil || declaring == named {
-		return false
-	}
-
-	_, hasEntry := definedTypeEntryPath(named, declaring, method)
-
-	return hasEntry
+	return declaring
 }
 
 // definedTypeEntryPath decides how named's entry for the promoted method reaches it from the base struct, and whether

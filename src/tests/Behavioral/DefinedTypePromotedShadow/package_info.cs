@@ -110,6 +110,7 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(main_package.elemDefined)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛelemDefined;
 [GoMethodHost(typeof(main_package.elemInner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛelemInner;
 // </MethodHolders>
 
@@ -118,6 +119,9 @@ public static partial class main_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class mainᴛelemDefined {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Elem Elem(this elemDefined recvᴛ) => main_package.Elem⁔(recvᴛ);
+}
 partial class mainᴛelemInner {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Elem Elem(this elemInner i) => main_package.Elem⁔(i);
 }
