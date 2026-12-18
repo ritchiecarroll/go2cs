@@ -66,9 +66,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct holder<P> {}
-    public partial class IntPtr {}
-    public partial class NodePtr {}
     public partial interface Cmp {}
+    public partial struct IntPtr {}
+    public partial struct NodePtr {}
     public partial struct node {}
     // </TypeAccessibility>
 

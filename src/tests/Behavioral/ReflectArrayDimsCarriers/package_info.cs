@@ -74,10 +74,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct holder {}
     internal partial struct quad {}
-    public partial class P {}
     public partial interface I {}
     public partial struct Arr4 {}
     public partial struct G<T> {}
+    public partial struct P {}
     [GoValueClone("a")] public partial struct SA {}
     public partial struct SP {}
     // </TypeAccessibility>

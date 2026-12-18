@@ -228,7 +228,7 @@ const (
 	diagnosticStructLoadCycleRefused = "GO2CS2021"
 
 	// diagnosticGenericNamedPointerRefused: a generic named pointer type (`type G[T any] *T`), or a defined type over an
-	// instantiation of one. Its pointer class takes no type parameters, so the package would not compile; the
+	// instantiation of one. Its pointer struct takes no type parameters, so the package would not compile; the
 	// conversion is refused, naming the declaration (genericNamedPointerRefusal.go).
 	diagnosticGenericNamedPointerRefused = "GO2CS2022"
 

@@ -46,7 +46,7 @@ partial struct ViaPtr /*map[nint, ж<ViaPtr>]*/;
 
 partial struct DefinedOverStruct /*viaStructV*/;
 
-partial class PDirect /*ж<Direct>*/;
+partial struct PDirect /*ж<Direct>*/;
 
 internal static void direct() {
     Direct nilD = default;
@@ -154,9 +154,9 @@ internal static void reflection() {
     fmt.Println("adapter:", st.String(), ok, len(back));
 
     var p = new PDirect(Ꮡd);
-    runtime.SetFinalizer((p ?? (PDirect)nil), [GoFunc("reflection.func1")] (PDirect _) => {
+    runtime.SetFinalizer(p, [GoFunc("reflection.func1")] (PDirect _) => {
     });
-    runtime.SetFinalizer((p ?? (PDirect)nil), default);
+    runtime.SetFinalizer(p, default);
     fmt.Println("finalizer:", p != nil, len(d));
 }
 

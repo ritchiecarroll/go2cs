@@ -102,7 +102,7 @@ public class GoTypeDefinitionCommentTests
     [DataRow("[]byte", "struct", "Bytes")]
     [DataRow("map[@string]nint", "struct", "Counts")]
     [DataRow("dyn", "struct", "Lifted")]
-    [DataRow("ж<nint>", "class", "IntPtr")]
+    [DataRow("ж<nint>", "struct", "IntPtr")]
     public void ACommentDefinitionGeneratesWhatTheArgumentDid(string definition, string kind, string name)
     {
         string[] fromAttribute = Run(Package($"    [GoType(\"{definition}\")] partial {kind} {name};")).generated;
@@ -162,7 +162,7 @@ public class GoTypeDefinitionCommentTests
             [GoPackage("ctest")]
             public static partial class ctest_package
             {
-                partial class locationPtr /*ж<lib.Location>*/;
+                partial struct locationPtr /*ж<lib.Location>*/;
             }
             """;
 

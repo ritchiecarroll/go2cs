@@ -82,7 +82,7 @@ internal static void viaGlobal() {
     p.Inc();
 }
 
-partial class PS /*ж<St>*/;
+partial struct PS /*ж<St>*/;
 
 internal static void viaNamed(PS q) {
     var p = q.of(St.Ꮡc);

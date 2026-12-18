@@ -26,7 +26,7 @@ namespace go;
 //   which is one implementation of these — the standard one, not the only one.
 //
 // WHY THAT DISTINCTION IS REAL AND NOT BOOKKEEPING
-//   A Go named pointer type (`type P *T`) is emitted as a GENERATED WRAPPER CLASS, not as a ж<T>,
+//   A Go named pointer type (`type P *T`) is emitted as a GENERATED WRAPPER STRUCT over a ж<T>, not as a ж<T>,
 //   and it implements these same interfaces. So every rule stated here has at least two
 //   implementers, and a rule that is really about the box belongs on the box. That is the test for
 //   adding to this file: does EVERY pointer representation owe this answer? If yes it belongs on
@@ -173,7 +173,7 @@ namespace go;
 
 /// <summary>
 /// Non-generic pointer-nilness surface: implemented by <see cref="ж{T}"/> and the generated
-/// named-pointer wrapper classes, so runtime machinery holding a pointer only as <see cref="object"/>
+/// named-pointer wrapper structs, so runtime machinery holding a pointer only as <see cref="object"/>
 /// (equality tails, the reflection bridge's <c>IsNil</c>/<c>Elem</c> probes) can ask the STRUCTURAL
 /// nil question without reflection. See <see cref="ж{T}.IsNilPointer"/> for the structural-vs-
 /// value-peeking distinction.

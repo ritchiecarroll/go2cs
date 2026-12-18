@@ -4,13 +4,13 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial class IntPtr /*ж<nint>*/;
+partial struct IntPtr /*ж<nint>*/;
 
 public partial struct node {
     internal nint v;
 }
 
-partial class NodePtr /*ж<node>*/;
+partial struct NodePtr /*ж<node>*/;
 
 internal static bool isNil<T>(T p)
     where T : /* ~*int */ ICorePointer<T, nint>

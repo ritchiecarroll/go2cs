@@ -17,7 +17,7 @@ partial struct DAR /*[2]global::go.io.fs_package.FileMode*/;
 partial struct DM /*map[@string, fs.FileMode]*/;
 partial struct DCH /*chan fs.FileMode*/;
 public delegate bool DF(fs.FileMode _);
-partial class DP /*ж<global::go.io.fs_package.FileMode>*/;
+partial struct DP /*ж<global::go.io.fs_package.FileMode>*/;
 ```
 
 An alias declared in another package has no syntax in this conversion, so the definition is built from the alias's target type instead. A slice, array, map or channel target emits the same declaration as above, and a pointer target the same pointer class, which a defined type over any named pointer type declares from its target. An interface target becomes a `global using` to the interface, and the empty interface becomes `object`, as any defined type over a named interface does. A func or struct target is refused by name with `GO2CS2023`, because nothing yet builds a delegate or a struct body from a type with no syntax; see [Known Issues](../KnownIssues.md#a-defined-type-over-another-packages-func-or-struct-alias-is-refused). (Guarded by the `DefinedTypeOverLiteralAlias` behavioral test: a defined type over a same-package alias of each of the eight kinds, an alias of an alias and a constant-length array, each beside its literal twin, plus defined types over another package's slice, array, map, channel, pointer and interface aliases with methods on them, and a second file that binds `fs` to another package and declares defined types over the first file's pointer alias and an alias of an interface embedding `fs.DirEntry`; output-compared vs Go.)

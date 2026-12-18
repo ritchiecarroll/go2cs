@@ -304,7 +304,7 @@ pointer over its pointer type, which a class can name. -->
 
 Erasure is deliberately gated to the identity case: **function** type parameters whose constraint
 type-set is a single non-tilde pointer term. The other pointer sets are not erased — an approximate
-`~*T` admits *named* pointer types, which emit as `/*ж<E>*/` wrapper classes (not identity with
+`~*T` admits *named* pointer types, which emit as `/*ж<E>*/` structs over the box (not identity with
 `ж<E>`); pointer unions have no single identity; and erasing a generic *named type's* parameter would
 change its emitted arity at every use. One of those whose terms share a core type takes golib's
 `ICorePointer` (next section); any other warns instead of silently mis-emitting. None occurred in the standard library
@@ -357,7 +357,8 @@ internal static bool notNil<T>(T p)
 { return !GoReflect.IsNilGoValue(p); }
 ```
 
-`return nil` and `var z T = nil` are `default`, a null reference for every such type argument, and a `case nil:` in
+`return nil` and `var z T = nil` are `default`, which is nil for every such type argument: a null `ж<T>` box, or a
+defined pointer type's struct holding no box, and a `case nil:` in
 a switch on the parameter compares through `AreEqual`. A `comparable` embedded beside the pointer terms
 (`interface{ ~*int; comparable }`), directly or through a named interface, leaves the type set as it is and takes the
 same check, as does `any` beside them, and so does a parenthesized `(nil)`. (Guarded by `TypeParamPointerCoreNil`: both operand orders,
@@ -383,7 +384,7 @@ A type parameter whose type set is all pointers with one core type but is not er
 union over one pointer such as `[T *node | NodePtr]` with `type NodePtr *node`, or a generic type's `[P *node]`, takes
 either the box `ж<node>` or a named pointer type as its argument. Go converts it to and from `*node` and dereferences
 it, and C# casts neither way between a type parameter and a class (CS0030). The parameter is constrained to golib's
-`ICorePointer<T, node>`, which the box and every named pointer class implement, and the conversions are its members:
+`ICorePointer<T, node>`, which the box and every named pointer struct implement, and the conversions are its members:
 
 <!-- source: src/tests/Behavioral/TypeParamPointerCoreConv/main.go:11-14 -->
 ```go
@@ -404,7 +405,8 @@ internal static T wrap<T>(ж<node> q)
 { return T.FromBox(q); }
 ```
 
-`Box` is the box the pointer holds, read with `?.` because a zero-valued `T` is a C# null; `FromBox` is a static
+`Box` is the box the pointer holds, read with `?.` because `T` may be the box `ж<node>`, whose zero value is a C#
+null (a named pointer's zero value is a struct whose `Box` is null); `FromBox` is a static
 factory, the identity for `ж<node>` and the constructor for a named pointer. A conversion to a named pointer is
 `new NodePtr(p?.Box)`, one between two such parameters `U.FromBox(p?.Box)`, and `*p` reads the interface's `Value`. A
 `*node` assigned to a `T`, used to initialize one or returned as one is `T.FromBox(q)` as well. The
@@ -2910,7 +2912,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:749 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:744 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.

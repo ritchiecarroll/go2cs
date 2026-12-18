@@ -86,7 +86,7 @@ func TestNilArrayPtrDimsWalksTheElementChain(t *testing.T) {
 		{"ptrSliceInt", nil},
 		// A named array that reaches itself is taken once. The unguarded walk never ends.
 		{"ptrCycle", []int64{2}},
-		// A DEFINED pointer emits as a wrapper class with no NilBoxOfDims (see the file header).
+		// A DEFINED pointer emits as a wrapper struct with no NilBoxOfDims (see the file header).
 		{"ptrDefined", nil},
 		{"notAPointer", nil},
 	}

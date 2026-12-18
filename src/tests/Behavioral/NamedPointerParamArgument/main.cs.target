@@ -6,7 +6,7 @@ partial class main_package {
 
 public partial struct flagSet /*[2]uint8*/;
 
-/*[2]*/ partial class Features /*ж<flagSet>*/;
+/*[2]*/ partial struct Features /*ж<flagSet>*/;
 
 internal static bool hasSetP(this ref flagSet s, ж<flagSet> Ꮡo) {
     ref var o = ref Ꮡo.DerefOrNull();

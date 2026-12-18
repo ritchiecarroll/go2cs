@@ -2395,7 +2395,7 @@ partial struct stringMap /*map[@string, nint]*/;
 
 partial struct intChan /*chan nint*/;
 
-partial class intPtr /*ж<nint>*/;
+partial struct intPtr /*ж<nint>*/;
 ```
 
 Three further answers change with it, all in the same direction and none of them a value Go can
@@ -2934,7 +2934,7 @@ Limits:
   non-empty interface refuses by name, as below. A local or package variable declared with its zero value or
   with `= nil` takes the box a typed nil takes, and the empty-interface boundary hands the lengths to any
   other nil (see [a nil pointer to an array carries its lengths into `any`](#a-nil-pointer-to-an-array-carries-its-lengths-into-any--an-empty-map-records-them-where-it-is-made)).
-- **A DEFINED pointer type** (`type P *[4]int32`) converts to a wrapper class and takes no box.
+- **A DEFINED pointer type** (`type P *[4]int32`) converts to its own struct over the box and takes no such stamped box.
 
 Guarded by: `ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: each position above,
 each container, and controls for a direct `*[4]T`, a named array element and a struct element; every line

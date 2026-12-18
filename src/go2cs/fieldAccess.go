@@ -601,7 +601,7 @@ func (v *Visitor) fieldPropertyServesSelection(selectorExpr *ast.SelectorExpr, p
 }
 
 // namedPointerFieldSelector renders a field selection `p.f` through a NAMED pointer type, `type PP *point`, as Go
-// spells it, the same as through the unnamed `*point` (TS row C18). The named pointer is go2cs-gen's wrapper class
+// spells it, the same as through the unnamed `*point` (TS row C18). The named pointer is go2cs-gen's wrapper struct
 // over the box, so the site records the WRAPPER, and FieldAccessGenerator gives the wrapper the pointee's field
 // properties, each forwarding to the box's own body. ok is false where no property serves the selection (the list
 // above fieldPropertySelector, a wrapper hand-owned or never emitted, and a field named like the wrapper's own static

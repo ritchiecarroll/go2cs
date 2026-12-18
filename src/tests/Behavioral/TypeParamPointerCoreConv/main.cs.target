@@ -9,7 +9,7 @@ public partial struct node {
     internal nint v;
 }
 
-partial class NodePtr /*ж<node>*/;
+partial struct NodePtr /*ж<node>*/;
 
 internal static nint value<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
@@ -109,7 +109,7 @@ public partial struct deep {
     internal inner @in;
 }
 
-partial class DeepPtr /*ж<deep>*/;
+partial struct DeepPtr /*ж<deep>*/;
 
 internal static ж<nint> addrField<P>(P p)
     where P : /* ~*go2cs/TypeParamPointerCoreConv.deep */ ICorePointer<P, deep>
@@ -223,7 +223,7 @@ internal static nint read⁔<P>(/*this*/ approxCmpHolder<P> c)
     where P : /* interface{~*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node>
 { return (c.p.Value).v + (c.p?.Box).Value.v; }
 
-/*[3]*/ partial class ArrPtr /*ж<array<nint>>*/;
+/*[3]*/ partial struct ArrPtr /*ж<array<nint>>*/;
 
 internal static nint sumRange<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>

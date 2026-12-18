@@ -32,8 +32,14 @@
 // finite — the same set of slots boxUntypedConstAsDefaultType already serves, for the same reason
 // (a value's Go dynamic type must survive being boxed).
 //
-// The scope is a genuine `*T` (a `types.Pointer`), plus `unsafe.Pointer` and a NAMED pointer type
-// (`type P *T`) as arms of their own.
+// The scope is a genuine `*T` (a `types.Pointer`), plus `unsafe.Pointer` as an arm of its own. A NAMED pointer type
+// (`type P *T`) is go2cs-gen's single-field STRUCT over its box, so it cannot be a null reference: its zero value
+// boxes as a P holding a nil box, the typed nil Go's interface holds, and it has nothing to carry.
+//
+// ⚠ CORRECTED 2026-12-16 (option A, COORD 2026-12-15): the named pointer type was the boundary's FOURTH arm while
+// go2cs-gen rendered it as a CLASS (the correction below), and the arm emitted `(p ?? (P)nil)`. The wrapper is now a
+// struct, `??` on a struct does not compile (CS0019), and a struct's zero value already boxes as its type, so the arm
+// and its call-site markers are removed.
 //
 // ⚠ CORRECTED 2026-11-24 (the BOARD row of 2026-11-23): this paragraph said a named pointer type
 // "renders as its generated wrapper struct, cannot be a null reference, and has nothing to carry", and
@@ -230,10 +236,6 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		return v.applyTypedNilUnsafePointerBox(valueType, v.unsafePointerExprNeverRendersNull(value), rendered)
 	}
 
-	if isNamedPointerType(valueType) {
-		return v.applyTypedNilNamedPointerBox(valueType, v.namedPointerExprNeverRendersNull(value), rendered)
-	}
-
 	if typedNilContainerAccessorFor(valueType) != "" {
 		return v.applyTypedNilContainerBox(value, rendered)
 	}
@@ -335,10 +337,6 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 
 	if isExactUnsafePointer(valueType) {
 		return v.applyTypedNilUnsafePointerBox(valueType, false, rendered)
-	}
-
-	if isNamedPointerType(valueType) {
-		return v.applyTypedNilNamedPointerBox(valueType, false, rendered)
 	}
 
 	if accessor := typedNilContainerAccessorFor(valueType); accessor != "" {
@@ -538,8 +536,8 @@ func (v *Visitor) isPointerConversionTarget(fun ast.Expr) bool {
 }
 
 // isNamedPointerType reports whether t is a DEFINED type whose underlying type is a pointer (`type P
-// *T`), the type go2cs-gen renders as a wrapper class whose zero value is a null reference. An alias of
-// `*T` is the pointer itself and takes the pointer arm.
+// *T`), the type go2cs-gen renders as a single-field struct over its box, whose zero value is Go's nil. An
+// alias of `*T` is the pointer itself and takes the pointer arm.
 func isNamedPointerType(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 
@@ -550,52 +548,6 @@ func isNamedPointerType(t types.Type) bool {
 	_, isPointer := named.Underlying().(*types.Pointer)
 
 	return isPointer
-}
-
-// applyTypedNilNamedPointerBox carries a NAMED pointer type's Go type across the empty-interface
-// boundary when the value can be null -- the FOURTH arm, beside the pointer, unsafe.Pointer and func
-// ones. A null wrapper becomes the type's canonical typed nil through the wrapper's own public nil
-// conversion, `(P)nil` (go2cs-gen's NilInstance, the instance a `P(nil)` conversion renders), so the
-// box keeps dynamic type P and two typed nils of one type compare equal. The conversion is public, so
-// the form holds for a named pointer type of another package too. A rendering that cannot be null --
-// a conversion of an address or of nil -- passes through unchanged.
-func (v *Visitor) applyTypedNilNamedPointerBox(valueType types.Type, neverNull bool, rendered string) string {
-	if neverNull {
-		return rendered
-	}
-
-	return fmt.Sprintf("(%s ?? (%s)nil)", rendered, v.getCSharpTypeName(valueType))
-}
-
-// namedPointerExprNeverRendersNull is pointerExprNeverRendersNull for a NAMED pointer value. A conversion to a named
-// pointer type is recognized here from go/types (the call's Fun is a type), since the named target takes a different
-// conversion route from `(*T)(&x)`. go2cs-gen's wrapper declares its inbound conversions as constructors -- from the
-// box (`new P(t)`, which is how an operand of unnamed pointer type and an unsafe.Pointer operand, rendered through
-// `unsafe.Pointer.To<T>`, both arrive) and from nil (the canonical NilInstance) -- so such a conversion is never a
-// null reference, however nil its operand. Only an operand that is itself of a named pointer type renders a cast that
-// carries a null through (`(P)p`), and that is judged by its operand. Everything else defers to the pointer predicate.
-func (v *Visitor) namedPointerExprNeverRendersNull(expr ast.Expr) bool {
-	if paren, ok := expr.(*ast.ParenExpr); ok {
-		return v.namedPointerExprNeverRendersNull(paren.X)
-	}
-
-	if call, ok := expr.(*ast.CallExpr); ok && len(call.Args) == 1 {
-		if fun, ok := v.info.Types[call.Fun]; ok && fun.IsType() && isNamedPointerType(fun.Type) {
-			arg, ok := v.info.Types[call.Args[0]]
-
-			if !ok {
-				return false
-			}
-
-			if arg.IsNil() || !isNamedPointerType(arg.Type) {
-				return true
-			}
-
-			return v.namedPointerExprNeverRendersNull(call.Args[0])
-		}
-	}
-
-	return v.pointerExprNeverRendersNull(expr)
 }
 
 // isExactUnsafePointer reports whether t IS unsafe.Pointer (through an alias), never a NAMED type over

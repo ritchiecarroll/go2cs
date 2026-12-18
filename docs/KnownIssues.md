@@ -120,6 +120,57 @@ this address.
      CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers, whose panic assertion reds
      at a cure. -->
 
+## A struct viewed as another struct of another field order reads only its scalars {#a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars}
+
+`v := (*T)(unsafe.Pointer(&s))`, where `s` and `T` have the same fields in the same order but one of them wraps a
+pointer that the other holds bare, reads and writes a field that holds no pointer, such as an `int` beside the
+pointer, as Go does: `v.b`, `v.b = 6` and `&v.b` reach `s.b`. Reading the pointer field (`*v.a`), the whole struct
+(`*v`), or a field of the unnamed view (`(*T)(unsafe.Pointer(&s)).b`) panics with `runtime error: dereference of a
+managed pointer with no address (*T over 0x… — the order token of a reference-bearing pointee at offset 0, Q44 §10.3
+arm 2a; …)`. Go reads `s` through the view. For `type PT *int`, it is `withPT{a PT; b int}` read as `withIP{a *int;
+b int}`, or the reverse, from a variable or a slice element alike. .NET places a defined pointer, a `type UP
+unsafe.Pointer`, or an embedded one-pointer struct after a scalar beside it, and a bare pointer before it, so the two
+layouts disagree where Go's agree, and storage that holds a pointer has no address to read the other layout at. A
+`[2]PT` read as `[2]*int` is refused the same way. A view whose fields sit at the same place on both sides works as in
+Go: two `PT` fields read as two `*int` fields, or a lone `PT` read as a `*int`. Workaround: name the view and read its
+scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
+<!-- 2026-12-18, claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 4 and NIT 3a; the A-reviewer's RD7, RD8 and RD6s
+     struct views): the fold's ReinterpretAliasing.LayoutCompatible requires equal CLR field offsets, so the view is a
+     native box over the source's order token; before it, the view aliased and read the box's reference as b (the seat
+     read's MUST-FIX 1). At 41db85fbc4 one view answered two texts by which field was read first: the field read
+     (ж.NativeBox.cs FieldRef) tested the field's own layout before the token, and the whole-value read the struct's. Fold
+     2 tests the token first in both, and a field of the view is the source's own field at the same Go offset where one
+     of that type is there (ж<T>.TokenField, FieldRefBox.NativeFieldAt), the interior walk the token-arithmetic arm
+     already takes; `&v.b` had read as the nil pointer. The unnamed view's field is emitted as a whole-value read
+     (`.Value.b`), which this does not reach. Pinned by GolibTests ReinterpretClrFieldOrderTests and by the row
+     DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
+     the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
+
+## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
+
+`unsafe.Slice(p, n)` with `n` above zero, where the element type holds a pointer (a pointer, a string, a struct with
+a pointer field) and `p` does not point into a slice or array of that element type, panics with `elements that hold
+references are viewed only in a Go slice or array of T here, and ptr points into none`. Go returns a slice that
+shares the memory. Two shapes reach it:
+- a variable or a field: `x := &n; s := unsafe.Slice(&x, 1)`, `unsafe.Slice(&st.p, 1)`, a `string` variable, a
+  struct variable that holds a pointer;
+- elements of another type: for `type PT *int` and `s` a `[]PT`, `unsafe.Slice((**int)(unsafe.Pointer(&s[0])),
+  len(s))`.
+A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
+elements. So does one variable of a type that holds no pointer, `unsafe.Slice(&k, 1)` for an `int k`, and any
+`unsafe.Slice(p, 0)`, which is Go's empty slice. Workaround: keep such values in a slice, `xs := []*int{&n}` and
+`unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time, `(*int)(s[i])`.
+<!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
+     single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
+     no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
+     a span over reference-bearing elements and the CLR's ArgumentException ("Only value types without pointers or
+     references are supported") ended the program, which no recover reaches. Fold 1 refused the shape by name; fold 2
+     names the single-variable shapes in the text and here (a box holds a managed value inline, with no array to alias),
+     makes n == 0 Go's empty slice for every element type, and aliases one variable of a reference-free type through its
+     box's pinnable one-element slot, which had read a snapshot (`unsafe.Slice(&k, 1)`; s[0] = 9 left k at 7). Pinned by
+     PointerWordViewTests .AnUnsafeSliceOverReferenceElementsOfAnotherTypeIsRefusedByName and the row's "slice of a
+     variable" and "slice of a pointer, n 0" arms, each red with its code removed. -->
+
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -1559,7 +1610,7 @@ names (`type DF func(int) bool` is a delegate, `type DST struct{ M int }` a stru
 struct, it builds that declaration from the literal's own syntax, which only the package that declares the alias
 holds. Declared from the alias's spelling instead, the type was a wrapper that could not be called or have its fields
 read, and the package did not compile, so go2cs refuses it. A pointer is not refused: a defined type over any named
-pointer type, an alias included, declares its pointer class from the go/types target.
+pointer type, an alias included, declares its pointer struct from the go/types target.
 
 A same-package alias of any kind converts, and so does another package's alias of a slice, array, map, chan,
 pointer or interface type.
@@ -2465,8 +2516,8 @@ type), and give an explicit pointer instantiation a parameter of the type parame
 method, a pointer type over its type parameters, `type pt *T` in `func f[T any]`. The diagnostic names the
 declaration.
 
-**Cause.** go2cs emits a named pointer type as a class over the pointer, and that class takes no type parameters, so
-`G[pair]` would name a class that does not exist and the package would not build. A type declared inside a generic
+**Cause.** go2cs emits a named pointer type as a struct over the pointer, and that struct takes no type parameters, so
+`G[pair]` would name a struct that does not exist and the package would not build. A type declared inside a generic
 function is lifted with the type parameters it names, so `type pt *T` there is a generic named pointer too. The
 conversion is refused rather than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
 over one, in the same package or another (`type P2 P` over `type P *pair`, `type B lib.P`).
@@ -2798,28 +2849,34 @@ returns (`len(f())`).
      array<T, N>. 2026-12-11, P2 (E2 restack onto T33): 3b lands second, so the type-argument and struct-field arms
      and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure. -->
 
-## Under Native AOT, `reflect.New`, `MakeChan` and `MakeMap` can exit with status 2 for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
+## Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can exit with status 2 for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can end the program with exit status 2 and a
-`System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them:
+`System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them. A
+"defined pointer" below is a defined type whose underlying type is a pointer, such as `type P *T`:
 
-- `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct element type;
-- `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct or string element type;
-- `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct key or value type, or a pointer key.
+- `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct or defined-pointer element type;
+- `reflect.MakeSlice(reflect.SliceOf(t), n, n)`, for a defined-pointer element type;
+- `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct, string or defined-pointer element type;
+- `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct or defined-pointer key or value type, or a pointer key.
 
-It happens when no compiled code in the program uses that pointer, array, channel or map type itself. Building the
-type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
-`reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice`, `Append`, `Value.Slice` and `Value.Slice3` run.
-The same calls over a pointer type (`reflect.New` of a `*T`, a channel of pointers, a map from string to pointer) run.
+It happens when no compiled code in the program uses that pointer, array, slice, channel or map type itself. Building
+the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
+`reflect.New(t)` of a struct type `t`, `reflect.NewAt`, `MakeSlice` of a struct element, `Append`, `Value.Slice` and
+`Value.Slice3` run. The same calls over an unnamed pointer type (`reflect.New` of a `*T`, an array or channel of
+`*T`, a map from string to `*T`) run.
 
 **Cause.** Each of these calls makes a .NET generic type at run time: golib's `array<T>` for the array, or
-`channel<T>` or `map<K, V>`. The JIT compiles such a type when it is first used. A Native AOT image has only
-the code compiled into it, and when one of the type arguments is a .NET value type (a Go struct, and also a Go
-string, which golib represents as a struct) and nothing in the program used that exact type, there is none.
+`slice<T>`, `channel<T>` or `map<K, V>`. The JIT compiles such a type when it is first used. A Native AOT image has
+only the code compiled into it, and when one of the type arguments is a .NET value type and nothing in the program
+used that exact type, there is none. A Go struct is a .NET value type, and so are a Go string, which golib
+represents as a struct, and a defined pointer type, which go2cs makes a struct over the pointer.
 
 **Workaround.** Publish without Native AOT: the converted project's default `dotnet publish` (ReadyToRun) and a
 framework-dependent build run the same code under the JIT. Where Native AOT is required, use the type the call makes
-somewhere in the program (`[N]T{}`, `make(chan T)`, `map[K]V{}`), so the compiler has the code.
+somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the code. That does not reach
+`reflect.New` of an `ArrayOf` type: using `[N]T` in the program compiles the array but not the type operations
+`reflect.New` asks for, and the call still exits with status 2 (measured for a defined-pointer element).
 <!-- 2026-12-09, P5 (seat P5-AOT-DEEPEQUAL, COORD rulings 20261209T121551Z (b): a limitation line in this seat, pinned by
      the probe cases, Native AOT only). Measured at master 1053fcf9ce with a 21-case probe published Native AOT linux-x64
      (ILC from the .NET 10.0.400 SDK, partial trim), one case per process, every case equal to go run on the JIT. With
@@ -2851,7 +2908,23 @@ somewhere in the program (`[N]T{}`, `make(chan T)`, `map[K]V{}`), so the compile
      in GoReflect.MakeSizedArray, whose Activator.CreateInstance needs array<qt>'s constructor. Nothing runs the probe
      automatically: wiring it into a gate is P5-AOTPROBE-WIRE, filed post-.5. The probe sits under GolibTests/testdata,
      where no gate transpiles it (under src/tests/Behavioral every .go is); GolibTests.csproj compiles none of its
-     files. -->
+     files.
+     2026-12-16, R (option A, the defined-pointer storage reinterpret, COORD 234513Z; P3's hole 6, AOT smoke over the
+     reflect constructors; ruled (a) here by COORD 132608Z): option A makes a defined pointer type a struct over its
+     box, so its array, slice, channel and map are value-type instantiations. The defined-pointer element, the
+     MakeSlice line and the workaround's ArrayOf limit are new. Measured win-x64 with the probe
+     src/tests/GolibTests/testdata/aotprobe-definedptr (twelve cases, one per process; JIT == go run in all of them),
+     first as a scratch copy at the cut 84c17acabd and then as committed at 0b8b1f2541, with the same result. Exit 2
+     for PT (type PT *int) on array`1[PT], slice`1[PT], map`2[PT,System.IntPtr], map`2[string,PT] and
+     channel`1[PT], and for PB (type PB *pair) on array`1[PB]. Passed: the *int controls (array New, map key, chan).
+     With [2]PW, chan PW and map[PW]int used in compiled code, map and chan passed, while New of ArrayOf(2, PW) still
+     exited 2 on GoTypeOps`1[array`1[PW]]. The struct element's [N]T workaround stays unmeasured, as above. The
+     probe's expected.txt is that program's own measurement.
+     BASE ARM MEASURED, A REGRESSION: the same probe, converter and core at the cut's base 918ef457b3, where a defined
+     pointer type was a class, one ILC publish: all twelve cases print go's line. So option A moves seven cases (1-6
+     and 12) from running to exit 2: a reference-type argument took the shared canonical code, a struct argument
+     needs its own instantiation.
+     The per-type AOT roots that would cure one level are a separate seat (COORD 132608Z (b)). -->
 
 ## Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 
@@ -2899,7 +2972,7 @@ occurs on the JIT and under Native AOT.
 - **`github.com/json-iterator/go`** works only for a flat struct of `int64`, `string` and interface fields. Beyond
   that:
   - an `int` field, or a field of a defined integer type such as `type MyInt int64`, in a struct that holds a
-    reference panics with `runtime error: dereference of a managed pointer with no address (*Int64 over … Q44 §10.3
+    reference panics with `runtime error: dereference of a managed pointer with no address (*int64 over … Q44 §10.3
     arm 2a; a Go-layout byte offset into CLR-laid-out storage cannot be honoured)` where it is the struct's first
     field;
   - a pointer field panics with `unsafe.Pointer word: the slot is a native box over Go storage that nothing holds

@@ -61,7 +61,7 @@ partial struct Label /*@string*/;
 
 public static nint Len(this Label l) { return 9004; }
 
-partial class IsNull /*ж<nint>*/;
+partial struct IsNull /*ж<nint>*/;
 partial struct Capacity /*chan @string*/;
 partial struct Count /*map[nint, bool]*/;
 partial struct CompareTo /*num:nint*/;
@@ -74,14 +74,14 @@ partial struct point {
     public nint X, Y;
 }
 
-/*[3]*/ partial class Value /*ж<array<nint>>*/;
-partial class ValueSlot /*ж<slice<nint>>*/;
-/*[2]*/ partial class IsNilPointer /*ж<array<nint>>*/;
-partial class NilInstance /*ж<@string>*/;
-partial class of /*ж<point>*/;
-/*[3]*/ partial class at /*ж<array<nint>>*/;
+/*[3]*/ partial struct Value /*ж<array<nint>>*/;
+partial struct ValueSlot /*ж<slice<nint>>*/;
+/*[2]*/ partial struct IsNilPointer /*ж<array<nint>>*/;
+partial struct NilInstance /*ж<@string>*/;
+partial struct of /*ж<point>*/;
+/*[3]*/ partial struct at /*ж<array<nint>>*/;
 
-partial class strPtr /*ж<@string>*/;
+partial struct strPtr /*ж<@string>*/;
 
 internal static void bump(Value p) {
     p.Value‿[2]++;

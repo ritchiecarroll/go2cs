@@ -466,12 +466,6 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			resultExpr = v.applyTypedNilUnsafePointerBox(v.getType(expr, false), v.unsafePointerExprNeverRendersNull(expr), resultExpr)
 		}
 
-		// The NAMED-pointer sibling (`type P *T`): its wrapper class's zero value is a null reference, so a nil one
-		// crosses as the type's canonical typed nil.
-		if callContext != nil && callContext.anyBoxedNamedPointerArgs[i] && !spreadArg && !totalReplacement {
-			resultExpr = v.applyTypedNilNamedPointerBox(v.getType(expr, false), v.namedPointerExprNeverRendersNull(expr), resultExpr)
-		}
-
 		// The CONTAINER sibling: a nil slice or map whose element, key or value reaches an array.
 		if callContext != nil && callContext.anyBoxedContainerArgs[i] && !spreadArg && !totalReplacement {
 			resultExpr = v.applyTypedNilContainerBox(expr, resultExpr)

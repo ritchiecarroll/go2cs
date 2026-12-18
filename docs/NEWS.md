@@ -57,8 +57,12 @@ security release.
   is Go's: an untyped constant shifted into a named integer type, integer constants above `MaxInt64`, exact float
   constants, `float32` rounding and complex division. A file written for Go before 1.22 gets one loop variable per
   loop, as that Go gave it. A call of a pointer method on a captured struct, or on a parenthesized operand, works on
-  the variable, not on a copy.
-  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each. -->
+  the variable, not on a copy. `unsafe.Slice(&k, 1)` over one `int` variable shares it, so a write through the
+  slice reaches `k`, where it reached a copy.
+  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each.
+       unsafe.Slice: claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 2, accepted 011903Z): measured at 41db85fbc4,
+       `k := 7; s := unsafe.Slice(&k, 1); s[0] = 9` left k at 7 (a snapshot, unsafe.cs's fixed-span fallback); the row
+       DefinedPointerStorageReinterpret's "slice of a variable" arm pins it, red with the alias removed. -->
 - **`reflect.TypeFor` describes an array type with its length.** `reflect.TypeFor[[4]int32]()`, and the same array
   reached through a pointer, slice, map value, channel or another array, now carries its length, so `Len`, `Size`,
   `reflect.New` and `reflect.Zero` answer as Go does, and so does an array used as a map key (see below). An array
@@ -288,6 +292,10 @@ this section. Each change below is described in full on the
   `go.math.rand.v2.rand_package` instead. The NuGet package is still `go.math.rand.v2`. One other public signature
   moves with it: `crypto/ecdsa`'s adapter `rand_ChaCha8жReader` takes a `ChaCha8` pointer from the new namespace.
   Rebuild what you compiled against either package.
+- **A named pointer type** (`type P *T`) is a struct over its box, where it was a class, so its zero value is a typed
+  nil, not `null`. In the standard library this is Windows' `syscall.Pointer`: rebuild what you compiled against it.
+  Under Native AOT, `reflect` can no longer build an array, slice, map or channel of one at run time (exit status 2;
+  [Known issues](KnownIssues.md#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time)).
 - **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
 - **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
   method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes

@@ -98,7 +98,7 @@ internal static readonly UntypedInt dequeueLimit = /* (1 << dequeueBits) / 4 */ 
 // tell apart from an empty slot because an empty slot's TYPE word is nil. Here the empty slot IS
 // null, so the nil-value marker has to be a distinct non-null object of its own; the Go type stays
 // declared because it is part of this package's shape (package_info.cs declares its accessibility).
-[GoType("ж<EmptyStruct>")] partial class dequeueNil;
+[GoType("ж<EmptyStruct>")] partial struct dequeueNil;
 
 internal static readonly any dequeueNilValue = new();
 

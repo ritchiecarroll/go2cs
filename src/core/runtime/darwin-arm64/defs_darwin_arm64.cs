@@ -251,7 +251,7 @@ partial struct machVMMapRead /*num:uint32*/;
 partial struct machVMAddress /*num:uint64*/;
 partial struct machVMSize /*num:uint64*/;
 partial struct machVMRegionFlavour /*num:int32*/;
-partial class machVMRegionInfo /*ж<int32>*/;
+partial struct machVMRegionInfo /*ж<int32>*/;
 partial struct machMsgTypeNumber /*num:uint32*/;
 
 } // end runtime_package

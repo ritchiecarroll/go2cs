@@ -162,34 +162,36 @@ public class ZeroBaseIdentityTests
     // the comparison reads: Equals over the box and the reference-identity == (Templates/InheritedType/
     // PointerTypeTemplate and InheritedTypeTemplate's "Pointer" EqualityExpression).
     [GoType("ж<Void>")]
-    private sealed class voidPtr : IPointer<Void>, INilPointer
+    private struct voidPtr : IPointer<Void>, ICorePointer<voidPtr, Void>, INilPointer, System.IEquatable<voidPtr>
     {
         private readonly ж<Void> m_value;
-
         public voidPtr(ж<Void> value) => m_value = value;
-
         public voidPtr(NilType _) => m_value = default!;
-
-        public ref Void Value => ref m_value.Value;
-
-        public bool IsNull => m_value is null || m_value.IsNull;
-
-        public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
-
-        public override bool Equals(object? obj) => obj switch
-        {
-            voidPtr other => m_value == other.m_value,
-            null => IsNilPointer,
-            _ => false
-        };
-
+        internal static voidPtr NilInstance => default;
+        public bool Equals(voidPtr other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is voidPtr other && m_value == other.m_value;
         public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
-
-        public static bool operator ==(voidPtr left, voidPtr right) => Equals(left, right);
-
+        public static bool operator ==(voidPtr left, voidPtr right) => left.m_value == right.m_value;
         public static bool operator !=(voidPtr left, voidPtr right) => !(left == right);
-
+        public static bool operator ==(voidPtr value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(voidPtr value, NilType _) => !(value == nil);
+        public static implicit operator voidPtr(ж<Void> value) => new(value);
+        public static implicit operator ж<Void>(voidPtr value) => value.m_value;
+        public ref Void Value => ref (m_value ?? global::go.ж<Void>.NilBox).Value;
+        public ref Void ValueSlot => ref m_value.ValueSlot;
+        public bool IsNull => m_value is null || m_value.IsNull;
+        public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<Void>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<Void>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<Void>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<Void>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<Void>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<Void>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<Void>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<Void>.NilBox)).WriteReflectSlot(value);
         static Void IPointer<Void>.operator ~(IPointer<Void> value) => value.Value;
+        ж<Void> ICorePointer<voidPtr, Void>.Box => m_value;
+        static voidPtr ICorePointer<voidPtr, Void>.FromBox(ж<Void> box) => new(box);
     }
 
     [TestMethod]

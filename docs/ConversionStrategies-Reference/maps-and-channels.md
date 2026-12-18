@@ -557,7 +557,7 @@ each constructed/ranged/indexed in the body and output-compared vs Go; without t
 Two completions of the same rule, both demonstrated by `encoding/gob`'s test suite:
 
 * **The POINTER kind hoists too.** `type X *T` takes `liftLocalTypeDecl` like the other kinds; left in
-  the body, its `partial class X /*ж<…>*/;` is `CS1525 Invalid expression term 'partial'` (gob's
+  the body, its `partial struct X /*ж<…>*/;` is `CS1525 Invalid expression term 'partial'` (gob's
   `codec_test.go` `type Rec ***Rec`) and takes the rest of the function with it. The lift is taken
   **before** `convStarExpr` renders the pointer text so a self-referential declaration resolves its
   own name through `liftedTypeMap`. A pointer type a generic function declares over its type parameters

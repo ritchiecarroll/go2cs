@@ -677,6 +677,7 @@
     <Project Path="tests/Behavioral/DefinedOverPointerTypeArg/DefinedOverPointerTypeArg.csproj" />
     <Project Path="tests/Behavioral/DefinedOverPointerTypeArg/lib/DefinedOverPointerTypeArg.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverTwinField/DefinedOverTwinField.csproj" />
+    <Project Path="tests/Behavioral/DefinedPointerStorageReinterpret/DefinedPointerStorageReinterpret.csproj" />
     <Project Path="tests/Behavioral/DefinedStructArrayFields/DefinedStructArrayFields.csproj" />
     <Project Path="tests/Behavioral/DefinedStructConversionCopy/DefinedStructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEmbedFields/DefinedTypeEmbedFields.csproj" />

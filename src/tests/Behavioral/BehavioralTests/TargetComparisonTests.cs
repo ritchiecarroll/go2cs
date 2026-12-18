@@ -739,6 +739,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]
+    public void CheckDefinedPointerStorageReinterpret() => CheckTarget("DefinedPointerStorageReinterpret");
+
+    [TestMethod]
     public void CheckDefinedStructArrayFields() => CheckTarget("DefinedStructArrayFields");
 
     [TestMethod]

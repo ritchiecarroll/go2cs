@@ -935,6 +935,25 @@
        src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them.
        Fold 4 (the account-A reviewer's NIT 3 on fold 3): the caller's remedy is the embed, not a rebuild, and the
        Breaks table carries the row. -->
+- **A named pointer type is a struct.** A Go defined pointer type, `type P *T`, converts to a C# struct over its
+  `ж<T>` box, where it was a class. Its zero value is therefore `P`'s typed nil, never a C# `null`, and converted code
+  tests it with `== nil`, as before. In the standard library the one public such type is `syscall.Pointer` on
+  Windows, a class in 1.26.11.1 and a value type now, so a binary compiled against 1.26.11.1 that uses it must be
+  rebuilt; C# written by hand that tests one against `null` writes `== nil` instead. One behavior moves with it, under Native AOT only: `reflect.New` of an
+  `ArrayOf` type, `MakeSlice`, `MakeMap` and `MakeChan` exit with status 2 for a type built at run time over a named
+  pointer element, where they ran before, because a struct element needs its own compiled instantiation
+  ([Known issues](../KnownIssues.md#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time)).
+  <!-- Measured by the probe src/tests/GolibTests/testdata/aotprobe-definedptr, win-x64: at 918ef457b3 all twelve
+       cases print go's line; at the seat 0b8b1f2541 cases 1-6 and 12 exit 2. -->
+  <!-- 2026-12-16 (R): the seat claude/r-defined-ptr-struct (COORD 090759Z, option A). push-nuget's
+       binary-compatibility guard compare of go.syscall's win-x64 asset against 1.26.11.1 read CP0007 and CP0009 on
+       T:go.syscall_package.Pointer, now suppressed in src/core/syscall/CompatibilitySuppressions.xml. 2026-12-17 (R,
+       COORD 104332Z): the hosted windows aot-smoke guard at ba5e205d4a read the same pair on lib/net10.0, which
+       carries the windows flavour too, and the file now lists both assets; it compared all 362 packages and named
+       only these, so nothing else in this seat breaks against 1.26.11.1. The census of
+       exported defined pointer types over std (go/build, four targets) found syscall.Pointer (windows) and the
+       hand-owned unsafe.Pointer, a class this seat does not change. If this seat ships after 1.26.12.1, this
+       bullet moves to that release's entry and the break floor is re-read. -->
 
 ## Every change since 1.26.11.1, merge by merge
 

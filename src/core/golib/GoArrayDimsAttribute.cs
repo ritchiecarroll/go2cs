@@ -62,11 +62,11 @@ namespace go;
 /// </para>
 /// <para>
 /// A DEFINED pointer-to-array type is the third position (increment E3 follow-up 7g): `type P *[0]byte`
-/// emits as a go2cs-gen wrapper CLASS whose <c>[GoType("ж&lt;array&lt;byte&gt;&gt;")]</c> marker
+/// emits as a go2cs-gen wrapper STRUCT whose <c>[GoType("ж&lt;array&lt;byte&gt;&gt;")]</c> marker
 /// spells the pointee's managed type and nothing of its length, so a NIL value (no pointee to
 /// measure) and a live one (<c>[0]</c> read off the pointee) synthesized TWO descriptors of one Go
 /// type -- reflect's TestConvert matrix saw <c>MyBytesArrayPtr0</c> twice. The converter stamps the
-/// dims on the class itself and <c>abi.synthType</c> fills from the TYPE, the stamp DECIDING (a caller's
+/// dims on the struct itself and <c>abi.synthType</c> fills from the TYPE, the stamp DECIDING (a caller's
 /// disagreeing dims are refused by name; <see cref="GoReflect.TypeStampedDims"/>);
 /// <see cref="GoChanDirAttribute"/> is the twin for a defined channel type's direction.
 /// </para>

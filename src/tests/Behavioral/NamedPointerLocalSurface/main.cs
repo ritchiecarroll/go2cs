@@ -7,13 +7,13 @@ partial class main_package {
 
 public partial struct flagSet /*[2]uint8*/;
 
-/*[2]*/ partial class Features /*ж<flagSet>*/;
+/*[2]*/ partial struct Features /*ж<flagSet>*/;
 
 public partial struct point {
     internal nint x, y;
 }
 
-partial class PP /*ж<point>*/;
+partial struct PP /*ж<point>*/;
 
 partial struct holder {
     internal Features f;
@@ -21,7 +21,7 @@ partial struct holder {
 
 internal static uint8 first(ref flagSet o) { return o[0]; }
 
-partial class timeLocation /*ж<time.Location>*/;
+partial struct timeLocation /*ж<time.Location>*/;
 
 internal static @string zoneName(ж<time.Location> l) { return l.String(); }
 

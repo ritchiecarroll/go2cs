@@ -92,10 +92,6 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct dirent {}
-    public partial class DP {}
-    public partial class LP {}
-    public partial class RP {}
-    public partial class XP {}
     [GoLocalName("DE")] public partial interface DEᴅ {}
     public partial interface DI {}
     public partial interface EIAᴛ1 {}
@@ -108,16 +104,20 @@ public static partial class main_package
     public partial struct DCH {}
     public partial struct DM {}
     public partial struct DNA {}
+    public partial struct DP {}
     public partial struct DS {}
     public partial struct DST {}
     public partial struct LAR {}
     public partial struct LCH {}
     public partial struct LM {}
+    public partial struct LP {}
     public partial struct LS {}
+    public partial struct RP {}
     public partial struct STAᴛ1 {}
     public partial struct XAR {}
     public partial struct XCH {}
     public partial struct XM {}
+    public partial struct XP {}
     public partial struct XS {}
     public partial struct XST {}
     // </TypeAccessibility>

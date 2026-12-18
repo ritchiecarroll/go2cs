@@ -16,7 +16,7 @@ import (
 // TestGenericNamedPointerRefused pins the refusal of a generic named pointer type, of a defined type over an
 // instantiation of one and of a pointer type a generic function's body declares over its type parameters, each
 // refused declaration named, and the admission of every non-generic named pointer
-// shape the converter emits as a pointer class: a named pointer, a defined type over one at depth 1 and 2, and a
+// shape the converter emits as a pointer struct: a named pointer, a defined type over one at depth 1 and 2, and a
 // generic type whose underlying is not a pointer.
 func TestGenericNamedPointerRefused(t *testing.T) {
 	cases := []struct {

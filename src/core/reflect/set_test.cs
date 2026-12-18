@@ -214,8 +214,8 @@ internal static slice<implementsTestsᴛ1> assignableTests = slice<implementsTes
     // test runs implementsTests too
 ]);
 
-partial class IntPtr /*ж<nint>*/;
-partial class IntPtr1 /*ж<nint>*/;
+partial struct IntPtr /*ж<nint>*/;
+partial struct IntPtr1 /*ж<nint>*/;
 partial struct Ch /*<-chan any*/;
 
 public static void TestAssignableTo(ж<Δtesting.T> Ꮡt) {

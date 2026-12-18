@@ -95,10 +95,10 @@ public static partial class main_package
     [GoValueClone("t")] internal partial struct pairHolder<T, P> {}
     internal partial struct plainHolder {}
     internal partial struct reachHolder<P> {}
-    public partial class ArrPtr {}
-    public partial class DeepPtr {}
-    public partial class NodePtr {}
     public partial interface Cmp {}
+    public partial struct ArrPtr {}
+    public partial struct DeepPtr {}
+    public partial struct NodePtr {}
     public partial struct deep {}
     public partial struct node {}
     // </TypeAccessibility>
