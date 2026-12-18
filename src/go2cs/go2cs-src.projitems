@@ -518,6 +518,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\census_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\corpus_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\cslex.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\escapedNames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\golex.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\anchor\bad\anchor\anchor.cs" />
     <None Include="$(MSBuildThisFileDirectory)internal\commentcensus\testdata\anchor\good\anchor\anchor.cs" />
@@ -551,6 +552,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\gentoolchainpins\main_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\golauncher\golauncher.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\golauncher\golauncher_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\outputnames\outputnames.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\pcensus\census.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\pcensus\classify.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\pcensus\corpus.go" />

@@ -418,6 +418,7 @@
     <Project Path="tests/Behavioral/ForwarderConstraintAlias/ForwarderConstraintAlias.csproj" />
     <Project Path="tests/Behavioral/ForwarderDirectionalChannel/ForwarderDirectionalChannel.csproj" />
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />
+    <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/ImplSuffixGoFile/ImplSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/InterfaceKeyAdapterHash/InterfaceKeyAdapterHash.csproj" />
     <Project Path="tests/Behavioral/GenericIntegerSliceBound/GenericIntegerSliceBound.csproj" />
@@ -425,6 +426,8 @@
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
     <Project Path="tests/Behavioral/OpenSliceUnnamedArray/OpenSliceUnnamedArray.csproj" />
+    <Project Path="tests/Behavioral/PackageInfoGoFile/PackageInfoGoFile.csproj" />
+    <Project Path="tests/Behavioral/PackageInitGoFile/PackageInitGoFile.csproj" />
     <Project Path="tests/Behavioral/PackageNameDirShadow/PackageNameDirShadow.csproj" />
     <Project Path="tests/Behavioral/PackageNameDirShadow/unet/pkgdirshadow.unet.csproj" />
     <Project Path="tests/Behavioral/PackageNameDirShadow/ustrings/pkgdirshadow.ustrings.csproj" />

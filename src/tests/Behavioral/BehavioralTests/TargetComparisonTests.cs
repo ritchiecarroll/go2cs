@@ -1171,6 +1171,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncWordShapes() => CheckTarget("FuncWordShapes");
 
     [TestMethod]
+    public void CheckGeneratedSuffixGoFile() => CheckTarget("GeneratedSuffixGoFile");
+
+    [TestMethod]
     public void CheckGenericArrayConstraint() => CheckTarget("GenericArrayConstraint");
 
     [TestMethod]
@@ -2545,7 +2548,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPackageAliasRootedTypeArgs() => CheckTarget("PackageAliasRootedTypeArgs");
 
     [TestMethod]
+    public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
+
+    [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
+
+    [TestMethod]
+    public void CheckPackageInitGoFile() => CheckTarget("PackageInitGoFile");
 
     [TestMethod]
     public void CheckPackageNameDirShadow() => CheckTarget("PackageNameDirShadow");
