@@ -495,9 +495,14 @@ generator over a two-assembly model of the shape, and the ref-scan rows in
 `GenTests.FriendBridgeBoxReceiverTests` — the behavioral corpus still cannot express a white-box
 test package.)
 
-The receiver simple name only PRE-FILTERS that scan. Each candidate's receiver is then bound in the
-compilation, and the method counts only when the bound type is the struct itself (its `ж` type
-argument for the direct form). A non-generic struct with no local declaration can still share its
+The receiver simple name only PRE-FILTERS that scan. It is read without type arguments, so a generic
+struct's `this ж<Cache<K, V>>` passes, and a receiver spelled through a using alias of another name
+(`using Chain = …poolChain;` with `this ж<Chain>`) passes when that alias is in scope there: the
+method's file declares it, or any file declares it as a global using, which is how the converter
+writes a Go alias (`type LineReader = lineReader` in internal/runtime/cgroup's export_test.go).
+Each candidate's receiver is then bound in the compilation, and the method counts only when the
+bound type is the struct itself or, for a generic struct, an instantiation of its definition (its
+`ж` type argument for the direct form). A struct with no local declaration can still share its
 simple name with an unrelated LOCAL struct, and that struct's methods are not the foreign one's. client-go's tools/events declares its own
 `EventSinkImpl` and passes typed/core/v1's `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`:
 read by name alone, the local `Create`/`Update`/`Patch` counted as bridge methods of the foreign
@@ -508,8 +513,24 @@ spells it, binds to the production symbol. (Guarded by behavioral row `ForeignAd
 where main declares a `SinkImpl` whose `Create`, `Update` and `Self` take other parameters beside
 impl's `*SinkImpl` converted to `api.Sink`, and by the same-name rows in
 `GenTests.FriendBridgeBoxReceiverTests`, which bind declared receiver types.) A GENERIC foreign struct
-beside a same-named local generic struct of the same arity is still taken for the local one, a
-[known issue](../KnownIssues.md#a-generic-struct-from-another-package-beside-a-same-named-local-generic-struct-does-not-build).<!-- 2026-12-17, seat
+beside a same-named local generic struct of the same arity is kept apart one step earlier: the
+generator's lookup of the struct's declaration, given the package-qualified name a symbol displays
+(`go.impl_package.Box<int>`), now matches only a declaration in that package, so it misses main's
+`Box<T>` and sends the foreign struct to the foreign arm as a non-generic one already goes; an
+unqualified or alias-qualified spelling, the converter's own, keeps the name and arity match.
+(Guarded by the same row's generic pair, impl's `Box[T]` with `Create`, `Update` and `Self` beside
+main's `Box[T]` whose same-named methods take other parameters, and by the generic, alias and
+qualified-lookup tests in `GenTests.FriendBridgeBoxReceiverTests`.)<!-- 2026-12-17, follow-up seat
+claude/p2-generic-same-name-adapter (COORD 20261217T152621Z: SF1, NIT 2 and NOTE 3 of the A-review):
+FindStructDeclaration's base-name + arity fallback in GeneratorExecutionContextExtensions.cs ignored
+the package (the reviewer's probe FB1 emitted BoxжSink<T> over main's ж<Box<T>>); the prefilter's
+GetSimpleName kept type arguments, so a generic receiver never reached IsReceiverTypeOf; an aliased
+receiver of another name never passed the prefilter. Row red at 78629cbad4: CS0246 x2, CS1501,
+CS1929. Fold (COORD 20261217T191147Z): the alias check read only the method's own file, though the
+converter writes an alias as a global using in its declaring file; and a verbatim generic name
+(`@event<int>`) kept its @ against a symbol Name that has none. std census of in-package _test.go
+methods whose receiver is an alias: 2, both in internal/runtime/cgroup, beside their alias. -->
+<!-- 2026-12-17, seat
 claude/p2-foreign-adapter-same-name: GetBoxReceiverMethodNamesBySimpleName and
 GetRefReceiverMethodNamesBySimpleName took a simple name until this seat; their doc comment said a
 same-simple-named local type "cannot be the one found", which this shape refutes. Measured at the

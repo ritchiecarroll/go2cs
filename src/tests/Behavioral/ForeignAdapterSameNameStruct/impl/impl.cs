@@ -20,4 +20,14 @@ internal static any Self⁔(/*this*/ ж<SinkImpl> Ꮡe) {
     return Ꮡe;
 }
 
+partial struct Box<T> {
+    public T V;
+}
+
+internal static nint Create⁔<T>(/*this*/ ref Box<T> b, nint n) { return n + 100; }
+
+internal static nint Update⁔<T>(/*this*/ ref Box<T> b, nint n) { return n + 200; }
+
+internal static any Self⁔<T>(/*this*/ ж<Box<T>> Ꮡb) { return Ꮡb; }
+
 } // end impl_package

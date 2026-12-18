@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("impl.go", "impl.cs", "AAoUloCApoCA")]
+[assembly: GoPositionMap("impl.go", "impl.cs", "AAoUloCApoCA6pSU")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignAdapterSameNameStruct;
@@ -69,6 +69,7 @@ public static partial class impl_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("V")] public partial struct Box<T> {}
     public partial struct SinkImpl {}
     // </TypeAccessibility>
 
@@ -89,6 +90,7 @@ public static partial class impl_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(impl_package.Box<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class implᴛBox;
 [GoMethodHost(typeof(impl_package.SinkImpl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class implᴛSinkImpl;
 // </MethodHolders>
 
@@ -97,6 +99,11 @@ public static partial class impl_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class implᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Create<T>(this ref Box<T> b, nint n) => impl_package.Create⁔<T>(ref b, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Update<T>(this ref Box<T> b, nint n) => impl_package.Update⁔<T>(ref b, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static any Self<T>(this ж<Box<T>> Ꮡb) => impl_package.Self⁔<T>(Ꮡb);
+}
 partial class implᴛSinkImpl {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Create(this ref SinkImpl e, nint n) => impl_package.Create⁔(ref e, n);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Update(this ref SinkImpl e, nint n) => impl_package.Update⁔(ref e, n);

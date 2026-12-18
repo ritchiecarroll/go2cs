@@ -24,6 +24,16 @@ public static ж<SinkImpl> Self(this ж<SinkImpl> Ꮡe, @string tag) {
     return Ꮡe;
 }
 
+partial struct Box<T> {
+    public T V;
+}
+
+public static nint Create<T>(this ref Box<T> b, @string tag, nint n) { return n + len(tag); }
+
+public static @string Update<T>(this ref Box<T> b, @string tag) { return tag + "?"u8; }
+
+public static ж<Box<T>> Self<T>(this ж<Box<T>> Ꮡb, @string tag) { return Ꮡb; }
+
 partial interface localSink {
     nint Create(@string tag, nint n);
 }
@@ -37,6 +47,15 @@ internal static void main() {
 
     api.Sink nilSink = new impl_SinkImplжSink(((ж<impl.SinkImpl>)nil));
     println((@string)"typed nil pointer in the interface:", nilSink != nil);
+
+    var g = Ꮡ(new impl.Box<nint>(V: 7));
+    api.Sink gs = new impl_BoxжSink<nint>(g);
+    var (gc, gu, gb) = api.Use(gs);
+    println((@string)"foreign generic through api.Use:", gc, gu, gb, AreEqual(gs.Self(), ((any)g.OrTypedNil())));
+
+    var lb = Ꮡ(new Box<@string>(V: "v"));
+    localSink lbs = new BoxжlocalSink<@string>(lb);
+    println((@string)"local generic:", lbs.Create("ab", 1), lb.Update("y"), lb.Self("z").V);
 
     var l = Ꮡ(new SinkImpl(Base: 1));
     localSink ls = new SinkImplжlocalSink(l);

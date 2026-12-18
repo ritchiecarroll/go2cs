@@ -24,6 +24,15 @@ func (e *SinkImpl) Update(tag string) string { return tag + "!" }
 
 func (e *SinkImpl) Self(tag string) *SinkImpl { local = e; e.Base += len(tag); return e }
 
+// Box has the foreign generic struct's name, arity and method names, with other signatures.
+type Box[T any] struct{ V T }
+
+func (b *Box[T]) Create(tag string, n int) int { return n + len(tag) }
+
+func (b *Box[T]) Update(tag string) string { return tag + "?" }
+
+func (b *Box[T]) Self(tag string) *Box[T] { return b }
+
 // localSink is main's own interface over main's own SinkImpl, the control: its adapter is local.
 type localSink interface {
 	Create(tag string, n int) int
@@ -38,6 +47,15 @@ func main() {
 
 	var nilSink api.Sink = (*impl.SinkImpl)(nil)
 	println("typed nil pointer in the interface:", nilSink != nil)
+
+	g := &impl.Box[int]{V: 7}
+	var gs api.Sink = g
+	gc, gu, gb := api.Use(gs)
+	println("foreign generic through api.Use:", gc, gu, gb, gs.Self() == any(g))
+
+	lb := &Box[string]{V: "v"}
+	var lbs localSink = lb
+	println("local generic:", lbs.Create("ab", 1), lb.Update("y"), lb.Self("z").V)
 
 	l := &SinkImpl{Base: 1}
 	var ls localSink = l
