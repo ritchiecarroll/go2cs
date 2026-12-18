@@ -666,10 +666,22 @@ try {
         $perAsset = @($read | Group-Object Asset | Where-Object { $_.Count -ne 7 })
         $assetCount = @($read | ForEach-Object { $_.Asset } | Sort-Object -Unique).Count
         if ($perAsset.Count -or $assetCount -ne 6) { $hiddenOver.Add("$id does not carry the same seven entries on each of its six assets") }
+        # The seven members by name, so an entry retargeted to another member (ArrayType.Elem to ArrayType.Size) reads
+        # red: each is a forwarder its type's own field of the name hides, and each must appear once on every asset.
+        $tee = [string][char]0x1D1B
+        $hiddenTargets = @(
+            @('ArrayType', 'Elem'), @('ArrayType', 'Len'), @('ChanType', 'Elem'), @('MapType', 'Elem'), @('MapType', 'Key'),
+            @('PtrType', 'Elem'), @('SliceType', 'Elem')) | ForEach-Object {
+            "M:go.internal.abi${tee}$($_[0])${tee}pkg.$($_[1])(go.$([char]0x0436){go.internal.abi_package.$($_[0])})" }
+        foreach ($group in @($read | Group-Object Asset)) {
+            $names = @($group.Group | ForEach-Object { $_.Target } | Sort-Object)
+            $want = @($hiddenTargets | Sort-Object)
+            if (($names -join "`n") -cne ($want -join "`n")) { $hiddenOver.Add("$id $($group.Name) names $($names -join ', '), not the seven field-hidden members") }
+        }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if (-not ($text.Contains('struct-embedding.md') -and $text.Contains('2026-12-17T21:05Z') -and $text.Contains('generate-suppression-file option'))) { $hiddenOver.Add("$id does not cite the section, its ruling and how it was generated") }
     }
-    Check 'each field-hidden file holds its seven CP0002 on each of its six assets and cites the section' ($hiddenOver.Count -eq 0) ($hiddenOver -join '; ')
+    Check 'each field-hidden file holds the seven named CP0002 on each of its six assets and cites the section' ($hiddenOver.Count -eq 0) ($hiddenOver -join '; ')
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')

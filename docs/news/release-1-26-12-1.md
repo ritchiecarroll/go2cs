@@ -855,12 +855,15 @@
   method where a field of that name sits as shallow or shallower, so the type had a method Go says it does not have,
   and a type assertion to an interface succeeded where Go's fails. Those methods are gone. The measured case is
   `internal/abi`: `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose the `Elem`, `Len` and `Key`
-  that their embedded `Type` promoted past their own fields of those names. An assembly built against 1.26.11.1
-  that called one of them must be rebuilt.
+  that their embedded `Type` promoted past their own fields of those names. Converted Go never called them, since
+  Go selects the field; hand-written C# built against 1.26.11.1 that called one fails when it is rebuilt, and must
+  call through the embed instead (`x.Type.Elem()`).
   <!-- 2026-12-17 (G): SF1-NOTE1 fold 2 (claude/g-sf1-note1-defgen fe70820564) removed them; GDF2's aot-smoke
        binary-compat guard named the CP0002 removals against 1.26.11.1; fold 3 (e0ee0d1969) ranks fields at every
        depth and adds no removal; the suppression entries were generated over its pack-only rehearsal, 42 in
-       src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them. -->
+       src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them.
+       Fold 4 (the account-A reviewer's NIT 3 on fold 3): the caller's remedy is the embed, not a rebuild, and the
+       Breaks table carries the row. -->
 
 ## Every change since 1.26.11.1, merge by merge
 
@@ -1026,5 +1029,6 @@ changes the announcement names.
 | *the 1.26.12.1 refresh* | The release ships as 1.26.12.1, built from Go 1.26.12, Go's December 2026 security release, so the break floor is 1.26.12.1 rather than 1.26.11.2. |
 | d62a18c559 | A defined func type is a delegate of its own. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
+| *SF1-NOTE1 (claude/g-sf1-note1-defgen)* | A promoted method Go hides behind a field of the same name is no longer generated: `internal/abi`'s `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose `Elem`, `Len` and `Key`. Call through the embed (`x.Type.Elem()`). |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |
