@@ -1,3 +1,6 @@
+// Changed by the go2cs authors in 2026 for the go2cs project, under the Apache License 2.0 (LICENSE):
+// loadGoTypes writes the interface header whole. See FORK.md.
+
 // +build !gccgo
 
 package reflect2
@@ -32,7 +35,8 @@ func loadGoTypes() {
 	for i, offs := range offset {
 		rodata := sections[i]
 		for _, off := range offs {
-			(*emptyInterface)(unsafe.Pointer(&obj)).word = resolveTypeOff(unsafe.Pointer(rodata), off)
+			header := (*emptyInterface)(unsafe.Pointer(&obj))
+			*header = emptyInterface{typ: header.typ, word: resolveTypeOff(unsafe.Pointer(rodata), off)}
 			typ := obj.(reflect.Type)
 			if typ.Kind() == reflect.Ptr && typ.Elem().Kind() == reflect.Struct {
 				loadedType := typ.Elem()

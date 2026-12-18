@@ -24,7 +24,7 @@ own: a module reaches it only through its own `replace`.
 | 2 | go_below_118.go | mapiterinit | reflect.mapiterinit | !go1.18 | Removed with the file, which no supported Go release selects. |
 | 3 | go_above_19.go | resolveTypeOff | reflect.resolveTypeOff | go1.9 | Kept. Its only caller is `loadGoTypes` (row 5). |
 | 4 | go_above_19.go | makemap | reflect.makemap | go1.9 | Removed. `UnsafeMakeMap` uses `reflect.MakeMapWithSize`. |
-| 5 | type_map.go | typelinks2 | reflect.typelinks | !gccgo | Kept. Under go2cs it answers no types, so `TypeByName` finds nothing there. Under Go it is the original. |
+| 5 | type_map.go | typelinks2 | reflect.typelinks | !gccgo | Kept. Under go2cs it answers no types, so `TypeByName` finds nothing there. Under Go it is the original. `loadGoTypes` writes the header whole (below). |
 | 6 | unsafe_link.go | unsafe_New | reflect.unsafe_New | | Rewritten as a Go function over `reflect.New`. |
 | 7 | unsafe_link.go | typedmemmove | reflect.typedmemmove | | Rewritten as a Go function over `reflect.Value.Set`. |
 | 8 | unsafe_link.go | unsafe_NewArray | reflect.unsafe_NewArray | | Removed. `UnsafeMakeSlice` uses `reflect.MakeSlice`. |
@@ -58,6 +58,7 @@ package `reflect` (unsafe_eface.go):
 | `unsafe_type.go`, `unsafe_field.go`, `unsafe_map.go`, `unsafe_slice.go` | Type words come from `rtypeOf`. The type-mismatch panic names both types through `typeOfRType`, with the original's text. |
 | `unsafe_link.go` | Eight directives and the `hiter` struct are gone. `unsafe_New` and `typedmemmove` are Go functions over package `reflect`. |
 | `go_above_118.go`, `go_above_19.go` | `mapiterinit` and `makemap` are gone. `go_below_118.go` is removed. |
+| `type_map.go` | `loadGoTypes` writes the interface header whole, where the original stores its data word alone. Under Go the two are the same write. Under go2cs a store to one word of a reinterpreted interface is not committed, so the original's form would lose it; `typelinks2` lists no types there, so the loop does not run today. |
 | `unsafe_map.go` | Make, set, get and iterate go through `reflect.MakeMapWithSize`, `SetMapIndex`, `MapIndex` and `MapRange`. `IsNil` and `UnsafeIndirect` read the map variable. `LikePtr` is false. |
 | `unsafe_slice.go` | Make, set, get, append, grow, length, capacity and set-nil go through package `reflect`. Three methods keep the original's tolerance of a nil receiver, which json-iterator's base64 codec relies on, for its `[]byte` slices. |
 | `unsafe_array.go` | Element get and set go through `reflect.Value.Index`. An index past the array's end answers a fresh element nothing reads back: json-iterator asks for element 0 of a `[0]T` before it reads anything, and the original answers an address outside the array there with no check. `likePtr` is false. |
