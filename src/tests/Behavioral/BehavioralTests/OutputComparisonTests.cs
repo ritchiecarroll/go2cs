@@ -1775,6 +1775,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMapStringBytesLookup() => CheckTarget("MapStringBytesLookup");
 
     [TestMethod]
+    public void CheckMarkedModuleSubPackage() => CheckTarget("MarkedModuleSubPackage");
+
+    [TestMethod]
     public void CheckMathBitsLeaves() => CheckTarget("MathBitsLeaves");
 
     [TestMethod]

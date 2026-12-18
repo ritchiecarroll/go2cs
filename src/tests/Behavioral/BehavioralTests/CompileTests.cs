@@ -1822,6 +1822,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMapStringBytesLookup() => CheckTarget("MapStringBytesLookup");
 
     [TestMethod]
+    public void CheckMarkedModuleSubPackage() => CheckTarget("MarkedModuleSubPackage");
+
+    [TestMethod]
     public void CheckMathBitsLeaves() => CheckTarget("MathBitsLeaves");
 
     [TestMethod]

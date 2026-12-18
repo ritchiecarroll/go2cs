@@ -210,13 +210,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 		}
 	}
 
-	importPath = strings.ReplaceAll(importPath, "\\", "/")
-	importPath = strings.TrimPrefix(importPath, "/")
-	importPath = trimGo2CSModulePrefix(importPath)
-
-	// Replace path separators with dots
-	parts := strings.Split(importPath, "/")
-
+	parts := projectNameParts(importPath)
 	projectName := strings.Join(parts, ".")
 	namespace := RootNamespace
 
@@ -264,12 +258,33 @@ const go2csModulePrefix = "go2cs/"
 //     must contain a dot, because it is a host name; `go2cs` has none, so the marker is repo-private
 //     by construction and eliding it cannot swallow a real dependency's first segment.
 //
-// It is deliberately NOT applied to a path recovered from a DIRECTORY rather than declared by a
-// go.mod (getImportPackageInfo's build.Import arm, whose canonical path is GOROOT/src- or
-// GOPATH-relative). This is a module-path rule; a directory that merely happens to sit under a
-// `go2cs` folder is not a module declaring that path.
+// What that retired, and what it did not. The NAMESPACE asymmetry above is retired on both sides.
+// The PROJECT FILE name was not, until projectNameParts: getImportPackageInfo's build.Import arm named
+// a reference from the untrimmed path, on the belief that its path is always GOROOT/src- or
+// GOPATH-relative and so directory-recovered. It is not: run from INSIDE a module, go/build resolves
+// a same-module import through the go command, and the path it answers with is the go.mod-declared
+// one. So `module go2cs/X` importing `go2cs/X/lib` referenced lib/go2cs.X.lib.csproj from inside the
+// package directory (the behavioral runner's working directory) and lib/X.lib.csproj from anywhere
+// else, while lib itself always emits X.lib.csproj. No committed row had the shape -- every go2cs/
+// row with a sub-package gives it its own go.mod and a replace, and every same-module one is bare --
+// so the 46 bare modules are no longer needed for either reason, and none is respelled.
+//
+// The marker is still NOT elided from a package's recorded Go IMPORT PATH (PackageInfo.ImportPath,
+// GoPackage's ImportPath): that is the package's Go identity, not a C# name.
 func trimGo2CSModulePrefix(importPath string) string {
 	return strings.TrimPrefix(importPath, go2csModulePrefix)
+}
+
+// projectNameParts is THE derivation of a package's C# naming parts from its import path: separators
+// normalized, the go2cs/ marker elided, one part per path element. getProjectName (the DECLARATION
+// side, which names the emitted project) and getImportPackageInfo (a REFERENCE side) both name through
+// it, so a reference to a package names the project that package emits, whichever route resolved it.
+func projectNameParts(importPath string) []string {
+	importPath = strings.ReplaceAll(importPath, "\\", "/")
+	importPath = strings.TrimPrefix(importPath, "/")
+	importPath = trimGo2CSModulePrefix(importPath)
+
+	return strings.Split(importPath, "/")
 }
 
 // maxRelativeProjectPath bounds, by construction, the length of a generated project's path RELATIVE
@@ -506,7 +521,7 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 		}
 
 		importPathParts := strings.Split(canonicalImportPath, "/")
-		packageName := strings.Join(importPathParts, ".")
+		packageName := strings.Join(projectNameParts(canonicalImportPath), ".")
 		projectReference := emittedProjectReference(targetDir, projectFileBaseName(packageName)+".csproj")
 
 		// The Go package NAME qualifies references in code and keys the package's imported aliases; the path's
