@@ -438,7 +438,14 @@ type declared in a function spells alike in two functions, so the key then also 
 (`TestFuncValueKeySpellsFunctionLocalTypes`). The lambda is `[GoWrapper("One[...]", "<path>")]`: FuncForPC reads Go's
 name, and runtime.Callers skips the frame, as Go's traceback skips its instantiation wrapper. Not honoured: an
 ANONYMOUS struct type argument taken in two packages (go2cs lifts it into each package, two C# types, two delegate
-caches); Go would answer one PC.
+caches); Go would answer one PC. Ruled LOUD (COORD 20261218T045300Z): the conversion warns `GO2CS2026` at such a
+site, once (`warnFuncValueIdentityAcrossPackages`), and the cure, one lifted type shared across packages, is queued
+after .5. Census before the warning: 0 sites in std on 5 targets, client-go and behavioral. The same pin found a
+wrapper defect: an anonymous struct written in the instantiation was rendered raw (`struct{A int}`, the converter's
+unresolved-dynamic-type gate failed the run), since the wrapper never converted the written type arguments; it now
+converts them first, as the plain instantiation does, so the struct lifts. Not cured here, and older than this seat:
+an anonymous struct NESTED in a written type argument (`two[int, []*struct{ B string }]`) is not lifted on the plain
+path either, and the gate fails that run by name.
 
 The same fold takes two call forms that failed at the base with the same callee path (COORD's NOTES 3 and 4): a
 parenthesized generic callee `(lib.One[*item])(y)` now renders bare (it emitted `(lib.One<ж<item>>)<itemжNamerᴾ>(y)`,

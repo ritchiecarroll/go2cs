@@ -10,6 +10,8 @@ package main
 
 import (
 	"bytes"
+	"go/token"
+	"go/types"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -88,6 +90,112 @@ func TestFuncValueKeySpellsFunctionLocalTypes(t *testing.T) {
 	for _, key := range keys {
 		if !bytes.HasPrefix(key[1], []byte("example/repro.one[*example/repro.item] ")) {
 			t.Errorf("key %q does not spell the Go instantiation then the local type's C# name", key[1])
+		}
+	}
+}
+
+// A type argument that mentions an anonymous struct is lifted to a C# type per package, so the shared delegate is
+// shared within the package only, where Go reads the value taken in two packages as one function. The conversion warns
+// (GO2CS2026) at that site, once, and at no site whose type arguments are all named.
+const funcValueAnonymousStructRepro = `package repro
+
+type Namer interface{ Name() string }
+
+type base struct{ n string }
+
+func (b *base) Name() string { return b.n }
+
+type item struct{ *base }
+
+func pick[T Namer, U any](x T, u U) string { return x.Name() }
+
+func one[T Namer](x T) string { return x.Name() }
+
+func use() {
+	anonymous := pick[*item, struct{ A int }]
+	again := pick[*item, struct{ A int }]
+	named := pick[*item, int]
+	plain := one[*item]
+	_, _, _, _ = anonymous, again, named, plain
+}
+`
+
+func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/repro\n\ngo 1.24\n",
+		"repro.go": funcValueAnonymousStructRepro,
+	})
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := t.TempDir()
+	var stderr bytes.Buffer
+	cmd := exec.Command(driverBinary(t), "-go2cspath", treeSrc, dir, out)
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=0")
+	cmd.Stdout, cmd.Stderr = &bytes.Buffer{}, &stderr
+
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
+	}
+
+	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2026: [^\n]*`).FindAllSubmatch(stderr.Bytes(), -1)
+
+	if len(warnings) != 2 {
+		t.Fatalf("want 2 GO2CS2026 warnings (the two anonymous struct sites), got %d:\n%s", len(warnings), stderr.String())
+	}
+
+	for i, line := range []string{"16", "17"} {
+		if string(warnings[i][1]) != line {
+			t.Errorf("warning %d names line %s, want %s: %s", i, warnings[i][1], line, warnings[i][0])
+		}
+
+		if !bytes.Contains(warnings[i][0], []byte("func-value identity across packages is not preserved for this type argument")) {
+			t.Errorf("warning does not state the limit: %s", warnings[i][0])
+		}
+	}
+
+	emitted, err := os.ReadFile(filepath.Join(out, "repro.cs"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A warning, not a refusal: every site still takes the shared delegate, and the two anonymous sites share one key.
+	if n := len(regexp.MustCompile(`GoFuncValue\.Of<`).FindAll(emitted, -1)); n != 4 {
+		t.Errorf("want 4 shared func values, got %d in\n%s", n, emitted)
+	}
+
+	if n := bytes.Count(emitted, []byte(`"example/repro.pick[*example/repro.item,struct{A int}]"`)); n != 2 {
+		t.Errorf("want the two anonymous struct sites under one key, got %d in\n%s", n, emitted)
+	}
+}
+
+// The warning's predicate reads a type argument at any depth, and stops at a named type's declaration.
+func TestTypeMentionsAnonymousStruct(t *testing.T) {
+	anonymous := types.NewStruct([]*types.Var{types.NewField(token.NoPos, nil, "B", types.Typ[types.String], false)}, nil)
+	named := types.NewNamed(types.NewTypeName(token.NoPos, nil, "item", nil), anonymous, nil)
+
+	for _, test := range []struct {
+		name string
+		typ  types.Type
+		want bool
+	}{
+		{"struct", anonymous, true},
+		{"slice of pointer", types.NewSlice(types.NewPointer(anonymous)), true},
+		{"map value", types.NewMap(types.Typ[types.String], anonymous), true},
+		{"func result", types.NewSignatureType(nil, nil, nil, nil, types.NewTuple(types.NewParam(token.NoPos, nil, "", anonymous)), false), true},
+		{"named over a struct", named, false},
+		{"pointer to named", types.NewPointer(named), false},
+		{"basic", types.Typ[types.Int], false},
+	} {
+		if got := typeMentionsAnonymousStruct(test.typ); got != test.want {
+			t.Errorf("%s (%s): got %v, want %v", test.name, test.typ, got, test.want)
 		}
 	}
 }

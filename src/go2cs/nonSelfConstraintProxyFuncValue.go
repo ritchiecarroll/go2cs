@@ -49,6 +49,7 @@ import (
 	"go/ast"
 	"go/types"
 	"strings"
+	"sync"
 )
 
 // funcValueRouteKind is how a call converts at one type parameter position.
@@ -261,7 +262,37 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 	lambda := fmt.Sprintf("%s(%s) => %s", v.funcValueWrapperAttribute(fn), strings.Join(declarations, ", "), call)
 
 	// One delegate per instantiation, shared by every site and package (golib GoFuncValue), so its identity is Go's.
-	return fmt.Sprintf("GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), v.funcValueKey(fn, instance), lambda), true
+	key := v.funcValueKey(fn, instance)
+	v.warnFuncValueIdentityAcrossPackages(funIdent, key, instance)
+
+	return fmt.Sprintf("GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), key, lambda), true
+}
+
+// funcValueIdentityWarned holds the positions warned GO2CS2026, so a site rendered twice warns once.
+var funcValueIdentityWarned sync.Map
+
+// warnFuncValueIdentityAcrossPackages warns (GO2CS2026) where a type argument mentions an anonymous struct. Each package
+// lifts such a struct to a C# type of its own, so the delegate type differs between packages and golib's GoFuncValue
+// shares the delegate within a package only: Go reads the value taken in two packages as one function, C# as two.
+// Within one package the identity holds. The cure, one lifted type shared across packages, is queued (KnownIssues).
+func (v *Visitor) warnFuncValueIdentityAcrossPackages(funIdent *ast.Ident, key string, instance types.Instance) {
+	for i := range instance.TypeArgs.Len() {
+		if !typeMentionsAnonymousStruct(instance.TypeArgs.At(i)) {
+			continue
+		}
+
+		position := v.fset.Position(funIdent.Pos()).String()
+
+		if _, warned := funcValueIdentityWarned.LoadOrStore(position, true); !warned {
+			reportWarningDiagnostic(position, diagnosticFuncValueIdentityAnonymousStruct, fmt.Sprintf(
+				"the func value %s has a type argument that mentions an anonymous struct: within this package every value of "+
+					"it is one function, as in Go, but func-value identity across packages is not preserved for this type "+
+					"argument (each package declares its own C# type for the struct, so the values' reflect Pointer "+
+					"and a map keyed by it see two functions); give the struct a name to keep one identity", key))
+		}
+
+		return
+	}
 }
 
 // funcValueWrapperAttribute names the lambda as Go names the function a value of the instantiation calls, in the
@@ -306,45 +337,70 @@ func (v *Visitor) funcValueKey(fn *types.Func, instance types.Instance) string {
 
 // typeMentionsFunctionLocalType reports whether typ mentions a named type declared inside a function.
 func typeMentionsFunctionLocalType(typ types.Type, seen map[types.Type]bool) bool {
+	return typeMentions(typ, seen, func(t types.Type) bool {
+		named, ok := t.(*types.Named)
+
+		if !ok {
+			return false
+		}
+
+		obj := named.Obj()
+
+		return obj != nil && obj.Pkg() != nil && obj.Parent() != nil && obj.Parent() != obj.Pkg().Scope()
+	})
+}
+
+// typeMentionsAnonymousStruct reports whether typ mentions a struct type that no declaration names (`struct{ A int }`).
+func typeMentionsAnonymousStruct(typ types.Type) bool {
+	return typeMentions(typ, map[types.Type]bool{}, func(t types.Type) bool {
+		_, ok := t.(*types.Struct)
+		return ok
+	})
+}
+
+// typeMentions reports whether match holds for typ or for a type typ is spelled from: an element, key, parameter,
+// result, field or type argument. A named type's own declaration is not read.
+func typeMentions(typ types.Type, seen map[types.Type]bool, match func(types.Type) bool) bool {
 	if typ == nil || seen[typ] {
 		return false
 	}
 
 	seen[typ] = true
+	typ = types.Unalias(typ)
 
-	switch t := types.Unalias(typ).(type) {
+	if match(typ) {
+		return true
+	}
+
+	switch t := typ.(type) {
 	case *types.Pointer:
-		return typeMentionsFunctionLocalType(t.Elem(), seen)
+		return typeMentions(t.Elem(), seen, match)
 	case *types.Slice:
-		return typeMentionsFunctionLocalType(t.Elem(), seen)
+		return typeMentions(t.Elem(), seen, match)
 	case *types.Array:
-		return typeMentionsFunctionLocalType(t.Elem(), seen)
+		return typeMentions(t.Elem(), seen, match)
 	case *types.Chan:
-		return typeMentionsFunctionLocalType(t.Elem(), seen)
+		return typeMentions(t.Elem(), seen, match)
 	case *types.Map:
-		return typeMentionsFunctionLocalType(t.Key(), seen) || typeMentionsFunctionLocalType(t.Elem(), seen)
+		return typeMentions(t.Key(), seen, match) || typeMentions(t.Elem(), seen, match)
 	case *types.Tuple:
 		for i := range t.Len() {
-			if typeMentionsFunctionLocalType(t.At(i).Type(), seen) {
+			if typeMentions(t.At(i).Type(), seen, match) {
 				return true
 			}
 		}
 	case *types.Signature:
-		return typeMentionsFunctionLocalType(t.Params(), seen) || typeMentionsFunctionLocalType(t.Results(), seen)
+		return typeMentions(t.Params(), seen, match) || typeMentions(t.Results(), seen, match)
 	case *types.Struct:
 		for i := range t.NumFields() {
-			if typeMentionsFunctionLocalType(t.Field(i).Type(), seen) {
+			if typeMentions(t.Field(i).Type(), seen, match) {
 				return true
 			}
 		}
 	case *types.Named:
-		if obj := t.Obj(); obj != nil && obj.Pkg() != nil && obj.Parent() != nil && obj.Parent() != obj.Pkg().Scope() {
-			return true
-		}
-
 		if args := t.TypeArgs(); args != nil {
 			for i := range args.Len() {
-				if typeMentionsFunctionLocalType(args.At(i), seen) {
+				if typeMentions(args.At(i), seen, match) {
 					return true
 				}
 			}
@@ -468,6 +524,18 @@ func (v *Visitor) constrainedFuncValueInstantiation(instantiation ast.Expr, x as
 
 	if _, _, _, ok := v.constrainedFuncValue(funIdent); !ok {
 		return "", false
+	}
+
+	// The written type arguments convert as the plain instantiation's do, so an anonymous struct among them is lifted
+	// to its declared C# type before the wrapper names it (convStructType); the rendering itself is the wrapper's.
+	callExprContext := DefaultCallExprContext()
+	callExprContext.sourceIsTypeParams = true
+
+	switch written := instantiation.(type) {
+	case *ast.IndexExpr:
+		v.convExprList([]ast.Expr{written.Index}, written.Lbrack, callExprContext)
+	case *ast.IndexListExpr:
+		v.convExprList(written.Indices, written.Lbrack, callExprContext)
 	}
 
 	xContext := DefaultLambdaContext()
