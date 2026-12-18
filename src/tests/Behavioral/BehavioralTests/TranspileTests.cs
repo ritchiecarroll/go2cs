@@ -1408,6 +1408,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGoDeferFuncLitDelegateArg() => CheckTarget("GoDeferFuncLitDelegateArg");
 
     [TestMethod]
+    public void CheckGoDeferNilLambdaArg() => CheckTarget("GoDeferNilLambdaArg");
+
+    [TestMethod]
     public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
 
     [TestMethod]

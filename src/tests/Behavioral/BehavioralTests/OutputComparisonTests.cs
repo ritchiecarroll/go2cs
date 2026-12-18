@@ -1367,6 +1367,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoDeferFuncLitDelegateArg() => CheckTarget("GoDeferFuncLitDelegateArg");
 
     [TestMethod]
+    public void CheckGoDeferNilLambdaArg() => CheckTarget("GoDeferNilLambdaArg");
+
+    [TestMethod]
     public void CheckGoDeferSpread() => CheckTarget("GoDeferSpread");
 
     [TestMethod]
