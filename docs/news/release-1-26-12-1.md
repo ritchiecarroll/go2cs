@@ -556,8 +556,9 @@
 
   <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): a bullet "Newly
        described: under Native AOT, code that often converts a function to a Go-defined func type is markedly slower"
-       is removed with its Known issues entry. This release carries the fix (8af9691a5a, a nil-safe delegate copy with no
-       reflection, on master since 12-04), and no published release carried the slow form. -->
+       is removed, because this release carries the fix (8af9691a5a, a nil-safe delegate copy with no reflection, on
+       master since 12-04). The slow form is in 1.26.11.1 and earlier, and its Known issues entry moved under Issues in
+       older versions (P3's VERDICT 20261218T070227Z). -->
 - **Newly described: the standard library's async twins make a Native AOT executable larger.** The `go.*` packages
   carry their twins from this release, and a Native AOT publish compiles them whether or not the program opts in
   ([Known issues](../KnownIssues.md#native-aot-async-twins-size)).

@@ -200,7 +200,8 @@ the work for the release after it, which has no number or date yet.
 <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): the paragraph went on "Its
      first item is a conversion to a Go-defined func type that is as fast under Native AOT as under the JIT", linking the
      Known issues entry and issue #43. That conversion is on master since 12-04 (8af9691a5a, a nil-safe delegate copy
-     with no reflection) and ships in 1.26.12.1; no published release carried the slow form, and the entry is removed. -->
+     with no reflection) and ships in 1.26.12.1. The slow form is in 1.26.11.1 and earlier, and its Known issues entry
+     moved under Issues in older versions (P3's VERDICT 20261218T070227Z). -->
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): 1.26.11.2 is the published release. The fix the owner placed in the next release ("C is
      fine, fix it in .6", relayed in the dispatch) leads its list; no number or date is ruled for it. -->

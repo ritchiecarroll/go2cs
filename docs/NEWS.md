@@ -226,9 +226,10 @@ security release.
 
   <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): a first bullet,
        "Under Native AOT, code that often converts a function to a Go-defined func type is markedly slower", is removed
-       with its Known issues entry. 1.26.12.1 carries the fix (8af9691a5a, on master since 12-04, in the release branch)
-       and no published release carried the slow form (it arrived with train 10, d62a18c559, after nuget-1.26.11.1). It
-       was the line COORD's dispatch 20261204T074925Z item 1d gave, accepted by the owner ("C is fine, fix it in .6"). -->
+       because 1.26.12.1 carries the fix (8af9691a5a, on master since 12-04, in the release branch). The slow form is in
+       1.26.11.1 and earlier (golib's NilSafeDelegateConversion; go/ast's Inspect from 1.24.13.1), so its Known issues
+       entry moved under Issues in older versions (P3's VERDICT 20261218T070227Z). It was the line COORD's dispatch
+       20261204T074925Z item 1d gave, accepted by the owner ("C is fine, fix it in .6"). -->
 - **The standard library's async twins make a Native AOT executable larger**
   ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
 - **In optimized code, `runtime.Caller` can report an earlier line of the calling function**; converted tests are not
@@ -1475,7 +1476,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:3100-3104#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 removal, where
+     634 validate per the merge subject); KnownIssues.md:3101-3105#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the
