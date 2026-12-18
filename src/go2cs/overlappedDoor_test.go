@@ -987,6 +987,78 @@ func requireOrderedLines(t *testing.T, out, name string, lines []string) {
 
 // TestOverlappedDoorStops: each shape the door cannot route stops its file's conversion by name
 // (GO2CS2008), never a Submit on handle 0 or an after-call statement on one path only.
+// TestLoopCondKeepAliveStopsASingleResultFunnel reaches visitForStmt's assertLoopCondKeepAlive. A funnel with one
+// result (darwin's crypto/x509/internal/macos syscall) does not spread its results, so as a loop condition's first call
+// it declares its temp ahead of the loop, where the temp would read the pointer once, and the condition does not spill.
+// The fixture's own package stands in for that one: the test widens the funnel set to it and restores the set after.
+func TestLoopCondKeepAliveStopsASingleResultFunnel(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	const module = "example.com/loopcondfunnel"
+
+	syscallFunnelPackagePaths[module] = true
+	t.Cleanup(func() { delete(syscallFunnelPackagePaths, module) })
+
+	takeDroppedFiles()
+	t.Cleanup(func() { takeDroppedFiles() })
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module "+module+"\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "unsafe"
+
+// Syscall has macos syscall's shape: one result.
+func Syscall(fn, a1 uintptr) uintptr { return 0 }
+
+func count(bs []*byte) int {
+	n, p := 0, bs[0]
+	for Syscall(1, uintptr(unsafe.Pointer(p))) != 0 && n < len(bs)-1 {
+		n++
+		p = bs[n]
+	}
+	return n
+}
+
+func main() { println(count([]*byte{new(byte)})) }
+`)
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "windows/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	err := droppedFileError()
+
+	if err == nil || !strings.Contains(err.Error(), "@assertLoopCondKeepAlive") {
+		t.Fatalf("a single-result funnel in a loop condition must stop at the loop-condition assertion; got %v", err)
+	}
+}
+
 func TestOverlappedDoorStops(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {

@@ -649,7 +649,9 @@ func (v *Visitor) loopVarWrittenIn(node ast.Node, obj types.Object) bool {
 // assertLoopCondKeepAlive stops a loop condition that did not spill but declared a system call's keep-alive temp that
 // reads its box ahead of the statement: that declaration stands ahead of the loop and would read the pointer once. A
 // condition's first-evaluated funnel call spreads its results, which spills the condition into the loop body, where the
-// declaration runs every iteration (collectSyscallFunnelRoots); any other takes its box at the argument.
+// declaration runs every iteration (collectSyscallFunnelRoots); any other takes its box at the argument. A funnel with
+// ONE result does not spread, so as a condition's first call it declares its temp ahead and does not spill: darwin's
+// crypto/x509/internal/macos syscall is one (TestLoopCondKeepAliveStopsASingleResultFunnel reaches it).
 func (v *Visitor) assertLoopCondKeepAlive(condSpilled bool, aheadBefore int) {
 	if !condSpilled && v.syscallKeepAliveAheadDecls != aheadBefore {
 		panic("@assertLoopCondKeepAlive - a loop condition that did not spill declared a system call's keep-alive temp ahead of the loop, where it would read the pointer once")

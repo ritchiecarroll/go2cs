@@ -217,7 +217,8 @@ type Visitor struct {
 	syscallFunnelRootCalls map[*ast.CallExpr]bool
 
 	// syscallKeepAliveAheadDecls counts the keep-alive temps convSyscallFunnelCall declared with their box read ahead of
-	// the statement, so visitForStmt can tell whether a loop condition that did not spill declared one.
+	// the statement, so visitForStmt can tell whether a loop condition that did not spill declared one. A function
+	// literal's body restores it (convFuncLit): its temps live in the literal.
 	syscallKeepAliveAheadDecls int
 
 	// syscallKeepAliveCounter numbers every temp convSyscallFunnelCall ever creates, monotonically,

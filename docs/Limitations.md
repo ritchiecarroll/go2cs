@@ -444,7 +444,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   the argument: in the statement before the call when the call is the first thing its statement evaluates, and at
   the argument itself anywhere else (after `&&` or `||`, after an earlier operand, in a `for` condition that does
   not move into the loop body), so an operand that changes the pointer before the call is seen and a loop condition
-  reads it every iteration. Unrelated to pointers, a call whose results go straight into a call that is itself an
+  reads it every iteration. Inside the call's own argument list the order is the specification's to leave open: at
+  the argument, an earlier argument that changes the pointer (`first(syscall.SyscallN(p.Addr(), set(&b),
+  uintptr(unsafe.Pointer(b))))` after an operand) runs before the pointer is read, where gc 1.26.12 reads the pointer
+  first; assign the pointer before the call when the order matters. Unrelated to pointers, a call whose results go straight into a call that is itself an
   argument (`var r, n = two(first(three()))`) does not compile (CS7036); assign the inner results first.
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
   process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on

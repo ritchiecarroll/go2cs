@@ -844,6 +844,10 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	savedPendingKeepAlive := v.pendingSyscallKeepAlive
 	v.pendingSyscallKeepAlive = nil
 
+	// A temp the body declares lives in the body, which reads it each time the literal runs: it is not one a loop
+	// condition holding this literal declared ahead of the loop (visitForStmt's assertLoopCondKeepAlive).
+	savedAheadDecls := v.syscallKeepAliveAheadDecls
+
 	// A comment past the literal's closing brace is not its body's: `func(x int) int { return x + 1 }, // c`
 	// labels the element the literal is, and the list holding it writes it there.
 	savedFuncLitRbrace := v.funcLitRbrace
@@ -857,6 +861,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 
 	v.assertNoPendingKeepAlive("func literal")
 	v.pendingSyscallKeepAlive = savedPendingKeepAlive
+	v.syscallKeepAliveAheadDecls = savedAheadDecls
 
 	v.hoistedDecls = savedHoist
 	v.deferGoArgSink = savedArgSink
