@@ -250,6 +250,13 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	// The statement's own prelude, or a var declaration of several names' keep-alive sink.
 	declSink := v.hoistedDecls
 
+	// Go reads the pointer where the argument stands. Where the call is the whole value of its statement, nothing runs
+	// between the statement's start and the argument that could change it, so the temp takes the box ahead of the
+	// statement. Anywhere else (after && or ||, in a loop condition, inside an operand) an earlier operand may change the
+	// pointer, and a loop condition reads it again every iteration: the temp is declared ahead with the box's type and
+	// no read (a false conditional never evaluates the box), and takes the box at the argument.
+	atArgument := !v.syscallFunnelRootCalls[callExpr]
+
 	if declSink == nil {
 		declSink = v.syscallKeepAliveDeclSink
 	}
@@ -289,17 +296,46 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 		v.syscallKeepAliveCounter++
 
 		if declSink != nil {
-			declSink.WriteString(fmt.Sprintf("%s%svar %s = %s;", v.newline, v.indent(v.indentLevel), tempName, boxExpr))
+			if !atArgument {
+				v.syscallKeepAliveAheadDecls++
+			}
+
+			if atArgument {
+				declSink.WriteString(fmt.Sprintf("%s%svar %s = false ? %s : default;", v.newline, v.indent(v.indentLevel), tempName, boxExpr))
+			} else {
+				declSink.WriteString(fmt.Sprintf("%s%svar %s = %s;", v.newline, v.indent(v.indentLevel), tempName, boxExpr))
+			}
 		}
 
 		v.pendingSyscallKeepAlive = append(v.pendingSyscallKeepAlive, tempName)
-		args[i] = fmt.Sprintf("(uintptr)%s", tempName)
+
+		if atArgument {
+			args[i] = fmt.Sprintf("(uintptr)(%s = %s)", tempName, boxExpr)
+		} else {
+			args[i] = fmt.Sprintf("(uintptr)%s", tempName)
+		}
+
 		temps[i] = tempName
+	}
+
+	pointerArgs := make(map[int]string, len(temps))
+
+	for i := range temps {
+		pointerArgs[i] = args[i]
 	}
 
 	// A Win32 OVERLAPPED argument, and the handle observers, take the user-owned IOCP door
 	// (overlappedDoor.go).
 	v.applyOverlappedDoor(callExpr, args, temps)
+
+	// The door reads the OVERLAPPED's temp, and the temps of the arguments it retains, inside the argument it rewrites.
+	// A temp that takes its box at the argument is assigned only in the argument text the door replaced, so it would
+	// read a temp never assigned.
+	for i, arg := range pointerArgs {
+		if atArgument && args[i] != arg {
+			panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot take the OVERLAPPED of a %s call here (after && or ||, in a loop condition or inside another expression, the pointer is read at the argument and the door reads it before the call); assign its results first with := or =. docs/Limitations.md, user-owned IOCP", funnelProcName(callExpr)))
+		}
+	}
 
 	// A position with no statement before it (a package-level initializer, a case label, an increment statement's
 	// operand) has nowhere to declare a pointer's keep-alive temp in: the temp would be undeclared (CS0103) and its
@@ -559,4 +595,77 @@ func dedupeKeepAliveNames(names []string) []string {
 	}
 
 	return unique
+}
+
+// collectSyscallFunnelRoots records the calls of file that their statement evaluates first: nothing the statement runs
+// comes before them, so nothing can change a pointer they pass between the statement's start and the argument. A funnel
+// call there takes its keep-alive temps' boxes ahead of the statement (convSyscallFunnelCall); one anywhere else (after
+// && or ||, a later operand, a loop condition, which runs again every iteration) takes them at the argument, where Go
+// reads the pointer.
+//
+// The first-evaluated chain starts at an expression statement's expression, the first value of an assignment whose left
+// side evaluates nothing (names and fields of them; sideEffectFree), of a var declaration and of a return, and the
+// condition of an if or the tag of a switch with no init statement. It follows the leftmost operand: of a binary or
+// unary expression, through parentheses, and into the first argument of a call whose function evaluates nothing.
+func (v *Visitor) collectSyscallFunnelRoots(file *ast.File) {
+	v.syscallFunnelRootCalls = map[*ast.CallExpr]bool{}
+
+	var chain func(expr ast.Expr)
+
+	chain = func(expr ast.Expr) {
+		switch e := expr.(type) {
+		case *ast.ParenExpr:
+			chain(e.X)
+		case *ast.BinaryExpr:
+			chain(e.X)
+		case *ast.UnaryExpr:
+			chain(e.X)
+		case *ast.CallExpr:
+			v.syscallFunnelRootCalls[e] = true
+
+			if len(e.Args) > 0 && sideEffectFree(v.info, e.Fun) {
+				chain(e.Args[0])
+			}
+		}
+	}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.ExprStmt:
+			chain(n.X)
+		case *ast.AssignStmt:
+			for _, lhs := range n.Lhs {
+				if !sideEffectFree(v.info, lhs) {
+					return true
+				}
+			}
+
+			chain(n.Rhs[0])
+		case *ast.ValueSpec:
+			if len(n.Values) > 0 {
+				chain(n.Values[0])
+			}
+		case *ast.ReturnStmt:
+			if len(n.Results) > 0 {
+				chain(n.Results[0])
+			}
+		case *ast.IfStmt:
+			if n.Init == nil {
+				chain(n.Cond)
+			}
+		case *ast.SwitchStmt:
+			if n.Init == nil && n.Tag != nil {
+				chain(n.Tag)
+			}
+		case *ast.ForStmt:
+			// A loop condition runs every iteration. A funnel call it evaluates first spreads its results into the
+			// call around it, which spills the condition into the loop body, so the temp's declaration runs every
+			// iteration too; visitForStmt stops a condition that keeps such a declaration ahead of the loop.
+			if n.Cond != nil {
+				chain(n.Cond)
+			}
+		}
+
+		return true
+	})
 }

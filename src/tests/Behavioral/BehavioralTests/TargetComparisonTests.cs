@@ -4093,6 +4093,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
+    public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
+
+    [TestMethod]
     public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");
 
     [TestMethod]

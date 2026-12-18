@@ -211,6 +211,15 @@ type Visitor struct {
 	// writes it before the declaration, as a var of one name writes its hoistedDecls. It takes no other hoist.
 	syscallKeepAliveDeclSink *strings.Builder
 
+	// syscallFunnelRootCalls holds the file's calls that are the whole value of their statement, with nothing the
+	// statement evaluates before them (collectSyscallFunnelRoots): there a pointer argument's keep-alive temp may take
+	// the box ahead of the statement, and everywhere else it takes the box at the argument (convSyscallFunnelCall).
+	syscallFunnelRootCalls map[*ast.CallExpr]bool
+
+	// syscallKeepAliveAheadDecls counts the keep-alive temps convSyscallFunnelCall declared with their box read ahead of
+	// the statement, so visitForStmt can tell whether a loop condition that did not spill declared one.
+	syscallKeepAliveAheadDecls int
+
 	// syscallKeepAliveCounter numbers every temp convSyscallFunnelCall ever creates, monotonically,
 	// for this Visitor's whole run — never reset alongside pendingSyscallKeepAlive above. Naming
 	// each statement's temps from 0 (len of the per-statement slice) collided as CS0128 the moment

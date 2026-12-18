@@ -680,7 +680,7 @@ func fnAndVar(h uintptr, b *byte) bool {
 	var ok, _ = both(mutPtr(&b) && first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) == 6)
 	return ok
 }
-`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0)) == 6", "System.GC.KeepAlive(ᴋ0);"}, ""},
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0) is var (ᴛ1, ᴛ2, ᴛ3) && first(ᴛ1, ᴛ2, ᴛ3) == 6", "System.GC.KeepAlive(ᴋ0);"}, ""},
 	{"fnanddef.go", `
 func mutPtr(p **byte) bool { *p = nil; return true }
 
@@ -688,7 +688,7 @@ func fnAndDef(h uintptr, b *byte) bool {
 	ok := mutPtr(&b) && first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) == 6
 	return ok
 }
-`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0)) == 6", "System.GC.KeepAlive(ᴋ0);"}, ""},
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0) is var (ᴛ1, ᴛ2, ᴛ3) && first(ᴛ1, ᴛ2, ᴛ3) == 6", "System.GC.KeepAlive(ᴋ0);"}, ""},
 	// A loop condition is evaluated every iteration, so the temp takes the box there every time: declared once ahead of
 	// the loop, it read the pointer once.
 	{"fnforcond.go", `
@@ -701,15 +701,24 @@ func fnForCond(h uintptr, bs []*byte) int {
 	return n
 }
 `, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0) is var", "System.GC.KeepAlive(ᴋ0);"}, ""},
-	// The door reads an OVERLAPPED's temp inside the argument it rewrites, so one read at the argument (here, inside a
-	// loop condition) would be a temp never assigned: it stops.
-	{"fnforov.go", `
-func fnForOv(h syscall.Handle, p *byte, ov *syscall.Overlapped) int {
-	n := 0
-	for first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), uintptr(unsafe.Pointer(p)), 1, 0, uintptr(unsafe.Pointer(ov)))) == 0 && n < 3 {
+	// A condition whose first-evaluated call spreads its results spills into the loop body, where the temp's declaration
+	// runs every iteration, so it reads the box ahead of the call as a statement's first call does.
+	{"fnforspill.go", `
+func fnForSpill(h uintptr, bs []*byte) int {
+	n, b := 0, bs[0]
+	for first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0 && n < len(bs)-1 {
 		n++
+		b = bs[n]
 	}
 	return n
+}
+`, "", []string{"for (;;) {", "var ᴋ0 = b;", "(uintptr)ᴋ0, 1, 0, 0);", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// The door reads an OVERLAPPED's temp inside the argument it rewrites, so one read at the argument (here, after an
+	// operand that runs first) would be a temp never assigned: it stops.
+	{"fnaddov.go", `
+func fnAddOv(h syscall.Handle, p *byte, ov *syscall.Overlapped) uintptr {
+	r := nextFd() + first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), uintptr(unsafe.Pointer(p)), 1, 0, uintptr(unsafe.Pointer(ov))))
+	return r
 }
 `, "door cannot take the OVERLAPPED of a ReadFile call here", nil, ""},
 	// A case label, evaluated only when the cases before it fail, has no statement before it to declare the temp in.
