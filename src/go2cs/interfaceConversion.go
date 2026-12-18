@@ -175,43 +175,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// writes under the target's name (CS0246).
 	interfaceType = interfaceAliasTarget(interfaceType)
 
-	// Track interface types that need to an implementation mapping
-	// to properly handle duck typed Go interface implementations
-	var interfaceTypeName string
-
-	if iface, ok := interfaceType.(*types.Interface); ok && !iface.Empty() {
-		// An ANONYMOUS non-empty interface (a bare *types.Interface, not through a Named)
-		// resolves to its LIFTED name — the raw Go literal is not valid C# (its `}` breaks
-		// the GoImplement assembly attribute and the adapter class name; internal/trace's
-		// `readBatch(r interface{io.Reader; io.ByteReader})` cast cross-file from
-		// generation.go, CS1730 cascade). Prefer this file's lift, then the shared package
-		// registry, then the PRODUCTION conversion's published lifts, then a deferred marker
-		// resolved after the file-visit barrier — the same resolution deferredDynamicTypeName
-		// performs. The production step is what a `-tests` cast needs: cmp's internal test passes
-		// *defaultReporter to Reporter's lifted parameter interface (Reporter_r), which production
-		// lifted and the test compilation never re-lifts. Left a marker, the pair's record was
-		// dropped and the adapter named on the production class, which never generates it
-		// (CS0426 defaultReporterжReporter_r); resolved, the cast takes the named-interface path.
-		//
-		// An interface ANOTHER package declared (`dbg.Fail(&node{})` with `func Fail(n interface{
-		// K() string })`) takes that package's published lift ahead of the shared registry: the
-		// registry is keyed by Go text, so a same-text lift of this package's own (a different C#
-		// interface) would answer for it (CS1503). Where the production seed already answers (a
-		// `-tests` conversion), its answer stands.
-		if name, ok := v.liftedTypeMap[interfaceType]; ok {
-			interfaceTypeName = name
-		} else if name := v.importedDynamicInterfaceName(iface); name != "" && lookupProductionDynamicTypeName(interfaceType.String()) == "" {
-			interfaceTypeName = name
-		} else if name := lookupDynamicTypeName(interfaceType.String()); name != "" {
-			interfaceTypeName = name
-		} else if name := lookupProductionDynamicTypeName(interfaceType.String()); name != "" {
-			interfaceTypeName = name
-		} else {
-			interfaceTypeName = dynamicTypeMarker(interfaceType.String())
-		}
-	} else {
-		interfaceTypeName = convertToCSTypeName(v.getFullyQualifiedTypeName(interfaceType, false))
-	}
+	interfaceTypeName := v.interfaceSlotTypeName(interfaceType)
 
 	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
 
@@ -321,8 +285,9 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// emitted at the source interface declaration (structural bases — see
 	// getStructuralInterfaceBases). When the target interface is declared downstream in a
 	// different package, though, the source interface cannot inherit it retroactively; record
-	// a generated interface adapter and wrap the value at the conversion site.
-	targetIsIface, targetIfaceEmpty := isInterface(targetType)
+	// a generated interface adapter and wrap the value at the conversion site
+	// (interfaceSourceTakesAdapter decides which).
+	targetIsIface, _ := isInterface(targetType)
 
 	// An OPEN generic target — the receiver's own instantiation cast to an interface INSIDE its
 	// generic method (`return newBoringPrivateKey(c, …)` with `c *nistCurve[Point]`, crypto/ecdh) —
@@ -350,62 +315,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
-	recordableInterface := false
-
-	// An interface-sourced pair whose SOURCE is an instantiation of a generic interface takes ONE generic adapter over
-	// the source's definition when every instantiation satisfies the target the same way (genericSourceAdapterIsOpen):
-	// the record names both definitions and the cast site instantiates the adapter. Such a pair is admitted below even
-	// when it carries type parameters, because the record does not name them: a conversion inside a generic function
-	// (`func conv[T any](b ifc.Getter[T]) Nower[T] { return b }`) had no adapter at all (CS0266).
-	genericSourceRecord, genericSourceOpen := "", false
-
-	if targetIsIface && !targetIfaceEmpty && !pointerTarget {
-		// In this function targetType is the converted VALUE's own type, the adapter's source interface, and
-		// interfaceType is the interface it converts TO, so they pass in that order as (sourceType, targetType).
-		genericSourceRecord, genericSourceOpen = genericSourceAdapterIsOpen(targetType, interfaceType, interfaceTypeName)
-	}
-
-	if targetIsIface && !targetIfaceEmpty && exprResult != "" &&
-		interfaceTypeName != "" && interfaceTypeName != "nil" &&
-		interfaceTypeName != targetTypeName && interfaceTypeName != "any" &&
-		!strings.Contains(targetTypeName, "interface{") &&
-		((!typeContainsTypeParams(interfaceType) && !typeContainsTypeParams(targetType)) || genericSourceOpen) &&
-		!types.Identical(interfaceType, targetType) {
-		if iface, ok := interfaceType.Underlying().(*types.Interface); ok && !iface.Empty() && types.Implements(targetType, iface) {
-			targetCoveredByInheritance := false
-			qualifiedInterfaceTypeName := rootQualifyIfAmbiguous(interfaceTypeName)
-
-			packageLock.Lock()
-
-			if inheritedInterfaces, ok := interfaceInheritances[targetTypeName]; ok {
-				targetCoveredByInheritance = inheritedInterfaces.Contains(interfaceTypeName) ||
-					inheritedInterfaces.Contains(qualifiedInterfaceTypeName)
-			}
-
-			packageLock.Unlock()
-
-			// An ANONYMOUS source interface inherits, in C#, every interface it embeds (its lift declares them as
-			// bases, as a named interface's declaration does), so a value of goldmark's `interface{ renderer.Option;
-			// Option }` IS a renderer.Option and takes no adapter. interfaceInheritances is keyed by named
-			// interfaces only, so the embeds are read from the type (board ii).
-			if !targetCoveredByInheritance && anonymousInterfaceEmbeds(targetType, interfaceType) {
-				targetCoveredByInheritance = true
-			}
-
-			// A NAMED source interface is decided from its type the same way. Its C# declaration lists every
-			// embed as a base (visitInterfaceType: all but `comparable` and empty method sets, which a non-empty
-			// target never is), so `io.ReadWriteCloser` IS an `io.Reader` in C#. The table above learns a
-			// FOREIGN interface's embeds only when an earlier site converted something TO it, and a LOCAL one's
-			// only once its declaration was visited, so the answer depended on file names and source order:
-			// net/rpc's `io.ReadWriteCloser -> io.Reader` took a redundant adapter and [GoImplement] record
-			// that a reordered package did not.
-			if !targetCoveredByInheritance && namedInterfaceEmbeds(targetType, interfaceType) {
-				targetCoveredByInheritance = true
-			}
-
-			recordableInterface = !targetCoveredByInheritance
-		}
-	}
+	recordableInterface, genericSourceRecord, genericSourceOpen := v.interfaceSourceTakesAdapter(interfaceType, targetType, interfaceTypeName, targetTypeName, pointerTarget, exprResult != "")
 
 	// A concrete-target record must be REAL: a [GoImplement] pair generates a partial-struct /
 	// adapter whose members forward to the target's like-named methods, so the recorded form's Go
@@ -2447,14 +2357,164 @@ func (v *Visitor) typeParamConvertsDynamically(tp *types.TypeParam, interfaceTyp
 // concrete, non-interface element always does, and a type-parameter element does when it converts dynamically. A
 // type parameter's underlying type is its constraint interface, so it once read as an interface and was left bare:
 // `(list, err) = listFn(ctx, opts)` over a witnessed T was CS0266 (client-go's util/consistencydetector).
+//
+// An INTERFACE element does when the single-value conversion would wrap it in a generated adapter: an interface
+// declared in another package, which the slot's interface embeds, is not one of its C# bases, so
+// `(s, err) = lib.Initial()` storing a lib.LongSealer into a local `sealer` was CS0266 where `s = l` converts
+// (quic-go's packet packer). An interface the slot's interface already is in C# (an embed, or one with the same
+// methods spelled through an alias) stays bare.
 func (v *Visitor) tupleElementNeedsInterfaceConversion(declared, actual types.Type) bool {
 	if tp, ok := actual.(*types.TypeParam); ok {
 		return v.typeParamConvertsDynamically(tp, declared)
 	}
 
-	_, actualIsIface := actual.Underlying().(*types.Interface)
+	if _, actualIsIface := actual.Underlying().(*types.Interface); actualIsIface {
+		return v.interfaceElementTakesAdapter(declared, actual)
+	}
 
-	return !actualIsIface
+	return true
+}
+
+// interfaceElementTakesAdapter reports whether convertToInterfaceType would wrap a value of the INTERFACE type
+// actual stored into a slot of the interface type declared: the slot's normalization and early returns, then its
+// decision (interfaceSourceTakesAdapter). It records nothing, so a tuple element that stays bare leaves no
+// [GoImplement] pair behind; the conversion the caller then emits records the pair.
+func (v *Visitor) interfaceElementTakesAdapter(declared, actual types.Type) bool {
+	// A type-parameter slot keeps the value as it is (convertToInterfaceType).
+	if _, isParam := types.Unalias(declared).(*types.TypeParam); isParam {
+		return false
+	}
+
+	interfaceType, targetType := interfaceAliasTarget(types.Unalias(declared)), types.Unalias(actual)
+	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
+
+	if targetTypeName == "" || targetTypeName == "nil" || targetTypeName == "any" {
+		return false
+	}
+
+	if types.Identical(interfaceAliasTarget(interfaceType), interfaceAliasTarget(targetType)) {
+		return false
+	}
+
+	interfaceTypeName := v.interfaceSlotTypeName(interfaceType)
+
+	if constraintInterfaceTakesImplementer(interfaceType) {
+		interfaceTypeName = fmt.Sprintf("%s<%s>", interfaceTypeName, targetTypeName)
+	}
+
+	adapted, _, _ := v.interfaceSourceTakesAdapter(interfaceType, targetType, interfaceTypeName, targetTypeName, false, true)
+
+	return adapted
+}
+
+// interfaceSlotTypeName is the C# name convertToInterfaceTypeSlot gives the interface a value converts TO: a named
+// interface's own name, or an anonymous one's lift (see the resolution order below). It reads the lift registries and
+// changes nothing, so a caller that only asks whether a conversion would happen can compose the same name.
+func (v *Visitor) interfaceSlotTypeName(interfaceType types.Type) string {
+	// Track interface types that need to an implementation mapping
+	// to properly handle duck typed Go interface implementations
+	var interfaceTypeName string
+
+	if iface, ok := interfaceType.(*types.Interface); ok && !iface.Empty() {
+		// An ANONYMOUS non-empty interface (a bare *types.Interface, not through a Named)
+		// resolves to its LIFTED name — the raw Go literal is not valid C# (its `}` breaks
+		// the GoImplement assembly attribute and the adapter class name; internal/trace's
+		// `readBatch(r interface{io.Reader; io.ByteReader})` cast cross-file from
+		// generation.go, CS1730 cascade). Prefer this file's lift, then the shared package
+		// registry, then the PRODUCTION conversion's published lifts, then a deferred marker
+		// resolved after the file-visit barrier — the same resolution deferredDynamicTypeName
+		// performs. The production step is what a `-tests` cast needs: cmp's internal test passes
+		// *defaultReporter to Reporter's lifted parameter interface (Reporter_r), which production
+		// lifted and the test compilation never re-lifts. Left a marker, the pair's record was
+		// dropped and the adapter named on the production class, which never generates it
+		// (CS0426 defaultReporterжReporter_r); resolved, the cast takes the named-interface path.
+		//
+		// An interface ANOTHER package declared (`dbg.Fail(&node{})` with `func Fail(n interface{
+		// K() string })`) takes that package's published lift ahead of the shared registry: the
+		// registry is keyed by Go text, so a same-text lift of this package's own (a different C#
+		// interface) would answer for it (CS1503). Where the production seed already answers (a
+		// `-tests` conversion), its answer stands.
+		if name, ok := v.liftedTypeMap[interfaceType]; ok {
+			interfaceTypeName = name
+		} else if name := v.importedDynamicInterfaceName(iface); name != "" && lookupProductionDynamicTypeName(interfaceType.String()) == "" {
+			interfaceTypeName = name
+		} else if name := lookupDynamicTypeName(interfaceType.String()); name != "" {
+			interfaceTypeName = name
+		} else if name := lookupProductionDynamicTypeName(interfaceType.String()); name != "" {
+			interfaceTypeName = name
+		} else {
+			interfaceTypeName = dynamicTypeMarker(interfaceType.String())
+		}
+	} else {
+		interfaceTypeName = convertToCSTypeName(v.getFullyQualifiedTypeName(interfaceType, false))
+	}
+
+	return interfaceTypeName
+}
+
+// interfaceSourceTakesAdapter is the decision convertToInterfaceTypeSlot makes for a value whose own type
+// (targetType) is an INTERFACE converted to another interface (interfaceType): whether the site wraps it in a
+// generated `<src>ᴠ<iface>` adapter (recordable), and whether that adapter is the one open generic adapter over the
+// source's definition (genericSourceOpen, recorded under genericSourceRecord). An interface the source already
+// inherits in C# takes no adapter. It records nothing, so interfaceElementTakesAdapter asks it ahead of the
+// conversion; convertToInterfaceTypeSlot records the pair when it converts.
+func (v *Visitor) interfaceSourceTakesAdapter(interfaceType, targetType types.Type, interfaceTypeName, targetTypeName string, pointerTarget, hasExpr bool) (recordableInterface bool, genericSourceRecord string, genericSourceOpen bool) {
+	targetIsIface, targetIfaceEmpty := isInterface(targetType)
+
+	// An interface-sourced pair whose SOURCE is an instantiation of a generic interface takes ONE generic adapter over
+	// the source's definition when every instantiation satisfies the target the same way (genericSourceAdapterIsOpen):
+	// the record names both definitions and the cast site instantiates the adapter. Such a pair is admitted below even
+	// when it carries type parameters, because the record does not name them: a conversion inside a generic function
+	// (`func conv[T any](b ifc.Getter[T]) Nower[T] { return b }`) had no adapter at all (CS0266).
+	if targetIsIface && !targetIfaceEmpty && !pointerTarget {
+		// In this function targetType is the converted VALUE's own type, the adapter's source interface, and
+		// interfaceType is the interface it converts TO, so they pass in that order as (sourceType, targetType).
+		genericSourceRecord, genericSourceOpen = genericSourceAdapterIsOpen(targetType, interfaceType, interfaceTypeName)
+	}
+
+	if targetIsIface && !targetIfaceEmpty && hasExpr &&
+		interfaceTypeName != "" && interfaceTypeName != "nil" &&
+		interfaceTypeName != targetTypeName && interfaceTypeName != "any" &&
+		!strings.Contains(targetTypeName, "interface{") &&
+		((!typeContainsTypeParams(interfaceType) && !typeContainsTypeParams(targetType)) || genericSourceOpen) &&
+		!types.Identical(interfaceType, targetType) {
+		if iface, ok := interfaceType.Underlying().(*types.Interface); ok && !iface.Empty() && types.Implements(targetType, iface) {
+			targetCoveredByInheritance := false
+			qualifiedInterfaceTypeName := rootQualifyIfAmbiguous(interfaceTypeName)
+
+			packageLock.Lock()
+
+			if inheritedInterfaces, ok := interfaceInheritances[targetTypeName]; ok {
+				targetCoveredByInheritance = inheritedInterfaces.Contains(interfaceTypeName) ||
+					inheritedInterfaces.Contains(qualifiedInterfaceTypeName)
+			}
+
+			packageLock.Unlock()
+
+			// An ANONYMOUS source interface inherits, in C#, every interface it embeds (its lift declares them as
+			// bases, as a named interface's declaration does), so a value of goldmark's `interface{ renderer.Option;
+			// Option }` IS a renderer.Option and takes no adapter. interfaceInheritances is keyed by named
+			// interfaces only, so the embeds are read from the type (board ii).
+			if !targetCoveredByInheritance && anonymousInterfaceEmbeds(targetType, interfaceType) {
+				targetCoveredByInheritance = true
+			}
+
+			// A NAMED source interface is decided from its type the same way. Its C# declaration lists every
+			// embed as a base (visitInterfaceType: all but `comparable` and empty method sets, which a non-empty
+			// target never is), so `io.ReadWriteCloser` IS an `io.Reader` in C#. The table above learns a
+			// FOREIGN interface's embeds only when an earlier site converted something TO it, and a LOCAL one's
+			// only once its declaration was visited, so the answer depended on file names and source order:
+			// net/rpc's `io.ReadWriteCloser -> io.Reader` took a redundant adapter and [GoImplement] record
+			// that a reordered package did not.
+			if !targetCoveredByInheritance && namedInterfaceEmbeds(targetType, interfaceType) {
+				targetCoveredByInheritance = true
+			}
+
+			recordableInterface = !targetCoveredByInheritance
+		}
+	}
+
+	return recordableInterface, genericSourceRecord, genericSourceOpen
 }
 
 // recordGenericInterfaceImplementation records a generic type's definition as implementing a generic interface's

@@ -1604,6 +1604,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceToInterfaceAssertion() => CheckTarget("InterfaceToInterfaceAssertion");
 
     [TestMethod]
+    public void CheckInterfaceTupleElement() => CheckTarget("InterfaceTupleElement");
+
+    [TestMethod]
     public void CheckInterfaceUntypedIntCompare() => CheckTarget("InterfaceUntypedIntCompare");
 
     [TestMethod]

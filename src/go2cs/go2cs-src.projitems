@@ -519,6 +519,7 @@
     <None Include="$(MSBuildThisFileDirectory)interfaceEmbedMergedMethod_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceHeaderStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceMethodDiamond_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)interfaceTupleElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\clihelp\clihelp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\clihelp\options.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\clihelp\page.go" />
