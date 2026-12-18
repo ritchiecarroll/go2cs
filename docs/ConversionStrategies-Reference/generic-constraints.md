@@ -2170,6 +2170,40 @@ pure method set — which puts the constraint in the arity-0 `where P : netipTyp
 declaration actually emits. An interface mixing `comparable` with a real type-term union still
 restricts its type set and keeps the generic treatment.
 
+**A constraint written through a name is the interface the name stands for.** An alias of `comparable`, of a type-set
+constraint or of an interface literal (`type CmpAlias = comparable`, `type NumAlias = Number`), and a defined type over
+one (`type Cmp2 Cmp`), name an interface only a constraint can use: Go allows no value of it, and C# declares it
+generic in its implementer or not at all, so no `global using` can name it. The declaration keeps its Go text as a
+one-line comment (`// type CmpAlias = comparable`) and publishes no alias record, and a constraint written through
+it is decided by the interface it names. A constraint that narrows by no term, `comparable` or `any` however it is
+reached (an alias, `type Cmp interface{ comparable }`, an inline `interface{ comparable }`), takes no clause, as the
+bare `comparable` does; a type set takes its operators; another package's alias of an interface literal names the
+interface that package lifted. An alias of a method-set interface (`type Stringish = fmt.Stringer`) keeps its
+`global using` and takes the method-set arm, an alias of an instantiated one too (`type IntGetter = Getter[int]` is
+`where G : IntGetter`), and a generic alias of one names the interface it instantiates (`[G GA[int]]` with
+`type GA[T any] = Getter[T]` is `where G : Getter<nint>`). An alias inside a constraint is read the same way:
+embedded beside a method (`interface{ NumAlias; Show() string }`), as a union term (`NumAlias | ~string`) or inline
+(`[T interface{ NumAlias }]`), it brings the terms and operators of the type it names.
+
+<!-- source: src/tests/Behavioral/ConstraintAliases/main.go:41 -->
+```go
+func eqAlias[T CmpAlias](a, b T) bool { return a == b }
+```
+<!-- source: src/tests/Behavioral/ConstraintAliases/main.cs.target:42 -->
+```csharp
+internal static bool eqAlias<T>(T a, T b) { return AreEqual(a, b); }
+```
+(Guarded by `ConstraintAliases`, every form above and the same aliases exported from a sub-library, values vs Go, and
+by `TestConstraintThroughAnAliasIsTheInterfaceItNames`.)<!-- 2026-12-17 (P1, NOTE1 of P3's close-check 025657Z, COORD
+order 13:25Z): at c62dc1ce29 `type CmpAlias = comparable` emitted `global using CmpAlias = go.comparable;`, CS0305; the
+row's sub-library stopped at CS0305 x3 (comparable<T> and two generic lifts behind `global using`). Behind it, an alias
+constraint skipped getGenericDefinition's arms (neither *types.Interface nor *types.Named), `[T Cmp]` emitted `where T
+: /* Cmp */ Cmp, new()` (CS0315 for nint and @string), `interface{ comparable }` emitted its Go text (CS1002), and an
+alias of any emitted `where T : AnyAlias` (CS0702). The fold (COORD 131603Z, the A-reviewer's NA probes): at 2cfe52558b
+getConstraintsFromType counted an alias as one operator-free term, so `[G IntGetter]` took the composite arm's `/*
+IntGetter */ new()` (CS1929, CS0310; the base before NOTE1 built it), `[G GA[int]]` CS1929, and an alias nested in a
+constraint derived no operators (CS0019 x7). -->
+
 `AreEqual` itself is not a performance tax on that path: a generic overload `AreEqual<T>(T, T)` — automatically preferred by overload resolution exactly where both operands share the type parameter — takes `EqualityComparer<T>.Default.Equals` for value-type arguments, which the JIT specializes per type and devirtualizes to the type's own `IEquatable<T>` (operator-comparable speed, no reflection or boxing; golib wrappers emit `operator ==` and `Equals` as consistent pairs, so semantics match). Reference/interface type arguments delegate to the reflective `AreEqual(object, object)` overload, preserving its typed-null and runtime-type semantics. (A constraint-differentiated overload pair is not expressible — C# treats `where` clauses as outside the signature, CS0111 — and a source-generated `==` twin is unnecessary given the `EqualityComparer<T>.Default` JIT intrinsic.) (The behavioral `GenericVariadicFunc` golden captures the erased form with unchanged output.)
 
 **Floating-point equality follows Go's IEEE-754 `==`, not `Equals`.** The `Equals`-based fast path

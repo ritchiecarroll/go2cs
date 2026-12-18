@@ -521,6 +521,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstrainedSliceParamInPlace() => CheckTarget("ConstrainedSliceParamInPlace");
 
     [TestMethod]
+    public void CheckConstraintAliases() => CheckTarget("ConstraintAliases");
+
+    [TestMethod]
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]

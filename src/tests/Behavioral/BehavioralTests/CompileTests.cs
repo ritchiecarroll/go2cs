@@ -532,6 +532,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckConstrainedSliceParamInPlace() => CheckTarget("ConstrainedSliceParamInPlace");
 
     [TestMethod]
+    public void CheckConstraintAliases() => CheckTarget("ConstraintAliases");
+
+    [TestMethod]
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]

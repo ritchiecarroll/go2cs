@@ -2066,12 +2066,14 @@ type, makes them compile; otherwise, use the workaround below.
 `func show[T ~string](t T, str func(T) string)`, called as `show(m, Mode.String)`. Or constrain on the method alone
 (`fmt.Stringer`) where the body does not need the type term.
 
+An alias of the constraint used as a constraint (`type S2 = Stringer`, `[T S2]`) converts, compiles and runs as in
+Go in go2cs 1.26.12.1: see [a constraint written through an alias](#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile).
+<!-- 2026-12-17 (P1, NOTE1): retired from Still open. A probe of `type S2 = Stringer` and `type N2 = Number` as
+     constraints, built for linux and run, prints Go's `mode a mode b 5 3.5`; TestApproxConstraintOpenShapesPinned
+     pins the cured form and is red at 6726efdc13. -->
+
 **Still open**, for a constraint with a type term (with or without a method):
 
-- An alias of the constraint (`type S2 = Stringer`, `type N2 = Number`) used as a constraint (`[T S2]`) converts to
-  `where T : S2` over `global using S2 = …Stringer;`, which names the generic interface without its type argument,
-  and the converter warns that `S2` is not an interface. The package does not compile. Use the constraint's own name
-  in the type parameter list.
 - A type parameter passed from one generic function to another, when both spell the same inline constraint and its
   method names another type parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` on both, the outer one calling
   `inner[K](v)`), does not compile (CS0314): each function's constraint becomes its own interface, and the outer
@@ -3270,6 +3272,27 @@ package and convert that.
      Workaround (convert at a concrete type, outside the generic function) built only on master after L4d; in
      1.26.12.1 the concrete form fails with CS0305, so the entry's workaround is now a different form, read and not
      built at that release. The anchor is unchanged. -->
+
+## With go2cs 1.26.11.1 or earlier, a constraint written through an alias of comparable does not compile {#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile}
+
+**Symptom.** A converted package fails to build with CS0305 (`Using the generic type 'comparable<T>' requires 1 type
+arguments`, or the same for a constraint interface such as `Number<ΔT>`) on a `global using` line, when it declares
+an alias of `comparable`, of a type-set constraint or of an interface literal with a type term (`type Key =
+comparable`, `type NumAlias = Number`). A constraint written as `type Cmp interface{ comparable }` fails with CS0315,
+an inline `[T interface{ comparable }]` with a parse error, and an alias of `any` used as a constraint with CS0702.
+
+**Cause.** The converter declared every alias as a `global using`, which cannot name `comparable` or a constraint
+interface C# declares generic, and it decided a constraint written through an alias by its name rather than by the
+interface the name stands for.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround.** Write the constraint itself instead of the name: `[T comparable]`, `[T Number]`.
+
+<!-- 2026-12-17 (P1, NOTE1). Measured with src/tests/Behavioral/ConstraintAliases converted by the converter at
+     c62dc1ce29 (the sub-library stops at CS0305 x3) and with probes of each form above. Read at the tag, not run:
+     nuget-1.26.11.1's getGenericDefinition has no *types.Alias arm and no constraintDeclaredTarget, and its
+     visitTypeSpec declares every alias as a `global using`. -->
 
 ## With go2cs 1.26.11.1 or earlier, the address of an array element through a pointer type parameter is a copy {#with-go2cs-126111-or-earlier-the-address-of-an-array-element-through-a-pointer-type-parameter-is-a-copy}
 

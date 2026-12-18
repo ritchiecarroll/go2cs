@@ -109,7 +109,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				showWarning("%s: generic type alias %s of an anonymous %s is not supported: its uses will not compile", v.fset.Position(typeSpec.Pos()), typeSpec.Name.Name, strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", typeSpecType), "*types.")))
 			}
 
-			v.writeOutputLn("// type %s", strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
+			v.writeDeclarationComment(strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
 			return
 		}
 
@@ -137,6 +137,18 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			if v.inFunction {
 				v.indentLevel--
 			}
+		}
+
+		// An alias of an interface only a constraint can name (`type CmpAlias = comparable`, `type NumAlias = Number`,
+		// `type Num = interface{ ~int | ~float64 }`), or a defined type over one, has no C# form either: C# declares
+		// such an interface generic in its implementer or not at all, so `global using CmpAlias = go.comparable;` was
+		// CS0305. Go uses the name only as a constraint, and a constraint reads through it to the interface it names
+		// (constraintDeclaredTarget), so the declaration emits the same one-line comment as a generic alias and no
+		// GoTypeAlias record. An anonymous target was lifted above, and a constraint written through the alias names
+		// that lift by its GoDynamicTypeLift record, in this package or an importer.
+		if isConstraintOnlyInterface(typeSpecType) {
+			v.writeDeclarationComment(oneLineDeclaration(v.getPrintedNode(typeSpec)))
+			return
 		}
 
 		// A `global using` RHS is the one rendering that lands at COMPILATION scope, so — unlike
@@ -1125,4 +1137,47 @@ func getUsingAliasSafeTypeName(typeName string) string {
 		sub := golibAliasNameExpr.FindStringSubmatch(match)
 		return sub[1] + golibAliasSafeNames[sub[2]]
 	})
+}
+
+// oneLineDeclaration joins a printed multi-line declaration into the one line Go would write for it, so a comment
+// that keeps it reads as Go: `interface {` and its elements become `interface { ~int; String() string }`.
+func oneLineDeclaration(printed string) string {
+	var joined strings.Builder
+
+	previous := ""
+
+	for _, line := range strings.Split(printed, "\n") {
+		line = strings.TrimSpace(line)
+
+		if len(line) == 0 {
+			continue
+		}
+
+		if joined.Len() > 0 {
+			if strings.HasSuffix(previous, "{") || strings.HasPrefix(line, "}") {
+				joined.WriteString(" ")
+			} else {
+				joined.WriteString("; ")
+			}
+		}
+
+		joined.WriteString(line)
+		previous = line
+	}
+
+	return joined.String()
+}
+
+// writeDeclarationComment writes the one-line `// type <declaration>` comment that stands for a type declaration with
+// no C# form (a generic alias, an alias of a constraint-only interface). In a function body it opens its own line,
+// as every statement does; written as a line of its own there, the first one landed on the function's opening line
+// (`local() {    // type N = Number`). At package scope it is a line of its own, as before.
+func (v *Visitor) writeDeclarationComment(declaration string) {
+	if v.inFunction {
+		v.outputBuilder.WriteString(v.newline)
+		v.writeOutput("// type %s", declaration)
+		return
+	}
+
+	v.writeOutputLn("// type %s", declaration)
 }
