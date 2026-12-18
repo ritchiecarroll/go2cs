@@ -630,7 +630,8 @@ case boolVal y: {
 }
 ```
 
-Binary `&&`/`||` take the parallel form `((boolVal)((bool)x && (bool)y))`. A predeclared-`bool` operand keeps the bare `!x` / `x && y` form (no golden churn). (Guarded by the `NamedBooleanLogic` behavioral test.)
+Binary `&&`/`||` take the parallel form `((boolVal)((bool)x && (bool)y))`. A predeclared-`bool` operand keeps the bare `!x` / `x && y` form (no golden churn). An operand that is itself a binary expression, most often a comparison, is parenthesized inside the cast, because a C# cast binds tighter than every binary operator: `upper && i > j` emits `((boolVal)((bool)upper && (bool)(i > j)))`, where `(bool)i > j` would cast `i` alone (CS0030). (Guarded by the `NamedBooleanLogic` behavioral test.)
+<!-- 2026-12-16, P5: gonum/mat's `isUpper && i > j` (`type TriKind bool`, mat/index_no_bound_checks.cs:143) was the corpus member, unmasked by the C2 #7 module arm; pinned by namedBooleanLogicalOperand_test.go. -->
 
 ## Casting a negative value to a non-keyword type parenthesizes the operand
 C# parses `(T)-value` as a cast only when `T` is a keyword primitive (`int`, `long`, `nint`, `byte`, …). For a using-**alias** (`int64`=`long`, `uint64`=`ulong`, `rune`=`int`, …) or a converted **named** type (`level`), `(int64)-1` / `(level)-1` is instead parsed as `type MINUS value` — CS0075 ("to cast a negative value, you must enclose the value in parentheses") and CS0119 ("'long' is a type, not valid in the given context"). So a cast whose operand leads with a unary `+`/`-` and whose target is not a C# keyword type parenthesizes the operand:

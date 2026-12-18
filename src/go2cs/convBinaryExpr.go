@@ -3003,7 +3003,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		// predeclared-`bool` result keeps the bare form below (no golden churn).
 		if (binaryExpr.Op == token.LAND || binaryExpr.Op == token.LOR) && v.isNamedBooleanType(binaryExpr) {
 			typeName := convertToCSTypeName(v.getAliasQualifiedTypeName(v.getType(binaryExpr, false), false))
-			return fmt.Sprintf("((%s)((bool)%s %s (bool)%s))", typeName, leftOperand, binaryOp, rightOperand)
+			return fmt.Sprintf("((%s)((bool)%s %s (bool)%s))", typeName,
+				boolCastOperand(binaryExpr.X, leftOperand), binaryOp, boolCastOperand(binaryExpr.Y, rightOperand))
 		}
 
 		// A signed int/int32/int64 division or remainder that Go must check for a -1 divisor at run
@@ -3388,4 +3389,18 @@ func (v *Visitor) isUntypedStringConstExpr(expr ast.Expr) bool {
 	}
 
 	return false
+}
+
+// boolCastOperand parenthesizes an operand of a named-bool && or || when it is itself a binary
+// expression, so the (bool) cast placed in front of it covers the whole operand. A C# cast binds
+// tighter than every binary operator: gonum/mat's `isUpper && i > j` (`type TriKind bool`) rendered
+// `(bool)isUpper && (bool)i > j`, a cast of `i` alone (CS0030). An operand that renders whole in
+// parentheses already (a nested named-bool && or ||, a parenthesized Go operand) and any other operand
+// keep their form.
+func boolCastOperand(operand ast.Expr, rendered string) string {
+	if _, isBinary := operand.(*ast.BinaryExpr); isBinary && !isFullyParenthesized(rendered) {
+		return "(" + rendered + ")"
+	}
+
+	return rendered
 }
