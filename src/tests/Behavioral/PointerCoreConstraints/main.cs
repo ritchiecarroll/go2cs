@@ -295,6 +295,9 @@ internal static partial void main() {
     erasedValues();
     erasedTypeArgs();
     erasedLiterals();
+    erasedLocals();
+    foldLocals();
+    foldRecv();
 
     var v = Ꮡ(new ev(n: 1));
     fmt.Println("erased into interface", anyType<ev>(v), anyTypeBare<ev>(v), anySame<ev>(v, (any)v.OrTypedNil()), viaVariadic<ev>(v));

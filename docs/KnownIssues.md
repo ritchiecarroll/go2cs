@@ -1576,14 +1576,12 @@ defines the type.
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
-**Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:
+**Symptom.** The converted package fails to build (CS0246, CS1503 or CS0029) at one of these Go shapes:
 
 - a generic type declared inside a function and instantiated there:
   `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
-- a local type whose field is named like a type parameter it reaches only through another local type:
-  `type inner struct{ x K }; type outer struct{ K int; in inner }` inside `func f[K comparable]`;
 - two generic functions that return the same anonymous struct with their type parameters in a different
   order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
 - a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
@@ -1592,7 +1590,8 @@ defines the type.
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first and fourth shapes name the lift by the wrong spelling or parameter order.
+parameters at all. The first shape and the shape with the parameters in a different order name the lift by the
+wrong spelling or parameter order.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -1610,7 +1609,11 @@ Each shape fails at build time; none builds and then runs differently.
      2026-12-15 (P5, L4d seat claude/p5-clientgo-l4d): the nested-path render moved pin 2 without curing it. The alias
      read `go.example.com.main_package/swapped_pair<go.K, go.V>` (the path left in) and now reads
      `go.example.com.main_package.swapped_pair<go.K, go.V>`; it still names the function's parameters, so the shape
-     still does not build and its line here stands. -->
+     still does not build and its line here stands.
+     2026-12-18 (P1, pair A fold 2 on claude/p1-pair-a): shape (3) is cured and its line retired. The field-rename
+     walk (liftCapturedTypeParams, liftedTypeParams.go) now descends through a function-local named type, so outer's
+     field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
+     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run. -->
 
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
@@ -2458,12 +2461,14 @@ type), and give an explicit pointer instantiation a parameter of the type parame
 ## A generic named pointer type is refused {#generic-named-pointer-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type,
-`type G[T any] *T`, or a type defined over an instantiation of one, `type G2 G[pair]`. The diagnostic names the
+`type G[T any] *T`, a type defined over an instantiation of one, `type G2 G[pair]`, or, inside a generic function or
+method, a pointer type over its type parameters, `type pt *T` in `func f[T any]`. The diagnostic names the
 declaration.
 
 **Cause.** go2cs emits a named pointer type as a class over the pointer, and that class takes no type parameters, so
-`G[pair]` would name a class that does not exist and the package would not build. The conversion is refused rather
-than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
+`G[pair]` would name a class that does not exist and the package would not build. A type declared inside a generic
+function is lifted with the type parameters it names, so `type pt *T` there is a generic named pointer too. The
+conversion is refused rather than written to fail at the C# build. A named pointer type that is not generic converts, and so does a type defined
 over one, in the same package or another (`type P2 P` over `type P *pair`, `type B lib.P`).
 
 **Workaround.** Declare the pointer type for each type argument the package uses, `type GPair *pair`, or use the
@@ -2475,7 +2480,11 @@ pointer type `*T` directly.
      a generic named pointer type (go/types' api_test.go spells one inside a source string only). The seat retired the entry it replaces here, "A defined type over
      a named pointer type does not compile", which it cured (behavioral DefinedNamedPointer). Refusal in
      src/go2cs/genericNamedPointerRefusal.go (GO2CS2022), pinned by TestGenericNamedPointerRefused (3 refused shapes,
-     4 admitted). -->
+     4 admitted). 2026-12-17, P1 pair A: the local form joined when the other local kinds began to bind the enclosing
+     type parameters; before, `type pt *V` in a generic function lifted as a non-generic `partial class f_pt /*ж<V>*/`
+     (CS0246). The test now has 7 refused shapes and 7 admitted. Census (GOROOT go1.26.12 and the behavioral corpus, a
+     source grep for function-local `type X *...`): no such declaration is in a generic function. The pair A fold
+     walks the whole type rather than eight levels deep: 9 refused shapes, 7 admitted. -->
 
 ## A generic defined type over a named interface is refused {#generic-defined-interface-refused}
 

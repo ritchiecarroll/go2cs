@@ -548,6 +548,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// parameters and constraints, as every other generic defined kind does (visitArrayType,
 			// visitMapType); the GoType string names the instantiation in those parameters' terms.
 			typeParams, constraints := v.getGenericDefinition(identType)
+			typeParams = v.liftedDeclTypeParams(identType, typeParams)
 			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+wrapperValueCloneAttr(rhsType))
 
 			// cmd/cgo writes a C struct no preamble defines as a type over runtime/cgo's Incomplete (cmd/cgo gcc.go,
@@ -676,8 +677,12 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 
 	name = v.liftLocalTypeDeclName(name)
 
+	// A lift out of a GENERIC function registers the CONSTRUCTED spelling, as visitStructType's lift does: every use
+	// resolves through liftedTypeMap and must name a bound type (`localSlice_ts<T>` for `type ts []T`), while the
+	// declaration keeps the bare name and writes the parameters itself (liftedDeclTypeParams). A local type that
+	// references none of the enclosing parameters registers the bare name, exactly as before.
 	if identType != nil {
-		v.liftedTypeMap[identType] = name
+		v.liftedTypeMap[identType] = name + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
 	}
 
 	return name, target, func() {
@@ -688,6 +693,20 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 		v.currentFuncPrefix.WriteString(target.String())
 		v.indentLevel = preLiftIndentLevel
 	}
+}
+
+// liftedDeclTypeParams is the type-parameter list a declaration liftLocalTypeDecl lifted writes: its own
+// (getGenericDefinition's typeParams) where it has one, else the enclosing function's parameters the local type
+// references, the list liftLocalTypeDecl registered on the constructed spelling. A lifted local type declares no
+// parameters of its own, so before this `type ts []T` inside `func f[T any]` lifted as a non-generic `f_ts` over an
+// unbound T (CS0246). Constraints stay empty, as for a lifted struct: the enclosing function's clause governs. At
+// package scope, or over a local type that references none, it is typeParams unchanged.
+func (v *Visitor) liftedDeclTypeParams(identType types.Type, typeParams string) string {
+	if typeParams != "" || !v.inFunction || identType == nil {
+		return typeParams
+	}
+
+	return liftedTypeParamList(v.localTypeUsedTypeParams(identType))
 }
 
 // liftLocalTypeDeclName is the NAMING half of liftLocalTypeDecl: it prefixes a function-local type

@@ -13,8 +13,9 @@ import (
 	"testing"
 )
 
-// TestGenericNamedPointerRefused pins the refusal of a generic named pointer type and of a defined type over an
-// instantiation of one, each refused declaration named, and the admission of every non-generic named pointer
+// TestGenericNamedPointerRefused pins the refusal of a generic named pointer type, of a defined type over an
+// instantiation of one and of a pointer type a generic function's body declares over its type parameters, each
+// refused declaration named, and the admission of every non-generic named pointer
 // shape the converter emits as a pointer class: a named pointer, a defined type over one at depth 1 and 2, and a
 // generic type whose underlying is not a pointer.
 func TestGenericNamedPointerRefused(t *testing.T) {
@@ -27,12 +28,21 @@ func TestGenericNamedPointerRefused(t *testing.T) {
 		{"generic named pointer", `type G[T any] *T`, []string{"G"}},
 		{"defined over an instantiation", `type G[T any] *T; type G2 G[pair]`, []string{"G", "G2"}},
 		{"generic named pointer in a function body", `func f() { type L[T any] *T; var _ L[int] }`, []string{"L"}},
+		{"pointer over a generic function's type parameter", `func f[T any]() { type pt *T; var _ pt }`, []string{"pt"}},
+		{"pointer over a receiver's type parameter", `type W[T any] struct{ v T }; func (w *W[T]) m() { type pt *[]T; var _ pt }`, []string{"pt"}},
+		{"pointer over a local type over the type parameter", `func f[T any]() { type node struct{ v T }; type np *node; var _ np }`, []string{"np"}},
+		{"pointer over a function literal's type", `func f[T any]() { _ = func() { type pt *map[int]T; var _ pt } }`, []string{"pt"}},
+		{"pointer over the type parameter nested nine deep", `func f[T any]() { type deep *[][][][][][][][][]T; var _ deep }`, []string{"deep"}},
+		{"pointer over a local type that names itself", `func f[T any]() { type node struct{ next *node; v T }; type np *node; var _ np }`, []string{"np"}},
 
 		// Admitted.
 		{"named pointer", `type P *pair`, nil},
 		{"defined over a named pointer", `type P *pair; type P2 P; type P3 P2`, nil},
 		{"an alias of a named pointer declares no type of its own", `type P *pair; type A = P`, nil},
 		{"generic struct, not a pointer", `type W[T any] struct{ v T }; type W2 W[int]`, nil},
+		{"pointer in a generic function over no type parameter", `func f[T any]() { type pt *pair; var _ pt }`, nil},
+		{"pointer over an erased type parameter that names nothing", `func f[P *pair](p P) { type pp *P; var _ pp }`, nil},
+		{"local slice over the type parameter, not a pointer", `func f[T any]() { type ts []T; var _ ts }`, nil},
 	}
 
 	for _, c := range cases {

@@ -144,7 +144,9 @@ func TestKnownIssueGenericLocalComponentEmissionPinned(t *testing.T) {
 
 	for _, pin := range []string{
 		"internal partial struct gen_L<T> /*dyn*/ {",
-		"internal partial struct gen_Lᴛ1 /*[2]gen_L<T>*/;",
+		// Train 38: P1 pair A's generic lift moved the array's own declaration onto the lift's parameter. Whether the
+		// array site now builds and runs as Go does is owed (the gv site below still does not build).
+		"internal partial struct gen_Lᴛ1<T> /*[2]gen_L<T>*/;",
 		"internal partial interface gv_d<T> /*dyn*/ {",
 		"gv_d<T> d = b;",
 	} {

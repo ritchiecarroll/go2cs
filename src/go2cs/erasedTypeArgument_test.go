@@ -85,6 +85,21 @@ func main() {
 func convertErasedFixture(t *testing.T, name, source string) string {
 	t.Helper()
 
+	return readErasedFixtureFile(t, convertErasedFixtureDir(t, name, source), "main.cs")
+}
+
+// readErasedFixtureFile reads one generated file of a fixture convertErasedFixtureDir converted, with LF line endings.
+func readErasedFixtureFile(t *testing.T, dir, file string) string {
+	t.Helper()
+
+	return strings.ReplaceAll(readGenerated(t, filepath.Join(dir, file)), "\r\n", "\n")
+}
+
+// convertErasedFixtureDir converts a one-file module named example.com/<name> with the real converter and returns the
+// directory its generated files are in.
+func convertErasedFixtureDir(t *testing.T, name, source string) string {
+	t.Helper()
+
 	root := t.TempDir()
 	appDir := filepath.Join(root, "app")
 
@@ -115,7 +130,7 @@ func convertErasedFixture(t *testing.T, name, source string) string {
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	return strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", name, "main.cs")), "\r\n", "\n")
+	return filepath.Join(options.go2csPath, "src", "example.com", name)
 }
 
 // TestErasedTypeParamGoesIntoACompositeLiteralAsTheBox guards the literal paths an erased `[P *T]` value takes beyond
@@ -181,5 +196,302 @@ func main() {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("an erased P lost its pointer form in a literal: want %q in main.cs:\n%s", want, mainCs)
 		}
+	}
+}
+
+// TestLocalNonStructTypeBindsTheTypeParameters guards a slice, array, map, channel, func or defined-over-instantiation
+// type declared in a generic function: its lifted declaration binds the enclosing type parameters it names, as a
+// lifted local struct's does (liftedDeclTypeParams), every use names the constructed type (liftLocalTypeDecl's
+// registration), and a slice over an erased P spells P's pointer type (visitArrayType). One line per mechanism.
+// Behavioral GenericLiftAndDeepEmbed and PointerCoreConstraints run the shapes against Go.
+func TestLocalNonStructTypeBindsTheTypeParameters(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertErasedFixture(t, "localgeneric", `package main
+
+import "sync/atomic"
+
+type cell struct{ v int }
+
+type bag[T any] struct{ items []T }
+
+func (b *bag[T]) size() int {
+	type ts []T
+	return len(ts(b.items))
+}
+
+func kinds[K comparable, V any](k K, v V) V {
+	type ch chan V
+	type fn func(K) V
+	type ks map[K][]V
+	type ap atomic.Pointer[V]
+	c := make(ch, 1)
+	c <- v
+	f := fn(func(K) V { return v })
+	m := ks{k: nil}
+	var q ap
+	_, _ = m, q
+	return f(<-c)
+}
+
+func erased[P *cell](p P) int {
+	type ps []P
+	return len(ps{p})
+}
+
+func main() {
+	c := cell{}
+	_ = (&bag[int]{}).size() + kinds(1, 2) + erased(&c)
+}
+`)
+
+	for _, want := range []string{
+		"internal partial struct size_ts<T> /*[]T*/;\n",                                        // a slice over a receiver's parameter
+		"    return len((size_ts<T>)b.items);\n",                                               // and its use names the constructed type
+		"internal partial struct kinds_ch<V> /*chan V*/;\n",                                    // a channel binds the one it names
+		"internal delegate V kinds_fn<K, V>(K _Δp0);\n",                                        // a func type
+		"internal partial struct kinds_ks<K, V> /*map[K, slice<V>]*/;\n",                       // a map
+		"internal partial struct kinds_ap<V> /*global::go.sync.atomic_package.Pointer<V>*/;\n", // a type over an instantiation
+		"internal partial struct erased_ps /*[]ж<cell>*/;\n",                                   // a slice over an erased P binds nothing
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("a local type over a type parameter lost its binding: want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+}
+
+// TestPointerParamIntoInterfaceElementIsTheBox guards a keyed or positional element of an interface-typed slice,
+// array or map literal from a pointer parameter: the element's adapter wraps the pointer
+// (`Ꮡp`), never the dereferenced value, which the adapter cannot take (CS1503) and which would be a copy.
+func TestPointerParamIntoInterfaceElementIsTheBox(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertErasedFixture(t, "ifaceelem", `package main
+
+import "fmt"
+
+type cell struct{ v int }
+
+func (c *cell) String() string { return fmt.Sprint(c.v) }
+
+func plain(p *cell) int {
+	s := []fmt.Stringer{1: p}
+	a := [...]fmt.Stringer{2: p}
+	m := map[int]fmt.Stringer{1: p}
+	l := []fmt.Stringer{p}
+	p.v++
+	return len(s) + len(a) + len(m) + len(l)
+}
+
+func main() {
+	c := cell{}
+	_ = plain(&c)
+}
+`)
+
+	for _, want := range []string{
+		"[1] = new cellжStringer(Ꮡp)}", // a keyed slice element and a keyed map value
+		"[2] = new cellжStringer(Ꮡp)}", // a keyed array element
+		"([new cellжStringer(Ꮡp)])",    // a positional element
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("a pointer parameter went into an interface element as its value: want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	if strings.Contains(mainCs, "Stringer(p)") {
+		t.Errorf("an interface element wraps the dereferenced value of a pointer parameter:\n%s", mainCs)
+	}
+}
+
+// TestErasedAndLocalShapesBindAsTheirOuterForms guards three shapes that each took a path their outer or plain form
+// does not: a keyed pointer element of an ELIDED inner interface literal (`[][]incr{{1: p}}`), which must hold the
+// box `Ꮡp` as the outer literal's element does; an interface declared in a generic function, which lifts with the
+// type parameters it names (`getter<T>`) and whose implementation record names it open; and the address of an erased
+// `[P *T]` parameter, which declares the boxed local once, as the address of a plain pointer parameter does.
+// Behavioral PointerCoreConstraints and GenericLiftAndDeepEmbed run the shapes against Go.
+func TestErasedAndLocalShapesBindAsTheirOuterForms(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	dir := convertErasedFixtureDir(t, "foldshapes", `package main
+
+type cell struct{ v int }
+
+type ctr struct{ n int }
+
+func (c *ctr) Inc() { c.n++ }
+
+type incr interface{ Inc() }
+
+type gval[T any] struct{ v T }
+
+func (g gval[T]) Get() T { return g.v }
+
+func keyedInner(k *ctr) int {
+	g := [][]incr{{1: k}}
+	m := map[string][]incr{"k": {0: k}}
+	a := [1][2]incr{{1: k}}
+	return len(g) + len(m) + len(a) + k.n
+}
+
+func localIface[T any](v T) T {
+	type getter interface{ Get() T }
+	var g getter = gval[T]{v}
+	return g.Get()
+}
+
+func addrErased[P *cell](p P) int {
+	q := &p
+	(**q).v = 3
+	return (*p).v
+}
+
+func main() {
+	_ = keyedInner(&ctr{})
+	_ = localIface(1)
+	_ = addrErased(&cell{})
+}
+`)
+
+	mainCs := readErasedFixtureFile(t, dir, "main.cs")
+	packageInfo := readErasedFixtureFile(t, dir, "package_info.cs")
+
+	for _, want := range []string{
+		"[new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡk)}.slice()]",         // a keyed element of an inner slice
+		"[\"k\"] = new golib.SparseArray<incr>{[0] = new ctrжincr(Ꮡk)}.slice()", // of a map value's inner slice
+		"{new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡk)}.array(2)}",        // of an inner array
+		"internal partial interface localIface_getter<T>",                       // the local interface binds T
+		"localIface_getter<T> g = new gval<T>(",                                 // and is named with it
+		"ж<cell> pʗp",                                                           // the erased parameter's box
+		"ref var p = ref heap(pʗp, out var Ꮡp);",                                // its addressable local
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	if got := strings.Count(mainCs, "var p ="); got != 1 {
+		t.Errorf("the address of an erased parameter declares its local %d times, want once:\n%s", got, mainCs)
+	}
+
+	const record = "[assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]"
+
+	if !strings.Contains(packageInfo, record) {
+		t.Errorf("want the open record %q in package_info.cs:\n%s", record, packageInfo)
+	}
+}
+
+// TestLocalTypesAndHeldReceiversBindTheirOpenForms locks the second fold: a local interface that reaches T only through
+// the local interfaces it embeds lifts with T; a local struct of a generic function converted to an interface is
+// recorded over its open definition, whatever the interface; and a pointer receiver stored whole as a value (an
+// interface element, a map key or value, a var declaration, an any slot) takes the box as its receiver.
+func TestLocalTypesAndHeldReceiversBindTheirOpenForms(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	dir := convertErasedFixtureDir(t, "foldshapes2", `package main
+
+import "fmt"
+
+type gval[T any] struct{ v T }
+
+func (g gval[T]) Get() T { return g.v }
+
+func (g *gval[T]) Set(v T) { g.v = v }
+
+type peeker[T any] interface{ Get() T }
+
+type label string
+
+func (l label) String() string { return string(l) }
+
+func embeds[T any](x any) bool {
+	type getter interface{ Get() T }
+	type setter interface{ Set(T) }
+	type both interface {
+		getter
+		setter
+	}
+	_, ok := x.(both)
+	var held both = &gval[T]{}
+	return ok && held != nil
+}
+
+func wrapped[T any](v T) string {
+	type wrap struct{ gval[T] }
+	type tagged struct {
+		label
+		v T
+	}
+	var d peeker[T] = wrap{gval[T]{v}}
+	var s fmt.Stringer = tagged{"t", v}
+	_ = d
+	return s.String()
+}
+
+type incr interface{ Inc() }
+
+type rctr struct{ n int }
+
+func (r *rctr) Inc() { r.n++ }
+
+func (r *rctr) held() int {
+	g := []incr{1: r}
+	m := map[*rctr]incr{r: r}
+	var w any = r
+	_, _, _ = g, m, w
+	return r.n
+}
+
+func main() {
+	_ = embeds[int](nil)
+	_ = wrapped(1)
+	_ = (&rctr{}).held()
+}
+`)
+
+	mainCs := readErasedFixtureFile(t, dir, "main.cs")
+	packageInfo := readErasedFixtureFile(t, dir, "package_info.cs")
+
+	for _, want := range []string{
+		"internal partial interface embeds_both<T>",      // the embedding interface binds T
+		"embeds_both<T> held = new gvalжembeds_both<T>(", // and is named with it
+		"internal static nint held(this ж<rctr> Ꮡr)",     // the receiver is the box
+		"[1] = new rctrжincr(Ꮡr)",                        // an interface element holds the pointer
+		"[Ꮡr] = new rctrжincr(Ꮡr)",                       // a map key and value hold it too
+		"any w = Ꮡr",                                     // and an any declaration
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	for _, want := range []string{
+		"[assembly: GoImplement(typeof(gval<>), typeof(embeds_both<>), Pointer = true)]",
+		"[assembly: GoImplement(typeof(wrapped_wrap<>), typeof(peeker<>))]",
+		"[assembly: GoImplement(typeof(wrapped_tagged<>), typeof(fmt_package.Stringer))]",
+	} {
+		if !strings.Contains(packageInfo, want) {
+			t.Errorf("want the open record %q in package_info.cs:\n%s", want, packageInfo)
+		}
+	}
+
+	if strings.Contains(packageInfo, "GoImplement<wrapped_") {
+		t.Errorf("a local generic type is recorded closed, over an unbound T:\n%s", packageInfo)
 	}
 }

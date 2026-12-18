@@ -109,8 +109,13 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 		}
 
 		if elemType != nil {
-			// An erased type parameter is a pointer type on either side (`map[int]P{1: p}`).
-			if _, elemIsPtr := elemType.Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(elemType) {
+			// An erased type parameter is a pointer type on either side (`map[int]P{1: p}`). A NON-empty interface
+			// element takes the pointer as its box too, which the pointer adapter wraps, as the typed literal's
+			// element does (pointerValueContexts): an ELIDED inner literal's keyed element (`[][]incr{{1: p}}`,
+			// `map[string][]incr{"k": {0: p}}`) arrives here, and the value alias in its place was CS1503.
+			needsCast, isEmpty := isInterface(elemType)
+
+			if _, elemIsPtr := elemType.Underlying().(*types.Pointer); elemIsPtr || v.typeIsErasedPointerCore(elemType) || needsCast && !isEmpty {
 				if _, valIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Value)); valIsPtr {
 					identContext := DefaultIdentContext()
 					identContext.isPointer = true
@@ -307,65 +312,7 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 		return fmt.Sprintf("%s: %s", key, valueExpr)
 	} else if context.source == MapSource {
 		// Map key/value initializer — or, when array-backed, a SparseArray index initializer
-		keyExpr := v.sparseArrayKey(keyValueExpr.Key, context)
-
-		// A pointer-KEY map (`map[*T]V{c: 1}`) boxes the bare-ident key the same way as a pointer
-		// value — the value alias into a `ж<T>` key slot is CS0029. (A pointer key cannot be
-		// array-backed, so the sparseArrayKey int-cast path never applies here.)
-		if context.compositeType != nil {
-			if mapType, ok := types.Unalias(context.compositeType).Underlying().(*types.Map); ok {
-				if _, keyIsPtr := mapType.Key().Underlying().(*types.Pointer); keyIsPtr || v.typeIsErasedPointerCore(mapType.Key()) {
-					if _, exprIsPtr := v.paramPointerType(v.getExprType(keyValueExpr.Key)); exprIsPtr {
-						keyIdentContext := DefaultIdentContext()
-						keyIdentContext.isPointer = true
-						keyExpr = v.convExpr(keyValueExpr.Key, []ExprContext{keyIdentContext})
-					}
-				}
-
-				// An EMPTY-interface KEY slot (`map[any]V{"ky": …}`) boxes a string-literal key
-				// through @string — `[(@string)"ky"] = …`, not `["ky"u8]` (span → object key,
-				// CS1503). A NON-empty interface key converts below, as the value does.
-				if isEmptyInterfaceTarget(mapType.Key()) && isStringBasicLit(keyValueExpr.Key) {
-					keyExpr = v.convExpr(keyValueExpr.Key, []ExprContext{anyBoxedStringLitContext()})
-				}
-
-				// A POINTER key in an `any` key slot crosses as its BOX — the pointer-KEYED arm
-				// above sets isPointer only when the map's own key type is a pointer. Re-rendered
-				// here for the same reason the string literal is (typedNilInterfaceBoxing.go).
-				if v.pointerBoxesIntoEmptyInterface(mapType.Key(), keyValueExpr.Key) {
-					keyExpr = v.convExpr(keyValueExpr.Key, v.emptyInterfacePointerContexts(mapType.Key(), keyValueExpr.Key, nil))
-				}
-
-				// An untyped CONSTANT KEY in an `any` key slot boxes at Go's default type too —
-				// `[(nint)(6)] = …`. golib's map uses the default Dictionary comparer (no numeric
-				// normalization: nint(6) != Int32(6)), so the store and every LOOKUP must agree on the
-				// boxed type. convIndexExpr applies the same cast to an untyped-constant index of an
-				// `any`-keyed map, which keeps `map[any]int{6:1}[6]` round-tripping AND makes a lookup by
-				// a real `int` VALUE (`m[n]`, boxed nint — the only form Go can distinguish) HIT, which
-				// the former leave-both-as-Int32 behavior missed.
-				keyExpr = v.boxUntypedConstAsDefaultType(mapType.Key(), keyValueExpr.Key, keyExpr)
-				keyExpr = v.boxPointerIntoEmptyInterface(mapType.Key(), keyValueExpr.Key, keyExpr)
-
-				// A NON-empty interface KEY slot converts its key to the interface exactly as the value
-				// slot above does. A key whose named type is declared in ANOTHER package satisfies the
-				// interface by method set only, so C# needs the generated adapter: golang.org/x/net/icmp's
-				// `map[Type]func(…){ipv4.ICMPTypeEcho: parseEcho, …}` left every key bare (CS1503 ×30), while
-				// the same value in a map VALUE, slice element, field, index or argument was already wrapped.
-				if needsInterfaceCast, isEmpty := isInterface(mapType.Key()); needsInterfaceCast && !isEmpty {
-					keyExpr = v.convertToInterfaceType(mapType.Key(), v.getExprType(keyValueExpr.Key), keyExpr)
-				}
-			}
-		}
-
-		// An ARRAY-typed map KEY (arrays are comparable, so `map[[2]int]V` is legal Go) is
-		// copied into the map on store; clone it so a later write through the source variable
-		// cannot mutate the stored key's backing out from under the dictionary. A sparse-array
-		// key is an int index and never matches the type gate.
-		if v.exprReadsValueNeedingClone(keyValueExpr.Key) {
-			keyExpr = appendValueClone(keyExpr, v.getExprType(keyValueExpr.Key))
-		}
-
-		return fmt.Sprintf("[%s] = %s", keyExpr, valueExpr)
+		return fmt.Sprintf("[%s] = %s", v.mapSourceKey(keyValueExpr.Key, context), valueExpr)
 	} else if context.source == ArraySource {
 		// Sparse array initializer
 		return fmt.Sprintf("%s[%s] = %s", context.ident, v.sparseArrayKey(keyValueExpr.Key, context), valueExpr)
@@ -487,4 +434,70 @@ func (v *Visitor) keyHasTypedValue(key ast.Expr) bool {
 	})
 
 	return typed
+}
+
+// mapSourceKey converts the key of a MapSource keyed element: a map literal's key, or a SparseArray index for an
+// array-backed composite. A map key takes the conversions its slot needs, the same whether the value beside it is
+// converted here or by convCompositeLit's interface-element route, which renders a non-empty interface value itself:
+// `map[*T]incr{p: p}` boxed the pointer value there and left the key the value alias (CS0029).
+func (v *Visitor) mapSourceKey(key ast.Expr, context KeyValueContext) string {
+	keyExpr := v.sparseArrayKey(key, context)
+
+	// A pointer-KEY map (`map[*T]V{c: 1}`) boxes the bare-ident key the same way as a pointer
+	// value — the value alias into a `ж<T>` key slot is CS0029. (A pointer key cannot be
+	// array-backed, so the sparseArrayKey int-cast path never applies here.)
+	if context.compositeType != nil {
+		if mapType, ok := types.Unalias(context.compositeType).Underlying().(*types.Map); ok {
+			if _, keyIsPtr := mapType.Key().Underlying().(*types.Pointer); keyIsPtr || v.typeIsErasedPointerCore(mapType.Key()) {
+				if _, exprIsPtr := v.paramPointerType(v.getExprType(key)); exprIsPtr {
+					keyIdentContext := DefaultIdentContext()
+					keyIdentContext.isPointer = true
+					keyExpr = v.convExpr(key, []ExprContext{keyIdentContext})
+				}
+			}
+
+			// An EMPTY-interface KEY slot (`map[any]V{"ky": …}`) boxes a string-literal key
+			// through @string — `[(@string)"ky"] = …`, not `["ky"u8]` (span → object key,
+			// CS1503). A NON-empty interface key converts below, as the value does.
+			if isEmptyInterfaceTarget(mapType.Key()) && isStringBasicLit(key) {
+				keyExpr = v.convExpr(key, []ExprContext{anyBoxedStringLitContext()})
+			}
+
+			// A POINTER key in an `any` key slot crosses as its BOX — the pointer-KEYED arm
+			// above sets isPointer only when the map's own key type is a pointer. Re-rendered
+			// here for the same reason the string literal is (typedNilInterfaceBoxing.go).
+			if v.pointerBoxesIntoEmptyInterface(mapType.Key(), key) {
+				keyExpr = v.convExpr(key, v.emptyInterfacePointerContexts(mapType.Key(), key, nil))
+			}
+
+			// An untyped CONSTANT KEY in an `any` key slot boxes at Go's default type too —
+			// `[(nint)(6)] = …`. golib's map uses the default Dictionary comparer (no numeric
+			// normalization: nint(6) != Int32(6)), so the store and every LOOKUP must agree on the
+			// boxed type. convIndexExpr applies the same cast to an untyped-constant index of an
+			// `any`-keyed map, which keeps `map[any]int{6:1}[6]` round-tripping AND makes a lookup by
+			// a real `int` VALUE (`m[n]`, boxed nint — the only form Go can distinguish) HIT, which
+			// the former leave-both-as-Int32 behavior missed.
+			keyExpr = v.boxUntypedConstAsDefaultType(mapType.Key(), key, keyExpr)
+			keyExpr = v.boxPointerIntoEmptyInterface(mapType.Key(), key, keyExpr)
+
+			// A NON-empty interface KEY slot converts its key to the interface exactly as the value
+			// slot above does. A key whose named type is declared in ANOTHER package satisfies the
+			// interface by method set only, so C# needs the generated adapter: golang.org/x/net/icmp's
+			// `map[Type]func(…){ipv4.ICMPTypeEcho: parseEcho, …}` left every key bare (CS1503 ×30), while
+			// the same value in a map VALUE, slice element, field, index or argument was already wrapped.
+			if needsInterfaceCast, isEmpty := isInterface(mapType.Key()); needsInterfaceCast && !isEmpty {
+				keyExpr = v.convertToInterfaceType(mapType.Key(), v.getExprType(key), keyExpr)
+			}
+		}
+	}
+
+	// An ARRAY-typed map KEY (arrays are comparable, so `map[[2]int]V` is legal Go) is
+	// copied into the map on store; clone it so a later write through the source variable
+	// cannot mutate the stored key's backing out from under the dictionary. A sparse-array
+	// key is an int index and never matches the type gate.
+	if v.exprReadsValueNeedingClone(key) {
+		keyExpr = appendValueClone(keyExpr, v.getExprType(key))
+	}
+
+	return keyExpr
 }

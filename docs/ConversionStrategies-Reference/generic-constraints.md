@@ -232,9 +232,9 @@ renders as `ж<T>`, since the C# parameter list has no `P` left to name. A field
 `*s.p` reads `s.p.Value`; and a `P` value going into a struct field, slice, array, map key, map value, map index or
 channel of `P` or of `*T` is the box, as a plain `*T` parameter's is. That holds on every path a literal has: a keyed
 element (`[...]P{1: p}` emits `{[1] = Ꮡp}`), the inner literal of a nested elided one (`{p}` inside a `[][]P`
-literal emits `[[Ꮡp]]`), and an anonymous struct or local type over `P`, whose lifted declaration binds what the
-pointer type names and not `P` (`struct{ p P }` under `[P *cell]` lifts as a non-generic `anonStruct_st`, under
-`[P *T, T any]` as `localPair_st<T>`):
+literal emits `[[Ꮡp]]`), and an anonymous struct or a local struct, slice, array or map type over `P`, whose lifted
+declaration binds what the pointer type names and not `P` (`struct{ p P }` under `[P *cell]` lifts as a non-generic
+`anonStruct_st`, under `[P *T, T any]` as `localPair_st<T>`; `type ps []P` under `[P *cell]` is `/*[]ж<cell>*/`):
 
 <!-- source: src/tests/Behavioral/PointerCoreConstraints/erasedtypeargs.go:26-30 -->
 ```go
@@ -269,6 +269,38 @@ of a plain `*T` parameter (`[]*T{2: p}`) passed the deref alias as well (CS0029)
 and `TestErasedTypeParamGoesIntoACompositeLiteralAsTheBox`.)<!-- P1, 2026-12-17, the reviewer's three loud
 siblings on the NOTE 6 seat (c62dc1ce29): keyed elements, nested elided literals, an anonymous struct. All three
 failed the build by name at that tip; the keyed form failed for a plain *T parameter at that tip too. -->
+
+**The address of an erased parameter is the address of the parameter variable**, as it is for a plain `*T`
+parameter: the parameter is renamed `pʗp`, a heap local `p` holds it, and `&p` is that local's box `Ꮡp`, so a
+write through `**q` reaches the value `p` points to and `*q = other` re-points `p` itself. A local named pointer type
+over `P` (`type pp *P`, then `pp(&p)`) wraps the same box:
+
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldlocals.go:26-30 -->
+```go
+func addrErased[P *cell](p P) int {
+	q := &p
+	(**q).v = 3
+	return (*p).v
+}
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldlocals.cs.target:29-37 -->
+```csharp
+internal static nint addrErased(ж<cell> pʗp)
+    /* where P : *cell (erased: P renders as ж<cell>) */
+{
+    ref var p = ref heap(pʗp, out var Ꮡp);
+
+    var q = Ꮡp;
+    ((q.ValueSlot).Value).v = 3;
+    return (p.Value).v;
+}
+```
+(Guarded by `PointerCoreConstraints`, the address, re-point, pass-on and named pointer arms, values vs Go, and by
+`TestErasedAndLocalShapesBindAsTheirOuterForms`.)<!-- 2026-12-17, P1 pair A fold (the reviewer's NOTE5 on
+1a2ef8c37c): addressTakenPointerParams asked for a *types.Pointer, which an erased P is not, so the parameter kept
+the dereferenced-local form and the address declared `p` a second time (the converter test counts two `var p =`
+declarations at the base). The refusal walk (GO2CS2022) was not involved: a pointer type over an erased P is a
+pointer over its pointer type, which a class can name. -->
 
 Erasure is deliberately gated to the identity case: **function** type parameters whose constraint
 type-set is a single non-tilde pointer term. The other pointer sets are not erased — an approximate

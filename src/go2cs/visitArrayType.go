@@ -62,7 +62,9 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 
 	if csTypeName != "" {
 		// element already resolved to a lifted name above
-	} else if ident := getIdentifier(arrayType.Elt); ident != nil && isSimpleIdentExpr(arrayType.Elt) && !v.liftedTypeExists(arrayType.Elt) {
+	} else if ident := getIdentifier(arrayType.Elt); ident != nil && isSimpleIdentExpr(arrayType.Elt) && !v.liftedTypeExists(arrayType.Elt) && !v.typeIsErasedPointerCore(v.info.TypeOf(arrayType.Elt)) {
+		// An ERASED type parameter (`type ps []P` under `[P *cell]`) is not in the emitted parameter list, so its
+		// written name binds nothing: it takes the type system's rendering below, its pointer type (`[]ж<cell>`).
 		goTypeName = ident.Name
 		csTypeName = convertToCSTypeName(goTypeName)
 	} else if eltType := v.info.TypeOf(arrayType.Elt); eltType != nil {
@@ -181,6 +183,7 @@ func (v *Visitor) emitDefinedArrayType(csTypeName, goTypeName string, eltType ty
 	// named array type so the forward declaration matches its uses, and the constraints propagate
 	// type-wide to the generated array-backed partial (whose element type may require them).
 	typeParams, constraints := v.getGenericDefinition(identType)
+	typeParams = v.liftedDeclTypeParams(identType, typeParams)
 
 	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType))
 	v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", keyDimsComment(definedContainerKeyDims(identType)), namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
