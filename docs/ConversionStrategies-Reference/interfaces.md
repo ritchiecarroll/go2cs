@@ -778,6 +778,54 @@ members) is `internal`, so no converter-only descent can reach it. The resolutio
   The box is recovered from the first-hop `&embed`-address the `&`-machinery already computes (the text
   before its last `.of(`), so it is correct for every receiver kind without re-deriving it.
 
+**The same rule holds when the chain starts at a POINTER embed.** client-go's typed `events` embeds
+`*gentype.ClientWithListAndApply[…]`, which embeds the unexported `alsoLister[T, L]` by value, and calls the
+pointer-receiver `List` promoted from it. The pointer embed's value already is the box of its type, so for a
+pointer-receiver method the converter calls the method on that field whenever any later hop is an unexported
+embed of a foreign package, and the foreign package's own descent shim does the rest; an exported tail keeps the
+`.of(…)` view:
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:70-74, 90-97 -->
+```csharp
+    e.Client.Add(podAˢ);
+    e.Client.Add(nodeBˢ);
+    e.Client.Add(podCˢ);
+    var evalᴛ1 = e.Client.Count();
+    var evalᴛ2 = e.Client.List();
+…
+    var d = new deepHolder(Ꮡ(new lib.Deep()));
+    d.Deep.Bump();
+    d.Deep.Bump();
+    fmt.Println(d.Deep.Bump());
+
+    var o = new openHolder(Ꮡ(new lib.Open()));
+    o.Open.of(lib.Open.ᏑTally).Plus(2);
+    fmt.Println(o.Open.of(lib.Open.ᏑTally).Plus(3));
+```
+Before, each tail hop was spelled `.of(<Owner>.Ꮡ<field>)` (`e.Client.of(lib.Client<@string>.Ꮡlister).List()`),
+which names the foreign assembly's `internal` field reference: CS0117 (and CS0122 for a hop through an
+unexported type such as `lib.mid`).
+
+A **value-receiver** method promoted the same way spells its path explicitly, and the path ends before the
+first hop that is an unexported embed of a foreign package: that field is `internal` in C#, and the struct
+holding it is declared in the field's own package, which forwards the method on it. The same holds through a
+value embed, a third package and a local pointer embed. A method value copies the struct the path ends at,
+which copies the embed the method is declared on, as Go's binding does; where a pointer lies beyond that hop
+the full path is kept:
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:113-116 -->
+```csharp
+    var recvʗ1 = p.Plain.Value;
+    var read = () => recvʗ1.Read();
+    p.Plain.Bump();
+    fmt.Println(p.Plain.Value.Read(), vh.Plain.Read(), oh.Outer.Value.Inner.Read(), th.Third.Value.Shell.Peek(), lh.local.Value.Plain.Read(), read(), ((Func<plainHolder, nint>)((p0) => p0.Plain.Value.Read()))(p));
+```
+Before, the path named the hidden field (`p.Plain.Value.counter.Read()`, `var recvʗ1 = p.Plain.Value.counter;`):
+CS0122.
+<!-- Seat AL fold, 2026-12-15 (P3 SF1, COORD 221733Z): crossPackageValuePromotion and pointerPromotedWalk end the
+     walk at nameablePromotionPath's cut. The row was red at its base with CS0122 x7 and CS1929 x1. -->
+<!-- Seat AL, 2026-12-15 (P2, COORD 150453Z): the census's "ptrtail" kind (P3 132359Z SHOULD 2), left
+     unchanged by board pp. Census: the row 17 sites, std 0 on linux, windows and darwin, client-go v0.37.0 1
+     (typed/core/v1 event_expansion.go `e.List`). The row was red at its base with CS0117 x17 and CS0122 x3. -->
+
 (Guarded by `PromotedEmbedLib`/`PromotedEmbedUser`: `Counter` value-embeds an unexported `common` whose
 exported `Add`/`Report` take `&c.sum` (box-receiver); the user package calls them on a `*Counter` local
 and through a parameter, plus reads the exported `Label` field for contrast — output-compared vs Go.)

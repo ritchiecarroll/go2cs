@@ -1483,6 +1483,9 @@
     <Project Path="tests/Behavioral/PromotedMethodSignatureAccess/PromotedMethodSignatureAccess.csproj" />
     <Project Path="tests/Behavioral/PromotedPointerEmbedForeignNamespace/PromotedPointerEmbedForeignNamespace.csproj" />
     <Project Path="tests/Behavioral/PromotedPointerEmbedForeignNamespace/ptrnslib/go.ptrembedns.csproj" />
+    <Project Path="tests/Behavioral/PromotedPointerEmbedUnexportedTail/PromotedPointerEmbedUnexportedTail.csproj" />
+    <Project Path="tests/Behavioral/PromotedPointerEmbedUnexportedTail/far/PromotedPointerEmbedUnexportedTail.far.csproj" />
+    <Project Path="tests/Behavioral/PromotedPointerEmbedUnexportedTail/lib/PromotedPointerEmbedUnexportedTail.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedPtrMethodArrayElement/PromotedPtrMethodArrayElement.csproj" />
     <Project Path="tests/Behavioral/PromotedPtrMethodValueSet/PromotedPtrMethodValueSet.csproj" />
     <Project Path="tests/Behavioral/PromotedTargetParam/PromotedTargetParam.csproj" />
