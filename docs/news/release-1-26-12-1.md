@@ -850,6 +850,17 @@
        generator wrote exactly those 91 (45 types, 25 files) and found T33's 12 already held, and the tree then
        carries 57 adapter types in 27 packages. The run-time exception for an INTERNAL adapter was not measured,
        so only the gone case is named. -->
+- **A promoted method that Go hides behind a field is no longer generated.** Go selects the shallowest occurrence
+  of a name, a field counting like a method, and promotes neither of two at one depth. go2cs-gen wrote a promoted
+  method where a field of that name sits as shallow or shallower, so the type had a method Go says it does not have,
+  and a type assertion to an interface succeeded where Go's fails. Those methods are gone. The measured case is
+  `internal/abi`: `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose the `Elem`, `Len` and `Key`
+  that their embedded `Type` promoted past their own fields of those names. An assembly built against 1.26.11.1
+  that called one of them must be rebuilt.
+  <!-- 2026-12-17 (G): SF1-NOTE1 fold 2 (claude/g-sf1-note1-defgen fe70820564) removed them; GDF2's aot-smoke
+       binary-compat guard named the CP0002 removals against 1.26.11.1; fold 3 (e0ee0d1969) ranks fields at every
+       depth and adds no removal; the suppression entries were generated over its pack-only rehearsal, 42 in
+       src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them. -->
 
 ## Every change since 1.26.11.1, merge by merge
 
