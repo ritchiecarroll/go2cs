@@ -185,3 +185,73 @@ func main() {
 		}
 	}
 }
+
+// TestTypeParamPointerSlicedAndConvertedThroughItsBox guards three more routes of an erased `[P *[3]int]` value: a
+// slice expression of it reached other than by its own name slices the array through the box (`ps[0].slice()`), as a
+// plain pointer-to-array box is sliced; the own name converted to its plain pointer type is the identity, its box
+// (`(Ꮡp).Value[1]`), and the core form converts through ICorePointer (`p?.Box`); and the address of the parameter
+// itself declares its boxed local once. Behavioral TypeParamPointerCoreConv runs the shapes against Go.
+func TestTypeParamPointerSlicedAndConvertedThroughItsBox(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertErasedFixture(t, "slicedconv", `package main
+
+func other[P *[3]int](ps []P, pp *P) int {
+	s := ps[0][:]
+	t := (*pp)[1:]
+	return len(s) + len(t)
+}
+
+func own[P *[3]int](p P) int { return len(p[:]) + p[0] }
+
+func conv[P *[3]int](p P) int {
+	(*[3]int)(p)[1] = 41
+	return (*[3]int)(p)[1] + p[0]
+}
+
+func convTilde[P ~*[3]int](p P) int { return (*[3]int)(p)[0] }
+
+func taken[P *[3]int](p P, o P) int {
+	pp := &p
+	*pp = o
+	return p[0]
+}
+
+func main() {
+	x := [3]int{}
+	px := &x
+	_ = other([]*[3]int{&x}, &px) + own(&x) + conv(&x) + convTilde(&x) + taken(&x, &x)
+}
+`)
+
+	for _, want := range []string{
+		"var s = ps[0].slice();",                 // a slice element, sliced through its box
+		"var t = ((pp)).slice(1);",               // through a pointer to P
+		"return len(p[..]) + p[0];",              // the own name is the array and is sliced directly
+		"(Ꮡp).Value[1] = 41;",                    // the own name converted to *[3]int is its box
+		"return (p?.Box).Value[0];",              // the core form converts through ICorePointer
+		"ref var p = ref heap(pʗp, out var Ꮡp);", // the address of the parameter: its boxed local
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	for _, broken := range []string{"ps[0][..]", "(pp)[1..]", "(ж<array<nint>>)(p)"} {
+		if strings.Contains(mainCs, broken) {
+			t.Errorf("main.cs still carries the broken form %q:\n%s", broken, mainCs)
+		}
+	}
+
+	if got := strings.Count(mainCs, "ref var p = ref heap("); got != 1 {
+		t.Errorf("the address of an erased parameter declares its local %d times, want once:\n%s", got, mainCs)
+	}
+
+	if strings.Contains(mainCs, "ref var p = ref Ꮡp.DerefOrNull();\n    ref var p") {
+		t.Errorf("the address of an erased parameter declares p twice:\n%s", mainCs)
+	}
+}

@@ -61,8 +61,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaUooKCgoKmooKCgoKmwoKCgoKmwoKCgoKmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKCgoKC1IKCgsSCgoKigoKUgoKCgoCAkoKCgICSgICSgoKCgoLC8sI=", "411-411:1;414-414:2;415-415:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaUooKCgoKmooKCgoKmwoKCgoKmwoKCgoKmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKCgoKC1IKCgsSCgoKigoKUgoKCgoCAkoKCgICSgICSgoKCgoLC8sKC", "411-411:1;414-414:2;415-415:3")]
 [assembly: GoPositionMap("nestedindex.go", "nestedindex.cs", "AAoUoICioICAgKKggKKggKKggKKggKiigoKCgoKCppCUooKmwoKCAAgKooKmooKCgqaigoKCpoKCgoKCgoKCgoKUgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("slicedconv.go", "slicedconv.cs", "AAYQooKCgoKCgoKCgoKCpsKCgqaigoKCgqiigoKCpqKCpqKCpqKCqsKCgoKCgoKmooKCgoKCgqbCgoKCgoKCgoKmgoKCgoKCgoKCgoKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;

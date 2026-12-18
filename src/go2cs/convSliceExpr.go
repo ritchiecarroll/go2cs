@@ -215,6 +215,21 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 					}
 				}
 			}
+		} else if ptr, erased := v.paramPointerType(xType); erased {
+			// An ERASED type parameter (`[P *[3]int]`) is its pointer's box, ж<[N]E>, so reached other than by the
+			// parameter's own name, `ps[0][:]`, `(*pp)[1:]`, a call, a local `q := p`, it is sliced as a pointer-to-
+			// array box is above, as an index of it is (convIndexExpr). The own name is the deref alias, the array
+			// itself, and is sliced directly. The bare `ps[0][..]` sliced the box (CS0021).
+			if _, isArr := ptr.Elem().Underlying().(*types.Array); isArr {
+				if name, isBare := ast.Unparen(sliceExpr.X).(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(name) {
+					// A NAMED array's wrapper carries the slice members, reached as the box's Value.
+					if _, isNamed := ptr.Elem().(*types.Named); isNamed {
+						ident = v.sliceReceiver(ident, sliceExpr) + ".Value"
+					} else {
+						return v.anonymousArrayBoxSlice(ident, sliceExpr)
+					}
+				}
+			}
 		} else if ptr, ok := v.unerasedCorePointerType(xType); ok {
 			// A type parameter with a core pointer type to an array (`[P ~*[3]int]`) is sliced through the interface's
 			// Value, which names the array, so `p[:]` shares p's storage, as an index of p does (convIndexExpr). The
