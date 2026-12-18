@@ -293,3 +293,21 @@
        TestProjectNameBelowACommandIsItsImportPath, behavioral row PackageBelowCommand; COORD 120004Z. P3 seat read
        92: with no go.mod, the nearest command names the package even past a folder with no Go files (SHOULD-FIX 1);
        the old project file left beside the new one (NOTE 3). -->
+- SEAT claude/p2-promoted-pointer-defer — **A deferred or spawned pointer method promoted through an embedded
+  pointer builds.** `defer o.Move(7)` and `go o.Later(c)`, with `outer` embedding `*point`, bind the embedded
+  pointer's box at the statement, as Go evaluates it; they were CS1503, CS1620, CS1615 or CS1113. Through a
+  pointer to a defined type over the outer struct the deferred call built but moved the point the embed held when
+  it ran, printing `5 107` where Go prints `12 100`. A promoted method with a result, `defer op.Show()`, built
+  everywhere but read the embed when the call ran, through a pointer outer, an element or a second pointer embed,
+  and a nil outer faulted at exit rather than at the statement; it now binds the pointer at the statement as well.
+  Past another package's unexported embed it builds where Go
+  promotes an exported pointer embed through it, and is otherwise refused by name (GO2CS2026).
+  A parenthesized instantiated generic, `(gen[int])(9)`, is now the plain call too; it was CS0119, or CS1002
+  with two type arguments. A conversion to a func type literal called at once still does not build (see Known issues).
+  <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
+       three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. Fold 3 NITs 1-2 and NOTE 3 (P3 131932Z) ride here,
+       COORD 132648Z: parenMethodCalls.go also takes an index callee; the type guard stays, pinned (it
+       keeps runtime mfinal.cs.auto's echoed `unsafe.Sizeof((any)(nil))`). P3 170100Z SF1-SF2 fold: the walk
+       takes nameablePromotionPath; methodValuePastPointerRefusal.go refuses the rest; four row arms added.
+       Reviewer read of b65a06da5d (COORD 174302Z): the result-method shape takes the ᴛ0 snapshot through
+       deferGoLateReceiver and deferGoPointerPromotedReceiver; nil arms; unit pin promotedPointerBoxGroup_test.go. -->

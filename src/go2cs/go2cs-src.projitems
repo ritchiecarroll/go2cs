@@ -865,6 +865,7 @@
     <None Include="$(MSBuildThisFileDirectory)projectFileWriter.go" />
     <None Include="$(MSBuildThisFileDirectory)projitemsIntegrity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedFieldEmission_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)promotedPointerBoxGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedUnexportedEmbedCensus_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publicizedFieldLifts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)publicizeSiblingTestSeed_test.go" />

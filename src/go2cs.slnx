@@ -1498,6 +1498,8 @@
     <Project Path="tests/Behavioral/PromotedMethodNamedLikeStruct/sdk/PromotedMethodNamedLikeStruct.sdk.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodNamedLikeStruct/trace/PromotedMethodNamedLikeStruct.trace.csproj" />
     <Project Path="tests/Behavioral/PromotedMethodSignatureAccess/PromotedMethodSignatureAccess.csproj" />
+    <Project Path="tests/Behavioral/PromotedPointerEmbedDeferGo/PromotedPointerEmbedDeferGo.csproj" />
+    <Project Path="tests/Behavioral/PromotedPointerEmbedDeferGo/lib/PromotedPointerEmbedDeferGo.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedPointerEmbedForeignNamespace/PromotedPointerEmbedForeignNamespace.csproj" />
     <Project Path="tests/Behavioral/PromotedPointerEmbedForeignNamespace/ptrnslib/go.ptrembedns.csproj" />
     <Project Path="tests/Behavioral/PromotedPointerEmbedUnexportedTail/PromotedPointerEmbedUnexportedTail.csproj" />

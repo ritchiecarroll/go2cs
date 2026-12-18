@@ -18,6 +18,12 @@
 // written. The cure is a binder go2cs-gen emits in lib, which takes the copy where the embed can be named
 // (docs/KnownIssues.md#method-value-past-unexported-embed-refused).
 //
+// A deferred or spawned call of a POINTER method promoted through a pointer embed past such a hop is refused the same way:
+// `defer h.Inc()` over `type h struct{ *lib.PtrIn }`, `type PtrIn struct{ *counter }`. Go binds the *counter at the
+// statement, and the walk to it (`hʗ1.PtrIn.Value.counter.Inc`) names the unexported embed; the struct's generated
+// forwarder would read the pointer at the call instead. A hop nameablePromotionPath names past is converted
+// (pointerPromotedBoxGroup).
+//
 // A plain call `p.Read()` is not refused: it calls the generated forwarder, and Go's copy happens at the call there too.
 
 package main
@@ -44,7 +50,7 @@ type methodValuePastPointerRefusal struct {
 }
 
 func (refusal *methodValuePastPointerRefusal) Error() string {
-	return fmt.Sprintf("package %s binds a value method promoted through a pointer past another package's unexported embed, which go2cs does not convert (%d site(s)); see the %s diagnostics",
+	return fmt.Sprintf("package %s binds a value method promoted through a pointer, or defers or spawns a pointer method promoted through a pointer embed, past another package's unexported embed, which go2cs does not convert (%d site(s)); see the %s diagnostics",
 		refusal.pkgPath, len(refusal.sites), diagnosticMethodValuePastPointerRefused)
 }
 
@@ -100,6 +106,14 @@ func refuseMethodValuesPastPointer(pkg *packages.Package) *methodValuePastPointe
 			}
 
 			path := pointerPromotedValuePath(info.Selections[selector])
+			pointerMethod := false
+
+			// A deferred or spawned call of a POINTER method binds the pointer embed it is promoted through
+			// (pointerPromotedBoxGroup), walked by name the same way.
+			if path == nil && (called[selector] == "defer" || called[selector] == "go") {
+				path = pointerPromotedBoxPath(info.Selections[selector])
+				pointerMethod = path != nil
+			}
 
 			if path == nil {
 				return true
@@ -107,7 +121,17 @@ func refuseMethodValuesPastPointer(pkg *packages.Package) *methodValuePastPointe
 
 			hop := firstForeignUnexportedHop(pkg.Types, path)
 
-			if hop < 0 || len(nameablePromotionPath(pkg.Types, info.TypeOf(selector.X), path)) != len(path) {
+			if hop < 0 {
+				return true
+			}
+
+			walked := nameablePromotionPath(pkg.Types, info.TypeOf(selector.X), path)
+
+			if pointerMethod {
+				if len(walked) > 0 && walked[len(walked)-1] == path[len(path)-1] && firstForeignUnexportedHop(pkg.Types, walked) < 0 {
+					return true
+				}
+			} else if len(walked) != len(path) {
 				return true
 			}
 
@@ -139,6 +163,20 @@ func refuseMethodValuesPastPointer(pkg *packages.Package) *methodValuePastPointe
 			method := info.Selections[selector].Obj()
 			declaring := promotionDeref(method.Type().(*types.Signature).Recv().Type())
 			owner := path[hop].Pkg()
+
+			if pointerMethod {
+				refusal.sites = append(refusal.sites, methodValuePastPointerSite{
+					position: pkg.Fset.Position(selector.Sel.Pos()),
+					text: fmt.Sprintf("%s binds *%s.%s, a pointer method promoted through %s, which go2cs does not convert: "+
+						"Go binds the *%s it reaches, and the converted code cannot name %s's unexported embed to read that pointer; "+
+						"call the method inside a func literal instead (`%s func() { %s(...) }()`), which reads the pointer at the call rather than at the statement "+
+						"(docs/KnownIssues.md#method-value-past-unexported-embed-refused)",
+						binding, types.TypeString(declaring, qualifier), method.Name(), embeds,
+						types.TypeString(declaring, qualifier), owner.Path(), called[selector], types.ExprString(selector)),
+				})
+
+				return true
+			}
 
 			refusal.sites = append(refusal.sites, methodValuePastPointerSite{
 				position: pkg.Fset.Position(selector.Sel.Pos()),

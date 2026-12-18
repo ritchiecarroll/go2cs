@@ -2932,6 +2932,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]
+    public void CheckPromotedPointerEmbedDeferGo() => CheckTarget("PromotedPointerEmbedDeferGo");
+
+    [TestMethod]
     public void CheckPromotedPointerEmbedForeignNamespace() => CheckTarget("PromotedPointerEmbedForeignNamespace");
 
     [TestMethod]

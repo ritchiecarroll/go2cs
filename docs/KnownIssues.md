@@ -1298,7 +1298,9 @@ to build with CS1929.
 call such as `defer p.Show()`, or a `go` statement's call, where `p`'s method is a value-receiver method promoted
 through a pointer embed that lies past an unexported embed of another package: `type h struct{ *lib.In }`, with
 `type In struct{ *counter }` in `lib` and `Read` declared on `counter`. The diagnostic names the binding, the method,
-the unexported embed and the pointer embed.
+the unexported embed and the pointer embed. A deferred or `go` statement's call of a POINTER-receiver method promoted
+through a pointer embed past such an embed is refused the same way: `defer h.Inc()` over `type h struct{ *lib.PtrIn }`,
+with `type PtrIn struct{ *counter }` in `lib` and `Inc` declared on `*counter`.
 
 **Cause.** Go binds a copy of the value the method is declared on, reached through the pointers when the binding
 runs, so a later write through the pointer does not change what the bound method reads. That value is reached only
@@ -1307,10 +1309,15 @@ through `lib`'s unexported embed `counter`, which C# keeps `internal` to `lib`'s
 Go's copy, and the package is refused rather than written to fail at the C# build (CS0122). A plain call (`p.Read()`)
 converts and runs as in Go. A binding converts too when the path past the unexported embed reaches an exported field
 that Go promotes onto the struct (`ch.Total` through `type Chain struct{ link }`, `type link struct{ *Tally }`), or
-holds only value embeds from there on (`type Plain struct{ counter }`).
+holds only value embeds from there on (`type Plain struct{ counter }`). For a deferred or spawned pointer method Go
+binds the pointer embed itself, `*counter`, when the statement runs; the walk to it names the unexported embed, and the
+generated forwarder on `lib.PtrIn` would read the pointer when the deferred call runs instead, so a later `Swap` of the
+embed would move the call. It converts where Go promotes an exported pointer embed past the unexported one
+(`defer h.Plus()` through `type Chain struct{ link }`, `type link struct{ *Tally }`).
 
 **Workaround.** Call the method inside a func literal, `func() int { return p.Read() }`. It reads the value at each
-call, not at the binding, so bind it where no write follows, or copy what it needs first.
+call, not at the binding, so bind it where no write follows, or copy what it needs first. For a deferred pointer method,
+`defer func() { h.Inc() }()` likewise reads the pointer when the deferred call runs.
 
 **Cure.** go2cs-gen could emit, in `lib`, a binder on the struct that holds the unexported embed, which copies the
 value where the embed can be named. That is planned for a later release.
@@ -1324,6 +1331,28 @@ value where the embed can be named. That is planned for a later release.
      its 2 plain calls of the shape are not this route and convert). The row was
      red at its base with CS0122 x4. Refusal in src/go2cs/methodValuePastPointerRefusal.go, pinned by
      TestMethodValuePastPointerSites (9 refused shapes, 4 converting) and the command-line test. -->
+<!-- 2026-12-16, P2, NOTE 2 seat claude/p2-promoted-pointer-defer fold (P3 170100Z SF1): the deferred and spawned
+     pointer-method form joined the refusal. Census by the converter's own predicate (pointerPromotedBoxPath with a
+     foreign unexported hop; a measurement harness, never committed; positive control a probe module, 2 converting
+     and 4 refused sites found of 2 and 4): 0 sites in std on linux, windows and darwin, 0 in std with tests on linux.
+     At the seat tip the refused forms were CS0122 (`hʗ1.PtrIn.Value.counter.Inc`) or CS1503. Pinned by
+     TestMethodValuePastPointerSites (4 refused shapes added, 3 converting) and TestDeferredPointerMethodPastPointerText. -->
+
+## A conversion to a func type literal that is called at once does not build {#func-type-literal-conversion-called-at-once}
+
+**Symptom.** A call of a conversion to a func type literal, `(func(int) int)(double)(8)`, converts to
+`(Func<nint, nint>)(@double)(8)`, and the C# build fails with CS0246 on `double`.
+
+**Cause.** C# reads `(@double)(8)` as a cast to a type named `double` and applies the delegate cast to that, so
+the conversion is never called. Go reads the same text as a call of the converted function.
+
+**Workaround.** Convert first and call the result, `f := (func(int) int)(double)` then `f(8)`, or convert to a named
+func type, `named(double)(7)`. Both build and run as in Go.
+<!-- 2026-12-16, P2, NOTE 2 seat claude/p2-promoted-pointer-defer: P3's NOTE 3 of close-check 131932Z on AL2 fold 3;
+     COORD 132648Z: cure it if it is the paren pass, else disclose it. It is not that pass: the callee is a call,
+     whose rendered conversion lacks the parentheses a call of it needs (convCallExpr). Probe at the seat tip, linux:
+     main.cs(14,32) CS0246 for the call, while `f := (func(int) int)(double); f(8)` and `(named)(double)(7)` build
+     and print Go's 16, 14 and 2. Same emission at the AL2 fold 3 base. -->
 
 ## A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 

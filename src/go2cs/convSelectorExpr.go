@@ -3698,6 +3698,38 @@ func pointerPromotedValuePath(sel *types.Selection) []*types.Var {
 	return promotedPathCrossingPointer(sel)
 }
 
+// pointerPromotedBoxPath returns the embedded fields a POINTER-receiver method promoted through an embedded pointer walks,
+// when the last of them is that pointer, the receiver the method is called on: `o.Move` over `type outer struct{ *point }`
+// with `Move` on `*point`. Go evaluates that pointer where the method value, or the deferred or spawned call, is bound.
+// Nil for any other selection: a method on a value embed reached through a pointer takes that embed's address instead.
+func pointerPromotedBoxPath(sel *types.Selection) []*types.Var {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return nil
+	}
+
+	recvPtr, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer)
+
+	if !isPtrRecv {
+		return nil
+	}
+
+	path := promotedPathCrossingPointer(sel)
+
+	if len(path) == 0 {
+		return nil
+	}
+
+	lastPtr, isPtr := types.Unalias(path[len(path)-1].Type()).(*types.Pointer)
+
+	if !isPtr || !types.Identical(lastPtr.Elem(), recvPtr.Elem()) {
+		return nil
+	}
+
+	return path
+}
+
 // valuePromotedValuePath reports a value method promoted through value embeds only (selection depth 2 or more, no
 // pointer on the path or in the receiver expression). A copy of the outer receiver copies the embed the method is
 // declared on, so the receiver temp that serves a direct method serves this one unchanged.
@@ -3982,8 +4014,10 @@ func (v *Visitor) promotedReceiverCopyType(selectorExpr *ast.SelectorExpr, path 
 // deferGoPointerPromotedReceiver renders, at the go or defer statement, the embedded value a deferred or spawned call
 // of a pointerPromotedValuePath method is made on, with the receiver's clone (promotedReceiverCopy): the `ᴛ0` snapshot
 // copies it there, as Go does. The receiver text the
-// call renders is the outer value, whose copy reads the embed through the same pointer when the call runs. "" for any
-// other call.
+// call renders is the outer value, whose copy reads the embed through the same pointer when the call runs. For a
+// pointerPromotedBoxPath method it renders the embedded pointer itself (pointerPromotedBox): `defer op.Get()` is
+// `defer(ᴛ0 => ᴛ0.Get(), Ꮡop.Value.point, …)`, where `() => Ꮡop.Value.Get()` read the embed when the call ran, and a nil
+// `op` faults at the statement, as in Go. "" for any other call.
 func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
@@ -3994,7 +4028,8 @@ func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 	path := pointerPromotedValuePath(v.info.Selections[selectorExpr])
 
 	if path == nil {
-		return ""
+		// A pointer method promoted through an embedded pointer is called on that pointer (pointerPromotedBox).
+		return v.pointerPromotedBox(selectorExpr)
 	}
 
 	base := v.convExpr(selectorExpr.X, nil)
