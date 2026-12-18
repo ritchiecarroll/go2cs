@@ -43,11 +43,11 @@ internal static void main() {
     fmt.Println("C5 typed nil slice arg:", countPtrs((ж<Point>)(nil), (ж<Point>)(nil)));
     fmt.Println("C6 sum:", sum(4, 5, 6));
 
-    var d1 = Func<nint, nint>(default);
+    var d1 = (Func<nint, nint>)(default);
     fmt.Println("D1 unparenthesized local nil:", d1 == nil);
 
     holder hold = default;
-    hold.f = Func<nint, nint>(default);
+    hold.f = (Func<nint, nint>)(default);
     fmt.Println("D2 unparenthesized field nil:", hold.f == nil);
     fmt.Println("D3 unparenthesized return nil:", unparenthesizedNil() == nil);
 
@@ -55,16 +55,16 @@ internal static void main() {
     fmt.Println("D4 parenthesized field nil:", held.f == nil);
     fmt.Println("D5 parenthesized return nil:", parenthesizedNil() == nil);
 
-    var d6 = Func<nint, nint>(@double);
+    var d6 = (Func<nint, nint>)(@double);
     fmt.Println("D6 unparenthesized real func:", d6(21));
 
-    var d7 = Func<nint, nint>([GoFunc("main.func1")] (nint x) => x + 1);
+    var d7 = (Func<nint, nint>)([GoFunc("main.func1")] (nint x) => x + 1);
     fmt.Println("D7 unparenthesized func literal:", d7(41));
 
     fmt.Println("D8 generic local nil:", genericNil<nint>() == nil, genericNil<@string>() == nil);
     fmt.Println("D9 generic field nil:", genericField<nint>().f == nil);
 
-    any boxed = (Func<nint, nint>(default)).OrTypedNilFunc();
+    any boxed = ((Func<nint, nint>)(default)).OrTypedNilFunc();
     fmt.Println("D10 typed nil in an interface:", boxed == nil, boxed._ᶠ<Func<nint, nint>>() == nil);
 }
 
@@ -76,17 +76,17 @@ partial struct genericHolder<T> {
     internal Func<T, T> f;
 }
 
-internal static Func<nint, nint> unparenthesizedNil() { return Func<nint, nint>(default); }
+internal static Func<nint, nint> unparenthesizedNil() { return (Func<nint, nint>)(default); }
 
 internal static Func<nint, nint> parenthesizedNil() { return (Func<nint, nint>)(default); }
 
 internal static Func<T, T> genericNil<T>() {
-    var f = (Func<T, T>)((T)(default));
+    var f = (Func<T, T>)(default);
     return f;
 }
 
 internal static genericHolder<T> genericField<T>() {
-    return new genericHolder<T>(f: Func<T, T>((T)(default)));
+    return new genericHolder<T>(f: (Func<T, T>)(default));
 }
 
 internal static nint @double(nint x) { return 2 * x; }

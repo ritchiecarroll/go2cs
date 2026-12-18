@@ -325,6 +325,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return converted
 	}
 
+	// The untyped nil converted to a func-type literal, `(func(int) int)(nil)`, is the typed nil of that delegate.
+	if converted, ok := v.funcTypeNilConversion(callExpr); ok {
+		return converted
+	}
+
 	// The //go:cgo_unsafe_args block lift (cgoUnsafeArgsLift.go): the ONE `unsafe.Pointer(&first)` the
 	// current declaration's lift consumes renders as the synthesized block's pinned box. Intercepted
 	// ahead of every arm because the conversion reaches two of them -- the type-conversion arm for a
@@ -4347,6 +4352,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 		funcName = v.convExpr(callee, []ExprContext{lambdaContext, calleeIdentContext})
 
+		// A func-type literal converting a value, written without the parentheses gofmt adds, `func(int) int(f)`,
+		// takes the parenthesized spelling's cast: the bare `Func<nint, nint>(f)` invokes a type, CS1955.
+		if _, isParen := callee.(*ast.ParenExpr); !isParen {
+			if _, isFuncType := callee.(*ast.FuncType); isFuncType {
+				if tv, isTyped := v.info.Types[callee]; isTyped && tv.IsType() {
+					funcName = "(" + funcName + ")"
+				}
+			}
+		}
+
 		// A FUNCTION-LOCAL type constructed by name — `type sPtr *s; sPtr(ps)` (testify's
 		// assertions_test.go) — is emitted under its LIFTED name (`TestSame_sPtr`), but the ident
 		// renders the Go name and the constructor named a type that does not exist (CS0246). A
@@ -7075,6 +7090,29 @@ func (v *Visitor) funcTypeLiteralConversion(callExpr *ast.CallExpr) (string, boo
 	}
 
 	return converted, true
+}
+
+// funcTypeNilConversion renders `(func(…) …)(nil)` as `(Func<…>)(default)`. A func-type literal is not a callee that
+// isTypeConversion classifies, so the conversion would otherwise take the CALL path, which reads the target's
+// parameters as the call's and casts the nil to one of them: to the element of a variadic one (FuncTypeNilConversion's
+// A arms) or to a type-parameter one, `(Func<T, T>)((T)(default))`, CS0030. The parentheses are the conversion's own,
+// so the unparenthesized spelling gofmt rewrites, `func(int) int(nil)`, converts alike rather than invoking a type.
+func (v *Visitor) funcTypeNilConversion(callExpr *ast.CallExpr) (string, bool) {
+	if len(callExpr.Args) != 1 || callExpr.Ellipsis.IsValid() || !argIsUntypedNil(callExpr.Args[0], v.info) {
+		return "", false
+	}
+
+	funcType, isFuncType := ast.Unparen(callExpr.Fun).(*ast.FuncType)
+
+	if !isFuncType {
+		return "", false
+	}
+
+	if calleeTV, ok := v.info.Types[callExpr.Fun]; !ok || !calleeTV.IsType() {
+		return "", false
+	}
+
+	return fmt.Sprintf("(%s)(default)", v.convExpr(funcType, nil)), true
 }
 
 func (v *Visitor) isConstructorCall(callExpr *ast.CallExpr) bool {
