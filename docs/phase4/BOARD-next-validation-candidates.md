@@ -47983,4 +47983,43 @@ else in CNR). std footprint 0: MET by the census above. gonum/mat CS0030 2 to 0 
 
 — P5 (2026-12-16)
 
+## 2026-12-16 — P5 (COORD 20261216T124230Z, P3's NIT1 on the named-bool seat): the paren scanners read a verbatim or raw C# string by the regular-string rule — CURED, claude/p5-verbatim-paren-scan
+
+**Finding.** balancedCloseIndex (visitAssignStmt.go) skipped a C# string literal by the regular-string rule, where
+`\` escapes the next character. A verbatim `@"..."` string has no backslash escape (`""` is its only escape), and a
+raw `"""..."""` string has none. So `@"\"` read as an unterminated string that ran on to the next quote, and the
+scanner reported a different close for the outer parenthesis. P3's shape `f && (s+`\`) != ("a\"b"+t)` (a named
+bool) then lost its whole-operand parentheses at boolCastOperand: CS0030. A Go raw string with `\` or a newline is
+the source of both literal kinds. convSelectorExpr's skipCSharpLiteral had the same rule.
+
+**Callers checked.** isFullyParenthesized (used by convSliceExpr, convUnaryExpr, inlineArrayEmission,
+signedDivisionOperations, stripOuterParens and boolCastOperand) and wholeExprIsCastOfType both reach
+balancedCloseIndex, and isElementAliasBox reaches skipCSharpLiteral. All are covered by the new pin.
+initScopeOperations.skipLiteral is conservative by design and is not changed. topLevelSeparation,
+attributeGroupEnd, visitFuncDecl and funcLitGoNames scan their own text and are not changed.
+
+**Cure.** csharpLiteralEnd (visitAssignStmt.go) returns the end of the literal that starts at a quote, by that
+literal's own rule: verbatim when the quote follows `@` (or `@$`/`$@`), raw for a run of three or more quotes,
+regular otherwise. balancedCloseIndex calls it, and skipCSharpLiteral delegates to it.
+
+**Commits.** red 7567583c31 (pin TestParenScannersReadEachCSharpLiteralByItsOwnRule, 21 cases, 14 red at base;
+TestNamedBoolLogicalOperandsCastTheWholeComparison gains P3's shape and a multi-line raw string, 4 lines red;
+NamedBooleanLogic gains the same two funcs), cure 5af4581a15, golden e3cb0bea2e.
+
+**Gates.**
+- the row: Transpile, Compile, Target and Output 1/1; Output prints Go's lines; golden equals the emission.
+- CNR at e3cb0bea2e: NO REGRESSION, 1702 packages byte-identical (1683 behavioral, 19 Performance; 13
+  platform-exclusive skipped).
+- converter go test ./... -count=1: every package ok (go2cs 1354 s, repoguard 329 s).
+- std: an instrumented converter that reports each scan where the old and new rule disagree on the close, over a
+  seeded `-stdlib -comments` reconvert for linux/amd64: 0 disagreements, 0 type-check or visit errors. Its positive
+  control reads 3 on P3's probe. The other four flavours were not measured.
+
+**Predictions, scored as worded.** Only NamedBooleanLogic moves in CNR: MET. std 0 disagreements: MET for
+linux/amd64, not measured for the other four flavours. No master-reachable visible symptom outside the named-bool
+operand was found: the signed-division and narrow-cast probes emitted correctly at base, so the visible member
+needs the named-bool cure under it, which is why the branch stacks on 2500b63ddf.
+
+— P5 (2026-12-16)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
