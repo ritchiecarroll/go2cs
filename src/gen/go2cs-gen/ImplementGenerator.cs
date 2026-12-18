@@ -650,8 +650,8 @@ public class ImplementGenerator : ISourceGenerator
 
             if (structDecl is null)
             {
-                bridgeBoxMethods = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(structType.Name, syntaxContext.SemanticModel.Compilation);
-                bridgeRefMethods = StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(structType.Name, syntaxContext.SemanticModel.Compilation);
+                bridgeBoxMethods = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(structType, syntaxContext.SemanticModel.Compilation);
+                bridgeRefMethods = StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(structType, syntaxContext.SemanticModel.Compilation);
                 localImplNames.UnionWith(bridgeBoxMethods);
                 localImplNames.UnionWith(bridgeRefMethods);
             }

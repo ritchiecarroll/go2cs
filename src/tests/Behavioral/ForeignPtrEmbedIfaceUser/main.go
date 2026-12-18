@@ -2,11 +2,24 @@
 // guard. It adapts (1) a LOCAL struct embedding a FOREIGN pointer to an interface by VALUE and by
 // POINTER (the net/http http2timeTimer and FlushAfterChunkWriter shapes), and (2) a FOREIGN struct
 // with TWO pointer embeds by pointer (the bufio.ReadWriter shape) — all promoted methods live on
-// the embeds' ж-extensions, visible here only through metadata.
+// the embeds' ж-extensions, visible here only through metadata. (3) a LOCAL struct NAMED LIKE the
+// foreign type it embeds by pointer (sqlx's Conn embedding *sql.Conn, msgp's Reader embedding
+// *fwd.Reader): C# cannot give the member its type's name, so it is emitted as ΔList/ΔWriter, and
+// the embed's package class lives in a namespace extension lookup reaches only by a using
+// (container/list in go.container, text/tabwriter in go.text). A local type declares methods of the
+// same names, so a forwarder that loses the hop binds those instead (CS1929). (4) the FOREIGN
+// pointer itself cast where a LOCAL type of the same simple name DECLARES the interface method
+// (msgp's Reader.Read beside *fwd.Reader, gorm's DB.Exec beside *sql.DB, go-mssqldb's Conn.Close
+// beside *tls.Conn): the friend-bridge receiver scan matched by simple name, took the local Ring's
+// Len for container/ring's, and forwarded a bare m_box.Len() that binds only the local (CS1929).
 package main
 
 import (
+	"container/list"
+	"container/ring"
 	"fmt"
+	"os"
+	"text/tabwriter"
 
 	"ForeignPtrEmbedIfaceLib"
 )
@@ -30,6 +43,40 @@ type meterBox struct {
 	*ForeignPtrEmbedIfaceLib.Meter
 }
 
+// lener is satisfied by List through the promoted *list.List Len, a ref extension in go.container.
+type lener interface {
+	Len() int
+}
+
+// List embeds the foreign pointer type it is named like.
+type List struct {
+	*list.List
+}
+
+// flushWriter is satisfied by Writer through the promoted *tabwriter.Writer Write and Flush,
+// ж-extensions in go.text.
+type flushWriter interface {
+	Write(buf []byte) (int, error)
+	Flush() error
+}
+
+// Writer embeds the foreign pointer type it is named like.
+type Writer struct {
+	*tabwriter.Writer
+}
+
+// sink declares local methods named like the promoted ones, so a mis-bound forwarder finds them.
+type sink struct{ n int }
+
+func (s *sink) Len() int                      { return s.n }
+func (s *sink) Write(buf []byte) (int, error) { s.n += len(buf); return len(buf), nil }
+func (s *sink) Flush() error                  { return nil }
+
+// Ring shares its simple name with container/ring's Ring and declares its own pointer Len.
+type Ring struct{ n int }
+
+func (r *Ring) Len() int { return r.n }
+
 func main() {
 	// VALUE-form conversion: the generated partial struct forwards Add/Total through the
 	// embedded ж<Meter> box; the interface value's copy still aliases the same Meter.
@@ -52,4 +99,33 @@ func main() {
 	c.Add(3)
 	c.Set(42)
 	fmt.Println("pair:", c.Get(), c.Add(1), pair.Total())
+
+	// SAME-NAME pointer embed, adapted by pointer and by value.
+	st := List{list.New()}
+	st.PushBack(1)
+	st.PushBack(2)
+	var l lener = &st
+	var lv lener = st
+	st.PushBack(3)
+	fmt.Println("stack:", l.Len(), lv.Len())
+
+	tb := Writer{tabwriter.NewWriter(os.Stdout, 0, 8, 1, ' ', 0)}
+	var w flushWriter = &tb
+	w.Write([]byte("col\tval\n"))
+	w.Write([]byte("a\t1\n"))
+	w.Flush()
+
+	// The FOREIGN *tabwriter.Writer itself, cast where a LOCAL type is also named Writer (gorm casting
+	// *sql.DB beside its own DB, go-mssqldb casting *tls.Conn beside its own Conn).
+	var fw flushWriter = tabwriter.NewWriter(os.Stdout, 0, 8, 1, ' ', 0)
+	fw.Write([]byte("x\ty\n"))
+	fw.Flush()
+	var fl lener = list.New()
+	fmt.Println("foreign list:", fl.Len())
+	var fr lener = ring.New(4)
+	var lr lener = &Ring{n: 2}
+	fmt.Println("foreign ring:", fr.Len(), "local ring:", lr.Len())
+
+	var s lener = &sink{n: 9}
+	fmt.Println("sink:", s.Len())
 }

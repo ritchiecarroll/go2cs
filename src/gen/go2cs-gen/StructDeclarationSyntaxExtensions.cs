@@ -1022,11 +1022,15 @@ public static class StructDeclarationSyntaxExtensions
     /// (<c>this ж&lt;Replacer&gt;</c> via an imported alias, but <c>this
     /// ж&lt;global::go.sync_package.poolChain&gt;</c> once a <c>go/*</c> package in the closure
     /// shadows the root namespace), so the receiver is matched on the LAST dotted segment of the ж
-    /// type argument instead. Narrow by construction — it is consulted only where the struct has no
-    /// local declaration, so a same-simple-named local type cannot be the one found.
+    /// type argument instead. The simple name is only the PREFILTER: a candidate whose receiver
+    /// resolves to a different type is refused (see <see cref="IsReceiverOf"/>), because a struct with
+    /// no local declaration is exactly a FOREIGN one, and the consuming package may declare a type of
+    /// the same simple name with its own methods (msgp's <c>Reader.Read</c> beside <c>*fwd.Reader</c>).
     /// </summary>
-    public static HashSet<string> GetBoxReceiverMethodNamesBySimpleName(string simpleTypeName, Compilation compilation)
+    public static HashSet<string> GetBoxReceiverMethodNamesBySimpleName(ITypeSymbol structType, Compilation compilation)
     {
+        string simpleTypeName = structType.Name;
+
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
                 .DescendantNodes()
@@ -1048,7 +1052,12 @@ public static class StructDeclarationSyntaxExtensions
 
                 string argument = paramType.Substring(PointerPrefix.Length + 1, paramType.Length - PointerPrefix.Length - 2);
 
-                return Common.GetSimpleName(argument) == simpleTypeName;
+                if (Common.GetSimpleName(argument) != simpleTypeName)
+                    return false;
+
+                ITypeSymbol? box = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type;
+
+                return IsReceiverOf(box is INamedTypeSymbol { TypeArguments.Length: 1 } pointer ? pointer.TypeArguments[0] : null, structType);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
@@ -1070,8 +1079,10 @@ public static class StructDeclarationSyntaxExtensions
     /// receiver's SIMPLE name for the same reason the box scan's is: the bridge spells the type
     /// through whatever qualification its own file needs.
     /// </remarks>
-    public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(string simpleTypeName, Compilation compilation)
+    public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(ITypeSymbol structType, Compilation compilation)
     {
+        string simpleTypeName = structType.Name;
+
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
                 .DescendantNodes()
@@ -1090,9 +1101,27 @@ public static class StructDeclarationSyntaxExtensions
 
                 string paramType = firstParam.Type?.ToString() ?? "";
 
-                return paramType.Length > 0 && Common.GetSimpleName(paramType) == simpleTypeName;
+                if (paramType.Length == 0 || Common.GetSimpleName(paramType) != simpleTypeName)
+                    return false;
+
+                return IsReceiverOf(compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type, structType);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Whether a simple-name receiver candidate is really <paramref name="structType"/>. A receiver
+    /// that resolves to ANOTHER type — the consuming package's own same-named struct — is refused:
+    /// counting its methods made the foreign adapter forward a bare <c>m_box.M()</c>, which binds only
+    /// that local extension (CS1929: fiber via msgp's <c>Reader</c>, gorm's <c>DB</c>, go-mssqldb's
+    /// <c>Conn</c>). An unresolved receiver keeps the name-only answer the scan always gave.
+    /// </summary>
+    private static bool IsReceiverOf(ITypeSymbol? receiver, ITypeSymbol structType)
+    {
+        if (receiver is null || receiver.TypeKind == TypeKind.Error)
+            return true;
+
+        return SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, structType.OriginalDefinition);
     }
 
     /// <summary>
@@ -1204,7 +1233,8 @@ public static class StructDeclarationSyntaxExtensions
     /// the pointer sibling of <see cref="GetForeignValueEmbeds"/>. Works for FOREIGN structs (metadata
     /// members) and for resolving a LOCAL struct's FOREIGN hop element, where the syntax-based
     /// <see cref="GetEmbeddedPointerHopNames"/> knows only the member's type TEXT. A Δ-collision-renamed
-    /// element keeps its markerless member name, mirroring the embedded-interface-field detection. A FIELD
+    /// element keeps its markerless member name, mirroring the embedded-interface-field detection; a struct
+    /// named like the type it embeds carries the Δ-marked MEMBER instead (<c>ΔConn</c>). A FIELD
     /// member must also be a Go embed (<see cref="MemberMarkers.IsGoEmbedded"/>, the <c>/*embed*/</c> mark or its
     /// metadata record): a NAMED field <c>Writer *bufio.Writer</c> is spelled the same and promotes nothing.
     /// </summary>
@@ -1226,7 +1256,12 @@ public static class StructDeclarationSyntaxExtensions
 
             if (memberType is { TypeArguments.Length: 1 } named && named.Name == PointerPrefix &&
                 named.TypeArguments[0] is INamedTypeSymbol elementType &&
-                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null) &&
+                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null ||
+                 // A struct named like the type it embeds cannot carry a member of its own name, so the converter
+                 // marks the MEMBER (sqlx's Conn embeds *sql.Conn as ΔConn), exactly as GetForeignValueEmbeds admits
+                 // for a value embed. Unresolved, the hop element's box methods and namespace were both lost: every
+                 // forwarder deref'd to `.Value` or found no using, and bound a local same-named extension (CS1929).
+                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name) &&
                 // A FIELD spelled so is an embed only when marked one: the foreign pointer arm took a named
                 // `Writer *inner.Writer` for the only pointer embed declaring Write and forwarded a promoted Write
                 // to it (Go: `inner 3 named 0`). GetForeignValueEmbeds and FieldAccessGenerator gate the same way.

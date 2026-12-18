@@ -17,12 +17,39 @@ namespace go2cs.Tests;
 /// Those direct-ж primaries bind the BOX, so the pointer-interface adapter must forward
 /// <c>m_box.M(…)</c>, not <c>m_box.Value.M(…)</c> — and finding them cannot depend on one fixed
 /// spelling of the receiver's type, because the bridge qualifies it however its own file needs.
+/// The simple name only PREFILTERS: a receiver that resolves to a DIFFERENT type of the same name
+/// (the consuming package's own struct, msgp's Reader beside *fwd.Reader) is not the bridge.
 /// </summary>
 [TestClass]
 public class FriendBridgeBoxReceiverTests
 {
+    // The box type and the production package classes the bridges below name, so every receiver
+    // resolves and the symbol check, not the unresolved fallback, decides.
+    private const string Declarations =
+        """
+        namespace go
+        {
+            public class ж<T> { }
+            public class slice<T> { }
+            public static partial class sync_package { public partial struct poolChain { } public partial struct poolDequeue { } }
+            public static partial class strings_package { public partial struct Replacer { } public partial struct Builder { } }
+        }
+        namespace go.crypto
+        {
+            public static partial class tls_package { public partial struct SessionState { } public partial struct ticketKey { } }
+        }
+        namespace go
+        {
+            public static partial class ring_package { public partial struct Ring { } }
+            public static partial class main_package { public partial struct Ring { } }
+        }
+        """;
+
     private static Compilation Compile(string source) =>
-        CSharpCompilation.Create("bridge", [CSharpSyntaxTree.ParseText(source)]);
+        CSharpCompilation.Create("bridge", [CSharpSyntaxTree.ParseText(Declarations), CSharpSyntaxTree.ParseText(source)]);
+
+    private static ITypeSymbol Struct(Compilation compilation, string metadataName) =>
+        compilation.GetTypeByMetadataName(metadataName) ?? throw new AssertFailedException($"{metadataName} is not declared");
 
     [TestMethod]
     public void QualifiedBoxParameterStillMatchesTheProductionReceiver()
@@ -33,12 +60,12 @@ public class FriendBridgeBoxReceiverTests
             """
             partial class sync_internal_test_package
             {
-                internal static bool PushHead(this ж<global::go.sync_package.poolChain> Ꮡc, any val) => true;
+                internal static bool PushHead(this ж<global::go.sync_package.poolChain> Ꮡc, object val) => true;
                 internal static bool Unrelated(this ж<global::go.sync_package.poolDequeue> Ꮡd) => true;
             }
             """);
 
-        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("poolChain", compilation);
+        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolChain"), compilation);
 
         Assert.IsTrue(found.Contains("PushHead"), "the qualified ж parameter names poolChain");
         Assert.IsFalse(found.Contains("Unrelated"), "a different receiver type must not match");
@@ -51,15 +78,24 @@ public class FriendBridgeBoxReceiverTests
         // it bare. Both are the same receiver.
         Compilation compilation = Compile(
             """
-            partial class strings_internal_test_package
+            using Replacer = go.strings_package.Replacer;
+
+            namespace go
             {
-                internal static void Reset(this ж<Replacer> Ꮡr) { }
-                internal static void Bare(this ж<Builder> Ꮡb) { }
+                partial class strings_internal_test_package
+                {
+                    internal static void Reset(this ж<Replacer> Ꮡr) { }
+                }
+
+                partial class strings_package
+                {
+                    internal static void Bare(this ж<Builder> Ꮡb) { }
+                }
             }
             """);
 
-        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("Replacer", compilation).Contains("Reset"));
-        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("Builder", compilation).Contains("Bare"));
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.strings_package+Replacer"), compilation).Contains("Reset"));
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.strings_package+Builder"), compilation).Contains("Bare"));
     }
 
     [TestMethod]
@@ -76,7 +112,7 @@ public class FriendBridgeBoxReceiverTests
             }
             """);
 
-        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName("poolChain", compilation);
+        HashSet<string> found = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolChain"), compilation);
 
         Assert.AreEqual(0, found.Count, "neither a ref nor a value receiver is a direct-ж primary");
     }
@@ -99,11 +135,38 @@ public class FriendBridgeBoxReceiverTests
             }
             """);
 
-        HashSet<string> found = StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName("SessionState", compilation);
+        HashSet<string> found = StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(Struct(compilation, "go.crypto.tls_package+SessionState"), compilation);
 
         Assert.IsTrue(found.Contains("unmarshal"), "the qualified ref parameter names SessionState");
         Assert.IsFalse(found.Contains("marshal"), "a direct-ж receiver is the box scan's, not the ref scan's");
         Assert.IsFalse(found.Contains("copy"), "a value receiver is not a ref receiver");
         Assert.IsFalse(found.Contains("other"), "a different receiver type must not match");
+    }
+
+    [TestMethod]
+    public void ALocalTypeOfTheSameSimpleNameIsNotTheForeignReceiver()
+    {
+        // fiber's shape: msgp casts the FOREIGN *fwd.Reader to io.Reader while declaring its OWN
+        // Reader with a pointer Read. Counting the local Read as the foreign struct's bridge left the
+        // adapter forwarding a bare m_box.Read(p), which binds only the local extension (CS1929).
+        Compilation compilation = Compile(
+            """
+            namespace go
+            {
+                partial class main_package
+                {
+                    internal static int Len(this ж<Ring> Ꮡr) => 0;
+                    internal static int Cap(this ref Ring r) => 0;
+                }
+            }
+            """);
+
+        ITypeSymbol foreign = Struct(compilation, "go.ring_package+Ring");
+        ITypeSymbol local = Struct(compilation, "go.main_package+Ring");
+
+        Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(foreign, compilation).Count, "the local Ring's box method is not ring.Ring's");
+        Assert.AreEqual(0, StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(foreign, compilation).Count, "the local Ring's ref method is not ring.Ring's");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(local, compilation).Contains("Len"), "control: the same scan finds it for the local Ring");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(local, compilation).Contains("Cap"), "control: the same scan finds it for the local Ring");
     }
 }
