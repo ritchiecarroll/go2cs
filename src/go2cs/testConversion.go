@@ -1635,6 +1635,20 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 			return result, err
 		}
 
+		// An EXTERNAL variant whose every file is left out of the compile set (an Example-only
+		// `package <name>_test`, the Phase-4D exclusion) converts nothing: convertTestVariant has
+		// already reset the package state and returns before it computes this variant's import
+		// closure. Its metadata merge below would then rewrite the anchor files from that empty
+		// state, and the merging writer re-derives what it does not carry forward: the bridge
+		// unit's in-namespace `using static` copies (insertForwarderAliasDirectives) were rooted for
+		// the internal variant's closure and lost `global::` against the empty one. spf13/viper
+		// v1.21.0 (finder_example_test.go is its only external file; go.yaml.in puts `go.go` in the
+		// closure): CS0234 x3 in package_info_internal_test.cs. A variant that converted nothing
+		// contributes no metadata.
+		if variant == external && len(variantOutputs) == 0 {
+			continue
+		}
+
 		// A FUNCTION-LOCAL type declared by an internal _test.go emits under its LIFTED
 		// package-level name (`TestEncoderDecoder_r`), which the go/types declared-name scan above
 		// cannot know: it sees the Go-source name (`r`). The record split keys on the EMITTED
