@@ -29,6 +29,9 @@ namespace GolibTests
         private static class main_package
         {
             public struct Plain<T> { public T V; }
+
+            // A lifted anonymous struct, `struct{ X lib.Item }`, as the converter stamps it.
+            [GoType("dyn")] public struct main_type { public lib_package.Item X; }
         }
 
         [TestMethod]
@@ -53,6 +56,15 @@ namespace GolibTests
             Assert.AreEqual("main.Plain[[]main.Plain[*TypeArgPath/lib.Item]]", GoReflect.GoTypeName(typeof(main_package.Plain<slice<main_package.Plain<ж<lib_package.Item>>>>)));
             Assert.AreEqual("lib.Pair[[]TypeArgPath/lib.Item,int]", GoReflect.GoTypeName(typeof(lib_package.Pair<slice<lib_package.Item>, nint>)));
             Assert.AreEqual("lib.Pair[TypeArgPath/lib.Item,*TypeArgPath/lib.Item]", GoReflect.GoTypeName(typeof(lib_package.Pair<lib_package.Item, ж<lib_package.Item>>)));
+        }
+
+        [TestMethod]
+        public void ALiftedAnonymousStructArgumentRendersStructurallyByImportPath()
+        {
+            // The lift sits in a package class, so it has a package path, and has no Go name: it renders as Go spells
+            // the struct, never as the lift's C# name (`main.main_type`).
+            Assert.AreEqual("main.Plain[struct { X TypeArgPath/lib.Item }]", GoReflect.GoTypeName(typeof(main_package.Plain<main_package.main_type>)));
+            Assert.AreEqual("struct { X lib.Item }", GoReflect.GoTypeName(typeof(main_package.main_type)));
         }
 
         [TestMethod]

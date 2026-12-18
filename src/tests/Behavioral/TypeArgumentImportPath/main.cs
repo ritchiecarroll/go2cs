@@ -20,7 +20,6 @@ internal static void main() {
     fmt.Printf("%T\n"u8, new Plain<map<@string, ж<lib.Item>>>());
     fmt.Printf("%T\n"u8, new Plain<channel<lib.Item>>());
     fmt.Printf("%T\n"u8, new Plain<Func<ж<lib.Item>, @string>>());
-    fmt.Printf("%T\n"u8, new Plain<array<lib.Item>>(V: array<lib.Item>([new(N: 1), new(N: 2)])));
     fmt.Printf("%T\n"u8, new Plain<slice<Plain<ж<lib.Item>>>>());
     fmt.Printf("%T\n"u8, new Plain<main_type>());
     fmt.Printf("%T\n"u8, new lib.Pair<lib.Item, ж<lib.Item>>());

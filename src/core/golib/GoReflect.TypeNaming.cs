@@ -814,7 +814,9 @@ public static partial class GoReflect
 
         string path = GoPackagePath(t);
 
-        if (path.Length == 0)
+        // A lifted anonymous struct or interface sits in a package class, so it has a path, and has no Go name: it renders
+        // structurally as well (`main.Plain[struct { X example/lib.Item }]`), never by its lifted C# name.
+        if (path.Length == 0 || !HasGoName(t))
         {
             // An unnamed argument (`*lib.Item`, `[]lib.Item`, `map[string]*lib.Item`, `func(*lib.Item)`, a struct
             // literal) renders structurally, and Go qualifies every defined type inside it by import path as well:
