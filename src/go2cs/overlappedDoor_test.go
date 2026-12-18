@@ -660,6 +660,31 @@ func retBuf(h uintptr, b *byte) (uintptr, uintptr, syscall.Errno) {
 	return syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
 }
 `, "", nil, ""},
+	// In a function, a var declaration of several names declares the temp in a prelude before itself, as a var
+	// of one name does, and keeps the box alive after itself.
+	{"fnvarbuf.go", `
+func fnVarBuf(h uintptr, b *byte) uintptr {
+	var r, _, _ = syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+	return r
+}
+`, "", []string{"var ᴋ0 = b;", "var (r, _, _) = syscall.SyscallN(procWriteFile.Addr(), h, (uintptr)ᴋ0, 1, 0, 0);", "System.GC.KeepAlive(ᴋ0);", "return r;"}, ""},
+	// A case label, evaluated only when the cases before it fail, has no statement before it to declare the temp in.
+	{"fncasebuf.go", `
+func fnCaseBuf(h uintptr, b *byte) int {
+	switch {
+	case first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0:
+		return 1
+	}
+	return 0
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
+	// Nor does the index of an increment statement.
+	{"fnincbuf.go", `
+func fnIncBuf(h uintptr, b *byte, a []int) int {
+	a[first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0))]++
+	return a[0]
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
 	// A function literal in a package-level initializer has its own statements.
 	{"pkgfunclit.go", `
 var closer = func(h uintptr) uintptr {
