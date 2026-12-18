@@ -111,12 +111,21 @@ func pick[T Namer, U any](x T, u U) string { return x.Name() }
 
 func one[T Namer](x T) string { return x.Name() }
 
+func id[U any](u U) U { return u }
+
+func apply[V any](f func(V) V, v V) V { return f(v) }
+
 func use() {
 	anonymous := pick[*item, struct{ A int }]
 	again := pick[*item, struct{ A int }]
 	named := pick[*item, int]
 	plain := one[*item]
 	_, _, _, _ = anonymous, again, named, plain
+	unconstrained := id[struct{ C int }]
+	inferred := apply(id, struct{ D int }{})
+	_, _ = unconstrained, inferred
+	_ = id[struct{ C int }](struct{ C int }{})
+	_ = (id[struct{ C int }])(struct{ C int }{})
 }
 `
 
@@ -146,11 +155,12 @@ func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
 
 	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2026: [^\n]*`).FindAllSubmatch(stderr.Bytes(), -1)
 
-	if len(warnings) != 2 {
-		t.Fatalf("want 2 GO2CS2026 warnings (the two anonymous struct sites), got %d:\n%s", len(warnings), stderr.String())
+	// Two values through the shared delegate, two plain instantiations (explicit and inferred); never a call.
+	if len(warnings) != 4 {
+		t.Fatalf("want 4 GO2CS2026 warnings (the four anonymous struct values), got %d:\n%s", len(warnings), stderr.String())
 	}
 
-	for i, line := range []string{"16", "17"} {
+	for i, line := range []string{"20", "21", "25", "26"} {
 		if string(warnings[i][1]) != line {
 			t.Errorf("warning %d names line %s, want %s: %s", i, warnings[i][1], line, warnings[i][0])
 		}

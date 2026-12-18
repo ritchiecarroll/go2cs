@@ -249,10 +249,10 @@ const (
 	// (funcTypeParamRefusal.go).
 	diagnosticFuncTypeParamRefused = "GO2CS2025"
 
-	// diagnosticFuncValueIdentityAnonymousStruct: a WARNING. A func value of a generic instantiation that golib's
-	// GoFuncValue shares (one delegate per instantiation), with a type argument that mentions an anonymous struct. Each
+	// diagnosticFuncValueIdentityAnonymousStruct: a WARNING. A generic function taken as a value, through golib's
+	// GoFuncValue or as a plain instantiation, with a type argument that mentions an anonymous struct. Each
 	// package lifts the struct to its own C# type, so the value taken in two packages is two functions to reflection,
-	// where Go reads one (nonSelfConstraintProxyFuncValue.go, warnFuncValueIdentityAcrossPackages).
+	// where Go reads one (nonSelfConstraintProxyFuncValue.go, reportFuncValueAnonymousStructTypeArgs).
 	diagnosticFuncValueIdentityAnonymousStruct = "GO2CS2026"
 )
 

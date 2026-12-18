@@ -2817,16 +2817,17 @@ pointer holds two entries. Within one package every value of it is one function,
 Go's result everywhere.
 
 **Cause.** go2cs declares an anonymous struct as a C# type in each package that spells it, so the two packages
-instantiate the function with two different C# types. On the master branch, where the function value goes through
-go2cs's shared delegate for an instantiation, the conversion warns at the site (`GO2CS2026`); a value of a generic
-function that needs no such delegate has the same limit without the warning.
+instantiate the function with two different C# types. On the master branch the conversion warns at each such
+function value (`GO2CS2026`), written (`id[struct{ C int }]`) or inferred (`apply(id, struct{ D int }{})`); a call
+is not warned.
 
 **Workaround.** Give the struct a name (`type pair struct{ A int }`) and use the name in both packages.
 <!-- 2026-12-18 (C1, NOTE 2 identity fold, COORD 20261218T045300Z): Go 1.26.12 reads lib.One[T] taken in two
      packages as one PC, measured in row ConstraintFuncValue for a named argument. The warning is
      warnFuncValueIdentityAcrossPackages (nonSelfConstraintProxyFuncValue.go), pinned by
-     TestFuncValueWarnsAnAnonymousStructTypeArgument (made red once by removing the call). The unwarned plain
-     path is stated from the emission (`id<use_type>`, a per-package lift), not measured. Census before the
+     TestFuncValueWarnsAnAnonymousStructTypeArgument (made red once by removing the call). COORD
+     20261218T070506Z: the plain path (`id<use_type>`, a per-package lift, read from the emission, not measured)
+     warns too, from one per-file pass (reportFuncValueAnonymousStructTypeArgs); red once with the pass off. Census before the
      warning: std on 5 targets 2 generic func values, 0 with an anonymous struct; client-go 63, 0; behavioral
      1429 in 1420 modules, 0. The cure, one lifted type shared across packages, is queued for the release after
      .5 (Roadmap). -->

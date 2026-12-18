@@ -48,6 +48,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -262,36 +263,87 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 	lambda := fmt.Sprintf("%s(%s) => %s", v.funcValueWrapperAttribute(fn), strings.Join(declarations, ", "), call)
 
 	// One delegate per instantiation, shared by every site and package (golib GoFuncValue), so its identity is Go's.
-	key := v.funcValueKey(fn, instance)
-	v.warnFuncValueIdentityAcrossPackages(funIdent, key, instance)
+	return fmt.Sprintf("GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), v.funcValueKey(fn, instance), lambda), true
+}
 
-	return fmt.Sprintf("GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), key, lambda), true
+// reportFuncValueAnonymousStructTypeArgs warns (GO2CS2026) at each generic function in file taken as a value, not
+// called, whose type arguments mention an anonymous struct: a value through golib's GoFuncValue (this file's wrapper)
+// and a plain instantiation (`id<main_type>`) alike, since either way each package declares the struct as a C# type of
+// its own.
+func (v *Visitor) reportFuncValueAnonymousStructTypeArgs(file *ast.File) {
+	called := map[*ast.Ident]bool{}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		if call, ok := node.(*ast.CallExpr); ok {
+			if ident := calleeFuncIdent(call.Fun); ident != nil {
+				called[ident] = true
+			}
+		}
+
+		return true
+	})
+
+	var sites []*ast.Ident
+
+	for ident, instance := range v.info.Instances {
+		if ident.Pos() < file.Pos() || ident.Pos() > file.End() || instance.TypeArgs == nil || called[ident] {
+			continue
+		}
+
+		if _, ok := v.info.Uses[ident].(*types.Func); !ok {
+			continue
+		}
+
+		for i := range instance.TypeArgs.Len() {
+			if typeMentionsAnonymousStruct(instance.TypeArgs.At(i)) {
+				sites = append(sites, ident)
+				break
+			}
+		}
+	}
+
+	slices.SortFunc(sites, func(a, b *ast.Ident) int { return int(a.Pos() - b.Pos()) })
+
+	for _, ident := range sites {
+		v.warnFuncValueIdentityAcrossPackages(ident, v.funcValueKey(v.info.Uses[ident].(*types.Func), v.info.Instances[ident]))
+	}
+}
+
+// calleeFuncIdent is the identifier naming the function a call's callee spells, through parentheses, an explicit
+// instantiation and a package qualifier: `f`, `lib.F[T]`, `(lib.F[T])`. Nil for any other callee.
+func calleeFuncIdent(fun ast.Expr) *ast.Ident {
+	for {
+		switch callee := ast.Unparen(fun).(type) {
+		case *ast.IndexExpr:
+			fun = callee.X
+		case *ast.IndexListExpr:
+			fun = callee.X
+		case *ast.SelectorExpr:
+			return callee.Sel
+		case *ast.Ident:
+			return callee
+		default:
+			return nil
+		}
+	}
 }
 
 // funcValueIdentityWarned holds the positions warned GO2CS2026, so a site rendered twice warns once.
 var funcValueIdentityWarned sync.Map
 
-// warnFuncValueIdentityAcrossPackages warns (GO2CS2026) where a type argument mentions an anonymous struct. Each package
-// lifts such a struct to a C# type of its own, so the delegate type differs between packages and golib's GoFuncValue
-// shares the delegate within a package only: Go reads the value taken in two packages as one function, C# as two.
-// Within one package the identity holds. The cure, one lifted type shared across packages, is queued (KnownIssues).
-func (v *Visitor) warnFuncValueIdentityAcrossPackages(funIdent *ast.Ident, key string, instance types.Instance) {
-	for i := range instance.TypeArgs.Len() {
-		if !typeMentionsAnonymousStruct(instance.TypeArgs.At(i)) {
-			continue
-		}
+// warnFuncValueIdentityAcrossPackages warns (GO2CS2026) at a func value whose type argument mentions an anonymous
+// struct, key naming the instantiation. Each package lifts such a struct to a C# type of its own, so the value taken in
+// two packages is two functions, where Go reads one. Within one package the identity holds. The cure, one lifted type
+// shared across packages, is queued (KnownIssues).
+func (v *Visitor) warnFuncValueIdentityAcrossPackages(funIdent *ast.Ident, key string) {
+	position := v.fset.Position(funIdent.Pos()).String()
 
-		position := v.fset.Position(funIdent.Pos()).String()
-
-		if _, warned := funcValueIdentityWarned.LoadOrStore(position, true); !warned {
-			reportWarningDiagnostic(position, diagnosticFuncValueIdentityAnonymousStruct, fmt.Sprintf(
-				"the func value %s has a type argument that mentions an anonymous struct: within this package every value of "+
-					"it is one function, as in Go, but func-value identity across packages is not preserved for this type "+
-					"argument (each package declares its own C# type for the struct, so the values' reflect Pointer "+
-					"and a map keyed by it see two functions); give the struct a name to keep one identity", key))
-		}
-
-		return
+	if _, warned := funcValueIdentityWarned.LoadOrStore(position, true); !warned {
+		reportWarningDiagnostic(position, diagnosticFuncValueIdentityAnonymousStruct, fmt.Sprintf(
+			"the func value %s has a type argument that mentions an anonymous struct: within this package every value of "+
+				"it is one function, as in Go, but func-value identity across packages is not preserved for this type "+
+				"argument (each package declares its own C# type for the struct, so the values' reflect Pointer "+
+				"and a map keyed by it see two functions); give the struct a name to keep one identity", key))
 	}
 }
 
