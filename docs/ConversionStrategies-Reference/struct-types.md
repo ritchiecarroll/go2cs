@@ -1339,11 +1339,14 @@ does, and otherwise builds a delegate over the same function (`fnᴛ1` is the pa
 function; see [A wrapped func value is nil-safe](#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)).
 Every assignment site takes it: an
 assignment (`a = plain`), a declaration with a type (`var a F = plain`), a result (`return plain`), a call
-argument, a struct-literal field, a slice or array literal element (`[]F{plain}`, and the inner `{plain}` of a nested
+argument, a struct-literal field (an elided element's too, `f: plain` in `[]S{{f: plain}}`), a slice or array
+literal element (`[]F{plain}`, and the inner `{plain}` of a nested
 `[][]F` literal), a keyed map, array or slice
 element (`map[string]F{"a": plain}`), an `append` element, a channel send (`ch <- plain`), and a conversion either
 way (`F(plain)`, `(func(string) error)(f)`). A func literal and a method group convert to the delegate natively and
-are left as they are; a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
+are left as they are, with one exception: a struct-literal field of a defined func type wraps a function name in
+that type's constructor, as it wraps any value of a different type (`entry{handler: Index}` gives
+`new entry(handler: new HandlerFunc(Index))`, while `var c HandlerFunc = Index` stays bare); a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
 it reaches a defined func type through that type's constructor, `new handler((Func<ж<node>, nint, nint>)(…))`.
 
 With `type Mapper func(int) int`, `m3` a `Mapper`, and `nilFn` and `fv` two `func(int) int` values (`nilFn` nil):
@@ -1484,7 +1487,8 @@ call instantiates it, has no C# name in scope at the site, and such a value is l
 `GenericFuncTypeAssign` behavioral test: a declaration, an assignment, the conversion back, a result, a call
 argument, a nil value, a func literal inside the generic body, a method of a generic type, a defined type with
 two type parameters, slice, array and keyed slice elements, a plain and a named struct field, and a nested literal
-in a plain and a generic function; output-compared with Go.)
+in a plain and a generic function, and elided struct and pointer-to-struct elements with func fields, keyed and
+positional; output-compared with Go.)
 <!-- 2026-12-17, P2 NOTE 2 (reviewer note on the select-convert seat, COORD 20261217T055348Z): funcSlotDelegateName
      refused every type that mentions a type parameter, so `var f gf[T] = h` was CS0029. It now refuses only a type
      parameter the converted function does not declare (typeParamsDeclaredByCurrentFunc), and the named delegate
@@ -1495,7 +1499,13 @@ in a plain and a generic function; output-compared with Go.)
      sbox[T]{f: x} CS1503); they now take typeParamsOutOfScope. NOTE 2, pre-existing in plain code too: an elided
      inner literal's element context (elidedElemContext) never ran the func element conversion (the inner {h} of a
      [][]nf literal, CS0029);
-     withFuncElementConversions adds it. -->
+     withFuncElementConversions adds it.
+     2026-12-17, seat claude/p2-elided-struct-func-field (the NOTE 2 fold's A close-check, COORD 20261217T200627Z):
+     an elided struct element (`[]pbox{{f: h}}`, `[]*pbox{{h}}`) resolved its struct by inference and took none of
+     the typed literal's func field wraps (CS1503); both elided arms now call recordStructFieldFuncWraps.
+     Fold (A-review NIT 2, COORD 20261217T222707Z): the "left as they are" sentence named its one exception, a
+     defined func-type struct field wrapping a function name, which the typed arm already did at base; the seat's
+     footprint is that form reaching elided elements (x/text norm forminfo.cs, net/http/pprof pprof_test.cs). -->
 
 A defined type over a NAMED func type declares its own delegate too, over the base type's signature with any type
 arguments substituted: `type ItemIterator ItemIteratorG[int]` (over a generic func type), `type Twice Doubler`,

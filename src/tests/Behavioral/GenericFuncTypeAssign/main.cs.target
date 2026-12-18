@@ -115,6 +115,33 @@ internal static T nestedGeneric<T>(Func<T> h) {
     return fs[1][0]();
 }
 
+partial struct pbox {
+    internal nf f;
+}
+
+internal static nint elidedPlain(Func<nint> h) {
+    var e = slice<pbox>([new(f: (h is {} fnᴛ1 ? new nf(fnᴛ1) : null)), new((h is {} fnᴛ2 ? new nf(fnᴛ2) : null))]);
+    var p = slice<ж<pbox>>([Ꮡ(new pbox(f: (h is {} fnᴛ3 ? new nf(fnᴛ3) : null))), Ꮡ(new pbox((h is {} fnᴛ4 ? new nf(fnᴛ4) : null)))]);
+    return e[0].f() + e[1].f() + p[0].f() + p[1].f();
+}
+
+partial struct tbox<T> {
+    internal gf<T> f;
+    internal nint n;
+}
+
+internal static T elidedGeneric<T>(Func<T> h) {
+    var e = slice<tbox<T>>([new(f: (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)), new((h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), 2)]);
+    var p = slice<ж<tbox<T>>>([Ꮡ(new tbox<T>(f: (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)))]);
+    var g = h is {} fnᴛ4 ? new gf<T>(fnᴛ4) : null;
+    var s = slice<sbox<T>>([new(f: (g is {} fnᴛ5 ? new Func<T>(fnᴛ5) : null)), new((g is {} fnᴛ6 ? new Func<T>(fnᴛ6) : null))]);
+    _ = s[1].f();
+    _ = e[1].n;
+    _ = e[1].f();
+    _ = p[0].f();
+    return e[0].f();
+}
+
 internal static void main() {
     fmt.Println(plain([GoFunc("main.func1")] nint () => 7));
     fmt.Println(assign([GoFunc("main.func2")] @string () => "s"));
@@ -132,6 +159,8 @@ internal static void main() {
     fmt.Println(namedField([GoFunc("main.func11")] nint () => 13));
     fmt.Println(nested([GoFunc("main.func12")] () => 17));
     fmt.Println(nestedGeneric([GoFunc("main.func13")] @string () => "nest"));
+    fmt.Println(elidedPlain([GoFunc("main.func14")] () => 1));
+    fmt.Println(elidedGeneric([GoFunc("main.func15")] @string () => "elided"));
 }
 
 } // end main_package

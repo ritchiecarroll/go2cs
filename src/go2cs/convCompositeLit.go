@@ -411,6 +411,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 						// `ж<AddrError>` to the embedded `error` parameter with no `AddrErrorжerror`
 						// wrap (CS1503). The `[]struct{…}` sibling shape routed correctly all along.
 						v.recordStructFieldInterfaceCasts(compositeLit, st, ptrElidedContext)
+
+						// And a FUNC field, as the typed literal does: `[]*pbox{{f: h}}` handed the bare h
+						// to the generated constructor (CS1503).
+						v.recordStructFieldFuncWraps(compositeLit, st, u.Elem(), ptrElidedContext)
 					}
 
 					v.withValueCloneArgs(compositeLit.Elts, ptrElidedContext, compositeLit)
@@ -477,6 +481,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				// pointer fields lost the `new <T>ж<Iface>(…)` adapter wrap and a value form
 				// used only here was never recorded at all (errors' wrap_test, CS1503 ×17).
 				v.recordStructFieldInterfaceCasts(compositeLit, st, elidedContext)
+
+				// And a FUNC field, as the typed literal does: `[]pbox{{f: h}}` handed the bare h to the
+				// generated constructor (CS1503).
+				v.recordStructFieldFuncWraps(compositeLit, st, inferred, elidedContext)
 			}
 		}
 
@@ -605,125 +613,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 
 		v.recordStructFieldInterfaceCasts(compositeLit, structType, callContext)
 
-		// A NAMED FUNC-type field initialized with a value of a DIFFERENT delegate type must
-		// wrap in the target delegate's constructor — C# has no implicit conversion between
-		// distinct delegate types (internal/concurrent's `keyHash: mapType.Hasher` feeding a
-		// hashFunc field from a Func<…,…> field, CS1503 ×3). The MIRROR direction is handled
-		// too, matching the call-site rule (see convCallExpr): a STRUCTURAL func-type field
-		// receiving a value that RENDERS as a named delegate re-wraps in the synthesized
-		// structural delegate (sort example_keys_test's planetSorter `by: by` — the `By` value
-		// against the written `func(p1, p2 *Planet) bool` field, CS1503). Keyed-aware: elements
-		// resolve their field by NAME, so a reordered/partial literal maps correctly. FuncLit
-		// values (anonymous-method conversion applies), method groups (convert natively), and
-		// nil stay bare.
-		fieldByName := map[string]*types.Var{}
-
-		for i := range structType.NumFields() {
-			fieldByName[structType.Field(i).Name()] = structType.Field(i)
-		}
-
-		// A struct instantiated over a constraint proxy (nistCurve<P224PointжnistPoint>) renders its
-		// Point-typed FUNC fields with the proxy (`Func<P224PointжnistPoint> newPoint`), so a
-		// method-group / func-value initializer needs a lambda re-wrap below (see wrapArgWithLambda).
-		compositeHasProxy := false
-
-		if litNamed, ok := types.Unalias(exprType).(*types.Named); ok {
-			compositeHasProxy = v.namedHasConstraintProxy(litNamed)
-		}
-
-		for i, elt := range compositeLit.Elts {
-			var fieldVar *types.Var
-			var valueExpr ast.Expr
-
-			if keyValue, ok := elt.(*ast.KeyValueExpr); ok {
-				if keyIdent, ok := keyValue.Key.(*ast.Ident); ok {
-					fieldVar = fieldByName[keyIdent.Name]
-				}
-
-				valueExpr = keyValue.Value
-			} else {
-				if i < structType.NumFields() {
-					fieldVar = structType.Field(i)
-				}
-
-				valueExpr = elt
-			}
-
-			if fieldVar == nil || valueExpr == nil {
-				continue
-			}
-
-			// FUNC field of a constraint-proxy instantiation: re-wrap the initializer as a lambda so
-			// the proxy delegate position applies the ж↔proxy conversion a method-group conversion
-			// can't (nistCurve's `newPoint: nistec.NewP224Point` → `() => nistec.NewP224Point()`,
-			// CS0407). A FuncLit initializer already targets the proxy return, and nil stays bare.
-			if compositeHasProxy {
-				if sig, isSig := fieldVar.Type().Underlying().(*types.Signature); isSig {
-					if _, isLit := valueExpr.(*ast.FuncLit); !isLit {
-						if tv, isNil := v.info.Types[valueExpr]; !isNil || !tv.IsNil() {
-							if callContext.wrapArgWithLambda == nil {
-								callContext.wrapArgWithLambda = make(map[int]string)
-							}
-
-							params := make([]string, sig.Params().Len())
-
-							for p := range params {
-								params[p] = fmt.Sprintf("%sp%d", ShadowVarMarker, p)
-							}
-
-							callContext.wrapArgWithLambda[i] = strings.Join(params, ", ")
-							continue
-						}
-					}
-				}
-			}
-
-			if _, isLit := valueExpr.(*ast.FuncLit); isLit {
-				continue
-			}
-
-			if tv, ok := v.info.Types[valueExpr]; ok && tv.IsNil() {
-				continue
-			}
-
-			valueType := v.info.TypeOf(valueExpr)
-
-			if valueType == nil {
-				continue
-			}
-
-			wrapDelegate := false
-
-			if named, ok := types.Unalias(fieldVar.Type()).(*types.Named); ok {
-				// NAMED func-type field ← any different delegate type.
-				if _, isSig := named.Underlying().(*types.Signature); isSig {
-					wrapDelegate = !types.Identical(types.Unalias(valueType), types.Unalias(fieldVar.Type()))
-				}
-			} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !v.typeParamsOutOfScope(fieldVar.Type()) {
-				// The MIRROR: STRUCTURAL func-type field ← value rendering as a named delegate.
-				// Same two named-rendering shapes as the call-site rule (convCallExpr): a value
-				// whose GO type is a named func type, and a `:=` local
-				// declared from a method group (typed with the matching package named delegate
-				// by visitAssignStmt's methodGroupDelegateType). Method groups and func literals
-				// themselves convert natively and are excluded by both gates.
-				if argNamed, ok := types.Unalias(valueType).(*types.Named); ok {
-					if _, argIsSig := argNamed.Underlying().(*types.Signature); argIsSig {
-						wrapDelegate = true
-					}
-				} else if argSig, ok := types.Unalias(valueType).(*types.Signature); ok {
-					if argIdent, ok := valueExpr.(*ast.Ident); ok &&
-						v.namedFuncTypeNameForSignature(argSig) != "" && v.identDeclaredFromMethodGroup(argIdent) {
-						wrapDelegate = true
-					}
-				}
-			}
-
-			if !wrapDelegate {
-				continue
-			}
-
-			v.recordDelegateArgWrap(callContext, i, fieldVar.Type(), valueExpr, valueType)
-		}
+		v.recordStructFieldFuncWraps(compositeLit, structType, exprType, callContext)
 	}
 
 	// Dispatch on the UNALIASED type (*types.Alias, Go 1.22+): an alias to an unnamed array
@@ -1404,6 +1294,135 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	result.WriteString(fmt.Sprintf("%s%s%s", rbracePrefix, rbrace, compositeSuffix))
 
 	return result.String()
+}
+
+// recordStructFieldFuncWraps marks each func field of a struct literal whose value needs the target delegate
+// (litType is the literal's type, which tells a constraint-proxy instantiation). The typed literal and the ELIDED
+// one (`[]pbox{{f: h}}`, `[]*pbox{{h}}`) share it: an elided element resolves its struct by inference and took
+// none of these wraps, so its func value reached the generated constructor bare (CS1503).
+func (v *Visitor) recordStructFieldFuncWraps(compositeLit *ast.CompositeLit, structType *types.Struct, litType types.Type, callContext *CallExprContext) {
+	// A NAMED FUNC-type field initialized with a value of a DIFFERENT delegate type must
+	// wrap in the target delegate's constructor — C# has no implicit conversion between
+	// distinct delegate types (internal/concurrent's `keyHash: mapType.Hasher` feeding a
+	// hashFunc field from a Func<…,…> field, CS1503 ×3). The MIRROR direction is handled
+	// too, matching the call-site rule (see convCallExpr): a STRUCTURAL func-type field
+	// receiving a value that RENDERS as a named delegate re-wraps in the synthesized
+	// structural delegate (sort example_keys_test's planetSorter `by: by` — the `By` value
+	// against the written `func(p1, p2 *Planet) bool` field, CS1503). Keyed-aware: elements
+	// resolve their field by NAME, so a reordered/partial literal maps correctly. FuncLit
+	// values (anonymous-method conversion applies) and nil stay bare. A function name stays
+	// bare in a STRUCTURAL field; a field of a DEFINED func type wraps it as any other value
+	// of a different type (delegateWrap gives a method group the constructor), so
+	// `entry{handler: Index}` emits `new entry(handler: new HandlerFunc(Index))` while
+	// `var c HandlerFunc = Index` stays bare.
+	fieldByName := map[string]*types.Var{}
+
+	for i := range structType.NumFields() {
+		fieldByName[structType.Field(i).Name()] = structType.Field(i)
+	}
+
+	// A struct instantiated over a constraint proxy (nistCurve<P224PointжnistPoint>) renders its
+	// Point-typed FUNC fields with the proxy (`Func<P224PointжnistPoint> newPoint`), so a
+	// method-group / func-value initializer needs a lambda re-wrap below (see wrapArgWithLambda).
+	compositeHasProxy := false
+
+	if litNamed, ok := types.Unalias(litType).(*types.Named); ok {
+		compositeHasProxy = v.namedHasConstraintProxy(litNamed)
+	}
+
+	for i, elt := range compositeLit.Elts {
+		var fieldVar *types.Var
+		var valueExpr ast.Expr
+
+		if keyValue, ok := elt.(*ast.KeyValueExpr); ok {
+			if keyIdent, ok := keyValue.Key.(*ast.Ident); ok {
+				fieldVar = fieldByName[keyIdent.Name]
+			}
+
+			valueExpr = keyValue.Value
+		} else {
+			if i < structType.NumFields() {
+				fieldVar = structType.Field(i)
+			}
+
+			valueExpr = elt
+		}
+
+		if fieldVar == nil || valueExpr == nil {
+			continue
+		}
+
+		// FUNC field of a constraint-proxy instantiation: re-wrap the initializer as a lambda so
+		// the proxy delegate position applies the ж↔proxy conversion a method-group conversion
+		// can't (nistCurve's `newPoint: nistec.NewP224Point` → `() => nistec.NewP224Point()`,
+		// CS0407). A FuncLit initializer already targets the proxy return, and nil stays bare.
+		if compositeHasProxy {
+			if sig, isSig := fieldVar.Type().Underlying().(*types.Signature); isSig {
+				if _, isLit := valueExpr.(*ast.FuncLit); !isLit {
+					if tv, isNil := v.info.Types[valueExpr]; !isNil || !tv.IsNil() {
+						if callContext.wrapArgWithLambda == nil {
+							callContext.wrapArgWithLambda = make(map[int]string)
+						}
+
+						params := make([]string, sig.Params().Len())
+
+						for p := range params {
+							params[p] = fmt.Sprintf("%sp%d", ShadowVarMarker, p)
+						}
+
+						callContext.wrapArgWithLambda[i] = strings.Join(params, ", ")
+						continue
+					}
+				}
+			}
+		}
+
+		if _, isLit := valueExpr.(*ast.FuncLit); isLit {
+			continue
+		}
+
+		if tv, ok := v.info.Types[valueExpr]; ok && tv.IsNil() {
+			continue
+		}
+
+		valueType := v.info.TypeOf(valueExpr)
+
+		if valueType == nil {
+			continue
+		}
+
+		wrapDelegate := false
+
+		if named, ok := types.Unalias(fieldVar.Type()).(*types.Named); ok {
+			// NAMED func-type field ← any different delegate type.
+			if _, isSig := named.Underlying().(*types.Signature); isSig {
+				wrapDelegate = !types.Identical(types.Unalias(valueType), types.Unalias(fieldVar.Type()))
+			}
+		} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !v.typeParamsOutOfScope(fieldVar.Type()) {
+			// The MIRROR: STRUCTURAL func-type field ← value rendering as a named delegate.
+			// Same two named-rendering shapes as the call-site rule (convCallExpr): a value
+			// whose GO type is a named func type, and a `:=` local
+			// declared from a method group (typed with the matching package named delegate
+			// by visitAssignStmt's methodGroupDelegateType). Method groups and func literals
+			// themselves convert natively and are excluded by both gates.
+			if argNamed, ok := types.Unalias(valueType).(*types.Named); ok {
+				if _, argIsSig := argNamed.Underlying().(*types.Signature); argIsSig {
+					wrapDelegate = true
+				}
+			} else if argSig, ok := types.Unalias(valueType).(*types.Signature); ok {
+				if argIdent, ok := valueExpr.(*ast.Ident); ok &&
+					v.namedFuncTypeNameForSignature(argSig) != "" && v.identDeclaredFromMethodGroup(argIdent) {
+					wrapDelegate = true
+				}
+			}
+		}
+
+		if !wrapDelegate {
+			continue
+		}
+
+		v.recordDelegateArgWrap(callContext, i, fieldVar.Type(), valueExpr, valueType)
+	}
 }
 
 // recordFuncElementConversions marks each positional element of a slice or array literal whose element type is a

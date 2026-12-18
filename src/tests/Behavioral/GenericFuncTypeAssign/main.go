@@ -102,6 +102,31 @@ func nestedGeneric[T any](h func() T) T {
 	return fs[1][0]()
 }
 
+type pbox struct{ f nf }
+
+func elidedPlain(h func() int) int {
+	e := []pbox{{f: h}, {h}}
+	p := []*pbox{{f: h}, {h}}
+	return e[0].f() + e[1].f() + p[0].f() + p[1].f()
+}
+
+type tbox[T any] struct {
+	f gf[T]
+	n int
+}
+
+func elidedGeneric[T any](h func() T) T {
+	e := []tbox[T]{{f: h}, {h, 2}}
+	p := []*tbox[T]{{f: h}}
+	g := gf[T](h)
+	s := []sbox[T]{{f: g}, {g}}
+	_ = s[1].f()
+	_ = e[1].n
+	_ = e[1].f()
+	_ = p[0].f()
+	return e[0].f()
+}
+
 func main() {
 	fmt.Println(plain(func() int { return 7 }))
 	fmt.Println(assign(func() string { return "s" }))
@@ -119,4 +144,6 @@ func main() {
 	fmt.Println(namedField(func() int { return 13 }))
 	fmt.Println(nested(func() int { return 17 }))
 	fmt.Println(nestedGeneric(func() string { return "nest" }))
+	fmt.Println(elidedPlain(func() int { return 1 }))
+	fmt.Println(elidedGeneric(func() string { return "elided" }))
 }
