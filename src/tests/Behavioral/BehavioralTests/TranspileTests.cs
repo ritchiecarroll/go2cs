@@ -1834,6 +1834,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLocalTypeConstraintProxy() => CheckTarget("LocalTypeConstraintProxy");
 
     [TestMethod]
+    public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
+
+    [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
 
     [TestMethod]

@@ -1115,6 +1115,7 @@
     <Project Path="tests/Behavioral/LocalTimeZone/LocalTimeZone.csproj" />
     <Project Path="tests/Behavioral/LocalTypeAliasScope/LocalTypeAliasScope.csproj" />
     <Project Path="tests/Behavioral/LocalTypeConstraintProxy/LocalTypeConstraintProxy.csproj" />
+    <Project Path="tests/Behavioral/LocalTypeFullTypeArgs/LocalTypeFullTypeArgs.csproj" />
     <Project Path="tests/Behavioral/LocalTypeSliceElement/LocalTypeSliceElement.csproj" />
     <Project Path="tests/Behavioral/LongPathRoundTrip/LongPathRoundTrip.csproj" />
     <Project Path="tests/Behavioral/LookupServicePort/LookupServicePort.csproj" />

@@ -1787,6 +1787,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckLocalTypeConstraintProxy() => CheckTarget("LocalTypeConstraintProxy");
 
     [TestMethod]
+    public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
+
+    [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
 
     [TestMethod]

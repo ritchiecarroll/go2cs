@@ -1834,6 +1834,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLocalTypeConstraintProxy() => CheckTarget("LocalTypeConstraintProxy");
 
     [TestMethod]
+    public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
+
+    [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
 
     [TestMethod]
