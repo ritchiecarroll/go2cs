@@ -2343,6 +2343,27 @@ type), and give an explicit pointer instantiation a parameter of the type parame
      (docs/phase4/DESIGN-constraint-proxy-nonself.md, section 9's rulings), so widening it is a ruling, not a fix.
      Both pinned by TestTypeParamProxyZeroValueKnownIssuesArePinned (src/go2cs/typeParamInterfaceConversion_test.go). -->
 
+## The type name of a type instantiated through the pointer-method idiom is not Go's {#pointer-method-type-name}
+**Symptom.** `%T`, `reflect.TypeOf(v).String()` and `Name()` name a generic type instantiated through the
+pointer-method idiom differently from Go, in two forms:
+- where the idiom's pointer parameter is erased (`type Tagged[T any, PT interface{ *T; Set(string) }] struct{ v T }`),
+  the name drops it: `main.Tagged[main.Label]` where Go prints `main.Tagged[main.Label,*main.Label]`;
+- where the type keeps the parameter as a shape witness (`type Box[T any, PT Setter[T]] struct{ items []T }`), the name
+  spells the witness: `main.Box[main.Label,main.LabelжSetterΔshape]` where Go prints `main.Box[main.Label,*main.Label]`.
+
+The values, their methods and their fields behave as in Go; only the name differs.
+**Cause.** go2cs erases the pointer parameter to `ж<T>`, so the C# type has no argument at that position, or carries
+the witness struct there ([generic constraints](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
+The type name is printed from the C# type's arguments. This is a fidelity gap and its cure is owed: print `*T` at an
+erased position and in place of a witness argument.
+**Workaround.** Do not compare or display such a type's name; compare reflected types with each other, or print the
+type arguments separately.
+<!-- 2026-12-16 (C1), P3's SHOULD-FIX 1 of 20261216T070748Z on the NOTE1 seat 2dabf228dd..15fa3e24bf, ruled option (a) by
+     COORD 20261216T074048Z: an entry plus a pin on the seat, the golib cure a seat of its own after the PT forward pick.
+     Pinned by tests/GolibTests/ShapeWitnessTypeNameTests.cs, which names both forms through GoReflect.GoTypeName over
+     hand-written types of the emitted shapes. The behavioral row cannot hold the pin: PointerMethodConstraint is
+     output-compared against go run, and a printed divergence would read as a failure. -->
+
 ## A generic named pointer type is refused {#generic-named-pointer-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type,

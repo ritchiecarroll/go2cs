@@ -406,7 +406,29 @@ func (b Box[N, S]) Size() int {
 	return 1 // ALLOWED generic-type-method selecting none
 }
 
-func Use() { _ = Witnessed[*Lit]() }
+type PN[S any] interface {
+	*S
+	Node
+}
+
+type Sel[S any, N PN[S]] struct{ s S }
+
+func (x Sel[S, N]) Pos() int {
+	return N(&x.s).Pos() // CONVERTS named-constraint type method
+}
+
+func (x *Sel[A, B]) Ptr() B {
+	return B(&x.s) // ALLOWED renamed receiver
+}
+
+type Bag[S any, N interface {
+	*S
+	Node
+}] struct{ s S }
+
+func (g Bag[S, N]) Size() int { return 1 }
+
+func Use() { _ = Witnessed[*Lit](); _ = Sel[Lit, *Lit]{}.Pos() }
 `
 
 // TestUnwitnessedPointerMethodConvertsToInterface: a value of an UNWITNESSED pointer-method parameter converted to a
@@ -434,8 +456,8 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	sort.Strings(selected)
 
-	if fmt.Sprint(selected) != fmt.Sprint([]string{"PosOf", "PosValue", "Witnessed"}) {
-		t.Errorf("selected %v, want the instantiated Witnessed and the method-selecting PosOf and PosValue", selected)
+	if fmt.Sprint(selected) != fmt.Sprint([]string{"PosOf", "PosValue", "Sel", "Witnessed"}) {
+		t.Errorf("selected %v, want the instantiated Witnessed and Sel and the method-selecting PosOf and PosValue", selected)
 	}
 
 	if refusal == nil {
@@ -458,6 +480,30 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	if decl := shapeWitnessDeclOwning(witnessed.TypeParams().At(0)); decl == nil || decl.obj.Name() != "Witnessed" {
 		t.Errorf("Witnessed's own N is not owned by its witness")
+	}
+
+	// P3's two shapes beside the selected Sel, a type under a NAMED constraint whose N sits at index 1. (a) Bag is never
+	// instantiated, and its N shares Sel's name and position: a name match between TYPE declarations would hand it Sel's
+	// witness (CS1929 on Bag's receiver). (b) Sel's pointer method renames the type's parameters, so a name match finds
+	// nothing for B and leaves it unerased (CS0246). The receiver-owner map answers both by the receiver's own type.
+	bag := pkg.Types.Scope().Lookup("Bag").Type().(*types.Named)
+
+	for i := range bag.NumMethods() {
+		recvN := bag.Method(i).Signature().RecvTypeParams().At(1)
+
+		if decl := shapeWitnessDeclOwning(recvN); decl != nil {
+			t.Errorf("Bag.%s's receiver %s is owned by %s's witness; Bag is not selected", bag.Method(i).Name(), recvN.Obj().Name(), decl.obj.Name())
+		}
+	}
+
+	sel := pkg.Types.Scope().Lookup("Sel").Type().(*types.Named)
+
+	for i := range sel.NumMethods() {
+		recvN := sel.Method(i).Signature().RecvTypeParams().At(1)
+
+		if decl := shapeWitnessDeclOwning(recvN); decl == nil || decl.obj.Name() != "Sel" {
+			t.Errorf("Sel.%s's receiver %s is not owned by Sel's witness", sel.Method(i).Name(), recvN.Obj().Name())
+		}
 	}
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
@@ -483,7 +529,7 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 		delete(got, line)
 	}
 
-	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS witnessed"} {
+	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS witnessed", "CONVERTS named-constraint type method"} {
 		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
 			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
 			delete(got, line)
@@ -644,6 +690,65 @@ func main() {}
 		if strings.Contains(main, wrong) {
 			t.Errorf("the emission still holds the static route %s", wrong)
 		}
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", main)
+	}
+}
+
+// homeInstantiatedInlineIdiomFixture is a generic TYPE under an INLINE pointer-method constraint, instantiated in its
+// own package with a pointer and written there as a composite literal. Neither method selects through PT.
+const homeInstantiatedInlineIdiomFixture = `package main
+
+import "fmt"
+
+type Label struct{ L string }
+
+func (l *Label) Set(s string) { l.L = s }
+
+type Tagged[T any, PT interface {
+	*T
+	Set(string)
+}] struct{ v T }
+
+func (t Tagged[T, PT]) Size() int { return 1 }
+
+func (t *Tagged[T, PT]) Ptr() PT { return &t.v }
+
+func main() {
+	tg := Tagged[Label, *Label]{v: Label{L: "k"}}
+	tg.Ptr().Set("tagged")
+	fmt.Println(tg.Size(), tg.v)
+}
+`
+
+// TestHomeInstantiatedInlineIdiomTypeConverts pins NOTE1, the raw-Go stop. The type is selected, so its PT is erased,
+// and each method's breadcrumb comment names the constraint: through the receiver's own copy of the constraint, which
+// no lift is registered under, it was spelled as Go text and stopped the conversion as an unresolved dynamic type. It
+// now names the lift the declaration names. The written instantiation `Tagged[Label, *Label]` renders from the
+// resolved type, so it names only the argument the C# type keeps (it named both, CS0305).
+func TestHomeInstantiatedInlineIdiomTypeConverts(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	takeUnresolvedDynamicTypes()
+
+	lines := convertWithoutComments(t, homeInstantiatedInlineIdiomFixture)
+	main := strings.Join(lines, "\n")
+
+	if err := unresolvedDynamicTypeError(); err != nil {
+		t.Errorf("conversion recorded an unresolved dynamic type: %v", err)
+	}
+
+	if count := strings.Count(main, "/* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */"); count != 3 {
+		t.Errorf("the erased PT is named by its lift %d times, want 3 (the type and its two methods)", count)
+	}
+
+	if strings.Contains(main, "interface{") {
+		t.Errorf("a constraint is spelled as Go text")
+	}
+
+	if !strings.Contains(main, "new Tagged<Label>(") {
+		t.Errorf("the written instantiation does not render as new Tagged<Label>(…)")
 	}
 
 	if t.Failed() {

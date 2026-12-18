@@ -37,6 +37,8 @@ internal static void main() {
     fmt.Println(inst1.NumGot((elem.Num)21));
     var (ᴛ11, ᴛ12) = inst1.SlotName(new elem.Item(N: "s"));
     fmt.Println(ᴛ11, ᴛ12);
+    var (ᴛ13, ᴛ14, ᴛ15, ᴛ16) = inst1.SlotsName([new(N: "a"), new(N: "b")]);
+    fmt.Println(ᴛ13, ᴛ14, ᴛ15, ᴛ16);
 
     fmt.Println(inst1.Describe(p), p.N);
     fmt.Println(inst2.IdentInline(new elem.Item(N: "b")));

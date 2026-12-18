@@ -1419,7 +1419,7 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			if pointer, ok := pointerMethodCore(typeParam); ok {
 				erasedParams[i] = true
 				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (erased: %s renders as %s) */",
-					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.getAliasQualifiedTypeName(typeParam.Constraint(), false), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
+					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
 			}
 
 			continue
@@ -1966,6 +1966,18 @@ func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Name
 	}
 
 	return name + liftedTypeParamList(capturedTypeParamNames(captured))
+}
+
+// erasedConstraintName spells an erased pointer-method parameter's constraint for its breadcrumb comment the way the
+// declaration's own where clause spells it: an inline constraint carrying methods by its lift. A method of a generic
+// type reaches the constraint as its receiver's own copy, whose Go text no lift is registered under, so spelling it
+// as Go left the raw interface in the comment and stopped the conversion as an unresolved dynamic type.
+func (v *Visitor) erasedConstraintName(typeParam *types.TypeParam, owner *types.Named, index int) string {
+	if iface, ok := typeParam.Constraint().(*types.Interface); ok && iface.NumMethods() > 0 {
+		return v.liftedConstraintName(iface, owner, index)
+	}
+
+	return v.getAliasQualifiedTypeName(typeParam.Constraint(), false)
 }
 
 // genericOwner is the generic TYPE whose parameter list typeParams is: the named type itself, or a

@@ -32,6 +32,7 @@ using System.Runtime.CompilerServices;
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("IdentInline", 1, "IdentInline_P")]
 [assembly: GoInlineConstraintLift("Slot", 1, "Slot_P")]
+[assembly: GoInlineConstraintLift("Slots", 1, "Slots_P")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -42,8 +43,11 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Own, Named>(Pointer = true)]
+[assembly: GoImplement<Own, Namer>(Pointer = true)]
 [assembly: GoImplement<OwnVal, Named>(Pointer = true)]
 [assembly: GoImplement<OwnVal, Named>]
+[assembly: GoImplement<OwnVal, Namer>(Pointer = true)]
+[assembly: GoImplement<OwnVal, Namer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -61,7 +65,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJYACw6QAAsUlA==")]
+[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIDMlJYACw6QAAsUlNwAChSU")]
 // </GoSourcePositionMaps>
 
 namespace go.ShapeWitnessForeignElement;
@@ -81,13 +85,16 @@ public static partial class shape_package
     public partial interface Getter<U> {}
     public partial interface IdentInline_P<S> {}
     public partial interface Named {}
+    public partial interface Namer {}
     public partial interface PtrTo<S> {}
     public partial interface Slot_P<S> {}
+    public partial interface Slots_P<S> {}
     [GoValueClone("V")] public partial struct Box<T, TΔNamed> {}
     [GoValueClone("V")] public partial struct Holder<T, U, TΔGetter> {}
     public partial struct Own {}
     public partial struct OwnVal {}
     [GoValueClone("V")] public partial struct Slot<S, P> {}
+    public partial struct Slots<S, P> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -132,6 +139,7 @@ public static partial class shape_package
 [GoMethodHost(typeof(shape_package.Own)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛOwn;
 [GoMethodHost(typeof(shape_package.OwnVal)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛOwnVal;
 [GoMethodHost(typeof(shape_package.Slot<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛSlot;
+[GoMethodHost(typeof(shape_package.Slots<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛSlots;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -156,5 +164,10 @@ partial class shapeᴛOwnVal {
 partial class shapeᴛSlot {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size<S, P>(this Slot<S, P> s) => shape_package.Size⁔<S, P>(s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static P Ptr<S, P>(this ж<Slot<S, P>> Ꮡs) => shape_package.Ptr⁔<S, P>(Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Namer Via<S, P>(this ж<Slot<S, P>> Ꮡs) => shape_package.Via⁔<S, P>(Ꮡs);
+}
+partial class shapeᴛSlots {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len<S, P>(this Slots<S, P> v) => shape_package.Len⁔<S, P>(v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static P At<S, P>(this Slots<S, P> v, nint i) => shape_package.At⁔<S, P>(v, i);
 }
 // </MethodForwarders>

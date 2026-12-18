@@ -35,6 +35,7 @@ func main() {
 	fmt.Println(inst1.Is(shape.OwnValBox(v)))
 	fmt.Println(inst1.NumGot(elem.Num(21)))
 	fmt.Println(inst1.SlotName(elem.Item{N: "s"}))
+	fmt.Println(inst1.SlotsName([]elem.Item{{N: "a"}, {N: "b"}}))
 
 	fmt.Println(inst1.Describe(p), p.N)
 	fmt.Println(inst2.IdentInline(elem.Item{N: "b"}))

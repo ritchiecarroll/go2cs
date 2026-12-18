@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -29,6 +32,7 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("Describe", 1, "Describe_PT")]
 [assembly: GoInlineConstraintLift("FromStrings", 1, "FromStrings_PT")]
+[assembly: GoInlineConstraintLift("Tagged", 1, "Tagged_PT")]
 [assembly: GoInlineConstraintLift("ViaInlineAlias", 1, "ViaInlineAlias_PT")]
 // </ExportedTypeAliases>
 
@@ -45,6 +49,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Tagged<>))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -56,10 +64,12 @@ using static go.main_package;
 [assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiyggAIBrimgoKCgoKCgpKSooKC", "73-73:1", "", "", "41:15")]
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKC")]
-[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqNKClrKCgoKCgoKCguyCAAkEuoKCgs6AgKSCopKSgoKCgoKCgg==", "43-43:1;95-98:1", "", "", "114:17")]
+[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -81,6 +91,7 @@ public static partial class main_package
     public partial interface Resetter {}
     public partial interface SetGetter<T> {}
     public partial interface Setter<T> {}
+    public partial interface Tagged_PT<T> {}
     public partial interface ViaInlineAlias_PT<T> {}
     public partial struct Box<T, PTΔSetter> {}
     public partial struct Cell {}
@@ -91,6 +102,7 @@ public static partial class main_package
     public partial struct Num {}
     public partial struct Ref {}
     public partial struct Signal {}
+    [GoValueClone("v")] public partial struct Tagged<T> {}
     public partial struct Tally {}
     // </TypeAccessibility>
 
@@ -148,3 +160,24 @@ public static partial class main_package
     public readonly partial struct ViaInlineAlias_PTΔshapeOf<TΔself, T> : ViaInlineAlias_PTΔshape<TΔself, T> where TΔself : ViaInlineAlias_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     // </ShapeWitnesses>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.Tagged<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛTagged;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛTagged {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size<T>(this Tagged<T> t) /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */ => main_package.Size⁔<T>(t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<T> Ptr<T>(this ж<Tagged<T>> Ꮡt) /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */ => main_package.Ptr⁔<T>(Ꮡt);
+}
+// </MethodForwarders>
