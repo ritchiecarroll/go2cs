@@ -48127,5 +48127,250 @@ section on generic defined types now covers a basic underlying type; P3's F2 NIT
   above measures all six together.
 
 — P5 (2026-12-16)
+## 2026-12-16 — G (SF1-NOTE1 follow-up, the account-A close-check of ac8e2b9a6e): a defined type over a generic instantiation
+
+**Silent, as the reviewer read it.** `type D Gn[int]` embedded beside `lib.Handle`: Go calls the Decode Gn promotes
+from X. The converter wrote no method set entry for D, because definedTypeEntryTypes took no generic base. go2cs-gen
+then found nothing on D, so B4's adapters forwarded to Handle's member: both interface conversions printed Handle's
+value, and a direct call bound nothing (CS1929). `type DG lib.Gen[int]`, where Gen promotes Decode through its
+unexported embed, was silent the same way (measured: Go prints DG's value, C# printed Handle's).
+
+**Cure (a67b8d0980, on claude/g-sf1-note1-defgen, stacked on ac8e2b9a6e).**
+- An instantiation is a closed type, so the base now takes entries like any other base. The entry either walks the
+  instantiation's fields or calls the base's own promoted member.
+- A method value whose walk stops at such a type (`bg.Decode`, cut at DG) named DG's entry as a method group.
+  That entry is an extension on a value type, which C# rejects (CS1113). It now forwards through a lambda over the
+  same receiver.
+- The lambda's parameter list is shared with the general method value arm (methodValueLambdaParams, moved
+  unchanged).
+
+**The reviewer's nits.** GO2CS0003 for a member the walk cannot rank now names both embeds, as the walk spells them.
+GenTests assert both paths for the four refused shapes and for Unranked: red at ac8e2b9a6e's gen (5 of 9 fail),
+9 of 9 now. ShallowGeneric and ShallowAlias assert the call their adapter makes. The walk gives the member up,
+so the adapter calls the struct's own member, written along Go's selection; the row checks its value.
+
+**Row.** PromotedThroughExportedForeignEmbed gains:
+- B4 (D over Gn[int]);
+- B5 (its non-generic twin);
+- AX (the alias XA embedded directly);
+- NB (the alias beside a foreign method; the forwards that assume one value embed stay off);
+- BG (over lib's new Gen[T]).
+
+It is red at ac8e2b9a6e's converter (5 errors: B4 CS1929 x2, DG CS1061 and CS1929 x2) and gives OUTPUT MATCH now.
+The alias-beside-one-hop arm the reviewer could not confirm (NB) was green before the cure as well.
+
+**Gates at a67b8d0980** (the code tip; the commit on it is this entry):
+1. Full go test -timeout 60m: pass, no failures.
+2. CNR: NO REGRESSION, generated C# and .csproj byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. go2cs.slnx Debug build: 0 errors.
+5. The behavioral runner on PromotedThroughExportedForeignEmbed: PASS.
+6. Two-seeded -stdlib A/B against ac8e2b9a6e, five flavours: 0 emitted files differ
+   in the root or in any flavour stage, and neither arm clobbers a hand-owned file; the fix reaches no std emission.
+7. At the BOARD commit: the docs guards and the repoguard script.
+
+— G (2026-12-16)
+
+## 2026-12-17 — G (SF1-NOTE1 depth fold, the account-A reviewer's CHANGES on 165c926627): an entry ranks at the depth Go reaches it
+
+**What the reviewer found.** A defined type's method set entry was ranked as if it were the defined type's own
+method (depth 0). Go reaches it at the depth of the promotion it stands for.
+- MUST-FIX 1 (silent): `{lib.Direct; D}` and `{lib.Direct; DG}` called the entry's Decode where Go calls
+  Direct.Decode, which sits one level shallower.
+- SHOULD-FIX 2: `{Y; D}`, `{Y; DG}` and `{Y2; WD}` did not compile (CS1929).
+- SHOULD-FIX 3: the method expression `D.Decode(d)` did not compile (CS0103).
+- NOTE 4: an embed of another package that declares a method outranks a deeper method of this package.
+- FOUND 3 (the reviewer's probe, relayed by C2): that probe printed `deep` and `1 1 100` where Go prints
+  `lib.Box` and `2 2 0`.
+
+**Cure (2931955381, on claude/g-sf1-note1-defgen, stacked on 165c926627).**
+- The converter marks each entry `[GoPromoted(Depth = k)]`, with k the depth of Go's selection. The attribute
+  gains an init-only Depth property, recorded in the public surface file (a member of a tier-2 attribute).
+- go2cs-gen adds an entry's depth to the embed's depth when it counts and collects promoted methods. The walk
+  through a foreign embed ranks an entry at its own depth.
+- An embed of another package that declares the method itself wins over a deeper same-package one. The template
+  says so in its SHADOWED message and forwards to the foreign embed's member.
+- The pass that shortens System attribute spellings in package_info.cs reads past the depth mark, so holder
+  entries keep the short spelling. It has its own unit test.
+
+**Red and green.** The PromotedThroughExportedForeignEmbed row gains the Dir, Y, YD5, outer and MX arms.
+- At 165c926627 the row does not compile: CS1929 on the Y arms and CS0103 on the method expression.
+- At 165c926627 without the Y and MX arms, it compiles and prints the wrong method on the four Dir arms and on
+  outer.
+- At the fold, the row gives OUTPUT MATCH, and FOUND 3's probe, run verbatim, matches Go line for line.
+- GenTests: CrossPackagePromotedForwarderTests' S3 was FOUND 3's shape, pinned as a known divergence. It now
+  asserts Go's answer.
+- Plants: four sites (the template's depth sum, the walk's entry depth, the cross-package gate and the spelling
+  pass). Each fails exactly its own test, and each restore is byte-identical.
+
+**Footprint.**
+- Behavioral: five rows move by the mark alone, each golden equal to its target.
+- -stdlib: the two-seeded A/B against 165c926627, five flavours, moves no emitted file.
+- -tests: runtime's package_info_internal_test.cs gains the mark on its 12 entries (export_test.go's PallocData).
+  It is regenerated in fd413b845c, and check-tests-no-regression -Rows runtime reproduces it byte for byte.
+  The full -tests CNR is the hosted run's.
+
+**Gates at 2931955381** (fd413b845c and a97d565732 are the -tests regen and the docs re-cite):
+1. Full go test: pass, except for the provenance and sample guards that the moved template lines tripped. They are
+   re-cited in a97d565732; repoguard and TestDocs pass there.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole (PublicSurfaceTests included): pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors.
+6. The behavioral runner: PASS on the five moved rows.
+
+— G (2026-12-17)
+
+## 2026-12-17 — G (SF1-NOTE1 fold 2, the account-A reviewer's CHANGES items 1–5 on 9d411c9def): go2cs-gen selects the member Go selects
+
+**What the reviewer found.** go2cs-gen still disagreed with Go's selector rule in five shapes.
+- Items 1–3: S9 `{Y; *D}`, `{glib.Box; *mid}`, `{lib.Direct; *M}` and `{Y; *M}` called a deeper method, such as
+  X.Decode, where Go calls a shallower one, such as Y.Decode. The adapter routed through a pointer embed by
+  forwarding every method that embed's type holds, at any depth.
+- Item 4: `{lib.Wrap; M2}` ranked a method another package's embed promotes at the wrong depth. go2cs-gen's own
+  promoted forwarders carried no depth, so another assembly could not tell how deep Go reaches them.
+- Item 5: `v.(lib.Decoder)` was true where Go has no Decode at all: two embeds tie at one depth, or a field of
+  the name is as shallow as the method.
+
+**Cure (371b40edb5, on claude/g-sf1-note1-defgen, on top of 9d411c9def).** All five are cured; none is made loud
+or deferred.
+- An adapter routes a pointer-embed method only through the embed Go selects for it, found by a walk that ranks
+  embeds, embedded-interface methods and fields by depth.
+- go2cs-gen's promoted forwarders carry `[GoPromoted(Depth = N)]`, as the converter's entries already do. The
+  walk past another package's struct reads the mark, and a tie or an equally shallow field promotes nothing.
+- A field of the name hides every deeper method of that name. The template says so in a HIDDEN comment and
+  mints no forwarder.
+- Found on the way: the fold 1 walk read an unmarked box helper in another package's promoted class as a method
+  that type declares. That helper is now skipped. A shape whose depth the walk cannot rank at all is refused
+  with GO2CS0003 instead of guessed.
+
+**Red and green.**
+- New behavioral row PromotedShallowestSelection merges the reviewer's probes. With the generator at 9d411c9def,
+  19 of its 30 lines differ from Go; at the fold it gives OUTPUT MATCH.
+- GenTests: ForeignHiddenDepthRankTests and CrossPackagePromotedForwarderTests gain the shapes; each new arm
+  except one control and one pin is red at the base. Full GenTests pass, 0 failed.
+- Plants: eleven code sites, each failing its own test by name, each restore byte-identical. A twelfth site
+  failed nothing; it was unreachable and is removed.
+
+**Footprint.** The converter source is byte-identical to 9d411c9def, so -stdlib and -tests emission cannot move.
+The generated-source A/B (go2cs.slnx at both refs) moves only by:
+- the depth mark on every promoted forwarder;
+- forwarders and method-set entries removed where a field hides the method, which Go agrees with: internal/abi's
+  ArrayType, ChanType, MapType, PtrType, SliceType and the Uncommon_u family, runtime's timeTimer.init, and four
+  behavioral rows (StdLibInternalAbi, IotaEnum, PointerFieldSelectors, XpkgPromotedMidLib);
+- one forwarder removed as ambiguous across packages (XpkgPromotedMidLib's Mid2.Tok, absent in Go too);
+- the SHADOWED comment's wording, and the new row's own files.
+No line is added beyond comments, and every other difference is the tree path in `#line` directives and the
+path hash in generated file names.
+
+**Gates at 223ac804aa** (the docs re-cite on top of 371b40edb5):
+1. Full go test: pass.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole: pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors, at the fold and at 9d411c9def.
+6. The behavioral runner on every Promot, Embed and DefinedType row: PASS.
+
+— G (2026-12-17)
+
+## 2026-12-17 — G (SF1-NOTE1 fold 3, the account-A reviewer's OPEN 1 on fold 2): a field at any depth ranks against a promoted method
+
+**What the reviewer found.** Fold 2 ranked a field against a promoted method only at the first level below the
+struct. Go ranks every occurrence of a name by depth, a field counting like a method, so a field two levels down
+still hides a method three levels down, and ties one at its own depth. go2cs-gen promoted the method in both
+shapes: `Tie2`, `Tie2P` and `Field2` had a method Go says they do not have. A field reached through another
+package's embed went unranked too, so `LibMethod` kept a forwarder Go does not promote.
+
+**Cure (e0ee0d1969, on claude/g-sf1-note1-defgen, on top of fe70820564).**
+- The walk below a struct now records every field at its depth: through defined types, with generic type
+  arguments substituted, and through another package's embeds as compiled metadata shows them.
+- The hide check, the cross-package forwarder mint and the cross-declared rival all ask one question: does a
+  field of the name sit at or above the method's depth? A field that hides or ties the method stops it.
+- Where another package's struct holds the name below an embed this assembly cannot see, the field's depth
+  cannot be read. When that depth could decide the selection, the type is refused with GO2CS0003 instead of
+  guessed. When the method is shallower than the deepest field could be, it is forwarded as before.
+
+**Red and green.**
+- PromotedShallowestSelection gains Tie2, Tie2P, Tie2D, Tie2G, Field2, Method2, LibField and LibMethod, a
+  reflect probe of each method list, and a lib wrapper whose field sits under a foreign embed. With the
+  generator at fe70820564, five of its lines differ from Go; at the fold it gives OUTPUT MATCH.
+- GenTests: CrossPackagePromotedForwarderTests gains the deeper field, the foreign-embed field, a deeper-field
+  control and the unreadable-depth refusal; five arms are red at the base. Full GenTests pass, 0 failed.
+- Plants: ten sites (nine generator, one row), each failing its own test by name, each restore byte-identical.
+
+**Footprint.** The converter source is byte-identical to fe70820564, so -stdlib and -tests emission cannot move.
+The generated-source A/B (go2cs.slnx at both refs) moves only in the new row's own files. No forwarder outside
+the row is newly hidden: the standard library's field-hidden methods were all at the first level, which fold 2
+already handled. Every other difference is the tree path in `#line` directives and the path hash in generated
+file names and their headers.
+
+**Binary compatibility.** Fold 2's removals break callers built against 1.26.11.1: seven members of
+internal/abi on each of its six assets, the only failures push-nuget's guard read in a pack-only rehearsal of
+fold 3 (42 of them). ff86129ef1 adds the apicompat-generated entries and a selftest cap that bounds them.
+`CompatibilitySuppressions.xml` announces each, on the reference and every runtime asset, and the release notes'
+Upgrading section says such a caller must rebuild. `<GoBreakFloor>` already names 1.26.12.1.
+
+**Gates at 2e05e9f836** (the docs re-cite on top of e0ee0d1969; the guard at ff86129ef1):
+1. Full go test: pass.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole: pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors, at the fold and at fe70820564.
+6. The behavioral runner on every Promot, Embed and DefinedType row: PASS.
+7. push-nuget's binary-compatibility guard over the pack-only rehearsal: 42 failures without the entries, CLEAN
+   with them (every asset compared); the break floor and the pack floor CLEAN.
+8. Test-GoApiCompat.ps1: pass, 0 failed.
+
+— G (2026-12-17)
+
+## 2026-12-18 — G (SF1-NOTE1 fold 4, the account-A reviewer's MUST-FIX 1 on fold 3): a field behind another package's unexported embed ranks at its depth
+
+**What the reviewer found.** Fold 3 ranked a field reached through another package's embed only when this
+assembly could access it. A field another package promotes through an UNEXPORTED embed is a public field of an
+internal struct, so it failed that test and went unranked: `struct{ lib.Hold; m1 }`, `struct{ lib.Hold; m2 }`
+and `struct{ lib.Hold2; m2 }` each kept a promoted `Elem` method Go says they do not have.
+
+**What Go says.** A Go probe confirms the three shapes have no `Elem` method, and that the controls
+`struct{ lib.Hold; t }` and `struct{ lib.Hold2; m1 }` keep it. An unexported name is its own package's, so a
+lib field `elem` never hides main's method `elem`.
+
+**Cure (21b54b7e04, on claude/g-sf1-note1-defgen, on top of f168939624).** The metadata walk below a struct
+asks Go's question instead of C#'s: a field ranks when it is exported, or when it belongs to this Go package
+(the -tests seam, where a package's tests compile in their own assembly). The depth is readable, so no
+GO2CS0003 is raised; that refusal stays for an accessor with no marked embed below it.
+
+**Red and green.**
+- PromotedShallowestSelection gains the reviewer's shapes and controls (GV2a, GV2b, GV2d, GV2c1, GV2c2) and an
+  unexported `elem` arm. With the generator at f168939624, exactly the three GV2 lines differ from Go; at the
+  fold it gives OUTPUT MATCH.
+- GenTests: CrossPackagePromotedForwarderTests gains a fixture at the converter's real emission (the internal
+  embed marked by its member record, the public ref accessor) with three arms red at the base, two controls
+  (a shallower method, an unexported name) and a -tests seam arm.
+- Plants: the old predicate restored reds four GenTests arms and the row's three lines; the same-package arm
+  dropped reds the seam arm. Each restore byte-identical.
+
+**The reviewer's NITs.** fdc952349e pins internal/abi's seven suppressed members by name in the selftest cap (a
+planted rename reds it, naming the asset), and the release notes say converted Go never called these members
+while hand-written C# must call through the embed (`x.Type.Elem()`); the Breaks table gains the row.
+
+**Footprint.** The converter source is byte-identical to f168939624, so -stdlib and -tests emission cannot
+move. The generated-source A/B moves only in the row's own files; every other difference is the tree path hash
+in generated file names and their headers, the same set fold 3 measured. No standard-library forwarder moves,
+so the binary-compatibility entries of fold 3 stand unchanged.
+
+**Gates at 0aa5968115** (the docs re-cite on top of fdc952349e):
+1. Full go test: pass.
+2. CNR: NO REGRESSION, byte-identical across every package.
+3. GenTests: pass, 0 failed.
+4. GolibTests, whole: pass, 0 failed.
+5. go2cs.slnx Debug build: 0 errors, at the fold and at f168939624.
+6. The behavioral runner on every Promot, Embed and DefinedType row: PASS.
+7. Test-GoApiCompat.ps1: pass, 0 failed.
+
+**Queued, not in this fold.** In a project-reference compilation (design time only) the source-struct walk
+still records every field of another package's struct, unexported ones included; COORD queued the same rule
+there for T39.
+
+— G (2026-12-18)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

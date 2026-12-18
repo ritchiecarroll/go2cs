@@ -78,6 +78,114 @@ type A9 struct {
 	Gn[int]
 }
 
+// B4 embeds D, a defined type over the generic instantiation Gn[int]: Go gives D the Decode that Gn promotes from X,
+// so B4 calls X's. The converter wrote no method set entry for D, so B4's adapters forwarded to Handle's and a
+// direct call bound nothing (CS1929). B5 is the non-generic twin, AX embeds the alias XA directly, and NB keeps the
+// alias beside a foreign method: the forwards that assume one value embed do not apply to it.
+type D Gn[int]
+
+type B4 struct {
+	lib.Handle
+	D
+}
+
+type D5 L
+
+type B5 struct {
+	lib.Handle
+	D5
+}
+
+type AX struct {
+	lib.Handle
+	XA
+}
+
+type NB struct {
+	netip.Addr
+	XA
+}
+
+// BG embeds DG, defined over another package's instantiation lib.Gen[int]: Go calls the Decode that Gen promotes
+// through its hidden embed (depth 2), not Handle's (depth 3). DG's entry calls Gen's own member.
+type DG lib.Gen[int]
+
+type BG struct {
+	lib.Handle
+	DG
+}
+
+// Each entry carries the depth Go reaches its method below the type. DH's Decode is two embeds below it, Handle's
+// hidden holder and decoderI. Where another embed reaches Decode too, Go selects the shallowest: lib.Direct declares
+// it (depth 1) in the Dir arms, a local Y (depth 1, and 2 through Y2) in the Y arms. go2cs-gen ranked an entry as a
+// method its type declares: the Dir arms called the entry's Decode (silent), the Y arms tied and promoted nothing
+// (CS1929). A method another package's embed declares was not ranked against a local one at all, so outer, where
+// lib.NBox declares Name and Bump and deep declares them one level further down, called deep's (silent).
+type DH lib.Handle
+
+type DirD struct {
+	lib.Direct
+	D
+}
+
+type DirG struct {
+	lib.Direct
+	DG
+}
+
+type DirH struct {
+	lib.Direct
+	DH
+}
+
+type Dir5 struct {
+	lib.Direct
+	D5
+}
+
+type Y struct{}
+
+func (Y) Decode() string { return "Y.Decode" }
+
+type YD struct {
+	Y
+	D
+}
+
+type YG struct {
+	Y
+	DG
+}
+
+type Y2 struct{ Y }
+
+type WD struct{ D }
+
+type Y2WD struct {
+	Y2
+	WD
+}
+
+type YD5 struct {
+	Y
+	D5
+}
+
+type deep struct{}
+
+func (deep) Name() string { return "deep.Name" }
+
+func (*deep) Bump() int { return -1 }
+
+type mid struct{ deep }
+
+type outer struct {
+	lib.NBox
+	mid
+}
+
+type Bumper interface{ Bump() int }
+
 func main() {
 	o := &Outer{lib.NewHandle("p")}
 	ov := Outer{lib.NewHandle("v")}
@@ -167,4 +275,55 @@ func main() {
 	na := NA{netip.AddrFrom4([4]byte{192, 0, 2, 1}), Gn[int]{}}
 	var nas, nap fmt.Stringer = na, &na
 	fmt.Println(na.String(), nas.String(), nap.String(), na.Decode())
+	b4 := B4{lib.NewHandle("b4"), D{}}
+	b5 := B5{lib.NewHandle("b5"), D5{}}
+	ax := AX{lib.NewHandle("ax"), XA{}}
+	var b4d, b4pd lib.Decoder = b4, &b4
+	var b5d, b5pd lib.Decoder = b5, &b5
+	var axd, axpd lib.Decoder = ax, &ax
+	b4f, b5f, axf := b4.Decode, b5.Decode, ax.Decode
+	fmt.Println(b4.Decode(), b4d.Decode(), b4pd.Decode(), b4f())
+	fmt.Println(b5.Decode(), b5d.Decode(), b5pd.Decode(), b5f())
+	fmt.Println(ax.Decode(), axd.Decode(), axpd.Decode(), axf())
+	nb := NB{netip.AddrFrom4([4]byte{198, 51, 100, 7}), XA{}}
+	var nbs, nbp fmt.Stringer = nb, &nb
+	fmt.Println(nb.String(), nbs.String(), nbp.String(), nb.Decode())
+	bg := BG{lib.NewHandle("bg"), DG(lib.NewGen[int]("dg"))}
+	var bgd, bgpd lib.Decoder = bg, &bg
+	bgf := bg.Decode
+	fmt.Println(bg.Decode(), bgd.Decode(), bgpd.Decode(), bgf(), bg.DG.Decode())
+
+	dirD := DirD{lib.Direct{}, D{}}
+	dirG := DirG{lib.Direct{}, DG(lib.NewGen[int]("dirg"))}
+	dirH := DirH{lib.Direct{}, DH(lib.NewHandle("dirh"))}
+	dir5 := Dir5{lib.Direct{}, D5{}}
+	var dd, ddp lib.Decoder = dirD, &dirD
+	var dg, dgp lib.Decoder = dirG, &dirG
+	var dh, dhp lib.Decoder = dirH, &dirH
+	var d5, d5p lib.Decoder = dir5, &dir5
+	fmt.Println("DirD", dirD.Decode(), dd.Decode(), ddp.Decode())
+	fmt.Println("DirG", dirG.Decode(), dg.Decode(), dgp.Decode())
+	fmt.Println("DirH", dirH.Decode(), dh.Decode(), dhp.Decode())
+	fmt.Println("Dir5", dir5.Decode(), d5.Decode(), d5p.Decode())
+
+	yd := YD{Y{}, D{}}
+	yg := YG{Y{}, DG(lib.NewGen[int]("yg"))}
+	y2wd := Y2WD{Y2{Y{}}, WD{D{}}}
+	yd5 := YD5{Y{}, D5{}}
+	var ydd, ydp lib.Decoder = yd, &yd
+	var ygd, ygp lib.Decoder = yg, &yg
+	var ywd, ywp lib.Decoder = y2wd, &y2wd
+	var y5d, y5p lib.Decoder = yd5, &yd5
+	fmt.Println("YD", yd.Decode(), ydd.Decode(), ydp.Decode())
+	fmt.Println("YG", yg.Decode(), ygd.Decode(), ygp.Decode())
+	fmt.Println("Y2WD", y2wd.Decode(), ywd.Decode(), ywp.Decode())
+	fmt.Println("YD5", yd5.Decode(), y5d.Decode(), y5p.Decode())
+
+	ou := outer{lib.NBox{S: "o"}, mid{}}
+	var oun lib.Namer = ou
+	var oub Bumper = &ou
+	fmt.Println("outer", ou.Name(), oun.Name(), oub.Bump(), ou.NBox.S)
+
+	// The method expressions of each entry, which named no entry for a type over a generic instantiation (CS0103).
+	fmt.Println("MX", D.Decode(D{}), (*D).Decode(&D{}), DG.Decode(DG(lib.NewGen[int]("mx"))), D5.Decode(D5{}), DH.Decode(DH(lib.NewHandle("mh"))))
 }

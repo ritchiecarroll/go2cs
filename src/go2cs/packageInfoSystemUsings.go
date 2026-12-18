@@ -129,10 +129,17 @@ func respellSystemAttributes(line string, short bool) string {
 }
 
 // systemAttributeLineKind reports whether a trimmed package_info.cs line is a method-holder declaration or a
-// forwarder, in either spelling.
+// forwarder, in either spelling. A defined type's Go method set entry leads its forwarder with its depth mark
+// (definedTypePromotedForwarders.go), which is read past, so the entry is spelled as every other forwarder is.
 func systemAttributeLineKind(trimmed string) (holder bool, forwarder bool) {
 	if methodHolderLineClass(trimmed) != "" {
 		return true, false
+	}
+
+	if mark := "[global::" + RootNamespace + ".GoPromoted(Depth = "; strings.HasPrefix(trimmed, mark) {
+		if end := strings.Index(trimmed, ")] "); end > 0 {
+			trimmed = trimmed[end+len(")] "):]
+		}
 	}
 
 	return false, strings.HasPrefix(trimmed, "["+methodForwarderAttributes+"]") || strings.HasPrefix(trimmed, "["+methodForwarderAttributesShort+"]")

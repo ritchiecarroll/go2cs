@@ -157,6 +157,9 @@ go.GoParamDimsAttribute
 go.GoParamSigDimsAttribute
 go.GoPlatformExclusiveAttribute
 go.GoPositionMapAttribute
+# go.GoPromotedAttribute: gains the init property Depth 2026-12-17, which the converter sets on the Go method set
+# entries of a defined type over a struct. Ruled 2026-12-17 (COORD, the SF1-NOTE1 defgen fold): a member of a
+# [go-tier2] attribute, so no [tier1-members] line.
 go.GoPromotedAttribute
 go.GoPromotedHostAttribute
 go.GoRecvAttribute
