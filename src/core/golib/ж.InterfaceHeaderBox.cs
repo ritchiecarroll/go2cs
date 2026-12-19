@@ -51,7 +51,8 @@ namespace go;
 /// for P's nil, so <c>unpackEFace(P(p)).data == unsafe.Pointer(p)</c> as in Go (COORD 2026-12-08). Every other dynamic
 /// type reads a pointer to a fresh box holding a copy of the value. That box is new on each read, so such a Data word has no stable identity, where Go's
 /// is stable per interface value. A map, chan, func or one-pointer struct, a DIRECT interface type in Go, reads this
-/// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to.</item>
+/// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to. The word of
+/// a map, chan or func still has the one NUMBER Go's has (<see cref="InterfaceWordCopy"/>).</item>
 /// </list>
 /// <para>
 /// WRITES commit through <see cref="OnHeaderStore"/>: a WHOLE store, <c>*(*eface)(unsafe.Pointer(&amp;i)) = h</c>,
@@ -84,9 +85,9 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     /// <summary>Whether <typeparamref name="T"/> and <typeparamref name="TDst"/> are an interface and its header.</summary>
     internal static readonly bool Applies;
 
-    [DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
+    [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The word type is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
+        Justification = "The word type is unsafe.Pointer, whose FromInterfaceWord the DynamicDependency on this constructor keeps.")]
     [UnconditionalSuppressMessage("Trimming", "IL2090",
         Justification = "The header struct is referenced by the converted code that reinterprets to it.")]
     static InterfaceHeaderBox()
@@ -128,7 +129,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             }
         }
 
-        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
+        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
 
         if (fromBox is null || !words[0].FieldType.IsAssignableFrom(fromBox.ReturnType))
             return;

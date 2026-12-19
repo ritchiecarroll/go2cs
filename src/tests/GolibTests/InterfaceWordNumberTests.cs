@@ -1,0 +1,168 @@
+// InterfaceWordNumberTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using go;
+using go.golib;
+using static go.builtin;
+using reflect = go.reflect_package;
+using @unsafe = go.unsafe_package;
+using Eface = GolibTests.InterfaceHeaderBoxTests.Eface;
+
+namespace GolibTests;
+
+/// <summary>
+/// The NUMBERS of an interface's two words. reflect2 and goccy/go-json key their type caches on <c>uintptr(type word)</c>,
+/// so a type's word keeps one number for the life of the process, whatever the collector moves. The Data word of a value
+/// that is itself one pointer in Go is that pointer's number: what <c>unsafe.Pointer(p)</c> answers for a pointer, and for
+/// a map, channel or func what <c>*(*unsafe.Pointer)(unsafe.Pointer(&amp;x))</c> loads from the variable.
+/// </summary>
+/// <remarks>Before this every word had its box's transient slot address, which changes after a collection.</remarks>
+[TestClass]
+public class InterfaceWordNumberTests
+{
+    private struct Holder
+    {
+        public @string S;
+        public nint N;
+    }
+
+    private static Eface Header(object? value)
+    {
+        heap(value, out ж<object?> box);
+        return box.Reinterpret<object?, Eface>().Value;
+    }
+
+    private static array<@unsafe.Pointer> Words(object? value)
+    {
+        heap(value, out ж<object?> box);
+        return @unsafe.Pointer.To<array<@unsafe.Pointer>>(@unsafe.Pointer.FromPinnedBox(box)).Value;
+    }
+
+    private static nuint Number(@unsafe.Pointer? word) => ((uintptr)word!).Value;
+
+    // Garbage between live objects, then a compacting collection: what moves the boxes the old numbers named.
+    private static void Move()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            object[] churn = [.. Enumerable.Range(0, 20_000).Select(static n => (object)new byte[n % 200])];
+            GC.KeepAlive(churn);
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+        }
+    }
+
+    [TestMethod]
+    public void ATypeWordKeepsItsNumberAcrossACollection()
+    {
+        object[] values = [(@string)"", (nint)1, new Holder(), default(slice<nint>), new map<@string, nint>()];
+        nuint[] before = [.. values.Select(static value => Number(Header(value).rtype))];
+
+        Move();
+
+        for (int i = 0; i < values.Length; i++)
+        {
+            Assert.AreEqual(before[i], Number(Header(values[i]).rtype), $"{values[i].GetType().Name}: the header struct's type word");
+            Assert.AreEqual(before[i], Number(Words(values[i])[0]), $"{values[i].GetType().Name}: word 0 of [2]unsafe.Pointer");
+        }
+    }
+
+    [TestMethod]
+    public void APointersDataWordIsTheNumberUnsafePointerAnswers()
+    {
+        heap(new Holder { S = "s" }, out ж<Holder> bearing);
+        heap((nint)7, out ж<nint> plain);
+
+        Assert.AreEqual(Number(@unsafe.Pointer.FromPinnedBox(bearing)), Number(Header(bearing).data), "*struct with a string");
+        Assert.AreEqual(Number(@unsafe.Pointer.FromPinnedBox(plain)), Number(Header(plain).data), "*int");
+        Assert.AreEqual((nuint)0, Number(Header(go.ж<nint>.NilBox).data), "(*int)(nil)");
+    }
+
+    // The three ways a Go program reads a map's or channel's one word: from the variable, from an interface, through reflect.
+    private static void OneNumber(string name, object value, object sameAgain)
+    {
+        nuint loaded = Number(@unsafe.Pointer.OfWordValue(value));
+
+        Assert.AreNotEqual((nuint)0, loaded, name);
+        Assert.AreEqual(loaded, Number(@unsafe.Pointer.OfWordValue(sameAgain)), $"{name}: two loads");
+        Assert.AreEqual(loaded, Number(Header(value).data), $"{name}: the Data word");
+        Assert.AreEqual(loaded, Number(Words(value)[1]), $"{name}: word 1 of [2]unsafe.Pointer");
+        Assert.AreEqual(loaded, reflect.ValueOf(value).Pointer().Value, $"{name}: reflect.Value.Pointer");
+        Assert.IsTrue(@unsafe.Pointer.OfWordValue(value).Equals(Header(sameAgain).data), $"{name}: ==");
+
+        Move();
+
+        Assert.AreEqual(loaded, Number(@unsafe.Pointer.OfWordValue(sameAgain)), $"{name}: a load after a collection");
+        Assert.AreEqual(loaded, Number(Header(value).data), $"{name}: the Data word after a collection");
+    }
+
+    [TestMethod]
+    public void AMapHasOneNumber()
+    {
+        map<@string, nint> m = new() { ["a"] = 1 };
+        map<@string, nint> other = new() { ["a"] = 1 };
+
+        OneNumber("map[string]int", m, m);
+        Assert.AreNotEqual(Number(Header(m).data), Number(Header(other).data), "two maps");
+    }
+
+    [TestMethod]
+    public void AChannelHasOneNumber()
+    {
+        channel<nint> c = new(1);
+
+        OneNumber("chan int", c, c);
+        Assert.AreNotEqual(Number(Header(c).data), Number(Header(new channel<nint>(1)).data), "two channels");
+    }
+
+    [TestMethod]
+    public void ANilMapOrChannelIsZero()
+    {
+        foreach (object value in new object[] { default(map<@string, nint>), default(channel<nint>) })
+        {
+            Assert.AreEqual((nuint)0, Number(Header(value).data), value.GetType().Name);
+            Assert.IsTrue(Header(value).data == nil, value.GetType().Name);
+            Assert.AreEqual((nuint)0, Number(@unsafe.Pointer.OfWordValue(value)), value.GetType().Name);
+        }
+    }
+
+    [TestMethod]
+    public void AFuncsDataWordIsTheWordOfTheFunc()
+    {
+        nint captured = 1;
+        Func<nint> fn = () => captured++;
+
+        Assert.AreEqual(Number(@unsafe.Pointer.OfFunc(fn)), Number(Header(fn).data));
+        Assert.IsTrue(Header(fn).data.Equals(Header(fn).data), "two reads of one func's word");
+    }
+
+    [TestMethod]
+    public void AMapIsStillReadThroughItsDataWord()
+    {
+        // go2cs's own door, no Go program's: the word also names the box that holds the map (KnownIssues, limit 3).
+        map<@string, nint> m = new() { ["a"] = 1 };
+
+        Assert.AreEqual((nint)1, @unsafe.Pointer.To<map<@string, nint>>(Header(m).data).ValueSlot["a"]);
+    }
+
+    [TestMethod]
+    public void AMapOrChannelSurvivesTheHeaderRoundTrip()
+    {
+        map<@string, nint> m = new() { ["a"] = 1 };
+
+        foreach (object value in new object[] { m, default(map<@string, nint>), new channel<nint>(1), default(channel<nint>) })
+        {
+            heap(value, out ж<object?> source);
+            heap<object?>(null, out ж<object?> target);
+            HeaderStore.Store(target.Reinterpret<object?, Eface>(), source.Reinterpret<object?, Eface>().Value);
+
+            Assert.IsInstanceOfType(target.ValueSlot, value.GetType());
+            Assert.AreEqual(Number(@unsafe.Pointer.OfWordValue(value)), Number(@unsafe.Pointer.OfWordValue(target.ValueSlot)), value.GetType().Name);
+        }
+    }
+}

@@ -229,12 +229,12 @@ internal static class PointerOfWordRegistration {
 }
 
 // Registers the one instantiation of golib's interface-words view that can apply, an interface variable read as
-// [2]unsafe.Pointer (go-toml's MakeTypeID; ж.InterfaceWordsBox.cs), with this package's FromBoxObject as the factory of
+// [2]unsafe.Pointer (go-toml's MakeTypeID; ж.InterfaceWordsBox.cs), with this package's FromInterfaceWord as the factory of
 // each word. golib cannot name array<Pointer>, and naming the box from its generic number conversion built it for every
 // pointee type under Native AOT (COORD 20261212T174306Z).
 internal static class InterfaceWordsRegistration {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromBoxObject(box));
+    internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromInterfaceWord(box));
 }
 
 public class Pointer : StandardBox<uintptr>, IUnsafePointer {
@@ -436,7 +436,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         nuint number = Value.Value;
 
-        return ManagedPointerTokens.IsTaggedToken(number) ? number : ReferentToken(referent);
+        // A func's word is its cookie, whichever box carries it: one func read from two interfaces is one pointer.
+        return ManagedPointerTokens.IsTaggedToken(number) || GoFuncCookie.IsCookie(number) ? number : ReferentToken(referent);
     }
 
     public override int GetHashCode()
@@ -599,6 +600,29 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return new Pointer((uintptr)face.NativeAddress, box);
 
         return new Pointer((uintptr)face.TransientSlotAddress(), box);
+    }
+
+    // A word of an interface value, read through a header struct or as [2]unsafe.Pointer (golib's InterfaceHeaderBox and
+    // InterfaceWordsBox; InterfaceHeaders.WordSourcesOf names its source). A program may keep the number alone: reflect2 and
+    // go-json key a cache on uintptr(type word), and a type descriptor never moves in Go. So a pointer, the descriptor
+    // included, answers the number `unsafe.Pointer(p)` has (StableAddress), and a map, channel or func the number of the
+    // one word it is. FromBoxObject's transient slot address, which every word had before, changes after a collection; it
+    // is left to the copy of any other value, to which a program can hold no second pointer to compare.
+    public static Pointer FromInterfaceWord(object? source)
+    {
+        switch (source)
+        {
+            case null or INilPointer { IsNilPointer: true }:
+                return new Pointer(nil);
+            case InterfaceWordCopy { Number: { } number } word:
+                return new Pointer((uintptr)number, word.Box);
+            case InterfaceWordCopy copy:
+                return FromBoxObject(copy.Box);
+            case INilPointer pointer:
+                return new Pointer((uintptr)pointer.StableAddress(), source);
+            default:
+                throw new global::System.ArgumentException($"unsafe.Pointer.FromInterfaceWord: {source.GetType()} is not a pointer box", nameof(source));
+        }
     }
 
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
@@ -1313,7 +1337,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         nuint number = (nuint)p.Value.Value;
 
-        return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number;
+        return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number || ManagedPointerTokens.IsHeldWord(source, number);
     }
 
     // The number a derivation from p starts at (design 10.1): for a pointer that names a managed box by address, the
@@ -1689,7 +1713,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (held is INilPointer pointer)
             return new Pointer((uintptr)pointer.StableAddress(), held);
 
-        return new Pointer((uintptr)ManagedPointerTokens.IdentityToken(held!), held);
+        return new Pointer((uintptr)(ManagedPointerTokens.MapOrChanNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
 
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)

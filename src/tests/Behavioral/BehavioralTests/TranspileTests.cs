@@ -1564,6 +1564,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
 
     [TestMethod]
+    public void CheckInterfaceWordNumbers() => CheckTarget("InterfaceWordNumbers");
+
+    [TestMethod]
     public void CheckInterfaceImplementation() => CheckTarget("InterfaceImplementation");
 
     [TestMethod]

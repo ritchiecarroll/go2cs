@@ -45,7 +45,7 @@ namespace go.golib;
 // its vtable for every ж<T> a program has: i9 attributed +7.95 MB of a 20-case module's map to it (3,991 vtables). Only
 // ONE instantiation can ever apply, an array of unsafe.Pointer, and golib cannot name it. So the conversion asks the
 // non-generic InterfaceWordsViews below, and the unsafe package's module initializer registers that one instantiation
-// (InterfaceWordsRegistration, unsafe.cs) with unsafe.Pointer's own FromBoxObject as the word factory: no reflection
+// (InterfaceWordsRegistration, unsafe.cs) with unsafe.Pointer's own FromInterfaceWord as the word factory: no reflection
 // over the word type, and no InterfaceWordsBox<T> named from generic code.
 
 /// <summary>
