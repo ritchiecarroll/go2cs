@@ -78,6 +78,7 @@ func resetPackageState(pkg *packages.Package) {
 	importedTypeAliasNamespacedKeys = make(map[string]bool)
 	ambiguousImportedTypeAliases = hashset.NewHashSet([]string{})
 	importedPointerImplements = hashset.HashSet[string]{}
+	importedOpenPointerImplements = hashset.HashSet[string]{}
 	importedPointerAdapterPrefixes = make(map[string]string)
 	importedValueImplements = hashset.HashSet[string]{}
 	importedForeignInterfaceImplementKeys = hashset.HashSet[string]{}

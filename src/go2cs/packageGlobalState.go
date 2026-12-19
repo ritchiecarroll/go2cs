@@ -122,6 +122,18 @@ var ambiguousImportedTypeAliases hashset.HashSet[string]
 // reference it (os's `err = &PathError{...}`, CS0029 x38).
 var importedPointerImplements hashset.HashSet[string]
 
+// importedOpenPointerImplements records an imported package's OPEN generic pointer pairs,
+// `[assembly: GoImplement(typeof(T<,>), typeof(Iface), Pointer = true)]`, keyed like importedPointerImplements over
+// the struct's bare name and the interface without its type arguments. Each is the declaring assembly's ONE generic
+// adapter `TжIface<…>` over the definition's parameters, which every instantiation of the pair constructs.
+//
+// Only the white-box -tests check consults it (productionPointerImplemented): the internal test is compiled into its
+// own assembly against production's, and InternalsVisibleTo reaches production's adapter whatever its scope. A
+// FOREIGN consumer does not read it: go2cs-gen scopes a pointer adapter public only when both sides are public, so a
+// foreign reference to another assembly's generic adapter would not compile for every pair, and the foreign arm keeps
+// its own route (foreignGenericAdapterIsOpen). Reset per package.
+var importedOpenPointerImplements hashset.HashSet[string]
+
 // importedPointerAdapterPrefixes holds, for an imported pointer record whose adapter name collides within its OWN
 // package's record set, the interface package prefix that package's generator composed into the class name
 // ("kinds_" in Itemжkinds_Object), keyed like importedPointerImplements. A key absent here names an adapter composed
