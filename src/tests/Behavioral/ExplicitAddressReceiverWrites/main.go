@@ -1,0 +1,43 @@
+// ExplicitAddressReceiverWrites guards a pointer method reached off an explicit address
+// through a value embed of a defined type: the method must write the variable, not a copy.
+package main
+
+import "fmt"
+
+type inner struct{ v int }
+
+func (i *inner) Set(v int) { i.v = v }
+
+type base struct{ inner }
+
+type defined base
+
+type gbase[T any] struct {
+	inner
+	t T
+}
+
+type gdefined[T any] gbase[T]
+
+func main() {
+	// A call off the explicit address writes d itself.
+	var d defined
+	d.v = 30
+	(&d).inner.Set(31)
+	fmt.Println("call:", d.v)
+
+	// A method value off the explicit address binds d itself.
+	var m defined
+	f := (&m).inner.Set
+	f(41)
+	fmt.Println("method value:", m.v)
+
+	// The two workarounds for a method value of a method a generic defined type promotes.
+	var g gdefined[string]
+	w1 := func(v int) { g.Set(v) }
+	w1(42)
+	fmt.Println("func literal:", g.v)
+	w2 := g.inner.Set
+	w2(43)
+	fmt.Println("field method value:", g.v)
+}
