@@ -59,16 +59,33 @@ Go, as protobuf and reflect2 use it. Four things differ:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, Data points to a fresh
   copy of the value, so two reads of one interface give two different words, where Go gives one.
-- **A map, chan, func or one-pointer struct reads as a pointer to a copy.** In Go such a value is its own Data word.
-  Code that reads the word as the value itself, rather than handing it back through the header, reads a pointer to
-  a box.
+- **A map, chan, func, one-pointer array or one-pointer struct reads as a pointer to a copy.** In Go such a value is
+  its own Data word. For a Data word `p` of a `map[string]int`, reading the word as the value,
+  `*(*map[string]int)(unsafe.Pointer(&p))`, panics by name; read through the word instead,
+  `*(*map[string]int)(p)`. The word of a nil map or chan is not nil (a nil func's is, as in Go), so test the value
+  with `reflect.ValueOf(i).IsNil()` rather than the word.
+
+  reflect2's `LikePtr` tells its caller which of those two reads to make. reflect2 v1.0.2 decides it from the type
+  alone, so for `map[string]int`, `map[int]bool`, `chan int`, `func()`, `[1]*int` and `struct{ P *int }` it answers
+  true, as in Go, and a caller that follows the answer reads the word as the value. json-iterator's `Marshal` does:
+  given a `[1]*int` or a `struct{ P *int }` by value it panics ("dereference of a managed pointer with no address"),
+  while a map marshals as in Go. Pass a pointer, `Marshal(&v)`, which gives Go's output, as does such a value inside
+  a slice. The go2cs fork of reflect2, not part of a release yet, answers false for those six types, which is the
+  true answer for these words, and json-iterator over the fork marshals all of these as Go does.
 - **A non-empty interface's itab is not served.** `(*iface)(ptr).itab.rtype` (reflect2's `IFaceToEFace`) has no
   view; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
 
 The rule and its guards are in
 [the conversion reference](ConversionStrategies-Reference/pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri).
 <!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
-     option 1; the field-store limit to be named here per COORD's acceptance of the converter arm). -->
+     option 1; the field-store limit to be named here per COORD's acceptance of the converter arm).
+     2026-12-19, claude/i9-likeptr-words (reflect2 (ii), COORD ruling (A): document LikePtr, do not change the words).
+     The one-pointer array, the two reads, the nil words and the LikePtr paragraph are new. Measured on windows/amd64,
+     converted -recurse, Release JIT, against go run (go1.26.12): the direct read panics and the read through the word
+     gives Go's value for a map, chan, func, [1]*int and struct{ P *int }. json-iterator v1.1.12 over reflect2 v1.0.2
+     (LikePtr true for all six types) and over the fork at e5d644beca (false for all six, where go run prints true:
+     the fork's identity program's six LikePtr lines); the fork with the answer forced to true panics on all four
+     Marshal calls. Guard: GolibTests InterfaceHeaderDirectKindTests, red when a Data word becomes direct. -->
 
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
