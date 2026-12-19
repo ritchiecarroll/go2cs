@@ -11,9 +11,13 @@
 // `(&d).Set(8)` with Set promoted through a value embed spelled the embed on the ж<> box, `(Ꮡd).inner.Set(8)`
 // (CS1061), for every holder of the embed: a struct, a type defined over one, two hops down, a generic one, one
 // declared in a function, and an address of a field or an element. `(&d).inner.Set(31)`, the field taken first, compiled
-// to a box over a COPY of `d.inner` and dropped the write, as did the method value `(&d).inner.Set` bound off it. A
-// dereference on a call's receiver path keeps its own form, which the `direct` control of
-// addressDerefFieldOperand_test.go holds. The forms that converted before keep their emission byte for byte.
+// to a box over a COPY of `d.inner` and dropped the write, as did the method value `(&d).inner.Set` bound off it.
+// An explicit DEREFERENCE on the receiver's path did the same, older than the address cure: `(*op).base.inner.Set`
+// taken as a method value or an argument, deferred, started with go, or called for the value its method returns,
+// took the receiver's address off a box over a copy of `(*op).base`, and `(*d).inner.Set` in a method and
+// `(*ap).arr[i].inner.Set` did not build (CS1061). A void call STATEMENT keeps its dereference and its emission
+// (the `direct` control of addressDerefFieldOperand_test.go holds K5's). The forms that converted before keep their
+// emission byte for byte.
 
 package main
 
@@ -33,9 +37,21 @@ func TestMethodReceiverOffExplicitAddressIsTheImplicitForm(t *testing.T) {
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/addrrecv\n\ngo 1.23\n")
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
+import "sync"
+
 type inner struct{ v int }
 
 func (i *inner) Set(v int) { i.v = v }
+
+func (i *inner) Add(n int) *inner {
+	i.v += n
+	return i
+}
+
+func (i *inner) Sig(v int, ch chan bool) {
+	i.v = v
+	ch <- true
+}
 
 type base struct{ inner }
 
@@ -59,6 +75,16 @@ func (i inner) Get() int { return i.v }
 type pbase struct{ *inner }
 
 type pdefined pbase
+
+type outer struct{ base }
+
+type aholder struct{ arr [2]defined }
+
+type lk struct{ sync.Mutex }
+
+type dlk lk
+
+func call(f func(int), v int) { f(v) }
 
 // The method promoted through a value embed, off an explicit address, beside its implicit twin.
 func viaStruct() int {
@@ -221,6 +247,213 @@ func ctlDirect() int {
 	return i.v
 }
 
+// The field path off an explicit DEREFERENCE, beside its implicit twin: a method value, an argument, a deferred and a
+// go call, and a call whose method returns a value, two fields down, each boxed a copy of the first field.
+func viaDerefMethodValue(op *outer) {
+	f := (*op).base.inner.Set
+	f(1)
+}
+
+func twinDerefMethodValue(op *outer) {
+	f := op.base.inner.Set
+	f(1)
+}
+
+func viaDerefMethodValueField(hp *holder) {
+	h := (*hp).d.inner.Set
+	h(1)
+}
+
+func twinDerefMethodValueField(hp *holder) {
+	h := hp.d.inner.Set
+	h(1)
+}
+
+func viaDerefArg(op *outer) {
+	call((*op).base.inner.Set, 1)
+}
+
+func twinDerefArg(op *outer) {
+	call(op.base.inner.Set, 1)
+}
+
+func viaDerefDefer(op *outer) {
+	func() { defer (*op).base.inner.Set(1) }()
+}
+
+func twinDerefDefer(op *outer) {
+	func() { defer op.base.inner.Set(1) }()
+}
+
+func viaDerefGo(op *outer, ch chan bool) {
+	go (*op).base.inner.Sig(1, ch)
+}
+
+func twinDerefGo(op *outer, ch chan bool) {
+	go op.base.inner.Sig(1, ch)
+}
+
+func viaDerefValueCall(op *outer) {
+	(*op).base.inner.Add(1)
+}
+
+func twinDerefValueCall(op *outer) {
+	op.base.inner.Add(1)
+}
+
+func viaDerefValueAssign(op *outer) int {
+	r := (*op).base.inner.Add(1)
+	return r.v
+}
+
+func twinDerefValueAssign(op *outer) int {
+	r := op.base.inner.Add(1)
+	return r.v
+}
+
+func viaDerefValueField(hp *holder) {
+	(*hp).d.inner.Add(1)
+}
+
+func twinDerefValueField(hp *holder) {
+	hp.d.inner.Add(1)
+}
+
+func viaDerefParen(p *defined) {
+	(*(p)).inner.Add(1)
+}
+
+func twinDerefParen(p *defined) {
+	(p).inner.Add(1)
+}
+
+func viaDerefStarAddress() int {
+	var d defined
+	(*&d).inner.Add(1)
+	return d.v
+}
+
+func twinDerefStarAddress() int {
+	var d defined
+	d.inner.Add(1)
+	return d.v
+}
+
+func viaDerefStarAddressValue() int {
+	var d defined
+	f := (*&d).inner.Set
+	f(1)
+	return d.v
+}
+
+func twinDerefStarAddressValue() int {
+	var d defined
+	f := d.inner.Set
+	f(1)
+	return d.v
+}
+
+// Inside a pointer-receiver method.
+func (o *outer) viaDerefReceiverValue() func(int) {
+	return (*o).base.inner.Set
+}
+
+func (o *outer) twinDerefReceiverValue() func(int) {
+	return o.base.inner.Set
+}
+
+func (o *outer) viaDerefReceiverDefer(v int) {
+	func() { defer (*o).base.inner.Set(v) }()
+}
+
+func (o *outer) twinDerefReceiverDefer(v int) {
+	func() { defer o.base.inner.Set(v) }()
+}
+
+// Two that did not build (CS1061 on d.of, and on array.at) while their implicit twins did.
+func (d *defined) viaDerefReceiverOneDown() func(int) {
+	return (*d).inner.Set
+}
+
+func (d *defined) twinDerefReceiverOneDown() func(int) {
+	return d.inner.Set
+}
+
+func viaDerefArrayElem(ap *aholder, i int) {
+	h := (*ap).arr[i].inner.Set
+	h(1)
+	(*ap).arr[1].inner.Add(2)
+}
+
+func twinDerefArrayElem(ap *aholder, i int) {
+	h := ap.arr[i].inner.Set
+	h(1)
+	ap.arr[1].inner.Add(2)
+}
+
+// Pins: forms off an explicit address that already convert as their twins.
+func viaGoAddress(ch chan bool) {
+	var g gdefined[int]
+	go (&g).Sig(1, ch)
+}
+
+func twinGoAddress(ch chan bool) {
+	var g gdefined[int]
+	go g.Sig(1, ch)
+}
+
+func viaSliceElem(s []defined, i int) {
+	(&s[i]).Set(1)
+}
+
+func twinSliceElem(s []defined, i int) {
+	s[i].Set(1)
+}
+
+func viaForeignEmbed() {
+	var dl dlk
+	(&dl).Lock()
+	dl.Unlock()
+}
+
+func twinForeignEmbed() {
+	var dl dlk
+	dl.Lock()
+	dl.Unlock()
+}
+
+// Controls that converted at e1e1c70955, and keep their form: a dereference ONE field down, called and as a method
+// value, a method promoted to the dereferenced holder, and a dereference off a slice element, a map value, a double
+// pointer and a call.
+func ctlDerefOneDown(p *defined) int {
+	(*p).inner.Set(1)
+	f := (*p).inner.Set
+	f(2)
+	return p.v
+}
+
+func ctlDerefPromoted(hp *holder) {
+	(*hp).d.Set(1)
+}
+
+func ctlDerefSlice(s []*defined) {
+	(*s[0]).inner.Set(1)
+}
+
+func ctlDerefMap(m map[int]*defined) {
+	(*m[0]).inner.Set(1)
+}
+
+func ctlDerefDouble(pp **defined) {
+	(**pp).inner.Set(1)
+}
+
+func get(p *defined) *defined { return p }
+
+func ctlDerefCall(p *defined) {
+	(*get(p)).inner.Set(1)
+}
+
 func main() {
 	ctlValueMethod()
 	ctlPointerEmbed()
@@ -248,6 +481,52 @@ func main() {
 	twinFieldCall()
 	viaFieldMethodValue()
 	twinFieldMethodValue()
+	ch := make(chan bool, 4)
+	viaDerefMethodValue(&outer{})
+	twinDerefMethodValue(&outer{})
+	viaDerefMethodValueField(&holder{})
+	twinDerefMethodValueField(&holder{})
+	viaDerefArg(&outer{})
+	twinDerefArg(&outer{})
+	viaDerefDefer(&outer{})
+	twinDerefDefer(&outer{})
+	viaDerefGo(&outer{}, ch)
+	twinDerefGo(&outer{}, ch)
+	viaDerefValueCall(&outer{})
+	twinDerefValueCall(&outer{})
+	viaDerefValueAssign(&outer{})
+	twinDerefValueAssign(&outer{})
+	viaDerefValueField(&holder{})
+	twinDerefValueField(&holder{})
+	viaDerefParen(&defined{})
+	twinDerefParen(&defined{})
+	viaDerefStarAddress()
+	twinDerefStarAddress()
+	viaDerefStarAddressValue()
+	twinDerefStarAddressValue()
+	o := &outer{}
+	o.viaDerefReceiverValue()(1)
+	o.twinDerefReceiverValue()(1)
+	o.viaDerefReceiverDefer(1)
+	o.twinDerefReceiverDefer(1)
+	d := &defined{}
+	d.viaDerefReceiverOneDown()(1)
+	d.twinDerefReceiverOneDown()(1)
+	viaDerefArrayElem(&aholder{}, 1)
+	twinDerefArrayElem(&aholder{}, 1)
+	viaGoAddress(ch)
+	twinGoAddress(ch)
+	viaSliceElem(make([]defined, 2), 1)
+	twinSliceElem(make([]defined, 2), 1)
+	viaForeignEmbed()
+	twinForeignEmbed()
+	ctlDerefOneDown(&defined{})
+	ctlDerefPromoted(&holder{})
+	ctlDerefSlice([]*defined{{}})
+	ctlDerefMap(map[int]*defined{0: {}})
+	dp := &defined{}
+	ctlDerefDouble(&dp)
+	ctlDerefCall(&defined{})
 }
 `)
 
@@ -281,7 +560,11 @@ func main() {
 	// function literal are named for their enclosing function), and never spells a member on the box or a box over
 	// a copy.
 	for _, shape := range []string{"Struct", "Defined", "TwoHops", "Generic", "FuncLocal", "Field", "FieldPtr", "Elem",
-		"Defer", "FieldCall", "FieldMethodValue"} {
+		"Defer", "FieldCall", "FieldMethodValue",
+		"DerefMethodValue", "DerefMethodValueField", "DerefArg", "DerefDefer", "DerefGo", "DerefValueCall",
+		"DerefValueAssign", "DerefValueField", "DerefParen", "DerefStarAddress", "DerefStarAddressValue",
+		"DerefReceiverValue", "DerefReceiverDefer", "DerefReceiverOneDown", "DerefArrayElem",
+		"GoAddress", "SliceElem", "ForeignEmbed"} {
 		explicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "via"+shape), "via"+shape, "F")
 		implicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "twin"+shape), "twin"+shape, "F")
 
@@ -305,6 +588,12 @@ func main() {
 		{"ctlPointerEmbed", []string{"(Ꮡpd).Set(1);"}},
 		{"ctlMethodValue", []string{"var recvʗ1 = (Ꮡd);", "var f = (nint p1) => recvʗ1.Set(p1);"}},
 		{"ctlDirect", []string{"(Ꮡi).Set(1);"}},
+		{"ctlDerefOneDown", []string{"(p).inner.Set(1);", "var f = Ꮡp.of(defined.Ꮡinner).Set;"}},
+		{"ctlDerefPromoted", []string{"(hp).d.inner.Set(1);"}},
+		{"ctlDerefSlice", []string{"(s[0].Value).inner.Set(1);"}},
+		{"ctlDerefMap", []string{"(m[0].Value).inner.Set(1);"}},
+		{"ctlDerefDouble", []string{"ctlDerefDouble(ref ж<defined> pp)", "(pp.Value).inner.Set(1);"}},
+		{"ctlDerefCall", []string{"(get(p).Value).inner.Set(1);"}},
 	}
 
 	for _, control := range controls {
