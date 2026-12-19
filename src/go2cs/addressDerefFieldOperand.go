@@ -44,8 +44,11 @@ type derefFieldAddressSite struct {
 // `**m`) and a type parameter keep their dereference. A base holding a function literal is rewritten as any other
 // (`(*func() *T { ... }()).in.x` is `func() *T { ... }().in.x`). The rewritten selector is checked apart and its
 // Selection brought into each package's information (recordImplicitSelector), so it reads as Go records `x.f`
-// (Indirect); a rewrite that would not check as the same field is not made. It returns loaded, for the
-// range-over-func lowering that follows it.
+// (Indirect); a rewrite that would not check as the same field is not made. A pointer method's RECEIVER is an address
+// operand as well, since the call takes its address: `(&d).inner.Set(1)` is `d.inner.Set(1)`, whose explicit form
+// boxed a copy of `d.inner` and dropped the write, and `(&d).Set(1)` with Set promoted through value embeds is
+// `d.Set(1)`, whose explicit form spelled the embed on the box (`(Ꮡd).inner.Set(1)`, CS1061). It returns loaded, for
+// the range-over-func lowering that follows it.
 func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*packages.Package {
 	sites := map[*ast.File][]derefFieldAddressSite{}
 
@@ -87,21 +90,17 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*pac
 func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *types.Package, info *types.Info) []derefFieldAddressSite {
 	var sites []derefFieldAddressSite
 
-	ast.Inspect(file, func(node ast.Node) bool {
-		unary, ok := node.(*ast.UnaryExpr)
-
-		if !ok || unary.Op != token.AND {
-			return true
-		}
-
-		for operand := ast.Unparen(unary.X); operand != nil; {
+	// rewritePath rewrites the explicit dereferences and addresses on one address operand's path; addressesOnly
+	// leaves a dereference as it is.
+	rewritePath := func(operand ast.Expr, addressesOnly bool) {
+		for operand != nil {
 			switch path := operand.(type) {
 			case *ast.SelectorExpr:
 				// Each rewrite removes one `*` or `&` from the base, so `(*&s).f` is `(&s).f` and then `s.f`.
 				for rewritten := false; ; {
 					base, ok := derefFieldAddressBase(path, info)
 
-					if !ok {
+					if _, star := ast.Unparen(path.X).(*ast.StarExpr); !ok || (addressesOnly && star) {
 						break
 					}
 
@@ -128,11 +127,129 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 				operand = nil
 			}
 		}
+	}
+
+	// The selectors a call names as its function, visited before the selectors themselves.
+	called := map[*ast.SelectorExpr]bool{}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.CallExpr:
+			if selector, ok := ast.Unparen(node.Fun).(*ast.SelectorExpr); ok {
+				called[selector] = true
+			}
+		case *ast.UnaryExpr:
+			if node.Op == token.AND {
+				rewritePath(ast.Unparen(node.X), false)
+			}
+		case *ast.SelectorExpr:
+			// A pointer method's call takes its receiver's address implicitly, so the receiver is an address operand
+			// too: `(&d).inner.Set(1)` is `d.inner.Set(1)`, whose receiver the field rewrite reaches. A method
+			// promoted through value embeds off an explicit address is the variable's method (`(&d).Set(1)` is
+			// `d.Set(1)`), checked apart as the field is, in a CALL: a method value off the explicit address already
+			// binds the box itself, and keeps its form. A dereference on the receiver's path keeps its form too: the
+			// call form of `(*(r)).c.Inc()` holds the address-chain hunt's K5 cure, and binds in place as it is.
+			if !pointerMethodSelection(node, info) {
+				break
+			}
+
+			if base, ok := explicitAddressPromotedMethodBase(node, info); ok && called[node] {
+				explicit := node.X
+				node.X = base
+
+				if err := recordImplicitSelector(fset, pkg, node, info, info.Selections[node].Obj()); err != nil {
+					node.X = explicit
+				} else {
+					sites = append(sites, derefFieldAddressSite{selector: node})
+				}
+			}
+
+			rewritePath(ast.Unparen(node.X), true)
+		}
 
 		return true
 	})
 
 	return sites
+}
+
+// pointerMethodSelection reports whether selector selects a method declared with a pointer receiver, whose call takes
+// the address of its receiver implicitly.
+func pointerMethodSelection(selector *ast.SelectorExpr, info *types.Info) bool {
+	selection, ok := info.Selections[selector]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	method, ok := selection.Obj().(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	recv := method.Type().(*types.Signature).Recv()
+
+	if recv == nil {
+		return false
+	}
+
+	_, isPointer := types.Unalias(recv.Type()).(*types.Pointer)
+
+	return isPointer
+}
+
+// explicitAddressPromotedMethodBase returns x for a pointer method selected off an explicit address `(&x)` of a
+// variable where the method is promoted through embeds that are all values, so `(&x).M` is `x.M`. Every one of
+// those embeds lives in x's own storage: through an embedded pointer the method's receiver is not x's at all, and the
+// explicit form already converts as the implicit one does there. A composite literal is not addressable, and keeps
+// its form.
+func explicitAddressPromotedMethodBase(selector *ast.SelectorExpr, info *types.Info) (ast.Expr, bool) {
+	prefix, ok := ast.Unparen(selector.X).(*ast.UnaryExpr)
+
+	if !ok || prefix.Op != token.AND {
+		return nil, false
+	}
+
+	base := ast.Unparen(prefix.X)
+
+	if _, literal := base.(*ast.CompositeLit); literal {
+		return nil, false
+	}
+
+	selection := info.Selections[selector]
+	path := selection.Index()
+
+	if len(path) < 2 {
+		return nil, false
+	}
+
+	owner := info.TypeOf(base)
+
+	for _, index := range path[:len(path)-1] {
+		if owner == nil {
+			return nil, false
+		}
+
+		structType, ok := types.Unalias(owner).Underlying().(*types.Struct)
+
+		if !ok || index >= structType.NumFields() {
+			return nil, false
+		}
+
+		owner = structType.Field(index).Type()
+
+		if _, isPointer := types.Unalias(owner).Underlying().(*types.Pointer); isPointer {
+			return nil, false
+		}
+	}
+
+	switch base.(type) {
+	case *ast.StarExpr, *ast.UnaryExpr:
+		return &ast.ParenExpr{Lparen: base.Pos(), X: base, Rparen: base.End() - 1}, true
+	}
+
+	return base, true
 }
 
 // derefFieldAddressBase returns x for a field selected off `(*x)` where x's type is a pointer to a struct, or off an
@@ -202,11 +319,11 @@ func recordImplicitSelector(fset *token.FileSet, pkg *types.Package, selector *a
 
 	checked, ok := scratch.Selections[selector]
 
-	if !ok || checked.Kind() != types.FieldVal {
+	if _, method := field.(*types.Func); !ok || (checked.Kind() != types.FieldVal && !(method && checked.Kind() == types.MethodVal)) {
 		return fmt.Errorf("`%s` does not select a field", types.ExprString(selector))
 	}
 
-	if field != nil && checked.Obj() != field {
+	if field != nil && funcOrigin(checked.Obj()) != funcOrigin(field) {
 		return fmt.Errorf("`%s` selects %s, not %s", types.ExprString(selector), checked.Obj(), field)
 	}
 
