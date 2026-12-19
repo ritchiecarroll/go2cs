@@ -3224,13 +3224,19 @@ explicitly before the call, so that in Go too the write does not reach what the 
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
      seat. -->
 
-## A method value of a method a generic defined type promotes does not build {#a-method-value-of-a-method-a-generic-defined-type-promotes-does-not-build}
+## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
-A type defined over a generic struct (`type G[T any] base[T]`) promotes the methods of the struct's embedded fields,
-as Go says. Calling one works: `g.Set(1)`. A method VALUE of one, `f := g.Set` or `f := (&g).Set`, does not
-build: the converted C# names `Ꮡg.Set`, which the pointer box does not have (CS1061), because go2cs emits no
-promoted method-set entries for a generic defined type. A type defined over a non-generic struct, or over an
-instantiation such as `type G base[int]`, is not affected.
+A type defined over a struct promotes the methods of the struct's embedded fields, as Go says, and calling one works:
+`g.Set(1)`. For two such types a method VALUE of one does not build, because go2cs emits no promoted method-set
+entries for them:
+
+- a generic defined type (`type G[T any] base[T]`): `f := g.Set` or `f := (&g).Set` names `Ꮡg.Set`, which the
+  pointer box does not have (CS1061);
+- a type defined in a function body (`type local base` inside `main`): `f := l.Set` names `Ꮡl.Set` (CS1061), and
+  `f := (&l).Set` binds no `Set` for the box (CS1929).
+
+A type defined at package level over a non-generic struct, or over an instantiation such as `type G base[int]`, is
+not affected.
 
 Workaround: bind the method through the embedded field (`f := g.inner.Set`), or wrap the call in a function
 literal (`f := func(v int) { g.Set(v) }`). Both convert, and run as Go does.
@@ -3239,6 +3245,32 @@ literal (`f := func(v int) { g.Set(v) }`). Both convert, and run as Go does.
      on `gdefined[string]` both emit `var gf = Ꮡg.Set;`, CS1061 at build. definedTypePromotedForwarders.go states the
      gap ("Not covered: a generic defined type"). Both workarounds verified end to end at 518e07c40e's converter: they
      build and print 42 and 43 as go run does (runs/dset/e2e). Pin: TestGenericDefinedMethodValueKnownIssuePinned
+     (src/go2cs/genericDefinedMethodValuePin_test.go). -->
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
+     entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
+     definedTypePromotedForwarders.go:37#e6abe8 states ("Not covered: a generic defined type, and a type declared in a function
+     body"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
+     build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
+
+## A method value off a dereferenced pointer receiver does not build {#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build}
+
+Inside a method with a pointer receiver, a method value taken off the explicitly dereferenced receiver,
+`f := (*p).Set` where `Set` has a pointer receiver, does not build when the method uses `p` only through that
+dereference. go2cs gives such a method the value-receiver form (`this ref T p`), and the method value then asks for
+the receiver's pointer, which that form does not have (CS0411 on `p.nilcheck()`). The same method value outside a
+method, `g := (*q).Set`, and the call `(*p).Set(1)` are not affected.
+
+Workaround: write the implicit form, `f := p.Set`, or wrap the call in a function literal
+(`f := func(v int) { (*p).Set(v) }`). Both convert, and run as Go does.
+<!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 2 "R4", via COORD 20261219T165727Z,
+     "If R4 is not small, it gets a KnownIssues entry plus a pin; say which"): R4 is not this seat's receiver-path
+     mechanism. It is the receiver-FORM choice: the method body reads p only through `(*p)`, so the method takes `this
+     ref T`, and the method value of `(*p).Set` emits `p.nilcheck().Set`. A plain struct's own pointer method shows it
+     as well as a promoted one (runs/dset/e2e5, e2e4), so the class is wider than promotion; e1e1c70955 and 1f0dc3eb2d
+     emit the same bytes. The candidate cure, rewriting every `(*x).M` method value to `x.M`, changes the emission of
+     every such value in the corpus (`q.nilcheck().Set` outside a method among them), a footprint this seat did not
+     measure, so it is listed rather than folded. Local forms and both workarounds verified end to end at 1f0dc3eb2d
+     (runs/dset/e2e7: 20 21 22 23, as go run). Pin: TestDerefReceiverMethodValueKnownIssuePinned
      (src/go2cs/genericDefinedMethodValuePin_test.go). -->
 
 ## Issues in older versions {#issues-in-older-versions}

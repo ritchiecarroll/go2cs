@@ -20,9 +20,10 @@ import (
 // TestGenericDefinedMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a method a
 // generic defined type promotes (`type G[T any] gbase[T]`, gbase embedding a struct whose Set has a pointer
 // receiver): `Ꮡg.Set`, a member the box does not have (CS1061), because no promoted method-set entries are emitted for
-// a generic defined type (definedTypePromotedForwarders.go, "Not covered"). docs/KnownIssues.md discloses it. The call
-// `g.Set(1)` beside it converts and runs. The pin exists so a change to this emission, the fix included, fails here and
-// points at the entry, which must then be updated or retired.
+// a generic defined type (definedTypePromotedForwarders.go, "Not covered"). A type defined in a function body has the
+// same gap and the same method values: `l.Set` (CS1061) and `(&l).Set` (CS1929). docs/KnownIssues.md discloses both.
+// The calls beside them convert and run. The pin exists so a change to this emission, the fix included, fails here
+// and points at the entry, which must then be updated or retired.
 func TestGenericDefinedMethodValueKnownIssuePinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -45,12 +46,23 @@ type gbase[T any] struct {
 
 type gdefined[T any] gbase[T]
 
+type base struct{ inner }
+
 func main() {
 	var g gdefined[string]
 	g.Set(1)
 	gf := g.Set
 	gf(2)
 	fmt.Println(g.v)
+
+	type local base
+	var l local
+	l.Set(3)
+	lf := l.Set
+	lf(4)
+	la := (&l).Set
+	la(5)
+	fmt.Println(l.v)
 }
 `)
 
@@ -80,13 +92,16 @@ func main() {
 
 	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "genmethodvalue", "main.cs"))
 
-	const entry = "docs/KnownIssues.md#a-method-value-of-a-method-a-generic-defined-type-promotes-does-not-build"
+	const entry = "docs/KnownIssues.md#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build"
 
 	for _, arm := range []struct {
 		name, want string
 	}{
 		{"the call binds through the embed", "Ꮡg.of(gdefined<@string>.Ꮡinner).Set(1);"},
 		{"the method value names a member the box does not have", "var gf = Ꮡg.Set;"},
+		{"the function-local call binds through the embed", "Ꮡl.of(main_local.Ꮡinner).Set(3);"},
+		{"the function-local method value names a member the box does not have", "var lf = Ꮡl.Set;"},
+		{"the function-local method value off the address binds no extension", "var la = (nint p1) => recvʗ1.Set(p1);"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -94,7 +109,104 @@ func main() {
 	}
 
 	if strings.Contains(main, "GoPromoted") {
-		t.Errorf("a promoted method-set entry is emitted for the generic defined type")
+		t.Errorf("a promoted method-set entry is emitted for the generic or the function-local defined type")
+	}
+
+	// The entry the pin points at exists under that anchor.
+	docs, err := os.ReadFile(filepath.Join("..", "..", "docs", "KnownIssues.md"))
+
+	if err != nil {
+		t.Fatalf("read docs/KnownIssues.md: %v", err)
+	}
+
+	if anchor := entry[strings.Index(entry, "#")+1:]; !strings.Contains(string(docs), "{#"+anchor+"}") {
+		t.Errorf("docs/KnownIssues.md has no {#%s} anchor", anchor)
+	}
+
+	if t.Failed() {
+		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\nmain.cs:\n%s",
+			entry, main)
+	}
+}
+
+// TestDerefReceiverMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a pointer
+// method taken off the explicitly dereferenced receiver inside a pointer-receiver method (`f := (*p).Set`): the method
+// gets the value-receiver form (`this ref plain p`), since its body reads p only through the dereference, and the
+// method value then calls `p.nilcheck()` on the ref value, which binds no overload (CS0411). The implicit spelling
+// `p.Set` gives the method its box and builds; so does `(*q).Set` outside a method. docs/KnownIssues.md discloses it.
+// The pin exists so a change to this emission, the fix included, fails here and points at the entry, which must then
+// be updated or retired.
+func TestDerefReceiverMethodValueKnownIssuePinned(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/derefrecvvalue\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "fmt"
+
+type plain struct{ v int }
+
+func (p *plain) Set(v int) { p.v = v }
+
+func (p *plain) viaDeref() func(int) {
+	f := (*p).Set
+	return f
+}
+
+func (p *plain) twinImplicit() func(int) {
+	f := p.Set
+	return f
+}
+
+func main() {
+	p := &plain{}
+	p.viaDeref()(1)
+	p.twinImplicit()(2)
+	fmt.Println(p.v)
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "derefrecvvalue", "main.cs"))
+
+	const entry = "docs/KnownIssues.md#a-method-value-off-a-dereferenced-pointer-receiver-does-not-build"
+
+	for _, arm := range []struct {
+		name, want string
+	}{
+		{"the method takes the value-receiver form", "viaDeref(this ref plain p)"},
+		{"the method value calls nilcheck on the ref value", "var f = p.nilcheck().Set;"},
+		{"the implicit twin takes the box", "twinImplicit(this ж<plain> Ꮡp)"},
+	} {
+		if !strings.Contains(main, arm.want) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
 	}
 
 	// The entry the pin points at exists under that anchor.
