@@ -38,32 +38,34 @@ The nine empty `.s` files are kept: they let Go accept the two bodyless declarat
 
 ## Interface values
 
-The original reads and writes an interface value's two machine words, its type word and its data word, through
-`unsafe.Pointer`. A converted program cannot. Until go2cs offers those words directly, the fork models them through
-package `reflect` (unsafe_eface.go):
+The fork reads an interface value's two machine words, its type word and its data word, as the original does, through
+`(*eface)(unsafe.Pointer(&i))` (unsafe_eface.go). Under Go that is the runtime's own header. A converted program is
+served the same view by go2cs:
 
-- The type word is a pointer to a tag allocated once per `reflect.Type` and kept in a registry, so two values of one
-  dynamic type answer the same word, as Go's type word does, and the word maps back to its `reflect.Type`.
-- The data word is the pointer itself for a pointer type, as in Go. For every other type it points to a fresh variable
-  holding a copy of the value. A data word is therefore never an identity: two reads of one value answer two words.
-- `LikePtr`, which tells a caller whether the data word is the value itself, is true only for pointer types, to match.
-  That is the one difference from the original that a caller can see (see [Known differences](#known-differences)).
+- The type word is the dynamic type's descriptor, the one `reflect.TypeOf` hands out, so two values of one dynamic type
+  answer the same word. A map from type word to `reflect.Type`, filled as the fork takes words, names a word back.
+- The data word is the pointer itself for a pointer type, as in Go. Under go2cs it points to a fresh copy of the value
+  for every other type, so two reads of one value answer two words.
+- `LikePtr`, which tells a caller whether the data word is the value itself, follows the words the program is given: the
+  original's answer under Go, true only for pointer types under go2cs. See [Known differences](#known-differences).
+
+The header is always written whole, because go2cs does not commit a store to one word of it.
 
 ## What changed, and nothing else
 
 | File | Change |
 |:--|:--|
-| `unsafe_eface.go` | The interface model above: `rtypeOf`, `typeOfRType`, `dataOf`, `dataIsNil`, `unpackEFace`, `packEFace`. `addrOf` and `valueAt` turn an addressable `reflect.Value` into a pointer and back, through `reflect.NewAt`. |
+| `unsafe_eface.go` | The interface model above: `rtypeOf`, `typeOfRType`, `typeOfEFace`, `likePtr`, `dataIsNil`, `unpackEFace`, `packEFace`. `addrOf` and `valueAt` turn an addressable `reflect.Value` into a pointer and back, through `reflect.NewAt`. |
 | `reflect2.go` | Type caches, `PtrOf`, `RTypeOf` and `IsNil` use the model above. |
 | `unsafe_type.go`, `unsafe_field.go`, `unsafe_map.go`, `unsafe_slice.go` | Type words come from `rtypeOf`. The type-mismatch panic names both types through `typeOfRType`, with the original's text. |
 | `unsafe_link.go` | Eight directives and the `hiter` struct are gone. `unsafe_New` and `typedmemmove` are Go functions over package `reflect`. |
 | `go_above_118.go`, `go_above_19.go` | `mapiterinit` and `makemap` are gone. `go_below_118.go` is removed. |
 | `type_map.go` | `loadGoTypes` writes the interface header whole, where the original stores its data word alone. Under Go the two are the same write. Under go2cs a store to one word of a reinterpreted interface is not committed, so the original's form would lose it; `typelinks2` lists no types there, so the loop does not run today. |
-| `unsafe_map.go` | Make, set, get and iterate go through `reflect.MakeMapWithSize`, `SetMapIndex`, `MapIndex` and `MapRange`. `IsNil` and `UnsafeIndirect` read the map variable. `LikePtr` is false. |
+| `unsafe_map.go` | Make, set, get and iterate go through `reflect.MakeMapWithSize`, `SetMapIndex`, `MapIndex` and `MapRange`. `IsNil` and `UnsafeIndirect` read the map variable. `LikePtr` follows the data words. |
 | `unsafe_slice.go` | Make, set, get, append, grow, length, capacity and set-nil go through package `reflect`. Three methods keep the original's tolerance of a nil receiver, which json-iterator's base64 codec relies on, for its `[]byte` slices. |
-| `unsafe_array.go` | Element get and set go through `reflect.Value.Index`. An index past the array's end answers a fresh element nothing reads back: json-iterator asks for element 0 of a `[0]T` before it reads anything, and the original answers an address outside the array there with no check. `likePtr` is false. |
-| `unsafe_struct.go` | `likePtr` is false. |
-| `unsafe_ptr.go` | `UnsafeIsNil` reads the pointer variable. `UnsafeIndirect` reads one pointer word for a pointer type, as the original does, because json-iterator passes it the address of its own `unsafe.Pointer` parameter; for a chan or func it reads the variable. `LikePtr` is true only for pointer types. |
+| `unsafe_array.go` | Element get and set go through `reflect.Value.Index`. An index past the array's end answers a fresh element nothing reads back: json-iterator asks for element 0 of a `[0]T` before it reads anything, and the original answers an address outside the array there with no check. `likePtr` follows the data words. |
+| `unsafe_struct.go` | `likePtr` follows the data words. |
+| `unsafe_ptr.go` | `UnsafeIsNil` reads the pointer variable. `UnsafeIndirect` reads one pointer word for a pointer type, as the original does, because json-iterator passes it the address of its own `unsafe.Pointer` parameter; for a chan or func it reads the variable. `LikePtr` follows the data words. |
 | `unsafe_iface.go` | `UnsafeIndirect` and `UnsafeIsNil` of a non-empty interface read the variable through package `reflect`. |
 
 Each changed file carries a notice saying so. The algorithm of every other method is untouched.
@@ -90,29 +92,28 @@ result; nothing it prints depends on an address or on map iteration order. It re
   every type above plus a func, structs of one and two pointers, `[1]int`, `[2]*int`, `int`, `string`, `*string` and a
   second map.
 
-Measured 2026-12-07 with Go 1.26.11 on windows/amd64:
+Measured on windows/amd64:
 
-- Both outputs are 110 lines (sha256 prefixes 02b4dafbc143bcb2 for the original, 1c94ea5207565abc for the fork). They
-  differ on exactly six lines, every one a `LikePtr` answer (see [Known differences](#known-differences)); every other
-  line is byte-identical, so `check.sh` exits 1 and prints those six.
-- Negative control: `UnsafeGetIndex` of an array answering element `index+1` made two more lines differ, naming
-  `GetIndex(2)` and `UnsafeGetIndex(1)`. Restored byte for byte (sha256 equal).
+- 2026-12-19, Go 1.26.12: both outputs are 110 lines and byte-identical, `LikePtr` included. `check.sh` prints IDENTICAL
+  and exits 0.
+- Negative controls: `UnsafeGetIndex` of an array answering element `index+1` made two lines differ, naming
+  `GetIndex(2)` and `UnsafeGetIndex(1)` (2026-12-07); `loadGoTypes` writing the old data word back made the three
+  `TypeByName` lines that find a type answer "not found" (2026-12-18). Each was restored byte for byte.
 - json-iterator v1.1.12's whole test suite under Go, against the original and against the fork: 1287 tests each, the
-  same verdict for every test (pass 1276, fail 6, skip 5; the six failures are json-iterator's own under this Go
-  release). Subtest names that print a pointer address are compared with the address masked.
+  same verdict for every test. Subtest names that print a pointer address are compared with the address masked.
 - `go vet` reports the same single warning on the fork as on the original (`NoEscape`, reflect2.go, unchanged).
-- Converted by go2cs (`-recurse`, Release, windows/amd64), the fork's identity program printed its first 31 lines as
-  the fork does under Go, then stopped at the `[][2]byte` append: the converted standard library names that slice's
-  type `[][]uint8`, without the array length, so the fork's type check refuses the element. That is a go2cs
-  limitation outside the fork, and the converted program reaches nothing after it.
+- 2026-12-18, converted by go2cs (`-recurse`, Release): the fork's identity program runs to its end and prints 110
+  lines, 101 of them as Go does. The nine others are under [Known differences](#known-differences).
 
 ## Known differences
 
-`LikePtr` answers false where the original answers true for every non-pointer type that Go stores directly in an
-interface's data word: maps, chans, funcs, and arrays and structs whose only element is one of those or a pointer.
-Measured with the identity program:
+Under Go there is none the identity program can see. Converted by go2cs, nine of its lines differ:
 
-| Type | Original | Fork |
+- `TypeByName` finds no type, where Go finds `main.outer`, `main.inner` and `reflect.Value`: a .NET process has no table
+  of the program's types for `typelinks2` to list.
+- `LikePtr` answers false for every non-pointer type that Go stores directly in an interface's data word:
+
+| Type | Under Go | Converted |
 |:--|:--|:--|
 | `map[string]int`, `map[int]bool` | true | false |
 | `chan int` | true | false |
@@ -121,17 +122,15 @@ Measured with the identity program:
 | `struct { P *int }` | true | false |
 | `*int`, `*string`, and every type that was false | unchanged | unchanged |
 
-The fork's own data words make false the correct answer for it: a caller that reads `LikePtr` as true treats the data
-word as the value itself, and in this fork that word points to a copy. json-iterator, the one caller measured, reads it
-once, to decide whether to wrap an encoder, and its test suite gives the same verdicts with the fork's answers.
-
-This difference ends when the interface model moves to go2cs's own interface words; `LikePtr` then answers as the
-original does, and `identity/check.sh` reads IDENTICAL.
+False is the correct answer there: the data word go2cs serves points to a copy, and a caller that reads `LikePtr` as
+true treats the word as the value itself. Measured converted with json-iterator v1.1.12, which reads `LikePtr` once to
+decide whether to wrap an encoder: `Marshal` of a `map[string]int`, a `map[int]bool`, a `[1]*int` and a
+`struct { P *int }` each gives Go's output over the fork, and each panics with the answer forced to true.
 
 ## Cost
 
-Map, slice, array and field access go through package `reflect` instead of raw memory, and every non-pointer value
-read through an interface is copied once, so the fork is slower than the original under Go. The results do not change.
+Map, slice, array and field access go through package `reflect` instead of raw memory, so the fork
+is slower than the original under Go. The results do not change.
 
 ## License
 
