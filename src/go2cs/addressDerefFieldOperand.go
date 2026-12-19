@@ -47,8 +47,11 @@ type derefFieldAddressSite struct {
 // (Indirect); a rewrite that would not check as the same field is not made. A pointer method's RECEIVER is an address
 // operand as well, since the call takes its address: `(&d).inner.Set(1)` is `d.inner.Set(1)`, whose explicit form
 // boxed a copy of `d.inner` and dropped the write, and `(&d).Set(1)` with Set promoted through value embeds is
-// `d.Set(1)`, whose explicit form spelled the embed on the box (`(Ꮡd).inner.Set(1)`, CS1061). It returns loaded, for
-// the range-over-func lowering that follows it.
+// `d.Set(1)`, whose explicit form spelled the embed on the box (`(Ꮡd).inner.Set(1)`, CS1061). A dereference on the
+// receiver's path is rewritten too -- `(*op).base.inner.Set` as a method value, an argument, a deferred or go call,
+// or a call for its method's value boxed a copy of `(*op).base` -- except under a void call STATEMENT, which binds the
+// receiver in place through the ref chain and keeps its form. It returns loaded, for the range-over-func lowering
+// that follows it.
 func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*packages.Package {
 	sites := map[*ast.File][]derefFieldAddressSite{}
 
@@ -129,11 +132,21 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 		}
 	}
 
-	// The selectors a call names as its function, visited before the selectors themselves.
+	// The selectors a call names as its function, and those a void call STATEMENT names, visited before the
+	// selectors themselves.
 	called := map[*ast.SelectorExpr]bool{}
+	voidStatement := map[*ast.SelectorExpr]bool{}
 
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch node := node.(type) {
+		case *ast.ExprStmt:
+			if call, ok := ast.Unparen(node.X).(*ast.CallExpr); ok {
+				if selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
+					if signature, ok := info.TypeOf(selector).(*types.Signature); ok && signature.Results().Len() == 0 {
+						voidStatement[selector] = true
+					}
+				}
+			}
 		case *ast.CallExpr:
 			if selector, ok := ast.Unparen(node.Fun).(*ast.SelectorExpr); ok {
 				called[selector] = true
@@ -147,8 +160,11 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 			// too: `(&d).inner.Set(1)` is `d.inner.Set(1)`, whose receiver the field rewrite reaches. A method
 			// promoted through value embeds off an explicit address is the variable's method (`(&d).Set(1)` is
 			// `d.Set(1)`), checked apart as the field is, in a CALL: a method value off the explicit address already
-			// binds the box itself, and keeps its form. A dereference on the receiver's path keeps its form too: the
-			// call form of `(*(r)).c.Inc()` holds the address-chain hunt's K5 cure, and binds in place as it is.
+			// binds the box itself, and keeps its form. A dereference on the receiver's path is rewritten as on any
+			// address operand's -- `(*dp).base.inner.Set` is `dp.base.inner.Set` -- since a method value, an argument, a
+			// deferred or go call, or a call whose method returns a value otherwise takes the receiver's address off a
+			// box over a COPY of `(*dp).base`. A void call STATEMENT keeps the dereference: it binds the receiver in
+			// place through the ref chain (K5's `(*(r)).c.Inc()`, the address-chain hunt's cure), and is right as it is.
 			if !pointerMethodSelection(node, info) {
 				break
 			}
@@ -164,7 +180,7 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 				}
 			}
 
-			rewritePath(ast.Unparen(node.X), true)
+			rewritePath(ast.Unparen(node.X), voidStatement[node])
 		}
 
 		return true
