@@ -58,6 +58,7 @@ func resetPackageState(pkg *packages.Package) {
 	cgoRouteExportFuncs = nil
 	cgoCheckClosures = nil
 	currentPackagePath = pkg.PkgPath
+	invalidTypeCurrentPackage = pkg
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
 	currentPackageGorootVendored = false
 	currentPackageOutsideGoroot = pkg.Dir != "" && !isPathUnder(pkg.Dir, filepath.Join(build.Default.GOROOT, "src"))

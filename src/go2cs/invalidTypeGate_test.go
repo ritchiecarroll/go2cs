@@ -246,7 +246,7 @@ var Value dep.T
 		t.Fatalf("a conversion that wrote `invalid type` into its C# passed the gate:\n%s", mainCs)
 	}
 
-	for _, want := range []string{"example.com/app/inner", "could not import example.com/dep"} {
+	for _, want := range []string{"var held", "example.com/app/inner", "could not import example.com/dep"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the refusal does not name %q:\n%v", want, err)
 		}
