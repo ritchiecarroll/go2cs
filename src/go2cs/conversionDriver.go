@@ -272,6 +272,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			}
 
 			recordUntypedOperands(pkg)
+
+			// Named by the invalid-type gate if a type this package could not resolve reaches the emission (invalidTypeGate.go).
+			recordInvalidTypeContext(pkg)
 		}
 	}
 
@@ -1093,6 +1096,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		//
 		// Riding the existing error return is deliberate: main.go already turns it into a nonzero
 		// exit, so no new call site can forget to check the gate.
+		// A type go/types could not resolve, written as its `invalid type` placeholder, first: an import that did not
+		// load is a cause the gates below would only show the effects of (invalidTypeGate.go).
+		if err := invalidTypeError(); err != nil {
+			return err
+		}
+
 		// An ambiguous imported lift (GO2CS2020) first: its sites are among the unresolved ones, and this names why.
 		if err := ambiguousImportedLiftError(); err != nil {
 			return err

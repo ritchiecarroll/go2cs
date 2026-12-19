@@ -1846,6 +1846,12 @@ func convertToCSDeclaredTypeName(typeName string) string {
 func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) string {
 	typeName = strings.TrimPrefix(typeName, "~")
 
+	// Every type name is rendered here, so this is where the invalid-type gate sees go/types' placeholder reach the
+	// emission, whichever path wrote it (invalidTypeGate.go).
+	if strings.Contains(typeName, invalidTypePlaceholder) {
+		recordInvalidTypeRender()
+	}
+
 	if strings.HasPrefix(typeName, "untyped ") {
 		typeName = strings.TrimPrefix(typeName, "untyped ")
 
