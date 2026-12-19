@@ -221,6 +221,74 @@ public class FriendBridgeBoxReceiverTests
     }
 
     [TestMethod]
+    public void AVerbatimReceiverNamesTheStruct()
+    {
+        // A Go name that is a C# keyword is written verbatim: `ж<@event>`, `ref @lock<T>`. The symbol's Name carries
+        // no `@`, so the pre-filter compares the spelled name without it, or the receiver never reaches the binding.
+        Compilation compilation = Compile(
+            """
+            namespace go
+            {
+                public static partial class sync_package { public partial struct @event { } public partial struct @lock<T> { } }
+            }
+            """,
+            """
+            using go;
+            using static go.sync_package;
+
+            static partial class sync_internal_test_package
+            {
+                internal static int Fire(this ж<@event> Ꮡe) => 0;
+                internal static int FireQualified(this ж<global::go.sync_package.@event> Ꮡe) => 0;
+                internal static int Peek(this ref @event e) => 0;
+                internal static int Hold<T>(this ж<@lock<T>> Ꮡl) => 0;
+                internal static int Look<T>(this ref @lock<T> l) => 0;
+                internal static int Other(this ж<poolChain> Ꮡc) => 0;
+            }
+            """);
+
+        INamedTypeSymbol @event = Struct(compilation, "go.sync_package+event");
+        INamedTypeSymbol @lock = Struct(compilation, "go.sync_package+lock`1");
+        HashSet<string> eventBox = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(@event, compilation);
+        HashSet<string> lockBox = StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(@lock, compilation);
+
+        Assert.IsTrue(eventBox.Contains("Fire"), "ж<@event> names event");
+        Assert.IsTrue(eventBox.Contains("FireQualified"), "ж<global::go.sync_package.@event> names event");
+        Assert.IsFalse(eventBox.Contains("Other"), "a different receiver type must not match");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(@event, compilation).Contains("Peek"),
+            "ref @event names event");
+        Assert.IsTrue(lockBox.Contains("Hold"), "ж<@lock<T>> names lock");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(@lock, compilation).Contains("Look"),
+            "ref @lock<T> names lock");
+    }
+
+    [TestMethod]
+    public void AVerbatimAliasNamesTheStruct()
+    {
+        // The alias arms compare the alias's ValueText, which carries no `@`: a keyword alias spelled `ж<@checked>`
+        // names the struct the alias binds, in the file that declares it and through a global using.
+        Compilation compilation = Compile(
+            """
+            global using @fixed = global::go.sync_package.poolDequeue;
+            """,
+            """
+            using go;
+            using @checked = global::go.sync_package.poolChain;
+
+            static partial class sync_internal_test_package
+            {
+                internal static bool PushHead(this ж<@checked> Ꮡc, object val) => true;
+                internal static bool PopTail(this ref @fixed d) => true;
+            }
+            """);
+
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolChain"), compilation).Contains("PushHead"),
+            "ж<@checked> binds poolChain through the file's alias");
+        Assert.IsTrue(StructDeclarationSyntaxExtensions.GetRefReceiverMethodNamesBySimpleName(Struct(compilation, "go.sync_package+poolDequeue"), compilation).Contains("PopTail"),
+            "ref @fixed binds poolDequeue through another file's global using");
+    }
+
+    [TestMethod]
     public void AQualifiedGenericLookupMatchesAVerbatimName()
     {
         // NIT 2 of the follow-up's review: a Go name that is a C# keyword is written verbatim, `@event`, in the
