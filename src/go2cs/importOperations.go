@@ -528,6 +528,18 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 		// Standard library packages are located in GOROOT
 		isStdLib := pkg.Goroot && !build.IsLocalImport(importPath)
 
+		// A module-cache dependency takes the loader's mapping: a version-free $(go2csPath)pkg/<import-path>,
+		// where ModuleConverter writes it. go/build resolves one from inside the importing module (importContext),
+		// and the GOPATH/pkg rewrite below would keep the cache's <module>@<version> segment, or emit a relative
+		// path into the read-only cache when GOMODCACHE sits outside GOPATH. Stdlib goes first: a
+		// GOTOOLCHAIN-installed toolchain lives in the module cache too.
+		if !isStdLib && isPathUnder(pkg.Dir, goModCacheDir()) {
+			if info, ok := getLocalModulePackageInfo(importPath, options); ok {
+				result[importPath] = info
+				continue
+			}
+		}
+
 		sourceDir := pkg.Dir
 		var targetDir string
 
