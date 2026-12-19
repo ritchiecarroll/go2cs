@@ -311,4 +311,14 @@ re-read there, os-matrix `sweep-shard` run 48384161653, filter `reflect`: PASS, 
 18 disclosed, 18 divergent, 0 undisclosed, on osx-arm64 and osx-x64 alike. The row banks `darwin: 448 + 18` (it read
 `446 + 20` before); every cell is read from the run's comparison artifacts.
 
+## reflect after the TestPtrToGC retirement (`reread/P2-RFXbc.tsv`, a re-dispatch of `P2-RFXb`, COORD 2026-12-17)
+
+TestPtrToGC passes once a defined pointer type is a struct over its box (option A, `claude/r-defined-ptr-struct`), so
+`Convert(**uintptr -> *T)` aliases. At the seat tip `5d3f9c0b92` both RIDs read 449 matched + 17 disclosed against the
+row's expectation of 448 + 18, so the sweep word was DISC: os-matrix `sweep-shard` run 50111323912, filter `reflect`,
+timeout 100m, 466 verdicts, 17 divergent, 0 undisclosed, on osx-arm64 (1217 s) and osx-x64 (3223 s) alike, with the
+same 17 failing names as P2-RFXb's 18 less TestPtrToGC. The osx-x64 leg of the 45m run 50094341225 timed out with no
+comparison record and is not cited. The row banks `darwin: 449 + 17` (it read `448 + 18` before); every cell is read
+from the run's job logs.
+
 <!-- {% endraw %} -->

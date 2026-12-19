@@ -16,7 +16,7 @@ internal static nint Len⁔(/*this*/ Name n) { return len(n); }
 
 public delegate nint Handler(nint _);
 
-internal static nint Run⁔(/*this*/ Handler h, nint x) {
+internal static partial nint Run⁔(/*this*/ Handler h, nint x) {
     if (h == nil) {
         return -1;
     }

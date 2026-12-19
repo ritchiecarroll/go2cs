@@ -49,7 +49,7 @@ internal static ShakeHash Clone(this ref shake s) {
     return new shakeжShakeHash(Ꮡc);
 }
 
-internal static void main() {
+internal static partial void main() {
     ShakeHash h = new shakeжShakeHash(Ꮡ(new shake()));
     h.Write(slice<byte>("abc"u8));
     fmt.Println(h.BlockSize(), h.Size(), h.Sum(default));

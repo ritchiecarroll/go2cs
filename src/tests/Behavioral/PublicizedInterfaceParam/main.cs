@@ -16,7 +16,7 @@ public static @string Describe(this Label l) {
     return "label:"u8 + l.text;
 }
 
-public static @string Show(describer d) {
+public static partial @string Show(describer d) {
     return d.Describe();
 }
 

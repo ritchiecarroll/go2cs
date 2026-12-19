@@ -38,6 +38,16 @@ public record MethodInfo
 
     public bool IsRefRecv { get; init; }
 
+    // How many embeds below its receiver type Go reaches the method, from a [GoPromoted(Depth = N)] mark: the converter
+    // writes one on each Go method set entry of a defined type over a struct (`type D Gn[int]`, whose Decode Gn promotes
+    // from X: Depth 1). 0 for a method the type declares and for a forwarder that does not say. A walk that ranks
+    // promotions by depth reads the entry there, not as a method the type declares (EntryDepthOf).
+    public int EntryDepth { get; init; }
+
+    // How far below the enclosing struct Go reaches a method the struct promotes from another package: the embed's depth
+    // plus the method's own EntryDepth. The cross-package forwarder writes it in its [GoPromoted(Depth = N)] mark.
+    public int GoDepth { get; init; }
+
     // Each parameter's by-ref modifier as source spells it ("ref ", "out ", "in " or ""), parallel to Parameters, so a
     // forwarder that passes the parameters on keeps them by reference (RecvGenerator's box overload of a `this ref`
     // method with another `ref` parameter was CS1620). Filled by the syntax harvest; empty where a builder leaves it.
@@ -492,6 +502,7 @@ public static class MethodSyntaxExtensions
             GenericTypes = string.Join(", ", typeParameters),
             TypeConstraints = typeConstraints,
             IsGoRecv = methodDeclaration.IsPointerSetMethod(semanticModel.Compilation.Assembly.IsHandOwnedPackage()),
+            EntryDepth = methodDeclaration.EntryDepth(),
 
             Parameters = methodDeclaration.ParameterList.Parameters.Select(param =>
             {
@@ -667,7 +678,8 @@ public static class MethodSyntaxExtensions
             GenericTypes = genericTypes,
             TypeConstraints = typeConstraints,
             IsRefRecv = methodSymbol.ReturnsByRef,
-            IsGoRecv = methodSymbol.IsPointerSetMethod()
+            IsGoRecv = methodSymbol.IsPointerSetMethod(),
+            EntryDepth = EntryDepthOf(methodSymbol)
         };
     }
 
@@ -738,6 +750,51 @@ public static class MethodSyntaxExtensions
 
     // Whether a declaration carries go.<name>Attribute, in any spelling the converter, the generators
     // or a hand-written file use: `GoRecv`, `GoRecvAttribute`, `go.GoRecv`, `global::go.GoRecv`.
+    // The Depth of a declaration's [GoPromoted(Depth = N)] mark (MethodInfo.EntryDepth), or 0.
+    private static int EntryDepth(this MethodDeclarationSyntax methodDeclaration)
+    {
+        foreach (AttributeSyntax attribute in methodDeclaration.AttributeLists.SelectMany(list => list.Attributes))
+        {
+            string text = attribute.Name.ToString();
+
+            if (text.StartsWith("global::", StringComparison.Ordinal))
+                text = text["global::".Length..];
+
+            if (text.StartsWith("go.", StringComparison.Ordinal))
+                text = text["go.".Length..];
+
+            if (text is not ("GoPromoted" or "GoPromotedAttribute") || attribute.ArgumentList is null)
+                continue;
+
+            foreach (AttributeArgumentSyntax argument in attribute.ArgumentList.Arguments)
+            {
+                if (argument.NameEquals?.Name.Identifier.Text == "Depth" && argument.Expression is LiteralExpressionSyntax { Token.Value: int depth })
+                    return depth;
+            }
+        }
+
+        return 0;
+    }
+
+    // The Depth of a method symbol's [GoPromoted(Depth = N)] mark (MethodInfo.EntryDepth), or 0: a method of a
+    // referenced assembly, or one a walk reads by symbol.
+    public static int EntryDepthOf(IMethodSymbol methodSymbol)
+    {
+        foreach (AttributeData attribute in methodSymbol.GetAttributes())
+        {
+            if (attribute.AttributeClass is not { Name: "GoPromotedAttribute", ContainingNamespace.Name: "go" })
+                continue;
+
+            foreach (KeyValuePair<string, TypedConstant> argument in attribute.NamedArguments)
+            {
+                if (argument.Key == "Depth" && argument.Value.Value is int depth)
+                    return depth;
+            }
+        }
+
+        return 0;
+    }
+
     private static bool HasGoAttribute(this MethodDeclarationSyntax methodDeclaration, string name) =>
         methodDeclaration.AttributeLists.SelectMany(list => list.Attributes).Any(attribute =>
         {

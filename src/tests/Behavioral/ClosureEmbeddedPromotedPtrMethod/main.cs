@@ -12,7 +12,7 @@ internal static void bump(this ref counter c) {
     c.n++;
 }
 
-internal static nint apply(Func<nint> f) {
+internal static partial nint apply(Func<nint> f) {
     return f();
 }
 

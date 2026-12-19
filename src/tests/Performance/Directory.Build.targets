@@ -18,7 +18,8 @@
     <TrimMode>partial</TrimMode>
   </PropertyGroup>
 
-  <!-- golib's Native AOT defaults: method body folding off and no native debug symbols, unless a project chose. A
+  <!-- golib's Native AOT defaults: method body folding off, no native debug symbols and (since 2026-12-15) concurrent
+       garbage collection off, unless a project chose. A
        NuGet consumer of the go.* packages gets them from go.lib.targets and a -recurse conversion from the
        Directory.Build.targets it generates; these projects reference golib's project and read neither, so until
        2026-12-13 the suite published with the .NET SDK's folding and symbols on, a configuration no user of a converted

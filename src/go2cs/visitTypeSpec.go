@@ -109,7 +109,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				showWarning("%s: generic type alias %s of an anonymous %s is not supported: its uses will not compile", v.fset.Position(typeSpec.Pos()), typeSpec.Name.Name, strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", typeSpecType), "*types.")))
 			}
 
-			v.writeOutputLn("// type %s", strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
+			v.writeDeclarationComment(strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
 			return
 		}
 
@@ -137,6 +137,18 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			if v.inFunction {
 				v.indentLevel--
 			}
+		}
+
+		// An alias of an interface only a constraint can name (`type CmpAlias = comparable`, `type NumAlias = Number`,
+		// `type Num = interface{ ~int | ~float64 }`), or a defined type over one, has no C# form either: C# declares
+		// such an interface generic in its implementer or not at all, so `global using CmpAlias = go.comparable;` was
+		// CS0305. Go uses the name only as a constraint, and a constraint reads through it to the interface it names
+		// (constraintDeclaredTarget), so the declaration emits the same one-line comment as a generic alias and no
+		// GoTypeAlias record. An anonymous target was lifted above, and a constraint written through the alias names
+		// that lift by its GoDynamicTypeLift record, in this package or an importer.
+		if isConstraintOnlyInterface(typeSpecType) {
+			v.writeDeclarationComment(oneLineDeclaration(v.getPrintedNode(typeSpec)))
+			return
 		}
 
 		// A `global using` RHS is the one rendering that lands at COMPILATION scope, so — unlike
@@ -472,8 +484,8 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 
 			// Over another package's named POINTER type (`type B lib.P`, with `type P *T` in lib) the defined type is
-			// a pointer type too, and takes the same-package arm's form (visitIdent): a pointer class over the
-			// underlying pointer, never a struct wrapping lib.P's class. A generic named pointer was refused before
+			// a pointer type too, and takes the same-package arm's form (visitIdent): a pointer struct over the
+			// underlying pointer, never a struct wrapping lib.P's wrapper. A generic named pointer was refused before
 			// this (genericNamedPointerRefusal.go).
 			if pointer, ok := rhsType.Underlying().(*types.Pointer); ok {
 				access := v.consumePendingTypeAccess()
@@ -488,10 +500,10 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				v.writePendingTypeDoc(target)
 
 				localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-				v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
+				v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
 
 				goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-				v.writeString(target, "%s%s%spartial class %s%s;", localName, goTypeAttr, access, getSanitizedIdentifier(name), goTypeComment)
+				v.writeString(target, "%s%s%spartial struct %s%s;", localName, goTypeAttr, access, getSanitizedIdentifier(name), goTypeComment)
 				v.writePendingTypeComment(target, identType)
 				target.WriteString(v.newline)
 				usesUnsafeCode = true
@@ -536,7 +548,8 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			// parameters and constraints, as every other generic defined kind does (visitArrayType,
 			// visitMapType); the GoType string names the instantiation in those parameters' terms.
 			typeParams, constraints := v.getGenericDefinition(identType)
-			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(rhsType))
+			typeParams = v.liftedDeclTypeParams(identType, typeParams)
+			inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+v.goTypeArgsAttr(identType)+wrapperValueCloneAttr(rhsType))
 
 			// cmd/cgo writes a C struct no preamble defines as a type over runtime/cgo's Incomplete (cmd/cgo gcc.go,
 			// `incomplete`), a zero-size type Go only ever holds by pointer. A converted package does not reference
@@ -585,7 +598,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			v.writePendingTypeDoc(target)
 
 			localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
-			v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
+			v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
 			// A defined POINTER-TO-ARRAY type carries the array's dims on the wrapper as TYPE-level descriptor
 			// cargo (increment E3 follow-up 7g): `[GoType("ж<array<byte>>")]` spells the pointee's managed type
 			// and nothing of its length, so a nil and a live value of `type P *[0]byte` synthesized two
@@ -600,7 +613,7 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 
 			goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
-			v.writeString(target, "%s%s%s%spartial class %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
+			v.writeString(target, "%s%s%s%spartial struct %s%s;", localName, goTypeAttr, dimsAttr, access, getSanitizedIdentifier(name), goTypeComment)
 			v.writePendingTypeComment(target, identType)
 			target.WriteString(v.newline)
 			usesUnsafeCode = true
@@ -664,8 +677,12 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 
 	name = v.liftLocalTypeDeclName(name)
 
+	// A lift out of a GENERIC function registers the CONSTRUCTED spelling, as visitStructType's lift does: every use
+	// resolves through liftedTypeMap and must name a bound type (`localSlice_ts<T>` for `type ts []T`), while the
+	// declaration keeps the bare name and writes the parameters itself (liftedDeclTypeParams). A local type that
+	// references none of the enclosing parameters registers the bare name, exactly as before.
 	if identType != nil {
-		v.liftedTypeMap[identType] = name
+		v.liftedTypeMap[identType] = name + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
 	}
 
 	return name, target, func() {
@@ -676,6 +693,20 @@ func (v *Visitor) liftLocalTypeDecl(name string, identType types.Type) (liftedNa
 		v.currentFuncPrefix.WriteString(target.String())
 		v.indentLevel = preLiftIndentLevel
 	}
+}
+
+// liftedDeclTypeParams is the type-parameter list a declaration liftLocalTypeDecl lifted writes: its own
+// (getGenericDefinition's typeParams) where it has one, else the enclosing function's parameters the local type
+// references, the list liftLocalTypeDecl registered on the constructed spelling. A lifted local type declares no
+// parameters of its own, so before this `type ts []T` inside `func f[T any]` lifted as a non-generic `f_ts` over an
+// unbound T (CS0246). Constraints stay empty, as for a lifted struct: the enclosing function's clause governs. At
+// package scope, or over a local type that references none, it is typeParams unchanged.
+func (v *Visitor) liftedDeclTypeParams(identType types.Type, typeParams string) string {
+	if typeParams != "" || !v.inFunction || identType == nil {
+		return typeParams
+	}
+
+	return liftedTypeParamList(v.localTypeUsedTypeParams(identType))
 }
 
 // liftLocalTypeDeclName is the NAMING half of liftLocalTypeDecl: it prefixes a function-local type
@@ -1061,7 +1092,13 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 	// `go` namespace in this package's closure or chain would capture the leading `go` (spf13/viper's
 	// record for its decodeHook field, typed by go-viper/mapstructure's DecodeHookFunc, beside the
 	// go.yaml.in/yaml/v3 import: CS0234).
-	return globalQualifyRooted(fmt.Sprintf("%s.%s_package.%s%s", RootNamespace, convertToCSTypeName(obj.Pkg().Path()), aliasName, DescriptorCarrierSuffix))
+	//
+	// The class is the one the declaring package is emitted in (packageClassPath), not one named for the import
+	// path's last element: gopkg.in/inf.v0 is `package inf`, class inf_package in namespace go.gopkg.@in.inf.v0, and
+	// the path alone spelled go.gopkg.@in.inf_package.v0_package (CS0234 in its test project's records).
+	qualified := getSanitizedImport(packageClassPath(obj.Pkg().Path(), obj.Pkg().Name())+PackageSuffix) + "." + aliasName + DescriptorCarrierSuffix
+
+	return globalQualifyRooted(RootNamespace + "." + convertToCSTypeName(qualified))
 }
 
 // descriptorCarrierPackage resolves the loaded handle whose SYNTAX the predicate above reads - the
@@ -1119,4 +1156,47 @@ func getUsingAliasSafeTypeName(typeName string) string {
 		sub := golibAliasNameExpr.FindStringSubmatch(match)
 		return sub[1] + golibAliasSafeNames[sub[2]]
 	})
+}
+
+// oneLineDeclaration joins a printed multi-line declaration into the one line Go would write for it, so a comment
+// that keeps it reads as Go: `interface {` and its elements become `interface { ~int; String() string }`.
+func oneLineDeclaration(printed string) string {
+	var joined strings.Builder
+
+	previous := ""
+
+	for _, line := range strings.Split(printed, "\n") {
+		line = strings.TrimSpace(line)
+
+		if len(line) == 0 {
+			continue
+		}
+
+		if joined.Len() > 0 {
+			if strings.HasSuffix(previous, "{") || strings.HasPrefix(line, "}") {
+				joined.WriteString(" ")
+			} else {
+				joined.WriteString("; ")
+			}
+		}
+
+		joined.WriteString(line)
+		previous = line
+	}
+
+	return joined.String()
+}
+
+// writeDeclarationComment writes the one-line `// type <declaration>` comment that stands for a type declaration with
+// no C# form (a generic alias, an alias of a constraint-only interface). In a function body it opens its own line,
+// as every statement does; written as a line of its own there, the first one landed on the function's opening line
+// (`local() {    // type N = Number`). At package scope it is a line of its own, as before.
+func (v *Visitor) writeDeclarationComment(declaration string) {
+	if v.inFunction {
+		v.outputBuilder.WriteString(v.newline)
+		v.writeOutput("// type %s", declaration)
+		return
+	}
+
+	v.writeOutputLn("// type %s", declaration)
 }

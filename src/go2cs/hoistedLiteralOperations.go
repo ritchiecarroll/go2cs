@@ -1204,8 +1204,8 @@ func hasBareCSharpForm(lit *ast.BasicLit) bool {
 // method, which the generator can resolve. These shapes are not:
 //   - a go/defer argument, which reaches the callee through the capture list's inferred type arguments;
 //   - a func value, whose C# call is a delegate Invoke, which no interceptor can replace;
-//   - a generic function or method, or a method of a generic type: its interceptor would itself have to be
-//     generic, which is deferred (no behavioral fixture calls one with a literal in an any slot);
+//   - a generic function or method, or a method of a generic type, a generic interface's included: its
+//     interceptor would itself have to be generic, which is deferred;
 //   - a method the generator cannot resolve because what the call binds is GENERATED in the same compilation,
 //     and every generator reads the same input compilation, so none sees another's output: a method of a
 //     non-interface type declared in this package (go2cs-gen's RecvGenerator writes its pointer-receiver
@@ -1269,7 +1269,20 @@ func (c *hoistCollector) interceptableAnyArgAs(lit *ast.BasicLit, stack []ast.No
 	}
 
 	if isIface, _ := isInterface(recv.Type()); isIface {
-		return true
+		// A method of an instantiated generic interface (`var l Limiter[any]; l.When("x")`) is a method of a
+		// generic type, as `b.Note` on a Box[T] is, though its signature carries no receiver type parameters: the
+		// interface's own type parameters are on the receiver type. That holds when a non-generic interface embeds
+		// the instantiation too, since the method's receiver is the interface that declares it.
+		named, isNamed := types.Unalias(recv.Type()).(*types.Named)
+
+		if !isNamed {
+			// An interface literal is lifted to a declaration of its own, and inside a generic function that
+			// declaration is generic exactly when the literal mentions the function's type parameters
+			// (`interface{ M(v any, t T) int }` becomes `anonT_x<T>`), so its method is a method of a generic type.
+			return len(liftCapturedTypeParams(recv.Type())) == 0
+		}
+
+		return named.TypeParams().Len() == 0
 	}
 
 	return fn.Pkg() != nil && fn.Pkg().Path() != c.pkgPath

@@ -1565,7 +1565,7 @@ public static partial class GoReflect
     private static readonly ConcurrentDictionary<Type, nint[]?> s_typeStampedDims = new();
 
     /// <summary>
-    /// The array dims a DEFINED type carries on itself -- <c>[GoArrayDims(N)]</c> on the wrapper class of
+    /// The array dims a DEFINED type carries on itself -- <c>[GoArrayDims(N)]</c> on the wrapper struct of
     /// <c>type P *[N]T</c> (increment E3 follow-up 7g) -- or null when the type carries none. The twin of
     /// <see cref="TypeStampedChanDirChain"/>, read the same way.
     /// </summary>

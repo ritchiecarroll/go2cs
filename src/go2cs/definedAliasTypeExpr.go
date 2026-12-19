@@ -18,7 +18,7 @@
 // channel declared a `channel<T>` go2cs-gen never implements, and an interface declared nothing at all.
 //
 // A POINTER literal is not followed: a defined type over a named pointer type, alias or not, already declares the
-// pointer class from the go/types target (visitIdent's definedOverNamedPointer), with a rooted element.
+// pointer struct from the go/types target (visitIdent's definedOverNamedPointer), with a rooted element.
 //
 // The literal is written in the defined type's file, while its syntax was written in the alias's: a qualifier there
 // may name another package here (`fs` for io/fs there, for a module package here). The kinds above spell their

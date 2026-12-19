@@ -144,6 +144,13 @@ internal sealed partial class TestOptions
     /// </summary>
     public string? UnrecognizedFlag { get; private set; }
 
+    // The unprefixed flag names this parse read as flags (never a flag's value, and nothing after the flags end):
+    // TestFlagBridge defines a bare spelling on flag.CommandLine only when it is here, as Go's testing defines
+    // none.
+    public IReadOnlySet<string> BareSpellings => m_bareSpellings;
+
+    private readonly HashSet<string> m_bareSpellings = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Go's <c>-test.*</c> flags that this host DEFINES but that <see cref="Parse"/> does not act on,
     /// each with whether it takes a value.
@@ -293,6 +300,9 @@ internal sealed partial class TestOptions
                 value = name[(equals + 1)..];
                 name = name[..equals];
             }
+
+            if (!name.StartsWith("test.", StringComparison.Ordinal))
+                options.m_bareSpellings.Add(name);
 
             switch (name)
             {

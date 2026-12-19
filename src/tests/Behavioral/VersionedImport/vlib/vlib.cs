@@ -29,7 +29,7 @@ public static ж<Rand> New(Source src) {
     return Ꮡ(new Rand(src: src));
 }
 
-internal static nint IntN⁔(/*this*/ ref Rand r, nint n) {
+internal static partial nint IntN⁔(/*this*/ ref Rand r, nint n) {
     return (nint)(r.src.Uint64() % (uint64)n);
 }
 

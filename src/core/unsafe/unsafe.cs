@@ -1889,7 +1889,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     lock (variable)
                     {
                         // The words compared are the projections a load and a store take: the held pointer's and old's.
-                        if ((nuint)BaseOf(LoadVariable(variable)).Value != ((old is null || old.IsNull) ? 0 : (nuint)BaseOf(old).Value))
+                        // A NIL held pointer is the zero word, as a nil old is: BaseOf answers the number a pointer
+                        // names, and Nil names none (its Value is a nil dereference). protobuf's opaque-API
+                        // AtomicInitializePointer swaps into an empty lazy field exactly this way, `CAS(&x.f, nil, v)`.
+                        Pointer held = LoadVariable(variable);
+
+                        if ((held.IsNull ? 0 : (nuint)BaseOf(held).Value) != ((old is null || old.IsNull) ? 0 : (nuint)BaseOf(old).Value))
                             return false;
 
                         StoreVariable(variable, @new);
@@ -2432,6 +2437,31 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // differently-typed array (a T[] view over another element type does not exist in the managed
     // model). Reading the n elements through the pinned referent is still exact; writes through the
     // result do not reach the source.
+    //
+    // ONE VARIABLE of the element's own type, `unsafe.Slice(&k, 1)` with k an int: a box over an unmanaged T keeps its
+    // value in a one-element pinnable array (StandardBox's slot), so the slice aliases that array, as Go's aliases k. The
+    // copy below read a snapshot instead: a write through s[0] did not reach k, nor a write to k s[0] (COORD 005734Z,
+    // item 2). Only where the pointer names that array's first element, so a field's container is never taken for it.
+    if (n <= 1 && ptr.PinnableStorage is T[] { Length: > 0 } own &&
+        System.Runtime.CompilerServices.Unsafe.AreSame(ref ptr.ValueSlot, ref own[0]))
+        return new slice<T>(own, 0, n, n);
+
+    // An element that holds a reference has no such read: a span over its storage cannot be made (the
+    // CLR refuses it with an ArgumentException, which no recover reaches and which ended the program),
+    // and a copy would be silently wrong, since Go's slice aliases the elements and a write through it is
+    // seen through the source. Such elements alias only a Go slice or array of their own type (the window
+    // above): a variable, a field, and elements of another type have no array to alias here, since a box
+    // holds a managed value inline. `unsafe.Slice(&x, 1)` with `x := &n`, and `unsafe.Slice((**int)(unsafe
+    // .Pointer(&s[0])), n)` over a []PT with `type PT *int` (COORD 165611Z and 005734Z, the reviewer's RD6),
+    // are refused by name instead. A zero length is Go's empty slice, which aliases nothing.
+    if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+    {
+        if (n == 0)
+            return new slice<T>(System.Array.Empty<T>());
+
+        throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: elements that hold references are viewed only in a Go slice or array of {GoReflect.GoTypeName(typeof(T))} here, and ptr points into none (a variable, a field, or elements of another type)");
+    }
+
     fixed (T* pointer = &ptr.Value)
         return new slice<T>(new ReadOnlySpan<T>(pointer, n));
 }
@@ -2684,6 +2714,49 @@ public static class ArrayPointer<T> {
 
         for (nint i = copy(window, value[..]); i < window.Length; i++)
             window[i] = default!;
+    }
+
+    // A RANGE OVER A PARAMETER A VIEW MAY REACH (section 24). Go's `for i, x := range p`, p a *[N]T, reads element i
+    // when round i comes, through the pointer. The parameter may hold any box kind, a view of a field's bytes over a
+    // root with no address included, which has no window to range, so each element is read through the element door,
+    // which every kind answers. The converter passes N, the array type's length; a nil pointer panics at the first
+    // read, as Go's does.
+    //
+    //     for i, x := range p     foreach (var (i, x) in ArrayPointer<T>.Elements(p, N))
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ElementRange Elements(ж<array<T>> view, nint length) => new(view, length);
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public readonly struct ElementRange
+    {
+        private readonly ж<array<T>> m_view;
+        private readonly nint m_length;
+
+        internal ElementRange(ж<array<T>> view, nint length)
+        {
+            m_view = view;
+            m_length = length;
+        }
+
+        public Enumerator GetEnumerator() => new(m_view, m_length);
+
+        public struct Enumerator
+        {
+            private readonly ж<array<T>> m_view;
+            private readonly nint m_length;
+            private nint m_index;
+
+            internal Enumerator(ж<array<T>> view, nint length)
+            {
+                m_view = view;
+                m_length = length;
+                m_index = -1;
+            }
+
+            public readonly (nint, T) Current => (m_index, m_view.ElementRef(m_index));
+
+            public bool MoveNext() => ++m_index < m_length;
+        }
     }
 }
 

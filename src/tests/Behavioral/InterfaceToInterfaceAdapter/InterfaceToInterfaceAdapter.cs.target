@@ -9,11 +9,11 @@ partial interface localLabel {
     @string Label();
 }
 
-internal static @string labelOf(localLabel l) {
+internal static partial @string labelOf(localLabel l) {
     return l.Label();
 }
 
-internal static void main() {
+internal static partial void main() {
     CrossPkgLib.Labeled foreign = new CrossPkgLib.Sensor(Name: "adapter", Temp: 21D);
     localLabel local = CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign);
 

@@ -36,9 +36,9 @@ partial struct Value {
     internal any any;
 }
 
-partial class stringptr /*ж<byte>*/; // used in Value.any when the Value is a string
+partial struct stringptr /*ж<byte>*/; // used in Value.any when the Value is a string
 
-partial class groupptr /*ж<Attr>*/;  // used in Value.any when the Value is a []Attr
+partial struct groupptr /*ж<Attr>*/;  // used in Value.any when the Value is a []Attr
 
 // Kind is the kind of a [Value].
 partial struct Kind /*num:nint*/;
@@ -151,7 +151,7 @@ public static Value BoolValue(bool v) {
 
 // Unexported version of *time.Location, just so we can store *time.Locations in
 // Values. (No user-provided value has this type.)
-partial class timeLocation /*ж<time.Location>*/;
+partial struct timeLocation /*ж<time.Location>*/;
 
 // timeTime is for times where UnixNano is undefined.
 partial struct timeTime /*global::go.time_package.Time*/;

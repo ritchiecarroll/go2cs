@@ -65,8 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial class Features {}
     [GoValueClone("fs")] public partial struct CPU {}
+    public partial struct Features {}
     public partial struct flagSet {}
     // </TypeAccessibility>
 

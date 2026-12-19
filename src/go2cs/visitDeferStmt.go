@@ -696,6 +696,10 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 
 	methodSel := "." + v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
 
+	if group := v.pointerPromotedBoxGroup(selectorExpr, methodSel); group != "" {
+		return group
+	}
+
 	// The receiver is ALREADY a pointer (`defer conf.releaseSema()` with `conf *resolverConfig`):
 	// an ident whose box is `Ꮡ`+name. A PROMOTED method (net's `defer zc.Unlock()` — Unlock on the
 	// embedded sync.RWMutex) has no extension on the OUTER box type (CS1061), so only a method
@@ -742,6 +746,190 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr, allowResults bool)
 	}
 
 	return addr + methodSel
+}
+
+// pointerPromotedBoxGroup binds a pointer-receiver method PROMOTED through an embedded pointer to that pointer's box:
+// `defer o.Move(7)` with `type outer struct{ *point }` and `Move` on `*point` is `defer(oʗ1.point.Move, …)`. Go evaluates
+// the method value's receiver, the embedded pointer, at the statement, and the delegate binds the ж<point> overload there.
+// The outer value has no box overload to bind (CS1503 with CS1620 and CS1615 for `oʗ1.Move`, CS1113 at arity zero), and
+// through a pointer to the outer struct the deref-alias group (`op.Value.Move`) has none either. Each embed on the way is
+// walked by name, a pointer embed before the last dereferenced (crossPackagePromotionHop). An unexported embed of another
+// package, which C# keeps internal, is skipped where Go promotes the next, exported, embed onto the struct holding it
+// (nameablePromotionPath): `hʗ1.Chain.Value.Tally.Plus` over `type Chain struct{ link }`, `type link struct{ *Tally }`.
+// "" for any other selection, and where the walk still names such an embed: GO2CS2026 refuses that call.
+func (v *Visitor) pointerPromotedBoxGroup(selectorExpr *ast.SelectorExpr, methodSel string) string {
+	if box := v.pointerMethodFinalBox(selectorExpr, false); box != "" {
+		return box + methodSel
+	}
+
+	return ""
+}
+
+// pointerPromotedBox renders the embedded pointer a pointerPromotedBoxPath method is called on, walked from the
+// receiver expression as pointerPromotedBoxGroup names it (`oʗ1.point`, `op.Value.point`). The temp-parameter form of
+// a deferred or spawned call takes it as the thunk's `ᴛ0` (deferGoPointerPromotedReceiver), so a method with a result,
+// whose group no nullary `defer` takes, still binds the pointer at the statement. "" for any other selection.
+func (v *Visitor) pointerPromotedBox(selectorExpr *ast.SelectorExpr) string {
+	if pointerPromotedBoxPath(v.info.Selections[selectorExpr]) == nil {
+		return ""
+	}
+
+	return v.pointerPromotedBoxFrom(selectorExpr, v.convExpr(selectorExpr.X, nil))
+}
+
+// pointerPromotedBoxFrom is pointerPromotedBox from a receiver expression already rendered as base, which a method
+// value's receiver temp renders at its hoist site.
+func (v *Visitor) pointerPromotedBoxFrom(selectorExpr *ast.SelectorExpr, base string) string {
+	return v.lastPointerEmbedBox(selectorExpr, base, pointerPromotedBoxPath(v.info.Selections[selectorExpr]))
+}
+
+// lastPointerEmbedBox renders the embedded pointer that ends path, a promotion path's prefix through a pointer embed,
+// walked from the receiver expression rendered as base: each hop by name, and an exported field Go promotes past
+// another package's unexported embed in that embed's place (nameablePromotionPath). "" when the walk cannot name that
+// pointer.
+func (v *Visitor) lastPointerEmbedBox(selectorExpr *ast.SelectorExpr, base string, path []*types.Var) string {
+	if len(path) == 0 || base == "" {
+		return ""
+	}
+
+	last := path[len(path)-1]
+	xType := v.info.TypeOf(selectorExpr.X)
+	walked := v.nameablePromotionPath(xType, path)
+
+	if len(walked) == 0 || walked[len(walked)-1] != last || firstForeignUnexportedHop(v.pkg, walked) >= 0 {
+		return ""
+	}
+
+	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
+	owner := xType
+
+	if len(walked) > 1 {
+		owner = walked[len(walked)-2].Type()
+	}
+
+	walk := crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, walked[:len(walked)-1])
+	name := getCoreSanitizedIdentifier(last.Name())
+
+	if fieldCollidesWithOwnerType(last.Name(), owner) {
+		name = typeCollidingFieldName(name)
+	}
+
+	return walk + "." + name
+}
+
+// pointerMethodFinalBox renders, at the statement, the receiver of a POINTER-receiver method promoted through a pointer:
+// the box of the LAST pointer on its path. Go evaluates every pointer on the path there, and a value embed below the
+// last one lies at a fixed place in that pointer's pointee, so the method's promoted forwarder on the box reaches the
+// value Go's call does. The box is the embedded pointer the method is declared on (pointerPromotedBox), or the one a
+// value embed holding the method lies below: `t.ptrThenValue.Value.midv` for `defer t.Show()` over
+// `type twoPtrValue struct{ *ptrThenValue }`, `type ptrThenValue struct{ *midv }`, `type midv struct{ point }` with
+// Show on *point; or the receiver variable's own pointer when no embed is one. A deferred or spawned call whose only
+// pointer embed lies above a value tail of its own package renders that walk in the call itself
+// (`Ꮡop.Value.midv.of(midv.Ꮡpoint).Show()`), whose method group binds it, so "" leaves that call as it is unless
+// allHops is set: for a method value, and for a receiver variable a later write can re-point
+// (liveReceiverRootChanges). "" for any other selection, and where the walk to the box would name another package's
+// unexported embed (GO2CS2026 refuses that binding).
+func (v *Visitor) pointerMethodFinalBox(selectorExpr *ast.SelectorExpr, allHops bool) string {
+	return v.pointerMethodFinalBoxFrom(selectorExpr, v.convExpr(selectorExpr.X, nil), allHops)
+}
+
+// pointerMethodFinalBoxFrom is pointerMethodFinalBox from a receiver expression already rendered as base.
+func (v *Visitor) pointerMethodFinalBoxFrom(selectorExpr *ast.SelectorExpr, base string, allHops bool) string {
+	if box := v.pointerPromotedBoxFrom(selectorExpr, base); box != "" {
+		return box
+	}
+
+	path, lastPtr := pointerMethodValueTail(v.info.Selections[selectorExpr])
+
+	if path == nil || base == "" {
+		return ""
+	}
+
+	// The call's own walk names every hop of a path in this package; one past another package's unexported embed calls
+	// the forwarder of the struct holding it, which reads the pointers when the call runs.
+	if !allHops && promotedPointerEmbedCount(path) < 2 && firstForeignUnexportedHop(v.pkg, path) < 0 {
+		return ""
+	}
+
+	if lastPtr >= 0 {
+		return v.lastPointerEmbedBox(selectorExpr, base, path[:lastPtr+1])
+	}
+
+	// No embed is a pointer: the receiver expression is, and its box is the receiver.
+	if _, xIsPtr := types.Unalias(v.info.TypeOf(selectorExpr.X)).Underlying().(*types.Pointer); !xIsPtr {
+		return ""
+	}
+
+	if v.exprIsDerefAliasedPointer(selectorExpr.X) {
+		if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent {
+			return v.pointerIdentBox(ident)
+		}
+
+		return ""
+	}
+
+	return base
+}
+
+// pointerMethodFinalBoxType is the type of the box pointerMethodFinalBox renders for a selection.
+func pointerMethodFinalBoxType(sel *types.Selection, xType types.Type) types.Type {
+	if path := pointerPromotedBoxPath(sel); path != nil {
+		return path[len(path)-1].Type()
+	}
+
+	if path, lastPtr := pointerMethodValueTail(sel); path != nil && lastPtr >= 0 {
+		return path[lastPtr].Type()
+	}
+
+	return xType
+}
+
+// pointerMethodValueTail returns the promotion path of a POINTER-receiver method declared on a VALUE embed that the path
+// crosses a pointer to reach, and the index of the last pointer embed on it (-1 when only the receiver expression is a
+// pointer); nil for any other selection.
+func pointerMethodValueTail(sel *types.Selection) ([]*types.Var, int) {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return nil, -1
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); !isPtrRecv {
+		return nil, -1
+	}
+
+	path := promotedPathCrossingPointer(sel)
+
+	if len(path) == 0 {
+		return nil, -1
+	}
+
+	lastPtr := -1
+
+	for i, field := range path {
+		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
+			lastPtr = i
+		}
+	}
+
+	if lastPtr == len(path)-1 {
+		return nil, -1
+	}
+
+	return path, lastPtr
+}
+
+// promotedPointerEmbedCount counts the pointer embeds on a promotion path.
+func promotedPointerEmbedCount(path []*types.Var) int {
+	count := 0
+
+	for _, field := range path {
+		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
+			count++
+		}
+	}
+
+	return count
 }
 
 // deferCalleeValueReceiverMethod returns the signature of a deferred call's callee when it is a method VALUE
@@ -862,11 +1050,36 @@ func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 		return nil
 	}
 
-	if _, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent {
+	selection, ok := v.info.Selections[selectorExpr]
+
+	if !ok || selection.Kind() != types.MethodVal {
 		return nil
 	}
 
-	if selection, ok := v.info.Selections[selectorExpr]; !ok || selection.Kind() != types.MethodVal {
+	// A pointer method promoted through an embedded pointer is called on that pointer, which Go evaluates at the
+	// statement on any receiver expression, an identifier too: its capture copy shares a pointer that holds the embed
+	// (`defer op.Get()` with `op *outer`, or `m.Get()` two pointer embeds down). The method group binds it
+	// (pointerPromotedBoxGroup); the lambda form takes it as the snapshot (deferGoPointerPromotedReceiver). So is a
+	// pointer method on a VALUE embed below a pointer embed, called on that value's address: `defer op.Show()` with
+	// `type ptrThenValue struct{ *midv }`, `type midv struct{ point }` takes `Ꮡop.Value.midv.of(midv.Ꮡpoint)` there.
+	if pointerPromotedBoxPath(selection) != nil || pointerMethodBelowPointerEmbed(selection) {
+		if sig, isSig := selection.Obj().Type().(*types.Signature); isSig {
+			return &lateReceiver{sig: sig, x: selectorExpr.X}
+		}
+	}
+
+	// The receiver is a variable a later write can re-point while the thunk reads it when it runs: a parameter, receiver
+	// or named result reassigned or addressed in the function, or a package variable (liveReceiverRootChanges). Go reads
+	// it at the statement: `defer o.Get(); o = other` calls Get on the first o.
+	if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); isIdent {
+		if v.liveReceiverRootChanges(ident) {
+			if sig, isSig := selection.Obj().Type().(*types.Signature); isSig && sig.Recv() != nil {
+				if recvIsPointerOrInterface(sig, v.info.TypeOf(ident)) {
+					return &lateReceiver{sig: sig, x: selectorExpr.X}
+				}
+			}
+		}
+
 		return nil
 	}
 
@@ -907,6 +1120,148 @@ func (v *Visitor) deferGoLateReceiver(call *ast.CallExpr) *lateReceiver {
 	}
 
 	return &lateReceiver{sig: sig, x: selectorExpr.X, addressed: true}
+}
+
+// recvIsPointerOrInterface reports whether a method's receiver is the VALUE of a receiver variable of type xType: an
+// interface method, or a pointer method on a pointer variable. A pointer method on an addressable value variable is
+// called on the variable's address, which a later write does not move, and a value method's copy is
+// deferCalleeValueReceiverMethod's.
+func recvIsPointerOrInterface(sig *types.Signature, xType types.Type) bool {
+	if types.IsInterface(sig.Recv().Type()) {
+		return true
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); !isPtrRecv || xType == nil {
+		return false
+	}
+
+	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
+
+	return xIsPtr
+}
+
+// liveReceiverRootChanges reports whether a deferred, spawned or method-value receiver variable can hold another value
+// when the call runs than at the statement, where the converted thunk reads the variable itself rather than a capture
+// copy: a package variable, which any function the body calls may write, and a parameter, receiver or named result of
+// the function that is assigned, incremented, addressed or assigned by a range clause anywhere in it (paramReassigned;
+// its closures included), and a named result of a function with a return that has operands, which assigns it before
+// the deferred calls run (namedResultAssignedByReturn). A local the capture hoist copies at the statement is never one;
+// a local the lambda reads live (identReadLiveInLambda) is one when it is written the same way.
+func (v *Visitor) liveReceiverRootChanges(ident *ast.Ident) bool {
+	obj, ok := v.info.Uses[ident].(*types.Var)
+
+	if !ok || obj.IsField() {
+		return false
+	}
+
+	if obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() {
+		return true
+	}
+
+	if v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
+		return false
+	}
+
+	if !funcDeclParameterLike(v.currentFuncDecl, v.info, obj) && !v.identReadLiveInLambda(ident) {
+		return false
+	}
+
+	return paramReassigned(v.info, v.currentFuncDecl.Body, obj) || namedResultAssignedByReturn(v.currentFuncDecl, v.info, obj)
+}
+
+// namedResultAssignedByReturn reports whether obj is a named result of funcDecl, or of a function literal in its body,
+// whose function has a return statement with operands: `return b` assigns every named result before the deferred
+// calls run. A return inside a nested function literal is that literal's own.
+func namedResultAssignedByReturn(funcDecl *ast.FuncDecl, info *types.Info, obj *types.Var) bool {
+	declaresResult := func(results *ast.FieldList) bool {
+		if results == nil {
+			return false
+		}
+
+		for _, field := range results.List {
+			for _, name := range field.Names {
+				if info.Defs[name] == obj {
+					return true
+				}
+			}
+		}
+
+		return false
+	}
+
+	returnsOperands := func(body *ast.BlockStmt) bool {
+		found := false
+
+		ast.Inspect(body, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.FuncLit:
+				return false
+			case *ast.ReturnStmt:
+				if len(node.Results) > 0 {
+					found = true
+				}
+			}
+
+			return !found
+		})
+
+		return found
+	}
+
+	if declaresResult(funcDecl.Type.Results) {
+		return funcDecl.Body != nil && returnsOperands(funcDecl.Body)
+	}
+
+	assigned := false
+
+	ast.Inspect(funcDecl.Body, func(n ast.Node) bool {
+		if lit, isLit := n.(*ast.FuncLit); isLit && declaresResult(lit.Type.Results) {
+			assigned = returnsOperands(lit.Body)
+			return false
+		}
+
+		return !assigned
+	})
+
+	return assigned
+}
+
+// funcDeclParameterLike reports whether obj is a receiver, parameter or named result of funcDecl or of a function literal
+// in its body.
+func funcDeclParameterLike(funcDecl *ast.FuncDecl, info *types.Info, obj *types.Var) bool {
+	declares := func(lists ...*ast.FieldList) bool {
+		for _, list := range lists {
+			if list == nil {
+				continue
+			}
+
+			for _, field := range list.List {
+				for _, name := range field.Names {
+					if info.Defs[name] == obj {
+						return true
+					}
+				}
+			}
+		}
+
+		return false
+	}
+
+	if declares(funcDecl.Recv, funcDecl.Type.Params, funcDecl.Type.Results) {
+		return true
+	}
+
+	found := false
+
+	ast.Inspect(funcDecl.Body, func(n ast.Node) bool {
+		if lit, isLit := n.(*ast.FuncLit); isLit && declares(lit.Type.Params, lit.Type.Results) {
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // rootedInOtherPackage reports whether an element or field chain starts at another package's variable

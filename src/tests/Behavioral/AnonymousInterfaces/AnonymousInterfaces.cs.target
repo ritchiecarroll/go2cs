@@ -26,7 +26,7 @@ internal partial interface testTypeAssertion_type /*dyn*/ {
     bool Is(error _);
 }
 
-internal static void testTypeAssertion(error err) {
+internal static partial void testTypeAssertion(error err) {
     var (x, ok) = err._<testTypeAssertion_type>(ᐧ); if (ok) {
         fmt.Println("TypeAssertion: Is(nil) =", x.Is(default));
     } else {
@@ -38,13 +38,13 @@ internal partial interface takesReader_r /*dyn*/ {
     (nint, error) Read(slice<byte> _Δp0);
 }
 
-internal static void takesReader(takesReader_r r) {
+internal static partial void takesReader(takesReader_r r) {
     var buf = new slice<byte>(4);
     var (n, _) = r.Read(buf);
     fmt.Println("FuncParam: Read =", (@string)(buf.slice(0, n)));
 }
 
-internal static void testCompositeLiteral() {
+internal static partial void testCompositeLiteral() {
     var readers = slice<takesReader_r>([new fakeReader()]);
     var buf = new slice<byte>(4);
     var (n, _) = readers[0].Read(buf);
@@ -59,7 +59,7 @@ partial struct WithInlineField {
     public WithInlineField_R R;
 }
 
-internal static void testInlineField() {
+internal static partial void testInlineField() {
     var s = new WithInlineField(R: new fakeReader());
     var buf = new slice<byte>(4);
     var (n, _) = s.R.Read(buf);
@@ -81,7 +81,7 @@ partial struct embeddedImpl {
 internal static error Close(this embeddedImpl _) { return default; }
 internal static error Flush(this embeddedImpl _) { return default; }
 
-internal static void testInterfaceEmbedding(InlineEmbed x) {
+internal static partial void testInterfaceEmbedding(InlineEmbed x) {
     _ = x.Close();
     _ = x.Flush();
     fmt.Println("InterfaceEmbed: Close and Flush OK");

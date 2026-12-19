@@ -29,9 +29,9 @@ partial struct holder {
 internal static readonly ж<Δsync.WaitGroup> Ꮡwg = new StaticBox<Δsync.WaitGroup>(default(Δsync.WaitGroup));
 internal static ref Δsync.WaitGroup wg => ref ((StaticBox<Δsync.WaitGroup>)Ꮡwg).ValueSlot;
 
-internal static void use(@string tag, Func<nint> f) { fmt.Println(tag, f()); }
+internal static partial void use(@string tag, Func<nint> f) { fmt.Println(tag, f()); }
 
-internal static void goUse(@string tag, Func<nint> f, channel<bool> ready) {
+internal static partial void goUse(@string tag, Func<nint> f, channel<bool> ready) {
     ᐸꟷ(ready);
     fmt.Println(tag, f());
     ready.ᐸꟷ(true);
@@ -115,21 +115,21 @@ internal static Action inLiteral(ж<holder> h) {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
-internal static void run(Func<nint> f) { fmt.Println("defer literal argument", f()); }
+internal static partial void run(Func<nint> f) { fmt.Println("defer literal argument", f()); }
 
 internal static void literalArgument(ж<node> Ꮡn) { GoFrame ᒐ = default; try {
     ref var n = ref Ꮡn.DerefOrNull();
 
-    defer(run, [GoFunc("literalArgument.func1")] nint () => {
+    defer(run, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("literalArgument.func1")] nint () => {
         var recvʗ1 = Ꮡn.Value;
         return call(() => recvʗ1.Val());
     }, ref ᒐ);
     n.kind = 82;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static nint call(Func<nint> f) { return f(); }
+internal static partial nint call(Func<nint> f) { return f(); }
 
-internal static void main() {
+internal static partial void main() {
     viaParam(Ꮡ(new node(kind: 6)));
     var ᴛ1 = new holder(attrs: Ꮡ(new node(kind: 7)), inner: new node(kind: 8));
     viaField(ref ᴛ1);

@@ -18,7 +18,7 @@ internal partial interface describe_thing /*dyn*/ :
 {
 }
 
-internal static @string describe(describe_thing thing) {
+internal static partial @string describe(describe_thing thing) {
     return fmt.Sprintf("%s(%d)"u8, thing.Name(), thing.Size());
 }
 

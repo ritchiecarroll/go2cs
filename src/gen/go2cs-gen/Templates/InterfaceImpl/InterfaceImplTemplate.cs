@@ -77,6 +77,17 @@ internal class InterfaceImplTemplate : TemplateBase
     // the box field itself — `this.File.Read(p)`; deref'ing first strands the receiver (CS1929).
     public HashSet<string> EmbedHopBoxMethods = [];
 
+    // With MIXED depth-1 embed kinds (go-redis's `Client { *baseClient; cmdable; hooks }`) the hop
+    // takes only the members it provides — the same gate the pointer adapter applies. A member outside
+    // it (Ping, from the func-type embed `cmdable`) promotes from another embed, so it falls through to
+    // the arms below exactly as with no pointer embed; through the hop it bound nothing (CS1929). Null
+    // when the pointer embed is the only depth-1 embed, which keeps the unconditional hop.
+    public HashSet<string>? EmbedHopMemberNames;
+
+    // The members Go selects through another embed than EmbedHop (ImplementGenerator.GoSelectedEmbed): the hop does not
+    // take them, and the arms below it do.
+    public HashSet<string> EmbedHopExcluded = [];
+
     // Methods declared on a VALUE-embedded field of the hop type with a POINTER receiver bind a
     // projected field box — `this.TCPConn.of(TCPConn.Ꮡconn).Read(p)` (net CS1929 x2); the map
     // carries the `.of(…)` suffix per method name.
@@ -111,6 +122,13 @@ internal class InterfaceImplTemplate : TemplateBase
     // The foreign value embed's method holders, by the name of each method they declare: the converter declares a
     // type's methods in the type's holder, beside the package class, so the static call of one names its holder.
     public Dictionary<string, string>? ValueEmbedHopHolderClasses;
+
+    // The members Go promotes through another package's exported struct over fields that package does not export, by
+    // name, each with its value-embed path to that struct (ImplementGenerator.ForeignInstanceMemberPath): the member is
+    // an instance member go2cs-gen wrote in that package, and nothing past the struct binds from here. lib's
+    // `Handle struct{ holder }`, holder embedding the unexported interface decoderI: `struct{ lib.Handle }` satisfying
+    // lib.Decoder calls `this.Handle.Decode()`, and `struct{ Outer }` over it `this.Outer.Handle.Decode()`.
+    public Dictionary<string, string>? ForeignInstancePaths;
 
     // Both sides' effective accessibility, resolved by the GENERATOR from the SYMBOLS (see
     // ImplementGenerator.AdapterSidePublic / Common.EffectiveScopeIsPublic). The template cannot ask
@@ -363,7 +381,7 @@ internal class InterfaceImplTemplate : TemplateBase
                     bool shadowed = ShadowedMemberNames.Contains(simpleMethodName.TrimStart('@'));
 
                     result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' {(shadowed ? "explicit" : "implicit")} implementation mapped to promoted interface receiver method{(shadowed ? ", the struct's own member of that name shadows it" : "")}:\r\n        ");
-                    result.Append($"[{NonUserCodeAttribute}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
+                    result.Append($"[{ForwarderAttributes}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
                 else if (!methodOverriden && method.IsInaccessibleMarker && method.ForwardTargetReachable == false)
                 {
@@ -397,7 +415,7 @@ internal class InterfaceImplTemplate : TemplateBase
                         // through the embedded interface. In Go the two are different names, an unexported one being package-qualified.
                         receiver = $"this.{shadowedEmbed}";
                     }
-                    else if (!methodOverriden && EmbedHop is not null)
+                    else if (!methodOverriden && EmbedHop is not null && (EmbedHopMemberNames is null || EmbedHopMemberNames.Contains(simpleMethodName)) && !EmbedHopExcluded.Contains(simpleMethodName.TrimStart('@')))
                     {
                         if (EmbedHopDeepPaths is not null && EmbedHopDeepPaths.TryGetValue(simpleMethodName, out string? deepPath))
                             receiver = $"this.{EmbedHop}{deepPath}";
@@ -413,6 +431,11 @@ internal class InterfaceImplTemplate : TemplateBase
                     {
                         receiver = $"this.{interfaceField}";
                     }
+                    else if (!methodOverriden && ForeignInstancePaths is not null &&
+                             ForeignInstancePaths.TryGetValue(simpleMethodName.TrimStart('@'), out string? foreignInstancePath))
+                    {
+                        receiver = $"this.{foreignInstancePath}";
+                    }
                     else if (!methodOverriden && ValueEmbedHop is not null)
                     {
                         if (ValueEmbedHopStaticClass is not null)
@@ -421,14 +444,14 @@ internal class InterfaceImplTemplate : TemplateBase
                             string staticMember = simpleMethodName.TrimStart('@');
                             string staticClass = ValueEmbedHopPromotedMethods?.Contains(staticMember) is true ? ValueEmbedHopPromotedClass! :
                                 ValueEmbedHopHolderClasses is not null && ValueEmbedHopHolderClasses.TryGetValue(staticMember, out string? holderClass) ? holderClass : ValueEmbedHopStaticClass;
-                            result.Append($"[{NonUserCodeAttribute}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{simpleMethodName}{method.GetGenericSignature()}({staticArgs});");
+                            result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{simpleMethodName}{method.GetGenericSignature()}({staticArgs});");
                             continue;
                         }
 
                         receiver = $"this.{ValueEmbedHop}";
                     }
 
-                    result.Append($"[{NonUserCodeAttribute}] {method.ReturnType} {method.GetSignature()} => {receiver}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");
+                    result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {receiver}.{forwardName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
             }
 

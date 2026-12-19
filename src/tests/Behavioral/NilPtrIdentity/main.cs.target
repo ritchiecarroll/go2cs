@@ -11,7 +11,7 @@ partial struct node {
     public nint Code;
 }
 
-partial class nodePtr /*ж<node>*/;
+partial struct nodePtr /*ж<node>*/;
 
 partial struct holder {
     internal ж<node> p;

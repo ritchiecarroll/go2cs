@@ -26,7 +26,7 @@ partial struct Backoff {
 
 internal static ж<Backoff> newBackoff(clk.Clock c) { return Ꮡ(new Backoff(Clock: c)); }
 
-internal static void main() {
+internal static partial void main() {
     var real = new clk.RealClock(Base: 42);
 
     Clock local = new ValueAdapterIfaceNameCollisionLib_RealClockᴠClock(real);

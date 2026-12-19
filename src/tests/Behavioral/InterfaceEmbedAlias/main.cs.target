@@ -72,11 +72,11 @@ internal static @string Kind(this ext e) { return "ext"; }
 internal static nint Get(this ext e) { return 7; }
 internal static nint Count(this ext e) { return 3; }
 
-internal static @string describe(ExtType x) {
+internal static partial @string describe(ExtType x) {
     return fmt.Sprintf("%s/%d"u8, x.Name(), x.New());
 }
 
-internal static @string asField(Ext f) {
+internal static partial @string asField(Ext f) {
     return f.Name();
 }
 
@@ -87,7 +87,7 @@ internal static ExtType pick(bool ok) {
     return default;
 }
 
-internal static void main() {
+internal static partial void main() {
     ExtType x = new ext("abc");
     fmt.Println(describe(x));
     fmt.Println(asField(x));

@@ -104,14 +104,22 @@ func typeParamIsSliceParameter(t types.Type, typeParam *types.TypeParam) bool {
 	return ok && elem == typeParam
 }
 
+// typeParamIsVariadicParameter reports whether the signature's variadic parameter is exactly ...T.
+func typeParamIsVariadicParameter(signature *types.Signature, typeParam *types.TypeParam) bool {
+	return signature.Variadic() && typeParamIsSliceParameter(signature.Params().At(signature.Params().Len()-1).Type(), typeParam)
+}
+
 // typeParamTakesProxyRoute reports whether the type parameter's reach in the signature is one the non-self proxy
-// carries: a direct parameter or result, or (TS readiness class B, tsc's tsbaseline.GetErrorBaseline) []T parameters
+// carries: a direct parameter or result, a variadic ...T, or (TS readiness class B, tsc's tsbaseline.GetErrorBaseline) []T parameters
 // beside a func-typed parameter whose signature mentions T. The second needs the proxy as much as the first: the []T
 // argument projects element-wise either way, and only a type argument the callback's delegate can also name binds
 // both, so `join[T Named](xs []T, cmp func(a, b T) int)` called with []*item renders T as the proxy, never as the
-// constraint (the callback takes *item) or the box (the widened slice is not a slice of boxes).
+// constraint (the callback takes *item) or the box (the widened slice is not a slice of boxes). A variadic ...T is a
+// direct parameter at a call that lists its arguments, `names(a, b)` rendering `names<itemжNamedᴾ>(Ꮡa, Ꮡb)` where each
+// box converts to the proxy; a call that spreads a slice, `names(xs...)`, widens it element-wise to the proxy, the
+// same projection class B takes.
 func typeParamTakesProxyRoute(signature *types.Signature, typeParam *types.TypeParam) bool {
-	if typeParamIsDirectPosition(signature, typeParam) {
+	if typeParamIsDirectPosition(signature, typeParam) || typeParamIsVariadicParameter(signature, typeParam) {
 		return true
 	}
 
@@ -204,7 +212,21 @@ func (v *Visitor) sliceWideningRoute(callExpr *ast.CallExpr, typeParam *types.Ty
 		return wideningNone
 	}
 
+	// A variadic ...T takes the non-self proxy at every call (typeParamTakesProxyRoute), so a spread slice widens to it;
+	// where the clause is elided T binds the box, and the spread slice binds as it is, shared as in Go.
 	if !typeParamReachedBesideSliceParameters(signature, typeParam) {
+		if typeParamIsVariadicParameter(signature, typeParam) {
+			if !v.methodSetConstraintNeeded(fn.Origin(), index) {
+				return wideningNone
+			}
+
+			if _, self := v.constraintProxyFor(typeParam, instance.TypeArgs.At(index)); !self {
+				if _, _, ok := v.nonSelfConstraintProxyPair(funIdent, signature.TypeParams(), instance.TypeArgs, index); ok {
+					return wideningToProxy
+				}
+			}
+		}
+
 		return wideningToConstraint
 	}
 

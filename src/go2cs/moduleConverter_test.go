@@ -364,7 +364,9 @@ func TestRecurseLocalRefsImportTheRollForward(t *testing.T) {
 }
 
 // TestRecurseLocalRefsImportTheAotFoldDefault: a Native AOT publish of a converted program turns identical-method
-// folding off unless the project chose (golib's go.lib.aot.targets, docs/Tuning.md#native-aot-method-body-folding).
+// folding off unless the project chose (golib's go.lib.aot.targets, docs/Tuning.md#native-aot-method-body-folding),
+// and turns concurrent garbage collection off unless the project chose (docs/Tuning.md#native-aot-concurrent-gc),
+// the latter as an item a target adds before the ILC response file is written, so a JIT build keeps the .NET default.
 // A package consumer reads it through go.lib.targets; a local-reference program references golib's PROJECT, so
 // buildTransitive never reaches it and the output root imports the file itself, under the guard, as it does the
 // roll-forward. The imported file must exist where the import points, carry the guard and a default that yields to
@@ -387,6 +389,8 @@ func TestRecurseLocalRefsImportTheAotFoldDefault(t *testing.T) {
 	for _, check := range []struct{ file, text string }{
 		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), "<GoLibAotTargetsImported>true</GoLibAotTargetsImported>"},
 		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `<IlcFoldIdenticalMethodBodies Condition="'$(PublishAot)' == 'true' and '$(IlcFoldIdenticalMethodBodies)' == ''">false</IlcFoldIdenticalMethodBodies>`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `BeforeTargets="WriteIlcRspFileForCompilation"`},
+		{filepath.Join(golib, "buildTransitive", "go.lib.aot.targets"), `<RuntimeHostConfigurationOption Include="System.GC.Concurrent" Value="false" Condition="'@(_GoConcurrentGcChosen)' == ''" />`},
 		{filepath.Join(golib, "buildTransitive", "go.lib.targets"), `<Import Project="$(MSBuildThisFileDirectory)go.lib.aot.targets" Condition="'$(GoLibAotTargetsImported)' != 'true'" />`},
 		{filepath.Join(golib, "golib.csproj"), `<None Include="buildTransitive/go.lib.aot.targets" Pack="true" PackagePath="buildTransitive/" />`},
 	} {

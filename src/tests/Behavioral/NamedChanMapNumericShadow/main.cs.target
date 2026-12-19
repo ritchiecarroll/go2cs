@@ -61,7 +61,7 @@ partial struct Label /*@string*/;
 
 public static nint Len(this Label l) { return 9004; }
 
-partial class IsNull /*ж<nint>*/;
+partial struct IsNull /*ж<nint>*/;
 partial struct Capacity /*chan @string*/;
 partial struct Count /*map[nint, bool]*/;
 partial struct CompareTo /*num:nint*/;
@@ -74,14 +74,14 @@ partial struct point {
     public nint X, Y;
 }
 
-/*[3]*/ partial class Value /*ж<array<nint>>*/;
-partial class ValueSlot /*ж<slice<nint>>*/;
-/*[2]*/ partial class IsNilPointer /*ж<array<nint>>*/;
-partial class NilInstance /*ж<@string>*/;
-partial class of /*ж<point>*/;
-/*[3]*/ partial class at /*ж<array<nint>>*/;
+/*[3]*/ partial struct Value /*ж<array<nint>>*/;
+partial struct ValueSlot /*ж<slice<nint>>*/;
+/*[2]*/ partial struct IsNilPointer /*ж<array<nint>>*/;
+partial struct NilInstance /*ж<@string>*/;
+partial struct of /*ж<point>*/;
+/*[3]*/ partial struct at /*ж<array<nint>>*/;
 
-partial class strPtr /*ж<@string>*/;
+partial struct strPtr /*ж<@string>*/;
 
 internal static void bump(Value p) {
     p.Value‿[2]++;
@@ -260,7 +260,7 @@ internal static void main() {
         sum3 += i * e;
     }
     fmt.Println("type Value:", pv.Value‿, v1, pv.Value‿[..2], 3, sum3, pv != nil);
-    fmt.Println("type Value len/cap through a call:", len(through(pv).Value‿), cap(through(pv).Value‿));
+    fmt.Println("type Value len/cap through a call:", len(through(pv), 3), cap(through(pv), 3));
     ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2]), out var Ꮡsl);
     ValueSlot ps = Ꮡsl;
     ps.ΔValueSlot = append(ps.ΔValueSlot, (nint)3);

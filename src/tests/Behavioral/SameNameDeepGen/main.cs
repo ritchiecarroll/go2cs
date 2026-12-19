@@ -8,7 +8,7 @@ using SameNameDeepGen;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var p = lib.NewPacketConn(shapes.NewPacketConn("127.0.0.1:1"));
     shapes.PacketConn pv = p.Value;
     shapes.PacketConn pp = new lib_PacketConnжPacketConn(p);

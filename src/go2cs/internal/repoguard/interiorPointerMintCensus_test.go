@@ -145,7 +145,7 @@ var nativeMints = map[string]interiorMintRow{
 		"the native struct window itself is the slice constructor with the same anchor (array-pointer doors, 23.8)"},
 	mintGolib + "slice.cs|ReflectOverNativeMemory":          {4, "carries: the anchor for the root its caller passes (NativeSliceAnchors.For). One site mints. The other three only name the member: the three-argument member go.lib 1.26.10.3 published, kept for the binary-compat guard and forwarding to the rooted one, and the interface's default body (its declaration and its call, on one line)"},
 	mintGolib + "ж.ElemRefBox.cs|TryPinnedReinterpret":      {1, "carries: its pin and the element reference"},
-	mintGolib + "ж.FieldRefBox.cs|NativeFieldAt":            {1, "carries: NativeDerivation.Kept of the struct it is a field of"},
+	mintGolib + "ж.FieldRefBox.cs|NativeFieldAt":            {2, "carries: NativeDerivation.Kept of the struct it is a field of. The second site is a field of an ORDER-TOKEN view with no field of its type at that Go offset: it carries the same and aliasesAnOrderToken, so a read refuses by name (fold 2, COORD 005734Z NIT 3a)"},
 	mintGolib + "ж.FieldRefBox.cs|NativeArrayWindowAt":      {1, "carries: NativeDerivation.Kept of the struct it is a field of"},
 	mintGolib + "ж.HeaderSliceBox.cs|HeaderSliceBox":        {1, "carries: the root its caller resolved for the re-based header (design 4.5)"},
 	mintGolib + "ж.SliceHeaderBox.cs|OnHeaderStore":         {1, "carries: NativeDerivation.Kept of the root the header's Data word resolved to, for the re-based header (design 4.5); the box is minted per slice type, not per T, so the call sits in the commit itself"},

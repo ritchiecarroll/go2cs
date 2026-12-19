@@ -133,7 +133,7 @@ public partial struct tick {
     internal nint n;
 }
 
-internal static void On⁔(/*this*/ Clock _, Action<tick> f) { f(new tick(7)); }
+internal static partial void On⁔(/*this*/ Clock _, Action<tick> f) { f(new tick(7)); }
 
 internal static void main() {
     var c = new Conn(handler: new hImpl(), N: 1);

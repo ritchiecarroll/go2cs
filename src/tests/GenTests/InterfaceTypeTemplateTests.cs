@@ -156,6 +156,20 @@ public class InterfaceTypeTemplateTests
     }
 
     [TestMethod]
+    public void TheByValueArmReadsAPointerThroughGoReflectsNilRule()
+    {
+        // A value method reached through a nil *T is Go's panicwrap (declared) or the nil-pointer fault (promoted),
+        // never the box's plain Value fault: the arm reads the pointee through GoReflect.ValueMethodPointee with the
+        // by-value method the static binder bound. Failing-first record (2026-12-16): it read m_target_ptr!.Value.
+        string generated = GenerateShells("probe_type", Method("Reset", "void"));
+
+        AssertParses(generated);
+        StringAssert.Contains(generated, $"global::go.GoReflect.ValueMethodPointee(m_target{TempVarMarker}_ptr, s_ResetByValMethod!)");
+        StringAssert.Contains(generated, $"s_ResetByValMethod = byVal{TempVarMarker};");
+        Assert.IsFalse(generated.Contains($"m_target{TempVarMarker}_ptr!.Value"), "the by-value arm still reads the box's Value getter");
+    }
+
+    [TestMethod]
     public void BothShellsPrintTheDynamicValuesGoText()
     {
         // A shell stands in for a Go dynamic value, so its ToString is that value's: the value or its ж box,

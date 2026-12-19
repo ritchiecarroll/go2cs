@@ -34,7 +34,7 @@ partial interface Labeled {
 
 internal static Labeled _ᴛ1ʗ = new Sensor();
 
-public static @string Describe(Labeled l) { return l.Label(); }
+public static partial @string Describe(Labeled l) { return l.Label(); }
 
 public static Labeled LabeledOf(ж<Sensor> s) { return new SensorжLabeled(s); }
 
@@ -84,7 +84,7 @@ public static V Pair<K, V>(K k, V v) {
 
 public delegate bool Sift(nint _);
 
-internal static bool Sift⁔(/*this*/ Sensor s, Sift f) { return f((nint)s.Temp); }
+internal static partial bool Sift⁔(/*this*/ Sensor s, Sift f) { return f((nint)s.Temp); }
 
 partial struct Node {
     public nint ID;
@@ -92,7 +92,7 @@ partial struct Node {
 
 public delegate (ж<Node>, error) Resolver(map<@string, ж<Node>> imports, @string path);
 
-public static (ж<Node>, error) Resolve(Resolver r, @string path) { return r(default, path); }
+public static partial (ж<Node>, error) Resolve(Resolver r, @string path) { return r(default, path); }
 
 partial struct Probe {
     public nint Hits;
@@ -161,7 +161,7 @@ partial interface Emitter {
     @string nodeTag();
 }
 
-public static @string DescribeEmitter(Emitter e) { return e.Emit() + "/"u8 + e.nodeTag(); }
+public static partial @string DescribeEmitter(Emitter e) { return e.Emit() + "/"u8 + e.nodeTag(); }
 
 partial struct Leaf {
     public @string Text;

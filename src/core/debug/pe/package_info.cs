@@ -99,14 +99,14 @@ public static partial class pe_package
     [GoValueClone("Name")] public partial struct COFFSymbol {}
     public partial struct COFFSymbolAuxFormat5 {}
     public partial struct DataDirectory {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct File {}
     public partial struct FileHeader {}
     public partial struct FormatError {}
     public partial struct ImportDirectory {}
-    [GoValueClone("DataDirectory")] public partial struct OptionalHeader32 {}
-    [GoValueClone("DataDirectory")] public partial struct OptionalHeader64 {}
+    [GoBoxViews] [GoValueClone("DataDirectory")] public partial struct OptionalHeader32 {}
+    [GoBoxViews] [GoValueClone("DataDirectory")] public partial struct OptionalHeader64 {}
     public partial struct Reloc {}
-    public partial struct Section {}
+    [GoBoxViews] public partial struct Section {}
     public partial struct SectionHeader {}
     [GoValueClone("Name")] public partial struct SectionHeader32 {}
     public partial struct StringTable {}

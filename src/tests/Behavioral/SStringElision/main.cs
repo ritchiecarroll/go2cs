@@ -94,7 +94,7 @@ internal static @string concatTwo(slice<byte> a, slice<byte> b) {
     return ((sstring)a) + ((sstring)b);
 }
 
-internal static @string concatCall(slice<byte> b, Func<@string> f) {
+internal static partial @string concatCall(slice<byte> b, Func<@string> f) {
     return ((@string)b) + f();
 }
 
@@ -170,7 +170,7 @@ internal static bool matchTwoConversions(slice<byte> a, slice<byte> b) {
     return ((sstring)a) == ((sstring)b);
 }
 
-internal static bool staysHeapCallOperand(slice<byte> a, Func<@string> next) {
+internal static partial bool staysHeapCallOperand(slice<byte> a, Func<@string> next) {
     return ((@string)a) == next();
 }
 

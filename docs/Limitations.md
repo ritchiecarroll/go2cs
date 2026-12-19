@@ -468,6 +468,73 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
      names at most 16 arguments; Go's limit is callbackMaxFrame (runtime/syscall_windows.go). COORD 201012Z ruled
      0-16 bound and 17-64 a refusal by name. Measured by TestSyscallNewCallbackNativeAot's arity lines (0 to
      17, each folding its words in order) and by the runtime's TestStdcallAndCDeclCallbacks (2026-11-28). -->
+* **On Windows, a program's own I/O completion port works through a stand-in for each `OVERLAPPED`.** A program that
+  calls `CreateIoCompletionPort`, `ReadDirectoryChangesW`, `ReadFile` or `WSARecv` itself with an `OVERLAPPED` of its own
+  and gets it back from `GetQueuedCompletionStatus`, as fsnotify and go-winio do, can't hand the kernel the Go value's
+  own address, because .NET moves it. go2cs gives each such `OVERLAPPED` a 32-byte block of native memory, passes that
+  block's address to the kernel, copies the result back, and turns the dequeued address back into the Go pointer, so
+  `(*watch)(unsafe.Pointer(ov))` finds the struct around it. The stand-in has these edges:
+  * A packet still queued when its Go value is collected keeps its 32-byte block until the packet is dequeued. That
+    dequeue returns a nil `*Overlapped`, where Go returns the address of memory the program no longer holds. A
+    program that drops a watch with a cancelled read still queued and never dequeues again keeps 32 bytes per packet.
+    A request that returns success with its status not yet written counts as queued, so its block is kept the same way.
+    So does a request that returns success while an earlier one on the same `OVERLAPPED` is still in flight, even
+    when its handle skips the port on success: both requests' buffers are then held, and the `OVERLAPPED` is refused
+    on another handle, until a packet or a completed `GetOverlappedResult` releases it.
+  * The struct around an `OVERLAPPED` is found only when the `OVERLAPPED` is its first field. Stepping back from a
+    later field with `unsafe.Add` is refused by name.
+  * A completion routine is refused by name: `ReadFileEx`, `ReadDirectoryChangesW` with a non-zero routine, a non-nil
+    `croutine` to `golang.org/x/sys/windows`'s `WSASend`, `WSARecv`, `WSASendTo` or `WSARecvFrom`, or to `syscall`'s
+    `WSASendTo`. `syscall`'s `WSASend`, `WSARecv`, `WSARecvFrom` and `WSASendto` (the `Sockaddr` form) are
+    hand-written to reach the system's poller, and do not refuse one.
+  * The handle is the call's first argument, whatever its Go type is called, evaluated once. A call go2cs routes this
+    way whose first argument is missing or a pointer stops the conversion with an error that names the call. A
+    handle held in a variable is read again after the arguments before the `OVERLAPPED`, and after the call for
+    `CloseHandle`, `CreateIoCompletionPort` and `SetFileCompletionNotificationModes`, so an argument whose own call
+    changes that variable leaves the door with the new value.
+  * Such a call whose results feed a condition (`if first(syscall.SyscallN(...)) != 0`, a `switch` tag, a `for`
+    condition) is converted, and the door's bookkeeping runs before the condition is tested. A `for` condition
+    whose loop has a post statement (`i++`) and whose call passes a pointer, as every call with an `OVERLAPPED`
+    does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
+    `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
+    conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
+    package-level initializer, in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
+    or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
+    increment statement (`a[first(syscall.SyscallN(...))]++`). Assign its results first with `:=` or `=`, as Go
+    programs usually do.
+  * A `CloseHandle`, `CreateIoCompletionPort` or `SetFileCompletionNotificationModes` call that is itself deferred
+    or started with `go` stops the conversion with an error that names the call, since the bookkeeping after it
+    would run before the call. So does any call go2cs routes this way in a package-level initializer, whose
+    bookkeeping has no statement to follow, unless its results are passed straight to another call
+    (`var n = first(syscall.SyscallN(...))`) in an initializer go2cs moves into an init method, as it does one
+    that reads a variable declared in another file, and it passes no pointer: the bookkeeping then runs between
+    the two calls. Call it from
+    a function, as Go programs usually do. One that is an argument of a deferred call runs at the `defer`
+    statement, and is converted.
+  * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
+    The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
+    `GetOverlappedResult` reports the operation complete.
+  * The door keeps alive and still only the buffers passed to the call directly. A buffer named inside another
+    struct, such as a `WSABuf`'s `Buf`, is held still for the call alone, so keep it in a variable, as Go programs do.
+  * An `OVERLAPPED` in flight on one handle is refused on another, and one that `net` or `os` uses through their own
+    poller is refused to a program's port, both by name. One that has finished moves freely.
+  * Whether a request that succeeds at once also queues a packet depends on what go2cs saw of the handle:
+    `CreateIoCompletionPort`, `SetFileCompletionNotificationModes` and `CloseHandle` called through `syscall` or
+    `golang.org/x/sys/windows`. A handle associated another way, or closed another way and its value reused, can
+    keep a packet's block too long or free it too early. A freed block is not returned to the allocator until 64 more
+    have been freed, so a packet that arrives for it in that time dequeues as a nil `*Overlapped`, never as another
+    operation's. Those 64 blocks hold 2 KB. A packet that arrives later still may find its address reused.
+  * `syscall.ReadFile` and `syscall.WriteFile` with a program's own `OVERLAPPED` still pass the Go value's own address.
+<!-- Seat 1 of the user-owned IOCP handoff, branch claude/h-iocp-handoff (H), COORD's GO of 2026-12-16 after P3's three
+     design reads. golib: src/core/golib/GoOverlappedDoor.cs; converter: src/go2cs/overlappedDoor.go; hand-owned lookups
+     in syscall's and internal/syscall/windows's zsyscall_windows_wsa_impl.cs. The rows WindowsIocpContainerOf,
+     WindowsIocpAsyncBufferLifetime, WindowsIocpRearmUnderCancel (with its Remove arm) and WindowsIocpTwoOverlappeds
+     measure the round trip; GolibTests' GoOverlappedDoorTests measure each cell of the count and each refusal.
+     P3's close-check of 3bb37ce813 added the queued success (ReadDirectoryChangesW returns nonzero with STATUS_PENDING
+     in Internal: measured on Windows, error 0 and status 0x103, 3 of 3), the quarantine of freed blocks, the handle by
+     position, the croutine *byte routine, and dropping a record whose block a finalizer freed or parked.
+     The 32 bytes are the block of Internal, InternalHigh, Offset, OffsetHigh and hEvent on a 64-bit host. The last
+     edge is seat 2's: those two arms are hand-owned for the poller and reach the door only through it. -->
 
 ## cgo
 
@@ -844,7 +911,7 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   every later result says it ran after the abandoned test.
   <!-- docs/CommandLine.md, the -test-deadline row (default 15m; 0 turns it off). A converted test's argv has the
        shape go test gives a test binary:
-       src/core/testing/TestOptions.cs:245-247 `keeps argv exactly the shape…gives a…test binary`. pflag's suite
+       src/core/testing/TestOptions.cs:252-254 `keeps argv exactly the shape…gives a…test binary`. pflag's suite
        reads identical to its published proof at 9dcf0bafe1 (docs/phase4/DATA-p2-nugetgo-trial-2026-10-24.md §3). -->
 * **Converter bugs that surface as C# compile errors**, usually in corners of the type system. In your
   own code, reshape the Go. In a dependency, point a `replace` at a patched copy, or fix the generated
@@ -918,8 +985,8 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4396 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
-       Example- and Benchmark-only test files are left out of the compile set, :871
+  <!-- src/go2cs/testConversion.go:4448 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+       Example- and Benchmark-only test files are left out of the compile set, :874
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
 * **Disclosed differences are real differences.** Where a Go test asserts something a managed runtime

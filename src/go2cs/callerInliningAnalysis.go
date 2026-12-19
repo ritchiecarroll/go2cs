@@ -10,11 +10,15 @@ package main
 
 import (
 	"go/ast"
+	"go/build"
 	"go/constant"
 	"go/token"
 	"go/types"
 	"path/filepath"
 	"strings"
+	"sync"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // computeNoInliningClosure identifies every package-scope function declaration that must be
@@ -45,8 +49,21 @@ import (
 // frame too far out. Not the standard library: the same rule there measured +189 functions and no std
 // failure needs it (ROOT 3 census, 2026-10-06). Never an init function: the runtime runs it in declaration
 // order, no Go code calls it, and its reported name reads right unmarked -- the same reason std stays out.
-func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types.Info, moduleScope bool) map[types.Object]bool {
+func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types.Info, moduleScope bool, loaded *packages.Package) map[types.Object]bool {
 	seed := map[types.Object]bool{}
+	// dynamicForwarders collects the moduleScope declarations whose own body makes a DYNAMIC call (see
+	// makesDynamicCall); they join before the fixed point -- THE DYNAMIC-CALL FORWARDER below.
+	var dynamicForwarders []types.Object
+	// skipCarriers caches, per imported function, whether its own body hands one of its parameters to
+	// runtime.Caller/Callers as the skip (see importedSkipCarrier) -- THE CROSS-PACKAGE SKIP CARRIER below.
+	skipCarriers := map[*types.Func]bool{}
+	// foreignForwards collects the moduleScope thin forwarders (and, keyed by the target alone, the func literals)
+	// whose target is declared in ANOTHER package -- THE CROSS-PACKAGE THIN FORWARDER below.
+	type foreignForward struct {
+		obj    types.Object
+		target types.Object
+	}
+	var foreignForwards []foreignForward
 	// forwarderTarget[fn] = the function fn's single statement forwards to, when fn's body has
 	// exactly that shape. Built once per package; the fixed-point loop below only ever reads it.
 	forwarderTarget := map[types.Object]types.Object{}
@@ -155,6 +172,21 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 				// already reads right unmarked (InitFrameNames).
 				if isSmallCallerBody(fn.Body) && !(fn.Recv == nil && fn.Name.Name == "init") {
 					smallBodies[obj] = true
+				}
+
+				if !(fn.Recv == nil && fn.Name.Name == "init") {
+					if makesDynamicCall(info, fn.Body) && !hasInlineBarrier(fn.Body) {
+						dynamicForwarders = append(dynamicForwarders, obj)
+					}
+
+					if callsImportedSkipCarrier(info, pkg, loaded, fn.Body, skipCarriers) {
+						seed[obj] = true
+						fixedSkipUsers[obj] = true
+					}
+
+					if target := thinForwarderTargetIn(info, pkg, fn.Body, true); target != nil && target.Pkg() != pkg {
+						foreignForwards = append(foreignForwards, foreignForward{obj: obj, target: target})
+					}
 				}
 			}
 
@@ -298,6 +330,70 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 
 	for _, obj := range decorators {
 		seed[obj] = true
+	}
+
+	// THE DYNAMIC-CALL FORWARDER (moduleScope only; COORD ruling 2026-12-15, P4's class A seat): every function
+	// above marks a frame on a path to runtime.Caller/Callers through DIRECT calls, but a path can also run through
+	// an interface method or a function value, whose callee no per-package walk can see. logr is the measured case:
+	// Logger.Info guards, then forwards through l.sink.Info, and the LogSink (funcr, textlogger, klog's sinks, in
+	// packages logr never imports) skips Logger.Info's frame by a fixed count; the Release TieredCompilation=0 JIT
+	// inlined Logger.Info, and the reported caller landed one frame too far out (k8s.io/klog/v2
+	// TestCallDepthLogr*, logr/funcr; ~300 client-go-closure verdicts). So a function whose own body makes a
+	// dynamic call keeps its frame, unless its body has a construct that already keeps the JIT from inlining it
+	// (hasInlineBarrier): no statement cap, since Logger.Info is 7 statements. Census over the client-go closure:
+	// 2,409 of 43,949 declarations; the standard library is out by moduleScope. Before the fixed point, so a thin
+	// same-package forwarder to one chains as usual.
+	for _, obj := range dynamicForwarders {
+		seed[obj] = true
+	}
+
+	// THE CALL-DEPTH WINDOW (moduleScope only; COORD ruling 2026-12-16, arm A4' of P4's class A seat): a frame
+	// count that reaches its sink through logr's (Logger).WithCallDepth instead of runtime.Caller -- see
+	// callDepthAnalysis. Before the fixed point, so a thin forwarder to a marked frame chains as usual.
+	if moduleScope {
+		_, callDepthSeeds := callDepthAnalysis(files, pkg, info, loaded, callers)
+
+		for _, obj := range callDepthSeeds {
+			seed[obj] = true
+		}
+	}
+
+	// THE CROSS-PACKAGE THIN FORWARDER (moduleScope only; P4's class A seat): the fixed point below follows a
+	// forwarder to a SAME-package target only, so a thin forwarder to a function ANOTHER package marks -- logr's
+	// Logger.Info, zap's Logger.Info -- was left free for the optimizing JIT to inline or, in tail position, to
+	// erase by a tail call, and the frame the callee reports was gone (behavioral CallerViaInterface: a func
+	// literal `func() string { return l.Info(msg) }` read its caller's line at TieredCompilation=0, and the
+	// same line with DOTNET_TailCallOpt=0 read right). The imported target joins the set as a key of its own when
+	// its package marks it (importedNoInliningSet), so the fixed point chains to it and litNoInliningPrefix marks a
+	// literal of the same shape. Standard-library packages are out by moduleScope, so std emission is unchanged.
+	if moduleScope && loaded != nil {
+		for _, forward := range foreignForwards {
+			if target, ok := forward.target.(*types.Func); ok && importedNoInliningSet(loaded, target.Pkg())[target.Origin()] {
+				seed[target] = true
+				forwarderTarget[forward.obj] = target
+			}
+		}
+
+		for _, entry := range files {
+			if entry.file == nil {
+				continue
+			}
+
+			ast.Inspect(entry.file, func(n ast.Node) bool {
+				lit, ok := n.(*ast.FuncLit)
+
+				if !ok || lit.Body == nil {
+					return true
+				}
+
+				if target, ok := thinForwarderTargetIn(info, pkg, lit.Body, true).(*types.Func); ok && target.Pkg() != pkg &&
+					importedNoInliningSet(loaded, target.Pkg())[target.Origin()] {
+					seed[target] = true
+				}
+
+				return true
+			})
+		}
 	}
 
 	// Fixed point: a forwarder whose target just joined the set joins it too, which can chain
@@ -1034,6 +1130,12 @@ func literalCallsSkipCountedRuntimeCaller(info *types.Info, funcLit *ast.FuncLit
 // Returns nil for anything else: multi-statement bodies, calls into another package, calls
 // through an interface or function value, or calls whose target can't resolve statically.
 func thinForwarderTarget(info *types.Info, pkg *types.Package, body *ast.BlockStmt) types.Object {
+	return thinForwarderTargetIn(info, pkg, body, false)
+}
+
+// thinForwarderTargetIn is thinForwarderTarget, and with foreign also answers a target declared in ANOTHER package
+// (THE CROSS-PACKAGE THIN FORWARDER in computeNoInliningClosure).
+func thinForwarderTargetIn(info *types.Info, pkg *types.Package, body *ast.BlockStmt, foreign bool) types.Object {
 	stmts := body.List
 
 	// A single leading GUARD CLAUSE — a plain `if <cond> { return ... }` with no else and a
@@ -1093,7 +1195,7 @@ func thinForwarderTarget(info *types.Info, pkg *types.Package, body *ast.BlockSt
 	}
 
 	target, ok := info.Uses[ident].(*types.Func)
-	if !ok || target.Pkg() != pkg {
+	if !ok || target.Pkg() == nil || (target.Pkg() != pkg && !foreign) {
 		return nil
 	}
 	return target
@@ -1357,6 +1459,11 @@ func paramReassigned(info *types.Info, body *ast.BlockStmt, param *types.Var) bo
 			if is(node.X) {
 				reassigned = true
 			}
+		case *ast.RangeStmt:
+			// `for _, p = range ps` assigns p each iteration.
+			if node.Tok == token.ASSIGN && ((node.Key != nil && is(node.Key)) || (node.Value != nil && is(node.Value))) {
+				reassigned = true
+			}
 		case *ast.UnaryExpr:
 			if node.Op == token.AND && is(node.X) {
 				reassigned = true
@@ -1558,4 +1665,590 @@ func isSmallCallerBody(body *ast.BlockStmt) bool {
 	})
 
 	return small && count <= 3
+}
+
+// makesDynamicCall reports whether body, as a frame of its own (a nested *ast.FuncLit is a frame of its own),
+// calls an interface method or a function value: a call whose callee no per-package walk can follow, so a
+// runtime.Caller/Callers on the far side may count body's frame. A conversion, a builtin, a func literal called
+// in place and a declared function or concrete method are not dynamic.
+func makesDynamicCall(info *types.Info, body *ast.BlockStmt) bool {
+	if body == nil || info == nil {
+		return false
+	}
+
+	found := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false
+		}
+
+		call, ok := n.(*ast.CallExpr)
+
+		if !ok {
+			return true
+		}
+
+		if tv, ok := info.Types[call.Fun]; ok && (tv.IsType() || tv.IsBuiltin()) {
+			return true
+		}
+
+		switch fun := ast.Unparen(call.Fun).(type) {
+		case *ast.FuncLit:
+			return true
+		case *ast.SelectorExpr:
+			if selection := info.Selections[fun]; selection != nil {
+				switch selection.Kind() {
+				case types.MethodVal:
+					found = types.IsInterface(selection.Recv())
+				case types.FieldVal:
+					found = true
+				}
+
+				return true
+			}
+
+			// A qualified identifier: pkg.F is a declared function, pkg.V a package-level function value.
+			_, found = info.Uses[fun.Sel].(*types.Var)
+		case *ast.Ident:
+			_, found = info.Uses[fun].(*types.Var)
+		case *ast.IndexExpr, *ast.IndexListExpr:
+			// An instantiation (F[T]) names a declared generic function; an index (fs[i]) yields a value.
+			if tv, ok := info.Types[fun]; ok && !tv.IsValue() {
+				return true
+			}
+
+			found = namedFunction(info, fun) == nil
+		default:
+			// A call of a call's result, a type assertion's, a map or slice element's: a function value.
+			found = true
+		}
+
+		return true
+	})
+
+	return found
+}
+
+// hasInlineBarrier reports whether body holds a construct isSmallCallerBody excludes -- a loop, a switch, a
+// select, a defer, a go statement or a func literal -- which the Release TieredCompilation=0 JIT does not inline
+// (a defer and a func literal emit an exception frame and a closure) or which marks a dispatcher rather than a
+// forwarder (a loop over sinks, a switch over kinds).
+func hasInlineBarrier(body *ast.BlockStmt) bool {
+	barrier := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.ForStmt, *ast.RangeStmt, *ast.SelectStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.DeferStmt, *ast.GoStmt, *ast.FuncLit:
+			barrier = true
+		}
+
+		return !barrier
+	})
+
+	return barrier
+}
+
+// THE CROSS-PACKAGE SKIP CARRIER (moduleScope only; COORD ruling 2026-12-15, arm A3 of P4's class A seat): the
+// closures above start from a runtime.Caller/Callers user IN THE PACKAGE, so a package whose frames are counted by
+// ANOTHER package's skip-taking helper marks nothing. zap is the measured case: Logger.Info -> check calls
+// internal/stacktrace.Capture(log.callerSkip+callerSkipOffset), Capture calls runtime.Callers(skip+2), zap itself
+// has no Caller user, and the Release TieredCompilation=0 JIT inlined Info into the test, so AddCaller named
+// testing.tRunner (zaptest TestTestLoggerSupportsWrappedZapOptions). A function whose own body calls an imported
+// skip carrier is therefore a fixed-skip user of its own package: it keeps its frame, and the fixed-skip path
+// closure marks the small functions on the way up to it.
+//
+// callsImportedSkipCarrier reports whether body, as a frame of its own, calls a function of ANOTHER package that
+// is a skip carrier (importedSkipCarrier), deciding each callee once through cache.
+func callsImportedSkipCarrier(info *types.Info, pkg *types.Package, loaded *packages.Package, body *ast.BlockStmt, cache map[*types.Func]bool) bool {
+	if body == nil || info == nil || loaded == nil {
+		return false
+	}
+
+	found := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false
+		}
+
+		call, ok := n.(*ast.CallExpr)
+
+		if !ok {
+			return true
+		}
+
+		callee, ok := namedFunction(info, call.Fun).(*types.Func)
+
+		if !ok || callee.Pkg() == nil || callee.Pkg() == pkg || callee.Pkg().Path() == "runtime" {
+			return true
+		}
+
+		callee = callee.Origin()
+		carrier, known := cache[callee]
+
+		if !known {
+			carrier = importedSkipCarrier(loaded, callee)
+			cache[callee] = carrier
+		}
+
+		found = carrier
+
+		return !found
+	})
+
+	return found
+}
+
+// importedSkipCarrier reports whether callee's declaration, in the syntax the load carries for its package (the
+// root's direct imports; LoadAllSyntax), calls runtime.Caller/Callers from its own body with a skip that is
+// computed from one of callee's parameters (zap's Capture: runtime.Callers(skip+2, ...)). False when the
+// declaration cannot be located, which keeps the previous emission.
+func importedSkipCarrier(loaded *packages.Package, callee *types.Func) bool {
+	source := loadedPackageSource(loaded, callee.Pkg())
+
+	if source == nil || source.TypesInfo == nil {
+		return false
+	}
+
+	for _, file := range source.Syntax {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+
+			if !ok || fn.Body == nil || source.TypesInfo.Defs[fn.Name] != callee {
+				continue
+			}
+
+			return passesParamSkipToRuntimeCaller(source.TypesInfo, fn)
+		}
+	}
+
+	return false
+}
+
+// passesParamSkipToRuntimeCaller reports whether fn's own body (a nested *ast.FuncLit is a frame of its own) calls
+// runtime.Caller or runtime.Callers with a skip argument that mentions one of fn's parameters.
+func passesParamSkipToRuntimeCaller(info *types.Info, fn *ast.FuncDecl) bool {
+	sig, ok := info.Defs[fn.Name].Type().(*types.Signature)
+
+	if !ok || sig.Params().Len() == 0 {
+		return false
+	}
+
+	params := map[types.Object]bool{}
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		params[sig.Params().At(i)] = true
+	}
+
+	found := false
+
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+
+		if _, isLit := n.(*ast.FuncLit); isLit {
+			return false
+		}
+
+		call, ok := n.(*ast.CallExpr)
+
+		if !ok || len(call.Args) == 0 {
+			return true
+		}
+
+		used, ok := namedFunction(info, call.Fun).(*types.Func)
+
+		if !ok || used.Pkg() == nil || used.Pkg().Path() != "runtime" || (used.Name() != "Caller" && used.Name() != "Callers") {
+			return true
+		}
+
+		ast.Inspect(call.Args[0], func(m ast.Node) bool {
+			if ident, ok := m.(*ast.Ident); ok && params[info.Uses[ident]] {
+				found = true
+			}
+
+			return !found
+		})
+
+		return !found
+	})
+
+	return found
+}
+
+// importedNoInliningSets caches, per imported package of the current load, the set its own conversion marks.
+var (
+	importedNoInliningSets     = map[*types.Package]map[types.Object]bool{}
+	importedNoInliningSetsLock sync.Mutex
+)
+
+// importedNoInliningSet is the set computeNoInliningClosure computes for owner, the package as its OWN conversion
+// sees it (its syntax as the load carries it, its scope decided by its directory against build.Default.GOROOT, which
+// main sets from -goroot): exactly the functions whose emission carries the no-inline mark. Nil, which marks nothing,
+// when owner's syntax is not loaded.
+func importedNoInliningSet(loaded *packages.Package, owner *types.Package) map[types.Object]bool {
+	if loaded == nil || owner == nil {
+		return nil
+	}
+
+	importedNoInliningSetsLock.Lock()
+	set, cached := importedNoInliningSets[owner]
+	importedNoInliningSetsLock.Unlock()
+
+	if cached {
+		return set
+	}
+
+	if source := loadedPackageSource(loaded, owner); source != nil && source.TypesInfo != nil && len(source.Syntax) == len(source.CompiledGoFiles) {
+		var files []FileEntry
+
+		for i, file := range source.Syntax {
+			files = append(files, newFileEntry(file, source.CompiledGoFiles[i], false))
+		}
+
+		set = computeNoInliningClosure(files, source.Types, source.TypesInfo, fixedSkipClosureApplies(source.Dir, build.Default.GOROOT), source)
+	}
+
+	importedNoInliningSetsLock.Lock()
+	importedNoInliningSets[owner] = set
+	importedNoInliningSetsLock.Unlock()
+
+	return set
+}
+
+// THE CALL-DEPTH WINDOW (moduleScope only; COORD ruling 2026-12-16, arm A4' of P4's class A seat). logr's
+// (Logger).WithCallDepth(x) tells the sink to report the frame x above the function calling it, so that function
+// and the x-1 frames above it are counted, exactly as runtime.Caller(x) counts them -- but the count reaches the
+// sink through a field the sink stores, which no per-package walk follows, so none of the arms above sees it. klog
+// is the measured case: Verbose.InfoS hands infoS a 0, infoS passes depth+2 to WithCallDepth, and the +2 counts
+// InfoS's own frame; InfoS is small, the Release TieredCompilation=0 JIT inlined it into its caller, and the
+// reported line moved one frame out (textlogger TestTextloggerOutput/klog-backend 60 FAIL, 5 with
+// DOTNET_JitNoInline=1; klogr's sink.Info -> Verbose.InfoSDepth the same, two frames out). ONE NAMED API: the
+// sink is github.com/go-logr/logr's Logger.WithCallDepth by package path and name, as callsTestingDecorator names
+// testing's decorators; logr is the logging interface the client-go closure uses.
+//
+// A callDepthCarrier records that a declaration hands its parameter `index`, plus a constant, to such a count:
+// called with argument a (taken as >= 0, as a depth is), it skips a + offset frames above itself. WithCallDepth is
+// the carrier {0, 0}. Carriers chain through same-package calls and, through importedCallDepthCarriers, across
+// packages (klogr's sink calls klog's InfoSDepth). Census over the client-go closure: +43 marked declarations
+// (2,425 -> 2,468), all on klog's, apimachinery's and client-go rest's logging and crash paths; the standard library
+// is out by moduleScope.
+type callDepthCarrier struct {
+	index  int
+	offset int64
+}
+
+// callDepthOffsetCap bounds a carrier's offset, so a chain that cycles while adding to the depth (`Ping(d+2)` ->
+// `Pong(d+2)` -> `Ping`) reaches a fixed point: every round of the fixed point either adds a carrier or raises an
+// offset, and neither can happen without bound.
+const callDepthOffsetCap = 16
+
+// isCallDepthSink reports whether callee is logr's (Logger).WithCallDepth.
+func isCallDepthSink(callee *types.Func) bool {
+	if callee == nil || callee.Pkg() == nil || callee.Pkg().Path() != "github.com/go-logr/logr" || callee.Name() != "WithCallDepth" {
+		return false
+	}
+
+	sig, ok := callee.Type().(*types.Signature)
+
+	if !ok || sig.Recv() == nil {
+		return false
+	}
+
+	named, ok := types.Unalias(sig.Recv().Type()).(*types.Named)
+
+	return ok && named.Obj().Name() == "Logger"
+}
+
+// callDepthLowerBound is the least value expr can take as a frame count: a constant is itself, a sum adds its sides,
+// anything else (a parameter, a field, a call) is taken as 0, its least meaningful value.
+func callDepthLowerBound(info *types.Info, expr ast.Expr) int64 {
+	expr = ast.Unparen(expr)
+
+	if value := info.Types[expr].Value; value != nil {
+		if k, exact := constant.Int64Val(value); exact && k > 0 {
+			return k
+		}
+
+		return 0
+	}
+
+	if binary, ok := expr.(*ast.BinaryExpr); ok && binary.Op == token.ADD {
+		return callDepthLowerBound(info, binary.X) + callDepthLowerBound(info, binary.Y)
+	}
+
+	return 0
+}
+
+// callDepthParamArg matches expr against `p`, `p + k`, `k + p` or `p - k` for a parameter p of the enclosing
+// declaration (params maps each to its index) and returns p's index and k.
+func callDepthParamArg(info *types.Info, expr ast.Expr, params map[*types.Var]int) (int, int64, bool) {
+	expr = ast.Unparen(expr)
+
+	param := func(e ast.Expr) (int, bool) {
+		ident, ok := ast.Unparen(e).(*ast.Ident)
+
+		if !ok {
+			return 0, false
+		}
+
+		v, ok := info.Uses[ident].(*types.Var)
+
+		if !ok {
+			return 0, false
+		}
+
+		index, ok := params[v]
+
+		return index, ok
+	}
+
+	constOf := func(e ast.Expr) (int64, bool) {
+		if value := info.Types[ast.Unparen(e)].Value; value != nil {
+			return constant.Int64Val(value)
+		}
+
+		return 0, false
+	}
+
+	if index, ok := param(expr); ok {
+		return index, 0, true
+	}
+
+	binary, ok := expr.(*ast.BinaryExpr)
+
+	if !ok {
+		return 0, 0, false
+	}
+
+	switch binary.Op {
+	case token.ADD:
+		if index, ok := param(binary.X); ok {
+			if k, ok := constOf(binary.Y); ok {
+				return index, k, true
+			}
+		}
+
+		if index, ok := param(binary.Y); ok {
+			if k, ok := constOf(binary.X); ok {
+				return index, k, true
+			}
+		}
+	case token.SUB:
+		if index, ok := param(binary.X); ok {
+			if k, ok := constOf(binary.Y); ok {
+				return index, -k, true
+			}
+		}
+	}
+
+	return 0, 0, false
+}
+
+// callDepthAnalysis computes the package's call-depth carriers (a fixed point over same-package calls, seeded by
+// WithCallDepth and by the carriers of imported packages) and, when callers is non-nil, the declarations the
+// CALL-DEPTH WINDOW marks: every declaration whose own call to a carrier skips at least its own frame, and its
+// same-package callers within the rest of the skipped depth.
+func callDepthAnalysis(files []FileEntry, pkg *types.Package, info *types.Info, loaded *packages.Package, callers map[types.Object]map[types.Object]bool) (map[types.Object][]callDepthCarrier, []types.Object) {
+	type decl struct {
+		obj    types.Object
+		body   *ast.BlockStmt
+		params map[*types.Var]int
+	}
+
+	var decls []decl
+
+	for _, entry := range files {
+		if entry.file == nil {
+			continue
+		}
+
+		for _, d := range entry.file.Decls {
+			fn, ok := d.(*ast.FuncDecl)
+
+			if !ok || fn.Name == nil || fn.Body == nil {
+				continue
+			}
+
+			obj, ok := info.ObjectOf(fn.Name).(*types.Func)
+
+			if !ok {
+				continue
+			}
+
+			sig := obj.Type().(*types.Signature)
+			params := map[*types.Var]int{}
+
+			for i := 0; i < sig.Params().Len(); i++ {
+				if sig.Variadic() && i == sig.Params().Len()-1 {
+					continue
+				}
+
+				if p := sig.Params().At(i); !paramReassigned(info, fn.Body, p) {
+					params[p] = i
+				}
+			}
+
+			decls = append(decls, decl{obj: obj, body: fn.Body, params: params})
+		}
+	}
+
+	carriers := map[types.Object][]callDepthCarrier{}
+
+	carriersOf := func(callee *types.Func) []callDepthCarrier {
+		if isCallDepthSink(callee) {
+			return []callDepthCarrier{{index: 0, offset: 0}}
+		}
+
+		if callee.Pkg() == pkg {
+			return carriers[callee.Origin()]
+		}
+
+		return importedCallDepthCarriers(loaded, callee.Pkg())[callee.Origin()]
+	}
+
+	// visit calls fn for every call d's own body (not a nested literal) makes to a carrier, with the call's
+	// arguments as the callee's parameters number them: a method expression (`T.M(recv, ...)`) passes its receiver
+	// first, so its parameters start one argument later.
+	visit := func(d decl, fn func(args []ast.Expr, carrier callDepthCarrier)) {
+		ast.Inspect(d.body, func(n ast.Node) bool {
+			if _, isLit := n.(*ast.FuncLit); isLit {
+				return false
+			}
+
+			call, ok := n.(*ast.CallExpr)
+
+			if !ok {
+				return true
+			}
+
+			callee, ok := namedFunction(info, call.Fun).(*types.Func)
+
+			if !ok || callee.Pkg() == nil {
+				return true
+			}
+
+			args := call.Args
+
+			if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector {
+				if selection := info.Selections[selector]; selection != nil && selection.Kind() == types.MethodExpr && len(args) > 0 {
+					args = args[1:]
+				}
+			}
+
+			for _, carrier := range carriersOf(callee) {
+				if carrier.index < len(args) && !(call.Ellipsis.IsValid() && carrier.index == len(args)-1) {
+					fn(args, carrier)
+				}
+			}
+
+			return true
+		})
+	}
+
+	for changed := true; changed; {
+		changed = false
+
+		for _, d := range decls {
+			visit(d, func(args []ast.Expr, carrier callDepthCarrier) {
+				index, k, ok := callDepthParamArg(info, args[carrier.index], d.params)
+
+				if !ok {
+					return
+				}
+
+				offset := k + carrier.offset - 1
+
+				if offset > callDepthOffsetCap {
+					offset = callDepthOffsetCap
+				}
+
+				for i, existing := range carriers[d.obj] {
+					if existing.index == index {
+						if offset > existing.offset {
+							carriers[d.obj][i].offset = offset
+							changed = true
+						}
+
+						return
+					}
+				}
+
+				carriers[d.obj] = append(carriers[d.obj], callDepthCarrier{index: index, offset: offset})
+				changed = true
+			})
+		}
+	}
+
+	if callers == nil {
+		return carriers, nil
+	}
+
+	var seeds []types.Object
+
+	for _, d := range decls {
+		var deepest int64
+
+		visit(d, func(args []ast.Expr, carrier callDepthCarrier) {
+			if skipped := callDepthLowerBound(info, args[carrier.index]) + carrier.offset; skipped > deepest {
+				deepest = skipped
+			}
+		})
+
+		if deepest >= 1 {
+			seeds = append(seeds, d.obj)
+			seeds = append(seeds, callersWithinDepth(d.obj, deepest-1, callers)...)
+		}
+	}
+
+	return carriers, seeds
+}
+
+// importedCallDepthCarrierSets caches, per imported package of the current load, its call-depth carriers.
+var (
+	importedCallDepthCarrierSets     = map[*types.Package]map[types.Object][]callDepthCarrier{}
+	importedCallDepthCarrierSetsLock sync.Mutex
+)
+
+// importedCallDepthCarriers is owner's call-depth carriers as its own conversion computes them; nil for a package
+// outside moduleScope (the standard library) or one whose syntax the load does not carry.
+func importedCallDepthCarriers(loaded *packages.Package, owner *types.Package) map[types.Object][]callDepthCarrier {
+	if loaded == nil || owner == nil {
+		return nil
+	}
+
+	importedCallDepthCarrierSetsLock.Lock()
+	set, cached := importedCallDepthCarrierSets[owner]
+	importedCallDepthCarrierSetsLock.Unlock()
+
+	if cached {
+		return set
+	}
+
+	if source := loadedPackageSource(loaded, owner); source != nil && source.TypesInfo != nil && len(source.Syntax) == len(source.CompiledGoFiles) &&
+		fixedSkipClosureApplies(source.Dir, build.Default.GOROOT) {
+		var files []FileEntry
+
+		for i, file := range source.Syntax {
+			files = append(files, newFileEntry(file, source.CompiledGoFiles[i], false))
+		}
+
+		set, _ = callDepthAnalysis(files, source.Types, source.TypesInfo, source, nil)
+	}
+
+	importedCallDepthCarrierSetsLock.Lock()
+	importedCallDepthCarrierSets[owner] = set
+	importedCallDepthCarrierSetsLock.Unlock()
+
+	return set
 }

@@ -69,9 +69,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct baseAny {}
-    internal partial struct counter {}
-    internal partial struct deep {}
-    internal partial struct int32Any {}
+    [GoBoxViews] internal partial struct counter {}
+    [GoBoxViews] internal partial struct deep {}
+    [GoBoxViews] internal partial struct int32Any {}
     internal partial struct noCopy {}
     public partial interface Any {}
     // </TypeAccessibility>

@@ -88,7 +88,7 @@ public static partial class cookiejar_package
     // <TypeAccessibility>
     internal partial struct entry {}
     public partial interface PublicSuffixList {}
-    public partial struct Jar {}
+    [GoBoxViews] public partial struct Jar {}
     public partial struct Options {}
     // </TypeAccessibility>
 

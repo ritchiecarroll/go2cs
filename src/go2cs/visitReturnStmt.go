@@ -755,7 +755,7 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 				}
 
 				deferredDecls.WriteString(v.indent(v.indentLevel))
-				deferredDecls.WriteString("System.GC.KeepAlive(" + name + ");")
+				deferredDecls.WriteString(keepAliveStatement(name))
 				deferredDecls.WriteString(v.newline)
 			}
 

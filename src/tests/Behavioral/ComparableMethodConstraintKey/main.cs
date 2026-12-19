@@ -62,7 +62,7 @@ public static slice<@string> Keys<K>(map<K, nint> m)
     return @out;
 }
 
-public static (@string, bool) Has<K>(map<K, nint> m, K k)
+public static partial (@string, bool) Has<K>(map<K, nint> m, K k)
     where K : Keyed
 {
     var (_, ok) = m[k, ꟷ];

@@ -245,6 +245,7 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	funcExpr := v.convExpr(callExpr.Fun, []ExprContext{calleeIdentContext})
 
 	args := make([]string, len(callExpr.Args))
+	temps := make(map[int]string)
 
 	for i, arg := range callExpr.Args {
 		source := pointerDerivedArgSource(v.info, arg)
@@ -286,7 +287,12 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 
 		v.pendingSyscallKeepAlive = append(v.pendingSyscallKeepAlive, tempName)
 		args[i] = fmt.Sprintf("(uintptr)%s", tempName)
+		temps[i] = tempName
 	}
+
+	// A Win32 OVERLAPPED argument, and the handle observers, take the user-owned IOCP door
+	// (overlappedDoor.go).
+	v.applyOverlappedDoor(callExpr, args, temps)
 
 	// The hoisted-decls convention is a LEADING newline+indent per entry (see visitExprStmt's own
 	// comment on its hoistBuf), so the statement that follows — assembled by the caller from this
@@ -472,7 +478,7 @@ func (v *Visitor) drainSyscallKeepAlive() {
 	}
 
 	for _, name := range dedupeKeepAliveNames(v.pendingSyscallKeepAlive) {
-		v.outputBuilder.WriteString(fmt.Sprintf("%s%sSystem.GC.KeepAlive(%s);", v.newline, v.indent(v.indentLevel), name))
+		v.outputBuilder.WriteString(fmt.Sprintf("%s%s%s", v.newline, v.indent(v.indentLevel), keepAliveStatement(name)))
 	}
 
 	v.pendingSyscallKeepAlive = nil
@@ -497,7 +503,15 @@ func (v *Visitor) assertNoPendingKeepAlive(where string) {
 // KeepAlive spliced into the header.
 func (v *Visitor) rejectForClauseKeepAlive(stmt ast.Stmt) {
 	if len(v.pendingSyscallKeepAlive) > 0 {
-		panic(fmt.Sprintf("@rejectForClauseKeepAlive - for-clause statement %s names boxes %v for a KeepAlive that has no statement to follow", v.getPrintedNode(stmt), v.pendingSyscallKeepAlive))
+		// An entry is a box name or a door statement behind its marker prefix: print each as the statement
+		// it would have run.
+		statements := make([]string, len(v.pendingSyscallKeepAlive))
+
+		for i, name := range v.pendingSyscallKeepAlive {
+			statements[i] = keepAliveStatement(name)
+		}
+
+		panic(fmt.Sprintf("@rejectForClauseKeepAlive - for-clause statement %s queues %s, which has no statement to follow it", v.getPrintedNode(stmt), strings.Join(statements, " ")))
 	}
 }
 

@@ -547,6 +547,45 @@ two nil sources, output-compared vs `go run`, and by `TestFuncTypeAssertForms`.)
 <!-- 2026-11-28, P2: at master 4a56f17a3a a Debug linux build of go2cs.slnx read 183 IL2026 and 183 IL2111, all
 from func-type assertions in 15 behavioral projects; AtomicValueTypedNilFunc alone read 3 and 3. -->
 
+## A conversion to an interface type LITERAL is wrapped whole under a postfix
+
+A conversion to an interface spelled as a literal, `interface{}(m)` or `interface{ Validate() error }(x)`, renders as
+a C# cast. A cast binds more loosely than the postfix after it: `(any)(m)._<T>(ᐧ)` asserts on `m` and casts the
+result, which C# cannot deconstruct (CS8130, CS8129) and, in an `else if`, reads as an `object` condition (CS0266).
+That is grpc's `interface{}(m).(interface{ Validate() error })`, the generated-validator spelling. So when the
+conversion is the operand of a type assertion or a selector, the whole cast is parenthesized, as a conversion to a
+NAMED interface already is (`any(c)` renders `((any)c)`):
+
+```go
+if v, ok := interface{}(m).(interface{ Validate() error }); ok {
+```
+
+<!-- source: src/tests/Behavioral/InterfaceLiteralConversionPostfix/main.cs.target:33 -->
+```csharp
+    var (v, ok) = ((any)(m))._<checkChain_type>(ᐧ); if (ok) {
+```
+
+The operand is marked when the assertion or selector is converted, before the conversion renders, so the rule holds
+whatever the operand's rendering: a constant starts with a digit and is wrapped the same, `((any)3.5D)._<float64>()`.
+A method call or method value on a non-empty literal takes the same parentheses:
+
+<!-- source: src/tests/Behavioral/InterfaceLiteralConversionPostfix/main.cs.target:69 -->
+```csharp
+    return ((checkChain_type)(x)).Validate();
+```
+
+A send is a postfix too: `(chan<- int)(c) <- 9` sends on the converted channel, and renders
+`((channel/*<-*/<nint>)(c)).ᐸꟷ(9)`. A conversion that no postfix follows keeps the bare cast.
+<!-- G, 2026-12-15, atlas class #1 (claude/g-atlas-hops). Measured at base 79fc3d21bb: the row's program read 29
+     compiler errors (CS8130 x10, CS8129 x6, CS0411 x6, CS0266 x4, CS0030 x2, CS0201 x1), the CS0266 at the else-if
+     being grpc's own error (30 of 30 grpc sites take this form, H's count). A census by probe over every postfix
+     after every conversion form (named and literal targets under selector, index, slice, call, assert and send)
+     found only these three unwrapped. The first reading put the cure in the assertion's receiver; the census moved
+     it to the conversion, which every assert arm and the selector share. -->
+Guarded by: `InterfaceLiteralConversionPostfix` (grpc's if-else chain, a named and a concrete operand, the assigned
+and single-value forms, a selected method, a method value, a constant operand, the empty-interface and func-type
+assert arms, and a send on a converted channel; values vs Go).
+
 ## A conversion of a pointer parameter or receiver boxes the pointer
 
 Go's `any(p)`, `interface{}(p)` and a named pointer type `PP(p)` convert the POINTER. A pointer parameter or pointer

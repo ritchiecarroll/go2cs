@@ -4,9 +4,9 @@ partial class fnlib_package {
 
 public delegate nint Handler(nint x);
 
-internal static nint Serve⁔(/*this*/ Handler h, nint x) { return h(x) * 10; }
+internal static partial nint Serve⁔(/*this*/ Handler h, nint x) { return h(x) * 10; }
 
-internal static nint Twice⁔(/*this*/ Handler h, nint x) { return h(h(x)); }
+internal static partial nint Twice⁔(/*this*/ Handler h, nint x) { return h(h(x)); }
 
 partial interface Server {
     nint Serve(nint x);

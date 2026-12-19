@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
-    public partial struct Outer {}
+    [GoBoxViews] public partial struct Outer {}
     public partial struct T {}
     // </TypeAccessibility>
 

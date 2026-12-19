@@ -69,9 +69,15 @@ var keywords = hashset.NewHashSet([]string{
 	// need a RENAME, see `reserved`. csBannedTypeAndAliasNames_test.go holds every case.)
 	"required", "scoped",
 
-	// The remaining C# keywords overlap with Go keywords (true keywords in Go too), so they
-	// do not need detection: "break", "case", "const", "continue", "default", "else", "for",
-	// "goto", "if", "interface", "return", "select", "struct", "switch", "var"
+	// These C# keywords are Go keywords too. A Go identifier can never be a Go keyword, so escaping
+	// them changes no identifier's spelling. They still arrive as import-path ELEMENTS, which are
+	// directory names: the namespace a package declares and the namespace its consumers import are
+	// both built from its path, one element at a time through this set, and golang/protobuf's
+	// ptypes/struct emitted `namespace go.github.com.golang.protobuf.ptypes.struct;` bare, a syntax
+	// error at both ends (a 36-site cascade). (`select` and `var` are C# CONTEXTUAL keywords and
+	// stay bare: both are valid namespace segments.)
+	"break", "case", "continue", "default", "else", "for", "goto", "if", "interface", "return", "struct",
+	"switch",
 })
 
 // csReservedTypeNames are C# contextual keywords that change meaning ONLY where a Go identifier can reach
@@ -342,6 +348,26 @@ func getCoreSanitizedIdentifier(identifier string) string {
 	}
 
 	return identifier
+}
+
+// importNamespaceElement renders one NAMESPACE element of an import path (any element but the class one)
+// on the IMPORT side, spelled as the DECLARING side spells it. The declaring side (getProjectName,
+// namespaceWithDirectorySegment) builds each element through getCoreSanitizedIdentifier, which Δ-renames
+// a golib-reserved word; getSanitizedImport, which also spells import ALIASES, does not. So a package in
+// a directory named `slice` declared `namespace go.<mod>.Δslice;` while its importers wrote
+// `<mod>.slice.<pkg>_package`, a namespace that does not exist.
+//
+// Only an element that IS a reserved word takes the rename. convertImportPathToNamespace also rewrites
+// qualified type TEXT, whose `/`-split pieces are not all directory names, so the declaring side's other
+// Δ rule, a `_package` suffix, is not applied here: it renamed already-composed class references
+// (`go.Δruntime_package.dloggerFake`). A dotted element whose last part is reserved (`x.slice`) is not
+// covered.
+func importNamespaceElement(element string) string {
+	if reserved.Contains(element) {
+		return ShadowVarMarker + element
+	}
+
+	return getSanitizedImport(element)
 }
 
 // removeLeadingSanitizationMarker strips ONE leading "@" keyword-escape marker, recovering the

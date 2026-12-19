@@ -28,7 +28,7 @@ partial struct DeletedObject<T, TΔObject>
     public T OptionalObj;
 }
 
-internal static @string GetName⁔<T, TΔObject>(/*this*/ DeletedObject<T, TΔObject> d)
+internal static partial @string GetName⁔<T, TΔObject>(/*this*/ DeletedObject<T, TΔObject> d)
     where TΔObject : struct, ObjectΔshape<T>
 {
     T zero = builtin.GoZero<T>();
@@ -38,7 +38,7 @@ internal static @string GetName⁔<T, TΔObject>(/*this*/ DeletedObject<T, TΔOb
     return TΔObject.GetName(d.OptionalObj);
 }
 
-internal static @string GetKey⁔<T, TΔObject>(/*this*/ DeletedObject<T, TΔObject> d)
+internal static partial @string GetKey⁔<T, TΔObject>(/*this*/ DeletedObject<T, TΔObject> d)
     where TΔObject : struct, ObjectΔshape<T>
 {
     d = d.ΔClone();
@@ -62,7 +62,7 @@ partial struct TypedResourceEventHandlerFuncs<T, TΔObject>
     public Action<DeletedObject<T, TΔObject>> DeleteFunc;
 }
 
-internal static void OnAdd⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj)
+internal static partial void OnAdd⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     if (r.AddFunc != nil) {
@@ -70,7 +70,7 @@ internal static void OnAdd⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFu
     }
 }
 
-internal static void OnDelete⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, DeletedObject<T, TΔObject> obj)
+internal static partial void OnDelete⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, DeletedObject<T, TΔObject> obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     if (r.DeleteFunc != nil) {
@@ -88,13 +88,13 @@ partial struct typedResourceEventHandler<T, TΔObject>
 
 internal static ResourceEventHandler _ᴛ2ʗ = new typedResourceEventHandlerжResourceEventHandler<ж<WitnessForeignMethodHost.apimachinery.meta.v1_package.ObjectMeta>, v1ꓸObjectMetaжObjectΔshape>(Ꮡ(new typedResourceEventHandler<ж<metav1.ObjectMeta>, v1ꓸObjectMetaжObjectΔshape>()));
 
-internal static void OnAdd⁔<T, TΔObject>(/*this*/ ref typedResourceEventHandler<T, TΔObject> h, any obj)
+internal static partial void OnAdd⁔<T, TΔObject>(/*this*/ ref typedResourceEventHandler<T, TΔObject> h, any obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     h.handler.OnAdd(obj._<T>());
 }
 
-internal static void OnDelete⁔<T, TΔObject>(/*this*/ ref typedResourceEventHandler<T, TΔObject> h, any obj)
+internal static partial void OnDelete⁔<T, TΔObject>(/*this*/ ref typedResourceEventHandler<T, TΔObject> h, any obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     if (obj == nil) {

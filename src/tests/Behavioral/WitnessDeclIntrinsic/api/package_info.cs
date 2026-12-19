@@ -77,8 +77,8 @@ public static partial class api_package
 
     // <TypeAccessibility>
     public partial interface Object {}
-    public partial struct Node {}
-    public partial struct Pod {}
+    [GoBoxViews] public partial struct Node {}
+    [GoBoxViews] public partial struct Pod {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

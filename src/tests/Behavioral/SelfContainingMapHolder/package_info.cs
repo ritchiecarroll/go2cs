@@ -67,11 +67,11 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct viaNestedB {}
-    public partial class PDirect {}
     public partial struct DefinedOverStruct {}
     public partial struct Direct {}
     public partial struct DirectStr {}
     public partial struct Generic<T> {}
+    public partial struct PDirect {}
     public partial struct ViaArray {}
     public partial struct ViaMap {}
     public partial struct ViaNamed {}

@@ -53,7 +53,7 @@ public static partial void Example_openDBCLI() { GoFrame ᒐ = default; try {
         // another initialization error.
         log.Fatal(unableToUseDataSourceˢ, err);
     }
-    defer(() => pool.Close(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Close(), pool, ref ᒐ);
 
     pool.SetConnMaxLifetime(0);
     pool.SetMaxIdleConns(3);

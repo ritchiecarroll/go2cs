@@ -11,9 +11,9 @@ public delegate nint Other();
 
 public static @string Name(this Other o) { return "other"; }
 
-public static bool Equal(this AssignA x, Func<nint> y) { return x() == y(); }
+public static partial bool Equal(this AssignA x, Func<nint> y) { return x() == y(); }
 
-internal static nint apply(Func<nint> f) { return f() * 10; }
+internal static partial nint apply(Func<nint> f) { return f() * 10; }
 
 internal static void main() {
     var a = new AssignA([GoFunc("main.func1")] () => 7);

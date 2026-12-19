@@ -10,7 +10,7 @@ using ImportedAnonStructLiftReuse;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     TLARGE_INTEGER distance = default;
     distance.QuadPart = 20;
     ref var moved = ref heap(new TLARGE_INTEGER(), out var Ꮡmoved);

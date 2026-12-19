@@ -312,3 +312,91 @@ today, or is refused by name today, into a C# error or a NEW refusal. So:
 - A -tests variant refuses a production declaration whose selection its _test.go files change (6). A value of another
   package's carrier that reaches a package without an instantiating identifier is refused by name (7).
 - Witness parameters are spelled `TΔScript`, with the reserved marker, so they cannot meet a name the Go source declares.
+
+## 13. A variadic ...T (2026-12-16)
+
+COORD's 2×2 (C1, at master `2fee9c02ae`): a named non-self constraint carried `OneN[T Namer](x T)` and failed
+`NamesN[T Namer](xs ...T)` with CS0311 and no GO2CS diagnostic. `typeParamTakesProxyRoute` admitted only a direct
+parameter or result, or class B, so a T reached only in its variadic ...T kept the box and C# inferred `ж<Own>`
+against `where T : Namer`. This section is cut A, the variadic half. The inline-constraint half (cut B) is separate.
+
+**The route.** A variadic ...T is a direct parameter at a call that lists its arguments, so `typeParamTakesProxyRoute`
+admits it (`typeParamIsVariadicParameter`). `NamesN(&Own{"e"}, &Own{"f"})` renders `NamesN<OwnжNamerᴾ>(…)`, and each
+box converts to the proxy implicitly at the argument. Nothing is copied: the variadic slice is new in Go as well.
+
+**A spread call widens.** `NamesN(xs...)` binds the caller's whole slice, so `elementWiseSliceWidening` reads the spread
+argument at `[]T` (it read the element type, so no spread ever reached the widening), and `sliceWideningRoute` answers
+for a T reached only in its variadic ...T:
+- The proxy applies: widen to the proxy, `widen<ж<item>, itemжNamerᴾ>(items, e => new itemжNamerᴾ(e))`.
+- The clause is elided (the box binds): no widening. The caller's slice is passed as it is, shared as in Go.
+- Otherwise: widen to the constraint, as before.
+A spread slice is now examined by GO2CS2006, which refuses it by name wherever the callee may write it. That includes a
+callee that passes it on into another spread, which the gate cannot follow (`Tagged(tag, xs...)` forwarding to
+`Names(xs...)`); before this cut that call was a silent C# error.
+
+**Census** (C1's `ptrcensus`, generic function instantiations with a pointer-to-named type argument against a
+method-set constraint): std on all 5 targets, production and tests, 0 sites with a variadic reach. The behavioral
+corpus, 5 variadic sites, none on this route: 3 under a type-term constraint, 1 under an inline one, and 1 at a
+shape-witness position, which this route already skips. Predicted footprint: the new row alone.
+
+Guarded by `TestGenericCallNonSelfProxyAtAVariadicPosition` and the behavioral row `VariadicConstraintProxy`
+(listed arguments, a spread slice and a subslice, a plain parameter first, both packages' pointer types, an explicit
+instantiation with no arguments, and an elided clause whose spread shares the caller's slice).
+
+**Fold before READY (2026-12-16, the account-A review).** A spread was a CS0311 at the base, so a stale copy here was
+a loud shape turned silent. GO2CS2006 proved the callee does not write the copy, but not that nothing reads it after
+the caller writes. `f := Later(items...); items[0] = z; f()` prints z in Go and x from the copy. The same holds for
+`defer Print(items...)` (the copy is made at the statement) and `go Wait(done, out, items...)`, and at the base for
+the plain `[]T` form (`LaterS(items)`). GO2CS2006 now also refuses, by name, for both forms:
+- a use of the parameter that may run after the call returns: inside a closure not called where it is written
+  ("it is captured by a closure at …"), or inside a `go` statement ("it is used in a go statement at …"). A write
+  in the same use is named first. The verdict follows the parameter through declared callees, as before.
+- a widened call that a `defer` or `go` statement runs ("… in a defer statement: the widened copy is made when the
+  statement runs …"). A deferred closure that makes the call widens when it runs and converts.
+The diagnostic's verb is now "may write it or keep it past the call". Census (std on all 5 targets, production and
+tests; client-go `tools/cache`): 4 widened sites, all `go/ast.walkList`, all read-only, 0 refused; client-go 0
+widened sites. Behavioral: 12 widened slice sites, 0 refused. Predicted footprint: none outside this row.
+
+A write to the caller's slice DURING the call is the remaining class: a callback the callee calls, another goroutine
+the callee blocks on, or a method of an element can write `items[0]` while the callee holds the copy, and the
+callee's next read sees the old element (`Apply(items, func() { items[0] = z })` printed x where Go prints z, at
+a07c4dd647). COORD ruled (b), loud now, and (c), a view in place of the copy, as the cure. GO2CS2006 now also refuses
+a callee that itself calls a func-typed parameter, or a method of a parameter whose type is an interface or a type
+parameter, before a later read of the slice (later in the source, or in a loop holding both): "… runs code its caller
+supplies and then reads the copy …". A parameter of the element's own type is excluded: its methods are the
+elements' methods. Census before the cut, with the cut's predicate: 0 sites in std x5, client-go and behavioral. The
+same predicate followed through a callback handed on reaches all 4 go/ast walkList sites and the class-B rows, so
+that reach is disclosed in KnownIssues instead of refused.
+
+Pins added to the row: `Mix(x, items...)` (T both a plain parameter and the variadic ...T) and a nil spread
+(`Names(none...)`, `IsNil(none...)` true, `IsNil(items[:0]...)` false, `IsNil[*item]()` true), so nil and empty
+stay distinct through `builtin.widen`. `TestSliceWideningVerdictPerShape` holds the keep, go, defer and spread
+shapes, and the shapes that stay converting.
+
+**2026-12-16, the callback predicate inverted (COORD 21:30Z, ruled arm A + (i) at 22:04Z).** A reviewer close-check
+of `52f8283b0a` found nine call shapes the parameter-name match missed, each converting where Go prints z: `g := f;
+g()`, `g := v.Visit; g()`, `(f)()`, `o.F()` on a value or pointer, `for _, f := range fs { f() }`, `m["k"]()`,
+`v.(Visitor).Visit()`, `Visitor.Visit(v)`, and `f()` with `F ~func()` a type parameter. The predicate is now inverted:
+before a later read of the widened slice, any call refuses except a conversion, a builtin, a function literal, a
+declared function (generic or not), a method of a concrete type, and a method of the slice's own element type, called
+on an element or through a local whose every assignment is one (`f := T.String`, `g := x.Name`; never a parameter,
+never a local whose address is taken). Exempt as well: a closure whose only uses are `_ = h`, reads of only `len` or
+`cap` (including a range with no element variable), and reads in the call's own arguments. A `defer f()` or `go f()`
+before a read refuses with its own text; the order the two run in is not checked. Over-refusal is accepted until the
+golib view (`DESIGN-widen-view.md`) cures the copy. A literal that reads the slice and is handed to a declared function
+(`sort.Slice`) is already refused as kept past the call.
+
+Census before the cut with the final predicate (arm A, element methods exempt): std on 5 targets 4 sites, 0 refused;
+client-go `tools/cache` 0 sites; behavioral 16 sites, 0 refused. Arm B (the element's methods counted as caller code)
+refused 13 of the 16 behavioral sites, every one calling only element methods. Under arm A without (i),
+`TypeParamMethodExpression`'s `f := T.String` refused. `TestSliceWideningVerdictPerShape` holds the nine shapes and
+the exemptions both ways. Eleven plants each remove one arm and turn exactly that arm's shapes red.
+
+**2026-12-17, fold (COORD 01:08Z).** The reviewer's close-check of `2dde99f010` found two exemptions wider than
+ruled, each converting silently: a method promoted from an interface embedded in a concrete struct (`type Wrap
+struct{ Visitor }; w.Visit()`, value or pointer) read as a concrete method, because the predicate tested the
+selection's receiver (`Wrap`) instead of the method's own (`Visitor`); and a local reassigned by a range clause (`f :=
+items[0].Name; for _, f = range fs { f() }`) stayed in the element-method set, because the assignment walk did not
+read `RangeStmt`. The predicate now asks the method object for its declaring receiver (one check that also covers a
+call on an interface value directly), and a range clause's key and value count as non-element assignments. Rows
+`promoted`, `promotedPtr` and `elemMethodRange` hold them; a plant per arm reds exactly its rows.

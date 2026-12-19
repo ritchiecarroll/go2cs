@@ -495,3 +495,96 @@ func TestImportInitLineNameReadsOnlyItsOwnShape(t *testing.T) {
 		}
 	}
 }
+
+// TestBridgeUnitKeepsItsOwnImportInitDecision guards the mixed white-box suite's two metadata files:
+// each import force hook is written by the emission unit that DECIDED it. The forcing target is
+// spelled against that unit's scope, so a hook decided by the EXTERNAL variant is not valid in the
+// bridge unit (package_info_internal_test.cs). Before the fix the external variant wrote its hooks
+// into the bridge unit as well, and the merge keeps the fresh entry, so it replaced the bridge's own
+// decision for every import both variants share. gorilla/websocket v1.5.3 at the atlas test leg:
+//
+//	package_info_internal_test.cs(130,93): CS0426 'http_package' does not exist in the type 'net_package'
+//
+// The bridge imports `net`, so it roots `net/http` as `go.net.http_package`; the external package
+// does not import `net` and spells it `net.http_package`, which binds to the bridge file's
+// `using net = go.net_package;` alias.
+//
+// The control is the external unit's own file, package_test_info.cs, which must still carry the
+// external decision: a fix that dropped the hook everywhere would pass the subject arm. The rule runs
+// both ways, so the fixture also carries one import each variant makes alone (`strings` internal,
+// `bytes` external): each hook is written into its own unit's file and not into the other.
+func TestBridgeUnitKeepsItsOwnImportInitDecision(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	dir := t.TempDir()
+	importPath := "example/mixed/" + testOnlyFixtureDir
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/mixed\n\ngo 1.23\n",
+		testOnlyFixtureDir + "/conn.go": "package " + testOnlyFixturePackage + "\n\n" +
+			"import (\n\t\"net\"\n\t\"net/http\"\n)\n\n" +
+			"func Serve(c net.Conn, r *http.Request) bool { return c == nil && r == nil }\n",
+		testOnlyFixtureDir + "/conn_internal_test.go": "package " + testOnlyFixturePackage + "\n\n" +
+			"import (\n\t\"net\"\n\t\"net/http\"\n\t\"strings\"\n\t\"testing\"\n)\n\n" +
+			"func TestServe(t *testing.T) {\n\tvar c net.Conn\n\tif !Serve(c, (*http.Request)(nil)) {\n\t\tt.Fatal(strings.ToUpper(\"serve\"))\n\t}\n}\n",
+		testOnlyFixtureDir + "/conn_external_test.go": "package " + testOnlyFixturePackage + "_test\n\n" +
+			"import (\n\t\"bytes\"\n\t\"net/http\"\n\t\"testing\"\n\n\t\"" + importPath + "\"\n)\n\n" +
+			"func TestServeExternal(t *testing.T) {\n\tif !" + testOnlyFixturePackage + ".Serve(nil, (*http.Request)(nil)) {\n\t\tt.Fatal(bytes.NewBufferString(\"serve\").String())\n\t}\n}\n",
+	})
+
+	files := convertMixedSuiteFixture(t, filepath.Join(dir, testOnlyFixtureDir))
+	hook := importInitName("net/http")
+
+	hookLine := func(name, body string) string {
+		t.Helper()
+
+		var found []string
+
+		for _, line := range strings.Split(body, "\n") {
+			if trimmed := strings.TrimSpace(line); importInitLineName(trimmed) == hook {
+				found = append(found, trimmed)
+			}
+		}
+
+		if len(found) != 1 {
+			t.Fatalf("%s must carry exactly one %s hook, got %d:\n%s", name, hook, len(found), body)
+		}
+
+		return found[0]
+	}
+
+	bridge := hookLine(internalTestPackageInfoFileName, bridgeAnchorOf(t, files))
+
+	if want := importInitLine("net/http", "go.net.http_package"); bridge != want {
+		t.Errorf("the bridge unit must keep its own (rooted) decision:\n got %s\nwant %s", bridge, want)
+	}
+
+	testInfo, ok := files[testPackageInfoFileName]
+
+	if !ok {
+		t.Fatalf("no %s was emitted, so the control is not a reading", testPackageInfoFileName)
+	}
+
+	if want := importInitLine("net/http", "net.http_package"); hookLine(testPackageInfoFileName, testInfo) != want {
+		t.Errorf("the external unit's file must keep the external decision:\n got %s\nwant %s", hookLine(testPackageInfoFileName, testInfo), want)
+	}
+
+	// Each unit's file carries only that unit's hooks: an import only the other variant makes is
+	// forced from the other file, in the same assembly, and spelled for the other scope.
+	if name := importInitName("bytes"); strings.Contains(bridgeAnchorOf(t, files), name) {
+		t.Errorf("the bridge unit carries the external-only hook %s:\n%s", name, bridgeAnchorOf(t, files))
+	}
+
+	if name := importInitName("strings"); strings.Contains(testInfo, name) {
+		t.Errorf("%s carries the internal-only hook %s:\n%s", testPackageInfoFileName, name, testInfo)
+	}
+
+	// …and each one-sided hook is still written, in its own unit's file. Without these the two arms
+	// above pass for a fixture whose one-sided imports were never hooked at all.
+	if name := importInitName("strings"); !strings.Contains(bridgeAnchorOf(t, files), name) {
+		t.Errorf("the bridge unit lost its own hook %s", name)
+	}
+
+	if name := importInitName("bytes"); !strings.Contains(testInfo, name) {
+		t.Errorf("%s lost its own hook %s", testPackageInfoFileName, name)
+	}
+}

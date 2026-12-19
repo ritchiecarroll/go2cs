@@ -69,9 +69,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct anonStruct_x {}
+    [GoBoxViews] internal partial struct anonStruct_x {}
     internal partial struct ctr {}
-    internal partial struct holder {}
+    [GoBoxViews] internal partial struct holder {}
     internal partial struct wrap {}
     // </TypeAccessibility>
 

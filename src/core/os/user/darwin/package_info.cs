@@ -91,7 +91,7 @@ public static partial class user_package
 
     // <TypeAccessibility>
     internal partial struct bufferKind {}
-    internal partial struct cacheᴛ1 {}
+    [GoBoxViews] internal partial struct cacheᴛ1 {}
     public partial struct Group {}
     public partial struct UnknownGroupError {}
     public partial struct UnknownGroupIdError {}

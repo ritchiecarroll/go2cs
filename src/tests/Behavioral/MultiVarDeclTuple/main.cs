@@ -88,7 +88,7 @@ internal static (cancelFunc, cancelFunc) funcs() {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object ba2ˢ = (@string)"ba2"u8;
 
-internal static void main() {
+internal static partial void main() {
 
     var (aᴛ1, bᴛ1) = pair();
     any a = aᴛ1;

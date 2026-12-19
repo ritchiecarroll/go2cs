@@ -70,8 +70,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct inner {}
-    internal partial struct outer {}
+    [GoBoxViews] internal partial struct inner {}
+    [GoBoxViews] internal partial struct outer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

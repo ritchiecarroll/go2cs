@@ -6,7 +6,7 @@ using encoding;
 
 partial class main_package {
 
-partial class namedPtr /*ж<nint>*/;
+partial struct namedPtr /*ж<nint>*/;
 
 partial struct named {
     internal nint n;

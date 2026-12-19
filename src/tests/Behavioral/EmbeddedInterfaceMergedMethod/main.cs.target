@@ -103,11 +103,11 @@ internal static @string Ref(this ref phost h, Path p) {
 internal static @string Dir(this ref phost h) { return "/ptr"; }
 internal static bool Blocked(this ref phost h, @string @file) { return true; }
 
-internal static @string emit(MayBeEmittedHost h, Path p) { return h.Ref(p); }
+internal static partial @string emit(MayBeEmittedHost h, Path p) { return h.Ref(p); }
 
-internal static @string viaEmit(EmitHost h, Path p) { return ((PrinterHost)(h)).Ref(p) + "|"u8 + h.Dir(); }
+internal static partial @string viaEmit(EmitHost h, Path p) { return ((PrinterHost)(h)).Ref(p) + "|"u8 + h.Dir(); }
 
-internal static @string generic<T>(T h, Path p)
+internal static partial @string generic<T>(T h, Path p)
     where T : EmitHost
 { return h.Ref(p); }
 
@@ -121,7 +121,7 @@ internal partial interface anon_h /*dyn*/ :
     new @string Ref(Path p);
 }
 
-internal static @string anon(anon_h h) {
+internal static partial @string anon(anon_h h) {
     return ((PrinterHost)(h)).Ref(anonˢ) + h.Dir();
 }
 
@@ -144,7 +144,7 @@ internal partial interface main_local /*dyn*/ :
     new @string Ref(Path p);
 }
 
-internal static void main() {
+internal static partial void main() {
     EmitHost h = new host();
     fmt.Println(((PrinterHost)(h)).Ref(aTsˢ), emit(EmitHostᴠMayBeEmittedHost.ᐧFrom(h), bTsˢ), h.Dir());
 

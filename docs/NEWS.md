@@ -57,8 +57,12 @@ security release.
   is Go's: an untyped constant shifted into a named integer type, integer constants above `MaxInt64`, exact float
   constants, `float32` rounding and complex division. A file written for Go before 1.22 gets one loop variable per
   loop, as that Go gave it. A call of a pointer method on a captured struct, or on a parenthesized operand, works on
-  the variable, not on a copy.
-  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each. -->
+  the variable, not on a copy. `unsafe.Slice(&k, 1)` over one `int` variable shares it, so a write through the
+  slice reaches `k`, where it reached a copy.
+  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each.
+       unsafe.Slice: claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 2, accepted 011903Z): measured at 41db85fbc4,
+       `k := 7; s := unsafe.Slice(&k, 1); s[0] = 9` left k at 7 (a snapshot, unsafe.cs's fixed-span fallback); the row
+       DefinedPointerStorageReinterpret's "slice of a variable" arm pins it, red with the alias removed. -->
 - **`reflect.TypeFor` describes an array type with its length.** `reflect.TypeFor[[4]int32]()`, and the same array
   reached through a pointer, slice, map value, channel or another array, now carries its length, so `Len`, `Size`,
   `reflect.New` and `reflect.Zero` answer as Go does, and so does an array used as a map key (see below). An array
@@ -288,6 +292,10 @@ this section. Each change below is described in full on the
   `go.math.rand.v2.rand_package` instead. The NuGet package is still `go.math.rand.v2`. One other public signature
   moves with it: `crypto/ecdsa`'s adapter `rand_ChaCha8жReader` takes a `ChaCha8` pointer from the new namespace.
   Rebuild what you compiled against either package.
+- **A named pointer type** (`type P *T`) is a struct over its box, where it was a class, so its zero value is a typed
+  nil, not `null`. In the standard library this is Windows' `syscall.Pointer`: rebuild what you compiled against it.
+  Under Native AOT, `reflect` can no longer build an array, slice, map or channel of one at run time (exit status 2;
+  [Known issues](KnownIssues.md#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time)).
 - **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
 - **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
   method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes
@@ -296,6 +304,13 @@ this section. Each change below is described in full on the
 - **Behavior a C# caller can see:** `@new<T>()` of a struct written in C# holds its `default`; golib's `GoFrame` is a
   plain struct whose rules `GO2CS0016` checks; a package built by an older go2cs needs a rebuild to convert into a
   named number through a type parameter.
+- **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
+  `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
+  (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. A generic interface
+  under such a constraint is not witnessed, and `GO2CS2013` refuses a generic that hands it `P`. An exported generic
+  under a named constraint whose body writes or keeps a `[]T` parameter, such as zap's `Objects`, takes one too
+  (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No package of the standard
+  library has either.
 - **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
   `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns
   where a type parameter's zero value is an unnamed array, which now panics by name; `GO2CS0022` warns when C# names a
@@ -1479,7 +1494,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:3128-3132#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:3777-3781#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

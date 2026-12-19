@@ -113,7 +113,7 @@ internal static Span _ᴛ6ʗ = new deepSpanжSpan(Ꮡ(new deepSpan()));
 internal static Span _ᴛ7ʗ = new ptrSpan();
 internal static Span _ᴛ8ʗ = new ringSpan();
 
-internal static void main() {
+internal static partial void main() {
     ref var count = ref heap<nint>(0, out var Ꮡcount);
     var p = Ꮡ(new autoSpan(name: "auto", span: Ꮡcount));
 

@@ -45,4 +45,6 @@ func main() {
 
 	// The named type survives the concat, so its methods stay callable.
 	fmt.Println(short.tag(), joined.tag())
+
+	untypedConstArm()
 }

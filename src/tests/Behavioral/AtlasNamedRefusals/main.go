@@ -271,7 +271,7 @@ func main() {
 		return len(vw.([]int)), 1
 	})
 
-	pin("sliceHeader over the interface variable itself", "cannot read native memory as main.sliceHeader", func() (any, any) {
+	pin("sliceHeader over the interface variable itself", "dereference of a managed pointer with no address (*main.sliceHeader", func() (any, any) {
 		h := (*sliceHeader)(unsafe.Pointer(&vw))
 		return h.Data == (*eface)(unsafe.Pointer(&vw)).rtype, true
 	})

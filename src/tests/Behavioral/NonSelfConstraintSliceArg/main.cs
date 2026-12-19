@@ -69,7 +69,7 @@ internal static (T, bool) find<T>(slice<T> xs, @string name)
     return (zero, false);
 }
 
-internal static T firstOr<T>(slice<T> xs, Func<T> fallback) {
+internal static partial T firstOr<T>(slice<T> xs, Func<T> fallback) {
     if (len(xs) == 0) {
         return fallback();
     }

@@ -70,8 +70,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct counter {}
-    [GoValueClone("mids", "grid")] internal partial struct holder {}
-    internal partial struct mid {}
+    [GoBoxViews] [GoValueClone("mids", "grid")] internal partial struct holder {}
+    [GoBoxViews] internal partial struct mid {}
     internal partial struct top {}
     // </TypeAccessibility>
 

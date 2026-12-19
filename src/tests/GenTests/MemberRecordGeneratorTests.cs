@@ -267,7 +267,7 @@ public class MemberRecordGeneratorTests
 
         CollectionAssert.AreEqual(new[] { "2 3", "3", "4" }, Recorded(generated, "GoArrayDims"));
         StringAssert.Contains(generated.Single(source => source.Contains("GoArrayDims(2, 3)")), "partial struct nn\r\n");
-        StringAssert.Contains(generated.Single(source => source.Contains("GoArrayDims(4)")), "partial class P\r\n");
+        StringAssert.Contains(generated.Single(source => source.Contains("GoArrayDims(4)")), "partial struct P\r\n");
         StringAssert.Contains(generated.Single(source => source.Contains("GoArrayDims(3)")), "partial struct MKS\r\n");
 
         // A defined map's key dims comment, before its declaration and ahead of its element's (R-NADIM-ELEM): the

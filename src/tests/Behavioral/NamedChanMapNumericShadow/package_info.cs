@@ -74,29 +74,29 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class at {}
-    internal partial class of {}
-    internal partial class strPtr {}
+    internal partial struct at {}
+    internal partial struct of {}
     internal partial struct point {}
-    public partial class IsNilPointer {}
-    public partial class IsNull {}
-    public partial class NilInstance {}
-    public partial class Value {}
-    public partial class ValueSlot {}
+    internal partial struct strPtr {}
     public partial struct Capacity {}
     public partial struct CompareTo {}
     public partial struct Count {}
     public partial struct Counts {}
     public partial struct Gauge {}
+    public partial struct IsNilPointer {}
+    public partial struct IsNull {}
     public partial struct Label {}
     public partial struct Length {}
     public partial struct Level {}
     public partial struct Name {}
+    public partial struct NilInstance {}
     public partial struct Pipe {}
     public partial struct Rank {}
     public partial struct Receive {}
     public partial struct Send {}
     public partial struct Tally {}
+    public partial struct Value {}
+    public partial struct ValueSlot {}
     public partial struct Wire {}
     // </TypeAccessibility>
 

@@ -103,8 +103,8 @@ public static partial class dtpmlib_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class dtpmlibᴛD {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Bump(this ref D recvᴛ, @string s) => dtpmlib_package.Bump⁔(ref recvᴛ, s);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this D recvᴛ) => dtpmlib_package.Count⁔(recvᴛ);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Bump(this ref D recvᴛ, @string s) => dtpmlib_package.Bump⁔(ref recvᴛ, s);
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Count(this D recvᴛ) => dtpmlib_package.Count⁔(recvᴛ);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void BumpTwice(this ref D d, @string s) => dtpmlib_package.BumpTwice⁔(ref d, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref D d) => dtpmlib_package.Name⁔(ref d);
 }

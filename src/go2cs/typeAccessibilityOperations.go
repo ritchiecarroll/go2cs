@@ -1310,6 +1310,17 @@ func collectUnexportedNamedTypes(t types.Type, pkg *types.Package) {
 		if obj.Pkg() == pkg && !obj.Exported() {
 			packagePublicizedTypes[obj] = true
 		}
+
+		// A generic instantiation names its type arguments in the field's type too: `Pods lib.Box[*pod]` is a public
+		// field of type `lib.Box<ж<pod>>`, so an internal `pod` is CS0052, whether the generic is this package's or
+		// another's. An EMBED of one is the same field (`type Outer struct{ lib.Box[*pod] }`), and go2cs-gen's public
+		// forwarders and accessors over it name the argument as well (CS0050, CS0051, CS0053). collectSignatureTypes
+		// already walks the arguments for a signature.
+		if args := t.TypeArgs(); args != nil {
+			for i := range args.Len() {
+				collectUnexportedNamedTypes(args.At(i), pkg)
+			}
+		}
 	case *types.Pointer:
 		collectUnexportedNamedTypes(t.Elem(), pkg)
 	case *types.Slice:

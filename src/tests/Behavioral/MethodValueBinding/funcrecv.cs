@@ -6,9 +6,9 @@ partial class main_package {
 
 public delegate int64 NF();
 
-public static int64 Peek(this NF f) { return f(); }
+public static partial int64 Peek(this NF f) { return f(); }
 
-internal static void show(this NF f, @string label) { fmt.Println(label, f()); }
+internal static partial void show(this NF f, @string label) { fmt.Println(label, f()); }
 
 internal static void nfParam(NF v) {
     var recvʗ1 = v;

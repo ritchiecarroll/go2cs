@@ -85,7 +85,7 @@ public static partial class decodecounter_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("hdr", "ftr")] public partial struct CounterDataReader {}
+    [GoBoxViews] [GoValueClone("hdr", "ftr")] public partial struct CounterDataReader {}
     public partial struct FuncPayload {}
     // </TypeAccessibility>
 

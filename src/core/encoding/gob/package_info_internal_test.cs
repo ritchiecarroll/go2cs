@@ -88,7 +88,6 @@ public static partial class gob_internal_test_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("Rec")] partial class TestBadRecursiveType_Rec {}
     [GoValueClone("a")] partial struct ArrayStruct {}
     [GoValueClone("T")] partial struct DT {}
     [GoValueClone("A")] partial struct Direct {}
@@ -96,6 +95,7 @@ public static partial class gob_internal_test_package
     [GoValueClone("Ignore_e")] partial struct IT0 {}
     [GoLocalName("Type5")] [GoValueClone("A", "B")] partial struct TestArray_Type5 {}
     [GoLocalName("Type6")] [GoValueClone("A")] partial struct TestArray_Type6 {}
+    [GoLocalName("Rec")] partial struct TestBadRecursiveType_Rec {}
     [GoLocalName("Test")] partial struct TestDecodeErrorMultipleTypes_Test {}
     [GoLocalName("T")] partial struct TestDecodePartial_T {}
     [GoLocalName("Type7")] partial struct TestDefaultsInArray_Type7 {}
@@ -135,13 +135,11 @@ public static partial class gob_internal_test_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
-    [GoInit] internal static void initᴛᴛimportꓸencodingꓸgob() => builtin.initPackage(typeof(go.encoding.gob_package));
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸhex() => builtin.initPackage(typeof(go.encoding.hex_package));
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸflag() => builtin.initPackage(typeof(flag_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
-    [GoInit] internal static void initᴛᴛimportꓸlog() => builtin.initPackage(typeof(log_package));
     [GoInit] internal static void initᴛᴛimportꓸmaps() => builtin.initPackage(typeof(maps_package));
     [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
     [GoInit] internal static void initᴛᴛimportꓸmathꓸrand() => builtin.initPackage(typeof(go.math.rand_package));

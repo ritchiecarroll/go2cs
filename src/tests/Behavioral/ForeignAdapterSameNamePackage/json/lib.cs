@@ -12,7 +12,7 @@ partial interface Marshaler {
 
 internal static Marshaler _ᴛ1ʗ = new json_RawMessageжMarshaler(((ж<RawMessage>)nil));
 
-public static @string Encode(Marshaler m) {
+public static partial @string Encode(Marshaler m) {
     var (b, err) = m.MarshalJSON();
 
     if (err != nil) {

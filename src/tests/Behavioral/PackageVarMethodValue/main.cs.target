@@ -38,7 +38,7 @@ internal static void inc(this ref Tab p) { p.n++; }
 
 internal static T mk() { return new T(n: 10); }
 
-internal static void apply(Action f) { f(); }
+internal static partial void apply(Action f) { f(); }
 
 internal static readonly ж<T> Ꮡg = new StaticBox<T>(default(T));
 internal static ref T g => ref ((StaticBox<T>)Ꮡg).ValueSlot;
@@ -125,7 +125,8 @@ internal static void main() {
     fs();
     fmt.Println("slice   ", gs[0].n);
 
-    var fe = Ꮡ(ge).inc;
+    var recvʗ3 = ge.T;
+    var fe = recvʗ3.inc;
     fe();
     fmt.Println("embedptr", ge.n);
 }

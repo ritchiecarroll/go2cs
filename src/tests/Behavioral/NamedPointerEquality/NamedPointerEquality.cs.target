@@ -8,7 +8,7 @@ partial struct item {
     internal nint n;
 }
 
-partial class itemPtr /*ж<item>*/;
+partial struct itemPtr /*ж<item>*/;
 
 internal static void main() {
     var pi = Ꮡ(new item(2));

@@ -722,6 +722,29 @@ func foreignAnonStructAliasTarget(t types.Type, current *types.Package) (string,
 	return unrooted, true
 }
 
+// typeReachesAnonymousComposite reports whether t reaches a non-empty anonymous struct or interface through a pointer,
+// slice, array, map or channel. A named type ends the walk: its own declaration carries whatever it reaches.
+func typeReachesAnonymousComposite(t types.Type) bool {
+	switch typ := types.Unalias(t).(type) {
+	case *types.Struct:
+		return typ.NumFields() > 0
+	case *types.Interface:
+		return typ.NumMethods() > 0 || typ.NumEmbeddeds() > 0
+	case *types.Pointer:
+		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Slice:
+		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Array:
+		return typeReachesAnonymousComposite(typ.Elem())
+	case *types.Map:
+		return typeReachesAnonymousComposite(typ.Key()) || typeReachesAnonymousComposite(typ.Elem())
+	case *types.Chan:
+		return typeReachesAnonymousComposite(typ.Elem())
+	}
+
+	return false
+}
+
 func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) string {
 	if t == nil {
 		return ""
@@ -827,7 +850,11 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// Other contexts keep the fall-through. A map that nests a directional channel takes this arm too: the string
 		// renderer keeps a channel's arrow out of the import-path sanitizer and out of the generic bracket count
 		// (renderCSFullTypeNameAs), so `map[string][]chan<- T` and `map[string]Box[chan<- T]` render per depth.
-		if v.inUsingAliasTarget {
+		//
+		// A map whose key or value reaches an anonymous struct or interface takes it too: the fall-through spells the
+		// anonymous type as Go text, which is never C#, where the structural render reads its lift (`type S
+		// []map[string]struct{ X int }` marked its element `map<@string, struct{X int}>` beside the lifted Sᴛ1).
+		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
 		}
 	}
@@ -1419,7 +1446,7 @@ func (v *Visitor) wrapperValueMember(t types.Type) string {
 }
 
 // pointerWrapperMember names a box member the emitter spells on a pointer operand of type t -- Value, ValueSlot, of or
-// at -- as t declares it. A named POINTER type is go2cs-gen's wrapper class rather than the box, and when the type's own
+// at -- as t declares it. A named POINTER type is go2cs-gen's wrapper struct rather than the box, and when the type's own
 // name is that member, the wrapper declares it as NamedWrapperValue (Value) or Δ + the member (the rest), since a C#
 // member may not share its type's name (CS0542; behavioral NamedChanMapNumericShadow). go2cs-gen's
 // Common.PointerWrapperMember decides the same from the declared C# name, and the collision-renamed carve-out matches
@@ -2344,6 +2371,13 @@ func resolveImplicitConvTypeName(name string) (string, bool) {
 		}
 
 		if resolved := lookupDynamicTypeName(signature); resolved != "" {
+			return resolved, true
+		}
+
+		// A function-local slot that adopted a package-level declaration's field lift carries the declared-lift key
+		// (declaredAnonStructLiftKey), which the shared registry does not hold. The move into that slot still needs
+		// its record: the value can come from another lift of the same signature (a call-boundary result).
+		if resolved := lookupDeclaredAnonStructLift(signature); resolved != "" {
 			return resolved, true
 		}
 

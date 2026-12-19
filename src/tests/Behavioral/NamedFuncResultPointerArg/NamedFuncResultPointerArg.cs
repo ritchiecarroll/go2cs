@@ -16,7 +16,7 @@ internal static addFunc adder() {
     };
 }
 
-internal static void apply(this ж<State> Ꮡs, nint x) {
+internal static partial void apply(this ж<State> Ꮡs, nint x) {
     adder()(Ꮡs, x);
 }
 

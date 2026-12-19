@@ -320,7 +320,7 @@ namespace go;
         if (typeof(IMap).IsAssignableFrom(t)) return Map;
         if (typeof(IChannel).IsAssignableFrom(t)) return Chan;
         if (typeof(IArray).IsAssignableFrom(t)) return Array;
-        if (typeof(INilPointer).IsAssignableFrom(t) && !t.IsValueType) return Pointer;
+        if (typeof(INilPointer).IsAssignableFrom(t) && (!t.IsValueType || IsDefinedPointerType(t))) return Pointer;
 
         if (typeof(Delegate).IsAssignableFrom(t)) return Func;
 
@@ -537,12 +537,12 @@ namespace go;
         }
 
         // A NAMED container wrapper answers through the golib container interface it implements
-        // (`type S []byte` → byte); a named pointer wrapper through IPointer<T>.
+        // (`type S []byte` → byte); a defined pointer type through IPointer<T>.
         if (ContainerInterfaceArguments(t, typeof(IMap<,>)) is { } mapArgs) return mapArgs[1];
         if (ContainerInterfaceArguments(t, typeof(ISlice<>)) is { } sliceArgs) return sliceArgs[0];
         if (ContainerInterfaceArguments(t, typeof(IArray<>)) is { } arrayArgs) return arrayArgs[0];
         if (ContainerInterfaceArguments(t, typeof(IChannel<>)) is { } chanArgs) return chanArgs[0];
-        if (!t.IsValueType && ContainerInterfaceArguments(t, typeof(IPointer<>)) is { } ptrArgs) return ptrArgs[0];
+        if ((!t.IsValueType || IsDefinedPointerType(t)) && ContainerInterfaceArguments(t, typeof(IPointer<>)) is { } ptrArgs) return ptrArgs[0];
 
         return null;
     }
