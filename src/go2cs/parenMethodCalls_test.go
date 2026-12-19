@@ -12,7 +12,9 @@
 // `go (p.Send)(c)` lost its bound lambda (CS1503), `defer (r.Move)(1)` and `(sb.WriteString)("x")` lost the
 // receiver's box (CS1503/CS1620, CS1929). A parenthesized func VALUE, a func-typed field, a qualified function or
 // a local func variable, reached C# with its parentheses, which C# reads as a cast (CS1525, CS0118, CS0426), and so
-// did a parenthesized instantiated generic, `(gen[int])(9)` (CS0119, or CS1002 with two type arguments).
+// did a parenthesized instantiated generic, `(gen[int])(9)` (CS0119, or CS1002 with two type arguments). A
+// parenthesized BUILTIN, `(panic)(err)` or `(len)(s)`, is a callee the same Ident arm unwraps; nothing else pins it,
+// so narrowing that arm to func-typed values would emit `(panic)(...)` (CS0246) with every other gate green.
 
 package main
 
@@ -132,6 +134,30 @@ func parenGeneric(fs []func() int, b box[int]) {
 	go (fs[0])()
 }
 
+func plainBuiltin(s []int, m map[string]int, ch chan int, err error) (r any) {
+	defer func() { r = recover() }()
+	s = append(s, len(s), cap(s))
+	d := make([]int, 2)
+	fmt.Println(copy(d, s), *new(int), min(1, 2), max(3, 4), real(complex(1, 2)), unsafe.Sizeof(err))
+	delete(m, "k")
+	clear(m)
+	defer close(ch)
+	defer panic(err)
+	panic(err)
+}
+
+func parenBuiltin(s []int, m map[string]int, ch chan int, err error) (r any) {
+	defer func() { r = (recover)() }()
+	s = (append)(s, (len)(s), (cap)(s))
+	d := (make)([]int, 2)
+	fmt.Println((copy)(d, s), *(new)(int), (min)(1, 2), (max)(3, 4), (real)((complex)(1, 2)), (unsafe.Sizeof)(err))
+	(delete)(m, "k")
+	(clear)(m)
+	defer (close)(ch)
+	defer (panic)(err)
+	(panic)(err)
+}
+
 func ifaceSize() uintptr { return unsafe.Sizeof((any)(nil)) }
 
 func main() {
@@ -150,6 +176,8 @@ func main() {
 	plainGeneric(fs, box[int]{1})
 	parenGeneric(fs, box[int]{1})
 	fmt.Println(ifaceSize())
+	fmt.Println(plainBuiltin([]int{1}, map[string]int{"k": 1}, make(chan int), fmt.Errorf("plain")))
+	fmt.Println(parenBuiltin([]int{1}, map[string]int{"k": 1}, make(chan int), fmt.Errorf("paren")))
 }
 `)
 
@@ -196,7 +224,7 @@ func main() {
 		t.Errorf("ifaceSize must echo its source as %s:\n%s", want, body("ifaceSize"))
 	}
 
-	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}, {"plainGeneric", "parenGeneric"}} {
+	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}, {"plainGeneric", "parenGeneric"}, {"plainBuiltin", "parenBuiltin"}} {
 		if plain, paren := body(pair[0]), body(pair[1]); plain != paren {
 			t.Errorf("%s must emit as %s:\nplain:\n%s\nparenthesized:\n%s", pair[1], pair[0], plain, paren)
 		}
