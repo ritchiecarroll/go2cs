@@ -49,11 +49,14 @@ type derefFieldAddressSite struct {
 // boxed a copy of `d.inner` and dropped the write, and `(&d).Set(1)` with Set promoted through value embeds is
 // `d.Set(1)`, whose explicit form spelled the embed on the box (`(Ꮡd).inner.Set(1)`, CS1061). A dereference on the
 // receiver's path is rewritten too -- `(*op).base.inner.Set` as a method value, an argument, a deferred or go call,
-// or a call for its method's value boxed a copy of `(*op).base` -- except under a void call STATEMENT, which binds the
-// receiver in place through the ref chain and keeps its form. It returns loaded, for the range-over-func lowering
-// that follows it.
+// or a call for its method's value boxed a copy of `(*op).base` -- and under a void call STATEMENT when the method
+// takes its receiver as a box (rewriteBoxReceiverVoidStatements); a void call statement whose method takes its
+// receiver by reference binds it in place through the ref chain and keeps its form. It returns loaded, for the
+// range-over-func lowering that follows it.
 func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*packages.Package {
 	sites := map[*ast.File][]derefFieldAddressSite{}
+	holders := map[*ast.File][]*packages.Package{}
+	var voidStatements []boxReceiverVoidStatement
 
 	packages.Visit(loaded, nil, func(pkg *packages.Package) {
 		if len(pkg.Syntax) == 0 || pkg.TypesInfo == nil || pkg.Types == nil || pkg.Fset == nil {
@@ -61,76 +64,37 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*pac
 		}
 
 		for _, file := range pkg.Syntax {
+			holders[file] = append(holders[file], pkg)
 			fileSites, rewritten := sites[file]
 
 			if !rewritten {
-				sites[file] = rewriteDerefFieldAddressOperands(file, pkg.Fset, pkg.Types, pkg.TypesInfo)
+				fileSites, fileVoidStatements := rewriteDerefFieldAddressOperands(file, pkg.Fset, pkg.Types, pkg.TypesInfo)
+				sites[file] = fileSites
+
+				for _, selector := range fileVoidStatements {
+					voidStatements = append(voidStatements, boxReceiverVoidStatement{selector, file, pkg.Fset, pkg.Types, pkg.TypesInfo})
+				}
+
 				continue
 			}
 
 			// Another package of the load (a test variant) holds the same tree: its information is brought to the
 			// rewritten selectors too.
-			for _, site := range fileSites {
-				var field types.Object
-
-				if selection, ok := pkg.TypesInfo.Selections[site.selector]; ok {
-					field = selection.Obj()
-				}
-
-				if err := recordImplicitSelector(pkg.Fset, pkg.Types, site.selector, pkg.TypesInfo, field); err != nil {
-					showWarning("Address operand `%s` at %s did not check in package %s after its dereference was made implicit: %v",
-						types.ExprString(site.selector), pkg.Fset.Position(site.selector.Pos()), pkg.PkgPath, err)
-				}
-			}
+			recordRewrittenSites(pkg, fileSites)
 		}
 	})
+
+	rewriteBoxReceiverVoidStatements(loaded, voidStatements, holders)
 
 	return loaded
 }
 
-// rewriteDerefFieldAddressOperands rewrites the explicit dereferences on every address operand's path in file, and
-// records each rewritten selector in info.
-func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *types.Package, info *types.Info) []derefFieldAddressSite {
+// rewriteDerefFieldAddressOperands rewrites the explicit dereferences and addresses on every address operand's path in
+// file, and records each rewritten selector in info. It returns the rewritten selectors, and the void call statements'
+// pointer method selectors whose receiver path keeps an explicit dereference, for rewriteBoxReceiverVoidStatements.
+func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *types.Package, info *types.Info) ([]derefFieldAddressSite, []*ast.SelectorExpr) {
 	var sites []derefFieldAddressSite
-
-	// rewritePath rewrites the explicit dereferences and addresses on one address operand's path; addressesOnly
-	// leaves a dereference as it is.
-	rewritePath := func(operand ast.Expr, addressesOnly bool) {
-		for operand != nil {
-			switch path := operand.(type) {
-			case *ast.SelectorExpr:
-				// Each rewrite removes one `*` or `&` from the base, so `(*&s).f` is `(&s).f` and then `s.f`.
-				for rewritten := false; ; {
-					base, ok := derefFieldAddressBase(path, info)
-
-					if _, star := ast.Unparen(path.X).(*ast.StarExpr); !ok || (addressesOnly && star) {
-						break
-					}
-
-					explicit := path.X
-					path.X = base
-
-					if err := recordImplicitSelector(fset, pkg, path, info, info.Selections[path].Obj()); err != nil {
-						path.X = explicit
-						break
-					}
-
-					if !rewritten {
-						rewritten = true
-						sites = append(sites, derefFieldAddressSite{selector: path})
-					}
-				}
-
-				operand = ast.Unparen(path.X)
-			case *ast.IndexExpr:
-				operand = ast.Unparen(path.X)
-			case *ast.IndexListExpr:
-				operand = ast.Unparen(path.X)
-			default:
-				operand = nil
-			}
-		}
-	}
+	var voidStatements []*ast.SelectorExpr
 
 	// The selectors a call names as its function, and those a void call STATEMENT names, visited before the
 	// selectors themselves.
@@ -153,7 +117,7 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 			}
 		case *ast.UnaryExpr:
 			if node.Op == token.AND {
-				rewritePath(ast.Unparen(node.X), false)
+				sites = append(sites, rewriteDerefFieldAddressPath(ast.Unparen(node.X), false, fset, pkg, info)...)
 			}
 		case *ast.SelectorExpr:
 			// A pointer method's call takes its receiver's address implicitly, so the receiver is an address operand
@@ -163,8 +127,10 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 			// binds the box itself, and keeps its form. A dereference on the receiver's path is rewritten as on any
 			// address operand's -- `(*dp).base.inner.Set` is `dp.base.inner.Set` -- since a method value, an argument, a
 			// deferred or go call, or a call whose method returns a value otherwise takes the receiver's address off a
-			// box over a COPY of `(*dp).base`. A void call STATEMENT keeps the dereference: it binds the receiver in
-			// place through the ref chain (K5's `(*(r)).c.Inc()`, the address-chain hunt's cure), and is right as it is.
+			// box over a COPY of `(*dp).base`. A void call STATEMENT whose method takes its receiver by reference binds
+			// it in place through the ref chain (K5's `(*(r)).c.Inc()`, the address-chain hunt's cure), and keeps its
+			// form; one whose method takes a BOX (sync.Mutex.Lock, sync.Once.Do) boxes a copy as the others do, and is
+			// left to rewriteBoxReceiverVoidStatements, which knows the load's box-receiver methods.
 			if !pointerMethodSelection(node, info) {
 				break
 			}
@@ -180,13 +146,181 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 				}
 			}
 
-			rewritePath(ast.Unparen(node.X), voidStatement[node])
+			sites = append(sites, rewriteDerefFieldAddressPath(ast.Unparen(node.X), voidStatement[node], fset, pkg, info)...)
+
+			if voidStatement[node] && derefOnFieldPath(ast.Unparen(node.X), info) {
+				voidStatements = append(voidStatements, node)
+			}
 		}
 
 		return true
 	})
 
+	return sites, voidStatements
+}
+
+// rewriteDerefFieldAddressPath rewrites the explicit dereferences and addresses on one address operand's path, records
+// each rewritten selector in info and returns them; addressesOnly leaves a dereference as it is.
+func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *token.FileSet, pkg *types.Package, info *types.Info) []derefFieldAddressSite {
+	var sites []derefFieldAddressSite
+
+	for operand != nil {
+		switch path := operand.(type) {
+		case *ast.SelectorExpr:
+			// Each rewrite removes one `*` or `&` from the base, so `(*&s).f` is `(&s).f` and then `s.f`.
+			for rewritten := false; ; {
+				base, ok := derefFieldAddressBase(path, info)
+
+				if _, star := ast.Unparen(path.X).(*ast.StarExpr); !ok || (addressesOnly && star) {
+					break
+				}
+
+				explicit := path.X
+				path.X = base
+
+				if err := recordImplicitSelector(fset, pkg, path, info, info.Selections[path].Obj()); err != nil {
+					path.X = explicit
+					break
+				}
+
+				if !rewritten {
+					rewritten = true
+					sites = append(sites, derefFieldAddressSite{selector: path})
+				}
+			}
+
+			operand = ast.Unparen(path.X)
+		case *ast.IndexExpr:
+			operand = ast.Unparen(path.X)
+		case *ast.IndexListExpr:
+			operand = ast.Unparen(path.X)
+		default:
+			operand = nil
+		}
+	}
+
 	return sites
+}
+
+// derefOnFieldPath reports whether an address operand's path holds a field selected off an explicit dereference that
+// rewriteDerefFieldAddressPath would rewrite.
+func derefOnFieldPath(operand ast.Expr, info *types.Info) bool {
+	for operand != nil {
+		switch path := operand.(type) {
+		case *ast.SelectorExpr:
+			if _, ok := derefFieldAddressBase(path, info); ok {
+				if _, star := ast.Unparen(path.X).(*ast.StarExpr); star {
+					return true
+				}
+			}
+
+			operand = ast.Unparen(path.X)
+		case *ast.IndexExpr:
+			operand = ast.Unparen(path.X)
+		case *ast.IndexListExpr:
+			operand = ast.Unparen(path.X)
+		default:
+			operand = nil
+		}
+	}
+
+	return false
+}
+
+// boxReceiverVoidStatement is a void call statement's pointer method selector whose receiver path keeps an explicit
+// dereference, with the information of the package that rewrote its file.
+type boxReceiverVoidStatement struct {
+	selector *ast.SelectorExpr
+	file     *ast.File
+	fset     *token.FileSet
+	pkg      *types.Package
+	info     *types.Info
+}
+
+// rewriteBoxReceiverVoidStatements rewrites the dereferences on the receiver path of each void call statement whose
+// method takes its receiver as a BOX (direct-ж, captureModeOperations.go): `(*w).st.mu.Lock()` boxed a COPY of
+// `(*w).st`, so the lock was taken on the copy and lost, where `w.st.mu.Lock()` takes `w.Ꮡst.Ꮡmu`. Which methods take a
+// box is known only from their bodies, read after the rewrites, so it is asked of the whole load here, with the
+// per-package analysis state saved and restored; a rewrite can make the method it sits in take a box too (a pointer
+// method calling a box method on its receiver's field), so it repeats until nothing more is rewritten. A load with
+// no such statement asks nothing.
+func rewriteBoxReceiverVoidStatements(loaded []*packages.Package, statements []boxReceiverVoidStatement, holders map[*ast.File][]*packages.Package) {
+	for len(statements) > 0 {
+		directBox := directBoxReceiverMethodsOfLoad(loaded)
+		var kept []boxReceiverVoidStatement
+
+		for _, statement := range statements {
+			var method *types.Func
+
+			if selection, ok := statement.info.Selections[statement.selector]; ok {
+				method, _ = selection.Obj().(*types.Func)
+			}
+
+			if method == nil || !directBox[method.Origin()] {
+				kept = append(kept, statement)
+				continue
+			}
+
+			rewritten := rewriteDerefFieldAddressPath(ast.Unparen(statement.selector.X), false, statement.fset, statement.pkg, statement.info)
+
+			// Another package of the load (a test variant) holds the same tree: its information is brought to the
+			// rewritten selectors too.
+			for _, other := range holders[statement.file][1:] {
+				recordRewrittenSites(other, rewritten)
+			}
+		}
+
+		if len(kept) == len(statements) {
+			return
+		}
+
+		statements = kept
+	}
+}
+
+// directBoxReceiverMethodsOfLoad answers the methods of every package of the load that take their receiver as a box,
+// by the capture-mode scan and fixpoint collectCaptureModeMethods runs for one package, leaving that analysis's
+// package state as it found it.
+func directBoxReceiverMethodsOfLoad(loaded []*packages.Package) map[*types.Func]bool {
+	savedCandidates, savedCaptureMode, savedDirectBox := captureModeCandidates, packageCaptureModeMethods, packageDirectBoxReceiverMethods
+
+	defer func() {
+		captureModeCandidates, packageCaptureModeMethods, packageDirectBoxReceiverMethods = savedCandidates, savedCaptureMode, savedDirectBox
+	}()
+
+	captureModeCandidates = nil
+	packageCaptureModeMethods = map[*types.Func]bool{}
+	packageDirectBoxReceiverMethods = map[*types.Func]bool{}
+
+	packages.Visit(loaded, nil, func(pkg *packages.Package) {
+		if pkg.TypesInfo == nil {
+			return
+		}
+
+		for _, file := range pkg.Syntax {
+			scanFileForCaptureModeMethods(file, pkg.TypesInfo)
+		}
+	})
+
+	closeCaptureModeCandidates()
+
+	return packageDirectBoxReceiverMethods
+}
+
+// recordRewrittenSites brings pkg's information to selectors another package of the load rewrote in a file both hold.
+func recordRewrittenSites(pkg *packages.Package, sites []derefFieldAddressSite) {
+	for _, site := range sites {
+		var field types.Object
+
+		if selection, ok := pkg.TypesInfo.Selections[site.selector]; ok {
+			field = selection.Obj()
+		}
+
+		if err := recordImplicitSelector(pkg.Fset, pkg.Types, site.selector, pkg.TypesInfo, field); err != nil {
+			showWarning("Address operand `%s` at %s did not check in package %s after its dereference was made implicit: %v",
+				types.ExprString(site.selector), pkg.Fset.Position(site.selector.Pos()), pkg.PkgPath, err)
+		}
+	}
 }
 
 // pointerMethodSelection reports whether selector selects a method declared with a pointer receiver, whose call takes
