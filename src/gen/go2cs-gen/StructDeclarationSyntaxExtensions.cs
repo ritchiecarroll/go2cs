@@ -1105,10 +1105,12 @@ public static class StructDeclarationSyntaxExtensions
     // (`Cache<K, V>` for a generic struct), or a using alias in scope there: one the file declares (`using Chain =
     // …poolChain;` with `this ж<Chain>`), or a GLOBAL using alias any file of the compilation declares, which is how
     // the converter writes a Go alias (sync's export_test.go `type Chain = poolChain`, with `func (c *Chain)
-    // PushHead` in another test file). Only a pre-filter: the bound receiver decides (IsReceiverTypeOf).
+    // PushHead` in another test file). Only a pre-filter: the bound receiver decides (IsReceiverTypeOf). The name is
+    // compared without a verbatim `@` (`ж<@event>`, `ref @lock<T>`, an alias `@checked`): a symbol's Name and an
+    // alias's ValueText carry none.
     private static bool ReceiverSpellingMayName(string spelled, string simpleTypeName, SyntaxTree tree, HashSet<string> globalAliases)
     {
-        string name = Common.GetSimpleName(spelled, dropGeneric: true);
+        string name = Common.GetSimpleName(spelled, dropGeneric: true).TrimStart('@');
 
         if (name == simpleTypeName || globalAliases.Contains(name))
             return true;
