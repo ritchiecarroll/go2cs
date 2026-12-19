@@ -37,7 +37,11 @@ func TestMethodReceiverOffExplicitAddressIsTheImplicitForm(t *testing.T) {
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/addrrecv\n\ngo 1.23\n")
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
-import "sync"
+import (
+	"bytes"
+	"sync"
+	"sync/atomic"
+)
 
 type inner struct{ v int }
 
@@ -83,6 +87,17 @@ type aholder struct{ arr [2]defined }
 type lk struct{ sync.Mutex }
 
 type dlk lk
+
+type st struct {
+	mu   sync.Mutex
+	once sync.Once
+	n    atomic.Int64
+	buf  bytes.Buffer
+}
+
+type wrap struct{ st }
+
+type nmd struct{ s st }
 
 func call(f func(int), v int) { f(v) }
 
@@ -422,6 +437,64 @@ func twinForeignEmbed() {
 	dl.Unlock()
 }
 
+// A void call STATEMENT whose method takes its receiver as a BOX (sync.Mutex, sync.Once, atomic.Int64): a dereference
+// on its path is the implicit form too, since the statement otherwise boxes a COPY of the first field.
+func viaBoxLock(w *wrap) {
+	(*w).st.mu.Lock()
+}
+
+func twinBoxLock(w *wrap) {
+	w.st.mu.Lock()
+}
+
+func viaBoxUnlock(w *wrap) {
+	(*w).st.mu.Unlock()
+}
+
+func twinBoxUnlock(w *wrap) {
+	w.st.mu.Unlock()
+}
+
+func viaBoxOnce(w *wrap, f func()) {
+	(*w).st.once.Do(f)
+}
+
+func twinBoxOnce(w *wrap, f func()) {
+	w.st.once.Do(f)
+}
+
+func viaBoxStore(w *wrap) {
+	(*w).st.n.Store(7)
+}
+
+func twinBoxStore(w *wrap) {
+	w.st.n.Store(7)
+}
+
+func viaBoxNamed(nm *nmd) {
+	(*nm).s.mu.Lock()
+}
+
+func twinBoxNamed(nm *nmd) {
+	nm.s.mu.Lock()
+}
+
+func viaBoxOneDown(p *lk) {
+	(*p).Mutex.Lock()
+}
+
+func twinBoxOneDown(p *lk) {
+	p.Mutex.Lock()
+}
+
+func (w *wrap) viaBoxInside() {
+	(*w).st.mu.Lock()
+}
+
+func (w *wrap) twinBoxInside() {
+	w.st.mu.Lock()
+}
+
 // Controls that converted at e1e1c70955, and keep their form: a dereference ONE field down, called and as a method
 // value, a method promoted to the dereferenced holder, and a dereference off a slice element, a map value, a double
 // pointer and a call.
@@ -452,6 +525,12 @@ func get(p *defined) *defined { return p }
 
 func ctlDerefCall(p *defined) {
 	(*get(p)).inner.Set(1)
+}
+
+// A void call statement whose method takes its receiver by reference (bytes.Buffer.Reset) binds it in place, and keeps
+// its form.
+func ctlBoxBufferReset(w *wrap) {
+	(*w).st.buf.Reset()
 }
 
 func main() {
@@ -527,6 +606,22 @@ func main() {
 	dp := &defined{}
 	ctlDerefDouble(&dp)
 	ctlDerefCall(&defined{})
+	w := &wrap{}
+	viaBoxLock(w)
+	viaBoxUnlock(w)
+	twinBoxLock(w)
+	twinBoxUnlock(w)
+	viaBoxOnce(w, func() {})
+	twinBoxOnce(w, func() {})
+	viaBoxStore(w)
+	twinBoxStore(w)
+	viaBoxNamed(&nmd{})
+	twinBoxNamed(&nmd{})
+	viaBoxOneDown(&lk{})
+	twinBoxOneDown(&lk{})
+	(&wrap{}).viaBoxInside()
+	(&wrap{}).twinBoxInside()
+	ctlBoxBufferReset(w)
 }
 `)
 
@@ -564,7 +659,8 @@ func main() {
 		"DerefMethodValue", "DerefMethodValueField", "DerefArg", "DerefDefer", "DerefGo", "DerefValueCall",
 		"DerefValueAssign", "DerefValueField", "DerefParen", "DerefStarAddress", "DerefStarAddressValue",
 		"DerefReceiverValue", "DerefReceiverDefer", "DerefReceiverOneDown", "DerefArrayElem",
-		"GoAddress", "SliceElem", "ForeignEmbed"} {
+		"GoAddress", "SliceElem", "ForeignEmbed",
+		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside"} {
 		explicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "via"+shape), "via"+shape, "F")
 		implicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "twin"+shape), "twin"+shape, "F")
 
@@ -594,6 +690,7 @@ func main() {
 		{"ctlDerefMap", []string{"(m[0].Value).inner.Set(1);"}},
 		{"ctlDerefDouble", []string{"ctlDerefDouble(ref ж<defined> pp)", "(pp.Value).inner.Set(1);"}},
 		{"ctlDerefCall", []string{"(get(p).Value).inner.Set(1);"}},
+		{"ctlBoxBufferReset", []string{"(w).st.buf.Reset();"}},
 	}
 
 	for _, control := range controls {
