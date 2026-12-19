@@ -1,0 +1,78 @@
+namespace go.ExplicitConstraintInstantiation;
+
+partial class lib_package {
+
+partial interface Namer {
+    @string Name();
+}
+
+public static @string Walk<N>(slice<N> ns)
+    where N : Namer
+{
+    @string s = "walk:";
+    foreach (var (_, n) in range(ns)) {
+        s += n.Name();
+    }
+    return s;
+}
+
+public static @string One<T>(T x)
+    where T : Namer
+{ return "one:"u8 + x.Name(); }
+
+internal partial struct helper_v /*dyn*/ {
+    public nint Q;
+}
+
+internal static nint helper() {
+    var v = new helper_v(10);
+    return v.Q;
+}
+
+public partial struct Shared_R0 /*dyn*/ {
+    public nint Q;
+}
+
+public static Shared_R0 Shared() { return new Shared_R0(helper() + 1); }
+
+public partial struct hidden {
+    public nint H;
+}
+
+public partial struct Mentions_R0 /*dyn*/ {
+    public hidden In;
+}
+
+public static Mentions_R0 Mentions() { return new Mentions_R0(new hidden(12)); }
+
+public partial struct Pair_R0 /*dyn*/ {
+    public nint A;
+}
+
+public static Pair_R0 Pair() { return new Pair_R0(1); }
+
+public partial struct Rows_R0 /*dyn*/ {
+    public nint R;
+}
+
+public static slice<Rows_R0> Rows() { return [new(2)]; }
+
+public partial struct Ptr_R0 /*dyn*/ {
+    public nint P;
+}
+
+public static ж<Ptr_R0> Ptr() { return Ꮡ(new Ptr_R0(3)); }
+
+public partial struct Keyed_R0 /*dyn*/ {
+    public nint K;
+}
+
+public static map<@string, Keyed_R0> Keyed() { return new map<@string, Keyed_R0>{["k"] = new(4)}; }
+
+public partial struct Both_R0 /*dyn*/ {
+    public nint B;
+}
+
+public static (Both_R0, error) Both() { return (new Both_R0(6), default); }
+
+} // end lib_package

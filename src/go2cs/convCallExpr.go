@@ -2531,7 +2531,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// project to the proxy (`widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new
 			// itemжNamedᴾ(elemᴛ0))`); as the box, where the clause is elided, the caller's slice
 			// binds as it is and nothing is copied.
-			if paramHasArg && (replacementArgs == nil || len(replacementArgs[i]) == 0) {
+			// A nil argument projects nothing: it binds the nil slice of whatever the call renders T as, and a widened
+			// `default` cannot choose between golib's slice and func `widen` overloads (CS0121).
+			if paramHasArg && (replacementArgs == nil || len(replacementArgs[i]) == 0) && !v.info.Types[callExpr.Args[i]].IsNil() {
 				if tp, ptrElem := v.elementWiseSliceWidening(callExpr, i); tp != nil {
 					elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, i)
 					var wrapped, target string
@@ -4007,6 +4009,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						v.calleeReadsDescriptorName(funIdent) ||
 						v.calleeCarriesArrayDims(funIdent) ||
 						v.callNeedsConstraintProxy(funIdent, instance.TypeArgs) ||
+						v.writtenInstantiationNeedsConstraint(callExpr, funIdent, instance.TypeArgs) ||
 						v.calleeTypeParamMixesUntypedAndTypedArgs(callExpr, funIdent) ||
 						v.calleeTypeParamFixedByUntypedConst(callExpr, funIdent) ||
 						v.callPassesNamedCompositeToCompositeParam(callExpr, funIdent)) {

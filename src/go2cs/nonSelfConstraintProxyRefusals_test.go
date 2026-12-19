@@ -175,6 +175,31 @@ func parsedSorted[O parser](ps []O, cmp func(a, b O) int) int {
 func classBSite() int { return parsedAll([]*impl{{}, {}}, byN) } // ALLOWED
 
 func flatSite() int { return parsedSorted([]*impl{{}, {}}, byN) } // REFUSED onward-any
+
+func unreached[O parser]() int {
+	var all []O
+	n := 0
+	for _, p := range all {
+		if p.Parse("u") {
+			n++
+		}
+	}
+	return n
+}
+
+func unreachedSite() int { return unreached[*impl]() } // ALLOWED
+
+func unreachedZero[O parser]() bool {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	var a any = zero
+	return a != nil
+}
+
+func unreachedZeroSite() bool { return unreachedZero[*impl]() } // REFUSED unreached-zero
 `
 
 func loadNonSelfRefusal(t *testing.T) *nonSelfProxyRefusal {
@@ -229,7 +254,7 @@ func TestNonSelfProxyRefusalsFireBySite(t *testing.T) {
 
 	var want []int
 
-	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED embedded-ptr-core", "REFUSED comparable-ptr", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED embedded-ptr-core", "REFUSED comparable-ptr", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any", "REFUSED unreached-zero"} {
 		want = append(want, nonSelfFixtureLine(t, marker))
 	}
 
@@ -276,6 +301,7 @@ func TestNonSelfProxyRefusalsNameTheirReason(t *testing.T) {
 		"REFUSED zero-any":          "the zero value zero is assigned to an interface",
 		"REFUSED onward":            "O is passed on to inner under the different constraint",
 		"REFUSED onward-any":        "O is passed on to Clone under the different constraint any",
+		"REFUSED unreached-zero":    "the zero value zero is assigned to an interface",
 	} {
 		if text := byLine[nonSelfFixtureLine(t, marker)]; !strings.Contains(text, reason) {
 			t.Errorf("%s: the refusal does not name %q:\n%s", marker, reason, text)

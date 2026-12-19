@@ -1165,6 +1165,14 @@ func (v *Visitor) renderedTypeArgs(funIdent *ast.Ident, typeArgs *types.TypeList
 			continue
 		}
 
+		// The same pointer, reached only inside []T parameters, renders as the constraint too: the element-wise
+		// widening projects each argument to it (sliceWideningRoute), and an explicit instantiation must name what
+		// the inferred call binds, `lib.Walk[*item](nil)` emitting `lib.Walk<lib.Namer>(default)`.
+		if constraint, ok := v.sliceOnlyConstraintTypeArg(funIdent, typeArgs, i); ok {
+			names = append(names, v.getCSharpTypeName(constraint))
+			continue
+		}
+
 		names = append(names, v.getCSharpTypeName(typeArgs.At(i)))
 	}
 
@@ -3305,6 +3313,30 @@ func (v *Visitor) constraintProxyLitParamTypes(funIdent *ast.Ident, typeArgs *ty
 	}
 
 	return proxied
+}
+
+// writtenInstantiationNeedsConstraint reports whether a call whose callee WRITES its type arguments, `lib.Walk[*item](xs)`,
+// names a pointer the callee reaches only inside []T parameters (sliceOnlyConstraintTypeArg): the written box fails the
+// emitted clause (CS0311), so the call renders its arguments from renderedTypeArgs, as the inferred call binds them. An
+// inferred call keeps C#'s inference over the widened argument and is not asked.
+func (v *Visitor) writtenInstantiationNeedsConstraint(callExpr *ast.CallExpr, funIdent *ast.Ident, typeArgs *types.TypeList) bool {
+	switch ast.Unparen(callExpr.Fun).(type) {
+	case *ast.IndexExpr, *ast.IndexListExpr:
+	default:
+		return false
+	}
+
+	if typeArgs == nil {
+		return false
+	}
+
+	for i := range typeArgs.Len() {
+		if _, ok := v.sliceOnlyConstraintTypeArg(funIdent, typeArgs, i); ok {
+			return true
+		}
+	}
+
+	return false
 }
 
 // callNeedsConstraintProxy reports whether any type argument of a generic FUNCTION instantiation

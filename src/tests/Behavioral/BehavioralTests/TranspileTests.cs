@@ -895,6 +895,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
 
     [TestMethod]
+    public void CheckExplicitConstraintInstantiation() => CheckTarget("ExplicitConstraintInstantiation");
+
+    [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]

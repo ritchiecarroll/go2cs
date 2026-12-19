@@ -46,6 +46,17 @@ func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*type
 
 	funcSignature := v.getFunctionSignature(callExpr)
 
+	// A written instantiation, `lib.Walk[*item](xs)`, resolves to the INSTANTIATED signature, whose []N already reads
+	// []*item; the declared []N is the generic function's own.
+	switch ast.Unparen(callExpr.Fun).(type) {
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		if fn, ok := v.info.ObjectOf(getCallFunIdent(callExpr.Fun)).(*types.Func); ok {
+			if generic, ok := fn.Origin().Type().(*types.Signature); ok && generic.TypeParams().Len() > 0 && generic.Recv() == nil {
+				funcSignature = generic
+			}
+		}
+	}
+
 	if funcSignature == nil {
 		return nil, nil
 	}

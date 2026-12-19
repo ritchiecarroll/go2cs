@@ -1303,6 +1303,61 @@ non-self constraint and in a third under a self-referential one, and the embedde
      route applies and records nothing, since its options are zero and it would have cached an empty record set for the
      interface's package. With the probe and no wrapper, the value emitted `smaller<ж<third_ranked>>` (CS8917 x2). -->
 
+A written instantiation follows the same routes as an inferred call. When the callee reaches the type parameter only
+inside `[]N`, the call passes the constraint as the type argument and widens the slice element-wise, as the inferred
+call does; a `nil` argument passes `default` with no widening. When the callee reaches the type parameter directly, the
+type argument is the proxy:
+
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.go:33-38 -->
+```go
+	fmt.Println(lib.Walk[*item](nil))
+	fmt.Println(lib.Walk[*item](xs))
+	fmt.Println(lib.Walk(xs))
+
+	// A written instantiation of a callee that reaches T directly.
+	fmt.Println(lib.One[*item](xs[0]))
+```
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.cs.target:47-51 -->
+```csharp
+    fmt.Println(lib.Walk<lib.Namer>(default));
+    fmt.Println(lib.Walk<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
+    fmt.Println(lib.Walk(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
+
+    fmt.Println(lib.One<itemжNamerᴾ>(xs[0]));
+```
+
+A type parameter that no parameter or result mentions takes the proxy. The proxy keeps the type argument's identity,
+so `%T` of a `[]T` inside the callee still prints `[]*main.item`; the box would not satisfy the constraint, and the
+constraint itself would print as an interface:
+
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.go:41-42 -->
+```go
+	fmt.Println(viaGeneric[*item]())
+	f := viaGeneric[*item]
+```
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.cs.target:53-54 -->
+```csharp
+    fmt.Println(viaGeneric<itemжNamerᴾ>());
+    var f = global::go.golib.GoFuncValue.Of<Func<@string>>("ExplicitConstraintInstantiation.viaGeneric[*ExplicitConstraintInstantiation.item]", [GoWrapper("viaGeneric[...]")] () => viaGeneric<itemжNamerᴾ>());
+```
+
+Such a callee is refused, by name, if it assigns the type parameter's zero value to an interface, as any callee on
+the proxy route is (ruling 2): Go's zero value is a typed nil pointer, and the proxy's is a null reference.
+
+Guarded by: `ExplicitConstraintInstantiation`, output-compared against `go run`, which also covers exported functions
+whose results mention anonymous structs, in the main package and in `lib`. Refusal pinned by
+`TestNonSelfProxyRefusalsFireBySite` (`unreached-zero`).
+<!-- 2026-12-19, C1 N3 (COORD 20261218T100635Z). At 8445db4272 `lib.Walk[*item](nil)` and `viaGeneric[*item]()`
+     both emitted the box as the type argument (`lib.Walk<ж<item>>`, `viaGeneric<ж<item>>`, CS0311): a written
+     instantiation never reached the call-site routing, and a type parameter no argument reaches had no route. Three
+     cures: typeParamUnreached sends an unreached T to the proxy route; sliceOnlyConstraintTypeArg renders a written
+     `[]T`-only type argument as the constraint and elementWiseSliceWidening reads the callee's generic signature
+     instead of the instantiated one; a nil argument skips the widening, whose `widen(default, …)` was CS0121-ambiguous
+     between the slice and func overloads. CS0050 did not reproduce on this base: an exported function's anonymous
+     struct result lifts public (`Anon_R0`), including slice, pointer, map, tuple and unexported-field forms and reuse
+     of a lift first made inside a function. The func-typed result `func() struct{M int}` is refused as raw Go text
+     here and is cured by the nested-lift seat (claude/c1-nested-lift, 4e8f826ba9). -->
+
 A constraint with type TERMS beside its methods (`interface{ ~int; String() string }`) takes its
 implementer as a type argument instead: see
 [A constraint with a type term and methods takes its implementer as a type argument](#a-constraint-with-a-type-term-and-methods-takes-its-implementer-as-a-type-argument).
