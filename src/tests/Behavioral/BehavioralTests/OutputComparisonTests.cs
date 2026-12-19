@@ -2249,6 +2249,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNestedAliasUser() => CheckTarget("NestedAliasUser");
 
     [TestMethod]
+    public void CheckNestedAnonStructLift() => CheckTarget("NestedAnonStructLift");
+
+    [TestMethod]
     public void CheckNestedConstraint() => CheckTarget("NestedConstraint");
 
     [TestMethod]
