@@ -27,9 +27,18 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("7374727563747b4520696e747d", "takes_type")]
+[assembly: GoDynamicTypeLift("7374727563747b4120696e747d", "holder_f")]
+[assembly: GoDynamicTypeLift("7374727563747b4220696e747d", "aliasᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b4220737472696e677d", "main_typeᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b4320696e747d", "globalᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b4420696e747d", "main_lf")]
+[assembly: GoDynamicTypeLift("7374727563747b4520696e747d", "takes_cb")]
 [assembly: GoDynamicTypeLift("7374727563747b4520737472696e677d", "main_p")]
-[assembly: GoDynamicTypeLift("7374727563747b4a20696e747d", "main_type")]
+[assembly: GoDynamicTypeLift("7374727563747b4620696e747d", "ret_R0")]
+[assembly: GoDynamicTypeLift("7374727563747b4720696e747d", "main_lc")]
+[assembly: GoDynamicTypeLift("7374727563747b4820696e747d", "main_lcᴛ1")]
+[assembly: GoDynamicTypeLift("7374727563747b4920696e747d", "main_type")]
+[assembly: GoDynamicTypeLift("7374727563747b4a20696e747d", "main_lv")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -52,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("NestedAnonStructLift.go", "NestedAnonStructLift.cs", "ABIyguaCpqCksAAvDoSCloKWgpaCgoKWlpaCgoKCgpaCloKWgoKC", "30-30:1;44-44:1;48-48:2;52-52:3;57-57:4;62-62:5;69-69:6;72-72:7;84-84:8")]
+[assembly: GoPositionMap("NestedAnonStructLift.go", "NestedAnonStructLift.cs", "AB4yguaCpqCksAAnDoSCloKWgpaCgoKWlpaCgoKCgpaCloKWgoKC", "30-30:1;44-44:1;48-48:2;52-52:3;57-57:4;62-62:5;69-69:6;72-72:7;84-84:8")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,20 +77,21 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct aliasᴛ1 {}
+    internal partial struct globalᴛ1 {}
     internal partial struct holder {}
-    internal partial struct main_func_m {}
-    internal partial struct main_func_p {}
+    internal partial struct holder_f {}
     internal partial struct main_func_s {}
-    internal partial struct main_func_sᴛ1 {}
-    internal partial struct main_func_sᴛ2 {}
-    internal partial struct main_func_sᴛ3 {}
-    internal partial struct main_func_sᴛ4 {}
-    internal partial struct main_func_sᴛ5 {}
+    internal partial struct main_lc {}
+    internal partial struct main_lcᴛ1 {}
+    internal partial struct main_lf {}
+    internal partial struct main_lv {}
     internal partial struct main_p {}
     internal partial struct main_type {}
+    internal partial struct main_typeᴛ1 {}
     [GoValueClone("a", "b")] internal partial struct pair<A, B> {}
-    internal partial struct ret_func_R0 {}
-    internal partial struct takes_type {}
+    internal partial struct ret_R0 {}
+    internal partial struct takes_cb {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
