@@ -2316,7 +2316,9 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 
 	// The nominal-constraint gate shares this exact (type parameter, type argument) core: every
 	// instantiation form routes through here, so recording it here covers both.
-	v.recordNominalProductionConstraint(typeParam, typeArg)
+	if !v.routeProbe {
+		v.recordNominalProductionConstraint(typeParam, typeArg)
+	}
 
 	// The argument must be a pointer to a named type — a value type arg satisfies its constraint
 	// nominally (or widens), only the boxed pointer needs the proxy. The one case where a VALUE
@@ -2326,7 +2328,10 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 	ptr, ok := types.Unalias(typeArg).(*types.Pointer)
 
 	if !ok {
-		v.recordClosedConstraintImplementation(typeParam, typeArg)
+		if !v.routeProbe {
+			v.recordClosedConstraintImplementation(typeParam, typeArg)
+		}
+
 		return "", false
 	}
 
@@ -2366,11 +2371,18 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 		return "", false
 	}
 
+	// The pre-pass asks only whether the self-referential route applies. Naming the proxy needs the lifted element
+	// name, and the foreign branch reads and caches the interface package's published records, neither of which a
+	// probe has (a probe with zero options cached an empty record set, and walked a nil package set to a panic).
+	if v.routeProbe {
+		return "", true
+	}
+
 	interfaceOrigin := constraintNamed.Origin()
 
 	// Proxy name element-simple + PointerPrefix + interface-simple — MUST match
 	// ImplementGenerator's `elementType.Name + PointerPrefix + interfaceDef.Name`.
-	proxyName := elemNamed.Obj().Name() + PointerPrefix + interfaceOrigin.Obj().Name()
+	proxyName := v.proxyElementName(elemNamed) + PointerPrefix + interfaceOrigin.Obj().Name()
 
 	// A FOREIGN constraint interface: the package that declares it OWNS the proxy (foreignConstraintProxy: its concrete
 	// proxy when it published one for this element, else its generic proxy, which this package binds). A concrete one is

@@ -1259,6 +1259,50 @@ in a slice of funcs; and by `TestFuncValueKeySpellsFunctionLocalTypes`.)
      `true true false true`, `ConstraintFuncValue/lib.One[...] ConstraintFuncValue/lib.Walk[...] main.own[...]`, `true`
      and `1`. -->
 
+A proxy is named after the element's C# name, the name go2cs-gen gives the proxy class. A type declared inside a
+function is lifted under that function's prefix, so `type item` in `first` is `first_item`, and its proxy is
+`first_itemжNamerᴾ`. Two functions that each declare `item` get two distinct proxies:
+
+<!-- source: src/tests/Behavioral/LocalTypeConstraintProxy/LocalTypeConstraintProxy.go:35-37 -->
+```go
+	type item struct{ *base }
+	f := one[*item]
+	return f(&item{&base{"first value"}}) + " / " + one(&item{&base{"first call"}})
+```
+<!-- source: src/tests/Behavioral/LocalTypeConstraintProxy/LocalTypeConstraintProxy.cs.target:53-54 -->
+```csharp
+    var f = global::go.golib.GoFuncValue.Of<Func<ж<first_item>, @string>>("go2cs/LocalTypeConstraintProxy.one[*go2cs/LocalTypeConstraintProxy.item] ж<first_item>", [GoWrapper("one[...]")] (ж<first_item> ᴛ0) => one<first_itemжNamerᴾ>(ᴛ0));
+    return f(Ꮡ(new first_item(Ꮡ(new @base("first value"))))) + " / "u8 + one<first_itemжNamerᴾ>(Ꮡ(new first_item(Ꮡ(new @base("first call")))));
+```
+
+A value of an instantiation under a SELF-referential constraint is wrapped the same way when the type parameter is a
+direct parameter. The lambda passes the box, which converts to the self-referential proxy, and casts the result back,
+as a call does:
+
+<!-- source: src/tests/Behavioral/LocalTypeConstraintProxy/LocalTypeConstraintProxy.go:54-55 -->
+```go
+	pick := smaller[*ranked]
+	return smaller(a, b).label + " " + pick(b, a).label
+```
+<!-- source: src/tests/Behavioral/LocalTypeConstraintProxy/LocalTypeConstraintProxy.cs.target:75-76 -->
+```csharp
+    var pick = global::go.golib.GoFuncValue.Of<Func<ж<third_ranked>, ж<third_ranked>, ж<third_ranked>>>("go2cs/LocalTypeConstraintProxy.smaller[*go2cs/LocalTypeConstraintProxy.ranked] ж<third_ranked>", [GoWrapper("smaller[...]")] (ж<third_ranked> ᴛ0, ж<third_ranked> ᴛ1) => ((ж<third_ranked>)(smaller<third_rankedжLesser>(ᴛ0, ᴛ1))));
+    var evalᴛ1 = ((ж<third_ranked>)(smaller<third_rankedжLesser>(a, b)));
+```
+
+A self-referential type parameter reached through a slice or a func parameter is not wrapped, and its value still
+renders the method group over the box, which does not compile.
+
+Guarded by: `LocalTypeConstraintProxy`, output-compared against `go run`. Its local types sit in two functions under a
+non-self constraint and in a third under a self-referential one, and the embedded type is named `base`, a C# keyword.
+<!-- 2026-12-19, C1 N2 (COORD 20261218T100635Z). At 740d94f1fe the converter spelled the proxy from the Go name
+     (`one<itemжNamerᴾ>`, CS0246 x4 and CS1503 x4 in the TestFuncValueKeySpellsFunctionLocalTypes repro), and any value
+     of a self-referential instantiation panicked the converter: the slice-widening pre-pass visitor
+     (newGenericRouteVisitor) has no package and no package set, so constraintProxyFor took the foreign branch and
+     registered into a nil set. That visitor is now a route probe: constraintProxyFor answers whether the self-referential
+     route applies and records nothing, since its options are zero and it would have cached an empty record set for the
+     interface's package. With the probe and no wrapper, the value emitted `smaller<ж<third_ranked>>` (CS8917 x2). -->
+
 A constraint with type TERMS beside its methods (`interface{ ~int; String() string }`) takes its
 implementer as a type argument instead: see
 [A constraint with a type term and methods takes its implementer as a type argument](#a-constraint-with-a-type-term-and-methods-takes-its-implementer-as-a-type-argument).

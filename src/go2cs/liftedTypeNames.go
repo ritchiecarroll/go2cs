@@ -118,6 +118,24 @@ func (v *Visitor) liftedTypeNameTaken(name string) bool {
 	return packageLiftedTypeNames.Contains(name) || productionLiftedTypeNames.Contains(name)
 }
 
+// proxyElementName is the element half of a constraint proxy's name: the C# simple name of the element type, which is
+// what go2cs-gen reads (`elementType.Name`). A function-local type is lifted under its enclosing function's prefix
+// (`type item` in `first` is `first_item`), so its Go name `item` names no proxy the generator emits (CS0246), and two
+// functions declaring `item` would claim one proxy name.
+func (v *Visitor) proxyElementName(elemNamed *types.Named) string {
+	if name, ok := v.liftedNameFor(elemNamed); ok {
+		return name
+	}
+
+	if origin := elemNamed.Origin(); origin != elemNamed {
+		if name, ok := v.liftedNameFor(origin); ok {
+			return name
+		}
+	}
+
+	return elemNamed.Obj().Name()
+}
+
 // liftedNameFor resolves a type to the C# name it was LIFTED under: this visitor's own per-file
 // claim first, then the PRODUCTION conversion's package-scope ALIAS lifts.
 //
