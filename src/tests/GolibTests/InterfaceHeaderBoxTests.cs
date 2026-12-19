@@ -20,7 +20,9 @@ namespace GolibTests;
 /// <remarks>
 /// golib is below internal/abi, so these tests register a stand-in descriptor provider. Registration is first-wins:
 /// when abi's real provider came first, the same assertions hold under it, since every one is a RELATION (one word per
-/// type, distinct types differ, a round trip returns what went in), never a particular descriptor. Criteria: the Type
+/// type, distinct types differ, a round trip returns what went in), never a particular descriptor. The stand-in names a
+/// value's Go dynamic type as abi's does (GoReflect.GoDynamicTypeOf): a pointer is ж&lt;T&gt;, never the box class that
+/// holds it, so a test that packs under a pointer's Type word passes whichever provider came first. Criteria: the Type
 /// word identity across value and pointer kinds and nil; a pointer round trips to the same box and a value to a copy;
 /// a whole store commits; a field store is refused by name on the next access (L1); an unminted word and a value that
 /// does not implement the interface are refused by name; only the two-unsafe.Pointer shape is admitted.
@@ -39,7 +41,7 @@ public class InterfaceHeaderBoxTests
     public static void RegisterStandInProvider(TestContext _)
     {
         InterfaceHeaders.Register(
-            static value => s_descriptors.GetOrAdd(value.GetType(), static t => new StandardBox<Descriptor>(new Descriptor(t))),
+            static value => s_descriptors.GetOrAdd(GoReflect.GoDynamicTypeOf(value), static t => new StandardBox<Descriptor>(new Descriptor(t))),
             static descriptor => (descriptor as ж<Descriptor>)?.Value.Clr);
     }
 
