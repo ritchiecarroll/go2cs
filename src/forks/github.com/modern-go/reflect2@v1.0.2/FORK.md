@@ -45,7 +45,8 @@ served the same view by go2cs:
 - The type word is the dynamic type's descriptor, the one `reflect.TypeOf` hands out, so two values of one dynamic type
   answer the same word. A map from type word to `reflect.Type`, filled as the fork takes words, names a word back.
 - The data word is the pointer itself for a pointer type, as in Go. Under go2cs it points to a fresh copy of the value
-  for every other type, so two reads of one value answer two words.
+  for every other type, so two reads of one value answer two words. The word of a nil map or chan is nil in both. Because
+  a caller reads through the word under go2cs, `unpackEFace` hands the fork's own code a variable holding that nil.
 - `LikePtr`, which tells a caller whether the data word is the value itself, follows the words the program is given: the
   original's answer under Go, true only for pointer types under go2cs. See [Known differences](#known-differences).
 

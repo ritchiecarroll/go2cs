@@ -15,7 +15,8 @@ import (
 // header (docs/KnownIssues.md, "An interface's Type and Data words through unsafe have four limits"): the type word is
 // the dynamic type's canonical descriptor, the one reflect.TypeOf hands out, and the data word of a pointer is the
 // pointer. The data word of every other dynamic type points to a fresh copy of the value, including a map, chan, func
-// or one-pointer struct, whose Go data word is the value itself. directWords tells the two apart, and LikePtr follows it.
+// or one-pointer struct, whose Go data word is the value itself; the word of a nil map or chan is nil, as in Go.
+// directWords tells the two apart, and LikePtr follows it.
 //
 // Three things here differ from the original, each because golib's header asks for it, and each is the original's
 // behavior under Go:
@@ -32,7 +33,17 @@ type eface struct {
 }
 
 func unpackEFace(obj interface{}) *eface {
-	return (*eface)(unsafe.Pointer(&obj))
+	e := (*eface)(unsafe.Pointer(&obj))
+	if directWords || e.data != nil || e.rtype == nil {
+		return e
+	}
+	// Under go2cs a caller reads THROUGH the data word of a map or chan (LikePtr is false), and the word of a nil one is
+	// nil, as in Go. It gets a variable holding that nil instead.
+	t := reflect.TypeOf(obj)
+	if t.Kind() == reflect.Ptr {
+		return e
+	}
+	return &eface{rtype: e.rtype, data: addrOf(reflect.New(t).Elem())}
 }
 
 func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
@@ -41,9 +52,15 @@ func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
 	return i
 }
 
-// directWords is true when a map's data word is the map itself, as in Go. Under go2cs the data word of every value that
-// is not a pointer points to a copy, so it is false there.
-var directWords = unpackEFace(map[int]int(nil)).data == nil
+// directWords is true when the data word of a [1]*int is the pointer it holds, as in Go. Under go2cs the data word of
+// every value that is not a pointer points to a copy, so it is false there.
+var directWords = dataWordOf([1]*int{&probe}) == unsafe.Pointer(&probe)
+
+var probe int
+
+func dataWordOf(obj interface{}) unsafe.Pointer {
+	return (*eface)(unsafe.Pointer(&obj)).data
+}
 
 // typesByRType names each type word rtypeOf answers back to its reflect.Type. It mints no word. INTERIM: it retires
 // when golib's interface header accepts a type word as a reflect.Type's data word (the eface pointer-family seat's
@@ -83,7 +100,7 @@ func likePtr(t reflect.Type) bool {
 }
 
 // dataIsNil answers Go's `data == nil` for an interface value: nil, or a nil value of a pointer-shaped kind. It reads
-// the value, because under go2cs the data word of a nil map, chan or func points to a copy and is not nil.
+// the value, because under go2cs unpackEFace gives a nil map or chan a variable to read through.
 func dataIsNil(obj interface{}) bool {
 	if obj == nil {
 		return true
