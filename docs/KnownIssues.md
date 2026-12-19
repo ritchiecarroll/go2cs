@@ -1535,6 +1535,19 @@ rather than answer 0. These types carry no length:
 `String()` and `%T` spell an array at these positions as `[]T`: a method value's type prints as
 `func([]int) []int` where Go prints `func([2]int) [3]int`, and a nil `func([2]int)` value's type as `func([]int)`.
 
+A directional channel used as a type argument loses its direction in the same way, though not its length: the
+static type prints and reflects as a two-way channel. For `type Plain[T any] struct{ V T }`, `%T` of a
+`Plain[<-chan *Item]` prints `main.Plain[chan *main.Item]` where Go prints `main.Plain[<-chan *main.Item]`, `%#v`
+prints `V:(chan *main.Item)(nil)`, and `reflect.TypeOf(p).Field(0).Type` and `reflect.ValueOf(p).Field(0).Type()`
+print `chan *main.Item` with `ChanDir()` answering `chan` (Go `<-chan`); `chan<- int` reads as `chan int` the same
+way. A live channel value keeps its direction: `reflect.TypeOf(p.V)` and `%T` of `p.V` print `<-chan *main.Item`.
+<!-- 2026-12-19, C1 (claude/c1-note2-chan-dir), COORD ruling 20261219T011139Z: documented as a known issue for .5;
+     the cure (a direction attribute beside the type-argument marker, kept roomy for the array lengths above) is
+     queued for .6. Measured at 2fee9c02ae with a 13-line probe (Plain[<-chan *Item], Plain[chan<- int],
+     Plain[chan string]) converted and run against go run on go1.26.12: 8 lines differ, every one a directional arm's
+     static type; the two-way arm and the live-value arms match. The probe is kept on an unpushed branch because the
+     behavioral harness's expected-output mechanism expresses only a refusal panic. -->
+
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
 such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
 nil slice of arrays that reaches `Encode` through a type parameter panics where Go encodes it; passed directly
