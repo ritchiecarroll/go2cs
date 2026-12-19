@@ -1,5 +1,5 @@
-// ExplicitAddressReceiverWrites guards a pointer method reached off an explicit address
-// through a value embed of a defined type: the method must write the variable, not a copy.
+// ExplicitAddressReceiverWrites guards a pointer method reached off an explicit address or an
+// explicit dereference on its receiver's path: the method must write the variable, not a copy.
 package main
 
 import "fmt"
@@ -7,6 +7,11 @@ import "fmt"
 type inner struct{ v int }
 
 func (i *inner) Set(v int) { i.v = v }
+
+func (i *inner) Add(n int) *inner {
+	i.v += n
+	return i
+}
 
 type base struct{ inner }
 
@@ -18,6 +23,11 @@ type gbase[T any] struct {
 }
 
 type gdefined[T any] gbase[T]
+
+type outer struct{ base }
+
+// A method value off the dereferenced receiver, two fields down, inside a pointer method.
+func (o *outer) recvValue() func(int) { return (*o).base.inner.Set }
 
 func main() {
 	// A call off the explicit address writes d itself.
@@ -40,4 +50,22 @@ func main() {
 	w2 := g.inner.Set
 	w2(43)
 	fmt.Println("field method value:", g.v)
+
+	// Off an explicit dereference, two fields down: a method value, a deferred call, a call
+	// for the value its method returns, and a method value inside a pointer method.
+	op := &outer{}
+	op.v = 50
+	mv := (*op).base.inner.Set
+	mv(51)
+	fmt.Println("deref method value:", op.v)
+	func() { defer (*op).base.inner.Set(61) }()
+	fmt.Println("deref defer:", op.v)
+	(*op).base.inner.Add(10)
+	fmt.Println("deref value call:", op.v)
+	op.recvValue()(81)
+	fmt.Println("deref receiver method value:", op.v)
+
+	// A void call statement off the dereference binds in place, before and after the cure.
+	(*op).base.inner.Set(91)
+	fmt.Println("deref void call:", op.v)
 }
