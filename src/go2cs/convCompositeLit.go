@@ -116,8 +116,11 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 							}
 						}
 					}
-				} else if ok := isPointer(fieldType) || v.typeIsErasedPointerCore(fieldType); ok {
+				} else if ok := (isPointer(fieldType) && !isUnsafePointer(fieldType)) || v.typeIsErasedPointerCore(fieldType); ok {
 					// An erased type-parameter field (`slotOf[P, T]{p}`) is the pointer type itself.
+					// An unsafe.Pointer field takes the Pointer itself, as its keyed form does: marking it a
+					// pointer argument rendered `cell{z}` as `new cell(z.Value)`, which reads the address the
+					// Pointer carries and panics on a nil one where Go stores nil.
 					callContext.argTypeIsPtr[i] = true
 				}
 			}
