@@ -230,7 +230,8 @@ var pointerMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|FromBoxObject": {3, "the three answers of FromBox, through the box's untyped face"},
 	mintUnsafe + "unsafe.cs|FromInterfaceWord": {2, "a word of an interface value: the type descriptor's or a held pointer's StableAddress, YES (FromPinnedBox's " +
 		"answer, with the box carried); a held map's, channel's or func's one word, token (MapOrChanNumber's identity token, or the " +
-		"GoFuncCookie), with the box that holds the value carried. Any other value's copy goes to FromBoxObject"},
+		"GoFuncCookie), with the box that holds the value carried. An unsafe.Pointer is its own word, and no mint. Any other " +
+		"value's copy goes to FromBoxObject"},
 	mintUnsafe + "unsafe.cs|FromPinnedBox": {1, "YES: the box's own number conversion, which is the pin moment"},
 	mintUnsafe + "unsafe.cs|FromHeaderData": {2, "a header box: YES, the element box's own pinned, registered number (StableAddress, the pin moment), or a " +
 		"word inside the run that box pins (a stored `Data += k`), with that box carried; or an immortal native copy's address, which " +
@@ -245,7 +246,7 @@ var pointerMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|OfWordValue": {2, "the word a pointer-shaped variable holding a value answers, the fold's projection of the held value: the " +
 		"LOADED word of such a variable (LoadVariable, G1), and the word of a map reflect made (reflect.GoLinknameMakemap, the word a load from a " +
 		"map variable answers): a held pointer's StableAddress, YES (FromPinnedBox's answer: its own number conversion, the pin moment), with the " +
-		"held pointer carried; a held map, channel or func, token (a map's store's or a channel's core's, MapOrChanNumber; a func's own; the held value carried as the referent)"},
+		"held pointer carried; a held map, channel or func, token (OneWordNumber: a map's store's, a channel's core's or a func's cookie; the held value carried as the referent)"},
 }
 
 // ---- arm 3: hand-owned casts
