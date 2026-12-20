@@ -417,11 +417,13 @@ public static partial class GoReflect
         // bidirectional, which keeps every un-examined boundary as it was: reflect's
         // TestMakeFuncInvalidReturnAssignments (a `RecvOnly` channel returned into a `chan int` result
         // must panic) still does. A BIDIRECTIONAL source (Unstamped/Both) never trips this and narrows
-        // into a directional slot freely -- the identity arm below admits it.
+        // into a directional slot freely -- the identity arm below admits it. A DEFINED slot type
+        // (`type R <-chan T`) names its own direction, whatever the caller holds.
         if (src is IChannel channelSrc && typeof(IChannel).IsAssignableFrom(dstType))
         {
             GoChanDir srcDir = channelSrc.Direction is GoChanDir.Send or GoChanDir.Recv ? channelSrc.Direction : GoChanDir.Unstamped;
-            GoChanDir slotDir = dstChanDir is GoChanDir.Send or GoChanDir.Recv ? dstChanDir : GoChanDir.Unstamped;
+            GoChanDir namedDir = TypeStampedChanDirChain(dstType) is { Length: > 0 } chain ? chain[0] : dstChanDir;
+            GoChanDir slotDir = namedDir is GoChanDir.Send or GoChanDir.Recv ? namedDir : GoChanDir.Unstamped;
 
             if (srcDir != GoChanDir.Unstamped && srcDir != slotDir)
             {
