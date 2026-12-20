@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strings"
 	"unsafe"
 )
 
@@ -64,6 +65,12 @@ type KeyB struct {
 	N string
 }
 
+// A struct whose array field is another length, read through a pointer: Go reads 4 elements, past the [3]byte it
+// was given. The bytes past it are not Go's to promise, so a line prints only the length, or that the read was
+// refused by name, which go2cs does for a length it cannot alias.
+type Key3 struct{ K [3]byte }
+type Key4 struct{ K [4]byte }
+
 type ConfigA struct {
 	Command string
 	Args    []string
@@ -86,6 +93,21 @@ func try(name string, f func() any) {
 		}
 	}()
 	fmt.Println(name, f())
+}
+
+func fourOrRefused(f func() int) (s string) {
+	defer func() {
+		if r := recover(); r != nil {
+			s = "4 or refused"
+			if strings.Contains(fmt.Sprint(r), "index out of range") {
+				s = "index out of range"
+			}
+		}
+	}()
+	if n := f(); n != 4 {
+		return fmt.Sprint(n)
+	}
+	return "4 or refused"
 }
 
 func live() []EnvA {
@@ -295,5 +317,21 @@ func main() {
 		out.Deep[0][1].Value = "deep"
 		out.Pair[0].Name = "copied"
 		return fmt.Sprint(in, out)
+	})
+	try("pointer form, another length", func() any {
+		k := Key3{K: [3]byte{1, 2, 3}}
+		v := (*Key4)(unsafe.Pointer(&k))
+		count := 0
+		return fmt.Sprintf("%s, %s, %s, %s",
+			fourOrRefused(func() int { return len(v.K[:]) }),
+			fourOrRefused(func() int {
+				for range v.K[:] {
+					count++
+				}
+				return count
+			}),
+			fourOrRefused(func() int { a := v.K; return len(a[:]) }),
+			fourOrRefused(func() int { i := 3; _ = v.K[i]; return 4 }),
+		)
 	})
 }

@@ -377,9 +377,25 @@ internal interface IFirstFieldView
         // there; else a box over the number that refuses by name when read. A box over the bare number read as the nil
         // pointer (`&v.b`, where Go reads v.b; COORD 005734Z NIT 3a).
         if (ManagedPointerTokens.IsTaggedToken(root))
-            return ж<T>.TokenField(root, (nuint)offset) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source), aliasesAnOrderToken: true);
+            return OfDeclaredLength(source, token, ж<T>.TokenField(root, (nuint)offset)) ??
+                   new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source), aliasesAnOrderToken: true);
 
         return NativeArrayWindowAt(source, token, address) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source));
+    }
+
+    // An array field of the view is Go's [N]X, and the named object's field at that offset may be another length:
+    // `(*K4)(unsafe.Pointer(&k3))` reads K3's [3]byte as K4's [4]byte. Both are array<X> here, so the interior walk takes
+    // it, and the view read 3 elements where Go reads 4. A field whose length differs from the view's declared one
+    // answers null, so the field refuses by name as the whole-value read `*v` does. A length the declaration does not
+    // state (a promoted or many-dimensional field) keeps the walk's answer.
+    private static ж<T>? OfDeclaredLength(object source, Delegate token, ж<T>? field)
+    {
+        if (field is null || NativeArrayField.Element is null)
+            return field;
+
+        nint declared = GoArrayLengthOf(source, token);
+
+        return declared < 0 || field.Value is not IArray held || held.Length == declared ? field : null;
     }
 
     private ж<T>? NativeArrayWindow() =>
