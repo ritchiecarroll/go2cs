@@ -824,6 +824,17 @@ func ctlIndexElemAddress(ap *[2]mid) *mid {
 	return &(*ap)[1]
 }
 
+// KNOWN ISSUE (docs/KnownIssues.md, "An element reached through a pointer to a type parameter's array is a copy"):
+// through a pointer to a TYPE PARAMETER whose core type is the array, Go has no implicit twin, and the element and
+// every field under it are boxed over a COPY. Pinned as they convert today, so a cure reds here and moves the entry.
+func knownTypeParamIndexKeep[A ~[2]mid](tp *A, v int) {
+	(*tp)[1].base.inner.Keep(v)
+}
+
+func knownTypeParamElemAddress[A ~[2]mid](tp *A) *mid {
+	return &(*tp)[1]
+}
+
 func ctlIndexSlice(sp *[]mid) {
 	(*sp)[1].base.inner.Add(1)
 	g := (*sp)[0].base.inner.Set
@@ -971,6 +982,8 @@ func main() {
 	ctlIndexElemKeep(ap)
 	_ = ctlIndexElemAddress(ap)
 	ctlIndexSlice(&[]mid{{}, {}})
+	knownTypeParamIndexKeep(ap, 4)
+	_ = knownTypeParamElemAddress(ap)
 }
 `)
 
@@ -1050,6 +1063,13 @@ func main() {
 		{"ctlIndexElemAddress", []string{"return Ꮡ(ap).at<mid>(1);"}},
 		{"ctlIndexSlice", []string{"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Add(1);", "var g = Ꮡ((sp), 0).Ꮡbase.Ꮡinner.Set;",
 			"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Keep(6);"}},
+	}
+
+	// The known issue's pins: a generic function's header does not end in `(`, so its lines are read off the unit.
+	for _, pin := range []string{"Ꮡ((tp)[1].@base).Ꮡinner.Keep(v);", "return Ꮡ((tp)[1]);"} {
+		if !strings.Contains(mainCs, pin) {
+			t.Errorf("known issue pin %q is gone: move the KnownIssues entry if it is cured", pin)
+		}
 	}
 
 	for _, control := range controls {

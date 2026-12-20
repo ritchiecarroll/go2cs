@@ -3283,6 +3283,34 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
 
+## An element reached through a pointer to a type parameter's array is a copy {#an-element-reached-through-a-pointer-to-a-type-parameters-array-is-a-copy}
+
+In a generic function whose type parameter's type set is an array, `[A ~[2]T]`, an element reached through a pointer
+to that type parameter, `p *A`, is boxed over a COPY of the element. A write through the result is lost, and a method
+that stores its receiver keeps a pointer to the copy. That covers the element's own address, `&(*p)[1]`, and a field
+under it used as a pointer receiver, a method value or an address: `(*p)[1].base.inner.Keep(v)` and
+`(*p)[1].locked.mu.Lock()` leave the array untouched, so a later `TryLock` succeeds. The program builds and runs, and
+reports wrong values. A method that takes its receiver by reference, `(*p)[1].base.inner.Set(v)`, writes the array as
+Go does, and so does an element written in place, `(*p)[0] = 8`. A pointer to a plain array, `*[2]T`, or to a defined
+array or defined pointer type is not affected.
+
+Workaround: where the function needs the element's address, pass the array by a pointer whose type is the array,
+`p *[2]T`, which converts and runs as Go does.
+<!-- 2026-12-20 (H, claude/h-defined-embed-addr; the A close-check of the item-4 fold at e1547289cd, OPEN 2, via COORD
+     20261220T073922Z: "measure what a cure costs FIRST and post it. If small, it rides the fold, red-first. If not
+     small, KnownIssues entry plus a pin, post why, and I take the choice to the owner"). Older: base e1e1c70955 emits
+     the same bytes (runs/dset/tp-base, tp2-base). Measured end to end at 2aaedaa362 (runs/dset/tp): Go "gk 7 true",
+     "gm 9", "ga 10", "gl false", and `&(*p)[1]` then a field write 3; C# 0 false, 0, 0, true and 2. Go has no implicit
+     twin (`p[1]` is not valid through *A), so the load rewrite cannot help: the cure is in the emitter, which reads a
+     pointer's array through `Elem().Underlying()` at 24 sites in 12 files and sees a type parameter's constraint
+     there. An experiment that taught the load rewrite and two of those sites the core array
+     (runs/dset/open2-experiment.patch) still boxed a copy one field up, so the cure is not small. golib's
+     `ж<T>.at<Telem>` already serves `ж<A>` with `A : IArray<T>`. census4 (runs/dset/census4): 0 such sites on a
+     receiver or address path in std on windows, linux and darwin amd64, linux and darwin arm64, and windows with
+     tests, and in the 32 behavioral and performance modules that spell `(*x)[`; positive control 12. Pinned in
+     TestMethodReceiverOffExplicitAddressIsTheImplicitForm (src/go2cs/addressReceiverOffExplicitAddress_test.go), which
+     the experiment reds. The workaround runs as Go does at 04031d84e7 (runs/dset/wa: 7 true, false, 3). -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.
