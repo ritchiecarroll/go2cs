@@ -6,6 +6,7 @@
 
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using go.golib;
@@ -171,6 +172,32 @@ public class InterfaceWordNumberTests
             Assert.AreEqual(GoFuncCookie.Of(fn), Number(@unsafe.Pointer.LoadWord(slot)), "the load answers it back");
             Assert.AreEqual(GoFuncCookie.Of(fn), Number(@unsafe.Add(word, (uintptr)(nuint)0)), "unsafe.Add(word, 0)");
         }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ReadTypeWordsOfClosures(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            nint captured = i;
+            Func<nint> fn = () => captured;
+            Assert.AreNotEqual((nuint)0, Number(Header(fn).rtype));
+        }
+    }
+
+    [TestMethod]
+    public void ACollectedClosureLeavesNoFuncWordRow()
+    {
+        const int Closures = 5_000;
+        int before = GoFuncCookie.ClosureRows;
+
+        ReadTypeWordsOfClosures(Closures);
+        Assert.IsTrue(GoFuncCookie.ClosureRows > before, "a header read mints a func's word, or this arm measures nothing");
+
+        Move();
+        GC.WaitForPendingFinalizers();
+
+        Assert.IsTrue(GoFuncCookie.ClosureRows - before < Closures / 10, $"{GoFuncCookie.ClosureRows - before} of {Closures} rows left after the closures were collected");
     }
 
     [TestMethod]
