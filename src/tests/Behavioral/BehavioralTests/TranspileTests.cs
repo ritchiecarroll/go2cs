@@ -409,6 +409,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCgoPseudoPackageTypes() => CheckTarget("CgoPseudoPackageTypes");
 
     [TestMethod]
+    public void CheckChanDirectionAssert() => CheckTarget("ChanDirectionAssert");
+
+    [TestMethod]
     public void CheckChanDirectionChain() => CheckTarget("ChanDirectionChain");
 
     [TestMethod]
