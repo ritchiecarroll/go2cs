@@ -635,6 +635,157 @@ func seq1(yield func(int) bool) {
 	yield(1)
 }
 
+// A same-package method that stores its receiver takes it as a box; a pointer method whose void statement calls it on
+// a dereferenced path takes a box once that statement is rewritten, and so on up the chain, so the rewrite repeats
+// until nothing more is rewritten: KeepOne needs one pass, KeepTwo two, KeepThree three, and Ping and Pong call each
+// other.
+func (i *inner) Keep(v int) {
+	i.v = v
+	keptInner = i
+}
+
+type top struct{ m mid }
+
+type wtop struct{ t top }
+
+func viaBoxKeep(m *mid) {
+	(*m).base.inner.Keep(1)
+}
+
+func twinBoxKeep(m *mid) {
+	m.base.inner.Keep(1)
+}
+
+func (m *mid) viaKeepOne(v int) {
+	(*m).base.inner.Keep(v)
+}
+
+func (m *mid) twinKeepOne(v int) {
+	m.base.inner.Keep(v)
+}
+
+func (t *top) viaKeepTwo(v int) {
+	(*t).m.viaKeepOne(v)
+}
+
+func (t *top) twinKeepTwo(v int) {
+	t.m.viaKeepOne(v)
+}
+
+func viaKeepThree(w *wtop) {
+	(*w).t.viaKeepTwo(1)
+}
+
+func twinKeepThree(w *wtop) {
+	w.t.viaKeepTwo(1)
+}
+
+type ping struct {
+	q  pong
+	in inner
+}
+
+type pong struct {
+	p  *ping
+	in inner
+}
+
+func (p *ping) viaPing(n int) {
+	if n > 0 {
+		(*p).q.viaPong(n - 1)
+	}
+}
+
+func (p *ping) twinPing(n int) {
+	if n > 0 {
+		p.q.viaPong(n - 1)
+	}
+}
+
+func (q *pong) viaPong(n int) {
+	(*q).in.Keep(n)
+
+	if n > 0 && q.p != nil {
+		q.p.viaPing(n - 1)
+	}
+}
+
+func (q *pong) twinPong(n int) {
+	q.in.Keep(n)
+
+	if n > 0 && q.p != nil {
+		q.p.viaPing(n - 1)
+	}
+}
+
+// An index of a dereferenced pointer to an array under a field is the pointer's index, ap[1].base.inner: the
+// explicit form boxed a copy of the element's field, so the write was lost, as a receiver, a method value, a box void
+// statement, an address operand and through two indexes.
+func viaIndexAdd(ap *[2]mid) {
+	(*ap)[1].base.inner.Add(1)
+}
+
+func twinIndexAdd(ap *[2]mid) {
+	ap[1].base.inner.Add(1)
+}
+
+func viaIndexMethodValue(ap *[2]mid) {
+	f := (*ap)[0].base.inner.Set
+	f(15)
+}
+
+func twinIndexMethodValue(ap *[2]mid) {
+	f := ap[0].base.inner.Set
+	f(15)
+}
+
+func viaIndexKeep(ap *[2]mid) {
+	(*ap)[1].base.inner.Keep(3)
+}
+
+func twinIndexKeep(ap *[2]mid) {
+	ap[1].base.inner.Keep(3)
+}
+
+func viaIndexAddress(ap *[2]mid) {
+	p := &(*ap)[0].base.inner
+	p.v = 21
+}
+
+func twinIndexAddress(ap *[2]mid) {
+	p := &ap[0].base.inner
+	p.v = 21
+}
+
+func viaIndexTwo(aap *[2][2]mid) {
+	(*aap)[1][0].base.inner.Add(2)
+}
+
+func twinIndexTwo(aap *[2][2]mid) {
+	aap[1][0].base.inner.Add(2)
+}
+
+// Controls that keep their form: a by-reference void statement, a method on the element itself, the element's own
+// address, and a pointer to a slice, which indexes only through its dereference.
+func ctlIndexSet(ap *[2]mid) {
+	(*ap)[1].base.inner.Set(5)
+}
+
+func ctlIndexElemKeep(ap *[2]mid) {
+	(*ap)[1].Keep(7)
+}
+
+func ctlIndexElemAddress(ap *[2]mid) *mid {
+	return &(*ap)[1]
+}
+
+func ctlIndexSlice(sp *[]mid) {
+	(*sp)[1].base.inner.Add(1)
+	g := (*sp)[0].base.inner.Set
+	g(4)
+	(*sp)[1].base.inner.Keep(6)
+}
+
 func main() {
 	ctlValueMethod()
 	ctlPointerEmbed()
@@ -737,6 +888,35 @@ func main() {
 	viaRangeBodyBox(&wrap{}, seq1)
 	twinRangeBodyBox(&wrap{}, seq1)
 	ctlParenSet(&mid{})
+	viaBoxKeep(&mid{})
+	twinBoxKeep(&mid{})
+	(&mid{}).viaKeepOne(1)
+	(&mid{}).twinKeepOne(1)
+	(&top{}).viaKeepTwo(1)
+	(&top{}).twinKeepTwo(1)
+	viaKeepThree(&wtop{})
+	twinKeepThree(&wtop{})
+	pp := &ping{}
+	pp.q.p = pp
+	pp.viaPing(2)
+	pp.twinPing(2)
+	pp.q.viaPong(2)
+	pp.q.twinPong(2)
+	ap := &[2]mid{}
+	viaIndexAdd(ap)
+	twinIndexAdd(ap)
+	viaIndexMethodValue(ap)
+	twinIndexMethodValue(ap)
+	viaIndexKeep(ap)
+	twinIndexKeep(ap)
+	viaIndexAddress(ap)
+	twinIndexAddress(ap)
+	viaIndexTwo(&[2][2]mid{})
+	twinIndexTwo(&[2][2]mid{})
+	ctlIndexSet(ap)
+	ctlIndexElemKeep(ap)
+	_ = ctlIndexElemAddress(ap)
+	ctlIndexSlice(&[]mid{{}, {}})
 }
 `)
 
@@ -776,7 +956,9 @@ func main() {
 		"DerefReceiverValue", "DerefReceiverDefer", "DerefReceiverOneDown", "DerefArrayElem",
 		"GoAddress", "SliceElem", "ForeignEmbed",
 		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside",
-		"RangeAdd", "RangeSet", "RangeKeep", "RangeInside", "RangeGeneric", "RangeBodyBox"} {
+		"RangeAdd", "RangeSet", "RangeKeep", "RangeInside", "RangeGeneric", "RangeBodyBox",
+		"BoxKeep", "KeepOne", "KeepTwo", "KeepThree", "Ping", "Pong",
+		"IndexAdd", "IndexMethodValue", "IndexKeep", "IndexAddress", "IndexTwo"} {
 		explicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "via"+shape), "via"+shape, "F")
 		implicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "twin"+shape), "twin"+shape, "F")
 
@@ -808,6 +990,11 @@ func main() {
 		{"ctlDerefCall", []string{"(get(p).Value).inner.Set(1);"}},
 		{"ctlBoxBufferReset", []string{"(w).st.buf.Reset();"}},
 		{"ctlParenSet", []string{"(m).@base.inner.ParenSet(5);"}},
+		{"ctlIndexSet", []string{"(ap)[1].@base.inner.Set(5);"}},
+		{"ctlIndexElemKeep", []string{"Ꮡ(ap).at<mid>(1).of(mid.Ꮡinner).Keep(7);"}},
+		{"ctlIndexElemAddress", []string{"return Ꮡ(ap).at<mid>(1);"}},
+		{"ctlIndexSlice", []string{"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Add(1);", "var g = Ꮡ((sp), 0).Ꮡbase.Ꮡinner.Set;",
+			"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Keep(6);"}},
 	}
 
 	for _, control := range controls {
