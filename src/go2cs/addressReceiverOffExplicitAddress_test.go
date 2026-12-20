@@ -15,18 +15,24 @@
 // An explicit DEREFERENCE on the receiver's path did the same, older than the address cure: `(*op).base.inner.Set`
 // taken as a method value or an argument, deferred, started with go, or called for the value its method returns,
 // took the receiver's address off a box over a copy of `(*op).base`, and `(*d).inner.Set` in a method and
-// `(*ap).arr[i].inner.Set` did not build (CS1061). A void call STATEMENT keeps its dereference and its emission
-// (the `direct` control of addressDerefFieldOperand_test.go holds K5's). The forms that converted before keep their
+// `(*ap).arr[i].inner.Set` did not build (CS1061). A void call STATEMENT whose method takes its receiver by reference
+// keeps its dereference and its emission (the `direct` control of addressDerefFieldOperand_test.go holds K5's); one
+// whose method takes it as a box (sync.Mutex.Lock, a method that stores its receiver) is the implicit form, by the
+// class the emitter reads once the load's syntax is final (normalizeLoadSyntax). An index of a dereferenced pointer to
+// an array under a field, `(*ap)[1].base.inner`, is the pointer's index. The forms that converted before keep their
 // emission byte for byte.
 
 package main
 
 import (
 	"go/build"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 func TestMethodReceiverOffExplicitAddressIsTheImplicitForm(t *testing.T) {
@@ -1005,5 +1011,178 @@ func main() {
 				t.Errorf("%s: want %q in\n%s", control.function, want, body)
 			}
 		}
+	}
+}
+
+// TestBoxReceiverVoidStatementAcrossPackagesAndTestVariants carries the box-receiver void statement through the two
+// paths the receiver test does not: a box method declared in ANOTHER package of the module, whose class is read from
+// that package's body, and a box void statement in an internal test file, converted by the -tests driver, whose test
+// variant holds the production file's tree as well.
+func TestBoxReceiverVoidStatementAcrossPackagesAndTestVariants(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFiles(t, appDir, map[string]string{
+		"go.mod": "module example.com/boxvariants\n\ngo 1.23\n",
+		"lib/lib.go": `package lib
+
+var Kept *Inner
+
+type Inner struct{ V int }
+
+func (i *Inner) Keep(v int) {
+	i.V = v
+	Kept = i
+}
+`,
+		"main.go": `package main
+
+import (
+	"sync"
+
+	"example.com/boxvariants/lib"
+)
+
+type st struct {
+	mu sync.Mutex
+	in lib.Inner
+}
+
+type wrap struct{ st }
+
+func viaForeignKeep(w *wrap) {
+	(*w).st.in.Keep(1)
+}
+
+func twinForeignKeep(w *wrap) {
+	w.st.in.Keep(1)
+}
+
+func main() {
+	viaForeignKeep(&wrap{})
+	twinForeignKeep(&wrap{})
+}
+`,
+		"main_test.go": `package main
+
+import "testing"
+
+func viaTestLock(w *wrap) {
+	(*w).st.mu.Lock()
+}
+
+func twinTestLock(w *wrap) {
+	w.st.mu.Lock()
+}
+
+func viaTestForeignKeep(w *wrap) {
+	(*w).st.in.Keep(2)
+}
+
+func twinTestForeignKeep(w *wrap) {
+	w.st.in.Keep(2)
+}
+
+func TestLock(t *testing.T) {
+	w := &wrap{}
+	viaTestLock(w)
+
+	if w.mu.TryLock() {
+		t.Fatal("the lock was taken on a copy")
+	}
+
+	twinTestLock(&wrap{})
+	viaTestForeignKeep(w)
+	twinTestForeignKeep(w)
+}
+`,
+	})
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "boxvariants", "main.cs"))
+	sameBody(t, "production", mainCs, "ForeignKeep")
+
+	// The -tests driver, as assemblyIdentity_test.go runs it.
+	testsOut := t.TempDir()
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	testOptions := Options{
+		goRoot:              goRoot,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+	}
+
+	saved := hasSiblingInternalTestFiles
+	hasSiblingInternalTestFiles = true
+	t.Cleanup(func() { hasSiblingInternalTestFiles = saved })
+
+	if err := processTestConversion(appDir, testsOut, testOptions); err != nil {
+		t.Fatalf("processTestConversion: %v", err)
+	}
+
+	emitted, err := filepath.Glob(filepath.Join(testsOut, "*.cs"))
+
+	if err != nil || len(emitted) == 0 {
+		t.Fatalf("the -tests driver wrote no C# (%v)", err)
+	}
+
+	var all strings.Builder
+
+	for _, path := range emitted {
+		data, err := os.ReadFile(path)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		all.Write(data)
+	}
+
+	sameBody(t, "-tests", all.String(), "TestLock")
+	sameBody(t, "-tests", all.String(), "TestForeignKeep")
+}
+
+// sameBody fails unless the explicit form "via"+shape converts to its implicit twin's body, its own name aside, and
+// spells no box over a copy.
+func sameBody(t *testing.T, driver, cs, shape string) {
+	t.Helper()
+
+	explicit := strings.ReplaceAll(emittedFunctionBody(t, cs, "via"+shape), "via"+shape, "F")
+	implicit := strings.ReplaceAll(emittedFunctionBody(t, cs, "twin"+shape), "twin"+shape, "F")
+
+	if explicit != implicit {
+		t.Errorf("%s via%s: the explicit form converts to\n%s\nnot its implicit twin's\n%s", driver, shape, explicit, implicit)
+	}
+
+	if strings.Contains(explicit, "Ꮡ((") {
+		t.Errorf("%s via%s: a box over a copy in\n%s", driver, shape, explicit)
 	}
 }
