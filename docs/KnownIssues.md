@@ -3283,49 +3283,6 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
 
-## An element of a type parameter's array is a copy {#an-element-of-a-type-parameters-array-is-a-copy}
-
-In a generic function, an element of an array whose type comes from a type parameter is boxed over a COPY of the
-element wherever the converter needs its address. Three spellings reach it: a pointer to an array type parameter,
-`p *A` with `[A ~[2]T]`, as in `(*p)[1]`; a type parameter whose core type is a pointer to an array, `[P ~*[2]T]`, as
-in `(*p)[1]` and `p[1]`; and a local of an array type parameter, `var a A`, as in `a[1]`. A write through the result is
-lost, and a method that stores its receiver keeps a pointer to the copy. That covers the element's own address,
-`&(*p)[1]`, and a field under it used as a pointer receiver, a method value or an address: `(*p)[1].base.inner.Keep(v)`,
-`f := a[1].base.inner.Set`, `&a[0].base.inner` and `(*p)[1].locked.mu.Lock()` leave the array untouched, so a later
-`TryLock` succeeds. The program builds and runs, and reports wrong values. In a plain call statement, a method that
-takes its receiver by reference, `(*p)[1].base.inner.Set(v)`, writes the array as Go does, and so does an element
-written in place through `p *A`, `(*p)[0] = 8`. Deferred, the same call, `defer (*p)[1].base.inner.Set(v)`, writes the
-copy. An array whose type is spelled out, `[2]T` or `*[2]T`, a defined array type and a defined pointer type are not
-affected.
-
-Workaround: where the function needs an element's address, spell the array's type out instead of the type parameter: a
-parameter `p *[2]T`, or a local `var a [2]T`. Both convert and run as Go does, deferred calls included.
-<!-- 2026-12-20 (H, claude/h-defined-embed-addr; the A close-check of the item-4 fold at e1547289cd, OPEN 2, via COORD
-     20261220T073922Z: "measure what a cure costs FIRST and post it. If small, it rides the fold, red-first. If not
-     small, KnownIssues entry plus a pin, post why, and I take the choice to the owner"). Older: base e1e1c70955 emits
-     the same bytes (runs/dset/tp-base, tp2-base). Measured end to end at 2aaedaa362 (runs/dset/tp): Go "gk 7 true",
-     "gm 9", "ga 10", "gl false", and `&(*p)[1]` then a field write 3; C# 0 false, 0, 0, true and 2. Go has no implicit
-     twin (`p[1]` is not valid through *A), so the load rewrite cannot help: the cure is in the emitter, which reads a
-     pointer's array through `Elem().Underlying()` at 24 sites in 12 files and sees a type parameter's constraint
-     there. An experiment that taught the load rewrite and two of those sites the core array
-     (runs/dset/open2-experiment.patch) still boxed a copy one field up, so the cure is not small. golib's
-     `ж<T>.at<Telem>` already serves `ж<A>` with `A : IArray<T>`. census4 (runs/dset/census4): 0 such sites on a
-     receiver or address path in std on windows, linux and darwin amd64, linux and darwin arm64, and windows with
-     tests, and in the 32 behavioral and performance modules that spell `(*x)[`; positive control 12. Pinned in
-     TestMethodReceiverOffExplicitAddressIsTheImplicitForm (src/go2cs/addressReceiverOffExplicitAddress_test.go), which
-     the experiment reds. The workaround runs as Go does at 04031d84e7 (runs/dset/wa: 7 true, false, 3). -->
-<!-- 2026-12-20 (H; A's second close-check at ad16c58055, via COORD 20261220T121126Z: "Widen the KnownIssues entry
-     (title and body) to cover the array type parameter, the pointer type parameter (SF1), and a local of an array type
-     parameter (SF2). Fix the defer sentence."). Retitled from "An element reached through a pointer to a type
-     parameter's array is a copy". Measured end to end at ad16c58055 (runs/dset/sf): Go "SF1 keep: 1 true", "SF1 twin:
-     5" (the implicit p[1]), "SF1 addr: 6", "SF2 local: 4 true 2 4" (keep, stored receiver, address, method value),
-     "defer set: 14"; C# 0 false, 0, 0, "0 false 0 0", 0. Emissions: SF1 `Ꮡ((p.Value)[1].@base).Ꮡinner.Keep(v)`, SF2
-     `Ꮡ(a[1].@base).Ꮡinner.Keep(v)` and `var f = Ꮡ(a[1].@base).Ꮡinner.Set`, defer
-     `defer(Ꮡ((p.ValueSlot)[1].@base).Ꮡinner.Set, v, ...)`. One line each of SF1 and SF2 is pinned beside the first two
-     in TestMethodReceiverOffExplicitAddressIsTheImplicitForm; both pins red by name when their fixture calls Add
-     instead of Keep. The workaround's two spellings, a local `[2]T` and a deferred call through `*[2]T`, match Go
-     (runs/dset/wa2). -->
-
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.

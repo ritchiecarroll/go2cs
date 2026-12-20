@@ -1541,7 +1541,7 @@ func storageChainRootsAtIdent(expr ast.Expr, identObj types.Object, info *types.
 				return false
 			}
 
-			if _, isArray := containerType.Underlying().(*types.Array); !isArray {
+			if _, isArray := arrayCore(containerType); !isArray {
 				return false
 			}
 

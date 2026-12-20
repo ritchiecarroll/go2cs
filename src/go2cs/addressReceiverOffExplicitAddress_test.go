@@ -824,24 +824,22 @@ func ctlIndexElemAddress(ap *[2]mid) *mid {
 	return &(*ap)[1]
 }
 
-// KNOWN ISSUE (docs/KnownIssues.md, "An element of a type parameter's array is a copy"):
-// through a pointer to a TYPE PARAMETER whose core type is the array, Go has no implicit twin, and the element and
-// every field under it are boxed over a COPY. Pinned as they convert today, so a cure reds here and moves the entry.
-func knownTypeParamIndexKeep[A ~[2]mid](tp *A, v int) {
+// An element of a TYPE PARAMETER's array: through a pointer to one, p *A (Go has no implicit twin), through a type
+// parameter whose core type is the POINTER, and through a local of one. Each is aliased through its array's box (the
+// array-element seat; arrayElementBoxReceiver_test.go holds the shapes past these).
+func coreTypeParamIndexKeep[A ~[2]mid](tp *A, v int) {
 	(*tp)[1].base.inner.Keep(v)
 }
 
-func knownTypeParamElemAddress[A ~[2]mid](tp *A) *mid {
+func coreTypeParamElemAddress[A ~[2]mid](tp *A) *mid {
 	return &(*tp)[1]
 }
 
-// The same entry, through a type parameter whose core type is the POINTER (SF1) and through a local of an array type
-// parameter with no pointer at all (SF2).
-func knownPtrTypeParamIndexKeep[P ~*[2]mid](p P, v int) {
+func corePtrTypeParamIndexKeep[P ~*[2]mid](p P, v int) {
 	(*p)[1].base.inner.Keep(v)
 }
 
-func knownLocalTypeParamIndexKeep[A ~[2]mid](v int) {
+func coreLocalTypeParamIndexKeep[A ~[2]mid](v int) {
 	var a A
 	a[1].base.inner.Keep(v)
 }
@@ -993,10 +991,10 @@ func main() {
 	ctlIndexElemKeep(ap)
 	_ = ctlIndexElemAddress(ap)
 	ctlIndexSlice(&[]mid{{}, {}})
-	knownTypeParamIndexKeep(ap, 4)
-	_ = knownTypeParamElemAddress(ap)
-	knownPtrTypeParamIndexKeep(ap, 5)
-	knownLocalTypeParamIndexKeep[[2]mid](6)
+	coreTypeParamIndexKeep(ap, 4)
+	_ = coreTypeParamElemAddress(ap)
+	corePtrTypeParamIndexKeep(ap, 5)
+	coreLocalTypeParamIndexKeep[[2]mid](6)
 }
 `)
 
@@ -1078,11 +1076,11 @@ func main() {
 			"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Keep(6);"}},
 	}
 
-	// The known issue's pins: a generic function's header does not end in `(`, so its lines are read off the unit.
-	for _, pin := range []string{"Ꮡ((tp)[1].@base).Ꮡinner.Keep(v);", "return Ꮡ((tp)[1]);",
-		"Ꮡ((p.Value)[1].@base).Ꮡinner.Keep(v);", "Ꮡ(a[1].@base).Ꮡinner.Keep(v);"} {
-		if !strings.Contains(mainCs, pin) {
-			t.Errorf("known issue pin %q is gone: move the KnownIssues entry if it is cured", pin)
+	// A type parameter's array: a generic function's header does not end in `(`, so its lines are read off the unit.
+	for _, want := range []string{"tp.at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);", "return tp.at<mid>(1);",
+		"(p?.Box).at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);", "Ꮡa.at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);"} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("type parameter array: want %q in the unit", want)
 		}
 	}
 

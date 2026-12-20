@@ -1187,6 +1187,32 @@ func (v *Visitor) addressBaseCrossesPointerHop(expr ast.Expr) bool {
 	}
 }
 
+// valueFieldChainRootsAtIndexableElement reports whether expr -- the base of a field address `&expr.f` -- is a chain of
+// VALUE-field selectors over an element the &-machinery aliases (exprIsIndexableElement): `ah.arr[1].base`, or
+// `ah.wsh[i].shard`. Its address is the element's aliasing address plus a field step per selector. A selection that
+// crosses an embedded POINTER lives behind that pointer, not in the element, and keeps addressBaseCrossesPointerHop's
+// form.
+func (v *Visitor) valueFieldChainRootsAtIndexableElement(expr ast.Expr) bool {
+	sel, ok := ast.Unparen(expr).(*ast.SelectorExpr)
+
+	for ok {
+		if selection := v.info.Selections[sel]; selection == nil || selection.Kind() != types.FieldVal || selectionCrossesEmbeddedPointer(selection) {
+			return false
+		}
+
+		switch x := ast.Unparen(sel.X).(type) {
+		case *ast.IndexExpr:
+			return v.exprIsIndexableElement(x)
+		case *ast.SelectorExpr:
+			sel = x
+		default:
+			return false
+		}
+	}
+
+	return false
+}
+
 // selectionCrossesEmbeddedPointer reports whether a field selection's implicit path -- the embedded
 // fields Go walks to promote it -- passes through an embedded POINTER (`r.e` with `r` embedding `*E`).
 func selectionCrossesEmbeddedPointer(selection *types.Selection) bool {
@@ -1235,13 +1261,19 @@ func (v *Visitor) exprIsIndexableElement(indexExpr *ast.IndexExpr) bool {
 		return false
 	}
 
+	// A TYPE PARAMETER whose core type is an array, `a[i]` with `var a A` and `[A ~[2]T]`: its underlying type is its
+	// constraint, so the switch below does not see it, and coreArrayElementBox aliases its element through its box.
+	if _, isArray := arrayCore(v.getType(indexExpr.X, false)); isArray {
+		return true
+	}
+
 	switch t := baseType.Underlying().(type) {
 	case *types.Slice, *types.Array:
 		return true
 	case *types.Pointer:
 		// `&t[i].field` where t is `*[N]E`: Go auto-derefs the index, and the element lives in the
 		// pointed-to array, which `.at<E>(i)` aliases through the box.
-		_, isArray := t.Elem().Underlying().(*types.Array)
+		_, isArray := pointerArrayCore(t)
 		return isArray
 	}
 
