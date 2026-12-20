@@ -12,13 +12,13 @@ internal static partial @string describe(any v) {
 
 internal static void main() {
     var c = new channel<nint>(4);
-    var r = (/*<-*/channel<nint>)(c);
-    var s = (channel/*<-*/<nint>)(c);
+    var r = c.AsRecvOnly();
+    var s = c.AsSendOnly();
 
     fmt.Printf("%T %T %T\n"u8, c, r, s);
     fmt.Println(reflect.TypeOf(r).ChanDir(), reflect.TypeOf(s).ChanDir(), reflect.TypeOf(c).ChanDir());
 
-    fmt.Println(describe((/*<-*/channel<nint>)(c)), "|", describe((channel/*<-*/<nint>)(c)), "|", describe(c));
+    fmt.Println(describe(c.AsRecvOnly()), "|", describe(c.AsSendOnly()), "|", describe(c));
 
     var bidiT = reflect.TypeOf(c);
     fmt.Println("assignable r->bidi:", reflect.TypeOf(r).AssignableTo(bidiT), "bidi->r:", bidiT.AssignableTo(reflect.TypeOf(r)));

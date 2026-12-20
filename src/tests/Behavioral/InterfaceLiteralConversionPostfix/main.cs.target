@@ -91,7 +91,7 @@ internal static partial nint toFunc(any m) {
 
 internal static nint send() {
     var c = new channel<nint>(1);
-    ((channel/*<-*/<nint>)(c)).ᐸꟷ(9);
+    (c.AsSendOnly()).ᐸꟷ(9);
     return ᐸꟷ(c);
 }
 

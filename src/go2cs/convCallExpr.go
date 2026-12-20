@@ -583,6 +583,23 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return converted
 	}
 
+	// A conversion of a LIVE bidirectional channel to a directional type — `(<-chan int)(c)`,
+	// `(chan<- int)(c)` — makes a value of a new TYPE, and the direction is carried on the value
+	// (chanDirectionCargo.go). The plain cast kept none, so %T, ChanDir, AssignableTo, reflect Set
+	// and Convert all answered as for `chan int`: the explicit spelling of the narrowing the
+	// assignment, argument and result positions already re-stamp (chanDirNarrowedValue). Claimed
+	// ahead of isTypeConversion, which declines the pair (their underlying types are not identical)
+	// and leaves it to the parenthesized-cast call path. An untyped nil is not a channel and keeps
+	// the directional nil factory; ChanDirectionLiveConversion.
+	if tv, isTyped := v.info.Types[callExpr.Fun]; isTyped && tv.IsType() && len(callExpr.Args) == 1 {
+		arg := callExpr.Args[0]
+
+		// The operand renders only once the flow is known to narrow, so no other conversion renders twice.
+		if v.chanDirNarrowedValue(tv.Type, v.info.TypeOf(arg), "ᴛ") != "" {
+			return v.chanDirNarrowedValue(tv.Type, v.info.TypeOf(arg), memberOperand(arg, v.convExpr(arg, nil)))
+		}
+	}
+
 	// Check if the call is a type conversion
 	if ok, targetTypeName := v.isTypeConversion(callExpr); ok {
 		arg := callExpr.Args[0]
