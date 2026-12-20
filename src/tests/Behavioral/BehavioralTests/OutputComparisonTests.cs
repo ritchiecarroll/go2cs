@@ -404,6 +404,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckChanDirectionChain() => CheckTarget("ChanDirectionChain");
 
     [TestMethod]
+    public void CheckChanDirectionLiveConversion() => CheckTarget("ChanDirectionLiveConversion");
+
+    [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
 
     [TestMethod]
