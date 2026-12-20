@@ -824,7 +824,7 @@ func ctlIndexElemAddress(ap *[2]mid) *mid {
 	return &(*ap)[1]
 }
 
-// KNOWN ISSUE (docs/KnownIssues.md, "An element reached through a pointer to a type parameter's array is a copy"):
+// KNOWN ISSUE (docs/KnownIssues.md, "An element of a type parameter's array is a copy"):
 // through a pointer to a TYPE PARAMETER whose core type is the array, Go has no implicit twin, and the element and
 // every field under it are boxed over a COPY. Pinned as they convert today, so a cure reds here and moves the entry.
 func knownTypeParamIndexKeep[A ~[2]mid](tp *A, v int) {
@@ -833,6 +833,17 @@ func knownTypeParamIndexKeep[A ~[2]mid](tp *A, v int) {
 
 func knownTypeParamElemAddress[A ~[2]mid](tp *A) *mid {
 	return &(*tp)[1]
+}
+
+// The same entry, through a type parameter whose core type is the POINTER (SF1) and through a local of an array type
+// parameter with no pointer at all (SF2).
+func knownPtrTypeParamIndexKeep[P ~*[2]mid](p P, v int) {
+	(*p)[1].base.inner.Keep(v)
+}
+
+func knownLocalTypeParamIndexKeep[A ~[2]mid](v int) {
+	var a A
+	a[1].base.inner.Keep(v)
 }
 
 func ctlIndexSlice(sp *[]mid) {
@@ -984,6 +995,8 @@ func main() {
 	ctlIndexSlice(&[]mid{{}, {}})
 	knownTypeParamIndexKeep(ap, 4)
 	_ = knownTypeParamElemAddress(ap)
+	knownPtrTypeParamIndexKeep(ap, 5)
+	knownLocalTypeParamIndexKeep[[2]mid](6)
 }
 `)
 
@@ -1066,7 +1079,8 @@ func main() {
 	}
 
 	// The known issue's pins: a generic function's header does not end in `(`, so its lines are read off the unit.
-	for _, pin := range []string{"Ꮡ((tp)[1].@base).Ꮡinner.Keep(v);", "return Ꮡ((tp)[1]);"} {
+	for _, pin := range []string{"Ꮡ((tp)[1].@base).Ꮡinner.Keep(v);", "return Ꮡ((tp)[1]);",
+		"Ꮡ((p.Value)[1].@base).Ꮡinner.Keep(v);", "Ꮡ(a[1].@base).Ꮡinner.Keep(v);"} {
 		if !strings.Contains(mainCs, pin) {
 			t.Errorf("known issue pin %q is gone: move the KnownIssues entry if it is cured", pin)
 		}
