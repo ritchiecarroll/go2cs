@@ -2,7 +2,11 @@
 // explicit dereference on its receiver's path: the method must write the variable, not a copy.
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+)
 
 type inner struct{ v int }
 
@@ -25,6 +29,23 @@ type gbase[T any] struct {
 type gdefined[T any] gbase[T]
 
 type outer struct{ base }
+
+// A struct of types whose pointer methods take their receiver as a box.
+type st struct {
+	mu   sync.Mutex
+	once sync.Once
+	n    atomic.Int64
+}
+
+type wrap struct{ st }
+
+// A void call statement off the dereferenced receiver, inside a pointer method.
+func (w *wrap) lockInside() bool {
+	(*w).st.mu.Lock()
+	ok := w.mu.TryLock()
+	(*w).st.mu.Unlock()
+	return ok
+}
 
 // A method value off the dereferenced receiver, two fields down, inside a pointer method.
 func (o *outer) recvValue() func(int) { return (*o).base.inner.Set }
@@ -68,4 +89,20 @@ func main() {
 	// A void call statement off the dereference binds in place, before and after the cure.
 	(*op).base.inner.Set(91)
 	fmt.Println("deref void call:", op.v)
+
+	// A void call statement off the dereference, for a method that takes its receiver as a
+	// box: the lock, the once and the store must reach w, not a copy of w.st.
+	w := &wrap{}
+	(*w).st.mu.Lock()
+	fmt.Println("box lock held:", !w.mu.TryLock())
+	(*w).st.mu.Unlock()
+	fmt.Println("box lock released:", w.mu.TryLock())
+	w.mu.Unlock()
+	c := 0
+	(*w).st.once.Do(func() { c++ })
+	(*w).st.once.Do(func() { c++ })
+	fmt.Println("box once:", c)
+	(*w).st.n.Store(7)
+	fmt.Println("box store:", w.n.Load())
+	fmt.Println("box lock inside method held:", !w.lockInside())
 }

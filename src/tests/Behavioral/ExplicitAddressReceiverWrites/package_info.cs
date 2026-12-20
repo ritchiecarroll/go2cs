@@ -45,6 +45,8 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(@base))]
 [assembly: GoFieldAccess(typeof(outer))]
+[assembly: GoFieldAccess(typeof(st))]
+[assembly: GoFieldAccess(typeof(wrap))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoSlKKCABkilISCgoKWgoKCloKAkoKCgoKYgoKCgoKQkIKCgoKCloI=", "47-47:1;61-61:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0alKKCACM0ooKCgqiUhIKCgpaCgoKWgoCSgoKCgpiCgoKCgpCQgoKCgoKWgpiCgoKCgoKCgJKAkoKCgg==", "68-68:1;82-82:2;102-102:3;103-103:4")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +78,8 @@ public static partial class main_package
     [GoBoxViews] internal partial struct gdefined<T> {}
     internal partial struct inner {}
     [GoBoxViews] internal partial struct outer {}
+    [GoBoxViews] internal partial struct st {}
+    [GoBoxViews] internal partial struct wrap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -86,5 +90,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(go.sync.atomic_package));
     // </ImportInitializers>
 }

@@ -1,6 +1,9 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δsync = sync_package;
+using atomic = go.sync.atomic_package;
+using go.sync;
 
 partial class main_package {
 
@@ -38,6 +41,25 @@ partial struct gdefined<T> /*gbase<T>*/;
 
 partial struct outer {
     /*embed*/ internal @base @base;
+}
+
+partial struct st {
+    internal Δsync.Mutex mu;
+    internal Δsync.Once once;
+    internal atomic.Int64 n;
+}
+
+partial struct wrap {
+    /*embed*/ internal st st;
+}
+
+internal static bool lockInside(this ж<wrap> Ꮡw) {
+    ref var w = ref Ꮡw.DerefOrNull();
+
+    Ꮡw.Ꮡst.Ꮡmu.Lock();
+    var ok = w.mu.TryLock();
+    Ꮡw.Ꮡst.Ꮡmu.Unlock();
+    return ok;
 }
 
 internal static Action<nint> recvValue(this ж<outer> Ꮡo) { return Ꮡo.Ꮡbase.Ꮡinner.Set; }
@@ -81,6 +103,24 @@ internal static void main() {
 
     (op.Value).@base.inner.Set(91);
     fmt.Println("deref void call:", op.v);
+
+    var w = Ꮡ(new wrap());
+    w.Ꮡst.Ꮡmu.Lock();
+    fmt.Println("box lock held:", !w.of(wrap.Ꮡmu).TryLock());
+    w.Ꮡst.Ꮡmu.Unlock();
+    fmt.Println("box lock released:", w.of(wrap.Ꮡmu).TryLock());
+    w.of(wrap.Ꮡmu).Unlock();
+    nint c = 0;
+    w.Ꮡst.Ꮡonce.Do([GoFunc("main.func3")] () => {
+        c++;
+    });
+    w.Ꮡst.Ꮡonce.Do([GoFunc("main.func4")] () => {
+        c++;
+    });
+    fmt.Println("box once:", c);
+    w.Ꮡst.Ꮡn.Store(7);
+    fmt.Println("box store:", w.of(wrap.Ꮡn).Load());
+    fmt.Println("box lock inside method held:", !w.lockInside());
 }
 
 } // end main_package
