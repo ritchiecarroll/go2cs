@@ -827,6 +827,26 @@ namespace go;
             Array.Clear(Items, kept, Count - kept);
             Count = kept;
         }
+
+        // Drops the dead and all but the newest entry of each BOX. A number whose latest registrant alternates between a
+        // container and its first element mints a new weak reference to the same live box at each turn, which would grow
+        // the list by one per turn with nothing for Prune to drop. Under the list's lock.
+        internal void Compact()
+        {
+            System.Collections.Generic.HashSet<object> seen = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+            int kept = Items.Length;
+
+            for (int i = Count - 1; i >= 0; i--)
+            {
+                if (Items[i].TryGetTarget(out object? box) && seen.Add(box))
+                    Items[--kept] = Items[i];
+            }
+
+            int live = Items.Length - kept;
+            Array.Copy(Items, kept, Items, 0, live);
+            Array.Clear(Items, live, Items.Length - live);
+            Count = live;
+        }
     }
 
     private static void KeepDisplaced(nuint address, WeakReference<object> registrant)
@@ -863,20 +883,16 @@ namespace go;
                 list.PrunedAtCollection = collections;
             }
 
-            // Kept once per BOX, not per weak reference: a number whose latest registrant alternates between a
-            // container and its first element mints a new weak reference to the same live box at each turn, and a
-            // list keyed on the reference would grow by one per turn with nothing for Prune to drop.
-            registrant.TryGetTarget(out object? keeping);
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (ReferenceEquals(list.Items[i], registrant) ||
-                    keeping is not null && list.Items[i].TryGetTarget(out object? kept) && ReferenceEquals(kept, keeping))
-                    return true;
-            }
-
+            // Only a full list is compacted, and it doubles unless that freed half of it: the walk is paid for by the
+            // appends since the last one. Looking for the box at every append made the k-th pin of one address cost k
+            // (gorilla/websocket's maskBytes pins &b[0] once per word).
             if (list.Count == list.Items.Length)
-                Array.Resize(ref list.Items, list.Count * 2);
+            {
+                list.Compact();
+
+                if (list.Count > list.Items.Length / 2)
+                    Array.Resize(ref list.Items, list.Items.Length * 2);
+            }
 
             list.Items[list.Count++] = registrant;
             return true;
