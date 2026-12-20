@@ -818,8 +818,10 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	resetStructTwinFields()
 
 	// The variants share each production file's syntax tree with the production package, so `&(*r).c` and the loops
-	// are rewritten once per tree, for every package that holds it (normalizeLoadSyntax).
-	rangeFuncLoad := normalizeLoadSyntax(loaded, nil)
+	// are rewritten once per tree, for every package that holds it (normalizeLoadSyntax). Every loaded package is a
+	// root here: a test file's parenthesized callee, `(i.set)(v)`, is the plain call as it is in a production file, and
+	// dropping a ParenExpr from a tree a variant shares is the same edit for each package that holds it.
+	rangeFuncLoad := normalizeLoadSyntax(loaded, loaded)
 
 	production := findProductionPackage(loaded, inputPath)
 	if production == nil {
