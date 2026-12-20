@@ -3699,6 +3699,10 @@ func shapeWitnessProductionDeclaredInterfaces(pkg *packages.Package) map[*types.
 				continue
 			}
 
+			// The published test is DEFENSIVE: it states the mint rule (shapeWitnessMintsInterface) and selects no
+			// shape on its own. Both readers of this set sit past recordShapeWitnessInterface's early return, which a
+			// foreign interface passes only when this package mints it, and a published family is never minted; so
+			// with the test dropped the set grows by families nothing reads (every TestShapeWitness* holds).
 			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && types.IsInterface(named) {
 				obj := named.Origin().Obj()
 

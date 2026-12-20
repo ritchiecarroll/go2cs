@@ -4213,6 +4213,17 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 			packageImportInits = map[string]string{}
 		}
 
+		// The external variant's shape witnesses follow the same rule: they belong to the test class, and they are
+		// written into package_test_info.cs below. Merged into this unit they declare, inside the bridge, a second
+		// copy of a family production mints, which shadows production's for the internal calls (CS0315, a client-go
+		// shape: an external carrier ExtCheck[T api.Object] beside an internal test calling production's Check), and
+		// a witness naming an external test type the bridge cannot see (CS0246). The merge keeps the bridge's own.
+		savedShapeWitnessPairs := shapeWitnessPairs
+
+		if !bridgeVariant {
+			shapeWitnessPairs = map[string]string{}
+		}
+
 		bridgeAnchored.install()
 		metadataAnchorClassPrefix = internalAnchor
 		packageMethodHolders = bridgeHolders
@@ -4224,6 +4235,7 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		err = writePackageInfoFile(unitPath, true)
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 		packageImportInits = savedImportInits
+		shapeWitnessPairs = savedShapeWitnessPairs
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
