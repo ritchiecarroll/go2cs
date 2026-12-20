@@ -248,6 +248,13 @@ func interfaces() {
 		line("  Set -> %v Indirect -> %v", deref(nv), deref(t.Indirect(nv)))
 	}
 	line("IsNil(nil)=%v IsNil((*int)(nil))=%v IsNil(1)=%v", reflect2.IsNil(nil), reflect2.IsNil((*int)(nil)), reflect2.IsNil(1))
+	one := 1
+	for _, v := range []interface{}{map[string]int(nil), map[string]int{}, (chan int)(nil), make(chan int), (func())(nil), func() {},
+		unsafe.Pointer(nil), [1]*int{}, [1]*int{&one}, struct{ P *int }{}, struct{ P *int }{&one}, [2]*int{}, []int(nil)} {
+		line("IsNil(%T)=%v", v, reflect2.IsNil(v))
+	}
+	line("PtrOf(unsafe.Pointer(nil)) is nil=%v PtrOf(unsafe.Pointer(&one)) is &one=%v", reflect2.PtrOf(unsafe.Pointer(nil)) == nil,
+		reflect2.PtrOf(unsafe.Pointer(&one)) == unsafe.Pointer(&one))
 	line("PtrTo(int) -> %s", reflect2.PtrTo(reflect2.TypeOf(1)))
 	line("RTypeOf same type equal=%v", reflect2.RTypeOf(1) == reflect2.RTypeOf(2))
 	line("RTypeOf different types differ=%v", reflect2.RTypeOf(1) != reflect2.RTypeOf("x"))
