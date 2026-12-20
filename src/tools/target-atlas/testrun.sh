@@ -14,6 +14,13 @@
 set -u
 mv=$1; conv=$2; root=$3; out=$4; cap=${5:-${ATLAS_TEST_CAP_S:-3600}}
 floor=${ATLAS_DISK_FLOOR_MB:-3072} poll=${ATLAS_DISK_POLL_S:-15}
+# A -recurse module builds one library project per package, and each library's bin receives its own copy of its
+# whole copy-local closure, so a module with many packages fills the disk long before its last package runs. MSBuild
+# reads environment variables as properties: these turn the copies into hard links. A caller's own value wins.
+export CreateHardLinksForCopyLocalIfPossible=${CreateHardLinksForCopyLocalIfPossible:-true}
+export CreateHardLinksForCopyFilesToOutputDirectoryIfPossible=${CreateHardLinksForCopyFilesToOutputDirectoryIfPossible:-true}
+export CreateHardLinksForAdditionalFilesIfPossible=${CreateHardLinksForAdditionalFilesIfPossible:-true}
+export CreateHardLinksForPublishFilesIfPossible=${CreateHardLinksForPublishFilesIfPossible:-true}
 here=$(cd "$(dirname "$0")" && pwd)
 dir=$(go mod download -json "$mv" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["Dir"])') || exit 2
 rm -rf "${out:?}"; log=$out.log
