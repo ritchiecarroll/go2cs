@@ -240,15 +240,178 @@ func main() {
 	}
 }
 
-// unitFunction answers a non-generic function's emission, one-line bodies included: its declaration line through the
-// line before the next declaration.
+// An element of a type parameter's array, `A` with `[A ~[2]T]`, is addressed through the array's box `Ꮡa`
+// (coreArrayElementBox). The declaration must create that box whenever the address is spelled through it: a type
+// parameter is inherently heap-allocated to the escape analysis, whose box gate counted only a bare `&a`, so an
+// element's address that was the array's FIRST use named a box nothing declared (CS0103), and a PARAMETER's element
+// address boxed a copy (`Ꮡ(a[0])`), losing the write. Each arm below takes the address with no earlier use that boxes
+// the array; the controls only read an element and stay unboxed.
+func TestAnElementAddressOfATypeParameterArrayBoxesTheArray(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/tparrbox\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type inner struct{ v int }
+
+type base struct{ inner inner }
+
+type outer struct {
+	base  base
+	inner inner
+	v     int
+}
+
+func tpaFieldChain[A ~[2]outer](v int) int {
+	var a A
+	q := &a[0].base.inner
+	q.v = v
+	return a[0].base.inner.v
+}
+
+func tpaElem[A ~[2]outer](v int) int {
+	var a A
+	e := &a[0]
+	e.v = v
+	return a[0].v
+}
+
+func tpaLeaf[A ~[2]outer](v int) int {
+	var a A
+	p := &a[0].base.inner.v
+	*p = v
+	return a[0].base.inner.v
+}
+
+func tpaRange[A ~[2]outer](v int) int {
+	var a A
+	for i := range 2 {
+		q := &a[i].base.inner
+		q.v = v + i
+	}
+	return a[0].base.inner.v + a[1].base.inner.v
+}
+
+func tpaNamed[A ~[2]outer](v int) (a A) {
+	q := &a[0].base.inner
+	q.v = v
+	return
+}
+
+func tpaCopy[A ~[2]outer](v int) (int, int, bool) {
+	var a A
+	b := a
+	kept := &b[1].inner
+	kept.v = v
+	return a[1].inner.v, b[1].inner.v, kept == &b[1].inner
+}
+
+func tpaParam[A ~[2]outer](a A, v int) int {
+	q := &a[0].base.inner
+	q.v = v
+	return a[0].base.inner.v
+}
+
+func tpaReadOnly[A ~[2]outer]() int {
+	var a A
+	return a[1].base.inner.v
+}
+
+func tpaParamReadOnly[A ~[2]outer](a A) int { return a[0].v }
+
+type arr [2]outer
+
+func main() {
+	_, _, _, _ = tpaFieldChain[arr](1), tpaElem[arr](2), tpaLeaf[arr](3), tpaRange[arr](4)
+	_ = tpaNamed[arr](5)
+	_, _, _ = tpaCopy[arr](6)
+	_, _, _ = tpaParam(arr{}, 7), tpaReadOnly[arr](), tpaParamReadOnly(arr{})
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "tparrbox", "main.cs"))
+
+	const boxedLocal = "ref var a = ref heap(builtin.GoZero<A>(), out var Ꮡa);"
+
+	arms := []struct {
+		function string
+		want     []string
+		refuse   []string
+	}{
+		{"tpaFieldChain", []string{boxedLocal, "var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;"}, nil},
+		{"tpaElem", []string{boxedLocal, "var e = Ꮡa.at<outer>(0);"}, nil},
+		{"tpaLeaf", []string{boxedLocal, "var p = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner.Ꮡv;"}, nil},
+		{"tpaRange", []string{boxedLocal, "var q = Ꮡa.at<outer>(i).Ꮡbase.Ꮡinner;"}, nil},
+		{"tpaNamed", []string{boxedLocal, "var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;"}, nil},
+		// The copy boxes its own storage; the original stays a plain local, so a write through the copy's element
+		// cannot reach it.
+		{"tpaCopy", []string{"A a = builtin.GoZero<A>();", "ref var b = ref heap<A>(a.ΔCopy(), out var Ꮡb);",
+			"var kept = Ꮡb.at<outer>(1).Ꮡinner;"}, nil},
+		// A parameter is boxed at entry over its own copy, so the caller's array is untouched.
+		{"tpaParam", []string{"ref var a = ref heap(aʗp.ΔCopy(), out var Ꮡa);", "var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;"}, nil},
+		{"tpaReadOnly", []string{"A a = builtin.GoZero<A>();"}, []string{"heap("}},
+		{"tpaParamReadOnly", []string{"(A a)"}, []string{"heap(", "aʗp"}},
+	}
+
+	for _, arm := range arms {
+		body := unitFunction(t, mainCs, arm.function)
+
+		for _, want := range arm.want {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: want %q in\n%s", arm.function, want, body)
+			}
+		}
+
+		for _, refuse := range arm.refuse {
+			if strings.Contains(body, refuse) {
+				t.Errorf("%s: want no %q in\n%s", arm.function, refuse, body)
+			}
+		}
+	}
+
+	// No arm boxes a copy of an element: `Ꮡ(a[` or `Ꮡ(b[`.
+	for _, copyForm := range []string{"Ꮡ(a[", "Ꮡ(b["} {
+		if strings.Contains(mainCs, copyForm) {
+			t.Errorf("a box over a copy, %q, in the unit", copyForm)
+		}
+	}
+}
+
+// unitFunction answers a function's emission, one-line bodies included: its declaration line through the line before
+// the next declaration. A generic function's header names it as `name<`.
 func unitFunction(t *testing.T, mainCs, name string) string {
 	t.Helper()
 
 	lines := strings.Split(mainCs, "\n")
 
 	for i, line := range lines {
-		if !strings.Contains(line, " "+name+"(") || !strings.Contains(line, "static ") {
+		if !(strings.Contains(line, " "+name+"(") || strings.Contains(line, " "+name+"<")) || !strings.Contains(line, "static ") {
 			continue
 		}
 

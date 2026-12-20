@@ -3613,6 +3613,19 @@ func arrayCore(t types.Type) (*types.Array, bool) {
 	return pointerArrayCore(types.NewPointer(t))
 }
 
+// isTypeParamArray reports whether t is a type parameter whose core type is an array, `A` with `[A ~[2]T]`. Such a
+// value is inherently heap-allocated to the escape analysis (its underlying type is the constraint interface), yet an
+// element's address, `&a[i]` or a field chain under one, points INTO the value's own storage exactly as it does for a
+// concrete array, so the value needs its box for that address as a concrete array does.
+func isTypeParamArray(t types.Type) bool {
+	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
+		return false
+	}
+
+	_, ok := arrayCore(t)
+	return ok
+}
+
 // pointerArrayCore answers the array a pointer points to: its element's underlying array, or the core array of a type
 // parameter element, `*A` with `[A ~[2]T]`, which Go indexes and addresses through the pointer as it does `*[2]T`.
 func pointerArrayCore(pointer *types.Pointer) (*types.Array, bool) {
