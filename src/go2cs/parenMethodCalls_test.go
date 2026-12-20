@@ -18,11 +18,14 @@ package main
 
 import (
 	"go/build"
+	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 func TestAParenthesizedMethodCalleeEmitsAsThePlainCall(t *testing.T) {
@@ -200,5 +203,126 @@ func main() {
 		if plain, paren := body(pair[0]), body(pair[1]); plain != paren {
 			t.Errorf("%s must emit as %s:\nplain:\n%s\nparenthesized:\n%s", pair[1], pair[0], plain, paren)
 		}
+	}
+}
+
+// TestAParenthesizedCalleeInATestFileEmitsAsThePlainCall carries the normalization through the -tests driver, which
+// loads the test variants itself: a parenthesized method, func-typed field or qualified function in an internal test
+// file converts to the plain call there too. Before it the driver normalized no package, and `(i.set)(v)` reached C#
+// as `(Ꮡi.set)(v)` (CS0118, CS0201).
+func TestAParenthesizedCalleeInATestFileEmitsAsThePlainCall(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the -tests driver over a module fixture")
+	}
+
+	appDir := filepath.Join(t.TempDir(), "app")
+
+	writeModuleFiles(t, appDir, map[string]string{
+		"go.mod": "module example.com/pmctests\n\ngo 1.23\n",
+		"main.go": `package main
+
+type tinner struct {
+	v  int
+	fn func() int
+}
+
+func (i *tinner) set(v int) { i.v = v }
+
+func main() {}
+`,
+		"main_test.go": `package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func viaParenSet(i *tinner, v int) {
+	(i.set)(v)
+}
+
+func twinParenSet(i *tinner, v int) {
+	i.set(v)
+}
+
+func viaParenField(i *tinner) int {
+	return (i.fn)()
+}
+
+func twinParenField(i *tinner) int {
+	return i.fn()
+}
+
+func viaParenQualified() string {
+	return (strings.ToUpper)("q")
+}
+
+func twinParenQualified() string {
+	return strings.ToUpper("q")
+}
+
+func TestParen(t *testing.T) {
+	i := &tinner{fn: func() int { return 1 }}
+	viaParenSet(i, 2)
+
+	if i.v != 2 || viaParenField(i) != 1 || viaParenQualified() != "Q" {
+		t.Fatal("a parenthesized callee")
+	}
+
+	twinParenSet(i, 2)
+	_ = twinParenField(i)
+	_ = twinParenQualified()
+}
+`,
+	})
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	testsOut := t.TempDir()
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	options := Options{
+		goRoot:              goRoot,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+	}
+
+	saved := hasSiblingInternalTestFiles
+	hasSiblingInternalTestFiles = true
+	t.Cleanup(func() { hasSiblingInternalTestFiles = saved })
+
+	if err := processTestConversion(appDir, testsOut, options); err != nil {
+		t.Fatalf("processTestConversion: %v", err)
+	}
+
+	emitted, err := filepath.Glob(filepath.Join(testsOut, "*.cs"))
+
+	if err != nil || len(emitted) == 0 {
+		t.Fatalf("the -tests driver wrote no C# (%v)", err)
+	}
+
+	var all strings.Builder
+
+	for _, path := range emitted {
+		data, err := os.ReadFile(path)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		all.Write(data)
+	}
+
+	for _, shape := range []string{"ParenSet", "ParenField", "ParenQualified"} {
+		sameBody(t, "-tests", all.String(), shape)
 	}
 }

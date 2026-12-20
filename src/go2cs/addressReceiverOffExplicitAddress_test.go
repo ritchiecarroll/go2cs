@@ -771,6 +771,45 @@ func twinIndexTwo(aap *[2][2]mid) {
 	aap[1][0].base.inner.Add(2)
 }
 
+// The same through a DEFINED pointer type, whose underlying type is the pointer to the array.
+type mids *[2]mid
+
+func viaDefIndexAdd(np mids) {
+	(*np)[1].base.inner.Add(1)
+}
+
+func twinDefIndexAdd(np mids) {
+	np[1].base.inner.Add(1)
+}
+
+func viaDefIndexMethodValue(np mids) {
+	f := (*np)[1].base.inner.Set
+	f(2)
+}
+
+func twinDefIndexMethodValue(np mids) {
+	f := np[1].base.inner.Set
+	f(2)
+}
+
+func viaDefIndexKeep(np mids) {
+	(*np)[1].base.inner.Keep(5)
+}
+
+func twinDefIndexKeep(np mids) {
+	np[1].base.inner.Keep(5)
+}
+
+func viaDefIndexAddress(np mids) {
+	p := &(*np)[0].base.inner
+	p.v = 3
+}
+
+func twinDefIndexAddress(np mids) {
+	p := &np[0].base.inner
+	p.v = 3
+}
+
 // Controls that keep their form: a by-reference void statement, a method on the element itself, the element's own
 // address, and a pointer to a slice, which indexes only through its dereference.
 func ctlIndexSet(ap *[2]mid) {
@@ -783,6 +822,17 @@ func ctlIndexElemKeep(ap *[2]mid) {
 
 func ctlIndexElemAddress(ap *[2]mid) *mid {
 	return &(*ap)[1]
+}
+
+// KNOWN ISSUE (docs/KnownIssues.md, "An element reached through a pointer to a type parameter's array is a copy"):
+// through a pointer to a TYPE PARAMETER whose core type is the array, Go has no implicit twin, and the element and
+// every field under it are boxed over a COPY. Pinned as they convert today, so a cure reds here and moves the entry.
+func knownTypeParamIndexKeep[A ~[2]mid](tp *A, v int) {
+	(*tp)[1].base.inner.Keep(v)
+}
+
+func knownTypeParamElemAddress[A ~[2]mid](tp *A) *mid {
+	return &(*tp)[1]
 }
 
 func ctlIndexSlice(sp *[]mid) {
@@ -919,10 +969,21 @@ func main() {
 	twinIndexAddress(ap)
 	viaIndexTwo(&[2][2]mid{})
 	twinIndexTwo(&[2][2]mid{})
+	np := mids(&[2]mid{})
+	viaDefIndexAdd(np)
+	twinDefIndexAdd(np)
+	viaDefIndexMethodValue(np)
+	twinDefIndexMethodValue(np)
+	viaDefIndexKeep(np)
+	twinDefIndexKeep(np)
+	viaDefIndexAddress(np)
+	twinDefIndexAddress(np)
 	ctlIndexSet(ap)
 	ctlIndexElemKeep(ap)
 	_ = ctlIndexElemAddress(ap)
 	ctlIndexSlice(&[]mid{{}, {}})
+	knownTypeParamIndexKeep(ap, 4)
+	_ = knownTypeParamElemAddress(ap)
 }
 `)
 
@@ -964,7 +1025,8 @@ func main() {
 		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside",
 		"RangeAdd", "RangeSet", "RangeKeep", "RangeInside", "RangeGeneric", "RangeBodyBox",
 		"BoxKeep", "KeepOne", "KeepTwo", "KeepThree", "Ping", "Pong",
-		"IndexAdd", "IndexMethodValue", "IndexKeep", "IndexAddress", "IndexTwo"} {
+		"IndexAdd", "IndexMethodValue", "IndexKeep", "IndexAddress", "IndexTwo",
+		"DefIndexAdd", "DefIndexMethodValue", "DefIndexKeep", "DefIndexAddress"} {
 		explicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "via"+shape), "via"+shape, "F")
 		implicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "twin"+shape), "twin"+shape, "F")
 
@@ -1001,6 +1063,13 @@ func main() {
 		{"ctlIndexElemAddress", []string{"return Ꮡ(ap).at<mid>(1);"}},
 		{"ctlIndexSlice", []string{"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Add(1);", "var g = Ꮡ((sp), 0).Ꮡbase.Ꮡinner.Set;",
 			"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Keep(6);"}},
+	}
+
+	// The known issue's pins: a generic function's header does not end in `(`, so its lines are read off the unit.
+	for _, pin := range []string{"Ꮡ((tp)[1].@base).Ꮡinner.Keep(v);", "return Ꮡ((tp)[1]);"} {
+		if !strings.Contains(mainCs, pin) {
+			t.Errorf("known issue pin %q is gone: move the KnownIssues entry if it is cured", pin)
+		}
 	}
 
 	for _, control := range controls {
