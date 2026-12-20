@@ -44,6 +44,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(@base))]
+[assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(outer))]
 [assembly: GoFieldAccess(typeof(st))]
 [assembly: GoFieldAccess(typeof(wrap))]
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0alKKCACM0ooKCgqiUhIKCgpaCgoKWgoCSgoKCgpiCgoKCgpCQgoKCgoKWgpiCgoKCgoKCgJKAkoKCgg==", "68-68:1;82-82:2;102-102:3;103-103:4")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4clKKCzKKCqoKAgICCgpCogoKAgICCgpAALDSigoKCqLqCgLaEgoKCloKCgpaCgJKCgoKCmIKCgoKCkJCCgoKCgpaCmIKCgoKCgoKAkoCSgoKCmICAgJCCgpCCgoCAgJCCgpCCgoKSgoKSgoKAgICQgoKQgpiCgoKCgoKCgoKCgoKCgoKCloKCgoKCgoKC", "32-34:1;40-42:1;82-82:1;100-100:1;114-114:2;134-134:3;135-135:4;143-145:5;147-149:6;158-160:7")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +79,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct gdefined<T> {}
     internal partial struct inner {}
     [GoBoxViews] internal partial struct outer {}
+    internal partial struct outers {}
     [GoBoxViews] internal partial struct st {}
     [GoBoxViews] internal partial struct wrap {}
     // </TypeAccessibility>
@@ -90,6 +92,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸiter() => builtin.initPackage(typeof(iter_package));
     [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(go.sync.atomic_package));
     // </ImportInitializers>
