@@ -154,7 +154,8 @@ a managed pointer with no address (…)`, or `runtime error: unsafe pointer arit
 address (…)` when the value is a struct field. Go reads the same storage under the other type. Here the elements are
 typed .NET references, and a reference of one type cannot be read as another. A `[]*T` read as a slice of a struct that
 holds an `unsafe.Pointer` is refused the same way, and so is a slice of structs whose pointers or strings sit at
-different places in the two types. A slice of structs, strings or numbers read as a slice of another
+different places in the two types. A struct holding a Go array read as one holding an array of another length is refused
+too. A slice of structs, strings or numbers read as a slice of another
 type of the same layout works as in Go, sharing one array. Workaround: build the other slice or map in a loop, converting
 each element.
 

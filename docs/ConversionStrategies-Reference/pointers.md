@@ -1991,7 +1991,8 @@ that array, and golib aliases the pair (`ReinterpretAliasing.ElementsCompatible`
 types of one size and either hold no references or have the same fields at the same CLR offsets. The second slice then
 holds an array whose own type is the first element type. That is sound for value types: the CLR checks an array's element
 type only where the element is a reference, and the collector walks the array by the array's own type. A type that holds
-a slice of itself is compared once.
+a slice of itself is compared once. A Go array's length is not part of its C# type, so two array fields are compared by
+the lengths their declarations give: a `[3]byte` field read as a `[4]byte` field is refused by name.
 
 Elements without references are read as their bytes, as in Go, even when the two types place their fields differently: a
 `[]struct{ A int32; B int64 }` read as a `[]struct{ B int64; A int32 }` gives `B` the bytes of the first eight. Elements

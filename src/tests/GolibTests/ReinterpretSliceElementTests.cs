@@ -87,6 +87,45 @@ public class ReinterpretSliceElementTests
         public int A, B;
     }
 
+    // Fixed arrays. The C# type of a Go array says nothing of its length, which the declaring field carries.
+    private struct PairA
+    {
+        public array<EnvA> Envs = new(2);
+
+        public PairA() { }
+    }
+
+    private struct PairB
+    {
+        public array<EnvB> Envs = new(2);
+
+        public PairB() { }
+    }
+
+    private struct TripleB
+    {
+        public array<EnvB> Envs = new(3);
+
+        public TripleB() { }
+    }
+
+    // Go gives these two one size, 24: the key is followed by padding.
+    private struct Key3
+    {
+        public array<byte> Key = new(3);
+        public @string Name;
+
+        public Key3() { }
+    }
+
+    private struct Key4
+    {
+        public array<byte> Key = new(4);
+        public @string Name;
+
+        public Key4() { }
+    }
+
     private struct Wide
     {
         public @string Name;
@@ -178,6 +217,31 @@ public class ReinterpretSliceElementTests
     [TestMethod]
     public void ReferencesAtOtherOffsetsAreRefused() =>
         Refused<slice<PointerFirst>, slice<NumberFirst>>(new slice<PointerFirst>([new PointerFirst { P = Ꮡ((nint)1), N = 2 }], 0, 1));
+
+    [TestMethod]
+    public void FixedArraysOfOneLengthAreShared()
+    {
+        PairA[] backing = [new PairA()];
+        slice<PairB> view = Ꮡ(new slice<PairA>(backing, 0, 1)).Reinterpret<slice<PairA>, slice<PairB>>().ValueSlot;
+
+        view[0].Envs[1].Name = "view";
+        Assert.AreEqual((nint)2, len(view[0].Envs));
+        Assert.AreEqual("view", backing[0].Envs[1].Name.ToString());
+    }
+
+    // Read as the other type, each of these would show an array of the wrong length.
+    [TestMethod]
+    public void FixedArraysOfAnotherLengthAreRefused()
+    {
+        Refused<PairA, TripleB>(new PairA());
+        Refused<slice<PairA>, slice<TripleB>>(new slice<PairA>([new PairA()], 0, 1));
+        Refused<array<EnvA>, array<EnvB>>(new array<EnvA>(3));
+        Refused<slice<Key3>, slice<Key4>>(new slice<Key3>([new Key3()], 0, 1));
+    }
+
+    [TestMethod]
+    public void AStructWhoseArrayFieldHasAnotherLengthIsRefused() =>
+        Refused<Key3, Key4>(new Key3());
 
     [TestMethod]
     public void ANilSliceStaysNil()
