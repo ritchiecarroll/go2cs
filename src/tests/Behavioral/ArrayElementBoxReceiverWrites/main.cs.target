@@ -109,6 +109,81 @@ internal static void coreDefer<A>(ж<A> p, nint v)
     defer(p.at<outer>(1).Ꮡbase.Ꮡinner.Set, v, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static nint coreFirstAddr<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;
+    q.v = v;
+    return a[0].v;
+}
+
+internal static nint coreFirstElem<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    var e = Ꮡa.at<outer>(1);
+    e.v = v;
+    return a[1].v;
+}
+
+internal static nint coreFirstLeaf<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    var p = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner.Ꮡv;
+    p.Value = v;
+    return a[0].v;
+}
+
+internal static nint coreFirstRange<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    foreach (var i in range(2)) {
+        var q = Ꮡa.at<outer>(i).Ꮡbase.Ꮡinner;
+        q.v = v + i;
+    }
+    return a[0].v + a[1].v;
+}
+
+internal static A /*a*/ coreFirstNamed<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+
+    var q = Ꮡa.at<outer>(1).Ꮡbase.Ꮡinner;
+    q.v = v;
+    return a;
+}
+
+internal static (nint, nint, bool) coreFirstCopy<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    A a = GoArrayZero.Of<A, Aᴀ>();
+    a[1].v = 1;
+    ref var b = ref heap<A>(a.ΔCopy(), out var Ꮡb);
+    var q = Ꮡb.at<outer>(1).of(outer.Ꮡinner);
+    q.v = v;
+    return (a[1].v, b[1].v, q == Ꮡb.at<outer>(1).of(outer.Ꮡinner));
+}
+
+internal static nint coreParam<A>(A aʗp, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    ref var a = ref heap(aʗp.ΔCopy(), out var Ꮡa);
+
+    var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;
+    q.v = v;
+    return a[0].v;
+}
+
 /*[2]*/ partial struct NP /*ж<array<outer>>*/;
 
 internal static partial void main() {
@@ -169,6 +244,15 @@ internal static partial void main() {
     fmt.Println("core local:", a1, k, a0, a1b);
     coreDefer(Ꮡarr, 14);
     fmt.Println("core defer:", arr[1].v);
+    fmt.Println("core first address:", coreFirstAddr<array<outer>, ᴀ2>(15));
+    fmt.Println("core first element:", coreFirstElem<array<outer>, ᴀ2>(16));
+    fmt.Println("core first leaf:", coreFirstLeaf<array<outer>, ᴀ2>(17));
+    fmt.Println("core first range:", coreFirstRange<array<outer>, ᴀ2>(18));
+    fmt.Println("core first named:", coreFirstNamed<array<outer>, ᴀ2>(19)[1].v);
+    var (ᴛ1, ᴛ2, ᴛ3) = coreFirstCopy<array<outer>, ᴀ2>(20);
+    fmt.Println(ᴛ1, ᴛ2, ᴛ3);
+    array<outer> pa = new(2, () => new(nil));
+    fmt.Println("core param:", coreParam(pa, 21), pa[0].v);
 
     ah.at(arrs.Ꮡsh, 1).Ꮡmu.Lock();
     fmt.Println("one field:", !ah.at(arrs.Ꮡsh, 1).Ꮡmu.TryLock());

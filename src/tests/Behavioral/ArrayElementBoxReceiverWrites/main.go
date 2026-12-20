@@ -71,6 +71,60 @@ func coreDefer[A ~[2]outer](p *A, v int) {
 	defer (*p)[1].base.inner.Set(v)
 }
 
+// The element's address is the array's FIRST use: nothing earlier boxes the array.
+func coreFirstAddr[A ~[2]outer](v int) int {
+	var a A
+	q := &a[0].base.inner
+	q.v = v
+	return a[0].v
+}
+
+func coreFirstElem[A ~[2]outer](v int) int {
+	var a A
+	e := &a[1]
+	e.v = v
+	return a[1].v
+}
+
+func coreFirstLeaf[A ~[2]outer](v int) int {
+	var a A
+	p := &a[0].base.inner.v
+	*p = v
+	return a[0].v
+}
+
+func coreFirstRange[A ~[2]outer](v int) int {
+	var a A
+	for i := range 2 {
+		q := &a[i].base.inner
+		q.v = v + i
+	}
+	return a[0].v + a[1].v
+}
+
+func coreFirstNamed[A ~[2]outer](v int) (a A) {
+	q := &a[1].base.inner
+	q.v = v
+	return
+}
+
+// A copy has its own storage: a write through its element's address leaves the original alone.
+func coreFirstCopy[A ~[2]outer](v int) (int, int, bool) {
+	var a A
+	a[1].v = 1
+	b := a
+	q := &b[1].inner
+	q.v = v
+	return a[1].v, b[1].v, q == &b[1].inner
+}
+
+// A parameter is the callee's own copy: the write reaches it and not the caller's array.
+func coreParam[A ~[2]outer](a A, v int) int {
+	q := &a[0].base.inner
+	q.v = v
+	return a[0].v
+}
+
 type NP *[2]outer
 
 func main() {
@@ -131,6 +185,14 @@ func main() {
 	fmt.Println("core local:", a1, k, a0, a1b)
 	coreDefer(&arr, 14)
 	fmt.Println("core defer:", arr[1].v)
+	fmt.Println("core first address:", coreFirstAddr[[2]outer](15))
+	fmt.Println("core first element:", coreFirstElem[[2]outer](16))
+	fmt.Println("core first leaf:", coreFirstLeaf[[2]outer](17))
+	fmt.Println("core first range:", coreFirstRange[[2]outer](18))
+	fmt.Println("core first named:", coreFirstNamed[[2]outer](19)[1].v)
+	fmt.Println(coreFirstCopy[[2]outer](20))
+	var pa [2]outer
+	fmt.Println("core param:", coreParam(pa, 21), pa[0].v)
 
 	// controls: one field past the element, the promoted spelling, a slice element and a local array
 	ah.sh[1].mu.Lock()
