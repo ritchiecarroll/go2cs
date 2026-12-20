@@ -1482,6 +1482,26 @@ call, embed and interface conversion build and run as in Go.
      TestPromotionChainThroughThreePackagesPinned (src/go2cs/promotionChainThreePackagesPin_test.go), which holds
      on either side of SF1-NOTE1 and turns red when lib records the chain through something it can name. -->
 
+## A channel type defined over another defined channel type does not build {#a-channel-type-defined-over-another-defined-channel-type}
+
+**Symptom.** Two shapes of a defined channel type fail the C# build:
+
+- A type defined over another defined channel type, `type C chan int` then `type C3 C`: `make(C3, 2)` fails with
+  CS1503, and `cap` or `len` of a `C3` with CS0315.
+- A conversion between two defined channel types over the same channel type, `type C chan int`,
+  `type D chan int`, then `D(c)` for a `C`: CS0030.
+
+**Cause.** A defined channel type converts to a struct of its own over `channel<T>`. `C3` is declared over `C`
+(`partial struct C3 /*C*/;`), not over a channel type, so the builtins that take a channel do not accept it. `D(c)`
+converts to a cast `(D)c`, and C# has no conversion between the two structs.
+
+**Workaround.** Define the type over the channel type itself, `type C3 chan int`, and convert through the
+channel type, `D((chan int)(c))`. Both build and run as in Go.
+<!-- 2026-12-20 (C2, chan cut 1 on claude/c2-chan-direction-conversion, COORD 20261220T144631Z item 3: classes C and
+     D are loud, disclosed now and queued after .5). Measured at master e1e1c70955 on linux: make(C3, 2) CS1503,
+     cap/len of a C3 CS0315, D(c) CS0030; the emission is `partial struct C3 /*C*/;` and `var d = (D)c;`. The
+     workaround (type C3 chan int; D((chan int)(c))) builds and prints go run's "2 0" and "3". -->
+
 ## A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
