@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABgogoKCppKUgoKUqIKCgpCAkoKAgJKQgJKAgJKSgpSSgpSSguiCgoKCgoKCgoKCloKCgoKUgoKClIKCgpSSkoKUgoKUgoKCqIKCgICAtoKSkICSkpKmgoKCgpSCgoKUgoKUgoKClIKCpoKCgpSCgoKUgoKClJKClIKClIKCgpSCgoKClIKCgpSCgoKmgoKCgpSCgoKC", "21-25:1;39-39:1;40-40:2;41-41:3;42-42:4;43-43:5;44-44:6;45-48:7;49-52:8;53-56:9;73-73:1;74-77:2;78-78:3;79-82:4;83-83:5;84-87:6;88-88:7;89-92:8;93-96:9;98-101:10;105-105:11;106-106:12;110-110:13;111-111:14;112-112:15;113-113:16;114-114:17;118-118:18;119-122:19;124-127:20;128-131:21;133-136:22;137-140:23;142-146:24;147-151:25;152-156:26;157-160:27;161-164:28;165-169:29;170-175:30;176-180:31;181-185:32;187-192:33;193-198:34", "", "", "", "26:39,27:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABgogoKCppKUgoKUqIKCgpCAkoKAgJKQgJKAgJKSgpSSgpSSggAIDIKCgoKCgoKCgoKWgoKCgpSCgoKUgoKClJKSgpSCgpSCgoKogoKAgIC2gpKQgJKSkqaCgoKClIKCgpSCgpSCgoKUgoKmgoKClIKCgpSCgoKUkoKUgoKUgoKClIKCgoKUgoKClIKCgqaCgoKClIKCgoKUgoKClIKCgoKClIKCgoKUgqKClIKCgpSCgoKCgpSCgoI=", "21-25:1;39-39:1;40-40:2;41-41:3;42-42:4;43-43:5;44-44:6;45-48:7;49-52:8;53-56:9;75-75:1;76-79:2;80-80:3;81-84:4;85-85:5;86-89:6;90-90:7;91-94:8;95-98:9;100-103:10;107-107:11;108-108:12;112-112:13;113-113:14;114-114:15;115-115:16;116-116:17;120-120:18;121-124:19;126-129:20;130-133:21;135-138:22;139-142:23;144-148:24;149-153:25;154-158:26;159-162:27;163-166:28;167-171:29;172-177:30;178-182:31;183-187:32;189-194:33;195-200:34;201-205:35;206-212:36;213-218:37;219-223:38;224-228:39;229-235:40;236-240:41;237-237:41.1", "", "", "", "26:39,27:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct holder {}
     internal partial struct node {}
+    internal partial struct table {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

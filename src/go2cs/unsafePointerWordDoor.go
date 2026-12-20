@@ -257,10 +257,12 @@ func (v *Visitor) unsafePointerWordStore(assign *ast.AssignStmt) (string, bool) 
 //	                     *p = nil
 //	                     *p = @unsafe.Pointer.To<E>(w)   (any other word: the box it retains, FromPinnedBox's inverse)
 //	*p a uintptr         *p = (uintptr)w
+//	*p a map or chan     *p = default                    (w is nil)
+//	                     *p = m2                         (w is the word read out of m2, a variable of *p's own type)
 //
-// A func source is the func-word door's (w4) and never reaches here. A source whose word the managed model cannot
-// write back (a string's or a slice's data pointer, a channel, a map, plain storage, a named pointer type, a store
-// below the first level) is refused by name: before, its write was lost without a word.
+// A func source is the func-word door's (w4) and never reaches here. A word the managed model cannot write back (a
+// string's or a slice's data pointer, any other word into a map or a channel, plain storage, a named pointer type, a
+// store below the first level) is refused by name: before, its write was lost without a word.
 func (v *Visitor) unsafePointerCarriedWordStore(assign *ast.AssignStmt) (string, bool) {
 	star, isStar := ast.Unparen(assign.Lhs[0]).(*ast.StarExpr)
 
@@ -329,6 +331,19 @@ func (v *Visitor) unsafePointerCarriedWordStore(assign *ast.AssignStmt) (string,
 				return fmt.Sprintf("%s = (uintptr)%s;", slot(), v.convExpr(value, nil)), true
 			}
 		}
+
+		// A map or a channel variable is one word, the reference itself: nil clears it, and the word read out of another
+		// variable of the identical type, `*(*unsafe.Pointer)(unsafe.Pointer(&m2))`, is that variable's value.
+		switch srcPtr.Elem().Underlying().(type) {
+		case *types.Map, *types.Chan:
+			if isNil {
+				return fmt.Sprintf("%s = default;", slot()), true
+			}
+
+			if variable := v.unsafePointerWordReadOf(value, srcPtr.Elem()); variable != nil {
+				return fmt.Sprintf("%s = %s;", slot(), v.convExpr(variable, nil)), true
+			}
+		}
 	}
 
 	// A source this arm cannot name is a store below the first level, `**(**unsafe.Pointer)(unsafe.Pointer(&f)) = w`.
@@ -344,4 +359,39 @@ func (v *Visitor) unsafePointerCarriedWordStore(assign *ast.AssignStmt) (string,
 	v.showWarning("%s", message)
 
 	return fmt.Sprintf("throw %s(%s);", v.golibCall("panic"), strconv.Quote(message)), true
+}
+
+// unsafePointerWordReadOf answers the variable whose word `value` reads when value is `*(*unsafe.Pointer)(unsafe.Pointer(q))`
+// with q a pointer to a variable of exactly the type want: the expression `*q` (or x itself for `&x`). Otherwise nil.
+func (v *Visitor) unsafePointerWordReadOf(value ast.Expr, want types.Type) ast.Expr {
+	star, isStar := ast.Unparen(value).(*ast.StarExpr)
+
+	if !isStar || !isUnsafePointerPointerType(v.info.TypeOf(star.X)) {
+		return nil
+	}
+
+	outer, isCall := ast.Unparen(star.X).(*ast.CallExpr)
+
+	if !isCall || len(outer.Args) != 1 {
+		return nil
+	}
+
+	inner, isCall := ast.Unparen(outer.Args[0]).(*ast.CallExpr)
+
+	if !isCall || len(inner.Args) != 1 || !isUnsafePointer(v.info.TypeOf(inner)) {
+		return nil
+	}
+
+	q := ast.Unparen(inner.Args[0])
+	qPtr, isPtr := types.Unalias(v.info.TypeOf(q)).(*types.Pointer)
+
+	if !isPtr || !types.Identical(qPtr.Elem(), want) {
+		return nil
+	}
+
+	if unary, isAddr := q.(*ast.UnaryExpr); isAddr && unary.Op == token.AND {
+		return unary.X
+	}
+
+	return &ast.StarExpr{Star: q.Pos(), X: q}
 }

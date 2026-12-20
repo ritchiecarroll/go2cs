@@ -1511,10 +1511,12 @@ A pointer slot takes the pointer itself when the value is `unsafe.Pointer(p)` of
 `nil` for nil, and otherwise the box the word retains (`To<T>`, `FromPinnedBox`'s inverse). A slot
 reached through a pointer variable is written through `.ValueSlot`, as `convStarExpr` writes a held
 reference, so a nil held pointer is overwritten rather than read. A `uintptr` slot takes the word's
-number. Every other slot has no managed form for a pointer word, and the store is refused by name:
-a warning at conversion and a run-time panic naming the file and line (a named pointer type, a
-scalar such as `int64`, a string or slice header, or a word below the first level of the
-conversion). A func word takes the func-word route first. A pointer derived this way and SAVED to a
+number. A map or channel slot is one word, the reference itself: a nil word clears it (`m = default;`)
+and the word read out of another variable of the same type, `*(*unsafe.Pointer)(unsafe.Pointer(&m2))`,
+is that variable (`m = m2;`). Every other slot or word has no managed form for a pointer word, and the
+store is refused by name: a warning at conversion and a run-time panic naming the file and line (a
+named pointer type, a scalar such as `int64`, a string or slice header, any other word into a map or
+channel, or a word below the first level of the conversion). A func word takes the func-word route first. A pointer derived this way and SAVED to a
 variable, then stored through later (`runtime/stack.go`'s `ppu`), still writes the detached box: see
 [Known issues](../KnownIssues.md#pointer-word-store-through-a-saved-cast-pointer). (Guarded by the
 `UnsafePointerCastStore` behavioral output test.)

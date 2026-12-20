@@ -56,6 +56,8 @@ func each(name string, p *unsafe.Pointer) {
 	})
 }
 
+type table map[string]int
+
 func main() {
 	var ap unsafe.Pointer
 	each("local", &ap)
@@ -195,5 +197,45 @@ func main() {
 		pq := &q
 		*(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil
 		return q == nil
+	})
+	try("map: store nil", func() any {
+		m := map[string]int{"a": 1}
+		*(*unsafe.Pointer)(unsafe.Pointer(&m)) = nil
+		return m == nil
+	})
+	try("map: store another map's word", func() any {
+		m2 := map[string]int{"b": 2}
+		m3 := map[string]int{}
+		*(*unsafe.Pointer)(unsafe.Pointer(&m3)) = *(*unsafe.Pointer)(unsafe.Pointer(&m2))
+		m2["c"] = 3
+		return fmt.Sprint(m3["b"], m3["c"])
+	})
+	try("map: through pointer nil", func() any {
+		m := map[string]int{"a": 1}
+		pm := &m
+		*(*unsafe.Pointer)(unsafe.Pointer(pm)) = nil
+		return m == nil
+	})
+	try("named map: store nil", func() any {
+		var m table = table{"a": 1}
+		*(*unsafe.Pointer)(unsafe.Pointer(&m)) = nil
+		return m == nil
+	})
+	try("chan: store nil", func() any {
+		c := make(chan int, 1)
+		*(*unsafe.Pointer)(unsafe.Pointer(&c)) = nil
+		return c == nil
+	})
+	try("chan: store another chan's word", func() any {
+		c1 := make(chan int, 1)
+		var c2 chan int
+		*(*unsafe.Pointer)(unsafe.Pointer(&c2)) = *(*unsafe.Pointer)(unsafe.Pointer(&c1))
+		c1 <- 4
+		return <-c2
+	})
+	try("func: store nil", func() any {
+		f := func() int { return 1 }
+		*(*unsafe.Pointer)(unsafe.Pointer(&f)) = nil
+		return f == nil
 	})
 }

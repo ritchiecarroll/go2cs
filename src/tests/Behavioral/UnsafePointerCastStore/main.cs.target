@@ -78,6 +78,8 @@ internal static void each(@string name, ж<@unsafe.Pointer> p) {
     });
 }
 
+partial struct table /*map[@string, nint]*/;
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object storedˢ = (@string)"stored"u8;
 
@@ -232,6 +234,48 @@ internal static void main() {
         var pq = Ꮡq;
         pq.ValueSlot = nil;
         return q == nil;
+    });
+    @try("map: store nil", [GoFunc("main.func35")] () => {
+        ref var m = ref heap<map<@string, nint>>(new map<@string, nint>{["a"] = 1}, out var Ꮡm);
+        m = default;
+        return m == nil;
+    });
+    @try("map: store another map's word", [GoFunc("main.func36")] () => {
+        ref var m2 = ref heap<map<@string, nint>>(new map<@string, nint>{["b"] = 2}, out var Ꮡm2);
+        ref var m3 = ref heap<map<@string, nint>>(new map<@string, nint>{}, out var Ꮡm3);
+        m3 = m2;
+        m2["c"] = 3;
+        return fmt.Sprint(m3["b"], m3["c"]);
+    });
+    @try("map: through pointer nil", [GoFunc("main.func37")] () => {
+        ref var m = ref heap<map<@string, nint>>(new map<@string, nint>{["a"] = 1}, out var Ꮡm);
+        var pm = Ꮡm;
+        pm.ValueSlot = default;
+        return m == nil;
+    });
+    @try("named map: store nil", [GoFunc("main.func38")] () => {
+        ref var m = ref heap<table>(out var Ꮡm);
+
+        m = new table(new map<@string, nint>{["a"] = 1});
+        m = default;
+        return m == nil;
+    });
+    @try("chan: store nil", [GoFunc("main.func39")] () => {
+        ref var c = ref heap<channel<nint>>(new channel<nint>(1), out var Ꮡc);
+        c = default;
+        return c == nil;
+    });
+    @try("chan: store another chan's word", [GoFunc("main.func40")] () => {
+        ref var c1 = ref heap<channel<nint>>(new channel<nint>(1), out var Ꮡc1);
+        ref var c2 = ref heap<channel<nint>>(out var Ꮡc2);
+        c2 = c1;
+        c1.ᐸꟷ(4);
+        return ᐸꟷ(c2);
+    });
+    @try("func: store nil", [GoFunc("main.func41")] () => {
+        ref var f = ref heap<Func<nint>>([GoFunc("main.func41.1")] nint () => 1, out var Ꮡf);
+        f = @unsafe.Pointer.FuncOfWord<Func<nint>>(default);
+        return f == nil;
     });
 }
 
