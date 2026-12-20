@@ -4852,8 +4852,17 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // to the destination's typed nil with the source's read-only bit (TestConvert's channel rows).
     if (srcKind == Chan && dstKind == Chan) {
         // Go's convertOp decides the PAIR first, nil or not: a direction never widens, and two named types differ by it.
-        if (!v.Type().ConvertibleTo(t)) {
-            throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
+        // A map, slice or array element, a func result and a received value lose their direction in v's type, and the
+        // channel still carries it: asked of a destination that states one (a DEFINED type, or a directional one), the
+        // channel's own answers, as in transferDatum. A plain `chan T` destination may have lost its direction as well.
+        Type from = v.Type();
+        if (from.Name() == ""u8 && chanDirOfReflectType(from) is not (GoChanDir.Send or GoChanDir.Recv) &&
+            (t.Name() != ""u8 || chanDirOfReflectType(t) is GoChanDir.Send or GoChanDir.Recv) &&
+            v.live is IChannel { Direction: GoChanDir.Send or GoChanDir.Recv } narrowed) {
+            from = makeTypedValue(narrowed, narrowed.GetType(), arrayDimsOfReflectType(from), default, narrowed.Cargo?.DirChain, null).Type();
+        }
+        if (!from.ConvertibleTo(t)) {
+            throw panic("reflect.Value.Convert: value of type " + from.String() + " cannot be converted to type " + t.String());
         }
         if (v.IsNil()) {
             result = Zero(t);

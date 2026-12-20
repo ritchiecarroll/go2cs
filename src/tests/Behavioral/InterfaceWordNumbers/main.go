@@ -113,6 +113,7 @@ func main() {
 	packed(p, m, nm, c, f)
 	structs(up)
 	directions(c)
+	lostDirections(c)
 	twoNames(nm, nc)
 	nilWords(p, m, c, f)
 	stored(m, nm, c, f)
@@ -187,6 +188,41 @@ func directions(c chan int) {
 				refused(func() { reflect.MakeMap(reflect.MapOf(reflect.TypeOf(0), t)).SetMapIndex(reflect.ValueOf(1), v) }))
 		}
 	}
+}
+
+// lostDirections starts from channels whose direction only the static type of the place they were read from states.
+func lostDirections(c chan int) {
+	var recv <-chan int = c
+	var send chan<- int = c
+	receivers, senders := make(chan (<-chan int), 1), make(chan (chan<- int), 1)
+	receivers <- recv
+	senders <- send
+	key := reflect.ValueOf("k")
+	for _, from := range []struct {
+		name string
+		v    reflect.Value
+	}{
+		{"recv map", reflect.ValueOf(map[string]<-chan int{"k": recv}).MapIndex(key)},
+		{"recv slice", reflect.ValueOf([]<-chan int{recv}).Index(0)},
+		{"recv array", reflect.ValueOf([1]<-chan int{recv}).Index(0)},
+		{"recv result", reflect.ValueOf(func() <-chan int { return recv }).Call(nil)[0]},
+		{"recv received", received(receivers)},
+		{"send map", reflect.ValueOf(map[string]chan<- int{"k": send}).MapIndex(key)},
+		{"send slice", reflect.ValueOf([]chan<- int{send}).Index(0)},
+		{"send array", reflect.ValueOf([1]chan<- int{send}).Index(0)},
+		{"send result", reflect.ValueOf(func() chan<- int { return send }).Call(nil)[0]},
+		{"send received", received(senders)},
+		{"both map", reflect.ValueOf(map[string]chan int{"k": c}).MapIndex(key)},
+	} {
+		for _, t := range []reflect.Type{reflect.TypeOf(namedChan(nil)), reflect.TypeOf(recvChan(nil)), reflect.TypeOf(sendChan(nil)), reflect.TypeOf(recv), reflect.TypeOf(send)} {
+			fmt.Println(from.name, "to", t, refused(func() { fmt.Print(from.v.Convert(t).Type(), " ") }), refused(func() { reflect.New(t).Elem().Set(from.v) }))
+		}
+	}
+}
+
+func received(from any) reflect.Value {
+	v, _ := reflect.ValueOf(from).Recv()
+	return v
 }
 
 func refused(f func()) (no bool) {

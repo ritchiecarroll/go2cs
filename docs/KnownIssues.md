@@ -174,13 +174,15 @@ scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
 ## A channel converted to one direction is still bidirectional to `reflect` {#a-channel-converted-to-one-direction-is-still-bidirectional-to-reflect}
 
 `reflect.TypeOf((<-chan int)(ch))`, where `ch` is a `chan int`, prints `chan int`. Go prints `<-chan int`. `(chan<- int)(ch)`
-does the same. So `reflect` accepts such a value where Go panics: `Set`, `Convert`, `SetMapIndex`, `Append` and `Call` put it
-in a `type C chan int`. Workaround: give the channel its direction by assignment, `var recv <-chan int = ch`, and pass `recv`.
+does the same, and so does a `chan int` placed directly where a directional channel is declared: a field of a struct literal,
+an element of a map or slice literal, or a value sent on a channel. So `reflect` accepts such a value where Go panics: `Set`,
+`Convert`, `SetMapIndex`, `Append` and `Call` put it in a `type C chan int`. Workaround: give the channel its direction by
+assignment first, `var recv <-chan int = ch`, and use `recv` in the conversion's or the literal's place.
 <!-- 2026-12-20 (i9, claude/i9-unsafe-word-followups; COORD routed the cure to C2's converter seat): the conversion emits no
-     direction, so the live channel carries none and reflect's check has nothing to read. A probe of 16 sources by 8
-     destinations reads 31 rows that the seat's base refused and this tree accepts, every one with the conversion as its
-     source (13 receive, 18 send). At the base a defined channel type was no destination at all for reflect. The same
-     probe's `var recv <-chan int` source is refused by a defined bidirectional type, as in Go. -->
+     direction, and neither does storing into a literal's element or field or sending, so the live channel carries none and
+     reflect's check has nothing to read (the A-review of e0e2704b17 named the literal and send sources). At the seat's
+     base a defined channel type was no destination at all for reflect. A `var recv <-chan int` source is refused by a
+     defined bidirectional type, as in Go. -->
 
 ## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
 
