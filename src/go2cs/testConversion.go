@@ -818,8 +818,8 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	resetStructTwinFields()
 
 	// The variants share each production file's syntax tree with the production package, so `&(*r).c` and the loops
-	// are rewritten once per tree, for every package that holds it (addressDerefFieldOperand.go, rangeFuncLowering.go).
-	rangeFuncLoad := lowerRangeFuncLoopsInLoad(normalizeDerefFieldAddressOperandsInLoad(loaded))
+	// are rewritten once per tree, for every package that holds it (normalizeLoadSyntax).
+	rangeFuncLoad := normalizeLoadSyntax(loaded, nil)
 
 	production := findProductionPackage(loaded, inputPath)
 	if production == nil {

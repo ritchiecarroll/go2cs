@@ -51,9 +51,9 @@ type derefFieldAddressSite struct {
 // receiver's path is rewritten too -- `(*op).base.inner.Set` as a method value, an argument, a deferred or go call,
 // or a call for its method's value boxed a copy of `(*op).base` -- and under a void call STATEMENT when the method
 // takes its receiver as a box (rewriteBoxReceiverVoidStatements); a void call statement whose method takes its
-// receiver by reference binds it in place through the ref chain and keeps its form. It returns loaded, for the
-// range-over-func lowering that follows it.
-func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*packages.Package {
+// receiver by reference binds it in place through the ref chain and keeps its form. The void call statements are
+// returned for that rewrite, which normalizeLoadSyntax runs once the load's syntax is final.
+func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendingBoxReceiverVoidStatements {
 	sites := map[*ast.File][]derefFieldAddressSite{}
 	holders := map[*ast.File][]*packages.Package{}
 	var voidStatements []boxReceiverVoidStatement
@@ -84,9 +84,29 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*pac
 		}
 	})
 
-	rewriteBoxReceiverVoidStatements(loaded, voidStatements, holders)
+	return pendingBoxReceiverVoidStatements{loaded, voidStatements, holders}
+}
 
-	return loaded
+// normalizeLoadSyntax runs the load-time rewrites of the syntax, in the one order every driver shares, before anything
+// reads a function body: `&(*r).c` becomes `&r.c` (normalizeDerefFieldAddressOperandsInLoad), range-over-func loops
+// direct calls (rangeFuncLowering.go), a parenthesized method call `(o.Read)()` is `o.Read()` in each of parenRoots
+// (parenMethodCalls.go; the -tests driver normalizes none), and LAST the void call statements whose method takes its
+// receiver as a box (rewriteBoxReceiverVoidStatements). That class is read from the method bodies by the same scan the
+// emitter runs (collectCaptureModeMethods), so it is asked of the syntax the emitter reads: a pointer method whose
+// range-over-func body adds to its receiver takes a box only once the loop is a function literal capturing it, and a
+// method whose only method value on its receiver is a parenthesized callee takes it by reference once the call is
+// normalized. It returns the range-over-func lowering's counts.
+func normalizeLoadSyntax(loaded, parenRoots []*packages.Package) map[*packages.Package]rangeFuncCounts {
+	voidStatements := normalizeDerefFieldAddressOperandsInLoad(loaded)
+	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)
+
+	for _, pkg := range parenRoots {
+		normalizeParenMethodCalls(pkg)
+	}
+
+	voidStatements.rewrite()
+
+	return rangeFuncLoad
 }
 
 // rewriteDerefFieldAddressOperands rewrites the explicit dereferences and addresses on every address operand's path in
@@ -160,9 +180,12 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 }
 
 // rewriteDerefFieldAddressPath rewrites the explicit dereferences and addresses on one address operand's path, records
-// each rewritten selector in info and returns them; addressesOnly leaves a dereference as it is.
+// each rewritten selector in info and returns them; addressesOnly leaves a dereference as it is. An index of a
+// dereferenced pointer to an array under a field, `(*ap)[1].base.inner`, is the pointer's index, `ap[1].base.inner`
+// (derefArrayIndexBase).
 func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *token.FileSet, pkg *types.Package, info *types.Info) []derefFieldAddressSite {
 	var sites []derefFieldAddressSite
+	underField := false
 
 	for operand != nil {
 		switch path := operand.(type) {
@@ -189,8 +212,13 @@ func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *to
 				}
 			}
 
+			underField = fieldSelection(path, info)
 			operand = ast.Unparen(path.X)
 		case *ast.IndexExpr:
+			if base, ok := derefArrayIndexBase(path, info); ok && underField && !addressesOnly {
+				path.X = base
+			}
+
 			operand = ast.Unparen(path.X)
 		case *ast.IndexListExpr:
 			operand = ast.Unparen(path.X)
@@ -202,9 +230,47 @@ func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *to
 	return sites
 }
 
-// derefOnFieldPath reports whether an address operand's path holds a field selected off an explicit dereference that
-// rewriteDerefFieldAddressPath would rewrite.
+// derefArrayIndexBase answers the pointer an index dereferences explicitly, `ap` of `(*ap)[1]`, when it points to an
+// array: Go indexes the pointer itself, `ap[1]`, to the same element. Under a field the explicit form broke the ref
+// chain at the dereference, `Ꮡ((ap.Value)[1].@base).Ꮡinner`, a box over a COPY of the element's field, so a write
+// through the path was lost; `ap[1]` reaches the element in place. A pointer to a slice indexes only through the
+// dereference, and a type parameter's core type is not read, so both keep their form.
+func derefArrayIndexBase(index *ast.IndexExpr, info *types.Info) (ast.Expr, bool) {
+	star, ok := ast.Unparen(index.X).(*ast.StarExpr)
+
+	if !ok {
+		return nil, false
+	}
+
+	pointer, ok := types.Unalias(info.TypeOf(star.X)).(*types.Pointer)
+
+	if !ok {
+		return nil, false
+	}
+
+	if _, isTypeParam := types.Unalias(pointer.Elem()).(*types.TypeParam); isTypeParam {
+		return nil, false
+	}
+
+	if _, isArray := types.Unalias(pointer.Elem()).Underlying().(*types.Array); !isArray {
+		return nil, false
+	}
+
+	return star.X, true
+}
+
+// fieldSelection reports whether selector selects a field.
+func fieldSelection(selector *ast.SelectorExpr, info *types.Info) bool {
+	selection, ok := info.Selections[selector]
+
+	return ok && selection.Kind() == types.FieldVal
+}
+
+// derefOnFieldPath reports whether an address operand's path holds a field selected off an explicit dereference, or an
+// index of a dereferenced pointer to an array under a field, that rewriteDerefFieldAddressPath would rewrite.
 func derefOnFieldPath(operand ast.Expr, info *types.Info) bool {
+	underField := false
+
 	for operand != nil {
 		switch path := operand.(type) {
 		case *ast.SelectorExpr:
@@ -214,8 +280,13 @@ func derefOnFieldPath(operand ast.Expr, info *types.Info) bool {
 				}
 			}
 
+			underField = fieldSelection(path, info)
 			operand = ast.Unparen(path.X)
 		case *ast.IndexExpr:
+			if _, ok := derefArrayIndexBase(path, info); ok && underField {
+				return true
+			}
+
 			operand = ast.Unparen(path.X)
 		case *ast.IndexListExpr:
 			operand = ast.Unparen(path.X)
@@ -225,6 +296,18 @@ func derefOnFieldPath(operand ast.Expr, info *types.Info) bool {
 	}
 
 	return false
+}
+
+// pendingBoxReceiverVoidStatements is the void call statements of one load whose receiver path keeps an explicit
+// dereference, with the packages holding each file, until rewriteBoxReceiverVoidStatements reads their methods' class.
+type pendingBoxReceiverVoidStatements struct {
+	loaded     []*packages.Package
+	statements []boxReceiverVoidStatement
+	holders    map[*ast.File][]*packages.Package
+}
+
+func (pending pendingBoxReceiverVoidStatements) rewrite() {
+	rewriteBoxReceiverVoidStatements(pending.loaded, pending.statements, pending.holders)
 }
 
 // boxReceiverVoidStatement is a void call statement's pointer method selector whose receiver path keeps an explicit
@@ -240,7 +323,8 @@ type boxReceiverVoidStatement struct {
 // rewriteBoxReceiverVoidStatements rewrites the dereferences on the receiver path of each void call statement whose
 // method takes its receiver as a BOX (direct-ж, captureModeOperations.go): `(*w).st.mu.Lock()` boxed a COPY of
 // `(*w).st`, so the lock was taken on the copy and lost, where `w.st.mu.Lock()` takes `w.Ꮡst.Ꮡmu`. Which methods take a
-// box is known only from their bodies, read after the rewrites, so it is asked of the whole load here, with the
+// box is known only from their bodies, read after every rewrite of the syntax (normalizeLoadSyntax), so it is asked
+// of the whole load here, with the
 // per-package analysis state saved and restored; a rewrite can make the method it sits in take a box too (a pointer
 // method calling a box method on its receiver's field), so it repeats until nothing more is rewritten. A load with
 // no such statement asks nothing.

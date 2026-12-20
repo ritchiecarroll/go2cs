@@ -15,18 +15,24 @@
 // An explicit DEREFERENCE on the receiver's path did the same, older than the address cure: `(*op).base.inner.Set`
 // taken as a method value or an argument, deferred, started with go, or called for the value its method returns,
 // took the receiver's address off a box over a copy of `(*op).base`, and `(*d).inner.Set` in a method and
-// `(*ap).arr[i].inner.Set` did not build (CS1061). A void call STATEMENT keeps its dereference and its emission
-// (the `direct` control of addressDerefFieldOperand_test.go holds K5's). The forms that converted before keep their
+// `(*ap).arr[i].inner.Set` did not build (CS1061). A void call STATEMENT whose method takes its receiver by reference
+// keeps its dereference and its emission (the `direct` control of addressDerefFieldOperand_test.go holds K5's); one
+// whose method takes it as a box (sync.Mutex.Lock, a method that stores its receiver) is the implicit form, by the
+// class the emitter reads once the load's syntax is final (normalizeLoadSyntax). An index of a dereferenced pointer to
+// an array under a field, `(*ap)[1].base.inner`, is the pointer's index. The forms that converted before keep their
 // emission byte for byte.
 
 package main
 
 import (
 	"go/build"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 func TestMethodReceiverOffExplicitAddressIsTheImplicitForm(t *testing.T) {
@@ -39,6 +45,7 @@ func TestMethodReceiverOffExplicitAddressIsTheImplicitForm(t *testing.T) {
 
 import (
 	"bytes"
+	"iter"
 	"sync"
 	"sync/atomic"
 )
@@ -533,6 +540,258 @@ func ctlBoxBufferReset(w *wrap) {
 	(*w).st.buf.Reset()
 }
 
+// A method whose receiver becomes a box only once its range-over-func loop is lowered (the loop body is a function
+// literal that captures the receiver): its class is the lowered program's, so a void call statement on a dereferenced
+// path to it takes the implicit form, and a method that already stores its receiver did so before the lowering.
+var keptInner *inner
+
+func (i *inner) RangeAdd(seq iter.Seq[int]) {
+	for v := range seq {
+		i.v += v
+	}
+}
+
+func (i *inner) RangeSet(seq iter.Seq[int]) {
+	for v := range seq {
+		i.Set(i.v + v)
+	}
+}
+
+func (i *inner) RangeKeep(seq iter.Seq[int]) {
+	keptInner = i
+	for v := range seq {
+		i.v += v
+	}
+}
+
+type ginner[T any] struct{ v T }
+
+func (g *ginner[T]) RangeAdd(seq iter.Seq[T]) {
+	for v := range seq {
+		g.v = v
+	}
+}
+
+type gholder struct{ g ginner[int] }
+
+type gouter struct{ h gholder }
+
+func viaRangeAdd(m *mid, seq iter.Seq[int]) {
+	(*m).base.inner.RangeAdd(seq)
+}
+
+func twinRangeAdd(m *mid, seq iter.Seq[int]) {
+	m.base.inner.RangeAdd(seq)
+}
+
+func viaRangeSet(m *mid, seq iter.Seq[int]) {
+	(*m).base.inner.RangeSet(seq)
+}
+
+func twinRangeSet(m *mid, seq iter.Seq[int]) {
+	m.base.inner.RangeSet(seq)
+}
+
+func viaRangeKeep(m *mid, seq iter.Seq[int]) {
+	(*m).base.inner.RangeKeep(seq)
+}
+
+func twinRangeKeep(m *mid, seq iter.Seq[int]) {
+	m.base.inner.RangeKeep(seq)
+}
+
+func (m *mid) viaRangeInside(seq iter.Seq[int]) {
+	(*m).base.inner.RangeAdd(seq)
+}
+
+func (m *mid) twinRangeInside(seq iter.Seq[int]) {
+	m.base.inner.RangeAdd(seq)
+}
+
+func viaRangeGeneric(o *gouter, seq iter.Seq[int]) {
+	(*o).h.g.RangeAdd(seq)
+}
+
+func twinRangeGeneric(o *gouter, seq iter.Seq[int]) {
+	o.h.g.RangeAdd(seq)
+}
+
+// A box-receiver void statement inside a range-over-func body is rewritten before the lowering moves it.
+func viaRangeBodyBox(w *wrap, seq iter.Seq[int]) {
+	for range seq {
+		(*w).st.mu.Lock()
+	}
+}
+
+func twinRangeBodyBox(w *wrap, seq iter.Seq[int]) {
+	for range seq {
+		w.st.mu.Lock()
+	}
+}
+
+// A method whose only method value on its receiver is the parenthesized callee of a call is a by-reference method once
+// the call is normalized (parenMethodCalls.go), so its void call statement keeps its form.
+func (i *inner) ParenSet(v int) { (i.Set)(v) }
+
+func ctlParenSet(m *mid) {
+	(*m).base.inner.ParenSet(5)
+}
+
+func seq1(yield func(int) bool) {
+	yield(1)
+}
+
+// A same-package method that stores its receiver takes it as a box; a pointer method whose void statement calls it on
+// a dereferenced path takes a box once that statement is rewritten, and so on up the chain, so the rewrite repeats
+// until nothing more is rewritten: KeepOne needs one pass, KeepTwo two, KeepThree three, and Ping and Pong call each
+// other.
+func (i *inner) Keep(v int) {
+	i.v = v
+	keptInner = i
+}
+
+type top struct{ m mid }
+
+type wtop struct{ t top }
+
+func viaBoxKeep(m *mid) {
+	(*m).base.inner.Keep(1)
+}
+
+func twinBoxKeep(m *mid) {
+	m.base.inner.Keep(1)
+}
+
+func (m *mid) viaKeepOne(v int) {
+	(*m).base.inner.Keep(v)
+}
+
+func (m *mid) twinKeepOne(v int) {
+	m.base.inner.Keep(v)
+}
+
+func (t *top) viaKeepTwo(v int) {
+	(*t).m.viaKeepOne(v)
+}
+
+func (t *top) twinKeepTwo(v int) {
+	t.m.viaKeepOne(v)
+}
+
+func viaKeepThree(w *wtop) {
+	(*w).t.viaKeepTwo(1)
+}
+
+func twinKeepThree(w *wtop) {
+	w.t.viaKeepTwo(1)
+}
+
+type ping struct {
+	q  pong
+	in inner
+}
+
+type pong struct {
+	p  *ping
+	in inner
+}
+
+func (p *ping) viaPing(n int) {
+	if n > 0 {
+		(*p).q.viaPong(n - 1)
+	}
+}
+
+func (p *ping) twinPing(n int) {
+	if n > 0 {
+		p.q.viaPong(n - 1)
+	}
+}
+
+func (q *pong) viaPong(n int) {
+	(*q).in.Keep(n)
+
+	if n > 0 && q.p != nil {
+		q.p.viaPing(n - 1)
+	}
+}
+
+func (q *pong) twinPong(n int) {
+	q.in.Keep(n)
+
+	if n > 0 && q.p != nil {
+		q.p.viaPing(n - 1)
+	}
+}
+
+// An index of a dereferenced pointer to an array under a field is the pointer's index, ap[1].base.inner: the
+// explicit form boxed a copy of the element's field, so the write was lost, as a receiver, a method value, a box void
+// statement, an address operand and through two indexes.
+func viaIndexAdd(ap *[2]mid) {
+	(*ap)[1].base.inner.Add(1)
+}
+
+func twinIndexAdd(ap *[2]mid) {
+	ap[1].base.inner.Add(1)
+}
+
+func viaIndexMethodValue(ap *[2]mid) {
+	f := (*ap)[0].base.inner.Set
+	f(15)
+}
+
+func twinIndexMethodValue(ap *[2]mid) {
+	f := ap[0].base.inner.Set
+	f(15)
+}
+
+func viaIndexKeep(ap *[2]mid) {
+	(*ap)[1].base.inner.Keep(3)
+}
+
+func twinIndexKeep(ap *[2]mid) {
+	ap[1].base.inner.Keep(3)
+}
+
+func viaIndexAddress(ap *[2]mid) {
+	p := &(*ap)[0].base.inner
+	p.v = 21
+}
+
+func twinIndexAddress(ap *[2]mid) {
+	p := &ap[0].base.inner
+	p.v = 21
+}
+
+func viaIndexTwo(aap *[2][2]mid) {
+	(*aap)[1][0].base.inner.Add(2)
+}
+
+func twinIndexTwo(aap *[2][2]mid) {
+	aap[1][0].base.inner.Add(2)
+}
+
+// Controls that keep their form: a by-reference void statement, a method on the element itself, the element's own
+// address, and a pointer to a slice, which indexes only through its dereference.
+func ctlIndexSet(ap *[2]mid) {
+	(*ap)[1].base.inner.Set(5)
+}
+
+func ctlIndexElemKeep(ap *[2]mid) {
+	(*ap)[1].Keep(7)
+}
+
+func ctlIndexElemAddress(ap *[2]mid) *mid {
+	return &(*ap)[1]
+}
+
+func ctlIndexSlice(sp *[]mid) {
+	(*sp)[1].base.inner.Add(1)
+	g := (*sp)[0].base.inner.Set
+	g(4)
+	(*sp)[1].base.inner.Keep(6)
+}
+
 func main() {
 	ctlValueMethod()
 	ctlPointerEmbed()
@@ -622,6 +881,48 @@ func main() {
 	(&wrap{}).viaBoxInside()
 	(&wrap{}).twinBoxInside()
 	ctlBoxBufferReset(w)
+	viaRangeAdd(&mid{}, seq1)
+	twinRangeAdd(&mid{}, seq1)
+	viaRangeSet(&mid{}, seq1)
+	twinRangeSet(&mid{}, seq1)
+	viaRangeKeep(&mid{}, seq1)
+	twinRangeKeep(&mid{}, seq1)
+	(&mid{}).viaRangeInside(seq1)
+	(&mid{}).twinRangeInside(seq1)
+	viaRangeGeneric(&gouter{}, seq1)
+	twinRangeGeneric(&gouter{}, seq1)
+	viaRangeBodyBox(&wrap{}, seq1)
+	twinRangeBodyBox(&wrap{}, seq1)
+	ctlParenSet(&mid{})
+	viaBoxKeep(&mid{})
+	twinBoxKeep(&mid{})
+	(&mid{}).viaKeepOne(1)
+	(&mid{}).twinKeepOne(1)
+	(&top{}).viaKeepTwo(1)
+	(&top{}).twinKeepTwo(1)
+	viaKeepThree(&wtop{})
+	twinKeepThree(&wtop{})
+	pp := &ping{}
+	pp.q.p = pp
+	pp.viaPing(2)
+	pp.twinPing(2)
+	pp.q.viaPong(2)
+	pp.q.twinPong(2)
+	ap := &[2]mid{}
+	viaIndexAdd(ap)
+	twinIndexAdd(ap)
+	viaIndexMethodValue(ap)
+	twinIndexMethodValue(ap)
+	viaIndexKeep(ap)
+	twinIndexKeep(ap)
+	viaIndexAddress(ap)
+	twinIndexAddress(ap)
+	viaIndexTwo(&[2][2]mid{})
+	twinIndexTwo(&[2][2]mid{})
+	ctlIndexSet(ap)
+	ctlIndexElemKeep(ap)
+	_ = ctlIndexElemAddress(ap)
+	ctlIndexSlice(&[]mid{{}, {}})
 }
 `)
 
@@ -660,7 +961,10 @@ func main() {
 		"DerefValueAssign", "DerefValueField", "DerefParen", "DerefStarAddress", "DerefStarAddressValue",
 		"DerefReceiverValue", "DerefReceiverDefer", "DerefReceiverOneDown", "DerefArrayElem",
 		"GoAddress", "SliceElem", "ForeignEmbed",
-		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside"} {
+		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside",
+		"RangeAdd", "RangeSet", "RangeKeep", "RangeInside", "RangeGeneric", "RangeBodyBox",
+		"BoxKeep", "KeepOne", "KeepTwo", "KeepThree", "Ping", "Pong",
+		"IndexAdd", "IndexMethodValue", "IndexKeep", "IndexAddress", "IndexTwo"} {
 		explicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "via"+shape), "via"+shape, "F")
 		implicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "twin"+shape), "twin"+shape, "F")
 
@@ -691,6 +995,12 @@ func main() {
 		{"ctlDerefDouble", []string{"ctlDerefDouble(ref ж<defined> pp)", "(pp.Value).inner.Set(1);"}},
 		{"ctlDerefCall", []string{"(get(p).Value).inner.Set(1);"}},
 		{"ctlBoxBufferReset", []string{"(w).st.buf.Reset();"}},
+		{"ctlParenSet", []string{"(m).@base.inner.ParenSet(5);"}},
+		{"ctlIndexSet", []string{"(ap)[1].@base.inner.Set(5);"}},
+		{"ctlIndexElemKeep", []string{"Ꮡ(ap).at<mid>(1).of(mid.Ꮡinner).Keep(7);"}},
+		{"ctlIndexElemAddress", []string{"return Ꮡ(ap).at<mid>(1);"}},
+		{"ctlIndexSlice", []string{"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Add(1);", "var g = Ꮡ((sp), 0).Ꮡbase.Ꮡinner.Set;",
+			"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Keep(6);"}},
 	}
 
 	for _, control := range controls {
@@ -701,5 +1011,178 @@ func main() {
 				t.Errorf("%s: want %q in\n%s", control.function, want, body)
 			}
 		}
+	}
+}
+
+// TestBoxReceiverVoidStatementAcrossPackagesAndTestVariants carries the box-receiver void statement through the two
+// paths the receiver test does not: a box method declared in ANOTHER package of the module, whose class is read from
+// that package's body, and a box void statement in an internal test file, converted by the -tests driver, whose test
+// variant holds the production file's tree as well.
+func TestBoxReceiverVoidStatementAcrossPackagesAndTestVariants(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFiles(t, appDir, map[string]string{
+		"go.mod": "module example.com/boxvariants\n\ngo 1.23\n",
+		"lib/lib.go": `package lib
+
+var Kept *Inner
+
+type Inner struct{ V int }
+
+func (i *Inner) Keep(v int) {
+	i.V = v
+	Kept = i
+}
+`,
+		"main.go": `package main
+
+import (
+	"sync"
+
+	"example.com/boxvariants/lib"
+)
+
+type st struct {
+	mu sync.Mutex
+	in lib.Inner
+}
+
+type wrap struct{ st }
+
+func viaForeignKeep(w *wrap) {
+	(*w).st.in.Keep(1)
+}
+
+func twinForeignKeep(w *wrap) {
+	w.st.in.Keep(1)
+}
+
+func main() {
+	viaForeignKeep(&wrap{})
+	twinForeignKeep(&wrap{})
+}
+`,
+		"main_test.go": `package main
+
+import "testing"
+
+func viaTestLock(w *wrap) {
+	(*w).st.mu.Lock()
+}
+
+func twinTestLock(w *wrap) {
+	w.st.mu.Lock()
+}
+
+func viaTestForeignKeep(w *wrap) {
+	(*w).st.in.Keep(2)
+}
+
+func twinTestForeignKeep(w *wrap) {
+	w.st.in.Keep(2)
+}
+
+func TestLock(t *testing.T) {
+	w := &wrap{}
+	viaTestLock(w)
+
+	if w.mu.TryLock() {
+		t.Fatal("the lock was taken on a copy")
+	}
+
+	twinTestLock(&wrap{})
+	viaTestForeignKeep(w)
+	twinTestForeignKeep(w)
+}
+`,
+	})
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "boxvariants", "main.cs"))
+	sameBody(t, "production", mainCs, "ForeignKeep")
+
+	// The -tests driver, as assemblyIdentity_test.go runs it.
+	testsOut := t.TempDir()
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	testOptions := Options{
+		goRoot:              goRoot,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+	}
+
+	saved := hasSiblingInternalTestFiles
+	hasSiblingInternalTestFiles = true
+	t.Cleanup(func() { hasSiblingInternalTestFiles = saved })
+
+	if err := processTestConversion(appDir, testsOut, testOptions); err != nil {
+		t.Fatalf("processTestConversion: %v", err)
+	}
+
+	emitted, err := filepath.Glob(filepath.Join(testsOut, "*.cs"))
+
+	if err != nil || len(emitted) == 0 {
+		t.Fatalf("the -tests driver wrote no C# (%v)", err)
+	}
+
+	var all strings.Builder
+
+	for _, path := range emitted {
+		data, err := os.ReadFile(path)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		all.Write(data)
+	}
+
+	sameBody(t, "-tests", all.String(), "TestLock")
+	sameBody(t, "-tests", all.String(), "TestForeignKeep")
+}
+
+// sameBody fails unless the explicit form "via"+shape converts to its implicit twin's body, its own name aside, and
+// spells no box over a copy.
+func sameBody(t *testing.T, driver, cs, shape string) {
+	t.Helper()
+
+	explicit := strings.ReplaceAll(emittedFunctionBody(t, cs, "via"+shape), "via"+shape, "F")
+	implicit := strings.ReplaceAll(emittedFunctionBody(t, cs, "twin"+shape), "twin"+shape, "F")
+
+	if explicit != implicit {
+		t.Errorf("%s via%s: the explicit form converts to\n%s\nnot its implicit twin's\n%s", driver, shape, explicit, implicit)
+	}
+
+	if strings.Contains(explicit, "Ꮡ((") {
+		t.Errorf("%s via%s: a box over a copy in\n%s", driver, shape, explicit)
 	}
 }
