@@ -1078,6 +1078,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignGenericClosedAdapterPairs() => CheckTarget("ForeignGenericClosedAdapterPairs");
 
     [TestMethod]
+    public void CheckForeignGenericEmbedField() => CheckTarget("ForeignGenericEmbedField");
+
+    [TestMethod]
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
 
     [TestMethod]
@@ -1103,6 +1106,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignPtrEmbedIfaceLib() => CheckTarget("ForeignPtrEmbedIfaceLib");
+
+    [TestMethod]
+    public void CheckForeignPtrEmbedIfaceStd() => CheckTarget("ForeignPtrEmbedIfaceStd");
 
     [TestMethod]
     public void CheckForeignPtrEmbedIfaceUser() => CheckTarget("ForeignPtrEmbedIfaceUser");

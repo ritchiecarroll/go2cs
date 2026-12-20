@@ -1043,6 +1043,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignGenericClosedAdapterPairs() => CheckTarget("ForeignGenericClosedAdapterPairs");
 
     [TestMethod]
+    public void CheckForeignGenericEmbedField() => CheckTarget("ForeignGenericEmbedField");
+
+    [TestMethod]
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
 
     [TestMethod]
@@ -1065,6 +1068,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignPointerImplementSuppression() => CheckTarget("ForeignPointerImplementSuppression");
+
+    [TestMethod]
+    public void CheckForeignPtrEmbedIfaceStd() => CheckTarget("ForeignPtrEmbedIfaceStd");
 
     [TestMethod]
     public void CheckForeignPtrEmbedIfaceUser() => CheckTarget("ForeignPtrEmbedIfaceUser");
