@@ -242,7 +242,14 @@ func derefArrayIndexBase(index *ast.IndexExpr, info *types.Info) (ast.Expr, bool
 		return nil, false
 	}
 
-	pointer, ok := types.Unalias(info.TypeOf(star.X)).(*types.Pointer)
+	pointerType := info.TypeOf(star.X)
+
+	if pointerType == nil {
+		return nil, false
+	}
+
+	// A defined pointer type, `type mids *[2]mid`, indexes as its underlying pointer does: `np[1]`.
+	pointer, ok := pointerType.Underlying().(*types.Pointer)
 
 	if !ok {
 		return nil, false
