@@ -458,10 +458,89 @@ func zeroValueMisuses(decl *ast.FuncDecl, info *types.Info, typeParam *types.Typ
 					misuses = append(misuses, fmt.Sprintf("the zero value %s is assigned to an interface", name))
 				}
 			}
+		case *ast.SendStmt:
+			if channel, ok := types.Unalias(info.TypeOf(x.Chan)).Underlying().(*types.Chan); ok {
+				if name, ok := isZero(x.Value); ok && interfaceTarget(channel.Elem()) {
+					misuses = append(misuses, fmt.Sprintf("the zero value %s is sent on a channel of the interface %s", name, channel.Elem()))
+				}
+			}
+		case *ast.CompositeLit:
+			// Each element is converted to its slot's type: a struct field, a slice or array element, a map value.
+			for i, element := range x.Elts {
+				value, slot := element, types.Type(nil)
+
+				if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+					value = pair.Value
+
+					if mapType, isMap := types.Unalias(info.TypeOf(x)).Underlying().(*types.Map); isMap {
+						if name, ok := isZero(pair.Key); ok && interfaceTarget(mapType.Key()) {
+							misuses = append(misuses, fmt.Sprintf("the zero value %s is stored as the interface %s", name, mapType.Key()))
+						}
+					}
+				}
+
+				switch literal := types.Unalias(info.TypeOf(x)).Underlying().(type) {
+				case *types.Struct:
+					if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+						if key, isIdent := pair.Key.(*ast.Ident); isIdent {
+							if field, isField := info.Uses[key].(*types.Var); isField {
+								slot = field.Type()
+							}
+						}
+					} else if i < literal.NumFields() {
+						slot = literal.Field(i).Type()
+					}
+				case *types.Slice:
+					slot = literal.Elem()
+				case *types.Array:
+					slot = literal.Elem()
+				case *types.Map:
+					slot = literal.Elem()
+				}
+
+				if name, ok := isZero(value); ok && interfaceTarget(slot) {
+					misuses = append(misuses, fmt.Sprintf("the zero value %s is stored as the interface %s", name, slot))
+				}
+			}
 		}
 
 		return true
 	})
+
+	// A return converts each result to its function's result type: the declaration's own, or, inside a func literal, the
+	// literal's. `return zero` into an interface result is the same conversion as the assignment above.
+	var returns func(body *ast.BlockStmt, results *types.Tuple)
+
+	returns = func(body *ast.BlockStmt, results *types.Tuple) {
+		ast.Inspect(body, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.FuncLit:
+				if signature, ok := info.TypeOf(x).(*types.Signature); ok {
+					returns(x.Body, signature.Results())
+				}
+
+				return false
+			case *ast.ReturnStmt:
+				if len(x.Results) != results.Len() {
+					return true
+				}
+
+				for i, result := range x.Results {
+					if name, ok := isZero(result); ok && interfaceTarget(results.At(i).Type()) {
+						misuses = append(misuses, fmt.Sprintf("the zero value %s is returned as the interface %s", name, results.At(i).Type()))
+					}
+				}
+			}
+
+			return true
+		})
+	}
+
+	if fn, ok := info.Defs[decl.Name].(*types.Func); ok {
+		if signature, ok := fn.Type().(*types.Signature); ok {
+			returns(decl.Body, signature.Results())
+		}
+	}
 
 	return misuses
 }

@@ -45,18 +45,15 @@ func main() {}
 	}
 }
 
-// The pins. Each asserts today's emission for a shape the route does not cure, so a change to it is seen and the
-// Known issues entry is revisited in the same change.
-//
-//  1. The zero value of a pointer type argument projected through the constraint proxy is a NULL proxy
-//     (builtin.GoZero<T>() answers default for a proxy class), so converting it to an interface gives Go's nil
-//     interface where Go gives a non-nil interface holding (*P)(nil): through the route (`zero` below, a constraint
-//     with more methods than namer) and through the plain conversion (`zeroE`, a constraint that embeds namer;
-//     master's emission, P3's FOUND 4).
-//  2. An explicit pointer instantiation with no value argument (`zero[*P]()`) gets no proxy, since the non-self proxy
-//     is taken only where the type parameter is a direct parameter or result (nonSelfConstraintProxy.go, the design's
-//     ruling), so the box is the type argument and C# refuses it (CS0311). P3's FOUND 5, loud.
-func TestTypeParamProxyZeroValueKnownIssuesArePinned(t *testing.T) {
+// The zero value of a pointer type argument projected through a constraint proxy is a NULL proxy
+// (builtin.GoZero<T>() answers default for a proxy class), where Go's is a typed nil pointer, so converting it to an
+// interface gave Go's nil interface where Go gives a non-nil interface holding (*P)(nil): through the type-parameter
+// route (`zero`, a constraint with more methods than namer) and through the plain conversion (`zeroE`, a constraint
+// that embeds namer; P3's FOUND 4). The explicit pointer instantiation `zero[*P]()` did not build (CS0311, P3's
+// FOUND 5) until the written instantiation took the proxy route too, which made the first shape reachable from it.
+// Both are now refused by name at the instantiation (GO2CS2005, ruling 2), the return into an interface result
+// being one of the conversions the refusal reads (docs/KnownIssues.md).
+func TestTypeParamProxyZeroValueIsRefusedByName(t *testing.T) {
 	source := `package main
 
 type namer interface{ Name() string }
@@ -80,21 +77,38 @@ func zero[T both]() namer       { var z T; return z }
 func zeroE[T embeds](_ T) namer { var z T; return z }
 
 func main() {
-	println(zero[*P]() == nil, zeroE(&P{1}) == nil)
+	println(zero[*P]() == nil) // REFUSED explicit
+	println(zeroE(&P{1}) == nil) // REFUSED inferred
 }
 `
-	emitted := strings.Join(convertWithoutComments(t, source), "\n")
+	dir := t.TempDir()
 
-	pins := []struct{ name, form string }{
-		{"pin 1, the route over a null proxy", "T z = builtin.GoZero<T>();\n    return ((any)(z).OrTypedNilOf())?._<namer>();"},
-		{"pin 1, the plain conversion of a null proxy (embedding constraint)", "T z = builtin.GoZero<T>();\n    return z;"},
-		{"pin 1, the embedding call projects through the proxy", "zeroE<Pжembedsᴾ>("},
-		{"pin 2, the explicit pointer instantiation binds the box", "zero<ж<P>>()"},
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":  "module example/zero\n\ngo 1.23\n",
+		"main.go": source,
+	})
+
+	refusal := refuseNonSelfConstraintProxies(loadProductionForDir(t, dir))
+
+	if refusal == nil {
+		t.Fatal("neither instantiation was refused")
 	}
 
-	for _, pin := range pins {
-		if !strings.Contains(emitted, pin.form) {
-			t.Errorf("%s: the emission no longer reads %q; if the known issue is cured, update docs/KnownIssues.md and this pin together:\n%s", pin.name, pin.form, emitted)
+	byLine := map[int]string{}
+
+	for _, site := range refusal.sites {
+		byLine[site.position.Line] += site.text + "\n"
+	}
+
+	for i, line := range strings.Split(source, "\n") {
+		for _, marker := range []string{"REFUSED explicit", "REFUSED inferred"} {
+			if strings.Contains(line, marker) && !strings.Contains(byLine[i+1], "is returned as the interface") {
+				t.Errorf("%s (line %d): the zero value returned into namer is not refused by name:\n%s", marker, i+1, byLine[i+1])
+			}
 		}
+	}
+
+	if len(byLine) != 2 {
+		t.Errorf("refused lines %d, want the two instantiations:\n%v", len(byLine), byLine)
 	}
 }

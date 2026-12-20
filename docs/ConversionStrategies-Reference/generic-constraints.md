@@ -1463,8 +1463,9 @@ assembly. `OrTypedNilOf()` keeps a nil pointer's dynamic type, and `?.` keeps a 
 interface type argument holding nil converts to nil in Go too). A conversion whose target is itself a type parameter
 (`U(v)`) is not an interface conversion and keeps its own route. A POINTER type argument arrives as the
 constraint proxy, which holds a nil pointer as `ж<T>.NilBox` (as the ordinary pointer adapter does), so
-`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go. The ZERO value of such a type argument is not
-covered: see [Known issues](../KnownIssues.md#pointer-type-argument-zero-value-through-a-method-constraint).
+`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go. The ZERO value of such a type argument is a
+null proxy, which would convert to Go's nil interface, so returning, sending or storing it as an interface is refused
+by name (`GO2CS2005`): see [Known issues](../KnownIssues.md#pointer-type-argument-zero-value-through-a-method-constraint).
 
 Limit: the assert costs a type test and, the first time per dynamic type and interface, a binder lookup that
 golib caches. Only the sites the constraint does not reach pay it.
