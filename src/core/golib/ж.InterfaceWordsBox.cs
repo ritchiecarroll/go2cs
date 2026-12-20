@@ -96,7 +96,7 @@ internal static class InterfaceWordsViews
 /// </summary>
 internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 {
-    // unsafe.Pointer.FromBoxObject, registered with the one instantiation that applies.
+    // unsafe.Pointer.FromInterfaceWord, registered with the one instantiation that applies.
     private static Func<object?, object>? s_wordOf;
 
     /// <summary>Whether <typeparamref name="TDst"/> is the registered array of the unsafe.Pointer class.</summary>
@@ -104,7 +104,7 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 
     /// <summary>
     /// Registers this instantiation, <c>array&lt;unsafe.Pointer&gt;</c>, with <paramref name="wordOf"/> (unsafe.Pointer's
-    /// FromBoxObject) as the factory of each word, and makes it the target <see cref="InterfaceWordsViews"/> answers.
+    /// FromInterfaceWord) as the factory of each word, and makes it the target <see cref="InterfaceWordsViews"/> answers.
     /// </summary>
     internal static void Register(Func<object?, object> wordOf)
     {
