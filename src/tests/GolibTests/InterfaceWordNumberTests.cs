@@ -142,6 +142,38 @@ public class InterfaceWordNumberTests
     }
 
     [TestMethod]
+    public void AFuncLoadedThroughAPointerIsItsDataWord()
+    {
+        nint captured = 1;
+        Func<nint> fn = () => captured++;
+        @unsafe.Pointer loaded = @unsafe.Pointer.OfWordValue(fn), data = Header(fn).data;
+
+        Assert.AreEqual(Number(data), Number(loaded), "one number");
+        Assert.IsTrue(loaded.Equals(data) && data.Equals(loaded), "==");
+        Assert.AreEqual(data.GetHashCode(), loaded.GetHashCode(), "one map key");
+        Assert.IsTrue(loaded.Equals(@unsafe.Pointer.OfFunc(fn)), "the word the converter reads from &f");
+    }
+
+    [TestMethod]
+    public void AFuncsWordIsStoredAndLoadedAsTheSameWord()
+    {
+        nint captured = 1;
+        Func<nint> fn = () => captured++;
+
+        foreach (@unsafe.Pointer word in new[] { @unsafe.Pointer.OfWordValue(fn), Header(fn).data })
+        {
+            // Go's var w uintptr; *(*unsafe.Pointer)(unsafe.Pointer(&w)) = word
+            heap(default(nuint), out ж<nuint> w);
+            ж<@unsafe.Pointer> slot = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(w));
+            @unsafe.Pointer.StoreWord(slot, word);
+
+            Assert.AreEqual(GoFuncCookie.Of(fn), w.ValueSlot, "the number in memory is the func's word");
+            Assert.AreEqual(GoFuncCookie.Of(fn), Number(@unsafe.Pointer.LoadWord(slot)), "the load answers it back");
+            Assert.AreEqual(GoFuncCookie.Of(fn), Number(@unsafe.Add(word, (uintptr)(nuint)0)), "unsafe.Add(word, 0)");
+        }
+    }
+
+    [TestMethod]
     public void AMapIsStillReadThroughItsDataWord()
     {
         // go2cs's own door, no Go program's: the word also names the box that holds the map (KnownIssues, limit 3).

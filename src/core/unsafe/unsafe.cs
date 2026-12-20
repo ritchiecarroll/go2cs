@@ -1316,12 +1316,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // Whether p came straight from a mint over a MANAGED box and holds an address for it: FromBox, FromBoxObject or
     // FromPinnedBox over storage that has one. Such a pointer names its source at offset 0 by construction, because
     // every derivation replaces the source (Add carries the native box NativeDerivation.Moved made). A zerobase
-    // pointer, a native alias and a token (tagged; its arithmetic keeps the source, see Add) are not this case.
+    // pointer, a native alias, a func's word and a token (tagged; its arithmetic keeps the source, see Add) are not this case.
     private static bool NamesAManagedSourceByAddress(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source)
     {
         source = p.m_retainedSource as IGoReflectBox;
 
-        return source is { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } && !ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value);
+        return source is { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } && !ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) && !GoFuncCookie.IsCookie((nuint)p.Value.Value);
     }
 
     // Whether p names its MANAGED source at offset 0, by address (NamesAManagedSourceByAddress) or by the source's own
@@ -1713,7 +1713,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (held is INilPointer pointer)
             return new Pointer((uintptr)pointer.StableAddress(), held);
 
-        return new Pointer((uintptr)(ManagedPointerTokens.MapOrChanNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
+        return new Pointer((uintptr)(ManagedPointerTokens.OneWordNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
 
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)

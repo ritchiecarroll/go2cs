@@ -86,7 +86,7 @@ public static class InterfaceHeaders
         if (SliceHeaderViews.IsSliceType(dynamicValue.GetType()))
             s_sliceDataWordCopies.AddOrUpdate(copy, dynamicValue);
 
-        return (DescriptorOf(value), new InterfaceWordCopy(copy, dynamicValue is Delegate fn ? GoFuncCookie.Of(fn) : ManagedPointerTokens.MapOrChanNumber(dynamicValue)));
+        return (DescriptorOf(value), new InterfaceWordCopy(copy, ManagedPointerTokens.OneWordNumber(dynamicValue)));
     }
 
     // Whether box is a Data box WordSourcesOf minted as a copy of a slice an interface holds.

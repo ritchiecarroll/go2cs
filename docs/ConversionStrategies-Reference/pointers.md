@@ -2207,10 +2207,10 @@ their emission. It materializes the header from the live interface on each acces
   holding a copy.
 - **The numbers** (`uintptr(word)`) are the ones a Go program can compare, and they survive a collection: reflect2 and
   goccy/go-json key a cache on `uintptr(type word)`. `unsafe.Pointer.FromInterfaceWord` mints both words. Type, and
-  Data of a pointer, have the number `unsafe.Pointer(p)` has. Data of a map or chan has the number of the map's store
-  or the channel's core (`ManagedPointerTokens.MapOrChanNumber`), which `*(*unsafe.Pointer)(p)` over the variable and
-  `reflect.Value.Pointer` answer too, 0 for nil; Data of a func has its cookie. Data of any other value is a copy no
-  program holds a second pointer to, and its number is the copy's address at that moment.
+  Data of a pointer, have the number `unsafe.Pointer(p)` has; an `unsafe.Pointer` is its own Data. A map, chan or func is
+  one word, with one number (`ManagedPointerTokens.OneWordNumber`): the map's store, the channel's core or the func's
+  cookie, 0 for nil. `*(*unsafe.Pointer)(p)` over the variable answers it too, and so does a map's or chan's
+  `reflect.Value.Pointer`. Data of any other value is a copy no program holds a second pointer to: today's address.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls

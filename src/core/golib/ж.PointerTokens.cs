@@ -366,6 +366,13 @@ namespace go;
         return held is IChannel channel ? channel.PointerOrderToken : IdentityToken((held as IGoReflectMapFirstEntry)?.ReflectStore ?? held);
     }
 
+    /// <summary>
+    /// The number of the machine word of any Go value that is ONE word and no pointer: a map's or channel's
+    /// (<see cref="MapOrChanNumber"/>), or a func's cookie. Null for any other value. The word loaded from a variable
+    /// (<c>unsafe.Pointer.OfWordValue</c>) and an interface's Data word both ask it, so the two are one number, as in Go.
+    /// </summary>
+    public static nuint? OneWordNumber(object? value) => value is Delegate fn ? GoFuncCookie.Of(fn) : MapOrChanNumber(value);
+
     // Whether number is the word of the map or channel that source, a box over one, holds: the number an interface's Data
     // word carries beside its box (unsafe.Pointer.FromInterfaceWord), which names that box at offset 0.
     internal static bool IsHeldWord(object? source, nuint number) =>
