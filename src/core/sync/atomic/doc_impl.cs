@@ -64,7 +64,7 @@ partial class atomic_package
         if (addr.IsNative)
             return @unsafe.Pointer.SwapWord(addr, @new);
 
-        return Interlocked.Exchange(ref addr.Value, @new);
+        return Interlocked.Exchange(ref pointerSlot(addr), @new);
     }
 
     public static partial bool /*swapped*/ CompareAndSwapInt32(ж<int32> addr, int32 old, int32 @new)
@@ -274,7 +274,7 @@ partial class atomic_package
         if (addr.IsNative)
             return @unsafe.Pointer.LoadWord(addr);
 
-        return Volatile.Read(ref addr.Value);
+        return Volatile.Read(ref pointerSlot(addr));
     }
 
     public static partial void StoreInt32(ж<int32> addr, int32 val)
@@ -311,7 +311,18 @@ partial class atomic_package
             return;
         }
 
-        Interlocked.Exchange(ref addr.Value, val);
+        Interlocked.Exchange(ref pointerSlot(addr), val);
+    }
+
+    // The slot of a pointer variable, whatever it holds. `.Value` refuses a box that HOLDS nil, the ordinary start of a
+    // variable these operations fill; only a nil ADDRESS panics in Go. ValueSlot has no nil test, hence the one here: see
+    // CompareAndSwapPointer.
+    private static ref T pointerSlot<T>(ж<T> addr)
+    {
+        if (addr.IsNilPointer)
+            throw global::go.golib.RuntimeErrorPanic.NilPointerDereference();
+
+        return ref addr.ValueSlot;
     }
 
     // Managed-referent atomic pointer ops. Go's `atomic.LoadPointer((*unsafe.Pointer)(
@@ -326,11 +337,11 @@ partial class atomic_package
     // so ordinary `unsafe.Pointer` atomics are unaffected.
     public static ж<T> LoadPointer<T>(ж<ж<T>> addr)
     {
-        return Volatile.Read(ref addr.Value);
+        return Volatile.Read(ref pointerSlot(addr));
     }
 
     public static void StorePointer<T>(ж<ж<T>> addr, ж<T> val)
     {
-        Volatile.Write(ref addr.Value, val);
+        Volatile.Write(ref pointerSlot(addr), val);
     }
 } // end atomic_package
