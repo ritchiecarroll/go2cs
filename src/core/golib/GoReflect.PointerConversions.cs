@@ -410,15 +410,23 @@ public static partial class GoReflect
     }
 
     /// <summary>A generated wrapper over <c>unsafe.Pointer</c> (<c>type UP unsafe.Pointer</c>): its constructor over the pointer.</summary>
+    /// <remarks>
+    /// Known by its DEFINITION, the marker that names what it is defined over and the <c>m_value</c> that holds it, never by
+    /// its constructor: the struct <c>type S struct{ U unsafe.Pointer }</c> has the same one-argument constructor and is not
+    /// a pointer. Taken for one, its live value read as a nil Data word (A's read of ba3efb9a98).
+    /// </remarks>
     internal static bool TryUnsafePointerWrapper(Type type, [NotNullWhen(true)] out ConstructorInfo? constructor)
     {
-        constructor = type.IsValueType ? wrapperConstructorOf(type) : null;
-
-        if (constructor is not null && !InterfaceHeaders.IsUnsafePointer(constructor.GetParameters()[0].ParameterType))
-            constructor = null;
+        constructor = s_unsafePointerWrappers.GetOrAdd(type, static t =>
+            t.IsValueType && goTypeMarkerOf(t) is { Definition: { Length: > 0 } and not "dyn" } &&
+            GoFieldNamed(t, "m_value") is { } value && InterfaceHeaders.IsUnsafePointer(value.FieldType)
+                ? wrapperConstructorOf(t)
+                : null);
 
         return constructor is not null;
     }
+
+    private static readonly ConcurrentDictionary<Type, ConstructorInfo?> s_unsafePointerWrappers = new();
 
     private static readonly ConcurrentDictionary<Type, (Type BoxType, ConstructorInfo Constructor)?> s_namedPointerWrappers = new();
 

@@ -222,6 +222,69 @@ public class InterfaceWordNumberTests
         }
     }
 
+    // go2cs-gen's two shapes over one unsafe.Pointer, with the same one-argument constructor: `type UP unsafe.Pointer`, whose
+    // value IS the pointer, and `type SU struct{ U unsafe.Pointer }`, whose value is a struct (protobuf's `type pointer
+    // struct{ p unsafe.Pointer }`). Only the definition the marker names tells them apart.
+    [GoType("global::go.unsafe_package.Pointer")]
+    private readonly struct NamedWord(@unsafe.Pointer value)
+    {
+        private readonly @unsafe.Pointer m_value = value;
+
+        public @unsafe.Pointer Value => m_value;
+    }
+
+    [GoType]
+    private struct WordHolder(@unsafe.Pointer U = default!)
+    {
+        public @unsafe.Pointer U = U;
+    }
+
+    [GoType]
+    private struct WordAndNumber(@unsafe.Pointer U = default!, nint N = default)
+    {
+        public @unsafe.Pointer U = U;
+        public nint N = N;
+    }
+
+    private static T RoundTrip<T>(T value, object? over = null)
+    {
+        heap<object?>(value, out ж<object?> source);
+        heap(over, out ж<object?> target);
+        HeaderStore.Store(target.Reinterpret<object?, Eface>(), source.Reinterpret<object?, Eface>().Value);
+        Assert.IsInstanceOfType(target.ValueSlot, typeof(T));
+        return (T)target.ValueSlot!;
+    }
+
+    [TestMethod]
+    public void AStructHoldingAnUnsafePointerIsNotADefinedPointer()
+    {
+        heap(new Holder { S = "s" }, out ж<Holder> box);
+        @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(box);
+
+        Assert.IsFalse(Header(new WordHolder(p)).data == nil, "a live pointer in a struct is not a nil word");
+        Assert.IsTrue(RoundTrip(new WordHolder(p)).U.Equals(p), "the struct keeps its pointer");
+        Assert.IsFalse(Header(new WordAndNumber(p, 2)).data == nil, "two fields");
+        Assert.IsTrue(RoundTrip(new WordAndNumber(p, 2)) is { N: 2 } both && both.U.Equals(p), "two fields keep both");
+
+        Assert.IsTrue(Header(default(WordHolder)).data == nil, "Go stores a one-pointer struct directly, so a nil one is a nil word");
+        Assert.IsTrue(RoundTrip(default(WordHolder), over: new WordHolder(p)).U == nil, "a nil one over a live one");
+
+        Assert.AreEqual(Number(p), Number(Header(new NamedWord(p)).data), "a defined pointer is the pointer it holds");
+        Assert.IsTrue(RoundTrip(new NamedWord(p)).Value.Equals(p), "a defined pointer keeps its pointer");
+        Assert.IsTrue(Header(default(NamedWord)).data == nil, "a nil defined pointer");
+    }
+
+    [TestMethod]
+    public void AWordThatIsNotItsMapsNumberNamesNoMap()
+    {
+        map<@string, nint> m = new() { ["a"] = 1 };
+        @unsafe.Pointer moved = @unsafe.Add(@unsafe.Pointer.OfWordValue(m), (uintptr)(nuint)1);
+
+        Assert.AreEqual((nint)1, ((map<@string, nint>)Pack(Header(m).rtype, @unsafe.Pointer.OfWordValue(m))!)["a"], "the map's own word");
+        Assert.ThrowsException<PanicException>(() => Pack(Header(m).rtype, moved), "a word moved off the map");
+        Assert.IsNull(InterfaceHeaders.OneWordValueOf(new map<@string, nint>(), Number(@unsafe.Pointer.OfWordValue(m))), "a map carried beside another map's number");
+    }
+
     private delegate nint OtherFunc();
 
     private static object? Pack(@unsafe.Pointer rtype, @unsafe.Pointer data)

@@ -111,6 +111,9 @@ func main() {
 	fmt.Println("round trip of an unsafe.Pointer:", back.(unsafe.Pointer) == up, (*record)(back.(unsafe.Pointer)).Name)
 
 	packed(p, m, nm, c, f)
+	structs(up)
+	directions(c)
+	twoNames(nm, nc)
 	nilWords(p, m, c, f)
 	stored(m, nm, c, f)
 }
@@ -130,6 +133,66 @@ func packed(p *record, m map[string]int, nm namedMap, c chan int, f func() int) 
 	v := namedPointer(up)
 	fmt.Println("named unsafe.Pointer:", words(v).data == up, words(namedPointer(nil)).data == nil,
 		(*record)(pack(words(v).typ, up).(namedPointer)).Name, unsafe.Pointer(pack(words(v).typ, nil).(namedPointer)) == nil)
+}
+
+// wordHolder has the same one field as protobuf's `type pointer struct{ p unsafe.Pointer }`: a struct, not a pointer type.
+type wordHolder struct{ p unsafe.Pointer }
+type wordAndNumber struct {
+	p unsafe.Pointer
+	n int
+}
+
+// structs hands a struct that holds an unsafe.Pointer through a header.
+func structs(up unsafe.Pointer) {
+	fmt.Println("struct of an unsafe.Pointer:", words(wordHolder{up}).data == nil, words(wordHolder{}).data == nil,
+		rebuilt(wordHolder{up}).(wordHolder).p == up, rebuilt(wordHolder{}).(wordHolder).p == nil)
+	both := rebuilt(wordAndNumber{up, 2}).(wordAndNumber)
+	fmt.Println("beside a number:", words(wordAndNumber{up, 2}).data == nil, both.p == up, both.n)
+	var v any = wordHolder{up}
+	*(*eface)(unsafe.Pointer(&v)) = words(wordHolder{})
+	fmt.Println("nil over a live one:", v.(wordHolder).p == nil)
+}
+
+func rebuilt(v any) any { return pack(words(v).typ, words(v).data) }
+
+type otherMap map[string]int
+type otherChan chan int
+type overNamed namedChan
+type recvChan <-chan int
+type sendChan chan<- int
+type recvField struct{ R <-chan int }
+
+// twoNames reads one map and one channel under a second named type.
+func twoNames(nm namedMap, nc namedChan) {
+	fmt.Println("one map, two names:", pack(words(otherMap(nil)).typ, load(unsafe.Pointer(&nm))).(otherMap)["a"], pack(words(otherMap(nil)).typ, words(nm).data).(otherMap)["a"])
+	fmt.Println("one channel, two names:", (chan int)(pack(words(otherChan(nil)).typ, load(unsafe.Pointer(&nc))).(otherChan)) == (chan int)(nc),
+		cap(pack(words(recvChan(nil)).typ, load(unsafe.Pointer(&nc))).(recvChan)) == cap(nc))
+	fmt.Println("a type over the named one:", pack(words(overNamed(nil)).typ, load(unsafe.Pointer(&nc))).(overNamed) != nil)
+	var toMap otherMap
+	var toChan otherChan
+	store(unsafe.Pointer(&toMap), load(unsafe.Pointer(&nm)))
+	store(unsafe.Pointer(&toChan), load(unsafe.Pointer(&nc)))
+	toMap["two names"] = 6
+	fmt.Println("stored under another name:", nm["two names"], (chan int)(toChan) == (chan int)(nc))
+	delete(nm, "two names")
+}
+
+// directions asks reflect to widen a channel's direction, which Go refuses, and to keep or narrow it.
+func directions(c chan int) {
+	var recv <-chan int = c
+	named, receive := reflect.TypeOf(namedChan(nil)), reflect.TypeOf(recvChan(nil))
+	for _, v := range []reflect.Value{reflect.ValueOf(c), reflect.ValueOf(recv), reflect.ValueOf(recvField{c}).Field(0), reflect.ValueOf(recvChan(c)), reflect.ValueOf(sendChan(c)), reflect.ValueOf(recvChan(nil))} {
+		for _, t := range []reflect.Type{named, receive} {
+			fmt.Println(v.Type(), "to", t, refused(func() { fmt.Print(v.Convert(t).Type(), " ") }), refused(func() { reflect.New(t).Elem().Set(v) }),
+				refused(func() { reflect.MakeMap(reflect.MapOf(reflect.TypeOf(0), t)).SetMapIndex(reflect.ValueOf(1), v) }))
+		}
+	}
+}
+
+func refused(f func()) (no bool) {
+	defer func() { no = recover() != nil }()
+	f()
+	return
 }
 
 // nilWords packs a nil Data word, which is the zero value of every type that is one pointer, whatever value it came from.

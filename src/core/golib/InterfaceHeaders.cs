@@ -134,7 +134,18 @@ public static class InterfaceHeaders
         if (value is Delegate fn)
             return typeof(Delegate).IsAssignableFrom(type) ? GoFuncCookie.ResolveAs(GoFuncCookie.Of(fn), type) : null;
 
-        return value is IMap or IChannel && GoReflect.TryMarshalAssignable(value, type, out object? converted) ? converted : null;
+        if (value is not (IMap or IChannel))
+            return null;
+
+        // Through the map or channel itself, which every type over it wraps: Go's word is that one, under two named types too.
+        while (GoReflect.TryUnwrapWrapperValue(value, out object? underlying))
+            value = underlying;
+
+        // A channel word says no direction, so the value takes the one its new type names.
+        if (value is IChannel channel && !type.IsInstanceOfType(value))
+            value = GoReflect.WithChanCargo(value, ChanCargo.Of(GoReflect.TypeStampedChanDirChain(type), channel.Cargo?.ElemDims));
+
+        return GoReflect.TryConvertTo(value, type, out object? converted) ? converted : null;
     }
 
     // Whether box is a Data box WordSourcesOf minted as a copy of a slice an interface holds.
