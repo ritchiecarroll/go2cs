@@ -1906,11 +1906,12 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 }
 
 // coreArrayElementBox answers the box an element of a TYPE PARAMETER's array is aliased through, and the element type,
-// for the two bases that hold such an array: an escaping local `var a A` (the box `Ꮡa`), and the dereference of a
-// pointer to one, `(*p)[i]` with `p *A` (the pointer's box). `[A ~[2]T]` renders as an `IArray<T>` whose box serves
-// `ж<A>.at<T>(i)` over the array's shared backing. The array branch below reads an array from its type's name and the
-// pointer branch from the pointer's element, so neither sees a type parameter, and the naive fallback boxed a COPY of
-// the element (`Ꮡ(a[1])`, `Ꮡ((p)[1])`): a write through the element's address, or through a field under it, was lost.
+// for the two bases that hold such an array: a boxed local, parameter or named result `a A` (the box `Ꮡa`), and the
+// dereference of a pointer to one, `(*p)[i]` with `p *A` (the pointer's box). `[A ~[2]T]` renders as an `IArray<T>`
+// whose box serves `ж<A>.at<T>(i)` over the array's shared backing. The array branch below reads an array from its
+// type's name and the pointer branch from the pointer's element, so neither sees a type parameter, and the naive
+// fallback boxed a COPY of the element (`Ꮡ(a[1])`, `Ꮡ((p)[1])`): a write through the element's address, or through a
+// field under it, was lost.
 func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
 	boxIdentContext := DefaultIdentContext()
 	boxIdentContext.isPointer = true
@@ -1923,7 +1924,8 @@ func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
 
 		core, ok := arrayCore(v.getType(base, false))
 
-		if obj := v.info.ObjectOf(base); !ok || obj == nil || !v.identEscapesHeap[obj] {
+		// The box is spelled exactly when the declaration created it: the same predicate decides both.
+		if obj := v.info.ObjectOf(base); !ok || obj == nil || !v.identHasHeapBox(obj, v.getType(base, false)) {
 			return "", nil, false
 		}
 
