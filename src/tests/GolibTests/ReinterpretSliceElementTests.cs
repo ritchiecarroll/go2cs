@@ -1,0 +1,194 @@
+// ReinterpretSliceElementTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Runtime.CompilerServices;
+using go;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using static go.builtin;
+
+namespace GolibTests;
+
+/// <summary>
+/// A slice of one struct type read as a slice of another with the same fields, the form Kubernetes' conversion-gen emits:
+/// <c>out.Env = *(*[]api.ExecEnvVar)(unsafe.Pointer(&amp;in.Env))</c>. In Go both slices share one array, so a write through
+/// either is seen by both. Here the two backing arrays have different CLR types, and the cast refused every such pair. It
+/// aliases now where both elements are value types of one layout, and still refuses by name where an element is itself a
+/// reference (a pointer to another type) or the elements differ in size.
+/// </summary>
+[TestClass]
+public class ReinterpretSliceElementTests
+{
+    private struct EnvA
+    {
+        public @string Name;
+        public @string Value;
+    }
+
+    private struct EnvB
+    {
+        public @string Name;
+        public @string Value;
+    }
+
+    // Go's `type TreeA struct{ Name string; Kids []TreeA }`: a comparison of the two element types meets itself again.
+    private struct TreeA
+    {
+        public @string Name;
+        public slice<TreeA> Kids;
+    }
+
+    private struct TreeB
+    {
+        public @string Name;
+        public slice<TreeB> Kids;
+    }
+
+    // The same, with a last field that differs: the recursion must not answer for the fields after it.
+    private struct LeafA
+    {
+        public slice<LeafA> Kids;
+        public ж<nint> P;
+    }
+
+    private struct LeafB
+    {
+        public slice<LeafB> Kids;
+        public ж<@string> P;
+    }
+
+    private struct Wide
+    {
+        public @string Name;
+        public @string Value;
+        public @string More;
+    }
+
+    private const string NoAddress = "dereference of a managed pointer with no address";
+
+    private static EnvA[] Live() => [new EnvA { Name = "a", Value = "1" }, new EnvA { Name = "b", Value = "2" }, default, default];
+
+    private static void Refused<T, TDst>(T value)
+    {
+        ж<TDst> view = Ꮡ(value).Reinterpret<T, TDst>();
+
+        try
+        {
+            _ = view.ValueSlot;
+        }
+        catch (PanicException panic)
+        {
+            StringAssert.Contains(panic.Message ?? "", NoAddress);
+            return;
+        }
+
+        Assert.Fail($"no panic: {typeof(T)} was read as {typeof(TDst)}");
+    }
+
+    [TestMethod]
+    public void BothSlicesShareOneArray()
+    {
+        EnvA[] backing = Live();
+        ж<slice<EnvA>> source = Ꮡ(new slice<EnvA>(backing, 0, 2));
+        slice<EnvB> view = source.Reinterpret<slice<EnvA>, slice<EnvB>>().ValueSlot;
+
+        Assert.AreEqual((nint)2, len(view));
+        Assert.AreEqual((nint)4, cap(view));
+        Assert.AreEqual("b", view[1].Name.ToString());
+
+        view[0].Value = "view";
+        backing[1].Name = "source";
+
+        Assert.AreEqual("view", backing[0].Value.ToString());
+        Assert.AreEqual("source", view[1].Name.ToString());
+    }
+
+    [TestMethod]
+    public void AStoreThroughTheViewReachesTheSliceVariable()
+    {
+        ж<slice<EnvA>> source = Ꮡ(new slice<EnvA>(Live(), 0, 2));
+        ж<slice<EnvB>> view = source.Reinterpret<slice<EnvA>, slice<EnvB>>();
+
+        view.ValueSlot = append(view.ValueSlot, new EnvB { Name = "c", Value = "3" });
+        Assert.AreEqual((nint)3, len(source.ValueSlot));
+        Assert.AreEqual("c", source.ValueSlot[2].Name.ToString());
+
+        // An ordinary slice of the view's type, then an append past its capacity through the source's own type.
+        view.ValueSlot = new slice<EnvB>([new EnvB { Name = "x" }]);
+        source.ValueSlot = append(source.ValueSlot, new EnvA { Name = "y" });
+        Assert.AreEqual((nint)2, len(view.ValueSlot));
+        Assert.AreEqual("x", view.ValueSlot[0].Name.ToString());
+        Assert.AreEqual("y", view.ValueSlot[1].Name.ToString());
+    }
+
+    [TestMethod]
+    public void ANilSliceStaysNil()
+    {
+        ж<slice<EnvA>> source = Ꮡ(default(slice<EnvA>));
+        Assert.IsTrue(source.Reinterpret<slice<EnvA>, slice<EnvB>>().ValueSlot.IsNil);
+    }
+
+    [TestMethod]
+    public void ACopyBetweenAViewAndAnOrdinarySliceMovesTheElements()
+    {
+        EnvA[] backing = Live();
+        slice<EnvB> view = Ꮡ(new slice<EnvA>(backing, 0, 2)).Reinterpret<slice<EnvA>, slice<EnvB>>().ValueSlot;
+        slice<EnvB> own = new(new EnvB[2]);
+
+        Assert.AreEqual((nint)2, copy(own, view));
+        own[0].Name = "own";
+        Assert.AreEqual("a", backing[0].Name.ToString());
+        Assert.AreEqual((nint)2, copy(view, own));
+        Assert.AreEqual("own", backing[0].Name.ToString());
+    }
+
+    [TestMethod]
+    public void TheViewKeepsTheArrayAliveAndItsReferencesCurrent()
+    {
+        slice<EnvB> view = Fresh();
+
+        for (int i = 0; i < 64; i++)
+        {
+            view[i % 2].Value = new string('v', i + 1);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.AreEqual(63, view[0].Value.ToString().Length);
+        Assert.AreEqual(64, view[1].Value.ToString().Length);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static slice<EnvB> Fresh() => Ꮡ(new slice<EnvA>(Live(), 0, 2)).Reinterpret<slice<EnvA>, slice<EnvB>>().ValueSlot;
+    }
+
+    [TestMethod]
+    public void ARecursiveElementTypeIsComparedOnce()
+    {
+        ж<slice<TreeA>> source = Ꮡ(new slice<TreeA>([new TreeA { Name = "root", Kids = new slice<TreeA>([new TreeA { Name = "kid" }]) }]));
+        slice<TreeB> view = source.Reinterpret<slice<TreeA>, slice<TreeB>>().ValueSlot;
+
+        view[0].Kids[0].Name = "renamed";
+        Assert.AreEqual("renamed", source.ValueSlot[0].Kids[0].Name.ToString());
+    }
+
+    [TestMethod]
+    public void ARecursiveElementTypeWithADifferentPointerIsRefused() =>
+        Refused<slice<LeafA>, slice<LeafB>>(new slice<LeafA>([new LeafA()]));
+
+    // The array of a []*T holds typed references. Read as another pointer type, every element would be a reference of the
+    // wrong CLR type.
+    [TestMethod]
+    public void ASliceOfPointersToAnotherTypeIsRefused() =>
+        Refused<slice<ж<EnvA>>, slice<ж<EnvB>>>(new slice<ж<EnvA>>([Ꮡ(new EnvA())]));
+
+    [TestMethod]
+    public void ElementsOfAnotherSizeAreRefused() =>
+        Refused<slice<EnvA>, slice<Wide>>(new slice<EnvA>(Live()));
+
+    [TestMethod]
+    public void AMapOfAnotherElementTypeIsRefused() =>
+        Refused<map<@string, EnvA>, map<@string, EnvB>>(new map<@string, EnvA>());
+}

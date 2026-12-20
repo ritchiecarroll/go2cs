@@ -9,6 +9,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -1105,10 +1106,13 @@ internal static class ReinterpretAliasing
 
     // Layout compatibility, limited to the correspondences the converter actually generates —
     // it is never a general claim about two arbitrary C# structs.
-    private static bool LayoutCompatible(Type src, Type dst)
+    private static bool LayoutCompatible(Type src, Type dst, HashSet<(Type, Type)>? comparedElements = null)
     {
         if (src == dst)
             return true;
+
+        if (src.IsSZArray && dst.IsSZArray)
+            return ElementsCompatible(src.GetElementType()!, dst.GetElementType()!, comparedElements ?? []);
 
         // Go's struct-embedding idiom and the generated named-type wrappers: one side is a
         // (possibly nested) single-field wrapper over the other, so the wrapped field starts at
@@ -1139,11 +1143,33 @@ internal static class ReinterpretAliasing
             if (srcOffsets[i] != dstOffsets[i])
                 return false;
 
-            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i]))
+            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i], comparedElements))
                 return false;
         }
 
         return true;
+    }
+
+    // Two backing arrays, A[] read as B[]: Go's `*(*[]B)(unsafe.Pointer(&as))`, with A and B two structs of the same fields
+    // (Kubernetes' conversion-gen), or a defined type and its underlying type ([]Str, []string). Go's two slices share one
+    // array, so they share it here. That is sound for VALUE-TYPE elements of one size and one layout: the CLR checks an
+    // array's element type only where the element is a reference, and the collector reads the array's own type, whose
+    // references sit at the same offsets. An element that IS a reference ([]*A as []*B) would be an object of the wrong
+    // type to every reader, so that pair keeps the routes after the alias arm and refuses by name.
+    //
+    // A type that holds a slice of itself (`type A struct{ Kids []A }`) meets its own pair again on the way down. Every
+    // step of the comparison is a conjunction, so a pair already being compared adds nothing and answers true: any
+    // difference there is still found where the pair was first met.
+    private static bool ElementsCompatible(Type src, Type dst, HashSet<(Type, Type)> compared)
+    {
+        if (src == dst || !compared.Add((src, dst)))
+            return true;
+
+        if (!src.IsValueType || !dst.IsValueType || RuntimeHelpers.SizeOf(src.TypeHandle) != RuntimeHelpers.SizeOf(dst.TypeHandle))
+            return false;
+
+        return !NativeStructMarshal.ContainsReferences(src) && !NativeStructMarshal.ContainsReferences(dst) ||
+               LayoutCompatible(src, dst, compared);
     }
 
     private static readonly ConcurrentDictionary<Type, nint[]> s_clrOffsets = new();

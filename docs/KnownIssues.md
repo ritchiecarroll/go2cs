@@ -146,6 +146,17 @@ scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
+## A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
+
+`*(*[]*B)(unsafe.Pointer(&as))`, where `as` is a `[]*A`, and `*(*map[string]B)(unsafe.Pointer(&am))`, where `am` is a
+`map[string]A`, panic even when `A` and `B` have the same fields, nil or not. The text is `runtime error: dereference of
+a managed pointer with no address (…)`, or `runtime error: unsafe pointer arithmetic on a managed pointer with no
+address (…)` when the value is a struct field. Go reads the same storage under the other type. Here the elements are
+typed .NET references, and a reference of one type cannot be read as another. A `[]*T` read as a slice of a struct that
+holds an `unsafe.Pointer` is refused the same way. A slice of structs, strings or numbers read as a slice of another
+type of the same layout works as in Go, sharing one array. Workaround: build the other slice or map in a loop, converting
+each element.
+
 ## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
 
 `unsafe.Slice(p, n)` with `n` above zero, where the element type holds a pointer (a pointer, a string, a struct with

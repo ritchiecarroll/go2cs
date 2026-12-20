@@ -4027,6 +4027,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafeSliceDataAliasing() => CheckTarget("UnsafeSliceDataAliasing");
 
     [TestMethod]
+    public void CheckUnsafeSliceElementView() => CheckTarget("UnsafeSliceElementView");
+
+    [TestMethod]
     public void CheckUnsafeStringEmpty() => CheckTarget("UnsafeStringEmpty");
 
     [TestMethod]

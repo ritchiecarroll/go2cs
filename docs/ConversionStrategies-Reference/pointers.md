@@ -1971,6 +1971,29 @@ Corpus footprint of the idiom: in all of GOROOT it is `go/types`' `check_test.go
 
 The convert-back is not limited to the field's own type. gojq's code tests read a defined-type field through its underlying type, `*(*int)(unsafe.Pointer(v.FieldByName("op").UnsafeAddr()))` over `op opcode`. Go's direct form of the same pointer, `(*int)(unsafe.Pointer(&r.op))`, emits `Reinterpret<opcode, nint>()` over the field pointer, which aliases the field (`ReinterpretAliasing.HoldsForRoot`). So the uintptr route answers the same view: where the number is the resolved box's OWN order token and that rule holds over the same root, `explicit operator ж<T>(uintptr)` returns the root, or a `FieldRefBox<T>` over it, instead of a native box over the token. One rule decides both routes. A pair the direct form refuses keeps today's carrier. A real address keeps the native route: the step is keyed on the number (`ManagedPointerTokens.IsTaggedToken`, which every managed order token passes and no real address does), so a native box, whose token IS its address, and a view whose token is a native address (a field of an element over native storage) are both excluded, whatever the box kind. A pinned real address is not the box's token. Before this, the number reached a native box over the token: reflect hands out the order token for a reference-free field box too, which the interior step's flag (`IsOrderTokenAt`, reference-bearing only) does not cover. Its first dereference panicked, and a non-first field met the token-arithmetic refusal. Two residuals are disclosed. First, for reference-free storage `v.UnsafeAddr()` is the order token while `uintptr(unsafe.Pointer(p))` is the pinned address, so Go's identity between them reads false on the C# side, and `reflect.NewAt` over the pinned number plus an offset still resolves exactly only, so it falls to a zero box. Second, a reference-free field inside a struct that holds a reference has no storage that can be held still: its `uintptr` is an address nothing pins, so every reflect projection of it keeps the order token, and `%p` of it differs from `unsafe.Pointer` of it. `v.Addr().UnsafePointer()` over a reference-free root is the pinned address, and it converts back through the pinned record: through the field's own type exactly, and through another layout-identical type by the native route over the same pinned memory. (Guarded by the `ReflectUnsafeAddrDeref` behavioral **output** test, 6 re-typed arms and 5 exact-type controls; GolibTests `UintptrReinterpretViewTests`; and the `PointerPrintIdentity` output test, 14 identity lines and the convert-back over a reference-free root.)<!-- BOARD 2026-11-07, gojq class E. -->
 
+## A slice read as a slice of another element type shares its array
+
+Kubernetes' conversion-gen converts a slice by its header when the two element types have one layout:
+
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.go:80-81 -->
+```go
+		in := ConfigA{Env: live()}
+		out := *(*[]EnvB)(unsafe.Pointer(&in.Env))
+```
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:82-83 -->
+```csharp
+        ref var @in = ref heap<ConfigA>(new ConfigA(Env: live()), out var Ꮡin);
+        var @out = ~Ꮡin.ᏑEnv.Reinterpret<slice<EnvA>, slice<EnvB>>();
+```
+
+In Go both slices then share one array. A `slice<T>` holds a `T[]`, so the two headers differ only in the CLR type of
+that array, and golib aliases the pair (`ReinterpretAliasing.ElementsCompatible`) when both element types are value
+types of one size and either hold no references or have the same fields at the same CLR offsets. The second slice then
+holds an array whose own type is the first element type. That is sound for value types: the CLR checks an array's element
+type only where the element is a reference, and the collector walks the array by the array's own type. A type that holds
+a slice of itself is compared once. Elements that are themselves references, such as a `[]*A` read as a `[]*B`, keep the
+refusal by name ([Known issues](../KnownIssues.md#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused)).
+
 ## An OPAQUE `*struct{}` conversion mints a recoverable token — `syscall.Pointer(unsafe.Pointer(p))` keeps its referent
 
 Windows type definitions use `type Pointer *struct{}` for a "pointer to one of many types" field — `CERT_CHAIN_POLICY_PARA.pvExtraPolicyPara`, `WSAMsg.Name` — and Go populates it with `T(unsafe.Pointer(p))` over whatever record the API expects. The numeric chain `(T)(ж<EmptyStruct>)(uintptr)(new @unsafe.Pointer(p))` would project p's box to a scalar at the `@unsafe.Pointer` constructor (the class holds only a number — `Pointer : ж<uintptr>`). For a pointee **carrying managed references** that scalar is a transient GC-heap address with no recoverable box behind it: golib's `uintptr` operator pins only reference-free storage, so the number that reaches the boundary is neither stable nor resolvable, and the referent's liveness ends at the JIT's discretion.
