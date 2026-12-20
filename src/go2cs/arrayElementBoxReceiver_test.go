@@ -52,6 +52,8 @@ type base struct{ inner }
 
 type outer struct{ base }
 
+type deep outer
+
 type shard struct{ mu sync.Mutex }
 
 type wshard struct{ shard }
@@ -96,8 +98,18 @@ func coreDeferSet[A ~[2]outer](p *A, v int) {
 	defer (*p)[0].base.inner.Set(v)
 }
 
-// A pointer received from a channel.
+// A pointer received from a channel, spelled with and without the dereference, through a struct and through a
+// type defined over one, and an address taken through the dereference. A method that keeps its receiver takes it as
+// the box; a method that only writes it binds the dereference in place.
 func recvHead(ch chan *outer) { (<-ch).base.inner.Add(1) }
+
+func recvStarHead(ch chan *outer) { (*<-ch).base.inner.Keep(1) }
+
+func recvDefined(ch chan *deep) { (<-ch).base.inner.Keep(1) }
+
+func recvStarDefined(ch chan *deep) { (*<-ch).base.inner.Keep(1) }
+
+func recvStarAddress(ch chan *outer) *inner { return &(*<-ch).base.inner }
 
 // Controls: one field past the element, the promoted spelling, a slice element and a local array.
 func ctlOneField(ah *arrs) { ah.sh[1].mu.Lock() }
@@ -131,6 +143,15 @@ func main() {
 	ch := make(chan *outer, 1)
 	ch <- &outer{}
 	recvHead(ch)
+	ch <- &outer{}
+	recvStarHead(ch)
+	ch <- &outer{}
+	_ = recvStarAddress(ch)
+	chd := make(chan *deep, 1)
+	chd <- &deep{}
+	recvDefined(chd)
+	chd <- &deep{}
+	recvStarDefined(chd)
 	ctlOneField(ah)
 	ctlPromoted(&arrs{})
 	ctlSlice([]outer{{}, {}}, 8)
@@ -176,6 +197,10 @@ func main() {
 		{"elemExplicit", []string{"p.at(arrs.Ꮡarr, 1).Ꮡbase.Ꮡinner.Keep(v);"}},
 		{"elemLockIn", []string{"Ꮡ(a.wsh, i).Ꮡshard.Ꮡmu.Lock();"}},
 		{"recvHead", []string{"(ᐸꟷ(ch)).Ꮡbase.Ꮡinner.Add(1);"}},
+		{"recvStarHead", []string{"(ᐸꟷ(ch)).Ꮡbase.Ꮡinner.Keep(1);"}},
+		{"recvDefined", []string{"(ᐸꟷ(ch)).of(deep.Ꮡbase).Ꮡinner.Keep(1);"}},
+		{"recvStarDefined", []string{"(ᐸꟷ(ch)).of(deep.Ꮡbase).Ꮡinner.Keep(1);"}},
+		{"recvStarAddress", []string{"return (ᐸꟷ(ch)).Ꮡbase.Ꮡinner;"}},
 		{"ctlOneField", []string{"ah.at(arrs.Ꮡsh, 1).Ꮡmu.Lock();"}},
 		{"ctlPromoted", []string{"ah.at(arrs.Ꮡwsh, 0).of(wshard.Ꮡmu).Lock();"}},
 		{"ctlSlice", []string{"Ꮡ(s, 1).Ꮡbase.Ꮡinner.Keep(v);"}},
@@ -208,7 +233,7 @@ func main() {
 	}
 
 	// No arm boxes a copy of a value path: `Ꮡ(x.f)` or `Ꮡ((x)[i].f)` before a field step.
-	for _, copyForm := range []string{"Ꮡ(ah.", "Ꮡ(p.", "Ꮡ((p", "Ꮡ(a[", "Ꮡ((ᐸꟷ"} {
+	for _, copyForm := range []string{"Ꮡ(ah.", "Ꮡ(p.", "Ꮡ((p", "Ꮡ(a[", "Ꮡ((ᐸꟷ", "Ꮡ((~(ᐸꟷ"} {
 		if strings.Contains(mainCs, copyForm) {
 			t.Errorf("a box over a copy, %q, in the unit", copyForm)
 		}
