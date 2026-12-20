@@ -771,6 +771,45 @@ func twinIndexTwo(aap *[2][2]mid) {
 	aap[1][0].base.inner.Add(2)
 }
 
+// The same through a DEFINED pointer type, whose underlying type is the pointer to the array.
+type mids *[2]mid
+
+func viaDefIndexAdd(np mids) {
+	(*np)[1].base.inner.Add(1)
+}
+
+func twinDefIndexAdd(np mids) {
+	np[1].base.inner.Add(1)
+}
+
+func viaDefIndexMethodValue(np mids) {
+	f := (*np)[1].base.inner.Set
+	f(2)
+}
+
+func twinDefIndexMethodValue(np mids) {
+	f := np[1].base.inner.Set
+	f(2)
+}
+
+func viaDefIndexKeep(np mids) {
+	(*np)[1].base.inner.Keep(5)
+}
+
+func twinDefIndexKeep(np mids) {
+	np[1].base.inner.Keep(5)
+}
+
+func viaDefIndexAddress(np mids) {
+	p := &(*np)[0].base.inner
+	p.v = 3
+}
+
+func twinDefIndexAddress(np mids) {
+	p := &np[0].base.inner
+	p.v = 3
+}
+
 // Controls that keep their form: a by-reference void statement, a method on the element itself, the element's own
 // address, and a pointer to a slice, which indexes only through its dereference.
 func ctlIndexSet(ap *[2]mid) {
@@ -919,6 +958,15 @@ func main() {
 	twinIndexAddress(ap)
 	viaIndexTwo(&[2][2]mid{})
 	twinIndexTwo(&[2][2]mid{})
+	np := mids(&[2]mid{})
+	viaDefIndexAdd(np)
+	twinDefIndexAdd(np)
+	viaDefIndexMethodValue(np)
+	twinDefIndexMethodValue(np)
+	viaDefIndexKeep(np)
+	twinDefIndexKeep(np)
+	viaDefIndexAddress(np)
+	twinDefIndexAddress(np)
 	ctlIndexSet(ap)
 	ctlIndexElemKeep(ap)
 	_ = ctlIndexElemAddress(ap)
@@ -964,7 +1012,8 @@ func main() {
 		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside",
 		"RangeAdd", "RangeSet", "RangeKeep", "RangeInside", "RangeGeneric", "RangeBodyBox",
 		"BoxKeep", "KeepOne", "KeepTwo", "KeepThree", "Ping", "Pong",
-		"IndexAdd", "IndexMethodValue", "IndexKeep", "IndexAddress", "IndexTwo"} {
+		"IndexAdd", "IndexMethodValue", "IndexKeep", "IndexAddress", "IndexTwo",
+		"DefIndexAdd", "DefIndexMethodValue", "DefIndexKeep", "DefIndexAddress"} {
 		explicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "via"+shape), "via"+shape, "F")
 		implicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "twin"+shape), "twin"+shape, "F")
 
