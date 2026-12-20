@@ -31,7 +31,7 @@ partial struct Other<E> {
     public E T;
 }
 
-internal static void main() {
+internal static partial void main() {
     var p = new Pair<@string, nint>(ΔK: "a", ΔV: 1);
     fmt.Println(p.ΔK, p.ΔV);
     fmt.Println(p);

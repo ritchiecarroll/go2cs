@@ -47,11 +47,12 @@ namespace go;
 /// unpackEFace(reflect.TypeOf(x)).data</c> holds. golib is below <c>internal/abi</c>, which registers the descriptor
 /// provider (<see cref="InterfaceHeaders.Register"/>); a nil interface reads nil.</item>
 /// <item>DATA of a Go POINTER is the pointer itself, the box. A named pointer type (<c>type P *T</c>), which go2cs emits
-/// as a generated wrapper class over the <c>ж&lt;T&gt;</c>, is a pointer too: its Data is the box the wrapper holds, nil
+/// as a generated struct over the <c>ж&lt;T&gt;</c>, is a pointer too: its Data is the box the struct holds, nil
 /// for P's nil, so <c>unpackEFace(P(p)).data == unsafe.Pointer(p)</c> as in Go (COORD 2026-12-08). Every other dynamic
 /// type reads a pointer to a fresh box holding a copy of the value. That box is new on each read, so such a Data word has no stable identity, where Go's
 /// is stable per interface value. A map, chan, func or one-pointer struct, a DIRECT interface type in Go, reads this
-/// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to.</item>
+/// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to. The word of
+/// a map, chan or func still has the one NUMBER Go's has (<see cref="InterfaceWordCopy"/>).</item>
 /// </list>
 /// <para>
 /// WRITES commit through <see cref="OnHeaderStore"/>: a WHOLE store, <c>*(*eface)(unsafe.Pointer(&amp;i)) = h</c>,
@@ -84,9 +85,9 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     /// <summary>Whether <typeparamref name="T"/> and <typeparamref name="TDst"/> are an interface and its header.</summary>
     internal static readonly bool Applies;
 
-    [DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
+    [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The word type is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
+        Justification = "The word type is unsafe.Pointer, whose FromInterfaceWord the DynamicDependency on this constructor keeps.")]
     [UnconditionalSuppressMessage("Trimming", "IL2090",
         Justification = "The header struct is referenced by the converted code that reinterprets to it.")]
     static InterfaceHeaderBox()
@@ -128,7 +129,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             }
         }
 
-        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
+        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
 
         if (fromBox is null || !words[0].FieldType.IsAssignableFrom(fromBox.ReturnType))
             return;
@@ -210,8 +211,8 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         Type dynamic = InterfaceHeaders.SystemTypeOf(descriptor) ??
             throw Refusal("its Type word is not a type descriptor this runtime minted");
 
-        // A named pointer type (`type P *T`) is a pointer too: go2cs emits it as a wrapper class over the ж<T> box, so
-        // its Data word is decided as for a *T, against the box type, and the box is then wrapped into the class.
+        // A named pointer type (`type P *T`) is a pointer too: go2cs emits it as a struct over the ж<T> box, so
+        // its Data word is decided as for a *T, against the box type, and the box is then wrapped into the struct.
         bool isPointer = InterfaceHeaders.IsGoPointer(dynamic);
         Type pointerType = dynamic;
         ConstructorInfo? wrapNamedPointer = null;
@@ -276,6 +277,14 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             // P's nil is the type's canonical nil instance, as a converted `P(nil)` is; a live box goes in as `P(box)`.
             if (wrapNamedPointer is not null)
                 value = value is INilPointer { IsNilPointer: true } ? GoReflect.CanonicalNilPointer(dynamic) : wrapNamedPointer.Invoke([value]);
+        }
+        else if (InterfaceHeaders.IsUnsafePointer(dynamic))
+        {
+            // unsafe.Pointer is one pointer word, so its Data word is the value.
+            if (IsNilWord(dataWord))
+                System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(dynamic.Module.ModuleHandle);
+
+            value = IsNilWord(dataWord) ? TypedNilOfExtensions.UnsafePointerNil : dataWord;
         }
         else
         {

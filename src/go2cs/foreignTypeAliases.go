@@ -116,6 +116,11 @@ func deriveReExportedTypeAliases(pkg *packages.Package) [][2]string {
 			continue
 		}
 
+		// A name for an interface only a constraint can name publishes nothing, as visitTypeSpec records nothing for it.
+		if isConstraintOnlyInterface(target) {
+			continue
+		}
+
 		rendered, isRenderable := foreignAliasTargetName(pkg, target)
 
 		if !isRenderable {

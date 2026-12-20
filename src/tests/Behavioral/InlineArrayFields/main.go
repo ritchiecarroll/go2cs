@@ -8,6 +8,9 @@
 // An array literal STORED into another package's inline field (`m.Multiaddr = [4]byte{…}`, x/net ipv4 over x/sys/unix's
 // IPMreqn) is the member's constructor, as a struct literal's field init already is: golib's array<T> in-place copy,
 // `.Assign(array<byte>(…))`, is no member of a go.arrays type (CS1929). Positional and keyed literals both.
+// An array literal COMPARED with such a field (`==`, `!=`, either operand order) or matched as a case of a switch on
+// it is the member's constructor too: golib's array<T> has no == with a go.arrays member (CS0019, x/sys's windows
+// tests).
 package main
 
 import (
@@ -112,4 +115,13 @@ func main() {
 	mq.Ifindex = 2
 	mb := mreqn.Bytes(&mq)
 	fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb))
+	fmt.Println(mq.Multiaddr == [4]byte{224, 0, 0, 1}, [4]byte{} != mq.Address, mq.Address == [4]byte{3: 8})
+	switch mq.Multiaddr {
+	case [4]byte{224, 0, 0, 2}:
+		fmt.Println("all routers")
+	case [4]byte{224, 0, 0, 1}:
+		fmt.Println("all hosts")
+	default:
+		fmt.Println("other group")
+	}
 }

@@ -5,7 +5,7 @@ using go.ItabLateRegistration;
 
 partial class latelib_package {
 
-public static (@string, nint) Prime() {
+public static partial (@string, nint) Prime() {
     ref var c = ref heap<lib.Circle>(new lib.Circle(R: 7), out var Ꮡc);
     ref var q = ref heap<lib.Square>(new lib.Square(S: 8), out var Ꮡq);
 

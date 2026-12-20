@@ -372,6 +372,13 @@ internal interface IFirstFieldView
 
         nuint address = root + (nuint)offset;
 
+        // An ORDER-TOKEN root (a view of storage that holds a reference, which has no address) has no memory at
+        // root + offset either. Its field is the named object's own field at that Go offset, where one of this type sits
+        // there; else a box over the number that refuses by name when read. A box over the bare number read as the nil
+        // pointer (`&v.b`, where Go reads v.b; COORD 005734Z NIT 3a).
+        if (ManagedPointerTokens.IsTaggedToken(root))
+            return ж<T>.TokenField(root, (nuint)offset) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source), aliasesAnOrderToken: true);
+
         return NativeArrayWindowAt(source, token, address) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source));
     }
 

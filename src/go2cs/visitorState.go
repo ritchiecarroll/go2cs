@@ -185,6 +185,8 @@ type Visitor struct {
 	commentGroups      []*ast.CommentGroup // the file's, with or without -comments (goBlankLineBetween)
 	lastDeclShape      declShape           // the shape of the top-level declaration just emitted (topLevelSeparation.go)
 	callParens         [][3]token.Pos      // the `(`, `)` and first argument of each call being converted, innermost last (convExprList)
+	// The interface-literal conversions a type assertion or selector applies to (interfaceLiteralPostfix.go).
+	postfixConversions map[*ast.CallExpr]bool
 	processedComments  hashset.HashSet[token.Pos]
 	multiNameComment   *ast.CommentGroup // a multi-name var spec's trailing comment, whose offset writeCommentString records
 	multiNameCommentAt int               // where multiNameComment was written in the output builder, -1 before (visitValueSpec.go)
@@ -695,6 +697,10 @@ type Visitor struct {
 	// so they run only when the operand does (operandOrder.go, convShortCircuitOperand). nil outside one, and inside
 	// a func literal's body, whose statements have preludes of their own.
 	shortCircuitPrefix *strings.Builder
+	// overlappedDoorSpreadSink is set while a spread's inner call converts into a statement prelude
+	// (convExprList), which writes the user-owned IOCP door's after-call statements right after the spread's
+	// tuple: a package-level initializer relocated into its init method then has a statement for them to follow.
+	overlappedDoorSpreadSink bool
 	// shortCircuitTempCount counts the tuple temps a short-circuit prefix numbered from tupleTempIndex: they live in
 	// the operand, not in a prelude, so a loop condition that took one did not spill (visitForStmt, spilledTupleTemps).
 	shortCircuitTempCount int

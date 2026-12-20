@@ -41,6 +41,9 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<Client, Pinger>(Pointer = true)]
 [assembly: GoImplement<Client, Pinger>]
+[assembly: GoImplement<redisClient, Pinger>]
+[assembly: GoImplement<redisClient, pingProcessor>(Pointer = true)]
+[assembly: GoImplement<redisClient, pingProcessor>]
 [assembly: GoImplement<server, go.EmbeddedFuncTypePromotion.fnlib_package.Server>(Pointer = true)]
 [assembly: GoImplement<server, go.EmbeddedFuncTypePromotion.fnlib_package.Server>]
 [assembly: GoImplement<typeDecoder, Decoder>]
@@ -62,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoYlJagAA0clO6CgpKmABYYgoKUgpSClIKWgoKUgpSClIKUgpSClIKUgpaCgoKUgoKCgoKCgg==", "59-59:1;85-85:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoYlJagAA0clO6CgpKmAAkS2gAdLIKClIKUgpSCloKClIKUgpSClIKUgpSClIKWgoKClIKCgoKCgoKWgpKCgoI=", "83-83:1;109-109:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,8 +84,12 @@ public static partial class main_package
     internal partial interface main_type {}
     internal partial interface main_typeᴛ1 {}
     internal partial interface main_typeᴛ2 {}
+    internal partial interface pingProcessor {}
+    internal partial struct baseClient {}
+    internal partial struct hooks {}
+    internal partial struct redisClient {}
     internal partial struct server {}
-    internal partial struct typeDecoder {}
+    [GoBoxViews] internal partial struct typeDecoder {}
     public partial interface Decoder {}
     public partial interface Pinger {}
     public partial struct Client {}

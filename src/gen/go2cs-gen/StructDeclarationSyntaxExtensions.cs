@@ -835,6 +835,20 @@ public static class StructDeclarationSyntaxExtensions
         return hops;
     }
 
+    /// <summary>
+    /// Whether the struct declares a promoting VALUE embed that <see cref="GetEmbeddedValueHopNames"/> leaves out: a
+    /// generic instantiation (<c>Gn&lt;nint&gt; Gn</c>), whose spelled type it cannot resolve. A struct with one listed
+    /// hop beside such an embed has two value embeds, so a forward that assumes the listed one is the only one is
+    /// wrong: Go may promote the member through the other (<c>struct{ lib.Handle; Gn[int] }</c> calls X's
+    /// <c>Decode</c> through <c>Gn[int]</c>'s embedded X).
+    /// </summary>
+    public static bool HasUnlistedValueEmbed(this StructDeclarationSyntax structDeclaration, Compilation compilation)
+    {
+        HashSet<string> listed = new(structDeclaration.GetEmbeddedValueHopNames(compilation).Select(hop => hop.Name), StringComparer.Ordinal);
+
+        return structDeclaration.EmbedDeclarations(compilation).Any(embed => !embed.Type.ToString().StartsWith("ж<") && !listed.Contains(embed.Name));
+    }
+
     private static bool IsExtensionMethodForStruct(this MethodDeclarationSyntax method, string structName)
     {
         ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -1008,11 +1022,16 @@ public static class StructDeclarationSyntaxExtensions
     /// (<c>this ж&lt;Replacer&gt;</c> via an imported alias, but <c>this
     /// ж&lt;global::go.sync_package.poolChain&gt;</c> once a <c>go/*</c> package in the closure
     /// shadows the root namespace), so the receiver is matched on the LAST dotted segment of the ж
-    /// type argument instead. Narrow by construction — it is consulted only where the struct has no
-    /// local declaration, so a same-simple-named local type cannot be the one found.
+    /// type argument instead. The simple name is only the PREFILTER: a candidate whose receiver
+    /// resolves to a different type is refused (see <see cref="IsReceiverOf"/>), because a struct with
+    /// no local declaration is exactly a FOREIGN one, and the consuming package may declare a type of
+    /// the same simple name with its own methods (msgp's <c>Reader.Read</c> beside <c>*fwd.Reader</c>).
     /// </summary>
-    public static HashSet<string> GetBoxReceiverMethodNamesBySimpleName(string simpleTypeName, Compilation compilation)
+    public static HashSet<string> GetBoxReceiverMethodNamesBySimpleName(ITypeSymbol structType, Compilation compilation)
     {
+        string simpleTypeName = structType.Name;
+        HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
+
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
                 .DescendantNodes()
@@ -1034,7 +1053,12 @@ public static class StructDeclarationSyntaxExtensions
 
                 string argument = paramType.Substring(PointerPrefix.Length + 1, paramType.Length - PointerPrefix.Length - 2);
 
-                return Common.GetSimpleName(argument) == simpleTypeName;
+                if (!ReceiverSpellingMayName(argument, simpleTypeName, method.SyntaxTree, globalAliases))
+                    return false;
+
+                ITypeSymbol? box = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type;
+
+                return IsReceiverOf(box is INamedTypeSymbol { TypeArguments.Length: 1 } pointer ? pointer.TypeArguments[0] : null, structType, argument);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
@@ -1054,10 +1078,14 @@ public static class StructDeclarationSyntaxExtensions
     /// cannot observe, so the SOURCE form is the evidence, exactly the assumption
     /// <c>MethodInfo.IsRefRecv</c> already encodes for a locally-declared struct. Matching is by the
     /// receiver's SIMPLE name for the same reason the box scan's is: the bridge spells the type
-    /// through whatever qualification its own file needs.
+    /// through whatever qualification its own file needs. As there, the simple name only pre-filters and the
+    /// bound receiver type must be <paramref name="structType"/> itself.
     /// </remarks>
-    public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(string simpleTypeName, Compilation compilation)
+    public static HashSet<string> GetRefReceiverMethodNamesBySimpleName(ITypeSymbol structType, Compilation compilation)
     {
+        string simpleTypeName = structType.Name;
+        HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
+
         return new HashSet<string>(compilation.SyntaxTrees
             .SelectMany(tree => tree.GetRoot()
                 .DescendantNodes()
@@ -1076,10 +1104,54 @@ public static class StructDeclarationSyntaxExtensions
 
                 string paramType = firstParam.Type?.ToString() ?? "";
 
-                return paramType.Length > 0 && Common.GetSimpleName(paramType) == simpleTypeName;
+                if (paramType.Length == 0 || !ReceiverSpellingMayName(paramType, simpleTypeName, method.SyntaxTree, globalAliases))
+                    return false;
+
+                return IsReceiverOf(compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(firstParam.Type!).Type, structType, paramType);
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }
+
+    /// <summary>
+    /// Whether a simple-name receiver candidate is really <paramref name="structType"/>. A receiver
+    /// that resolves to ANOTHER type — the consuming package's own same-named struct — is refused:
+    /// counting its methods made the foreign adapter forward a bare <c>m_box.M()</c>, which binds only
+    /// that local extension (CS1929: fiber via msgp's <c>Reader</c>, gorm's <c>DB</c>, go-mssqldb's
+    /// <c>Conn</c>). An unresolved receiver is the struct's only when it spells the struct's own name: an alias that
+    /// binds nothing (<c>using Gone = …missing…</c>) names no struct, though the pre-filter admits every alias.
+    /// </summary>
+    private static bool IsReceiverOf(ITypeSymbol? receiver, ITypeSymbol structType, string spelled)
+    {
+        if (receiver is null || receiver.TypeKind == TypeKind.Error)
+            return Common.GetSimpleName(spelled, dropGeneric: true) == structType.Name;
+
+        return SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, structType.OriginalDefinition);
+    }
+
+    // The receiver as the method's file spells it may name the struct: its simple name without type arguments
+    // (`Cache<K, V>` for a generic struct), or a using alias in scope there: one the file declares (`using Chain =
+    // …poolChain;` with `this ж<Chain>`), or a GLOBAL using alias any file of the compilation declares, which is how
+    // the converter writes a Go alias (sync's export_test.go `type Chain = poolChain`, with `func (c *Chain)
+    // PushHead` in another test file). Only a pre-filter: the bound receiver decides (IsReceiverOf).
+    private static bool ReceiverSpellingMayName(string spelled, string simpleTypeName, SyntaxTree tree, HashSet<string> globalAliases)
+    {
+        string name = Common.GetSimpleName(spelled, dropGeneric: true);
+
+        if (name == simpleTypeName || globalAliases.Contains(name))
+            return true;
+
+        return tree.GetRoot()
+            .DescendantNodes(node => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax)
+            .OfType<UsingDirectiveSyntax>()
+            .Any(directive => directive.Alias?.Name.Identifier.ValueText == name);
+    }
+
+    // The names of every global using alias the compilation declares: a global using is compilation-wide.
+    private static HashSet<string> GlobalUsingAliasNames(Compilation compilation) =>
+        new(compilation.SyntaxTrees
+            .SelectMany(tree => tree.GetRoot() is CompilationUnitSyntax unit ? unit.Usings : default)
+            .Where(directive => directive.GlobalKeyword.IsKind(SyntaxKind.GlobalKeyword) && directive.Alias is not null)
+            .Select(directive => directive.Alias!.Name.Identifier.ValueText), StringComparer.Ordinal);
 
     /// <summary>
     /// METADATA counterpart to <see cref="GetBoxReceiverMethodNames(string, Compilation)"/>: gets the
@@ -1110,7 +1182,7 @@ public static class StructDeclarationSyntaxExtensions
             if (method.Parameters[0].Type is INamedTypeSymbol recvType &&
                 recvType.Name == "ж" &&
                 recvType.TypeArguments.Length == 1 &&
-                SymbolEqualityComparer.Default.Equals(recvType.TypeArguments[0], embedType))
+                (SymbolEqualityComparer.Default.Equals(recvType.TypeArguments[0], embedType) || IsOpenGenericReceiverOf(method, recvType.TypeArguments[0], embedType)))
             {
                 boxMethods.Add(method.Name);
             }
@@ -1118,6 +1190,19 @@ public static class StructDeclarationSyntaxExtensions
 
         return boxMethods;
     }
+
+    /// <summary>
+    /// Whether <paramref name="receiver"/> is a generic type's receiver written over the METHOD's own type parameters,
+    /// for an instantiation of that type: atomic.Pointer's methods are <c>Load&lt;T&gt;(this ж&lt;Pointer&lt;T&gt;&gt;)</c>,
+    /// and an embed of <c>*atomic.Pointer[int]</c> is <c>Pointer&lt;nint&gt;</c>, which exact equality never matches. Missed,
+    /// a hop over such an embed provided no members, and beside a value embed every member left the hop and bound
+    /// nothing (CS7036 on sync.Map's Load, the nearest candidate).
+    /// </summary>
+    private static bool IsOpenGenericReceiverOf(IMethodSymbol method, ITypeSymbol receiver, INamedTypeSymbol type) =>
+        method.IsGenericMethod &&
+        receiver is INamedTypeSymbol { IsGenericType: true } generic &&
+        generic.TypeArguments.All(argument => argument is ITypeParameterSymbol { TypeParameterKind: TypeParameterKind.Method }) &&
+        SymbolEqualityComparer.Default.Equals(generic.OriginalDefinition, type.OriginalDefinition);
 
     /// <summary>
     /// Whether a FOREIGN package's extension method binds from code compiled into <paramref name="current"/>:
@@ -1129,8 +1214,10 @@ public static class StructDeclarationSyntaxExtensions
     /// <paramref name="current"/> the answer is the public rule alone, which is what the LOCAL-struct embed
     /// scans keep asking: a test-declared struct embedding a production type binds the embed's internal
     /// method through the promoted forwarder TypeGenerator writes on it (<c>m_box.n()</c>, guarded by
-    /// WhiteboxPromotedMarkerTests), so only ImplementGenerator's FOREIGN-struct pointer arm, whose struct
-    /// has no such forwarder in this assembly, passes the current assembly.
+    /// WhiteboxPromotedMarkerTests). The callers that pass the current assembly read a FOREIGN type, which has
+    /// no such forwarder in this assembly: ImplementGenerator's foreign-struct pointer arm, and its two reads
+    /// of a pointer embed's foreign hop type, the single-hop box-method scan and the mixed-embed member gate
+    /// (WhiteboxPointerEmbedHopTests).
     /// </summary>
     public static bool ForeignExtensionBinds(IMethodSymbol method, IAssemblySymbol? current) =>
         method.DeclaredAccessibility == Accessibility.Public ||
@@ -1190,7 +1277,8 @@ public static class StructDeclarationSyntaxExtensions
     /// the pointer sibling of <see cref="GetForeignValueEmbeds"/>. Works for FOREIGN structs (metadata
     /// members) and for resolving a LOCAL struct's FOREIGN hop element, where the syntax-based
     /// <see cref="GetEmbeddedPointerHopNames"/> knows only the member's type TEXT. A Δ-collision-renamed
-    /// element keeps its markerless member name, mirroring the embedded-interface-field detection. A FIELD
+    /// element keeps its markerless member name, mirroring the embedded-interface-field detection; a struct
+    /// named like the type it embeds carries the Δ-marked MEMBER instead (<c>ΔConn</c>). A FIELD
     /// member must also be a Go embed (<see cref="MemberMarkers.IsGoEmbedded"/>, the <c>/*embed*/</c> mark or its
     /// metadata record): a NAMED field <c>Writer *bufio.Writer</c> is spelled the same and promotes nothing.
     /// </summary>
@@ -1212,7 +1300,12 @@ public static class StructDeclarationSyntaxExtensions
 
             if (memberType is { TypeArguments.Length: 1 } named && named.Name == PointerPrefix &&
                 named.TypeArguments[0] is INamedTypeSymbol elementType &&
-                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null) &&
+                (member.Name == elementType.Name || ShadowVarMarker + member.Name == elementType.Name && Common.GetGoNameStamp(elementType) is null ||
+                 // A struct named like the type it embeds cannot carry a member of its own name, so the converter
+                 // marks the MEMBER (sqlx's Conn embeds *sql.Conn as ΔConn), exactly as GetForeignValueEmbeds admits
+                 // for a value embed. Unresolved, the hop element's box methods and namespace were both lost: every
+                 // forwarder deref'd to `.Value` or found no using, and bound a local same-named extension (CS1929).
+                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name) &&
                 // A FIELD spelled so is an embed only when marked one: the foreign pointer arm took a named
                 // `Writer *inner.Writer` for the only pointer embed declaring Write and forwarded a promoted Write
                 // to it (Go: `inner 3 named 0`). GetForeignValueEmbeds and FieldAccessGenerator gate the same way.
@@ -1249,7 +1342,7 @@ public static class StructDeclarationSyntaxExtensions
 
             // The receiver is the type ITSELF (value/ref/in) — NOT the ж<T> box form, which
             // GetForeignBoxReceiverMethodNames covers and which binds on a box hop, not m_box.Value.<embed>.
-            if (SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, type) &&
+            if (ReceiverIsType(method, type) &&
                 !methods.ContainsKey(method.Name))
             {
                 methods[method.Name] = method.Parameters[0].RefKind;
@@ -1257,5 +1350,23 @@ public static class StructDeclarationSyntaxExtensions
         }
 
         return methods;
+    }
+
+    // A method's receiver is the type itself. For a closed instantiation of a generic struct
+    // (`lib.ViaPtr<nint>`) the extension is declared over the OPEN receiver, `Name<T>(this ref ViaPtr<T>)`,
+    // and binds by inference: it counts when its receiver is the same definition over the method's own type
+    // parameters, in order.
+    private static bool ReceiverIsType(IMethodSymbol method, INamedTypeSymbol type)
+    {
+        ITypeSymbol receiver = method.Parameters[0].Type;
+
+        if (SymbolEqualityComparer.Default.Equals(receiver, type))
+            return true;
+
+        return type.IsGenericType &&
+               receiver is INamedTypeSymbol { IsGenericType: true } openReceiver &&
+               SymbolEqualityComparer.Default.Equals(openReceiver.OriginalDefinition, type.OriginalDefinition) &&
+               openReceiver.TypeArguments.Length == method.TypeParameters.Length &&
+               openReceiver.TypeArguments.Zip(method.TypeParameters, (argument, parameter) => SymbolEqualityComparer.Default.Equals(argument, parameter)).All(same => same);
     }
 }

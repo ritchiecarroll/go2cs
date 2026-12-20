@@ -6,6 +6,6 @@ partial interface Recorder {
     nint Record();
 }
 
-public static nint Twice(Recorder r) { return 2 * r.Record(); }
+public static partial nint Twice(Recorder r) { return 2 * r.Record(); }
 
 } // end event_package

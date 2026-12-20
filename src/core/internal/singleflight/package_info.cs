@@ -85,7 +85,7 @@ public static partial class singleflight_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct call {}
+    [GoBoxViews] internal partial struct call {}
     public partial struct Group {}
     public partial struct Result {}
     // </TypeAccessibility>

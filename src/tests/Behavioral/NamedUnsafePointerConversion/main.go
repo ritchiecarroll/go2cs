@@ -72,4 +72,6 @@ func main() {
 
 	importedArm()
 	foreignArm()
+	ptrFieldArm()
+	namedPtrArm()
 }

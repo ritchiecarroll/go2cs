@@ -44,7 +44,7 @@ public static slice<U> MapElements<T, U>(ж<Stack<T>> Ꮡs, Func<T, U> mapper)
 
 public delegate bool Seq2Like<K, V>(K _Δp0, V _Δp1);
 
-internal static bool consume<K, V>(Seq2Like<K, V> s, K k, V v) {
+internal static partial bool consume<K, V>(Seq2Like<K, V> s, K k, V v) {
     return s(k, v);
 }
 

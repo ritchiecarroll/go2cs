@@ -14,7 +14,7 @@ public static void Wrap(this ж<Counter> Ꮡc, nint add) {
     c = [GoFunc("(*Counter).Wrap.func1")] () => oldʗ1() + add;
 }
 
-public static nint Value(this Counter c) { return c(); }
+public static partial nint Value(this Counter c) { return c(); }
 
 partial struct holder {
     internal @string name;
@@ -23,7 +23,7 @@ partial struct holder {
 
 internal static nint one() { return 1; }
 
-internal static nint viaParam(Counter cʗp) {
+internal static partial nint viaParam(Counter cʗp) {
     ref var c = ref heap(cʗp, out var Ꮡc);
 
     Ꮡc.Wrap(10);

@@ -116,12 +116,12 @@ public static partial class pkgbits_package
     public partial struct CodeObj {}
     public partial struct CodeType {}
     public partial struct CodeVal {}
-    public partial struct Decoder {}
-    public partial struct Encoder {}
+    [GoBoxViews] public partial struct Decoder {}
+    [GoBoxViews] public partial struct Encoder {}
     public partial struct Field {}
     public partial struct Index {}
     [GoValueClone("elemEndsEnds")] public partial struct PkgDecoder {}
-    [GoValueClone("elems")] public partial struct PkgEncoder {}
+    [GoBoxViews] [GoValueClone("elems")] public partial struct PkgEncoder {}
     public partial struct RefTableEntry {}
     public partial struct SectionKind {}
     public partial struct SyncMarker {}

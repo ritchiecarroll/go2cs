@@ -20,7 +20,7 @@ internal static void deferHop(map<@string, ж<Outer>> mo) { GoFrame ᒐ = defaul
     mo["a"].EI = Ꮡ(new hoplib.EI());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     ref var o = ref heap<Outer>(new Outer(Ꮡ(new hoplib.EI())), out var Ꮡo);
     keep(Ꮡo);
     var old = o.EI;

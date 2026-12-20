@@ -198,13 +198,13 @@ partial struct setter<T> {
 
 internal static void set<T>(this ref setter<T> r, T x, nint _) { r.v = x.ΔCopy(); }
 
-internal static T laterArg<T>(T x, Func<nint> m) {
+internal static partial T laterArg<T>(T x, Func<nint> m) {
     x = x.ΔCopy();
 
     return pick(x, m());
 }
 
-internal static T laterMethod<T>(T x, Func<nint> m) {
+internal static partial T laterMethod<T>(T x, Func<nint> m) {
     x = x.ΔCopy();
 
     var r = new setter<T>(v: x.ΔCopy());
@@ -212,14 +212,14 @@ internal static T laterMethod<T>(T x, Func<nint> m) {
     return r.v.ΔCopy();
 }
 
-internal static T laterFunc<T>(T x, Func<nint> m) {
+internal static partial T laterFunc<T>(T x, Func<nint> m) {
     x = x.ΔCopy();
 
     var f = pick<T>;
     return f(x, m());
 }
 
-internal static nint /*n*/ gotoBack<T>(T x, T want, Func<nint> m) {
+internal static partial nint /*n*/ gotoBack<T>(T x, T want, Func<nint> m) {
     nint n = default;
     x = x.ΔCopy();
     want = want.ΔCopy();
@@ -244,7 +244,7 @@ internal static nint mutLaterS() {
     return 0;
 }
 
-internal static T bindLater<T>(slice<T> s, Func<nint> m) {
+internal static partial T bindLater<T>(slice<T> s, Func<nint> m) {
     var v = s[0].ΔCopy();
     return pick(v, m());
 }

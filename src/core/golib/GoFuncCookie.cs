@@ -42,7 +42,9 @@ namespace go;
 // LIFETIME, which is Go's
 //   A uintptr does not keep its referent alive in Go, so the registry holds delegates WEAKLY: a
 //   cookie resolves exactly while something else holds the func. nestedCall's own frame holds `f`
-//   across the call, which is the liveness the ruling records.
+//   across the call, which is the liveness the ruling records. A closure's ROW goes with it (ClosureWord's finalizer):
+//   every read of an interface holding a func mints its word, and a program that reads only the type word of a stream
+//   of closures would otherwise grow the registry by one row each.
 //
 // ONE WORD PER STATIC FUNCTION (sqlite-cs S1, docs/phase4/DESIGN-sqlite-cs-funcptr.md section 3.1)
 //   A delegate with no target is a converted top-level Go func. Go gives such a func ONE static
@@ -77,9 +79,31 @@ namespace go;
     private static readonly Dictionary<nuint, StaticFuncRow> s_rowOfWord = new();
     private static ulong s_next;
 
-    private sealed class CookieWord(nuint word)
+    private class CookieWord(nuint word)
     {
         public readonly nuint Word = word;
+    }
+
+    // The word a closure or a bound method value was minted. s_cookieOf holds it for exactly as long as the delegate lives,
+    // so its finalizer is the delegate's death, and takes the row with it. A word is never reused, so the row it removes
+    // is its own. The lock is safe here: nothing that holds it waits for a finalizer.
+    private sealed class ClosureWord(nuint word) : CookieWord(word)
+    {
+        ~ClosureWord()
+        {
+            lock (s_gate)
+                s_delegateOf.Remove(Word);
+        }
+    }
+
+    /// <summary>The closures and bound method values that have a row, live and not yet finalized alike (a guard's reading).</summary>
+    internal static int ClosureRows
+    {
+        get
+        {
+            lock (s_gate)
+                return s_delegateOf.Count;
+        }
     }
 
     // A static function's row, for the process: its word, the delegate it was first minted from, and
@@ -146,7 +170,7 @@ namespace go;
             }
 
             nuint word = NextWord();
-            s_cookieOf.Add(fn, new CookieWord(word));
+            s_cookieOf.Add(fn, new ClosureWord(word));
             s_delegateOf[word] = new WeakReference<Delegate>(fn);
             return word;
         }

@@ -71,8 +71,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Base {}
-    [GoValueClone("t")] public partial struct G<T> {}
-    public partial struct Inner {}
+    [GoBoxViews] [GoValueClone("t")] public partial struct G<T> {}
+    [GoBoxViews] public partial struct Inner {}
     public partial struct R {}
     public partial struct RV {}
     // </TypeAccessibility>

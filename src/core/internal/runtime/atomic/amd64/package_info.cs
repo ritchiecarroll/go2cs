@@ -101,16 +101,16 @@ public static partial class atomic_package
     // <TypeAccessibility>
     internal partial struct align64 {}
     internal partial struct noCopy {}
-    public partial struct Bool {}
-    public partial struct Float64 {}
-    public partial struct Int32 {}
-    public partial struct Int64 {}
-    public partial struct Pointer<T> {}
-    public partial struct Uint32 {}
-    public partial struct Uint64 {}
-    public partial struct Uint8 {}
-    public partial struct Uintptr {}
-    public partial struct UnsafePointer {}
+    [GoBoxViews] public partial struct Bool {}
+    [GoBoxViews] public partial struct Float64 {}
+    [GoBoxViews] public partial struct Int32 {}
+    [GoBoxViews] public partial struct Int64 {}
+    [GoBoxViews] public partial struct Pointer<T> {}
+    [GoBoxViews] public partial struct Uint32 {}
+    [GoBoxViews] public partial struct Uint64 {}
+    [GoBoxViews] public partial struct Uint8 {}
+    [GoBoxViews] public partial struct Uintptr {}
+    [GoBoxViews] public partial struct UnsafePointer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

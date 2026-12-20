@@ -20,16 +20,15 @@ internal static class PointerTypeTemplate
     // class beside the wrapper: a ref to the pointee, or a null ref for a nil pointer, which faults where Go's
     // dereference panics. A *T parameter the converter lowers to `ref T` takes `ref p.DerefOrNull()` at the call
     // site, and a named pointer argument is this wrapper rather than the box, whose extension is not found through
-    // the wrapper's conversion operator (TS row C18). An extension and not an instance member, because the zero
-    // value of a named pointer is a null reference: Go's `f(p)` with a nil p enters f and panics at its first
-    // dereference, after any side effect f performs first, and an instance call would fault at the call site.
+    // the wrapper's conversion operator (TS row C18). Go's `f(p)` with a nil p enters f and panics at its first
+    // dereference, after any side effect f performs first: a nil wrapper holds a null box, and the box's own
+    // DerefOrNull answers a null box with a null ref, which faults only where it is read.
     public static string DerefAlias(string scope, string className, string targetTypeName) =>
         $$"""
 
 
             [{{GeneratedCodeAttribute}}, {{HiddenAttribute}}, global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-            {{scope}} static ref {{targetTypeName}} DerefOrNull(this {{className}}? ʗp) =>
-                ref ʗp is null ? ref global::System.Runtime.CompilerServices.Unsafe.NullRef<{{targetTypeName}}>() : ref (({{PointerPrefix}}<{{targetTypeName}}>)ʗp).DerefOrNull();
+            {{scope}} static ref {{targetTypeName}} DerefOrNull(this {{className}} ʗp) => ref (({{PointerPrefix}}<{{targetTypeName}}>)ʗp).DerefOrNull();
         """;
 
     // A member the wrapper's own type NAME claims (CS0542) is spelled through Common.PointerWrapperMember, and the
@@ -37,20 +36,25 @@ internal static class PointerTypeTemplate
     public static string Generate(string className, string targetTypeName) =>
         Body(className, targetTypeName, member => PointerWrapperMember(className, member));
 
-    private static string Body(string className, string targetTypeName, System.Func<string, string> name) =>
-        $$"""
+    // The wrapper is a STRUCT over one box (option A, COORD 2026-12-15), so default(PT) -- a zero field, an array element,
+    // a `var` -- is Go's nil pointer, with a null box. Every member that reads the box reads `m_value ?? ж<T>.NilBox`,
+    // which for a nil PT is the element type's canonical nil box, so a nil PT answers exactly as a nil *T does: a
+    // dereference panics with Go's message, its address and order token are 0, and nothing is pinnable.
+    private static string Body(string className, string targetTypeName, System.Func<string, string> name)
+    {
+        string box = $"(m_value ?? {PointerPrefix}<{targetTypeName}>.NilBox)";
 
-                public override bool Equals(object? obj) => obj switch
-                {
-                    {{className}} other => m_value == other.m_value,
-                    // A null reference is the same Go nil pointer as the canonical typed nil instance.
-                    null => {{(name("IsNilPointer") == "IsNilPointer" ? "IsNilPointer" : "((INilPointer)this).IsNilPointer")}},
-                    _ => false
-                };
+        return $$"""
+
+                // Equality is the pointers' (the box's == answers a null box and the nil box alike), with no boxing:
+                // `p == q` is the operator below, and IEquatable keeps a map<PT, V> key off object.Equals.
+                public bool Equals({{className}} other) => m_value == other.m_value;
+
+                public override bool Equals(object? obj) => obj is {{className}} other && m_value == other.m_value;
 
                 public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
 
-                public ref {{targetTypeName}} {{name("Value")}} => ref m_value.Value;{{(name("Value") == "Value" ? "" : $"\r\n\r\n        ref {targetTypeName} IPointer<{targetTypeName}>.Value => ref m_value.Value;")}}
+                public ref {{targetTypeName}} {{name("Value")}} => ref {{box}}.Value;{{(name("Value") == "Value" ? "" : $"\r\n\r\n        ref {targetTypeName} IPointer<{targetTypeName}>.Value => ref {box}.Value;")}}
 
                 // The box's nil-check-free slot. The converter reads a dereference whose RESULT is
                 // itself reference-like (a map, slice, pointer...) through `ValueSlot` rather than
@@ -65,24 +69,50 @@ internal static class PointerTypeTemplate
                 // value-peeking IsNull above remains the dereference guard. See ж<T>.IsNilPointer.
                 public bool {{name("IsNilPointer")}} => m_value is null || m_value.IsNilPointer;{{(name("IsNilPointer") == "IsNilPointer" ? "" : "\r\n\r\n        bool INilPointer.IsNilPointer => m_value is null || m_value.IsNilPointer;")}}
 
-                // The CANONICAL typed nil instance for this named pointer type (see ж<T>.NilBox):
-                // every nil→'{{className}}' conversion yields this shared instance, so a typed nil
-                // boxed into an interface keeps its Go type and reference-compares equal across sites.
-                internal static {{className}} {{name("NilInstance")}} { get; } = new(nil);
-                
-                public {{PointerPrefix}}<TElem> {{name("of")}}<TElem>(FieldRefFunc<TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-                
-                public {{PointerPrefix}}<TElem> {{name("of")}}<TElem>(FieldRefFunc<{{targetTypeName}}, TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-                
-                public {{PointerPrefix}}<TElem> {{name("at")}}<TElem>(nint index) => m_value.at<TElem>(index);
+                // The pointer's identity, FORWARDED to the box: INilPointer's defaults answer `this`, and a boxed struct
+                // is a new `this` every time it is boxed. A finalizer keys on the referent (the pointee, as Go's does),
+                // and an address, an order token and a pin are the pointee's. GenTests' PointerWrapperForwardsTests
+                // fails if INilPointer or IPointer gains a default member this list does not forward.
+                nuint INilPointer.PointerOrderToken => {{box}}.PointerOrderToken;
 
-                public {{PointerPrefix}}<TElem> {{name("at")}}<TElem>(int index) => m_value.at<TElem>(index);
+                object INilPointer.ReferentObject => {{box}}.ReferentObject;
 
-                public {{PointerPrefix}}<TElem> {{name("at")}}<TElem>(ulong index) => m_value.at<TElem>(index);
+                nuint INilPointer.StableAddress() => ((INilPointer){{box}}).StableAddress();
 
-                {{FieldElementAt(targetTypeName, name("at"))}}
+                object? INilPointer.PinnableStorage => {{box}}.PinnableStorage;
+
+                bool INilPointer.IsPinnedAt(nuint address) => {{box}}.IsPinnedAt(address);
+
+                bool INilPointer.IsOrderTokenAt(nuint number) => {{box}}.IsOrderTokenAt(number);
+
+                object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer){{box}}).ReadReflectSlot();
+
+                void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer){{box}}).WriteReflectSlot(value);
+
+                // The typed nil for this named pointer type, kept as the spelling of `(PT)nil` (COORD 2026-12-16 Q2): a
+                // struct's nil is its zero value, so every site that names it answers default(PT).
+                internal static {{className}} {{name("NilInstance")}} => default;
+                
+                public {{PointerPrefix}}<TElem> {{name("of")}}<TElem>(FieldRefFunc<TElem> fieldRefFunc) => {{box}}.of(fieldRefFunc);
+                
+                public {{PointerPrefix}}<TElem> {{name("of")}}<TElem>(FieldRefFunc<{{targetTypeName}}, TElem> fieldRefFunc) => {{box}}.of(fieldRefFunc);
+                
+                public {{PointerPrefix}}<TElem> {{name("at")}}<TElem>(nint index) => {{box}}.at<TElem>(index);
+
+                public {{PointerPrefix}}<TElem> {{name("at")}}<TElem>(int index) => {{box}}.at<TElem>(index);
+
+                public {{PointerPrefix}}<TElem> {{name("at")}}<TElem>(ulong index) => {{box}}.at<TElem>(index);
+
+                {{FieldElementAt(targetTypeName, name("at"), box)}}
 
                 static {{targetTypeName}} IPointer<{{targetTypeName}}>.operator ~(IPointer<{{targetTypeName}}> value) => value.Value;
+
+                // Its core pointer (golib ICorePointer), for a type parameter whose core type is *T: `(*T)(p)` is `p.Box`, the
+                // box this wrapper holds (null for a nil wrapper, as the outbound conversion operator gives), and `P(q)` is
+                // `P.FromBox(q)`, which wraps q.
+                {{PointerPrefix}}<{{targetTypeName}}> ICorePointer<{{className}}, {{targetTypeName}}>.Box => m_value;{{(name("ValueSlot") == "ValueSlot" ? "" : $"\r\n\r\n        ref {targetTypeName} ICorePointer<{className}, {targetTypeName}>.ValueSlot => ref {box}.ValueSlot;")}}
+
+                static {{className}} ICorePointer<{{className}}, {{targetTypeName}}>.FromBox({{PointerPrefix}}<{{targetTypeName}}> box) => new(box);
 
                 // Both INBOUND conversions defer to the box's own operator as well, for the mirror reason:
                 // an address converted into a pointer must ALIAS that address. Reading `*(T*)value` into
@@ -97,19 +127,19 @@ internal static class PointerTypeTemplate
                 // token refuses by design (Q44 §10.3 arm 2a) although the token IS its address, and
                 // for managed storage it is an unpinned, unregistered `fixed` address. The box's
                 // operator returns a native address unread, 0 for nil, and pins and registers the rest.
-                // A nil wrapper can be a C# null (`P np = default;`), so both read the box with `?.`:
-                // the box's operators answer a null box as nil (0 and null), where `value.m_value` faulted.
-                public static unsafe implicit operator uintptr({{className}} value) => (uintptr)value?.m_value;
+                // A nil wrapper holds a null box, which the box's operators answer as nil (0 and null).
+                public static unsafe implicit operator uintptr({{className}} value) => (uintptr)value.m_value;
                 
                 public static unsafe implicit operator {{className}}(void* value) => new {{className}}(({{PointerPrefix}}<{{targetTypeName}}>)value);
                 
-                public static unsafe implicit operator void*({{className}} value) => (void*)value?.m_value;
+                public static unsafe implicit operator void*({{className}} value) => (void*)value.m_value;
         """;
+    }
 
     // The box's field-element address overloads (ж<T>.at(field, index)), forwarded: the converter spells `&q.a[1]` off
     // a pointer to a struct with an array or slice field `q.at(St.Ꮡa, 1)`, and a NAMED pointer is this wrapper rather
     // than the box, so without them that address was CS1501 (COORD 12-02; AddressOfFieldOffExplicitDeref).
-    private static string FieldElementAt(string targetTypeName, string at)
+    private static string FieldElementAt(string targetTypeName, string at, string box)
     {
         string[] fields =
         [
@@ -123,7 +153,7 @@ internal static class PointerTypeTemplate
         foreach (string index in new[] { "int", "ulong", "nint" })
         {
             foreach (string field in fields)
-                members.Add($"public {PointerPrefix}<TElem> {at}<TElem>({field} field, {index} index) => m_value.at<TElem>(field, index);");
+                members.Add($"public {PointerPrefix}<TElem> {at}<TElem>({field} field, {index} index) => {box}.at<TElem>(field, index);");
         }
 
         return string.Join("\r\n\r\n        ", members);

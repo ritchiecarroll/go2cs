@@ -78,7 +78,7 @@ public static partial class testlog_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct panicOnExit0ᴛ1 {}
+    [GoBoxViews] internal partial struct panicOnExit0ᴛ1 {}
     public partial interface Interface {}
     // </TypeAccessibility>
 

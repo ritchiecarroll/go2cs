@@ -228,7 +228,7 @@ const (
 	diagnosticStructLoadCycleRefused = "GO2CS2021"
 
 	// diagnosticGenericNamedPointerRefused: a generic named pointer type (`type G[T any] *T`), or a defined type over an
-	// instantiation of one. Its pointer class takes no type parameters, so the package would not compile; the
+	// instantiation of one. Its pointer struct takes no type parameters, so the package would not compile; the
 	// conversion is refused, naming the declaration (genericNamedPointerRefusal.go).
 	diagnosticGenericNamedPointerRefused = "GO2CS2022"
 
@@ -248,6 +248,11 @@ const (
 	// generic declaration would not compile; the conversion is refused, naming the declaration and its type parameter
 	// (funcTypeParamRefusal.go).
 	diagnosticFuncTypeParamRefused = "GO2CS2025"
+
+	// diagnosticMethodValuePastPointerRefused: a method value, or a deferred or spawned call, of a value method promoted
+	// through a pointer embed past another package's UNEXPORTED embed. Go binds a copy of the value the method is declared
+	// on, and the converted code cannot name the unexported embed to take it (methodValuePastPointerRefusal.go).
+	diagnosticMethodValuePastPointerRefused = "GO2CS2026"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

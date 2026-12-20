@@ -13,11 +13,11 @@ internal static map<K, V> pair<K, V>(K k, V v) {
     return new map<K, V>{[k.ΔCopy()] = v.ΔCopy()};
 }
 
-internal static void show(any f) {
+internal static partial void show(any f) {
     fmt.Println("show:", reflect.TypeOf(f).String());
 }
 
-internal static @string apply(Func<any, @string> f, any v) {
+internal static partial @string apply(Func<any, @string> f, any v) {
     return f(v);
 }
 
@@ -31,7 +31,7 @@ internal static any returned() {
     return pick<@string>;
 }
 
-internal static void main() {
+internal static partial void main() {
     var pf = pick<@string>;
     fmt.Println("control:", reflect.TypeOf((pf).OrTypedNilFunc()).String(), pf(["a", "b", "c"]));
 

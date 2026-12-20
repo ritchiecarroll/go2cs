@@ -15,7 +15,7 @@ partial struct Conn {
     internal @string label;
 }
 
-public static @string RemoteAddr(this Conn c) { return c.label + "@"u8 + c.ΔConn.RemoteAddr(); }
+public static partial @string RemoteAddr(this Conn c) { return c.label + "@"u8 + c.ΔConn.RemoteAddr(); }
 
 partial struct Writer {
     /*embed*/ public io_package.Writer ΔWriter;
@@ -30,7 +30,7 @@ partial struct Context {
     internal @string tag;
 }
 
-public static any Value(this Context c, any key) {
+public static partial any Value(this Context c, any key) {
     if (AreEqual(key, tagKey)) {
         return c.tag;
     }
@@ -46,7 +46,7 @@ partial struct Reader {
     /*embed*/ public ж<strings_package.Reader> ΔReader;
 }
 
-internal static void useConn(@string name, shapes.Conn c) {
+internal static partial void useConn(@string name, shapes.Conn c) {
     var (n, err) = c.Write(slice<byte>("ping"u8));
     fmt.Println(name, "write", n, err);
 
@@ -63,7 +63,7 @@ internal static void useConn(@string name, shapes.Conn c) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string missingˢ = "missing"u8;
 
-internal static void main() {
+internal static partial void main() {
     useConn("value", new Conn(ΔConn: new shapes.PipeжConn(shapes.NewPipe("v")), label: "val"));
 
     var pc = Ꮡ(new Conn(ΔConn: new shapes.PipeжConn(shapes.NewPipe("p")), label: "ptr"));

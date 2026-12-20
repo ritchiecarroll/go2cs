@@ -26,7 +26,7 @@ namespace go;
 //   which is one implementation of these — the standard one, not the only one.
 //
 // WHY THAT DISTINCTION IS REAL AND NOT BOOKKEEPING
-//   A Go named pointer type (`type P *T`) is emitted as a GENERATED WRAPPER CLASS, not as a ж<T>,
+//   A Go named pointer type (`type P *T`) is emitted as a GENERATED WRAPPER STRUCT over a ж<T>, not as a ж<T>,
 //   and it implements these same interfaces. So every rule stated here has at least two
 //   implementers, and a rule that is really about the box belongs on the box. That is the test for
 //   adding to this file: does EVERY pointer representation owe this answer? If yes it belongs on
@@ -173,7 +173,7 @@ namespace go;
 
 /// <summary>
 /// Non-generic pointer-nilness surface: implemented by <see cref="ж{T}"/> and the generated
-/// named-pointer wrapper classes, so runtime machinery holding a pointer only as <see cref="object"/>
+/// named-pointer wrapper structs, so runtime machinery holding a pointer only as <see cref="object"/>
 /// (equality tails, the reflection bridge's <c>IsNil</c>/<c>Elem</c> probes) can ask the STRUCTURAL
 /// nil question without reflection. See <see cref="ж{T}.IsNilPointer"/> for the structural-vs-
 /// value-peeking distinction.
@@ -493,6 +493,41 @@ internal readonly struct AnyElementArrayViewCheck : IArrayViewCheck
     /// <param name="value">Pointer value to dereference.</param>
     /// <returns>Dereferenced pointer value.</returns>
     static abstract T operator ~(IPointer<T> value);
+}
+
+/// <summary>
+/// Defines a pointer type whose core type is <c>*</c><typeparamref name="T"/>: the box <see cref="ж{T}"/> itself and every
+/// named pointer type over it (<c>type P *T</c>), which go2cs-gen emits as its own type.
+/// </summary>
+/// <typeparam name="TSelf">The implementing pointer type.</typeparam>
+/// <typeparam name="T">Type the pointer points to.</typeparam>
+/// <remarks>
+/// A type parameter whose type set is all pointers with one core type, <c>[P ~*T]</c> or <c>[P *T | Q]</c>, is not erased
+/// to the box, since its type argument may be a named pointer type. The converter constrains it to this interface, so
+/// that Go's conversions between <c>P</c> and <c>*T</c> are members rather than casts, which C# cannot write between a type
+/// parameter and a class: <c>(*T)(p)</c> is <c>p.Box</c> and <c>P(q)</c> is <c>P.FromBox(q)</c>. Both members are
+/// representation-neutral: <see cref="Box"/> reads the implementer's box, and <see cref="FromBox"/> is a static factory,
+/// which a class or a struct implements alike.
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)] public interface ICorePointer<TSelf, T> : IPointer<T> where TSelf : ICorePointer<TSelf, T>
+{
+    /// <summary>
+    /// Gets the box this pointer holds, <c>(*T)(p)</c>; the nil pointer gives the nil box.
+    /// </summary>
+    ж<T> Box { get; }
+
+    /// <summary>
+    /// Gets the slot this pointer names without its nil check, as <see cref="ж{T}.ValueSlot"/> does: the converter
+    /// reads a dereference whose result is itself reference-like through it.
+    /// </summary>
+    ref T ValueSlot { get; }
+
+    /// <summary>
+    /// Converts a box to this pointer type, <c>P(q)</c>; the nil box gives this type's nil pointer.
+    /// </summary>
+    /// <param name="box">The box to convert.</param>
+    /// <returns>The pointer of this type that holds <paramref name="box"/>.</returns>
+    static abstract TSelf FromBox(ж<T> box);
 }
 
 /// <summary>

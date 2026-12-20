@@ -93,7 +93,7 @@ public static partial class bzip2_package
     internal partial struct huffmanSymbolLengthPair {}
     internal partial struct huffmanTree {}
     internal partial struct moveToFrontDecoder {}
-    [GoValueClone("c")] internal partial struct reader {}
+    [GoBoxViews] [GoValueClone("c")] internal partial struct reader {}
     public partial struct StructuralError {}
     // </TypeAccessibility>
 

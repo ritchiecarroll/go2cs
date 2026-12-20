@@ -24,7 +24,7 @@ internal partial interface commandContext_type /*dyn*/ :
     (nint, bool) Deadline();
 }
 
-internal static void commandContext(TB t) {
+internal static partial void commandContext(TB t) {
     var (td, ok) = t._<commandContext_type>(ᐧ); if (ok) {
         var (d, _) = td.Deadline();
         fmt.Println("Name:", td.Name(), "deadline:", d);
@@ -45,7 +45,7 @@ internal partial interface direct_type /*dyn*/ {
     @string Kind();
 }
 
-internal static void direct(any v) {
+internal static partial void direct(any v) {
     var (d, ok) = v._<direct_type>(ᐧ); if (ok) {
         d.@private();
         fmt.Println("direct:", d.Kind());

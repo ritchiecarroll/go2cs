@@ -61,7 +61,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCAAoQgoKCgpSogoKSkoKCopCSkoKCqIKCgoKolNiCgoKCgoKCgoKogoKSkpKCqIKCgqKSkpKShIKSkpKCggAJDoKCgoKCgoKCgqiCgoKCgoKCpoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "201-203:1;205-208:2;206-206:2.1;243-246:1;254-259:1;262-265:2", "", "229=Invoke/1/1/2;278=Invoke/1/1/3;291=Invoke/1/1/5;304=Invoke/1/1/3", "", "239:57,240:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoaACEmqIKCgoKmgoKmgoKmooKmgoKCgqaCgoKCgqaCgoKCpoKCgoKCgoKogoKCgoKCpoKCgu7qgoKCgpSCgoIADhKCgoKClIKCgpSCgoLcpIKCpoKCgpSCggAMEoKCgoKCAAoQgoKCgpSogoKSkoKCopCSkoKCqIKCgoKolNiCgpKCgoKSgoKogoKSkpKCqIKCgqKSkpKShIKSkpKCggAJDoKCkoKCgoKSgqiCgoKCgoKCpoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgg==", "201-203:1;205-208:2;206-206:2.1;243-246:1;254-259:1;262-265:2", "", "229=Invoke/1/1/2;280=Invoke/1/1/3;293=Invoke/1/1/5;306=Invoke/1/1/3", "", "239:57,240:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,13 +79,13 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct counter {}
     internal partial struct holder {}
-    internal partial struct mid {}
-    [GoValueClone("mids")] internal partial struct outer {}
-    internal partial struct pmid {}
-    [GoValueClone("mids")] internal partial struct pouter {}
-    [GoValueClone("cells")] internal partial struct row {}
+    [GoBoxViews] internal partial struct mid {}
+    [GoBoxViews] [GoValueClone("mids")] internal partial struct outer {}
+    [GoBoxViews] internal partial struct pmid {}
+    [GoBoxViews] [GoValueClone("mids")] internal partial struct pouter {}
+    [GoBoxViews] [GoValueClone("cells")] internal partial struct row {}
     internal partial struct sh {}
-    [GoValueClone("Δslots")] internal partial struct slots {}
+    [GoBoxViews] [GoValueClone("Δslots")] internal partial struct slots {}
     internal partial struct wrap {}
     internal partial struct wrap2 {}
     public partial struct A1 {}
@@ -95,14 +95,14 @@ public static partial class main_package
     public partial struct Arr {}
     [GoValueClone("e")] public partial struct E {}
     [GoValueClone("e")] public partial struct E3 {}
-    [GoValueClone("f")] public partial struct El {}
-    public partial struct Elp {}
+    [GoBoxViews] [GoValueClone("f")] public partial struct El {}
+    [GoBoxViews] public partial struct Elp {}
     public partial struct Ep {}
     public partial struct Grid {}
     [GoValueClone("a")] public partial struct Hp {}
-    public partial struct O {}
-    [GoValueClone("f")] public partial struct R {}
-    [GoValueClone("E3")] public partial struct R3 {}
+    [GoBoxViews] public partial struct O {}
+    [GoBoxViews] [GoValueClone("f")] public partial struct R {}
+    [GoBoxViews] [GoValueClone("E3")] public partial struct R3 {}
     public partial struct Row {}
     public partial struct S {}
     public partial struct Sa {}

@@ -98,7 +98,7 @@ internal static PipeConn _ᴛ1ʗ = new pipeжPipeConn(((ж<pipe>)nil));
 internal static PipeConn _ᴛ2ʗ = new msgPipeжPipeConn(((ж<msgPipe>)nil));
 internal static Δnet.Conn _ᴛ3ʗ = new msgPipeжConn(((ж<msgPipe>)nil));
 
-internal static void use(PipeConn c) {
+internal static partial void use(PipeConn c) {
     (_, _) = c.Write(slice<byte>("hi"u8));
     var b = new slice<byte>(4);
     var (n, _) = c.Read(b);
@@ -133,7 +133,7 @@ partial interface bumper {
     nint bump();
 }
 
-internal static void main() {
+internal static partial void main() {
     var f1 = Ꮡ(new rawFile());
     use(new pipeжPipeConn(Ꮡ(new pipe(rawFile: f1, path: @"\.\pipe\a"))));
     var evalᴛ1 = f1.rd.t.Unix();

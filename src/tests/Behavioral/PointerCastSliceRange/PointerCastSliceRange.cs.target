@@ -44,7 +44,7 @@ internal static void main() {
     _ = op;
 }
 
-/*[4]*/ partial class opaque /*ж<array<nint>>*/;
+/*[4]*/ partial struct opaque /*ж<array<nint>>*/;
 
 internal static bool never;
 

@@ -14,7 +14,7 @@ partial interface DecapKey<E>
     E EncapsulationKey();
 }
 
-public static void RoundTrip<E, D>(@string name, Func<(D, error)> generate, Func<slice<byte>, (E, error)> newEncap)
+public static partial void RoundTrip<E, D>(@string name, Func<(D, error)> generate, Func<slice<byte>, (E, error)> newEncap)
     where E : EncapKey
     where D : DecapKey<E>
 {

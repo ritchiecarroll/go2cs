@@ -140,6 +140,11 @@ func getProjectName(importPath string, options Options) (string, string) {
 				// case it was ever needed for.
 				truncatedFallback := ""
 
+				// The nearest command above the package names it when no module root is found, even after a
+				// folder with no Go files below that command set a shorter fallback first: the command stopped the
+				// walk before, so its name is the one a tree with no go.mod kept.
+				commandFallback := false
+
 				for {
 					parentDir := filepath.Dir(currentPath)
 
@@ -175,16 +180,30 @@ func getProjectName(importPath string, options Options) (string, string) {
 
 						break
 					} else if hasMainPackageFile(currentPath, options) {
-						// Found a command main.go, get relative path from its directory to import path
-						relPath := getRelativePath(importPath, currentPath)
+						// A command's main.go ABOVE the package is a FALLBACK name too, never a stop, for the
+						// reason a directory with no Go files is one (issue #35, below): a module keeps
+						// importable packages under its commands' directories (`examples/middleware/
+						// httpmiddleware` under client_golang's `examples/middleware` main, `cmd/tool/internal/x`).
+						// Stopping here named such a package from the command's directory alone, `middleware.
+						// httpmiddleware` in `namespace go`, while every importer spells its import path, `using
+						// httpmiddleware = go.github.com.prometheus.client_golang.examples.middleware.
+						// httpmiddleware_package;`, a namespace nothing declared (CS0234). The go.mod above, when
+						// there is one, names it by its import path like every other package of the module; a
+						// command tree with no module root keeps the name this arm produced, whatever fallback a
+						// folder with no Go files below it set (`tool/gap/sub` stays `tool.gap.sub`, not `sub`).
+						if !commandFallback {
+							if relPath := getRelativePath(importPath, currentPath); relPath != "" {
+								truncatedFallback = filepath.Base(currentPath) + "." + relPath
+							} else {
+								truncatedFallback = filepath.Base(currentPath)
+							}
 
-						if relPath != "" {
-							importPath = filepath.Base(currentPath) + "." + relPath
-						} else {
-							importPath = filepath.Base(currentPath)
+							commandFallback = true
 						}
 
-						break
+						lastGoFilePath = currentPath
+
+						continue
 					} else if !hasGoFiles(currentPath) {
 						// No Go files in this directory: record the last directory that had them as
 						// the fallback name and keep looking for the module root above. Frozen at
@@ -210,13 +229,7 @@ func getProjectName(importPath string, options Options) (string, string) {
 		}
 	}
 
-	importPath = strings.ReplaceAll(importPath, "\\", "/")
-	importPath = strings.TrimPrefix(importPath, "/")
-	importPath = trimGo2CSModulePrefix(importPath)
-
-	// Replace path separators with dots
-	parts := strings.Split(importPath, "/")
-
+	parts := projectNameParts(importPath)
 	projectName := strings.Join(parts, ".")
 	namespace := RootNamespace
 
@@ -264,12 +277,33 @@ const go2csModulePrefix = "go2cs/"
 //     must contain a dot, because it is a host name; `go2cs` has none, so the marker is repo-private
 //     by construction and eliding it cannot swallow a real dependency's first segment.
 //
-// It is deliberately NOT applied to a path recovered from a DIRECTORY rather than declared by a
-// go.mod (getImportPackageInfo's build.Import arm, whose canonical path is GOROOT/src- or
-// GOPATH-relative). This is a module-path rule; a directory that merely happens to sit under a
-// `go2cs` folder is not a module declaring that path.
+// What that retired, and what it did not. The NAMESPACE asymmetry above is retired on both sides.
+// The PROJECT FILE name was not, until projectNameParts: getImportPackageInfo's build.Import arm named
+// a reference from the untrimmed path, on the belief that its path is always GOROOT/src- or
+// GOPATH-relative and so directory-recovered. It is not: run from INSIDE a module, go/build resolves
+// a same-module import through the go command, and the path it answers with is the go.mod-declared
+// one. So `module go2cs/X` importing `go2cs/X/lib` referenced lib/go2cs.X.lib.csproj from inside the
+// package directory (the behavioral runner's working directory) and lib/X.lib.csproj from anywhere
+// else, while lib itself always emits X.lib.csproj. No committed row had the shape -- every go2cs/
+// row with a sub-package gives it its own go.mod and a replace, and every same-module one is bare --
+// so the 46 bare modules are no longer needed for either reason, and none is respelled.
+//
+// The marker is still NOT elided from a package's recorded Go IMPORT PATH (PackageInfo.ImportPath,
+// GoPackage's ImportPath): that is the package's Go identity, not a C# name.
 func trimGo2CSModulePrefix(importPath string) string {
 	return strings.TrimPrefix(importPath, go2csModulePrefix)
+}
+
+// projectNameParts is THE derivation of a package's C# naming parts from its import path: separators
+// normalized, the go2cs/ marker elided, one part per path element. getProjectName (the DECLARATION
+// side, which names the emitted project) and getImportPackageInfo (a REFERENCE side) both name through
+// it, so a reference to a package names the project that package emits, whichever route resolved it.
+func projectNameParts(importPath string) []string {
+	importPath = strings.ReplaceAll(importPath, "\\", "/")
+	importPath = strings.TrimPrefix(importPath, "/")
+	importPath = trimGo2CSModulePrefix(importPath)
+
+	return strings.Split(importPath, "/")
 }
 
 // maxRelativeProjectPath bounds, by construction, the length of a generated project's path RELATIVE
@@ -433,6 +467,23 @@ func hasGoFiles(dirPath string) bool {
 	return len(matches) > 0
 }
 
+// importContext is go/build's default context with Dir set to the directory of the package being converted, so an
+// import resolves as it does from inside that package's module, wherever the converter was started.
+//
+// For a module import go/build runs `go list` in its context's Dir, or in the process's working directory when Dir is
+// empty, and that directory decides the main module; Import's srcDir does not (it only turns modules off inside
+// GOROOT/src and anchors vendor lookups). With Dir empty, the converter's output depended on where it was started:
+// run from inside the importing module a sub-package import resolved here, run from anywhere else it failed and fell
+// through to getLocalModulePackageInfo, and the two did not always agree (ForeignCarrierVersionedPath, whose
+// sub-package sits in the directory inf.v0, lost its carrier adapter and GoImplement record from src/go2cs). Before
+// any package is loaded packageSourceDir is empty and Dir stays empty, as before.
+func importContext() *build.Context {
+	context := build.Default
+	context.Dir = packageSourceDir
+
+	return &context
+}
+
 // getImportPackageInfo returns information about whether the packages are from the standard
 // library and their physical directories.
 //
@@ -459,7 +510,7 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 			}
 		}
 
-		pkg, err := build.Import(importPath, "", build.FindOnly)
+		pkg, err := importContext().Import(importPath, "", build.FindOnly)
 
 		// go/build (GOPATH-based) cannot resolve a LOCAL/USER module reached via a `replace`
 		// directive or otherwise outside GOPATH/GOROOT. Fall back to the module-aware go/packages
@@ -476,6 +527,18 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 
 		// Standard library packages are located in GOROOT
 		isStdLib := pkg.Goroot && !build.IsLocalImport(importPath)
+
+		// A module-cache dependency takes the loader's mapping: a version-free $(go2csPath)pkg/<import-path>,
+		// where ModuleConverter writes it. go/build resolves one from inside the importing module (importContext),
+		// and the GOPATH/pkg rewrite below would keep the cache's <module>@<version> segment, or emit a relative
+		// path into the read-only cache when GOMODCACHE sits outside GOPATH. Stdlib goes first: a
+		// GOTOOLCHAIN-installed toolchain lives in the module cache too.
+		if !isStdLib && isPathUnder(pkg.Dir, goModCacheDir()) {
+			if info, ok := getLocalModulePackageInfo(importPath, options); ok {
+				result[importPath] = info
+				continue
+			}
+		}
 
 		sourceDir := pkg.Dir
 		var targetDir string
@@ -506,7 +569,7 @@ func getImportPackageInfo(importPaths []string, options Options) map[string]Pack
 		}
 
 		importPathParts := strings.Split(canonicalImportPath, "/")
-		packageName := strings.Join(importPathParts, ".")
+		packageName := strings.Join(projectNameParts(canonicalImportPath), ".")
 		projectReference := emittedProjectReference(targetDir, projectFileBaseName(packageName)+".csproj")
 
 		// The Go package NAME qualifies references in code and keys the package's imported aliases; the path's

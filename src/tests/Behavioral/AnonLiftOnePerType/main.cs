@@ -6,7 +6,7 @@ using AnonLiftOnePerType;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var h = lib.Mk(1);
     fmt.Println(h.V.A(), h.V.B());
 

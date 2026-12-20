@@ -416,7 +416,7 @@ public static class GoPointerWords
     /// <summary>
     /// The post-projection check (design 18.7 finding 1): whether <paramref name="word"/>, the number a store took through
     /// the pinning projection, names <paramref name="referent"/> as storage that stays put while the word is published:
-    /// a native alias, the zerobase, an order token, or an address the referent's box (or the Go value it was derived
+    /// a native alias, the zerobase, an order token, a func's cookie, or an address the referent's box (or the Go value it was derived
     /// from) holds still. A pinned address that is also a TAG is refused by name (design decision (B), 2026-11-20).
     /// </summary>
     public static bool NamesHeldStorage(object referent, nuint word)
@@ -431,7 +431,8 @@ public static class GoPointerWords
             return true;
         }
 
-        if (word == GoZeroBase.Address || pinnedAt)
+        // A func's word is its cookie: the number is the func, wherever it lies, and the entry keeps the func alive.
+        if (word == GoZeroBase.Address || pinnedAt || GoFuncCookie.IsCookie(word))
             return true;
 
         if (referent is IGoReflectBox { NativeAddress: not 0 })

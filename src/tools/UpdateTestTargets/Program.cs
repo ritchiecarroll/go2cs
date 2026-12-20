@@ -401,7 +401,7 @@ if (args.Contains("--createTargetFiles"))
         // needs no golden -- warning about it would be noise, not signal.
         foreach (string goSrcFile in BehavioralPackages.ProductionGoFiles(projPath))
         {
-            string transpiledFile = Path.Combine(projPath, $"{Path.GetFileNameWithoutExtension(goSrcFile)}.cs");
+            string transpiledFile = ConvertedFileNames.CsFileFor(Path.Combine(projPath, Path.GetFileName(goSrcFile)));
             string targetFile = $"{transpiledFile}.target";
 
             if (!File.Exists(transpiledFile))

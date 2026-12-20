@@ -49,11 +49,7 @@ public class InterfaceHeaderDirectKindTests
     }
 
     [TestMethod]
-    public void ANilMapsDataWordIsNotNil()
-    {
-        // The fork's directWords test. Go answers nil here, and the fork's LikePtr is then true, as the original's is.
-        Assert.IsFalse(DataWord(default(map<nint, nint>)) == nil);
-    }
+    public void ANilMapsDataWordIsNil() => Assert.IsTrue(DataWord(default(map<nint, nint>)) == nil);
 
     [TestMethod]
     public void AMapIsReadThroughItsDataWord()

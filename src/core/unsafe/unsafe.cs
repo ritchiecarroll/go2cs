@@ -229,12 +229,12 @@ internal static class PointerOfWordRegistration {
 }
 
 // Registers the one instantiation of golib's interface-words view that can apply, an interface variable read as
-// [2]unsafe.Pointer (go-toml's MakeTypeID; ж.InterfaceWordsBox.cs), with this package's FromBoxObject as the factory of
+// [2]unsafe.Pointer (go-toml's MakeTypeID; ж.InterfaceWordsBox.cs), with this package's FromInterfaceWord as the factory of
 // each word. golib cannot name array<Pointer>, and naming the box from its generic number conversion built it for every
 // pointee type under Native AOT (COORD 20261212T174306Z).
 internal static class InterfaceWordsRegistration {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromBoxObject(box));
+    internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromInterfaceWord(box));
 }
 
 public class Pointer : StandardBox<uintptr>, IUnsafePointer {
@@ -436,7 +436,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         nuint number = Value.Value;
 
-        return ManagedPointerTokens.IsTaggedToken(number) ? number : ReferentToken(referent);
+        // A func's word is its cookie, whichever box carries it: one func read from two interfaces is one pointer.
+        return ManagedPointerTokens.IsTaggedToken(number) || GoFuncCookie.IsCookie(number) ? number : ReferentToken(referent);
     }
 
     public override int GetHashCode()
@@ -599,6 +600,29 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return new Pointer((uintptr)face.NativeAddress, box);
 
         return new Pointer((uintptr)face.TransientSlotAddress(), box);
+    }
+
+    // A word of an interface value (golib's InterfaceHeaders.WordSourcesOf names its source). A program may keep the number
+    // alone (reflect2 and go-json key a cache on uintptr(type word)), so a pointer or a type descriptor answers the number
+    // `unsafe.Pointer(p)` has, a map, channel or func the number of its one word, and an unsafe.Pointer is its own word. Only
+    // the copy of any other value keeps FromBoxObject's transient slot address, which changes after a collection.
+    public static Pointer FromInterfaceWord(object? source)
+    {
+        switch (source)
+        {
+            case Pointer held:
+                return held;
+            case null or INilPointer { IsNilPointer: true }:
+                return new Pointer(nil);
+            case InterfaceWordCopy { Number: { } number } word:
+                return new Pointer((uintptr)number, word.Box);
+            case InterfaceWordCopy copy:
+                return FromBoxObject(copy.Box);
+            case INilPointer pointer:
+                return new Pointer((uintptr)pointer.StableAddress(), source);
+            default:
+                throw new global::System.ArgumentException($"unsafe.Pointer.FromInterfaceWord: {source.GetType()} is not a pointer box", nameof(source));
+        }
     }
 
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
@@ -1292,12 +1316,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // Whether p came straight from a mint over a MANAGED box and holds an address for it: FromBox, FromBoxObject or
     // FromPinnedBox over storage that has one. Such a pointer names its source at offset 0 by construction, because
     // every derivation replaces the source (Add carries the native box NativeDerivation.Moved made). A zerobase
-    // pointer, a native alias and a token (tagged; its arithmetic keeps the source, see Add) are not this case.
+    // pointer, a native alias, a func's word and a token (tagged; its arithmetic keeps the source, see Add) are not this case.
     private static bool NamesAManagedSourceByAddress(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source)
     {
         source = p.m_retainedSource as IGoReflectBox;
 
-        return source is { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } && !ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value);
+        return source is { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } && !ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) && !GoFuncCookie.IsCookie((nuint)p.Value.Value);
     }
 
     // Whether p names its MANAGED source at offset 0, by address (NamesAManagedSourceByAddress) or by the source's own
@@ -1313,7 +1337,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         nuint number = (nuint)p.Value.Value;
 
-        return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number;
+        return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number || ManagedPointerTokens.IsHeldWord(source, number);
     }
 
     // The number a derivation from p starts at (design 10.1): for a pointer that names a managed box by address, the
@@ -1689,7 +1713,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (held is INilPointer pointer)
             return new Pointer((uintptr)pointer.StableAddress(), held);
 
-        return new Pointer((uintptr)ManagedPointerTokens.IdentityToken(held!), held);
+        return new Pointer((uintptr)(ManagedPointerTokens.OneWordNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
 
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
@@ -1865,7 +1889,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                     lock (variable)
                     {
                         // The words compared are the projections a load and a store take: the held pointer's and old's.
-                        if ((nuint)BaseOf(LoadVariable(variable)).Value != ((old is null || old.IsNull) ? 0 : (nuint)BaseOf(old).Value))
+                        // A NIL held pointer is the zero word, as a nil old is: BaseOf answers the number a pointer
+                        // names, and Nil names none (its Value is a nil dereference). protobuf's opaque-API
+                        // AtomicInitializePointer swaps into an empty lazy field exactly this way, `CAS(&x.f, nil, v)`.
+                        Pointer held = LoadVariable(variable);
+
+                        if ((held.IsNull ? 0 : (nuint)BaseOf(held).Value) != ((old is null || old.IsNull) ? 0 : (nuint)BaseOf(old).Value))
                             return false;
 
                         StoreVariable(variable, @new);
@@ -2408,6 +2437,31 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // differently-typed array (a T[] view over another element type does not exist in the managed
     // model). Reading the n elements through the pinned referent is still exact; writes through the
     // result do not reach the source.
+    //
+    // ONE VARIABLE of the element's own type, `unsafe.Slice(&k, 1)` with k an int: a box over an unmanaged T keeps its
+    // value in a one-element pinnable array (StandardBox's slot), so the slice aliases that array, as Go's aliases k. The
+    // copy below read a snapshot instead: a write through s[0] did not reach k, nor a write to k s[0] (COORD 005734Z,
+    // item 2). Only where the pointer names that array's first element, so a field's container is never taken for it.
+    if (n <= 1 && ptr.PinnableStorage is T[] { Length: > 0 } own &&
+        System.Runtime.CompilerServices.Unsafe.AreSame(ref ptr.ValueSlot, ref own[0]))
+        return new slice<T>(own, 0, n, n);
+
+    // An element that holds a reference has no such read: a span over its storage cannot be made (the
+    // CLR refuses it with an ArgumentException, which no recover reaches and which ended the program),
+    // and a copy would be silently wrong, since Go's slice aliases the elements and a write through it is
+    // seen through the source. Such elements alias only a Go slice or array of their own type (the window
+    // above): a variable, a field, and elements of another type have no array to alias here, since a box
+    // holds a managed value inline. `unsafe.Slice(&x, 1)` with `x := &n`, and `unsafe.Slice((**int)(unsafe
+    // .Pointer(&s[0])), n)` over a []PT with `type PT *int` (COORD 165611Z and 005734Z, the reviewer's RD6),
+    // are refused by name instead. A zero length is Go's empty slice, which aliases nothing.
+    if (System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+    {
+        if (n == 0)
+            return new slice<T>(System.Array.Empty<T>());
+
+        throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: elements that hold references are viewed only in a Go slice or array of {GoReflect.GoTypeName(typeof(T))} here, and ptr points into none (a variable, a field, or elements of another type)");
+    }
+
     fixed (T* pointer = &ptr.Value)
         return new slice<T>(new ReadOnlySpan<T>(pointer, n));
 }
@@ -2660,6 +2714,49 @@ public static class ArrayPointer<T> {
 
         for (nint i = copy(window, value[..]); i < window.Length; i++)
             window[i] = default!;
+    }
+
+    // A RANGE OVER A PARAMETER A VIEW MAY REACH (section 24). Go's `for i, x := range p`, p a *[N]T, reads element i
+    // when round i comes, through the pointer. The parameter may hold any box kind, a view of a field's bytes over a
+    // root with no address included, which has no window to range, so each element is read through the element door,
+    // which every kind answers. The converter passes N, the array type's length; a nil pointer panics at the first
+    // read, as Go's does.
+    //
+    //     for i, x := range p     foreach (var (i, x) in ArrayPointer<T>.Elements(p, N))
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ElementRange Elements(ж<array<T>> view, nint length) => new(view, length);
+
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public readonly struct ElementRange
+    {
+        private readonly ж<array<T>> m_view;
+        private readonly nint m_length;
+
+        internal ElementRange(ж<array<T>> view, nint length)
+        {
+            m_view = view;
+            m_length = length;
+        }
+
+        public Enumerator GetEnumerator() => new(m_view, m_length);
+
+        public struct Enumerator
+        {
+            private readonly ж<array<T>> m_view;
+            private readonly nint m_length;
+            private nint m_index;
+
+            internal Enumerator(ж<array<T>> view, nint length)
+            {
+                m_view = view;
+                m_length = length;
+                m_index = -1;
+            }
+
+            public readonly (nint, T) Current => (m_index, m_view.ElementRef(m_index));
+
+            public bool MoveNext() => ++m_index < m_length;
+        }
     }
 }
 

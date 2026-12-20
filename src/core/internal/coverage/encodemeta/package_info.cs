@@ -93,8 +93,8 @@ public static partial class encodemeta_package
 
     // <TypeAccessibility>
     internal partial struct funcDesc {}
-    public partial struct CoverageMetaDataBuilder {}
-    public partial struct CoverageMetaFileWriter {}
+    [GoBoxViews] public partial struct CoverageMetaDataBuilder {}
+    [GoBoxViews] public partial struct CoverageMetaFileWriter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

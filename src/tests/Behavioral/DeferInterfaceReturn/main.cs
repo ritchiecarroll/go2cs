@@ -40,7 +40,7 @@ internal static (Shape, bool) classify(nint kind) { GoFrame ᒐ = default; try {
     return (new Square(S: 4), false);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(pick(0).Area());
     fmt.Println(pick(1).Area());
 

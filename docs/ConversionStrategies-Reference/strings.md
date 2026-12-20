@@ -119,7 +119,7 @@ The converter emits the bare literal only where the generator can intercept the 
 | Call | Why it keeps the field |
 |:--|:--|
 | a func value | its C# call is a delegate invocation, which no interceptor can replace |
-| a generic function, or a method of a generic type | its interceptor would itself be generic; deferred, and no behavioral fixture has one |
+| a generic function, or a method of a generic type, an instantiated generic interface's included (`var l Limiter[any]; l.When("x")`, and a non-generic interface that embeds `Limiter[any]`), and an interface literal in a generic function that mentions its type parameter (`interface{ M(v any, t T) int }`, lifted as a generic interface) | its interceptor would itself be generic; deferred. The row `GenericInterfaceAnyLiteral` pins the interface case |
 | a method of a type this package declares, a promoted method, or a method whose receiver is not a plain identifier | the call binds a member go2cs-gen generates in the same compilation (a `ж<T>` receiver forwarder, a promoted forwarder, a field's ref property), and a generator cannot see another generator's output |
 
 A `go` or `defer` argument that stays in the capture list claims no field either: it renders `(@string)"text"` at the site, because the capture list passes it through the launcher's type parameters. A literal outside a call (a `[]any` element, an `any` return, assignment, send or map key) keeps its form too. A function call whose other arguments use generated members is still intercepted: the generator resolves it from its method group, which has one member.
@@ -353,7 +353,7 @@ Every use still reads `trueˢ`, so `FormatBool`'s body is unchanged. In the same
 package converted with `-hoist-literals`), local string constants, package-level string constants and big constants
 take the same pair; a package converted without the flag keeps one field per constant. The converted standard library
 uses the accessor.
-<!-- src/go2cs/hoistedLiteralOperations.go:1755 `func structStaticReadAccessorDecl(`; the measurement:
+<!-- src/go2cs/hoistedLiteralOperations.go:1768 `func structStaticReadAccessorDecl(`; the measurement:
      docs/phase4/DESIGN-jit-inlining-tiering-publish.md section 1. -->
 
 **What hoists:** a returned value; an assignment to a local, parameter or field; a `string` or `...string` argument; an `any` target (argument, result, send, assignment); a standalone map-index key; a conversion to a named string type. A literal used **only** in `any` slots is hoisted pre-boxed, as `static readonly object xˢ = (@string)"…"u8;`, so those uses allocate nothing.
@@ -440,6 +440,8 @@ Token next = done + "-next"u8;
 ```
 
 A typed constant keeps its named type, whatever its value expression (a literal, a conversion such as `mapOp("Load")`, or a folded concatenation). It renders through the `u8` bridge, or through `(@string)` for a raw backtick value. A `:=` local keeps its declared type, and heap-boxes like any other local when its address escapes. An untyped string constant stays `@string`. The behavioral tests `NamedStringConsts`, `NamedStringDefine` and `NamedStringConcat` cover these.
+
+**A named UNTYPED string constant beside a defined string type takes that type's cast.** Go types the constant as the defined type, but it emits as an `@string` static, and C# then sees two equally good operators: the wrapper's span operator (the constant through `@string`'s implicit span conversion) and `@string`'s own (the wrapper through its implicit `@string` conversion), CS9342. So the emission says what Go says, and `+` still reads as `+`: protobuf's protodesc `protoreflect.FullName(unknownPrefix + s)`, with `s partialName`, emits `((partialName)unknownPrefix) + s`. The rule covers a comparison (`m == ((Mode)strconst.Bridge)`), either side of a concatenation, and the right operand of `+=` (`acc += ((partialName)unknownPrefix)`, which C# reads as `acc = acc + …`). A constant EXPRESSION takes the cast whole, `s + ((partialName)(unknownPrefix + "z"))`. Two such constants side by side fold to one untyped string and keep the `@string` form, and a bare literal keeps its `u8` span, which binds the span operator directly. The behavioral tests `NamedStringUntypedConstCompare` and `NamedStringConcat` (`untypedconst.go`) guard it.
 
 An integer converted to a named string type yields the UTF-8 encoding of that code point, as `string(i)` does. The wrapper converts only from `@string`, so the conversion takes the unnamed form's steps (an untyped constant's default type, a named integer's underlying type), then `@string`, then the named cast: github.com/ncruces/go-strftime's `literalErr(b)` for a byte `b` is `(literalErr)(@string)b`. The behavioral test `IntegerToNamedString` covers byte, rune, int, uint16, a named byte, a sum and constants.
 

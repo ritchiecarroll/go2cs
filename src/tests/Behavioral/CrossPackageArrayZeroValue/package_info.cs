@@ -72,8 +72,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("nested")] public partial struct Deep {}
-    [GoValueClone("state", "readBuf")] public partial struct Holder {}
+    [GoBoxViews] [GoValueClone("nested")] public partial struct Deep {}
+    [GoBoxViews] [GoValueClone("state", "readBuf")] public partial struct Holder {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

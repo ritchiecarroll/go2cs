@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `reflect` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-12-09 · converter `96f6506ec`*
+*Validated 2026-12-17 · converter `f37391a5a`*
 
-**448 matched · 18 disclosed** — Go 1.26.11, `windows/amd64`, converted package
+**449 matched · 17 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/reflect`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/reflect).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.11 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 1 of the matched tests identically.
 
@@ -297,7 +297,7 @@ Both runtimes skip 1 of the matched tests identically.
 | `TestPtrPointTo` | pass | pass |
 | `TestPtrSetNil` | pass | pass |
 | `TestPtrTo` | pass | pass |
-| `TestPtrToGC` | pass | fail ([disclosed](#disclosed-divergences)) |
+| `TestPtrToGC` | pass | pass |
 | `TestPtrToMethods` | pass | pass |
 | `TestReflectCallABI` | pass | pass |
 | `TestReflectCallABI/reflect_test.pass2Struct1` | pass | pass |
@@ -501,7 +501,6 @@ a disclosed test that fails any *other* way is still a hard mismatch.
 | `TestMapIterReset` | `alloc-count-semantics` | Want-zero AllocsPerRun assert on MapIter.Reset. Go reuses one hiter in place; the managed iterator must obtain a fresh enumerator from the map when it rebinds, because IEnumerator carries no reset-to-a-different-source operation. That enumerator is BCL-internal and outside golib's counter, so the run's unit note is bytes and no object count exists to compare with the want of zero: the units are incomparable, and there is nothing to retire and no plan. |
 | `TestMapIterSet` | `structural` | Want-zero AllocsPerRun assert over SetIterKey/SetIterValue across one MapRange of a 22-key map. Reading: 1 per run, unit count (10 go2cs-runtime object allocations, 33,120 bytes, over 10 runs on windows/amd64, Release with tiering off), where Go reads 0 mallocs and 0 B on the same machine; at go1.26.10 it reads 1 per run on windows and linux (33,200 bytes over 10 runs), a lower bound. The one counted object is the *MapIter itself, a StandardBox<MapIter> (224 B) minted by the hand-owned MapRange and passed to every SetIterKey/SetIterValue call as a ж<MapIter> argument. Go keeps it off the heap only because MapRange is inlineable, so escape analysis stack-allocates the non-escaping iterator in the caller (the test's own comment says so). A managed implementation cannot do the same across the call boundary: C# cannot return a reference into a callee's stack frame, and a shared or pooled box would alias two live iterators, which Go forbids. The only route is inlining MapRange into its callers, and go2cs keeps Go's function boundaries one-for-one so the emitted code reads like the Go source; the CLR JIT does not remove the box at tiering off either (224 B and count 1 on every run). The reading equals that floor. Separately, the run allocates 3,088 B of objects the counter does not see (the range iterator 72 B, the range snapshot 24 + 24 x len, and 112 B per entry of KeyValuePair and key boxing through the non-generic IEnumerator.Current and PropertyInfo.GetValue); they are reducible, but reducing them retires nothing while the box exists, since a zero count with nonzero bytes would move this want-zero assert to the byte comparison. |
 | `TestMethodCallValueCodePtr` | `runtime-capability` | reflect.methodValueCall is an assembly function with no managed body in this corpus, so no honest program counter exists for it and FuncPCABI0 refuses by name rather than minting a number that would be a lie (internal/abi/funcpc_impl.cs, the GoExternalStubAttribute arm). The test therefore panics before it reaches its code-pointer comparison at all. The refusal text was written to serve as this signature, and its own comment names this class. |
-| `TestPtrToGC` | `runtime-capability` | runtime-capability: the test converts a **uintptr to a DEFINED pointer type. A defined pointer type emits as a go2cs-gen wrapper CLASS, so there is no aliasing view of the outer slot to hand out and the conversion cannot be performed at all -- which is why increment E3 refused it BY NAME rather than approximating it. The refusal is the honest answer: an approximation would hand back a wrapper over a COPY, and this test's whole point is that the collector must see the pointer through the conversion. reflect's own Convert is correct for every shape where an aliasing view exists; this is the one where the object model does not admit one. |
 | `TestSlice` | `runtime-capability` | runtime-capability: the assert compares a POINTER NUMERICALLY. go2cs pointers are stable identity TOKENS, not addresses -- the same deliberate model the guintptr manual conversion rests on -- so a managed host can report a consistent, comparable identity for a value but never the address Go prints. Go itself documents these as implementation details; the divergence is the architecture showing through, not a defect in the operation under test. |
 | `TestSlice3` | `runtime-capability` | runtime-capability: the assert compares a POINTER NUMERICALLY. go2cs pointers are stable identity TOKENS, not addresses -- the same deliberate model the guintptr manual conversion rests on -- so a managed host can report a consistent, comparable identity for a value but never the address Go prints. Go itself documents these as implementation details; the divergence is the architecture showing through, not a defect in the operation under test. |
 | `TestSliceAt` | `runtime-capability` | reflect.SliceAt builds a slice that aliases the pointer's memory faithfully (len/cap/nil and the negative, nil-pointer and overflow panics all agree with Go), but its Value.Pointer() is a storage-identity token, HashCode.Combine(backing, low), kept stable for encoding/json's cycle detector and internal/fmtsort's map ordering, while uintptr(unsafe.Pointer(&p[0])) is the pinned data address. The two are managed-model projections of one storage that coincide only for native memory; making them equal would pin managed storage on every Pointer() call and move the cycle detector's hot path off its cheap hash, so the identity is disclosed rather than unified. |

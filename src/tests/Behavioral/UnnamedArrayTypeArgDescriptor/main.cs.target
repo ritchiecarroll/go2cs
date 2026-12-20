@@ -24,7 +24,7 @@ internal partial struct main_value /*dyn*/ {
     internal array<@string> a = new(2);
 }
 
-internal static void main() {
+internal static partial void main() {
     var ab = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "b"]));
     var ac = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "c"]));
     var ab2 = unique.Make<array<@string>, ᴀ2>(array<@string>(["a", "b"]));

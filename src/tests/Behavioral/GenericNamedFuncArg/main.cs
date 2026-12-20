@@ -91,7 +91,7 @@ public delegate nint Doubler(nint _);
 
 public delegate nint Twice(nint _);
 
-public static nint Apply(this Twice t, nint x) { return t(x) + 1; }
+public static partial nint Apply(this Twice t, nint x) { return t(x) + 1; }
 
 partial interface applier {
     nint Apply(nint _);

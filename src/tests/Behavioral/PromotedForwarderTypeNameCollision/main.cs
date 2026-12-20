@@ -35,7 +35,7 @@ partial struct counting {
 // interface field in *counting's method set; see the pointer-only satisfaction record.
 internal static Driver Driver⁔(/*this*/ counting recvᴛ) => recvᴛ.Connector.Driver();
 
-internal static @string Name⁔(/*this*/ ref counting c) {
+internal static partial @string Name⁔(/*this*/ ref counting c) {
     c.hits++;
     var evalᴛ1 = c.Connector.Name();
     return fmt.Sprintf("counting(%d):%s"u8, c.hits, evalᴛ1);
@@ -56,12 +56,12 @@ partial struct fcounting {
 // interface field in *fcounting's method set; see the pointer-only satisfaction record.
 internal static driver.Driver Driver⁔(/*this*/ fcounting recvᴛ) => recvᴛ.Connector.Driver();
 
-internal static (driver.Conn, error) Connect⁔(/*this*/ ref fcounting c, context.Context ctx) {
+internal static partial (driver.Conn, error) Connect⁔(/*this*/ ref fcounting c, context.Context ctx) {
     c.n++;
     return c.Connector.Connect(ctx);
 }
 
-internal static @string use(Connector c) { return c.Name() + " / "u8 + c.Driver().name; }
+internal static partial @string use(Connector c) { return c.Name() + " / "u8 + c.Driver().name; }
 
 internal static void main() {
     var c = Ꮡ(new counting(Connector: new baseжConnector(Ꮡ(new @base(tag: "t")))));
@@ -86,7 +86,7 @@ internal static void main() {
     foreign();
 }
 
-internal static void foreign() {
+internal static partial void foreign() {
     var fc = Ꮡ(new fcounting(Connector: new fbase()));
     driver.Connector k = new fcountingжConnector(fc);
     k.Connect(context.Background());

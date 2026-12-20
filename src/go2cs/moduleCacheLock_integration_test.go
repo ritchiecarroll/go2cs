@@ -270,7 +270,36 @@ func TestModuleCacheOutsideGopathResolvesAsCacheDependency(t *testing.T) {
 		t.Skip("integration test: go mod download + go/packages over a file-proxy module cache")
 	}
 
+	assertSingleConversionReferencesCacheDependency(t, newModuleProxyFixture(t))
+}
+
+// TestModuleCacheUnderGopathResolvesAsCacheDependency is the default layout, GOMODCACHE at $GOPATH/pkg/mod. Once
+// go/build resolves imports from inside the importing module (importContext), it finds the dependency in the cache
+// itself, and its GOPATH/pkg rewrite kept the cache's segments: $(go2csPath)pkg/mod/<module>@<version>, a directory
+// nothing writes. The fixture's own cache lies outside GOPATH, so this moves it under one.
+func TestModuleCacheUnderGopathResolvesAsCacheDependency(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: go mod download + go/packages over a file-proxy module cache")
+	}
+
 	fixture := newModuleProxyFixture(t)
+	goPath := filepath.Join(fixture.root, "gopath")
+	fixture.cache = filepath.Join(goPath, "pkg", "mod")
+	fixture.options.goPath = goPath
+
+	t.Setenv("GOPATH", goPath)
+	t.Setenv("GOMODCACHE", fixture.cache)
+	goModCache = fixture.cache // the fixture's cleanup restores the saved value
+
+	assertSingleConversionReferencesCacheDependency(t, fixture)
+}
+
+// assertSingleConversionReferencesCacheDependency downloads the fixture's dependency into its module cache, converts
+// the app alone (not -recurse), and requires the project to reference the dependency at $(go2csPath)pkg/<import-path>.
+func assertSingleConversionReferencesCacheDependency(t *testing.T, fixture *moduleProxyFixture) {
+	t.Helper()
+
 	appDir := fixture.app(t, "single", "v1.0.0")
 
 	// Populate the cache the way the go command does (a single-package conversion runs no preflight).

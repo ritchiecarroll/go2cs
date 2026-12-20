@@ -135,6 +135,10 @@ internal static void main() {
     foreach (var (_, it) in range(om.Items())) {
         fmt.Println(it.Key, it.Val);
     }
+
+    localTypes();
+    localIfaces();
+    localEmbedded();
 }
 
 } // end main_package

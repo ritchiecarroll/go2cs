@@ -28,7 +28,7 @@ internal partial interface main_typeᴛ2 /*dyn*/ {
     void Quit();
 }
 
-internal static void main() {
+internal static partial void main() {
     speaker s = new thingжspeaker(Ꮡ(new thing(7)));
 
     if (s._<main_type>(out var p)) {

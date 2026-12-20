@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct Inner {}
-    public partial struct Outer {}
+    [GoBoxViews] public partial struct Outer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

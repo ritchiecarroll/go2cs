@@ -40,7 +40,7 @@ internal static void inputs⁔(/*this*/ impl i, params ꓸꓸꓸnint xsʗp) {
     fmt.Println(i.tag, "lib inputs", xs);
 }
 
-internal static void use(worker w) {
+internal static partial void use(worker w) {
     w.run();
     w.input((nint)9);
     w.inputs(3);

@@ -18,7 +18,7 @@ partial struct Impl {
 internal static @string tag⁔(/*this*/ Impl i) { return "tag:"u8 + i.ID; }
 internal static @string Other⁔(/*this*/ Impl i) { return "other:"u8 + i.ID; }
 
-public static @string Tagged(any v) {
+public static partial @string Tagged(any v) {
     var (t, ok) = v._<tagger>(ᐧ); if (ok) {
         return "true  "u8 + t.tag();
     }

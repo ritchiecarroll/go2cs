@@ -50,6 +50,13 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		}
 	}
 
+	// A parameter a view may reach slices through its box, the window of the array it names, never through its
+	// value (arrayViewParams.go). A view of a field's bytes over a root with no address has no window, and refuses
+	// by name there.
+	if v.isArrayViewParam(sliceExpr.X) {
+		return v.anonymousArrayBoxSlice(v.arrayViewParamBox(sliceExpr.X), sliceExpr)
+	}
+
 	// A slice of a pointer-to-array CONVERSION, `(*[N]T)(p)[lo:hi]`, reads the memory p names, and it is
 	// recognized by its AST and type, not by the emitted text. The forms that wrap the conversion — extra
 	// parentheses, `((*[N]T)(p))[lo:hi]`, and an explicit dereference, `(*(*[N]T)(p))[lo:hi]` (slicing the
@@ -194,7 +201,7 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 					// write was lost (runtime's mpallocbits_test.go `want[:][2] = 0x3e` read back 0). An
 					// ANONYMOUS array (`*[N]T`) has no lazy backing, and its dereference shares the T[].
 					//
-					// A NAMED pointer type (`type P *[3]int`) is go2cs-gen's wrapper class, not the box, so golib's
+					// A NAMED pointer type (`type P *[3]int`) is go2cs-gen's wrapper struct, not the box, so golib's
 					// box slice methods do not bind on it (CS1929): it is sliced through its own deref, `p.Value`, as
 					// the named array is, its member spelled through pointerWrapperMember (a type named Value; R7).
 					// A receiver that is not a primary expression is parenthesized first: `(*A)(bpa)[1:4]`, bpa
@@ -207,6 +214,28 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 						return v.anonymousArrayBoxSlice(ident, sliceExpr)
 					}
 				}
+			}
+		} else if ptr, erased := v.paramPointerType(xType); erased {
+			// An ERASED type parameter (`[P *[3]int]`) is its pointer's box, ж<[N]E>, so reached other than by the
+			// parameter's own name, `ps[0][:]`, `(*pp)[1:]`, a call, a local `q := p`, it is sliced as a pointer-to-
+			// array box is above, as an index of it is (convIndexExpr). The own name is the deref alias, the array
+			// itself, and is sliced directly. The bare `ps[0][..]` sliced the box (CS0021).
+			if _, isArr := ptr.Elem().Underlying().(*types.Array); isArr {
+				if name, isBare := ast.Unparen(sliceExpr.X).(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(name) {
+					// A NAMED array's wrapper carries the slice members, reached as the box's Value.
+					if _, isNamed := ptr.Elem().(*types.Named); isNamed {
+						ident = v.sliceReceiver(ident, sliceExpr) + ".Value"
+					} else {
+						return v.anonymousArrayBoxSlice(ident, sliceExpr)
+					}
+				}
+			}
+		} else if ptr, ok := v.unerasedCorePointerType(xType); ok {
+			// A type parameter with a core pointer type to an array (`[P ~*[3]int]`) is sliced through the interface's
+			// Value, which names the array, so `p[:]` shares p's storage, as an index of p does (convIndexExpr). The
+			// bare `p[..]` sliced P itself (CS0021).
+			if _, isArr := ptr.Elem().Underlying().(*types.Array); isArr {
+				ident = v.sliceReceiver(ident, sliceExpr) + ".Value"
 			}
 		}
 	}

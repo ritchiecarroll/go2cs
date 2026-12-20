@@ -87,7 +87,7 @@ public static partial class fips140cache_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Cache<K, V> {}
+    [GoBoxViews] public partial struct Cache<K, V> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

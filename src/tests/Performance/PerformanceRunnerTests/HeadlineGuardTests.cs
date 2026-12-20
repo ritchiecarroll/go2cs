@@ -260,9 +260,10 @@ public class HeadlineGuardTests
     // ---- what a Native AOT publish compiled with ----
 
     // The compiler response files of a real publish with and without golib's defaults (PerfChannel on the i9,
-    // 2026-12-13), cut to the switches the readback reads.
-    private const string DefaultsRsp = "obj\\PerfChannel.ilc.rsp\r\n-o:PerfChannel.obj\r\n--methodbodyfolding:none\r\n--targetos:windows\r\n";
-    private const string SdkDefaultsRsp = "obj\\PerfChannel.ilc.rsp\r\n-o:PerfChannel.obj\r\n-g\r\n--methodbodyfolding:generic\r\n--targetos:windows\r\n";
+    // 2026-12-13), cut to the switches the readback reads; the concurrent-GC knob lines are a scratch PublishAot app's
+    // (the i9, 2026-12-15), with the default and with -p:ConcurrentGarbageCollection=true.
+    private const string DefaultsRsp = "obj\\PerfChannel.ilc.rsp\r\n-o:PerfChannel.obj\r\n--methodbodyfolding:none\r\n--targetos:windows\r\n--runtimeknob:System.GC.Concurrent=false\r\n";
+    private const string SdkDefaultsRsp = "obj\\PerfChannel.ilc.rsp\r\n-o:PerfChannel.obj\r\n-g\r\n--methodbodyfolding:generic\r\n--targetos:windows\r\n--runtimeknob:System.GC.Concurrent=true\r\n";
     private const string PlainProject = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup></Project>";
 
     [TestMethod]
@@ -273,20 +274,22 @@ public class HeadlineGuardTests
     public void APublishWithTheSdksFoldingAndSymbolsIsRefusedByName()
     {
         IReadOnlyList<HeadlineRefusal> refused = Headline.AotDefaultsRefusals("PerfChannel.ilc.rsp", SdkDefaultsRsp, PlainProject);
-        Assert.AreEqual(2, refused.Count, string.Join(" | ", refused));
+        Assert.AreEqual(3, refused.Count, string.Join(" | ", refused));
         AssertNames(refused, "PerfChannel.ilc.rsp method body folding: --methodbodyfolding:generic");
         AssertNames(refused, "PerfChannel.ilc.rsp native debug symbols: -g");
+        AssertNames(refused, "PerfChannel.ilc.rsp concurrent garbage collection: --runtimeknob:System.GC.Concurrent=true");
 
         // Each half alone, and a response file the publish did not leave.
         AssertNames(Headline.AotDefaultsRefusals("x", DefaultsRsp.Replace("--methodbodyfolding:none\r\n", ""), PlainProject), "no --methodbodyfolding switch");
         Assert.AreEqual(1, Headline.AotDefaultsRefusals("x", DefaultsRsp + "-g\r\n", PlainProject).Count);
+        AssertNames(Headline.AotDefaultsRefusals("x", DefaultsRsp.Replace("--runtimeknob:System.GC.Concurrent=false\r\n", ""), PlainProject), "no System.GC.Concurrent knob");
         AssertNames(Headline.AotDefaultsRefusals("PerfChannel.ilc.rsp", null, PlainProject), "not found");
     }
 
     [TestMethod]
     public void ADefaultTheProjectChoseIsNotReadBack()
     {
-        string chose = PlainProject.Replace("</PropertyGroup>", "<IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies><NativeDebugSymbols>true</NativeDebugSymbols></PropertyGroup>");
+        string chose = PlainProject.Replace("</PropertyGroup>", "<IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies><NativeDebugSymbols>true</NativeDebugSymbols><ConcurrentGarbageCollection>true</ConcurrentGarbageCollection></PropertyGroup>");
         Assert.AreEqual(0, Headline.AotDefaultsRefusals("PerfChannel.ilc.rsp", SdkDefaultsRsp, chose).Count);
     }
 

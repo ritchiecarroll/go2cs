@@ -76,9 +76,9 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial interface HasName {}
     public partial struct Box {}
-    public partial struct Inner {}
+    [GoBoxViews] public partial struct Inner {}
     public partial struct Tag {}
-    public partial struct Thing {}
+    [GoBoxViews] public partial struct Thing {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

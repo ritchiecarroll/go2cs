@@ -1242,6 +1242,46 @@ needs neither form, since a block-bodied `Action` lambda always has a natural ty
 sites plus the plain-call control, proven failing-first at master. `DeferGoMethodValueArgs` gained the
 stated result on its one existing unnamed site, `defer run(func() int {…})` → `nint () => {…}`.)
 
+## An untyped `nil` argument of a go or defer call is cast to its parameter's type
+The same inference reads every eager argument, and an untyped `nil` gives it little. Converted, `nil` is golib's
+`nil` (a `NilType`) where its target is a pointer, and the typeless `default` everywhere else: a slice, a map, an
+interface, a func or a channel. A method group needs a cast for either: `NilType` would infer the type parameter as
+`NilType`, which no method group matches (CS0123, `os/exec_windows`' deferred `DuplicateHandle(…, nil, …)`). The
+lambda form, which a callee with results or a value receiver takes, cast nothing, on the reading that `NilType`
+binds through its own conversions. That holds for a pointer slot, where the lambda's parameter is inferred as
+`NilType` and converts at the call inside it. A `default` has no type to infer from, so C# reports that the type
+arguments cannot be inferred (CS0411), or CS1503 once a later argument fixes them. x/crypto ssh's mux test spawns
+`go a.SendRequest("hello", false, nil)`, whose last parameter is `[]byte`.
+
+So every untyped `nil` that converts to anything but a pointer is cast to its parameter's type, in both forms. A
+pointer slot keeps golib's visible `nil`. `unsafe.Pointer` is not a Go pointer type (`*T`), so it takes the cast as
+well, which is harmless: its C# type converts from `NilType` like the others.
+
+```go
+go a.send("hello", nil)          // send(name string, payload []byte) (bool, error)
+go b.slots(nil, nil, nil, nil)   // value receiver: map, error, func, chan
+go raw(nil, nil)                 // raw(p unsafe.Pointer, m MyMap) int, with type MyMap map[string]int
+go ptr(nil, 1)                   // ptr(p *int, tag int) error
+```
+<!-- source: src/tests/Behavioral/GoDeferNilLambdaArg/main.cs.target:62, 67, 75, 79 -->
+```csharp
+goǃ(ᴛ1 => aʗ1.send("hello", ᴛ1), (slice<byte>)(default));
+…
+goǃ((ᴛ1, ᴛ2, ᴛ3, ᴛ4) => bʗ1.slots(ᴛ1, ᴛ2, ᴛ3, ᴛ4), (map<@string, nint>)(default), (error)(default), (Func<nint>)(default), (channel<nint>)(default));
+…
+goǃ((ᴛ1, ᴛ2) => raw(ᴛ1, ᴛ2), (@unsafe.Pointer)(nil), (MyMap)(default));
+…
+goǃ(ᴛ1 => ptr(ᴛ1, 1), nil);
+```
+<!-- G, 2026-12-15: the CS1929 test-side family's converter seat (claude/g-go-nil-lambda). Red at 2fee9c02ae on the
+     row: CS1503 x1, CS0411 x2, CS1593 x1 (the last a follow-on of the unbound overload). The x/crypto ssh test
+     project's one CS1929 (mux_test, SendRequest) sat on this launch and was gone with the fix, the project
+     building with 0 errors. A corpus census at master found no lambda-form launch with an eager nil outside a
+     pointer slot. -->
+(Guarded by `GoDeferNilLambdaArg`: go and defer, a pointer method with results, a value-receiver method and a
+function with results, nil for a slice, map, error, func, chan, unsafe.Pointer and a named map type, the pointer-slot
+control and the method-group control, output-compared vs Go.)
+
 ## A PARENTHESIZED func-literal callee is the bare literal
 `go (func() { … })()` (gopkg.in/check.v1's `forkCall`) and `defer (func() { … })()` name the same callee
 as their unparenthesized forms, and emit the same C#. Three places used to test the callee for a func
@@ -1267,6 +1307,46 @@ the copy is a statement before the call and the deferred literal reads its varia
 (Guarded by `parenFuncLitGoDeferCallee_test.go` and the `ParenFuncLitGoDefer` behavioral test, which
 runs the `forkCall` shape and a deferred literal that observes a later reassignment, output-compared vs
 Go.)
+
+## A PARENTHESIZED method callee is the plain call
+`(o.Read)()`, `go (p.Report)(c)` and `defer (r.Move)(100)` are the same calls as `o.Read()`, `go p.Report(c)` and
+`defer r.Move(100)`: the parentheses select nothing and bind nothing. go2cs rewrites each such call to its plain
+form once, before any analysis reads the package (`normalizeParenMethodCalls`, parenMethodCalls.go), so the go and
+defer lowerings, the receiver-address analysis and the call emission all see one form. A parenthesized func VALUE
+is rewritten the same way: a func-typed field, `(f.fn)()`, a qualified function, `(fmt.Println)(x)`, and a local
+func, `(twice)(4)`. So are an instantiated generic, `(gen[int])(9)`, and an index, `(fs[0])()`. A conversion,
+`(T)(x)`, `(time.Duration)(5)` or `(box[int])(b)`, keeps its parentheses: its code is the same as `T(x)`'s, and
+the source text echoed beside a folded constant keeps Go's spelling, `/* unsafe.Sizeof((any)(nil)) */` (runtime's
+mfinal.go). A parenthesized type expression such as `(*T)(x)` keeps them too. (A
+conversion to a func type literal that is called at once, `(func(int) int)(double)(8)`, does not build; see
+[Known issues](../KnownIssues.md#func-type-literal-conversion-called-at-once).)
+
+Read as written, the selector reached the converter as a method VALUE: `(() => oʗ1.Read())()`, which C# cannot
+call (CS0149), and which past another package's unexported embed names a field C# keeps internal (CS0122).
+Unwrapping it only where the call is emitted was not enough, because the other passes still read the
+parenthesized form: `go (p.Send)(c)` lost its bound lambda (CS1503), `defer (r.Move)(100)` lost the receiver's
+box (CS1503, CS1620, CS1615), and `(sb.WriteString)("built")` on a local nothing else addresses left the local
+unboxed (CS1929). A func value kept its parentheses in C#, which reads a parenthesized dotted name before `(` as
+a cast: `(f.fn)()` was CS1525, `(f.add)(2)` CS0118, and `(strings.ToUpper)("q")` CS0426. An instantiated
+generic reached C# as `(gen<nint>)<nint>(9)`, CS0119, and `(two[string, int])("k", 1)` was CS1002 and CS1525.
+Each now emits as its plain twin:
+
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedUnexportedTail/main.cs.target:108, 195, 200 -->
+```csharp
+    defer(Ꮡr.Move, (nint)100, ref ᒐ);
+…
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Report(ᴛ1), (~ppʗ1), sent.AsSendOnly());
+…
+    Ꮡsb.WriteString("built");
+```
+
+(Guarded by `parenMethodCalls_test.go`, which converts each parenthesized go, defer and plain call beside its
+plain twin and requires the same emission, and by the `PromotedPointerEmbedUnexportedTail` behavioral test, whose
+parenthesized calls go through a pointer, a pointer embed past another package's unexported embed, a value, a
+deferred pointer-receiver method on a local, a local `strings.Builder`, func-typed fields one and two hops deep,
+a qualified function, a local func and a deferred func-typed field, output compared with Go. The unit test's
+`parenGeneric` twin holds one- and two-argument instantiations, an index callee, deferred and spawned, and three
+conversions; `ifaceSize` pins the echoed `(any)(nil)`.)
 
 ## Defer/go EAGER arguments follow the enclosing closure's capture renames
 Go evaluates a deferred (or spawned) call's function value and arguments **at statement time, in the
@@ -1511,7 +1591,67 @@ Guarded by `DeferTypelessReturns`.
 ```csharp
 defer(Ꮡs.release, ref ᒐ);                 // DeferCallOrder's acquireAndWork: defer s.release()
 ```
-(net's own `defer conf.releaseSema()` sites take the receiver-call lowering into the `finally`, described above, when its gates pass.) The `ж<T>` overload is class-typed and delegate-legal, and the method-group conversion captures the receiver when the delegate is created — exactly Go's binding time. Mirrored in the go-statement arm. Gated to methods declared DIRECTLY on the pointee — a PROMOTED method (net interface.go's `defer zc.Unlock()`, declared on the embedded `sync.RWMutex`) has no extension on the outer box (CS1061) and keeps the lambda emission — and to void results (a `Func<>` group binds neither `defer(Action)` nor `go(Action)`). (Guarded by `DeferCallOrder`'s `acquireAndWork`, output-compared.)
+(net's own `defer conf.releaseSema()` sites take the receiver-call lowering into the `finally`, described above, when its gates pass.) The `ж<T>` overload is class-typed and delegate-legal, and the method-group conversion captures the receiver when the delegate is created — exactly Go's binding time. Mirrored in the go-statement arm. Gated to methods declared DIRECTLY on the pointee — a method PROMOTED through a VALUE embed (net interface.go's `defer zc.Unlock()`, declared on the embedded `sync.RWMutex`) has no extension on the outer box (CS1061) and keeps the lambda emission — and to void results (a `Func<>` group binds neither `defer(Action)` nor `go(Action)`). (Guarded by `DeferCallOrder`'s `acquireAndWork`, output-compared.)
+
+A pointer method PROMOTED through an embedded POINTER binds that pointer's box. `defer o.Move(7)` and `go o.Later(c)`
+with `type outer struct{ *point }` and `Move` on `*point` evaluate the method value's receiver, the embedded pointer, at
+the statement, and the delegate binds the `ж<point>` overload there:
+<!-- source: src/tests/Behavioral/PromotedPointerEmbedDeferGo/main.cs.target:121-122 -->
+```csharp
+var oʗ1 = o;
+defer(oʗ1.point.Move, (nint)7, ref ᒐ);
+```
+Each embed on the way is walked by name (`dʗ1.outer.point.Later` for `d.Later` two embeds down), through a pointer to
+the outer struct too (`op.Value.point.Move`), to another package's exported embed (`cʗ1.Counter.Add`), under the
+name C# gives an embed named as its own type (`wʗ1.Counter.Value.ΔCounter.Add`), and past another package's unexported
+embed where Go promotes the next, exported, embed through it (`cʗ1.Chain.Value.Tally.Plus` over `type Chain
+struct{ link }`, `type link struct{ *Tally }`). Before, the call bound the outer value, which has no box overload:
+CS1503, CS1620 and CS1615 for an argument call, CS1113 at arity zero. Through a pointer to a defined type over the
+outer struct, `defer a.Move(7)` with `type alt outer`, it built but read `a.point` when the deferred call ran, so a
+write to the embed after the defer moved the new point: it printed `5 107` where Go prints `12 100`. A later write to
+the embedded field now does not move the deferred call, as in Go. A method WITH a result has no group a nullary
+`defer` or a `go` statement takes, so its thunk is handed the embedded pointer as `ᴛ0`, evaluated at the statement:
+`defer(ᴛ0 => ᴛ0.Show(), op.Value.point, ref ᒐ)` for `defer op.Show()` with `op *outer`, and the same through an element
+(`osʗ1[0].point`) or a second pointer embed (`tʗ1.outer.Value.point`). Before, `() => Ꮡop.Value.Show()` read the embed
+when the call ran: `op.point = other` after the defer showed the new point where Go shows the original, and a nil
+`op` faulted at the function's exit instead of at the statement. A method on a VALUE embed reached through the pointer
+(`type ptrThenValue struct{ *midv }`, `type midv struct{ point }`) keeps the field-reference emission,
+`vʗ1.midv.of(midv.Ꮡpoint).Move`, and with a result its thunk takes that address as `ᴛ0` at the statement,
+`defer(ᴛ0 => ᴛ0.Show(), Ꮡop.Value.midv.of(midv.Ꮡpoint), ref ᒐ)`; before, `op.midv = other` after the defer moved it.
+
+These are one rule: Go evaluates the method value, and so its FINAL receiver, at the `defer`, `go` or method-value
+expression, through every pointer on the selector path. A value embed below the LAST pointer lies at a fixed place in
+that pointer's pointee, so the converted call binds the last pointer's box and calls the method's promoted forwarder on
+it, which reaches the value Go's call does. Past a second pointer embed the call's own walk did not reach the value (it
+called the outer struct's forwarder, which read every pointer when the deferred call ran), so the box is handed over
+explicitly: `defer(ᴛ0 => ᴛ0.Show(), tʗ1.ptrThenValue.Value.midv, ref ᒐ)` for `defer t.Show()` over
+`type twoPtrValue struct{ *ptrThenValue }`, and the void form with an argument binds that box's group,
+`defer(tʗ1.ptrThenValue.Value.midv.Report, (nint)77, ref ᒐ)`, which was CS1503. A method value binds the same box at
+the binding: `var recvʗ1 = op.point;` and then `var f = () => recvʗ1.Get();` for `f := op.Get`, and
+`var recvʗ1 = o.point;` with `var f = recvʗ1.Get;` on a VALUE receiver variable `o`, where `Ꮡ(o).Get` read `o.point`
+at each call. A receiver variable the function re-points is read at the statement too: a parameter, receiver or named
+result assigned, addressed or assigned by a range clause anywhere in the function, a named result of a function with a
+`return` that has operands (which assigns it before the deferred calls run), or a package variable, so
+`defer p.Show(); p = other` is
+`defer(ᴛ0 => ᴛ0.Show(), Ꮡp, ref ᒐ)`, where the thunk read `Ꮡp` when it ran. A local needs nothing: the capture copy
+already holds the value it had at the statement. Past another package's unexported VALUE embed the walk names the
+exported pointer Go promotes through it, `phʗ1.Panel.Value.Frame.Say` for `defer ph.Say()` over
+`type Panel struct{ rim }`, `type rim struct{ *Frame }`, `type Frame struct{ Spot }`, and an unexported value embed
+below the last pointer is the forwarder's to walk, `var recvʗ1 = p.Plain;` for `bump := p.Bump` over
+`type Plain struct{ counter }`.
+
+Where the walk to the last pointer would name another package's unexported embed, which C# keeps `internal`, the
+conversion is refused by name (GO2CS2026, see
+[Known issues](../KnownIssues.md#method-value-past-unexported-embed-refused)): `defer h.Inc()` or `f := h.Inc` over
+`type h struct{ *lib.PtrIn }`, `type PtrIn struct{ *counter }`, and `defer x.Add()` over `type Row struct{ *cell }`,
+`type cell struct{ Tally }` with `Add` on `*Tally`.
+(Guarded by the `PromotedPointerEmbedDeferGo` behavioral test: value, pointer, two-deep, mixed, foreign, renamed,
+defined-type and promoted-past-unexported outers, a value embed after the pointer, methods with results through a
+pointer, an element and two pointer embeds, a value embed below two pointers, the void form with an argument, a nil
+embed and a nil outer, deferred and spawned, method values through a pointer, of a value variable and below a pointer,
+a re-pointed parameter, and a path past another package's unexported value embed, output-compared vs Go; the emitted
+forms by `TestAPromotedPointerMethodIsBoundToItsEmbeddedPointer`; the refused forms by
+`TestMethodValuePastPointerSites`.)
 
 The same box-method-group emission also covers a **value receiver** whose type is exactly the pointer-receiver's pointee — `defer b.deck.reset()` (runtime/pprof; also database/sql, log/slog), where `deck pcDeck` is a value FIELD reached through a nested selector and `reset` has a `*pcDeck` receiver, so Go auto-takes `&b.deck`. The original arm required the receiver be an already-pointer *ident*; the value case renders `&receiver` through the shared address machinery (the same `&ast.UnaryExpr{AND}` → `convUnaryExpr` synthesis used elsewhere) — a boxed base gives the aliasing field-ref `Ꮡb.of(profileBuilder.Ꮡdeck)`, an escaping value local gives its box `Ꮡx`, a plain value gives the `Ꮡ(value)` copy — then binds the method: `defer(Ꮡb.of(builder.Ꮡc).reset, ref ᒐ)` for `defer b.c.reset()`, the `ж<T>` overload captured at defer time and mutating the real field. (pprof's own `defer b.deck.reset()` passes the gates of the [receiver-call lowering](#a-deferred-receiver-field-call-with-no-arguments-is-lowered-into-the-frames-finally) and is emitted into the frame's `finally` instead.) <!-- src/tests/Behavioral/DeferValueFieldPtrReceiver/main.cs.target:21 `defer(Ꮡb.Ꮡc.reset, ref ᒐ);`; src/core/runtime/pprof/proto.cs:684 `finally { if (ᒐd1) Ꮡb.DerefOrNull().deck.reset(); ᒐ.Run(); }` --> Gated the same way (void result, a NAMED value type whose RecvGenerator box overload exists, matching the pointee exactly so a promoted/embedded method is excluded). (Guarded by the `DeferValueFieldPtrReceiver` behavioral test — a pointer receiver deferring `b.c.reset()` on a value field, and a pointer local deferring the same in a closure, with the reset observed through the same box after return, output-compared vs Go.)
 

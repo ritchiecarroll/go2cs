@@ -41,6 +41,10 @@ using static go.go.namedunsafeptr.spl_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(P))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +53,7 @@ using static go.go.namedunsafeptr.spl_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("spl.go", "spl.cs", "AAoYgqiU")]
+[assembly: GoPositionMap("spl.go", "spl.cs", "ABMolLqUloKolJaCqIKC")]
 // </GoSourcePositionMaps>
 
 namespace go.go.namedunsafeptr;
@@ -64,7 +68,10 @@ public static partial class spl_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct P {}
     public partial struct Ptr {}
+    public partial struct R {}
+    public partial struct secret {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -74,5 +81,7 @@ public static partial class spl_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }

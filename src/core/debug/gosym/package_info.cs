@@ -94,7 +94,7 @@ public static partial class gosym_package
     internal partial struct version {}
     public partial struct DecodingError {}
     public partial struct Func {}
-    public partial struct LineTable {}
+    [GoBoxViews] public partial struct LineTable {}
     public partial struct Obj {}
     public partial struct Sym {}
     public partial struct Table {}

@@ -128,8 +128,13 @@ public class FieldAccessGenerator : ISourceGenerator
 
         foreach (INamedTypeSymbol type in RecordArguments(compilation, candidates))
         {
-            if (type is { TypeKind: TypeKind.Struct } && seen.Add(type.OriginalDefinition))
+            // A defined pointer type is a struct too, and it is recorded as the wrapper of its pointee below, never as a
+            // struct of its own: it has no fields, and its `p.f` is the pointee's.
+            if (type is { TypeKind: TypeKind.Struct } && PointerWrapperTarget(compilation, type.OriginalDefinition) is null &&
+                seen.Add(type.OriginalDefinition))
+            {
                 types.Add(type.OriginalDefinition);
+            }
         }
 
         return types;
@@ -137,7 +142,7 @@ public class FieldAccessGenerator : ISourceGenerator
 
     /// <summary>
     /// The NAMED POINTER types the records list (TS row C18), each with the struct it points to: go2cs-gen's wrapper
-    /// class over the box, <c>type PP *point</c>, whose field selection <c>p.f</c> the converter writes as Go spells it
+    /// struct over the box, <c>type PP *point</c>, whose field selection <c>p.f</c> the converter writes as Go spells it
     /// and records the wrapper for.
     /// </summary>
     internal static List<(INamedTypeSymbol Wrapper, INamedTypeSymbol Pointee)> RecordedPointerWrappers(Compilation compilation, IEnumerable<ClassDeclarationSyntax> candidates)
@@ -147,7 +152,7 @@ public class FieldAccessGenerator : ISourceGenerator
 
         foreach (INamedTypeSymbol type in RecordArguments(compilation, candidates))
         {
-            if (type is { TypeKind: TypeKind.Class } && seen.Add(type.OriginalDefinition) &&
+            if (type is { TypeKind: TypeKind.Struct } && seen.Add(type.OriginalDefinition) &&
                 PointerWrapperTarget(compilation, type.OriginalDefinition) is { } pointee)
             {
                 wrappers.Add((type.OriginalDefinition, pointee));
@@ -158,7 +163,7 @@ public class FieldAccessGenerator : ISourceGenerator
     }
 
     /// <summary>
-    /// The struct a named pointer wrapper points to, or null for any other class. A wrapper read from metadata
+    /// The struct a named pointer wrapper points to, or null for any other type. A wrapper read from metadata
     /// implements <c>IPointer&lt;T&gt;</c>; one of this compilation is the converter's declaration, whose definition
     /// (<c>ж&lt;point&gt;</c>) is bound where it is declared, since generators never see the members another generator
     /// gives it in the same run.
@@ -366,7 +371,7 @@ public class FieldAccessGenerator : ISourceGenerator
                     (method.Parameters[0].Type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } receiver &&
                      receiver.TypeArguments[0] is INamedTypeSymbol target &&
                      SymbolEqualityComparer.Default.Equals(target.OriginalDefinition, type) ||
-                     method.Parameters[0].Type is INamedTypeSymbol { TypeKind: TypeKind.Class } wrapper &&
+                     method.Parameters[0].Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } wrapper &&
                      SymbolEqualityComparer.Default.Equals(wrapper.OriginalDefinition, type)))
                 {
                     names.Add(method.Name.Substring("get_".Length));

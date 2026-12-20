@@ -24,6 +24,7 @@
 package main
 
 import (
+	"go/ast"
 	"go/types"
 	"sync"
 
@@ -493,6 +494,24 @@ var packageLock = sync.Mutex{}
 // can't see that per-file map. This package-level registry, resolved after the
 // file-visit barrier (files are visited sequentially), bridges that gap. Guarded by packageLock.
 var packageDynamicTypeNames map[string]string
+
+// packagePendingAnonStructLifts maps the signature (`types.Type.String()`) of an anonymous struct
+// nested in a package-level TYPE declaration of this conversion's visited files to the first such
+// struct expression in visit order (collectPendingPackageAnonStructLifts). A function-local lift of
+// that signature that runs BEFORE the expression's visit, because the function sits above the
+// declaration in its file or in an earlier file, takes a deferred marker naming the declaration's
+// lift instead of minting a second C# type for one Go type (visitStructType).
+// packageDeclaredAnonStructLiftNames holds the name each of those expressions lifted to, keyed by
+// declaredAnonStructLiftKey, for the marker to resolve to. Both guarded by packageLock.
+var (
+	packagePendingAnonStructLifts      map[string]*ast.StructType
+	packageDeclaredAnonStructLiftNames map[string]string
+)
+
+// packageConversionOnlyInterfaceLiterals holds the signature of every non-empty anonymous interface literal this
+// conversion's visited files write only as a conversion's target (collectConversionOnlyInterfaceLiterals), the literals
+// the conversion itself lifts. Guarded by packageLock.
+var packageConversionOnlyInterfaceLiterals map[string]bool
 
 // packagePublicLiftNames holds the package-level lifts this package has DECLARED public: publicized
 // (isPublicizedLiftedType) or public by the name rule, and never a function-local lift, which

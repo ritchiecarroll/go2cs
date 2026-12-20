@@ -16,6 +16,7 @@ import (
 	"go/build"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -147,10 +148,89 @@ func TestLocalNamesAreRecordedOnTheType(t *testing.T) {
 		`[GoLocalName("local")] internal partial struct main_local {}`,
 		`[GoLocalName("localMap")] internal partial struct main_localMap {}`,
 		`[GoLocalName("localNum")] internal partial struct main_localNum {}`,
-		`[GoLocalName("localPtr")] internal partial class main_localPtr {}`,
+		`[GoLocalName("localPtr")] internal partial struct main_localPtr {}`,
 	} {
 		if !strings.Contains(packageInfo, want) {
 			t.Errorf("want %s in package_info.cs:\n%s", want, packageInfo)
+		}
+	}
+}
+
+// TestForeignDescriptorCarrierNamesTheDeclaringClass holds an imported carrier's spelling to the class its declaring
+// package is emitted in. The carrier was spelled from the import path alone, which names the class for the path's
+// last element: gopkg.in/inf.v0 is `package inf` in namespace go.gopkg.@in.inf.v0, and its test project's record
+// read go.gopkg.@in.inf_package.v0_package.Rounderᴅ (CS0234 x2). A /vN directory is the same difference in its other
+// spelling; a path whose last element is the package name is the control.
+func TestForeignDescriptorCarrierNamesTheDeclaringClass(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+	declaring := map[string]string{"inf.v0": "inf", "two/v2": "two", "plain": "plain"}
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/dc\n\ngo 1.23\n")
+
+	for dir, name := range declaring {
+		writeModuleFile(t, filepath.Join(appDir, filepath.FromSlash(dir), name+".go"),
+			"package "+name+"\n\ntype rounder interface{ Round() int }\n\ntype Rounder rounder\n")
+	}
+
+	writeModuleFile(t, filepath.Join(appDir, "use", "use.go"), "package use\n\nimport (\n"+
+		"\tinf \"example.com/dc/inf.v0\"\n\t\"example.com/dc/plain\"\n\t\"example.com/dc/two/v2\"\n)\n\n"+
+		"type S struct {\n\tA inf.Rounder\n\tB two.Rounder\n\tC plain.Rounder\n}\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), "package main\n\nimport _ \"example.com/dc/use\"\n\nfunc main() {}\n")
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	outDir := filepath.Join(options.go2csPath, "src", "example.com", "dc")
+	namespaceLine := regexp.MustCompile(`(?m)^namespace (\S+);`)
+	classLine := regexp.MustCompile(`(?m)^(?:public static )?partial class (\S+_package)\b`)
+	packageInfo := strings.ReplaceAll(readGenerated(t, filepath.Join(outDir, "use", "package_info.cs")), "\r\n", "\n")
+
+	for field, dir := range map[string]string{"A": "inf.v0", "B": "two/v2", "C": "plain"} {
+		name := declaring[dir]
+		declared := readGenerated(t, filepath.Join(outDir, filepath.FromSlash(dir), name+".cs"))
+		namespace, class := namespaceLine.FindStringSubmatch(declared), classLine.FindStringSubmatch(declared)
+
+		if namespace == nil || class == nil {
+			t.Fatalf("%s: no namespace or package class in:\n%s", dir, declared)
+		}
+
+		want := namespace[1] + "." + class[1] + ".Rounderᴅ"
+		record := regexp.MustCompile(`\[GoMemberRecord\("` + field + `", GoMemberFact\.Descriptor, typeof\((?:global::)?([^)]+)\)\)\]`).FindStringSubmatch(packageInfo)
+
+		if record == nil {
+			t.Errorf("%s (%s): no descriptor record for field %s in:\n%s", dir, name, field, packageInfo)
+			continue
+		}
+
+		if record[1] != want {
+			t.Errorf("%s (%s): field %s's carrier reads %s, want %s (the declaring package's class)", dir, name, field, record[1], want)
 		}
 	}
 }

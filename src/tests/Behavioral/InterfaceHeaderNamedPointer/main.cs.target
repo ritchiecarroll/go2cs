@@ -29,11 +29,11 @@ public partial struct pair {
     internal @string b;
 }
 
-partial class P /*ж<pair>*/;
+partial struct P /*ж<pair>*/;
 
-partial class Q /*ж<nint>*/;
+partial struct Q /*ж<nint>*/;
 
-/*[4]*/ partial class PA /*ж<array<nint>>*/;
+/*[4]*/ partial struct PA /*ж<array<nint>>*/;
 
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
@@ -49,12 +49,12 @@ internal static void main() {
     ref var p = ref heap<pair>(new pair(A: 3, b: "x"), out var Ꮡp);
     var pp = Ꮡp;
     P np = default;
-    @unsafe.Pointer pWord = unpackEFace((np ?? (P)nil)).rtype;
+    @unsafe.Pointer pWord = unpackEFace(np).rtype;
     @unsafe.Pointer starWord = unpackEFace(pp.OrTypedNil()).rtype;
 
     var npʗ1 = np;
     @try("1 direct P(nil) in any", [GoFunc("main.func1")] () => {
-        any v = (npʗ1 ?? (P)nil);
+        any v = npʗ1;
         var (q, ok) = v._<P>(ᐧ);
         return fmt.Sprint(reflect.TypeOf(v), " ", ok, " ", q == nil);
     });
@@ -94,12 +94,12 @@ internal static void main() {
     var ppʗ5 = pp;
     @try("9 unpack P(pp) Data is pp", [GoFunc("main.func9")] () => fmt.Sprint(unpackEFace(new P(ppʗ5)).data == @unsafe.Pointer.FromPinnedBox(ppʗ5)));
     var npʗ2 = np;
-    @try("10 unpack P(nil) Data is nil", [GoFunc("main.func10")] () => fmt.Sprint(unpackEFace((npʗ2 ?? (P)nil)).data == nil));
+    @try("10 unpack P(nil) Data is nil", [GoFunc("main.func10")] () => fmt.Sprint(unpackEFace(npʗ2).data == nil));
 
     ref var n = ref heap<nint>(5, out var Ꮡn);
     var ip = Ꮡn;
     Q nq = default;
-    @unsafe.Pointer qWord = unpackEFace((nq ?? (Q)nil)).rtype;
+    @unsafe.Pointer qWord = unpackEFace(nq).rtype;
 
     @try("11 Q type word, nil Data", [GoFunc("main.func11")] () => {
         var v = packEFace(qWord, nil);
@@ -118,7 +118,7 @@ internal static void main() {
 
     ref var arr = ref heap<array<nint>>(array<nint>([1, 2, 3, 4]), out var Ꮡarr);
     PA na = default;
-    @unsafe.Pointer paWord = unpackEFace((na ?? (PA)nil)).rtype;
+    @unsafe.Pointer paWord = unpackEFace(na).rtype;
 
     @try("14 PA type word, nil Data", [GoFunc("main.func14")] () => {
         var v = packEFace(paWord, nil);

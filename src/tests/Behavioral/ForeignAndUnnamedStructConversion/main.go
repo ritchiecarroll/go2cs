@@ -673,6 +673,7 @@ func twoLifts() {
 	eq, ne = liftCompare(59)
 	fmt.Println("lifts: compare:", eq, ne)
 	fmt.Println("lifts: switch:", liftSwitch(60), liftSwitch(59))
+	fmt.Println("lifts: declared map and pointer fields:", liftDeclared())
 }
 
 func main() {
@@ -680,4 +681,20 @@ func main() {
 	namedAndUnnamed()
 	everyOtherPlace()
 	twoLifts()
+}
+
+// A function written ABOVE a type whose fields repeat an anonymous struct takes the fields' lifts: the composite
+// literals below are the field types, not lifts of their own (golang.org/x/crypto/acme's pebble test).
+func liftDeclared() int {
+	c := laterConfig{
+		Profiles: map[string]struct{ Period uint64 }{"hourly": {Period: 3600}},
+		Retry:    &struct{ Authz, Order int }{Authz: 3, Order: 5},
+	}
+
+	return int(c.Profiles["hourly"].Period) + c.Retry.Authz + c.Retry.Order
+}
+
+type laterConfig struct {
+	Profiles map[string]struct{ Period uint64 }
+	Retry    *struct{ Authz, Order int }
 }

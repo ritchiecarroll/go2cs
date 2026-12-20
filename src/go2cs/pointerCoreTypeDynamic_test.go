@@ -18,10 +18,11 @@ import (
 )
 
 // TestUnerasedPointerCoreValuesConvert: a generic NAMED type's pointer-core type parameter is not erased and no
-// witness carries it (zap's `objectValues[T any, P ObjectMarshalerPtr[T]]`, whose concrete pointer arrives from an
-// importer), so it is a C# type parameter with no `where` clause. A *T bound for it takes the cast through object (P is
+// witness carries it (`objectValues[T any, P interface{ *T; ObjectMarshaler }]`, the inline spelling of zap's, whose
+// concrete pointer arrives from an importer), so it is a C# type parameter with no `where` clause. A *T bound for it takes the cast through object (P is
 // ж<T> in every instantiation), and a P bound for a non-empty interface takes the run-time interface conversion, nil
-// included. A plain generic FUNCTION's erased P keeps its own route (the follow-up seat's axis).
+// included. A methodless `[P *T]` on a generic type takes ICorePointer, so a *T bound for it is P.FromBox. A plain
+// generic FUNCTION's erased P keeps its own route (the follow-up seat's axis).
 func TestUnerasedPointerCoreValuesConvert(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -33,14 +34,12 @@ func TestUnerasedPointerCoreValuesConvert(t *testing.T) {
 
 type Marshaler interface{ Marshal() string }
 
-type MarshalerPtr[T any] interface {
-	*T
-	Marshaler
-}
-
 func sink(m Marshaler) string { return m.Marshal() }
 
-type values[T any, P MarshalerPtr[T]] []T
+type values[T any, P interface {
+	*T
+	Marshaler
+}] []T
 
 func (os values[T, P]) Each() string {
 	s := ""
@@ -82,13 +81,19 @@ type Lister interface {
 	Nil() Marshaler
 }
 
-func Values[T any, P MarshalerPtr[T]](vs []T) Lister { return values[T, P](vs) }
+func Values[T any, P interface {
+	*T
+	Marshaler
+}](vs []T) Lister {
+	return values[T, P](vs)
+}
 `)
 
-	// zap's own package is what this fixture converts: nothing in lib instantiates values at a pointer (the concrete
-	// pointer arrives from importers), so the shape witness's predicate never keeps it, and its P stays an unerased C#
-	// type parameter. An importer that instantiated it at a pointer is GO2CS2005's under this named spelling until
-	// stage 2; the behavioral row PointerCoreTypeDynamic runs the inline spelling end to end.
+	// Nothing in lib instantiates values at a pointer (the concrete pointer arrives from importers), and under the
+	// inline spelling the shape witness's predicate is the package's own, so it never keeps values, and its P stays an
+	// unerased C# type parameter. zap's named spelling is witnessed from its exported declaration instead
+	// (TestShapeWitnessNamedPointerMethodIsIntrinsic); the behavioral row PointerCoreTypeDynamic runs this one end to
+	// end.
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
 import "example.com/ptcoretype/lib"
@@ -144,7 +149,7 @@ func main() {}
 		{"a *T returned as P is cast through object", "return (P)(object)(Ꮡ(os, 0));"},
 		{"a nil P declared as the interface keeps its typed nil", "Marshaler m = ((any)(p).OrTypedNilOf())?._<Marshaler>();"},
 		{"an explicit conversion P(&x) is the one cast", "p = ((P)(object)(Ꮡ(os, len(os) - 1)));"},
-		{"a methodless pointer core on a type takes the cast too", "h.p = (P)(object)(v);"},
+		{"a methodless pointer core on a type converts through FromBox", "h.p = P.FromBox(v);"},
 	} {
 		if !strings.Contains(lib, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -152,7 +157,7 @@ func main() {}
 	}
 
 	// The declaration, return and conversion routes can each meet one value: it is cast once.
-	for _, doubled := range []string{"(P)(P)", "(P)(object)((P)(object)"} {
+	for _, doubled := range []string{"(P)(P)", "(P)(object)((P)(object)", "P.FromBox(P.FromBox("} {
 		if strings.Contains(lib, doubled) {
 			t.Errorf("a value was cast twice: %s", doubled)
 		}

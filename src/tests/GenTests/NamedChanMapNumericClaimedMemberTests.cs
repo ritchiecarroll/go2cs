@@ -43,7 +43,7 @@ public class NamedChanMapNumericClaimedMemberTests
         ("map", "map[nint, nint]", "struct", "Count", ClaimableWrapperMembers.Map, true),
         ("numeric", "num:nint", "struct", "CompareTo", ClaimableWrapperMembers.Numeric, true),
         ("named string", "@string", "struct", "Length", ClaimableWrapperMembers.String, true),
-        ("pointer", "ж<nint>", "class", "IsNull", ClaimableWrapperMembers.Pointer, false),
+        ("pointer", "ж<nint>", "struct", "IsNull", ClaimableWrapperMembers.Pointer, false),
     ];
 
     private static string Declaration(string definition, string objectKind, string name) =>

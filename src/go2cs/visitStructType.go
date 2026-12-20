@@ -64,6 +64,15 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 		structSignatureType := v.getType(structType, false)
 
+		// A package-level lift of a struct a function above it is waiting on records the name it took,
+		// whichever return below takes it, for that function's deferred marker to resolve to
+		// (recordDeclaredAnonStructLift ignores every other struct expression).
+		if !v.inFunction && structSignatureType != nil {
+			defer func() {
+				recordDeclaredAnonStructLift(structType, structSignatureType.String(), structTypeName)
+			}()
+		}
+
 		// Structurally IDENTICAL anonymous struct types are ONE Go type: repeated textual
 		// occurrences of `struct{ A Struct }` inside a function must lift to a SINGLE C# type,
 		// or reflect.Type identity splits per occurrence (encoding/binary's TestSizeStructCache
@@ -210,6 +219,29 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					if imported := v.importedStructLift(st); imported != "" {
 						existing, admissible = imported, true
 					}
+				}
+			}
+
+			// The ORDERING residual this block's comment names, closed for the declared-type shapes: the
+			// package-level declaration that lifts this struct is in a file of this conversion and has
+			// not been visited yet. Its lift is the one Go's single type takes, so this site writes the
+			// deferred marker and declares nothing; the marker resolves to that lift after the
+			// file-visit barrier, exactly as if the declaration had come first.
+			// collectPendingPackageAnonStructLifts says which shapes, and why only those. A lift at a call
+			// boundary keeps its own route: it publishes a name of its own, and its accessibility
+			// follows the signature it serves.
+			if !admissible && v.inFunction && !v.liftAtCallBoundary {
+				if signature := structSignatureType.String(); pendingPackageAnonStructLift(signature) {
+					marker := dynamicTypeMarker(declaredAnonStructLiftKey(signature))
+
+					if identType != nil {
+						v.liftedTypeMap[identType] = marker
+					}
+
+					v.liftedTypeMap[structSignatureType] = marker
+					v.liftedAnonStructNames[anonLiftKey] = marker
+
+					return marker
 				}
 			}
 
@@ -1025,7 +1057,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					// be an unbound generic, so the record takes the open typeof form.
 					promotedRecordName := structTypeName
 
-					if recordName, ok := openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+					if recordName, ok := v.openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
 						promotedRecordName = recordName
 					}
 
@@ -1069,7 +1101,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					// definition, `GoImplement(typeof(gw<>), typeof(worker), Pointer = true)`, the form the
 					// interface-conversion path records an open generic target in (openGenericImplementRecordName).
 					// The bare name `GoImplement<gw, worker>` named no type at all (CS0305).
-					if recordName, ok := openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+					if recordName, ok := v.openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
 						pointerRecordName = PointerPrefix + "<" + recordName + ">"
 					}
 
@@ -1247,7 +1279,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	// A struct converted with no declared type (an unnamed struct lifted from a type assertion's
 	// `i.(struct{ Hz int })`) has no method set to read here, so it is left out, as a generic struct is.
 	if declaredStructType != nil && !typeContainsTypeParams(declaredStructType) {
-		for _, deep := range deepPromotedInterfaces(declaredStructType) {
+		for _, deep := range deepPromotedInterfaces(declaredStructType, v.pkg) {
 			if deep.every {
 				ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false))
 
@@ -1302,7 +1334,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	v.writeStringLn(target, "}")
 
 	if recordAbsorbs {
-		v.recordTypeAccessibility("struct", structTypeName, typeParams, access, localNameAttr+valueCloneAttr+memberRecords.String())
+		v.recordTypeAccessibility("struct", structTypeName, typeParams, access, localNameAttr+v.goTypeArgsAttr(identType)+valueCloneAttr+memberRecords.String())
 	}
 
 	// A package-level struct's forwarders are its methods, so they go into its method holder beside the methods
@@ -1562,6 +1594,17 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 	v.promotedInterfaceForwarders = v.promotedInterfaceForwarders[:mark]
 }
 
+// namedTypeVisibleFrom reports whether package from can name the named type t: it is exported, or declared in from.
+func namedTypeVisibleFrom(t types.Type, from *types.Package) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok || named.Obj().Exported() || named.Obj().Pkg() == nil || from == nil {
+		return true
+	}
+
+	return named.Obj().Pkg().Path() == from.Path()
+}
+
 // deepPromoted is a named interface a struct embeds below its own fields, with the methods of it Go selects through
 // that embedded field and whether those are all of them.
 type deepPromoted struct {
@@ -1576,7 +1619,14 @@ type deepPromoted struct {
 // promotion rule decides each method at its shallowest depth, and go/types' selection path says which field
 // supplies it, so a method a shallower embed or the struct itself provides, or one ambiguous at its depth, is not
 // counted. A direct embed is visitStructType's own business.
-func deepPromotedInterfaces(structType types.Type) []deepPromoted {
+//
+// An interface that from, the package being converted, cannot name (unexported, of another package) is not returned:
+// neither the record nor a forwarder can name a type internal to that package's assembly (CS0122). The exported
+// struct above the hidden embed promotes those methods with members go2cs-gen writes in its own package, and a call
+// stops there (hiddenEmbedPromotion.go): `type Outer struct{ lib.Handle }` over lib's `Handle{ holder }`,
+// `holder{ decoderI }`. An exported interface below a hidden embed is still returned: the struct reaches it through
+// the promoted field accessor go2cs-gen declares on it, as it does lib's `Box{ mid }`, `mid{ Namer }`.
+func deepPromotedInterfaces(structType types.Type, from *types.Package) []deepPromoted {
 	st, ok := structType.Underlying().(*types.Struct)
 
 	if !ok {
@@ -1614,7 +1664,7 @@ func deepPromotedInterfaces(structType types.Type) []deepPromoted {
 			case *types.Struct:
 				walk(underlying, depth+1)
 			case *types.Interface:
-				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) {
+				if depth == 0 || underlying.Empty() || !isNamedType(fieldType) || !namedTypeVisibleFrom(fieldType, from) {
 					continue
 				}
 

@@ -24,7 +24,7 @@ partial struct DeletedObject<T, TΔObject>
     public T OptionalObj;
 }
 
-internal static @string GetName⁔<T, TΔObject>(/*this*/ DeletedObject<T, TΔObject> d)
+internal static partial @string GetName⁔<T, TΔObject>(/*this*/ DeletedObject<T, TΔObject> d)
     where TΔObject : struct, ObjectΔshape<T>
 {
     T zero = builtin.GoZero<T>();
@@ -43,7 +43,7 @@ partial struct HandlerFuncs<T, TΔObject>
 
 internal static Handler<ж<meta.ObjectMeta>, metaꓸObjectMetaжObjectΔshape> _ᴛ1ʗ = new HandlerFuncs<ж<meta.ObjectMeta>, metaꓸObjectMetaжObjectΔshape>();
 
-internal static void OnAdd⁔<T, TΔObject>(/*this*/ HandlerFuncs<T, TΔObject> r, T obj)
+internal static partial void OnAdd⁔<T, TΔObject>(/*this*/ HandlerFuncs<T, TΔObject> r, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     if (r.AddFunc != nil) {
@@ -51,7 +51,7 @@ internal static void OnAdd⁔<T, TΔObject>(/*this*/ HandlerFuncs<T, TΔObject> 
     }
 }
 
-internal static void OnDelete⁔<T, TΔObject>(/*this*/ HandlerFuncs<T, TΔObject> r, DeletedObject<T, TΔObject> obj)
+internal static partial void OnDelete⁔<T, TΔObject>(/*this*/ HandlerFuncs<T, TΔObject> r, DeletedObject<T, TΔObject> obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     if (r.DeleteFunc != nil) {
@@ -66,7 +66,7 @@ partial struct FilteringHandler<T, TΔObject>
     public Handler<T, TΔObject> Handler;
 }
 
-internal static void OnAdd⁔<T, TΔObject>(/*this*/ FilteringHandler<T, TΔObject> r, T obj)
+internal static partial void OnAdd⁔<T, TΔObject>(/*this*/ FilteringHandler<T, TΔObject> r, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     obj = obj.ΔCopy();
@@ -76,7 +76,7 @@ internal static void OnAdd⁔<T, TΔObject>(/*this*/ FilteringHandler<T, TΔObje
     }
 }
 
-internal static void OnDelete⁔<T, TΔObject>(/*this*/ FilteringHandler<T, TΔObject> r, DeletedObject<T, TΔObject> obj)
+internal static partial void OnDelete⁔<T, TΔObject>(/*this*/ FilteringHandler<T, TΔObject> r, DeletedObject<T, TΔObject> obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     obj = obj.ΔClone();

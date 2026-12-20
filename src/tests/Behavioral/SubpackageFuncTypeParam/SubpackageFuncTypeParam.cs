@@ -8,7 +8,7 @@ partial class main_package {
 
 internal delegate int32 applyFunc(ж<atomic.Int32> c);
 
-internal static int32 run(applyFunc f, ж<atomic.Int32> c) {
+internal static partial int32 run(applyFunc f, ж<atomic.Int32> c) {
     return f(c);
 }
 

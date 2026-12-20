@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct hdr {}
+    [GoBoxViews] internal partial struct hdr {}
     [GoValueClone("port", "word")] internal partial struct raw {}
     // </TypeAccessibility>
 

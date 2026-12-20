@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoilIKCpgASGpSUAAsQAAgKgoKapIKCgoKUgoKUgoKUgpSCgpSUgoKUgoKUgoKUgpSCgoKWkoKUkoKCgpSCgpSCgg==", "80-83:1", "107=main.T.peek", "86=Invoke/1/1/3")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoilIKCpgASGpSUAAsQAAgKgoKapIKCgoKUgoKUgoKUgpSCgpSUgoKUgoKUgoKUgpSCgoKWkoKUkoKCgpSCgpSSgg==", "80-83:1", "107=main.T.peek", "86=Invoke/1/1/3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct E {}
-    public partial struct H {}
+    [GoBoxViews] public partial struct H {}
     public partial struct T {}
     [GoValueClone("vals")] public partial struct Tab {}
     public partial struct V {}

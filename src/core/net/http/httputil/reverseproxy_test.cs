@@ -2169,7 +2169,7 @@ public static void TestReverseProxyWebSocketHalfTCP(ж<testing.T> t) {
             if (strings.ToLower(resp.Header.Get(upgradeˢ)) != "websocket"u8 || strings.ToLower(resp.Header.Get(connectionˢ)) != "upgrade"u8) {
                 tΔ10.Fatalf("frontend upgrade failed");
             }
-            defer(() => Ꮡsrv.ValueSlot.Close(), ref ᒐ);
+            defer(ᴛ0 => ᴛ0.Close(), Ꮡsrv.ValueSlot, ref ᒐ);
 
             testʗ1(tΔ10, cli, Ꮡsrv.ValueSlot);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

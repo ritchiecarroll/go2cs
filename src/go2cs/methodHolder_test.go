@@ -1041,7 +1041,7 @@ func TestMethodsOfPackageMainStayInItsPackageClassUnlessTheyHideAName(t *testing
 		"((Func<plain, nint>)(main_package.Size))",
 		"=> main_package.Size(builtin.panicwrapRecv(p0, ",
 		"internal static nint Limit⁔(/*this*/ withFunc _) { return Limit(); }",
-		"internal static nint len⁔(/*this*/ withBuiltin w) {",
+		"internal static partial nint len⁔(/*this*/ withBuiltin w) {", // partial: a dynamic call keeps its frame (callerInliningAnalysis.go)
 		"internal static void sort⁔(/*this*/ withImport w) { sort.Ints(w); }",
 		"internal static nint zero⁔(/*this*/ withGolib _) { return 0; }",
 		"internal static nint hidden⁔(/*this*/ withDot _) { return 1; }",

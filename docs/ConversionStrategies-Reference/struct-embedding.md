@@ -19,7 +19,7 @@
 
 <!-- owner ruling (A), 2026-10-16: the converter declares every embed; before it, go2cs-gen declared the embed's
      storage (a `ʗT` field) and a `partial ref` accessor.
-     src/go2cs/visitStructType.go:1132 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
+     src/go2cs/visitStructType.go:1164 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
 
 Go structs use "[type embedding](https://go101.org/article/type-embedding.html)" instead of inheritance. Since converted structs are C# `struct`s (no inheritance), the `TypeGenerator` manages the equivalent: it adds a field for the embedded type and promotes the embedded type's fields and methods (selection shorthand). Both field and method promotion are **transitive through every embedding level**: when `top` embeds `mid` which embeds `inner`, `top` gets an accessor for `inner`'s field `n` (`top.n => ref mid.n`) and a forwarding receiver for `inner`'s method `describe` (`top.describe() => target.mid.describe()`), each resolving through `mid`'s own one-level promotion. The generator collects an embedded struct's members and methods recursively (following each field whose name equals its type's simple name — Go's embedding marker), with the closest declaration of a name winning, matching Go's promotion rules. **Pointer embeds promote too.** Go also embeds by pointer (`*traceBuf`), whose C# field type is `ж<traceBuf>`; its methods and fields are promoted exactly like a value embed (the embed field is dereferenced — `target.traceBuf.Value.method()` — which binds the pointer-receiver method via the `this ref` `ж<T>` overload). The embedding-marker comparison dereferences the field type first, because a pointer field's simple name carries a `.Value` suffix (`traceBuf.Value`) that would never match the bare embed field name. This matters most *transitively*: `traceExpWriter` embeds `traceWriter` (value) which embeds `*traceBuf` (pointer), and `traceBuf`'s `varint`/`byte` must promote all the way up — without the deref-aware marker the nested pointer embed is skipped and the upper struct silently loses the method (CS1929). (Guarded by the `NestedEmbeddingPromotion` behavioral test for value embeds and the `PointerEmbeddingPromotion` test for one-level and two-level-transitive pointer embeds; runtime relies on the field case for `stackWorkBuf` → `stackWorkBufHdr` → `workbufhdr.nobj` and the pointer case for the trace writers.) Because the promotion is performed at conversion time by the generator, methods added later in hand-written C# are not automatically promoted; keeping the source in Go and re-converting (or using explicit interfaces) is the maintainable path.
 
@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2677 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1346 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3110 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1378 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -125,6 +125,39 @@ same package. (Guarded by the `SameNamePackagePromotion` behavioral test, two su
 compared with Go, and by `GenTests/SameNamePackageIdentityTests`.)<!-- 2026-12-13, P2 T36 seat: 1925 CS1929 in the
 client-go closure (P1's re-measure at b8d59ddcc1), 192 of them in k8s.io/api/rbac/v1; the row read 18 CS1929 at
 88a8e5dd5c (Role 8, RoleList 4, Binding 6). -->
+
+**A generic struct from another package promotes its methods at the embedded instantiation.** Go promotes the
+methods of `lib.Indexer[*Pod]` into `type podLister struct{ lib.Indexer[*Pod] }` as it does a non-generic embed's,
+and client-go's listers rest on it: every `podLister` satisfies `PodLister` through `ResourceIndexer[*v1.Pod]`'s
+`List` and `Get` alone. Two things kept the struct from having them, so its interface implementation called
+`this.List(prefix)` and failed to build (CS0411 where the method holder was in scope, CS1061 or CS1929 where it was
+not). The generator's lookup of an embed by name unwrapped a pointer box wherever `ж<` appeared in the name, so
+`Indexer<ж<Pod>>` was looked up as `Pod>` and no embed at a pointer type argument resolved, in the same package or
+another; it now unwraps a box only at the head of the name. And the embed's methods live in its method holder over
+the type's own parameters (`List<T>(this Indexer<T> r, @string prefix)`), while the sibling class's forwarders
+refused any generic embed. The generator now binds each such method to the instantiation the struct embeds, read by
+binding the embed's own spelling inside the struct's body, so the forwarder names the type arguments where the
+declaration named `T`:
+
+<!-- illustration: go2cs-gen output for the EmbeddedGenericPromotion row (generated files are not tracked) -->
+```csharp
+[global::go.GoPromoted] internal static (global::go.slice<global::go.ж<global::go.main_package.Pod>> ret, global::go.error err) List(this global::go.main_package.podLister target, global::go.@string prefix) => target.Indexer.List(prefix);
+```
+
+with its `ж<podLister>` twin beside it. A constrained type parameter binds the same way, with its shape argument
+(`lib.Kinds[*Pod]` is `Kinds<ж<Pod>, ObjectΔshapeDyn<ж<Pod>>>`). The embed's FIELDS are promoted from the same
+binding: the generator reads them off the constructed type, whose fields already name the type arguments, so
+`type ptrIndexer struct{ *lib.Indexer[int] }` has `public ref global::go.@string Label => ref Indexer.Value.Label` (go2cs-gen output for the row) and `pi.Label`
+reads through the pointer as in Go. (Before, the metadata lookup by the name `Indexer<nint>` found nothing, and the
+struct promoted no field of a generic embed, value or pointer.) A generic ENCLOSING struct gets the same promoted
+FIELDS (`type genPtr[T any] struct{ *lib.Indexer[T] }` reads and writes `gp.Label`), but its METHODS are still not
+served, because their forwarders would need its type parameters and their constraints declared again. (Guarded by
+the `EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another
+package, a same-package generic at a pointer type, a generic enclosing struct at a value and at a pointer embed, and
+run-time method-set assertions, output compared with Go. Also by
+GenTests `CrossPackagePromotedForwarderTests`.)<!-- 2026-12-15, P2 W-L seat: 674 CS0411 in 51
+k8s.io/client-go/listers packages of the client-go closure (pass 5 at the T37 union 2fee9c02ae); the row read 6
+errors at 2fee9c02ae. -->
 
 ## An embedded struct is an INLINE field, so a value copy copies it
 
@@ -512,7 +545,7 @@ build. The getter holds only the warm path, a null test and a load, and is marke
 touch, which allocates and publishes, is the out-of-line `materializeValue()`, so
 that an element loop over a named array inlines its reads as it does over `array<E>`.
 <!-- the warm/cold split landed 2026-10-22:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:494 `get => m_value is { } value ? value.Value`
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:493 `get => m_value is { } value ? value.Value`
 --> The CAS publish
 is unchanged by the split: `materializeValue()` publishes into the same `m_value` of the same wrapper.
 
@@ -699,9 +732,9 @@ type Client struct {
 ```csharp
 internal delegate @string cmdable(@string cmd);
 
-internal static @string Ping(this cmdable c) { return c("ping"); }
+internal static partial @string Ping(this cmdable c) { return c("ping"); }
 
-internal static @string Get(this cmdable c, @string key) { return c("get "u8 + key); }
+internal static partial @string Get(this cmdable c, @string key) { return c("get "u8 + key); }
 
 partial struct Client {
     /*embed*/ internal cmdable cmdable;
@@ -835,6 +868,23 @@ same-name STRUCT embeds `Builder` and `Reader` as controls; values vs Go) and Ge
 `SameNameInterfaceEmbedTests` (the generated forwards and their compile, with a differently named
 struct as the control).
 
+### A method promoted under its struct's own name is implemented explicitly
+The converse collision is a promoted METHOD named like the struct. go.opentelemetry.io/auto/sdk's unexported `span`
+embeds `noop.Span`, which embeds `embedded.Span`, whose unexported method is `span()`: Go's otel packages keep other
+packages from implementing their interfaces except by embedding. Go sees no conflict. go2cs-gen implements the
+promoted interface on `span`, and an implicit member `span()` inside struct `span` is CS0542. So the struct's own name
+is one go2cs-gen treats as taken, and the promoted member takes the explicit form `embedded.Span.span()`, which is all
+interface dispatch needs. The method is unexported, so no other package calls it by name, and a call within the
+package hops through the embedded field. The same applies at any depth: the sdk's `tracerProvider` gets
+`tracerProvider()` through an own struct and then the noop struct.
+
+An EXPORTED method named like an exported struct, promoted through another package's unexported embed, is a
+limit: see [Known issues](../KnownIssues.md#a-method-named-like-its-struct-through-a-hidden-embed).
+<!-- G, 2026-12-15, atlas class #8 (claude/g-atlas-hops). Measured at base 79fc3d21bb, base go2cs-gen: the row read
+     CS0542 x3 (span, tracer, tracerProvider), the error the otel auto/sdk closure read. -->
+Guarded by: `PromotedMethodNamedLikeStruct` (the three sdk structs, at depths one and two, reached through the trace
+package's interfaces, with a span asserted back to its interface from `any`; values vs Go).
+
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:
 <!-- source: src/tests/Behavioral/CrossPkgUser/main.cs.target:197 -->
@@ -881,10 +931,10 @@ The forwarders go2cs-gen writes for the methods a struct promotes from an embedd
 [global::go.GoPromotedHost(typeof(global::go.main_package.outer)), global::System.CodeDom.Compiler.GeneratedCode("go2cs-gen", "1.26.10"), global::System.Diagnostics.DebuggerNonUserCode]
 internal static class mainᴛouterᴛpkg
 {
-    [global::go.GoPromoted] internal static global::go.@string Val(this global::go.main_package.outer target) => target.mid.Val();
+    [global::go.GoPromoted(Depth = 1)] internal static global::go.@string Val(this global::go.main_package.outer target) => target.mid.Val();
 }
 ```
-Through 1.26.10.3 they were members of the package class. Two things follow from the move. A package class no longer grows with every struct that embeds a method-rich base: the .NET runtime loads at most 65,521 methods on a static class, and one converted package class held well over that many forwarders and threw `TypeLoadException` at its first use<!-- 107,835 forwarders, as measured when the limit was found; moved out of the text 2026-11-15 (seat 3b): an exact corpus figure. --> (`GO2CS0012` now fails the build for a type that would). And a forwarder is no longer a frame of the Go program: `runtime.Caller` inside a promoted method reads the caller, as Go does, where it read the forwarder's name before. A method expression that selects a promoted method (`outer.Val`, `(*outer).Ptr`) names the forwarder in the struct's class, `((Func<outer, @string>)(mainᴛouterᴛpkg.Val))`: it is the one function the struct's method table holds, as in Go, so `reflect` and `runtime.FuncForPC` read the expression and the table as the same func, named `main.outer.Val`. Where no forwarder takes the expression's receiver (a value method off the pointer type, or a pointer method off a value type that reaches it through a pointer embed), it is a lambda marked `[GoWrapper]`. Forwarders for an embed from another package have their own class, `<pkg>ᴛ<Struct>ᴛxpkg`, as before. Guarded by GenTests `PromotedHostClassTests` and the `PromotedMethodFrames` and `PromotedMethodExpr` behavioral tests.
+Through 1.26.10.3 they were members of the package class. Two things follow from the move. A package class no longer grows with every struct that embeds a method-rich base: the .NET runtime loads at most 65,521 methods on a static class, and one converted package class held well over that many forwarders and threw `TypeLoadException` at its first use<!-- 107,835 forwarders, as measured when the limit was found; moved out of the text 2026-11-15 (seat 3b): an exact corpus figure. --> (`GO2CS0012` now fails the build for a type that would). And a forwarder is no longer a frame of the Go program: `runtime.Caller` inside a promoted method reads the caller, as Go does, where it read the forwarder's name before. A method expression that selects a promoted method (`outer.Val`, `(*outer).Ptr`) names the forwarder in the struct's class, `((Func<outer, @string>)(mainᴛouterᴛpkg.Val))`: it is the one function the struct's method table holds, as in Go, so `reflect` and `runtime.FuncForPC` read the expression and the table as the same func, named `main.outer.Val`. Where no forwarder takes the expression's receiver (a value method off the pointer type, or a pointer method off a value type that reaches it through a pointer embed), it is a lambda marked `[GoWrapper]`. A method an embedded INTERFACE promotes has no forwarder to name: it is the interface value's own method. The expression is then a lambda that walks the embed path to the interface field and calls the method there, as a call does: `S.Name` with `type S struct{ namer }` is `((Func<S, @string>)((p0) => p0.namer.Name()))`, and `(*S).Name` reads its receiver through the wrapper's nil fault first. The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the struct it stops at, as a call through that embed does. Guarded by the `PromotedInterfaceMethodExpr` behavioral test.<!-- atlas NOTE4 (P3, 2026-12-15): the bare group bound an unrelated extension of the same name (CS0123) and `(*S).Name` handed it the struct (CS1503); the row reads 20 errors at the base. --> Forwarders for an embed from another package have their own class, `<pkg>ᴛ<Struct>ᴛxpkg`, as before. Guarded by GenTests `PromotedHostClassTests` and the `PromotedMethodFrames` and `PromotedMethodExpr` behavioral tests.
 <!-- the design and its measurements: docs/phase4/DESIGN-promoted-forwarder-placement.md -->
 
 ## A nil embedded pointer is holdable and assignable — only its dereference panics
@@ -1120,7 +1170,7 @@ calling the method through the embed path Go's promotion walks:
 <!-- source: src/tests/Behavioral/DefinedTypeEntryAliasedImport/types.cs.target:17-18 -->
 ```csharp
 // Go method set entry for 'List.GetKind()', which List promotes from an embedded field; List is defined over it.
-public static @string GetKind(this List recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<List, metav1.List>(ref recvᴛ).TypeMeta.GetKind();
+[global::go.GoPromoted(Depth = 1)] public static @string GetKind(this List recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<List, metav1.List>(ref recvᴛ).TypeMeta.GetKind();
 ```
 
 - **The entry brings the method's package namespace into scope.** `GetKind` is an extension method
@@ -1130,9 +1180,57 @@ public static @string GetKind(this List recvᴛ) => global::System.Runtime.Compi
   (`using DefinedTypeEntryAliasedImport;` above), and the file's pre-pass knows the set before the
   body is visited. Before this, all of core/v1's 14 entries were CS1929.
 
+- **The entry says how deep Go reaches the method.** It is an extension method on `D` like one `D`
+  declares, so go2cs-gen read it as one, at `D`'s own depth wherever `D` is embedded. Go selects the
+  shallowest method of a name, and the entry's is `Depth` embeds below `D` (`[GoPromoted(Depth = 1)]`
+  above: `TypeMeta` is one embed down). Read one level too shallow, a struct that embeds `D` beside a
+  type declaring the method called the entry where Go calls the other (`struct{ lib.Direct; D }`,
+  silent), or tied with a method one level down and promoted neither (`struct{ Y; D }`, CS1929).
+  go2cs-gen now ranks the entry at its depth, in the struct's forwarders and in the walk past another
+  package's struct. The mark is golib's `GoPromoted`, the one its own forwarders carry, so a nil
+  pointer reaching the entry faults as Go's promoted-method wrapper does.
+- **A method another package's embed declares outranks a deeper one of this package.** go2cs-gen
+  ranked this package's methods among themselves and minted another package's only when its name
+  occurred once in the struct's tree, so in `struct{ glib.Box; mid }`, where `glib.Box` declares
+  `Name` and `mid` reaches one a level further down, the adapters called `mid`'s. A method a direct
+  embed of another package declares sits at depth 1 exactly, and it is now the one selected wherever
+  nothing else of that name is as shallow.
+- **Every promoted forwarder says how deep, and another package ranks it there.** A forwarder's mark
+  carries the depth Go reaches its method below the struct (`[GoPromoted(Depth = 1)]` on `outer`'s
+  `Val` above). A struct of another package that embeds `lib.Wrap`, which promotes `Decode` from
+  `lib.Direct`, read Wrap's forwarder as a method Wrap declares, one level down; it now ranks it two
+  levels down. So `struct{ lib.Wrap; M2 }`, whose `M2` reaches `X.Decode` three levels down, calls
+  Wrap's as Go does, where it called X's. Where another package's embed ties with anything else at
+  the shallowest depth (`struct{ lib.Wrap; M }`, `struct{ lib.Direct; X }`), or a field of the name is
+  as shallow (`struct{ X; Decode int }`), Go promotes the name from no embed, and go2cs-gen writes no
+  forwarder: the struct is no longer an interface Go says it is not.
+- **A field at any depth ranks against a method.** A field hid a promoted method only at the struct's
+  own level or one below. `struct{ U; in2 }`, where `U` reaches `T.Elem()` two levels down and `in2` a
+  field `Elem` two levels down, promoted `T.Elem` where Go promotes neither, and reflect listed it.
+  go2cs-gen now walks every field below each embed, of this package or another, at the depth Go
+  reaches it. That includes an exported field behind another package's UNEXPORTED embed: in
+  `struct{ lib.Hold; m1 }`, where `Hold` embeds lib's `hidden` and `hidden` holds `Elem int`, the field
+  ties `m1`'s `Elem()` two levels down, so neither is promoted, though C# here cannot reach `hidden`.
+  An unexported field of another package is that package's own name and hides nothing here. A struct
+  built without member records can show a field only as an accessor, with no embed marked below it;
+  where that field's unknown depth could decide the method, the struct is refused (GO2CS0003) rather
+  than guessed.
+- **An adapter goes through the embed Go selects.** An adapter of a struct with a POINTER embed
+  forwarded every member the embed's type held through that pointer, at whatever depth it held it.
+  `struct{ Y; *D }`, where `Y` declares `Decode` and `D`'s entry reaches one two levels down, called
+  the entry's through `lib.Decoder`, silent. go2cs-gen now walks the struct's embeds by depth as Go
+  does, and a member Go selects through another embed is left to the arm that serves that embed.
+
 Guarded by `DefinedTypeEntryAliasedImport`: value and pointer methods through value embeds in the
 aliased package, a pointer embed from a third package, interface satisfaction, and the run-time
-method set read through reflect.
+method set read through reflect. `PromotedThroughExportedForeignEmbed` guards the depth: entries over
+generic instantiations and their non-generic twins beside a foreign declaring embed (the Dir arms),
+beside a local declaring embed (the Y arms), their method expressions, and `outer`, a foreign
+declaring embed beside a deeper local one. GenTests `ForeignHiddenDepthRankTests` ranks an entry
+against a foreign struct's hidden depth. `PromotedShallowestSelection` guards the selection through
+pointer embeds, through another package's promoting embed, and the ties and fields, at any depth,
+that promote nothing, each as a call, a conversion to the interface, a type assertion and reflect's
+method list.
 
 ---
 

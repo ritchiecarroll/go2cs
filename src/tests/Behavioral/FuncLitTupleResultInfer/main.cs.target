@@ -20,7 +20,7 @@ internal static T id<T>(T x) {
     return x;
 }
 
-internal static void use(Func<time.Duration, (/*<-*/channel<time.Time>, Func<bool>, Action)> gen) {
+internal static partial void use(Func<time.Duration, (/*<-*/channel<time.Time>, Func<bool>, Action)> gen) {
     var (ch, stop, adv) = gen(3);
     fmt.Println((ᐸꟷ(ch)).UnixNano(), stop());
     adv();

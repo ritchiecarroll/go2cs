@@ -65,11 +65,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class arrPtr {}
-    internal partial class pubPtr {}
-    internal partial class sPtr {}
+    internal partial struct arrPtr {}
     internal partial struct pub {}
+    internal partial struct pubPtr {}
     internal partial struct s {}
+    internal partial struct sPtr {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

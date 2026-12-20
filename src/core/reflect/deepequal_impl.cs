@@ -517,6 +517,12 @@ private static (object? root, nint offset) identityRoot(object? boxed) {
         // detection. See ж<T>.IsNilPointer.
         case INilPointer { IsNilPointer: true }:
             return (null, 0);
+        // A DEFINED pointer type (`type Loop *Loop`) is a struct over its box, so `boxed` is a fresh
+        // object every time the value is read, and a cycle through it never revisits: TestDeepEqual's
+        // {&loop1, &loop2} recursed until the stack overflowed. Its identity is the box it wraps, the
+        // same object the pointer's own *T would key on.
+        case INilPointer when boxed.GetType().IsValueType && GoReflect.TryUnwrapWrapperValue(boxed, out object? box):
+            return (box, 0);
         default:
             return (boxed, 0);
     }

@@ -25,11 +25,11 @@ internal static @string sumAndJoin<T>(slice<T> xs)
     return strings.Join(parts, ",") + "="u8 + sum.String();
 }
 
-internal static @string one<T>(T x)
+internal static partial @string one<T>(T x)
     where T : numStringer<T>, new()
 { return x.String(); }
 
-internal static @string arr<T>(/*[2]*/ array<T> xs)
+internal static partial @string arr<T>(/*[2]*/ array<T> xs)
     where T : numStringer<T>, new()
 {
     xs = xs.Clone();
@@ -37,16 +37,16 @@ internal static @string arr<T>(/*[2]*/ array<T> xs)
     return xs[0].String() + xs[1].String();
 }
 
-internal static @string mp<T>(map<@string, T> m)
+internal static partial @string mp<T>(map<@string, T> m)
     where T : numStringer<T>, new()
 { return m["k"].String(); }
-internal static @string ptr<T>(ref T p)
+internal static partial @string ptr<T>(ref T p)
     where T : numStringer<T>, new()
 { return (p).String(); }
-internal static @string ch<T>(channel<T> c)
+internal static partial @string ch<T>(channel<T> c)
     where T : numStringer<T>, new()
 { return (ᐸꟷ(c)).String(); }
-internal static @string fn<T>(Func<T> f)
+internal static partial @string fn<T>(Func<T> f)
     where T : numStringer<T>, new()
 { return f().String(); }
 
@@ -57,7 +57,7 @@ internal static T ret<T>()
     return z + builtin.ConvertToType<T>(7);
 }
 
-internal static @string sink<T>(Func<T, @string> f)
+internal static partial @string sink<T>(Func<T, @string> f)
     where T : numStringer<T>, new()
 { return f(builtin.ConvertToType<T>(5)); }
 
@@ -87,7 +87,7 @@ partial struct holder<T>
     internal T v;
 }
 
-internal static @string fld<T>(holder<T> h)
+internal static partial @string fld<T>(holder<T> h)
     where T : numStringer<T>, new()
 { return h.v.String(); }
 
@@ -97,7 +97,7 @@ partial struct Box<T>
     internal T v;
 }
 
-public static @string Show<T>(this Box<T> b)
+public static partial @string Show<T>(this Box<T> b)
     where T : numStringer<T>, new()
 { return b.v.String(); }
 

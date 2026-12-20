@@ -151,4 +151,7 @@ func main() {
 		fmt.Println(it.Key, it.Val)
 	}
 
+	localTypes()
+	localIfaces()
+	localEmbedded()
 }

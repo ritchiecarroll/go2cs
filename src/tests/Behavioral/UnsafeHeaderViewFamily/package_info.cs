@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct bytes {}
-    [GoValueClone("buf")] internal partial struct hasher {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct hasher {}
     internal partial struct str {}
     // </TypeAccessibility>
 

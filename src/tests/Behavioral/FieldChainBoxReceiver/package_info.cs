@@ -74,12 +74,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct box {}
+    [GoBoxViews] internal partial struct box {}
     internal partial struct counter {}
-    internal partial struct deep {}
-    internal partial struct holder {}
-    internal partial struct mid {}
-    internal partial struct wrapper {}
+    [GoBoxViews] internal partial struct deep {}
+    [GoBoxViews] internal partial struct holder {}
+    [GoBoxViews] internal partial struct mid {}
+    [GoBoxViews] internal partial struct wrapper {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

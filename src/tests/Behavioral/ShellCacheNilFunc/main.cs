@@ -6,7 +6,7 @@ partial class main_package {
 
 internal delegate nint fn();
 
-internal static nint Len(this fn f) {
+internal static partial nint Len(this fn f) {
     if (f == nil) {
         return -1;
     }

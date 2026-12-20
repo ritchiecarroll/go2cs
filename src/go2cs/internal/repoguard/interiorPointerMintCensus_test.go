@@ -145,7 +145,7 @@ var nativeMints = map[string]interiorMintRow{
 		"the native struct window itself is the slice constructor with the same anchor (array-pointer doors, 23.8)"},
 	mintGolib + "slice.cs|ReflectOverNativeMemory":          {4, "carries: the anchor for the root its caller passes (NativeSliceAnchors.For). One site mints. The other three only name the member: the three-argument member go.lib 1.26.10.3 published, kept for the binary-compat guard and forwarding to the rooted one, and the interface's default body (its declaration and its call, on one line)"},
 	mintGolib + "ж.ElemRefBox.cs|TryPinnedReinterpret":      {1, "carries: its pin and the element reference"},
-	mintGolib + "ж.FieldRefBox.cs|NativeFieldAt":            {1, "carries: NativeDerivation.Kept of the struct it is a field of"},
+	mintGolib + "ж.FieldRefBox.cs|NativeFieldAt":            {2, "carries: NativeDerivation.Kept of the struct it is a field of. The second site is a field of an ORDER-TOKEN view with no field of its type at that Go offset: it carries the same and aliasesAnOrderToken, so a read refuses by name (fold 2, COORD 005734Z NIT 3a)"},
 	mintGolib + "ж.FieldRefBox.cs|NativeArrayWindowAt":      {1, "carries: NativeDerivation.Kept of the struct it is a field of"},
 	mintGolib + "ж.HeaderSliceBox.cs|HeaderSliceBox":        {1, "carries: the root its caller resolved for the re-based header (design 4.5)"},
 	mintGolib + "ж.SliceHeaderBox.cs|OnHeaderStore":         {1, "carries: NativeDerivation.Kept of the root the header's Data word resolved to, for the re-based header (design 4.5); the box is minted per slice type, not per T, so the call sits in the commit itself"},
@@ -228,6 +228,10 @@ var pointerMints = map[string]interiorMintRow{
 		"move; the pointer names the view as its source, the view answers every address question from its field's box, and every " +
 		"derivation asks the source"},
 	mintUnsafe + "unsafe.cs|FromBoxObject": {3, "the three answers of FromBox, through the box's untyped face"},
+	mintUnsafe + "unsafe.cs|FromInterfaceWord": {2, "a word of an interface value: the type descriptor's or a held pointer's StableAddress, YES (FromPinnedBox's " +
+		"answer, with the box carried); a held map's, channel's or func's one word, token (MapOrChanNumber's identity token, or the " +
+		"GoFuncCookie), with the box that holds the value carried. An unsafe.Pointer is its own word, and no mint. Any other " +
+		"value's copy goes to FromBoxObject"},
 	mintUnsafe + "unsafe.cs|FromPinnedBox": {1, "YES: the box's own number conversion, which is the pin moment"},
 	mintUnsafe + "unsafe.cs|FromHeaderData": {2, "a header box: YES, the element box's own pinned, registered number (StableAddress, the pin moment), or a " +
 		"word inside the run that box pins (a stored `Data += k`), with that box carried; or an immortal native copy's address, which " +
@@ -242,7 +246,7 @@ var pointerMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|OfWordValue": {2, "the word a pointer-shaped variable holding a value answers, the fold's projection of the held value: the " +
 		"LOADED word of such a variable (LoadVariable, G1), and the word of a map reflect made (reflect.GoLinknameMakemap, the word a load from a " +
 		"map variable answers): a held pointer's StableAddress, YES (FromPinnedBox's answer: its own number conversion, the pin moment), with the " +
-		"held pointer carried; a held map, channel or func, token (its identity token, the held value carried as the referent)"},
+		"held pointer carried; a held map, channel or func, token (OneWordNumber: a map's store's, a channel's core's or a func's cookie; the held value carried as the referent)"},
 }
 
 // ---- arm 3: hand-owned casts

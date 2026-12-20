@@ -156,4 +156,27 @@ public class ValueEmbedBesideInterfaceFieldTests
         StringAssert.Contains(implementation, "Writer.Write() => this.Write();", "the struct's own Write is at depth 0");
         StringAssert.Contains(implementation, "Converter.Convert() => this.convertFailer.Convert();");
     }
+
+    // A forwarding member is a frame Go does not have (Go reaches the method through the itab's wrapper, which its
+    // tracebacks and runtime.Callers elide), so it carries StackTraceHidden, the mark golib's frame walk skips: a
+    // runtime.Caller beyond a VALUE receiver's interface member named this forwarder one frame too low (behavioral
+    // CallerViaInterface; P4's class A seat).
+    [TestMethod]
+    public void ForwardingMembersAreHiddenFromTheFrameWalk()
+    {
+        Dictionary<string, string> sources = RunImplementGenerator();
+
+        foreach (string structName in new[] { "local", "foreign", "own" })
+        {
+            List<string> forwarders = ValueImplementation(sources, structName)
+                .Split('\n')
+                .Where(line => line.Contains("() => this.") || line.Contains("() => global::go.other."))
+                .ToList();
+
+            Assert.AreEqual(2, forwarders.Count, $"{structName}: two forwarding members");
+
+            foreach (string forwarder in forwarders)
+                StringAssert.Contains(forwarder, "global::System.Diagnostics.DebuggerNonUserCode, global::System.Diagnostics.StackTraceHidden]", $"{structName}: {forwarder.Trim()}");
+        }
+    }
 }

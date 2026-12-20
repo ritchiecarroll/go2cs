@@ -610,6 +610,13 @@ func (v *Visitor) getConstraintsFromType(typ types.Type) []types.Type {
 			constraints = append(constraints, v.getConstraintsFromType(term.Type())...)
 		}
 
+	case *types.Alias:
+		// An alias stands for the type it names (`type NumAlias = Number` embedded in a constraint, a union term
+		// `NumAlias | ~string`, an alias of an instantiated method-set interface `type IntGetter = Getter[int]`), so
+		// its terms are that type's. Taken as one term of its own it held no operators, which emptied a nested
+		// alias's arithmetic (CS0019) and sent a method-set alias to the composite arm's `new()` (CS1929, CS0310).
+		constraints = append(constraints, v.getConstraintsFromType(types.Unalias(t))...)
+
 	case *types.Pointer, *types.Array, *types.Chan, *types.Struct:
 		// These composite types are valid constraints, add them directly
 		constraints = append(constraints, t)
@@ -830,14 +837,34 @@ func interfacePointerTermBesideMethods(iface *types.Interface, depth int) (*type
 // the same singleton type set). The depth cap guards degenerate self-referential constraint
 // shapes; real constraints nest one or two levels.
 func interfacePointerTerm(iface *types.Interface, depth int) (*types.Pointer, bool) {
-	if depth > 8 || iface.NumMethods() > 0 || iface.NumEmbeddeds() != 1 {
+	if depth > 8 || iface.NumMethods() > 0 {
+		return nil, false
+	}
+
+	// The type set is the one element that adds a term: an element beside it that adds none (`any`, `comparable`, a
+	// methodless interface with no terms) leaves the set as it is, so `interface{ *int; any }` is `[P *int]`.
+	var term types.Type
+
+	for i := range iface.NumEmbeddeds() {
+		if embeddedAddsNoTerm(iface.EmbeddedType(i), 0) {
+			continue
+		}
+
+		if term != nil {
+			return nil, false
+		}
+
+		term = iface.EmbeddedType(i)
+	}
+
+	if term == nil {
 		return nil, false
 	}
 
 	// The single embedded element is the term type directly, a one-term union (go/types wraps
 	// explicit terms in a Union; both shapes appear in practice), or a named constraint interface.
 	// An alias of the pointer (`[P Ptr[T]]` under `type Ptr[T any] = *T`) is the pointer: go/types keeps the alias.
-	switch embedded := types.Unalias(iface.EmbeddedType(0)).(type) {
+	switch embedded := types.Unalias(term).(type) {
 	case *types.Union:
 		if embedded.Len() != 1 || embedded.Term(0).Tilde() {
 			return nil, false
@@ -1419,7 +1446,7 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			if pointer, ok := pointerMethodCore(typeParam); ok {
 				erasedParams[i] = true
 				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (erased: %s renders as %s) */",
-					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.getAliasQualifiedTypeName(typeParam.Constraint(), false), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
+					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
 			}
 
 			continue
@@ -1428,9 +1455,10 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 		// A single non-tilde pointer term (`[P *T]`) has a singleton type set — P is
 		// definitionally *T — so P is erased: dropped from the emitted `<...>` list and `where`
 		// clauses, rendering inline as `ж<T>` everywhere it appears (see the getAliasQualifiedTypeName arm and
-		// pointerCoreConstraint). A breadcrumb comment keeps the Go constraint visible. Declined
-		// pointer-core shapes (approximate `~*T`, unions, generic named types) warn instead of
-		// silently mis-emitting the operator-lift fallback.
+		// pointerCoreConstraint). A breadcrumb comment keeps the Go constraint visible. A pointer set with
+		// one core type that is not erased (approximate `~*T`, a union over one pointer, a generic named
+		// type's `[P *T]`) takes ICorePointer (typeParamCorePointer); any other pointer-term shape warns
+		// instead of silently mis-emitting the operator-lift fallback.
 		if pointer, ok := pointerCoreConstraint(typeParam); ok {
 			if eraseAllowed {
 				erasedParams[i] = true
@@ -1440,12 +1468,14 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				continue
 			}
 
-			v.showWarning("@getGenericDefinition - pointer-core constraint `%s` on generic type `%s` is not erased (no stdlib precedent); emission may not compile", v.getAliasQualifiedTypeName(pointer, false), srcType.String())
-		} else if constraintHasPointerTerm(typeParam) && !constraintIsMethodSetWithPointerNamedUnion(typeParam) && !typeParamPointerTerms(typeParam) {
+			// Not erased, it takes ICorePointer below (typeParamCorePointer).
+		} else if _, core := typeParamCorePointer(typeParam); !core && constraintHasPointerTerm(typeParam) && !constraintIsMethodSetWithPointerNamedUnion(typeParam) && !typeParamPointerTerms(typeParam) {
 			v.showWarning("@getGenericDefinition - approximate/union/method-carrying pointer constraint `%s` on `%s` is not erased; emission may not compile", typeParam.Constraint().String(), srcType.String())
 		}
 
-		constraint := typeParam.Constraint()
+		// A constraint named through an alias, or through a defined type over an interface, is decided and spelled by
+		// the interface it names when C# has no name for it (constraintDeclaredTarget).
+		constraint := constraintDeclaredTarget(typeParam.Constraint())
 		var constraintName string
 
 		// Check if the constraint type is an anonymous interface. One carrying methods was LIFTED to a
@@ -1461,7 +1491,12 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			constraintName = v.getAliasQualifiedTypeName(constraint, false)
 		}
 
-		if len(constraintName) == 0 || constraintName == "any" || constraintName == "interface{}" {
+		if len(constraintName) == 0 || constraintName == "any" || constraintName == "interface{}" || embeddedAddsNoTerm(constraint, 0) {
+			// A constraint that narrows by no term, `comparable` or `any` reached through a named interface
+			// (`type Cmp interface{ comparable }`), an inline one or an alias, takes the answer the bare `comparable`
+			// arm below takes: no clause. `where T : Cmp, new()` admitted no Go type (CS0315), and the inline form
+			// was emitted as Go text.
+			//
 			// An unconstrained (`any`) type parameter gets NO C# constraint. Previously `new()` was
 			// added (so `@new<T>`/`make` could construct it, and to force `@string` over `System.String`
 			// for generic string args). But `new()` rejects a delegate/func type argument — Go's
@@ -1477,6 +1512,10 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				iface = typ
 			case *types.Named:
 				iface = typ.Underlying().(*types.Interface)
+			case *types.Alias:
+				// An alias of a method-set interface keeps its name, which its `global using` declares; the arms
+				// below decide by the interface it names. Read past it, they warned and spelled the bare name.
+				iface, _ = types.Unalias(typ).Underlying().(*types.Interface)
 			case *types.Signature:
 				iface = typ.Recv().Type().Underlying().(*types.Interface)
 			default:
@@ -1491,6 +1530,8 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				// `string | []byte` union members share no operators, so suppress the spurious lifted
 				// operator constraints (IAddition/IComparison/...) for it; set in the union branch below.
 				suppressLiftedConstraints := false
+				// A core-pointer set (typeParamCorePointer) takes no `new()`: its box ж<T> is abstract (CS0310).
+				pointerCore := false
 
 				// Check for common Go types, e.g., slice, map, channel, etc. The `string | []byte`
 				// UNION is checked FIRST: its `[]byte | string` ordering starts with "[]" and would
@@ -1561,6 +1602,15 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// surface the `chan ` prefix arms write. The operations on the parameter (receive, send, range, close)
 					// reach it through typeChanCore.
 					typeConstraint = fmt.Sprintf("IChannel<%s>, ISupportMake<%s>", convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)), typeParamNames[i])
+				} else if core, ok := typeParamCorePointer(typeParam); ok {
+					// A pointer set with one core type that is not erased, `[P ~*T]` or `[P *T | NamedPtr]` (or a generic
+					// type's `[P *T]`): a type argument is the box ж<T> or a named pointer type, and both implement golib's
+					// ICorePointer, self-referential in P. Its members are the conversions Go writes between P and *T,
+					// which C# cannot cast between a type parameter and a class: `(*T)(p)` is `p?.Box`, `P(q)` is
+					// `P.FromBox(q)`, and `*p` binds IPointer's Value.
+					typeConstraint = fmt.Sprintf("ICorePointer<%s, %s>", typeParamNames[i], convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false)))
+					suppressLiftedConstraints = true
+					pointerCore = true
 				} else if strings.HasPrefix(constraintExpr, "func") {
 					// TODO: Handle function
 					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())
@@ -1749,7 +1799,9 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					}
 				}
 
-				constraintName = fmt.Sprintf("%s, new()", constraintName)
+				if !pointerCore {
+					constraintName = fmt.Sprintf("%s, new()", constraintName)
+				}
 			} else {
 				v.showWarning("@getGenericDefinition - constraint `%s` on `%s` is not an interface", constraintName, srcType.String())
 			}
@@ -1956,7 +2008,11 @@ func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Name
 	if !ok {
 		if name = lookupDynamicTypeName(iface.String()); name == "" {
 			if name = lookupProductionDynamicTypeName(iface.String()); name == "" {
-				name = dynamicTypeMarker(iface.String())
+				// A constraint written through another package's alias of an interface literal (`type NumStr =
+				// interface{ ~int; String() string }`) names the lift that package published for it.
+				if name = v.importedDynamicInterfaceName(iface); name == "" {
+					name = dynamicTypeMarker(iface.String())
+				}
 			}
 		}
 	}
@@ -1966,6 +2022,18 @@ func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Name
 	}
 
 	return name + liftedTypeParamList(capturedTypeParamNames(captured))
+}
+
+// erasedConstraintName spells an erased pointer-method parameter's constraint for its breadcrumb comment the way the
+// declaration's own where clause spells it: an inline constraint carrying methods by its lift. A method of a generic
+// type reaches the constraint as its receiver's own copy, whose Go text no lift is registered under, so spelling it
+// as Go left the raw interface in the comment and stopped the conversion as an unresolved dynamic type.
+func (v *Visitor) erasedConstraintName(typeParam *types.TypeParam, owner *types.Named, index int) string {
+	if iface, ok := typeParam.Constraint().(*types.Interface); ok && iface.NumMethods() > 0 {
+		return v.liftedConstraintName(iface, owner, index)
+	}
+
+	return v.getAliasQualifiedTypeName(typeParam.Constraint(), false)
 }
 
 // genericOwner is the generic TYPE whose parameter list typeParams is: the named type itself, or a
@@ -3411,23 +3479,43 @@ func isMethodSetBeyondComparable(iface *types.Interface) bool {
 func typeParamPointerTerms(tp *types.TypeParam) bool {
 	iface, ok := tp.Constraint().Underlying().(*types.Interface)
 
-	return ok && iface.NumMethods() == 0 && interfacePointerTermsOnly(iface, 0)
+	return ok && iface.NumMethods() == 0 && interfacePointerTermsOnly(iface, false, 0)
+}
+
+// typeParamNilablePointerTerms is typeParamPointerTerms with approximate terms admitted: every term of the type set
+// is a pointer, `~*int` and `~*int | ~*string` included. A defined pointer type (`type IntPtr *int`) is then a type
+// argument too, so the parameter is never erased to the pointer, and `p == nil` has no operator to bind (CS8761); the
+// nil comparison asks golib's nilness rule, which answers a ж<T> box and a defined pointer type alike.
+func typeParamNilablePointerTerms(tp *types.TypeParam) bool {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+
+	return ok && iface.NumMethods() == 0 && interfacePointerTermsOnly(iface, true, 0)
 }
 
 // interfacePointerTermsOnly is typeParamPointerTerms' walk: every embedded element is a pointer, a union of
-// non-tilde pointers, or a nested interface of the same kind, and there is at least one term.
-func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
+// pointers (approximate ones only when allowTilde), or a nested interface of the same kind, and there is at least one
+// term. An embedded element that adds no term is skipped: `comparable`, directly or through a named interface, and
+// `any`. Every pointer is comparable, so it leaves the type set as it is (`interface{ ~*int; comparable }`).
+func interfacePointerTermsOnly(iface *types.Interface, allowTilde bool, depth int) bool {
 	if depth > 8 || iface.NumEmbeddeds() == 0 {
 		return false
 	}
 
+	terms := false
+
 	for i := range iface.NumEmbeddeds() {
+		if embeddedAddsNoTerm(iface.EmbeddedType(i), 0) {
+			continue
+		}
+
+		terms = true
+
 		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
 		case *types.Union:
 			for j := range embedded.Len() {
 				term := embedded.Term(j)
 
-				if _, isPointer := types.Unalias(term.Type()).(*types.Pointer); term.Tilde() || !isPointer {
+				if _, isPointer := types.Unalias(term.Type()).(*types.Pointer); term.Tilde() && !allowTilde || !isPointer {
 					return false
 				}
 			}
@@ -3435,7 +3523,128 @@ func interfacePointerTermsOnly(iface *types.Interface, depth int) bool {
 		default:
 			nested, ok := embedded.Underlying().(*types.Interface)
 
-			if !ok || nested.NumMethods() != 0 || !interfacePointerTermsOnly(nested, depth+1) {
+			if !ok || nested.NumMethods() != 0 || !interfacePointerTermsOnly(nested, allowTilde, depth+1) {
+				return false
+			}
+		}
+	}
+
+	return terms
+}
+
+// isConstraintOnlyInterface reports whether t, seen through any alias, is an interface only a constraint can name: the
+// predeclared `comparable`, or an interface with a type set beyond its methods (a type term, or an embedded
+// comparable). Go allows no value of such a type, and C# declares it generic in the implementing type (`Number<ΔT>`)
+// or not at all, so no `global using` can name it: `global using CmpAlias = go.comparable;` was CS0305.
+func isConstraintOnlyInterface(t types.Type) bool {
+	if isPredeclaredComparable(t) {
+		return true
+	}
+
+	iface, ok := types.Unalias(t).Underlying().(*types.Interface)
+
+	return ok && !iface.IsMethodSet()
+}
+
+// constraintDeclaredTarget answers the interface a constraint names when it names it through a declaration C# does
+// not carry: an alias (`type CmpAlias = comparable`, `type NumAlias = Number`) or a defined type over an interface
+// (`type Cmp2 Cmp`) whose target is constraint-only (isConstraintOnlyInterface). Such a declaration emits no
+// `global using` (visitTypeSpec), so the constraint is decided and spelled by its target. Any other constraint is
+// answered as it is.
+func constraintDeclaredTarget(constraint types.Type) types.Type {
+	target := types.Unalias(interfaceAliasTarget(constraint))
+
+	if target != constraint && isConstraintOnlyInterface(target) {
+		return target
+	}
+
+	return constraint
+}
+
+// embeddedAddsNoTerm reports whether an element embedded in a constraint narrows its type set by no term: the
+// predeclared `comparable`, or an interface without methods whose own elements are all of that kind (`any`,
+// `interface{ comparable }`, a named interface over either).
+func embeddedAddsNoTerm(embedded types.Type, depth int) bool {
+	if isPredeclaredComparable(embedded) {
+		return true
+	}
+
+	iface, ok := types.Unalias(embedded).Underlying().(*types.Interface)
+
+	if !ok || depth > 8 || iface.NumMethods() != 0 {
+		return false
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		if !embeddedAddsNoTerm(iface.EmbeddedType(i), depth+1) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// typeParamCorePointer returns the core type of a type parameter whose type set is all pointers with ONE underlying
+// pointer type and whose constraint carries no methods: `[P ~*T]`, `[P *T | NamedPtr]` with `type NamedPtr *T`. Go
+// converts such a P to and from that pointer and dereferences it (ICorePointer). A set whose terms have different
+// underlying pointers (`*int | *string`) has no core type, and Go allows none of those operations on it.
+func typeParamCorePointer(tp *types.TypeParam) (*types.Pointer, bool) {
+	iface, ok := tp.Constraint().Underlying().(*types.Interface)
+
+	if !ok || iface.NumMethods() != 0 {
+		return nil, false
+	}
+
+	var core *types.Pointer
+
+	if !interfaceCorePointerTerms(iface, 0, &core) || core == nil {
+		return nil, false
+	}
+
+	return core, true
+}
+
+// interfaceCorePointerTerms is typeParamCorePointer's walk: every term of every embedded element, a nested interface's
+// included, has a pointer underlying type identical to the first one found.
+func interfaceCorePointerTerms(iface *types.Interface, depth int, core **types.Pointer) bool {
+	if depth > 8 || iface.NumEmbeddeds() == 0 {
+		return false
+	}
+
+	same := func(t types.Type) bool {
+		pointer, ok := t.Underlying().(*types.Pointer)
+
+		if !ok {
+			return false
+		}
+
+		if *core == nil {
+			*core = pointer
+		}
+
+		return types.Identical(*core, pointer)
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		// An element that adds no term (`any`, `comparable`, a methodless interface with no terms) leaves the set as
+		// it is.
+		if embeddedAddsNoTerm(iface.EmbeddedType(i), 0) {
+			continue
+		}
+
+		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
+		case *types.Union:
+			for j := range embedded.Len() {
+				if !same(embedded.Term(j).Type()) {
+					return false
+				}
+			}
+		default:
+			if nested, ok := embedded.Underlying().(*types.Interface); ok {
+				if nested.NumMethods() != 0 || !interfaceCorePointerTerms(nested, depth+1, core) {
+					return false
+				}
+			} else if !same(embedded) {
 				return false
 			}
 		}

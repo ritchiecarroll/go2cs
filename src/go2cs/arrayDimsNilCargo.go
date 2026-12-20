@@ -47,7 +47,7 @@ import (
 //
 // WHAT IS STILL NOT STAMPED is the DEFINED POINTER type — `type MyBytesArrayPtr0 *[0]byte` —
 // and that is a different kind of exclusion: not a judgment about whether it needs the cargo, but
-// the fact that it has nowhere to put it. A defined pointer emits as a go2cs-gen wrapper CLASS,
+// the fact that it has nowhere to put it. A defined pointer emits as a go2cs-gen wrapper STRUCT,
 // not as `ж<T>`, so `NilBoxOfDims` does not exist on it and stamping it is a build error at every
 // such site. Its length would have to live in the wrapper's own `[GoType]` metadata, which is a
 // generator change with its own gate ladder. Three of the thirteen sites are that shape.
@@ -61,7 +61,7 @@ func nilArrayPtrDims(t types.Type) []int64 {
 	}
 
 	// The pointer type itself must be UNDEFINED, not merely have a pointer underlying: a DEFINED
-	// pointer type (`type MyBytesArrayPtr0 *[0]byte`) emits as a go2cs-gen wrapper CLASS, which has
+	// pointer type (`type MyBytesArrayPtr0 *[0]byte`) emits as a go2cs-gen wrapper STRUCT, which has
 	// no `NilBoxOfDims` to call — the cargo has nowhere to ride there, and the wrapper's own
 	// `[GoType("ж<array<byte>>")]` metadata is where its length would have to live instead. That is
 	// a generator change with its own gate ladder (route #7), deliberately not bundled here. Same

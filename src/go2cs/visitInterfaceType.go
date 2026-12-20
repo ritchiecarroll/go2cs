@@ -130,6 +130,9 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 	// Intra-function type declarations are not allowed in C#
 	if lifted {
+		// A FUNCTION-LOCAL named interface (`type getter interface{ Get() T }` in a generic function) closes over the
+		// enclosing function's parameters as an anonymous one does (`localIface_getter<T>`), and so does one that
+		// reaches them only through the local interfaces it embeds: the walk goes through local named types.
 		capturedTypeParams = liftCapturedTypeParams(identType)
 
 		// Structurally IDENTICAL anonymous interfaces are ONE Go type — the interface twin of
