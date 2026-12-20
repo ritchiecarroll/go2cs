@@ -84,6 +84,9 @@ internal static void main() {
         fmt.Printf("%s: after a collection load %v, data word %v\n"u8, r.name, (uintptr)load(r.variable) == number, (uintptr)words(r.v).data == number);
     }
     fmt.Println("func:", words((f).OrTypedNilFunc()).data == ~Ꮡ(@unsafe.Pointer.OfFunc(f)), words((f).OrTypedNilFunc()).data == words((f).OrTypedNilFunc()).data);
+    fmt.Println("func through a pointer:", load(@unsafe.Pointer.FromPinnedBox(Ꮡf)) == words((f).OrTypedNilFunc()).data, (uintptr)load(@unsafe.Pointer.FromPinnedBox(Ꮡf)) == (uintptr)words((f).OrTypedNilFunc()).data);
+    @unsafe.Pointer up = @unsafe.Pointer.FromPinnedBox(p);
+    fmt.Println("unsafe.Pointer:", words(@unsafe.Pointer.OrTypedNil(up)).data == up, (uintptr)words(@unsafe.Pointer.OrTypedNil(up)).data == (uintptr)up, words(@unsafe.Pointer.OrTypedNil((@unsafe.Pointer)default)).data == nil);
     fmt.Println("two maps:", words(new map<@string, nint>{}).data == words(new map<@string, nint>{}).data);
     fmt.Println("nil:", words((map<@string, nint>)default).data == nil, words((namedMap)default).data == nil, words((channel<nint>)(default)).data == nil,
         words((namedChan)default).data == nil, words(((Action)(default)).OrTypedNilFunc()).data == nil, words((ж<Δrecord>)nil).data == nil);
@@ -92,6 +95,8 @@ internal static void main() {
     global::go.golib.HeaderStore.Store(Ꮡback.Reinterpret<any, eface>(), words(m));
     back._<map<@string, nint>>()["b"] = 2;
     fmt.Println("round trip:", m["b"], len(m));
+    global::go.golib.HeaderStore.Store(Ꮡback.Reinterpret<any, eface>(), words(@unsafe.Pointer.OrTypedNil(up)));
+    fmt.Println("round trip of an unsafe.Pointer:", back._<@unsafe.Pointer>() == up, (@unsafe.Pointer.To<Δrecord>(back._<@unsafe.Pointer>())).Value.Name);
 }
 
 } // end main_package

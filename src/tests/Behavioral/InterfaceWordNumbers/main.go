@@ -80,6 +80,9 @@ func main() {
 		fmt.Printf("%s: after a collection load %v, data word %v\n", r.name, uintptr(load(r.variable)) == number, uintptr(words(r.v).data) == number)
 	}
 	fmt.Println("func:", words(f).data == *(*unsafe.Pointer)(unsafe.Pointer(&f)), words(f).data == words(f).data)
+	fmt.Println("func through a pointer:", load(unsafe.Pointer(&f)) == words(f).data, uintptr(load(unsafe.Pointer(&f))) == uintptr(words(f).data))
+	up := unsafe.Pointer(p)
+	fmt.Println("unsafe.Pointer:", words(up).data == up, uintptr(words(up).data) == uintptr(up), words(unsafe.Pointer(nil)).data == nil)
 	fmt.Println("two maps:", words(map[string]int{}).data == words(map[string]int{}).data)
 	fmt.Println("nil:", words(map[string]int(nil)).data == nil, words(namedMap(nil)).data == nil, words((chan int)(nil)).data == nil,
 		words(namedChan(nil)).data == nil, words((func())(nil)).data == nil, words((*record)(nil)).data == nil)
@@ -89,4 +92,6 @@ func main() {
 	*(*eface)(unsafe.Pointer(&back)) = words(m)
 	back.(map[string]int)["b"] = 2
 	fmt.Println("round trip:", m["b"], len(m))
+	*(*eface)(unsafe.Pointer(&back)) = words(up)
+	fmt.Println("round trip of an unsafe.Pointer:", back.(unsafe.Pointer) == up, (*record)(back.(unsafe.Pointer)).Name)
 }
