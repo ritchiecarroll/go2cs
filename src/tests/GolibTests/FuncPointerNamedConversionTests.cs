@@ -15,8 +15,8 @@ namespace GolibTests;
 /// <remarks>
 /// Failing-first record: before delegateMethodToken unwrapped, the wrapper's token keyed on the source delegate type's
 /// <c>Invoke</c>, so it differed from the plain value's (client-go rest's TestConfigSprint prints the field through
-/// <c>%p</c>): both pointer tests failed. The FuncForPC test passed before the change and guards that sharing one
-/// token with the wrapper keeps the source's name.
+/// <c>%p</c>): both pointer tests failed. The FuncForPC test is a control: it passes with the change reverted too, and
+/// guards that sharing one token with the wrapper keeps the source's name.
 /// </remarks>
 [TestClass]
 public class FuncPointerNamedConversionTests

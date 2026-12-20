@@ -2239,7 +2239,9 @@ Go in go2cs 1.26.12.1: see [a constraint written through an alias](#with-go2cs-1
 **Symptom.** Converting a package stops with error `GO2CS2025` where a generic function or type declares a type
 parameter whose constraint names a func type: `func poll[F ~func() (bool, error)](f F)`, `[F interface{ func(int) }]`,
 a func term beside a method (`interface{ ~func() int; M() }`), a union of func types, or a union that holds a func type
-(`int | func()`). The diagnostic names the declaration, the type parameter, the func type and the constraint.
+(`int | func()`). The diagnostic names the declaration, the type parameter, the func type and the constraint. The rule
+reads the constraint, not the body, so a generic function that only converts its argument to a named func type and
+never calls it, `func conv[F ~func(int) int](f F) Wrapper { return Wrapper(f) }`, is refused too.
 
 **Cause.** go2cs writes a Go type parameter as a C# type parameter, and no C# constraint makes a type parameter
 callable or names a set of delegate types. The `where` clause go2cs would write lists no constraint, and the body's
@@ -2263,7 +2265,9 @@ at every instantiation, converting each named func argument to it. That is plann
      (refuseFuncTypeParams over go/packages, a measurement harness, never committed; positive control a six-site probe,
      6 found): 0 sites in std with tests on linux (972 packages), windows (969) and darwin (970), and 0 in the
      client-go v0.37.0 closure with tests on linux (922 non-standard packages, none with load errors). Refusal in
-     src/go2cs/funcTypeParamRefusal.go (GO2CS2025), pinned by TestFuncTypeParamRefused (8 refused shapes, 6 admitted). -->
+     src/go2cs/funcTypeParamRefusal.go (GO2CS2025), pinned by TestFuncTypeParamRefused (8 refused shapes, 6 admitted).
+     2026-12-20: the conversion-only shape (`conv[F ~func(int) int](f F) Wrapper`) found refused by A's read of
+     claude/g-func-pointer-token 157db31efa; COORD ruled a KnownIssues line, cure post-.5 with the erasure above. -->
 
 ## A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
 
@@ -2663,6 +2667,20 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
      reflect.TypeFor / TypeOf((*X)(nil)).Elem() over such an X (go/types, scratch tool): std x3 with tests 2 sites,
      both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
      The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
+
+## Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
+
+<!-- 2026-12-20: A's read of claude/g-func-pointer-token 157db31efa (COORD 2026-12-20, NOTE A, older than that
+     branch): a method value of a value-receiver method is a new lambda at each place it is written, so
+     reflect.ValueOf(t.M).Pointer() == reflect.ValueOf(t.M).Pointer() is false where Go answers true. Go checked by G
+     the same day (go1.26.12): true for one receiver at two sites, and true for two receivers. Not re-measured in C#
+     by G. Not a parity target: reflect documents a func's Pointer as "not necessarily enough to identify a single
+     function uniquely". -->
+In Go, every method value of a method, such as `t.M`, runs through one wrapper, so `reflect.ValueOf(t.M).Pointer()`
+and `fmt.Sprintf("%p", t.M)` give the same number wherever `t.M` is written and whatever the receiver. In a converted
+program a method value of a value-receiver method is a new function at each place it is written, so two such values
+can report different numbers. Go documents a func's pointer as not enough to identify a function uniquely; code that
+compares func pointers to decide that two func values are the same method can decide differently.
 
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
