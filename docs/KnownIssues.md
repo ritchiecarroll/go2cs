@@ -745,9 +745,10 @@ and reuse the converted value. The next release fixes it; it is tracked in
      ts.Client()) through the -tests driver at master e1e1c70955, linux-x64: first request 1.915 s, a second handshake in
      the same process 0.764 s, Go 3 ms; with a 1 s client timeout it fails at 1.07 s cold and passes warm. Tiered and
      TC0 the same. Where the time goes is not measured. COORD 2026-12-20: perf, post-.5, beside the websocket row. -->
-A converted program's first TLS handshake takes much longer than Go's, and later handshakes in the same process are
-faster but still slower than Go's. A request over TLS with a short client timeout, such as one second, can time out
-on its first attempt. A test that sets one can fail when it runs first or alone and pass after another TLS test.
+Observed on Linux: a converted program's first TLS handshake takes much longer than Go's, and later handshakes in the
+same process are faster but still slower than Go's. A request over TLS with a short client timeout, such as one
+second, can time out on its first attempt. A test that sets one can fail when it runs first or alone and pass after
+another TLS test.
 
 ## Pinning the address of one buffer element in a loop is slow {#pinning-one-buffer-element-in-a-loop-is-slow}
 
@@ -998,7 +999,7 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
 
-## A caller depth counted through an inlined local function can land one frame off {#caller-depth-through-an-inlined-local-function}
+## A caller depth counted through inlined functions can land one or more frames off {#caller-depth-through-an-inlined-local-function}
 
 <!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,
      converted at 16358a5f47, -tests driver host environment (DOTNET_TieredCompilation=0). klog's WithCallDepth(7) from
@@ -1006,12 +1007,21 @@ form, so every loop body reports the enclosing function.
      master e1e1c70955: (*Request).request.func1.1, a local function called through a func value, is absent from
      runtime.Callers at TC0 and present under DOTNET_JITMinOpts=1, where the probe passes. No frame in the chain is
      marked NoInlining. COORD 2026-12-20: call-depth class (P4's A4' window), post-.5 unless sized small; BOARD entry
-     of the same date. -->
-`runtime.Caller(skip)` and a logger's call depth, such as klog's or logr's `WithCallDepth`, count frames. When the
-count passes through a local function that is called through a func value, the optimizing JIT can inline that
-function, and the count then lands one frame further out than in Go: a log line names its caller's caller, or a line
-in Go's `testing` package. Code built without optimization keeps every frame, so a converted test's own functions are
-not affected; a library it calls, built optimized, can be.
+     of the same date. A's read of claude/g-sr-docs c8fceac7ec (COORD 2026-12-20) mirrored the chain on windows-x64:
+     Go, Debug, Release under default tiering on first calls, and Release TC0 with JITMinOpts=1 list 8 frames; Release
+     TC0 lists 5, with f, the done closure and the method request itself gone, so Caller(6) and Caller(7) run off the
+     stack and answer line 0. The linux probe lost one frame (f). -->
+`runtime.Caller(skip)` and a logger's call depth, such as klog's or logr's `WithCallDepth`, count frames. With
+`DOTNET_TieredCompilation=0` the optimizing JIT can inline one or more small functions in the chain, such as a local
+function called through a func value, the closure that calls it, or the method that calls that closure. The count then
+lands as many frames further out than in Go: a log line names a caller further up, or a line in Go's `testing`
+package, and when the count runs past the outermost frame it answers no line at all (line 0). Under the default tiered
+JIT a function's first calls keep every frame. Code built without optimization keeps every frame, so a converted
+test's own functions are not affected; a library it calls, built optimized, can be.
+
+**Workaround.** The routes in
+[the entry on optimized code above](#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function),
+building without optimization or running with `DOTNET_JITMinOpts=1`, keep these frames too, at the cost it states.
 
 ## A leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
 
@@ -1023,7 +1033,8 @@ A dump of all goroutines, from `runtime.Stack(buf, true)` or the goroutine profi
 waits on, but shows frames for the calling goroutine only. For every other goroutine it prints one line,
 `[stack unavailable: go2cs does not capture another goroutine's frames]`. A library that parses the dump to find the
 goroutines a test left running, such as `go.uber.org/goleak`, cannot parse that line: `goleak.VerifyNone` panics with
-`Failed to parse stack trace`, so a converted test that calls it fails even when it leaks nothing.
+`Failed to parse stack trace`, so a converted test that calls it fails even when it leaks nothing. There is no
+workaround short of not calling goleak's checks, such as `goleak.VerifyNone`, in the converted tests.
 
 ## In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
 
