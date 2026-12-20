@@ -738,6 +738,30 @@ and reuse the converted value. The next release fixes it; it is tracked in
      defined-func-type delegates (train 10, merge d62a18c559); go/ast's Inspect at b84fd81611:
      src/core/go/ast/walk.cs `Walk(new inspectorᴠVisitor(builtin.NilSafeDelegateConversion<inspector, Func<Node, bool>>(f)), node);`. -->
 
+## The first TLS handshake in a process is slow {#the-first-tls-handshake-in-a-process-is-slow}
+
+<!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestReconnectBrokenTCP fails at connection_test.go:126, the first
+     request, against Config.Timeout 1 s; Go passes. Probe (httptest TLS server with EnableHTTP2, one-shot TCP proxy,
+     ts.Client()) through the -tests driver at master e1e1c70955, linux-x64: first request 1.915 s, a second handshake in
+     the same process 0.764 s, Go 3 ms; with a 1 s client timeout it fails at 1.07 s cold and passes warm. Tiered and
+     TC0 the same. Where the time goes is not measured. COORD 2026-12-20: perf, post-.5, beside the websocket row. -->
+A converted program's first TLS handshake takes much longer than Go's, and later handshakes in the same process are
+faster but still slower than Go's. A request over TLS with a short client timeout, such as one second, can time out
+on its first attempt. A test that sets one can fail when it runs first or alone and pass after another TLS test.
+
+## Pinning the address of one buffer element in a loop is slow {#pinning-one-buffer-element-in-a-loop-is-slow}
+
+<!-- 2026-12-20 lane G: client-go v0.37.0 tools/remotecommand, TestWebSocketClient_MultipleWriteChannels, linux-x64 at
+     16358a5f47: Go passes in under half a second; converted fails at its own 30 s wait.ForeverTestTimeout, 2 of 2 runs,
+     and the package run completes. Stack: gorilla/websocket maskBytes (mask.go:25 once per call, :44 once per word)
+     -> unsafe.Pointer.FromPinnedBox -> ManagedPointerTokens.RegisterPinned -> KeepDisplaced -> KeepIn. Probe of the
+     :25 shape: 5k/10k/20k/40k pins 20/181/881/1434 ms with no collection, 100/60/120/237 ms with runtime.GC() every
+     1000; Go 0-5 ms. Cost of the cure with i9 (COORD 2026-12-20; the registry change is i9's G2, 6f01027bdf). -->
+Converting the address of a slice or array element to a number, as in `uintptr(unsafe.Pointer(&b[0]))`, pins the
+element. Pinning the same element again and again, many thousands of times between garbage collections, gets slower
+with each pin. A hot loop that does this once per word, such as `gorilla/websocket`'s frame masking, can make a
+program that writes many frames many times slower than in Go. It finishes, but a test with a deadline can fail.
+
 ## A single-file publish with composite ReadyToRun runs out of memory
 
 A converted program's project turns ReadyToRun on for `dotnet publish`. When the publish is also a single file
@@ -973,6 +997,33 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 
 In go2cs 1.26.12.1, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
+
+## A caller depth counted through an inlined local function can land one frame off {#caller-depth-through-an-inlined-local-function}
+
+<!-- 2026-12-20 lane G: client-go v0.37.0 rest, TestRequestLogging (io-reader, output, truncate, warnings), linux-x64,
+     converted at 16358a5f47, -tests driver host environment (DOTNET_TieredCompilation=0). klog's WithCallDepth(7) from
+     transformResponse names testing.go:2036 where Go names request_test.go:4226. A probe module mirroring the chain at
+     master e1e1c70955: (*Request).request.func1.1, a local function called through a func value, is absent from
+     runtime.Callers at TC0 and present under DOTNET_JITMinOpts=1, where the probe passes. No frame in the chain is
+     marked NoInlining. COORD 2026-12-20: call-depth class (P4's A4' window), post-.5 unless sized small; BOARD entry
+     of the same date. -->
+`runtime.Caller(skip)` and a logger's call depth, such as klog's or logr's `WithCallDepth`, count frames. When the
+count passes through a local function that is called through a func value, the optimizing JIT can inline that
+function, and the count then lands one frame further out than in Go: a log line names its caller's caller, or a line
+in Go's `testing` package. Code built without optimization keeps every frame, so a converted test's own functions are
+not affected; a library it calls, built optimized, can be.
+
+## A leak checker that reads goroutine dumps, such as goleak, fails {#leak-checkers-that-read-goroutine-dumps}
+
+<!-- 2026-12-20 lane G: client-go v0.37.0 tools/record, TestBroadcasterShutdown and
+     TestStartEventWatcherExitsOnDirectShutdown, linux-x64 at 16358a5f47: goleak v1.3.0 VerifyNone panics "Failed to
+     parse stack trace: parse function: no function found" on the placeholder line (runtime ForeignStackPlaceholder,
+     managed_impl.cs). Go passes both. -->
+A dump of all goroutines, from `runtime.Stack(buf, true)` or the goroutine profile, lists every goroutine and what it
+waits on, but shows frames for the calling goroutine only. For every other goroutine it prints one line,
+`[stack unavailable: go2cs does not capture another goroutine's frames]`. A library that parses the dump to find the
+goroutines a test left running, such as `go.uber.org/goleak`, cannot parse that line: `goleak.VerifyNone` panics with
+`Failed to parse stack trace`, so a converted test that calls it fails even when it leaks nothing.
 
 ## In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
 
