@@ -171,6 +171,17 @@ scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
+## A channel converted to one direction is still bidirectional to `reflect` {#a-channel-converted-to-one-direction-is-still-bidirectional-to-reflect}
+
+`reflect.TypeOf((<-chan int)(ch))`, where `ch` is a `chan int`, prints `chan int`. Go prints `<-chan int`. `(chan<- int)(ch)`
+does the same. So `reflect` accepts such a value where Go panics: `Set`, `Convert`, `SetMapIndex`, `Append` and `Call` put it
+in a `type C chan int`. Workaround: give the channel its direction by assignment, `var recv <-chan int = ch`, and pass `recv`.
+<!-- 2026-12-20 (i9, claude/i9-unsafe-word-followups; COORD routed the cure to C2's converter seat): the conversion emits no
+     direction, so the live channel carries none and reflect's check has nothing to read. A probe of 16 sources by 8
+     destinations reads 31 rows that the seat's base refused and this tree accepts, every one with the conversion as its
+     source (13 receive, 18 send). At the base a defined channel type was no destination at all for reflect. The same
+     probe's `var recv <-chan int` source is refused by a defined bidirectional type, as in Go. -->
+
 ## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
 
 `unsafe.Slice(p, n)` with `n` above zero, where the element type holds a pointer (a pointer, a string, a struct with
