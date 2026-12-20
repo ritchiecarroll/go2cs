@@ -4630,25 +4630,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// A LOAD result stays `unsafe.Pointer`-typed to Go, so the caller's nil-compare still wraps it
 	// `(uintptr)… == nil`; the `ж<T> → uintptr` operator yields 0 for a nil box (see golib), so the
 	// comparison is correct without changing the surrounding emission.
-	if addrExpr, storeVal, isLoad, ok := v.managedAtomicPointerIdiom(callExpr); ok {
+	if addrExpr, values, isLoad, ok := v.managedAtomicPointerIdiom(callExpr); ok {
 		box := v.convExpr(addrExpr, nil)
 
 		if isLoad {
 			return fmt.Sprintf("%s(%s)", funcName, box)
 		}
 
-		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, and so is
-		// a direct-box pointer RECEIVER's, so render either in pointer context, its box (`mi`, protobuf's
-		// StoreMessageInfo): the alias binds neither overload (CS1503 x2), which is why the LoadPointer twin,
-		// with no value argument, compiled. Parentheses (`unsafe.Pointer((mi))`) do not change the operand.
-		if unparened := ast.Unparen(storeVal); v.exprHasReceiverBoxInScope(unparened) {
-			identContext := DefaultIdentContext()
-			identContext.isPointer = true
+		slot := v.info.TypeOf(addrExpr.(*ast.UnaryExpr).X)
+		arguments := []string{box}
 
-			return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(unparened, []ExprContext{identContext}))
+		for _, value := range values {
+			arguments = append(arguments, v.managedAtomicPointerValue(value, slot))
 		}
 
-		return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, nil))
+		return fmt.Sprintf("%s(%s)", funcName, strings.Join(arguments, ", "))
 	}
 
 	// ---- Phase 8: generic instantiation type arguments ----
@@ -8375,19 +8371,20 @@ func unsafeOperandStructType(t types.Type) types.Type {
 	return t
 }
 
-// managedAtomicPointerIdiom recognizes Go's lock-free managed-pointer-field atomics —
+// managedAtomicPointerIdiom recognizes Go's lock-free managed-pointer atomics through the cast --
 //
-//	atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&x.field)))
-//	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&x.field)), unsafe.Pointer(v))
+//	atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&x)))
+//	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&x)), v)
+//	atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&x)), new)
+//	atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&x)), old, new)
 //
-// where `x.field` has a pointer type `*T` and so, in the managed conversion, holds a `ж<T>`
-// reference. A managed reference cannot survive the `uintptr` round-trip the literal conversion
-// emits (the pinned address is transient and reinterpreting it loses GC identity), so the
-// converter routes these to the golib overloads that operate on the field BOX (`ж<ж<T>>`)
-// directly. Returns the `&x.field` address expression (which renders as that box), and, for a
-// store, the stored value expression `v` (unwrapped from its `unsafe.Pointer(...)` conversion so
-// it renders as the plain `ж<T>` the overload takes).
-func (v *Visitor) managedAtomicPointerIdiom(callExpr *ast.CallExpr) (addrExpr ast.Expr, storeVal ast.Expr, isLoad bool, ok bool) {
+// where x has a pointer type `*T` and so, in the managed conversion, holds a `ж<T>` reference. A managed reference
+// cannot survive the `uintptr` round-trip the literal conversion emits (the pinned address is transient and
+// reinterpreting it loses GC identity), and the carrying form the cast takes otherwise is a fresh box, so a store, a
+// swap or a compare-and-swap through it changed nothing. The converter routes all four to the golib overloads that
+// operate on x's BOX (`ж<ж<T>>`) directly. Returns the `&x` address expression (which renders as that box), the
+// unsafe.Pointer value operands after it, and whether the call is a load.
+func (v *Visitor) managedAtomicPointerIdiom(callExpr *ast.CallExpr) (addrExpr ast.Expr, values []ast.Expr, isLoad bool, ok bool) {
 	sel, isSel := callExpr.Fun.(*ast.SelectorExpr)
 
 	if !isSel {
@@ -8400,17 +8397,21 @@ func (v *Visitor) managedAtomicPointerIdiom(callExpr *ast.CallExpr) (addrExpr as
 		return nil, nil, false, false
 	}
 
+	arity := 0
+
 	switch fn.Name() {
 	case "LoadPointer":
-		isLoad = true
-	case "StorePointer":
-		isLoad = false
+		arity, isLoad = 1, true
+	case "StorePointer", "SwapPointer":
+		arity = 2
+	case "CompareAndSwapPointer":
+		arity = 3
 	default:
 		return nil, nil, false, false
 	}
 
-	// arg[0] must be `(*unsafe.Pointer)(unsafe.Pointer(&x.field))` whose `x.field` is `*T`.
-	if len(callExpr.Args) < 1 {
+	// arg[0] must be `(*unsafe.Pointer)(unsafe.Pointer(&x))` whose `x` is `*T`.
+	if len(callExpr.Args) != arity {
 		return nil, nil, false, false
 	}
 
@@ -8420,22 +8421,35 @@ func (v *Visitor) managedAtomicPointerIdiom(callExpr *ast.CallExpr) (addrExpr as
 		return nil, nil, false, false
 	}
 
-	if isLoad {
-		return addrExpr, nil, true, len(callExpr.Args) == 1
+	return addrExpr, callExpr.Args[1:], isLoad, true
+}
+
+// managedAtomicPointerValue renders an unsafe.Pointer operand of the managed atomic idiom as the `ж<T>` its overload
+// takes, slot being x's type `*T`: `unsafe.Pointer(p)` of a p typed slot is p itself, nil is nil, and any other
+// unsafe.Pointer is the box it retains, `@unsafe.Pointer.To<T>(w)` (the inverse of FromPinnedBox).
+func (v *Visitor) managedAtomicPointerValue(value ast.Expr, slot types.Type) string {
+	if inner := v.unwrapUnsafePointerConversion(value); inner != nil && types.Identical(v.info.TypeOf(inner), slot) {
+		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, and so is a
+		// direct-box pointer RECEIVER's, so render either in pointer context, its box (`mi`, protobuf's
+		// StoreMessageInfo): the alias binds neither overload (CS1503 x2). Parentheses (`unsafe.Pointer((mi))`) do not
+		// change the operand.
+		if unparened := ast.Unparen(inner); v.exprHasReceiverBoxInScope(unparened) {
+			identContext := DefaultIdentContext()
+			identContext.isPointer = true
+
+			return v.convExpr(unparened, []ExprContext{identContext})
+		}
+
+		return v.convExpr(inner, nil)
 	}
 
-	// StorePointer's value arg is `unsafe.Pointer(v)`; the overload takes the plain `ж<T>` value.
-	if len(callExpr.Args) != 2 {
-		return nil, nil, false, false
+	if ident, isIdent := ast.Unparen(value).(*ast.Ident); isIdent {
+		if _, isNil := v.info.ObjectOf(ident).(*types.Nil); isNil {
+			return "nil"
+		}
 	}
 
-	storeVal = v.unwrapUnsafePointerConversion(callExpr.Args[1])
-
-	if storeVal == nil {
-		return nil, nil, false, false
-	}
-
-	return addrExpr, storeVal, false, true
+	return fmt.Sprintf("%s<%s>(%s)", typedPointerDoor, v.getCSharpTypeName(slot.Underlying().(*types.Pointer).Elem()), v.convExpr(value, nil))
 }
 
 // unwrapManagedPtrFieldAddress returns the `&Z` expression inside

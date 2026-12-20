@@ -3991,6 +3991,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerCallResultLifetime() => CheckTarget("UnsafePointerCallResultLifetime");
 
     [TestMethod]
+    public void CheckUnsafePointerCastStore() => CheckTarget("UnsafePointerCastStore");
+
+    [TestMethod]
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
 
     [TestMethod]

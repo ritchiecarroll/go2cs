@@ -335,13 +335,43 @@ partial class atomic_package
     // acquire/release ordering Go's LoadPointer/StorePointer require. Additive overloads: the
     // `ж<ж<T>>` argument never matches the existing `ж<@unsafe.Pointer>` (= `ж<Pointer>`) signature,
     // so ordinary `unsafe.Pointer` atomics are unaffected.
-    public static ж<T> LoadPointer<T>(ж<ж<T>> addr)
+    //
+    // A load and a swap answer Go's own result type, unsafe.Pointer: the pointer read, retaining its box
+    // (FromPinnedBox), so `(*T)(LoadPointer(..))` is the very box again (Pointer.To<T>) and the result passes to a
+    // func(unsafe.Pointer) as Go passes it. They answered ж<T> before, which a func(unsafe.Pointer) refused (CS1503) and
+    // a `(*T)(..)` conversion reached only through the box's pinned address.
+    public static @unsafe.Pointer LoadPointer<T>(ж<ж<T>> addr)
     {
-        return Volatile.Read(ref pointerSlot(addr));
+        return @unsafe.Pointer.FromPinnedBox(Volatile.Read(ref pointerSlot(addr)));
     }
 
     public static void StorePointer<T>(ж<ж<T>> addr, ж<T> val)
     {
         Volatile.Write(ref pointerSlot(addr), val);
+    }
+
+    // The same idiom's swap and compare-and-swap (`SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&x)), new)`), which
+    // before these overloads swapped into a fresh box and left x as it was. The CAS compares with ж<T>'s own `==`,
+    // Go's pointer equality (two boxes naming one storage are one pointer, and every nil spelling is nil), and then
+    // exchanges the very reference it read, as the unsafe.Pointer CompareAndSwapPointer above does.
+    public static @unsafe.Pointer SwapPointer<T>(ж<ж<T>> addr, ж<T> @new)
+    {
+        return @unsafe.Pointer.FromPinnedBox(Interlocked.Exchange(ref pointerSlot(addr), @new));
+    }
+
+    public static bool CompareAndSwapPointer<T>(ж<ж<T>> addr, ж<T> old, ж<T> @new)
+    {
+        ref ж<T> slot = ref pointerSlot(addr);
+
+        while (true)
+        {
+            ж<T> current = Volatile.Read(ref slot);
+
+            if (current != old)
+                return false;
+
+            if (ReferenceEquals(Interlocked.CompareExchange(ref slot, @new, current), current))
+                return true;
+        }
     }
 } // end atomic_package

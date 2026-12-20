@@ -146,6 +146,21 @@ scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
+## A pointer word stored through a saved `*unsafe.Pointer` conversion is lost {#pointer-word-store-through-a-saved-cast-pointer}
+
+A store through a `*unsafe.Pointer` that was converted from a pointer to a pointer variable and SAVED, then written
+through later, leaves the variable unchanged:
+`pp := (*unsafe.Pointer)(unsafe.Pointer(&q)); *pp = unsafe.Pointer(&node{7})` leaves `q` nil, where Go sets it. The
+conversion is a fresh box that carries `q`'s word, and the store writes that box. The same store written in one
+statement, `*(*unsafe.Pointer)(unsafe.Pointer(&q)) = unsafe.Pointer(&node{7})`, writes `q`, and so do
+`atomic.StorePointer`, `SwapPointer` and `CompareAndSwapPointer` through the conversion
+([pointers](ConversionStrategies-Reference/pointers.md)). Workaround: store through the conversion where it is made,
+or keep the variable's own pointer, `*(&q) = &node{7}`.
+<!-- 2026-12-20, C1 claude/c1-unsafe-cast-store (COORD 084856Z / 094226Z / 102617Z, i9's 094317Z probe). Emission at the
+     cure: `var pp = Ꮡ(@unsafe.Pointer.FromPinnedBox(q)); @unsafe.Pointer.StoreWord(pp, ...)`. The std member of the shape
+     is runtime/stack.go's ppu, dormant raw-metal. A cure would carry the slot through the saved variable's lifetime,
+     which the one-statement store does not need; sized out of the seat. -->
+
 ## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
 
 `unsafe.Slice(p, n)` with `n` above zero, where the element type holds a pointer (a pointer, a string, a struct with

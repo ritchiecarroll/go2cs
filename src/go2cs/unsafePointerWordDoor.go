@@ -13,6 +13,8 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"path/filepath"
+	"strconv"
 )
 
 // THE unsafe.Pointer WORD DOOR (W1 and W2; docs/phase4/DESIGN-cgo-phase3-marshaling.md 18.3 to 18.7, cure S-B1).
@@ -46,10 +48,10 @@ import (
 // derived from a number stay on the doors. A mistake in this predicate fails LOUD: W4 refuses a `.Value` over a native
 // box by name, so a slot wrongly called managed is a refusal and never a silent wrong read.
 //
-// ONE SILENT CASE, and it is master's behavior rather than this predicate's: a STORE through shape (a) writes into the
-// fresh box, which nothing else reads, so the write is lost (reinterpretManagedEmission's own comment names it). The
-// corpus has it at runtime's debugcall.cs (debugCallWrap2's dispatchF) and the per-OS cgocall.cs (cgocallbackg1's cb),
-// both a pointer word stored into a func variable: the (ff) LOST WRITE finding of 2026-11-20 (9cec06ef4c).
+// A STORE through shape (a) would write into the fresh box, which nothing else reads, so the write would be lost
+// (reinterpretManagedEmission's own comment names it; the (ff) LOST WRITE finding of 2026-11-20, 9cec06ef4c). It is
+// rendered against *p itself by unsafePointerCarriedWordStore below, or refused by name where *p has no managed form. A
+// func word (runtime's debugcall.cs dispatchF and the per-OS cgocall.cs cb) takes the func-word route first.
 
 // isUnsafePointerPointerType reports whether t is exactly *unsafe.Pointer.
 func isUnsafePointerPointerType(t types.Type) bool {
@@ -106,8 +108,8 @@ func (v *Visitor) unsafePointerWordSlotIsManaged(operand ast.Expr) bool {
 // unsafePointerShapeBStoreAccessor answers the accessor of a STORE `*p = v` through shape (b), `&x` of a local or a
 // parameter: `.ValueSlot`, the converter's own convention for writing a held reference (`pp.ValueSlot = Ꮡx`). `.Value`
 // would read the held value first and panic on a nil unsafe.Pointer, where Go stores (design decision on the review of
-// cure S-B1, 2026-11-20; d02c2dda3b). Loads through (b) already read the slot (`~Ꮡx`), and shape (a)'s store keeps its emission:
-// its fresh box is the (ff) lost write, not this. Every other operand keeps accessor.
+// cure S-B1, 2026-11-20; d02c2dda3b). Loads through (b) already read the slot (`~Ꮡx`), and shape (a)'s store is rendered by
+// unsafePointerCarriedWordStore before this is asked. Every other operand keeps accessor.
 func (v *Visitor) unsafePointerShapeBStoreAccessor(operand ast.Expr, accessor string) string {
 	if isUnsafePointerPointerType(v.info.TypeOf(operand)) && v.unsafePointerManagedSlotShape(operand) == 'b' {
 		return ".ValueSlot"
@@ -233,6 +235,10 @@ func (v *Visitor) unsafePointerWordStore(assign *ast.AssignStmt) (string, bool) 
 		return "", false
 	}
 
+	if store, isCarried := v.unsafePointerCarriedWordStore(assign); isCarried {
+		return store, true
+	}
+
 	operand, isWord := v.unsafePointerWordOperand(assign.Lhs[0])
 
 	if !isWord {
@@ -240,4 +246,102 @@ func (v *Visitor) unsafePointerWordStore(assign *ast.AssignStmt) (string, bool) 
 	}
 
 	return fmt.Sprintf("@unsafe.Pointer.StoreWord(%s, %s);", v.unsafePointerWordBox(operand), v.convExpr(assign.Rhs[0], nil)), true
+}
+
+// unsafePointerCarriedWordStore renders the STORE through shape (a) at one level, `*(*unsafe.Pointer)(unsafe.Pointer(p))
+// = w`, which reinterpretManagedEmission's carrying arm would render into a fresh box that nothing reads (the lost write
+// the header comment names). Go writes w as the word stored at *p, so the store is emitted against *p itself, the
+// inverse of the word the carrying arm reads there:
+//
+//	*p a pointer *E      *p = q                          (w is unsafe.Pointer(q), q a *E: the pointer itself)
+//	                     *p = nil
+//	                     *p = @unsafe.Pointer.To<E>(w)   (any other word: the box it retains, FromPinnedBox's inverse)
+//	*p a uintptr         *p = (uintptr)w
+//
+// A func source is the func-word door's (w4) and never reaches here. A source whose word the managed model cannot
+// write back (a string's or a slice's data pointer, a channel, a map, plain storage, a named pointer type, a store
+// below the first level) is refused by name: before, its write was lost without a word.
+func (v *Visitor) unsafePointerCarriedWordStore(assign *ast.AssignStmt) (string, bool) {
+	star, isStar := ast.Unparen(assign.Lhs[0]).(*ast.StarExpr)
+
+	if !isStar || !isUnsafePointerPointerType(v.info.TypeOf(star.X)) || v.unsafePointerManagedSlotShape(star.X) != 'a' {
+		return "", false
+	}
+
+	call, isCall := ast.Unparen(star.X).(*ast.CallExpr)
+	var src ast.Expr
+
+	if isCall && len(call.Args) == 1 {
+		src, _, _ = v.pointerReinterpretManagedSource(call, call.Args[0])
+
+		// The carrying arm's own exclusion: a pointer to a DEFINED type over unsafe.Pointer is not carried but aliased
+		// (Reinterpret), so a store through it already reaches the variable and keeps its emission.
+		if src != nil && pointeeIsDefinedUnsafePointer(v.info.TypeOf(src)) {
+			return "", false
+		}
+	}
+
+	var srcPtr *types.Pointer
+
+	if src != nil {
+		srcPtr, _ = types.Unalias(v.info.TypeOf(src)).(*types.Pointer)
+	}
+
+	value := ast.Unparen(assign.Rhs[0])
+	isNil := false
+
+	if ident, isIdent := value.(*ast.Ident); isIdent {
+		_, isNil = v.info.ObjectOf(ident).(*types.Nil)
+	}
+
+	if srcPtr != nil {
+		// The slot *p: x itself for the literal `&x`, else the box p names, dereferenced.
+		slot := func() string {
+			if unary, isAddr := ast.Unparen(src).(*ast.UnaryExpr); isAddr && unary.Op == token.AND {
+				return v.convExpr(unary.X, nil)
+			}
+
+			identContext := DefaultIdentContext()
+			identContext.isPointer = true
+
+			// convStarExpr's accessor for `*p`: a held pointer is written through ValueSlot, since Value refuses a
+			// variable that holds nil, which is the ordinary start of one this store fills.
+			member := "Value"
+
+			if isInherentlyHeapAllocatedType(srcPtr.Elem()) {
+				member = "ValueSlot"
+			}
+
+			return v.parenthesizeConversionBase(src, v.convExpr(src, []ExprContext{identContext})) + "." + v.pointerWrapperMember(srcPtr, member)
+		}
+
+		switch slotType := types.Unalias(srcPtr.Elem()).(type) {
+		case *types.Pointer:
+			// The managed atomic idiom's own rule for the word stored into a pointer variable: `unsafe.Pointer(p)` of a
+			// p typed like the variable is p itself, nil is nil, any other word is the box it retains.
+			return fmt.Sprintf("%s = %s;", slot(), v.managedAtomicPointerValue(value, slotType)), true
+		case *types.Basic:
+			if slotType.Kind() == types.Uintptr {
+				if isNil {
+					return fmt.Sprintf("%s = 0;", slot()), true
+				}
+
+				return fmt.Sprintf("%s = (uintptr)%s;", slot(), v.convExpr(value, nil)), true
+			}
+		}
+	}
+
+	// A source this arm cannot name is a store below the first level, `**(**unsafe.Pointer)(unsafe.Pointer(&f)) = w`.
+	kind := "a word below the first level of the conversion"
+
+	if srcPtr != nil {
+		kind = srcPtr.Elem().String()
+	}
+
+	position := v.fset.Position(assign.Pos())
+	message := fmt.Sprintf("go2cs: a store of a pointer word through (*unsafe.Pointer)(unsafe.Pointer(p)) into %s has no managed equivalent (%s:%d)",
+		kind, filepath.Base(position.Filename), position.Line)
+	v.showWarning("%s", message)
+
+	return fmt.Sprintf("throw %s(%s);", v.golibCall("panic"), strconv.Quote(message)), true
 }
