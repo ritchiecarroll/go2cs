@@ -15,7 +15,7 @@ import (
 // header (docs/KnownIssues.md, "An interface's Type and Data words through unsafe have four limits"): the type word is
 // the dynamic type's canonical descriptor, the one reflect.TypeOf hands out, and the data word of a pointer is the
 // pointer. The data word of every other dynamic type points to a fresh copy of the value, including a map, chan, func
-// or one-pointer struct, whose Go data word is the value itself; the word of a nil map or chan is nil, as in Go.
+// or one-pointer struct, whose Go data word is the value itself; the word of a nil map, chan or func is nil, as in Go.
 // directWords tells the two apart, and LikePtr follows it.
 //
 // Three things here differ from the original, each because golib's header asks for it, and each is the original's
@@ -37,8 +37,8 @@ func unpackEFace(obj interface{}) *eface {
 	if directWords || e.data != nil || e.rtype == nil {
 		return e
 	}
-	// Under go2cs a caller reads THROUGH the data word of a map or chan (LikePtr is false), and the word of a nil one is
-	// nil, as in Go. It gets a variable holding that nil instead.
+	// Under go2cs a caller reads THROUGH the data word of a map, chan or func (LikePtr is false), and the word of a nil one
+	// is nil, as in Go. It gets a variable holding that nil instead.
 	t := reflect.TypeOf(obj)
 	if t.Kind() == reflect.Ptr {
 		return e
@@ -100,7 +100,7 @@ func likePtr(t reflect.Type) bool {
 }
 
 // dataIsNil answers Go's `data == nil` for an interface value: nil, or a nil value of a pointer-shaped kind. It reads
-// the value, because under go2cs unpackEFace gives a nil map or chan a variable to read through.
+// the value, because under go2cs unpackEFace gives a nil map, chan or func a variable to read through.
 func dataIsNil(obj interface{}) bool {
 	if obj == nil {
 		return true

@@ -45,8 +45,9 @@ served the same view by go2cs:
 - The type word is the dynamic type's descriptor, the one `reflect.TypeOf` hands out, so two values of one dynamic type
   answer the same word. A map from type word to `reflect.Type`, filled as the fork takes words, names a word back.
 - The data word is the pointer itself for a pointer type, as in Go. Under go2cs it points to a fresh copy of the value
-  for every other type, so two reads of one value answer two words. The word of a nil map or chan is nil in both. Because
-  a caller reads through the word under go2cs, `unpackEFace` hands the fork's own code a variable holding that nil.
+  for every other type. Two reads of one map, chan or func still answer equal words, as in Go; two reads of any other
+  value answer two words. The word of a nil map, chan or func is nil in both. Because a caller reads through the word
+  under go2cs, `unpackEFace` gives a variable holding that nil instead, and so does `PtrOf`.
 - `LikePtr`, which tells a caller whether the data word is the value itself, follows the words the program is given: the
   original's answer under Go, true only for pointer types under go2cs. See [Known differences](#known-differences).
 
@@ -127,6 +128,10 @@ False is the correct answer there: the data word go2cs serves points to a copy, 
 true treats the word as the value itself. Measured converted with json-iterator v1.1.12, which reads `LikePtr` once to
 decide whether to wrap an encoder: `Marshal` of a `map[string]int`, a `map[int]bool`, a `[1]*int` and a
 `struct { P *int }` each gives Go's output over the fork, and each panics with the answer forced to true.
+
+`PtrOf` of a nil map, chan or func answers that variable, so `PtrOf((func())(nil)) == nil` is true under Go and false
+converted. The identity program does not print it. A caller reads through the answer, as json-iterator does, because
+`LikePtr` is false; use `IsNil` to ask whether the value is nil.
 
 ## Cost
 
