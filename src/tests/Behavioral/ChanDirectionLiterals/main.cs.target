@@ -16,14 +16,14 @@ partial struct hs {
 internal static void main() {
     var ch = new channel<nint>(1);
 
-    ref var v = ref heap<h>(new h(R: ch), out var Ꮡv);
-    var w = new hs(ch);
-    var p = Ꮡ(new h(R: ch));
-    var m = new map<@string, /*<-*/channel<nint>>{["a"] = ch};
-    var s = slice<channel/*<-*/<nint>>([ch]);
-    var a = array</*<-*/channel<nint>>([ch]);
+    ref var v = ref heap<h>(new h(R: ch.AsRecvOnly()), out var Ꮡv);
+    var w = new hs(ch.AsSendOnly());
+    var p = Ꮡ(new h(R: ch.AsRecvOnly()));
+    var m = new map<@string, /*<-*/channel<nint>>{["a"] = ch.AsRecvOnly()};
+    var s = slice<channel/*<-*/<nint>>([ch.AsSendOnly()]);
+    var a = array</*<-*/channel<nint>>([ch.AsRecvOnly()]);
     var cc = new channel</*<-*/channel<nint>>(1, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
-    cc.ᐸꟷ(ch);
+    cc.ᐸꟷ(ch.AsRecvOnly());
     var got = ᐸꟷ(cc);
 
     fmt.Println(reflect.ValueOf(v).Field(0).Type());

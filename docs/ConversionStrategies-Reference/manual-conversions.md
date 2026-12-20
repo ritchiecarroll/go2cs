@@ -2597,6 +2597,14 @@ declines the pair (a directional and a bidirectional channel do not share an und
 the narrowing is claimed ahead of it in `convCallExpr`. An untyped `nil` is not a channel and keeps
 the directional nil factory. Guarded by `ChanDirectionLiveConversion`.
 
+The narrowing has three more IMPLICIT positions with no statement of their own: a composite
+literal's slot (a struct field, keyed or positional, and a map, slice or array key or element of a
+directional channel type) and the operand of a send on a channel whose element type is directional.
+`h{R: ch}` emits `new h(R: ch.AsRecvOnly())`, `[]chan<- int{ch}` emits `[ch.AsSendOnly()]`, and
+`cc <- ch` emits `cc.ᐸꟷ(ch.AsRecvOnly())`. Composite literals render through several paths, so the
+slots are recorded once per file (`markChanDirNarrowSlots`) and `convExpr` re-stamps whichever path
+renders the value. Guarded by `ChanDirectionLiterals`.
+
 The remaining boundaries are deliberate, and each is the same shape as one the array dims already draw:
 
 - **A DEFINED channel type is not stamped** (`type closeWaiter chan struct{}`), for the reason a

@@ -782,6 +782,11 @@ type Visitor struct {
 	// markNarrowArithmeticContexts). convBinaryExpr and convUnaryExpr consult it.
 	narrowArithmeticCasts map[ast.Expr]string
 
+	// chanDirNarrowSlots maps an expression that fills a DIRECTIONAL channel slot of a composite
+	// literal, or a send operand, with a bidirectional channel to that slot type (see
+	// markChanDirNarrowSlots). convExpr re-stamps its rendering through chanDirNarrowedSlot.
+	chanDirNarrowSlots map[ast.Expr]types.Type
+
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.
 	emptyInterfaceFuncLits map[*ast.FuncLit]bool

@@ -77,6 +77,10 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// markNarrowArithmeticContexts)
 	v.markNarrowArithmeticContexts(file)
 
+	// Record the directional channel slots a bidirectional channel fills in a composite literal or
+	// a send (see markChanDirNarrowSlots)
+	v.markChanDirNarrowSlots(file)
+
 	// Mark the func literals whose destination is an empty interface, at every position (see
 	// markEmptyInterfaceFuncLits)
 	v.markEmptyInterfaceFuncLits(file)
