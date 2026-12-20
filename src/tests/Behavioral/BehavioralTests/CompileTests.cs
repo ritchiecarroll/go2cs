@@ -1180,6 +1180,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
+    public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
+
+    [TestMethod]
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
 
     [TestMethod]

@@ -1183,6 +1183,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
+    public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
+
+    [TestMethod]
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
 
     [TestMethod]
