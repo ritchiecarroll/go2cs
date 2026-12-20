@@ -21,6 +21,14 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- SEAT claude/i9-pin-registry-scan — **Taking the address of one slice element many times no longer slows down as it
+  goes.** Each `&b[0]` converted to `unsafe.Pointer` was checked against every earlier one at that address, so the
+  k-th cost k: gorilla/websocket's mask loop, which does this once per 8-byte word, spent 1.4 s on a 256 KiB message.
+  It now costs the same each time, about 0.4 µs, and the same message takes 13 to 16 ms.
+  <!-- golib ManagedPointerTokens KeepIn and Registrants.Compact; GolibTests ManagedPointerTokenRunningCountTests
+       (PinningOneAddressCostsTheSameHoweverManyBoxesItHas, TwoBoxesTakingTurnsAtOneAddressKeepAShortList,
+       CompactingTheListChangesNoReadersAnswer). Measured by i9 on a probe of the mask loop's shape, win-x64, 4 of
+       24 CPUs, 2026-12-20; the root is G's profile of client-go's TestWebSocketClient_MultipleWriteChannels. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
