@@ -1539,7 +1539,11 @@ private static uintptr sliceStorageToken(object boxed) {
 // A delegate whose target method cannot be read falls back to the instance identity, which is
 // today's behaviour: worse than the collapse but never wrong on its own terms.
 private static uintptr delegateMethodToken(Delegate d) {
-    System.Reflection.MethodInfo? method = d.Method;
+    // A func value converted to a named func type (`Wrapper(f)`) is a delegate over f's Invoke, and Go's conversion
+    // keeps the funcval: the token is f's, through golib's one unwrap rule (GoFuncPair.Underlying), as
+    // IsMethodValue below already reads it. Keyed on d.Method, every such conversion tokened by the source
+    // delegate TYPE's Invoke (client-go rest TestConfigSprint, %p of a WrapperFunc field).
+    System.Reflection.MethodInfo? method = golib.GoFuncPair.Underlying(d).Method;
     if (method is null) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(d));
     }
