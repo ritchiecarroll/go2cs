@@ -415,6 +415,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckChanDirectionLiveConversion() => CheckTarget("ChanDirectionLiveConversion");
 
     [TestMethod]
+    public void CheckChanDirectionLiterals() => CheckTarget("ChanDirectionLiterals");
+
+    [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
 
     [TestMethod]
