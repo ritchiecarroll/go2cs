@@ -35,7 +35,7 @@ internal static void collect() {
 
 internal static map<uintptr, @string> cache = new map<uintptr, @string>{};
 
-internal static (@string name, bool hit) typeName(any v) {
+internal static partial (@string name, bool hit) typeName(any v) {
     @string name = default;
     bool hit = default;
 
