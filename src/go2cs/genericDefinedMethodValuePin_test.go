@@ -132,8 +132,10 @@ func main() {
 // TestDerefReceiverMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a pointer
 // method taken off the explicitly dereferenced receiver inside a pointer-receiver method (`f := (*p).Set`): the method
 // gets the value-receiver form (`this ref plain p`), since its body reads p only through the dereference, and the
-// method value then calls `p.nilcheck()` on the ref value, which binds no overload (CS0411). The implicit spelling
-// `p.Set` gives the method its box and builds; so does `(*q).Set` outside a method. docs/KnownIssues.md discloses it.
+// method value then calls `p.nilcheck()` on the ref value, which binds no overload (CS0411). A call of a method that
+// takes its receiver as a box fails the same way: one that stores it (`(*p).Keep(v)`), one that returns it
+// (`return (*p).Add(v)`), and the parenthesized call (`((*p).Keep)(v)`). The implicit spelling `p.Set` gives the
+// method its box and builds; so does `(*q).Set` outside a method. docs/KnownIssues.md discloses it.
 // The pin exists so a change to this emission, the fix included, fails here and points at the entry, which must then
 // be updated or retired.
 func TestDerefReceiverMethodValueKnownIssuePinned(t *testing.T) {
@@ -149,7 +151,25 @@ import "fmt"
 
 type plain struct{ v int }
 
+var kept *plain
+
 func (p *plain) Set(v int) { p.v = v }
+
+func (p *plain) Keep(v int) {
+	p.v = v
+	kept = p
+}
+
+func (p *plain) Add(v int) *plain {
+	p.v += v
+	return p
+}
+
+func (p *plain) viaDerefKeep(v int) { (*p).Keep(v) }
+
+func (p *plain) viaDerefAdd(v int) *plain { return (*p).Add(v) }
+
+func (p *plain) viaDerefParenKeep(v int) { ((*p).Keep)(v) }
 
 func (p *plain) viaDeref() func(int) {
 	f := (*p).Set
@@ -165,6 +185,9 @@ func main() {
 	p := &plain{}
 	p.viaDeref()(1)
 	p.twinImplicit()(2)
+	p.viaDerefKeep(3)
+	p.viaDerefAdd(4)
+	p.viaDerefParenKeep(5)
 	fmt.Println(p.v)
 }
 `)
@@ -203,6 +226,9 @@ func main() {
 		{"the method takes the value-receiver form", "viaDeref(this ref plain p)"},
 		{"the method value calls nilcheck on the ref value", "var f = p.nilcheck().Set;"},
 		{"the implicit twin takes the box", "twinImplicit(this ж<plain> Ꮡp)"},
+		{"a storing method's call calls nilcheck on the ref value", "viaDerefKeep(this ref plain p, nint v) { p.nilcheck().Keep(v); }"},
+		{"a returning method's call calls nilcheck on the ref value", "viaDerefAdd(this ref plain p, nint v) { return p.nilcheck().Add(v); }"},
+		{"the parenthesized call calls nilcheck on the ref value", "viaDerefParenKeep(this ref plain p, nint v) { p.nilcheck().Keep(v); }"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
