@@ -62,7 +62,7 @@ public static class InterfaceHeaders
     // The objects a non-nil interface value's two words carry, ONE definition for every header view (InterfaceHeaderBox,
     // InterfaceWordsBox): Type is the canonical descriptor; Data is the GO value the interface holds, not a carrier around
     // it (reflect.Type holds its *rtype through an adapter, and boxing the adapter gave every read a new word where Go's
-    // is the *rtype itself), as the pointer itself for a Go pointer and as a fresh box holding a copy otherwise. A named
+    // is the *rtype itself), as the pointer itself for a Go pointer or an unsafe.Pointer and as a fresh box holding a copy otherwise. A named
     // pointer's Data is the pointer it IS, the ж<T> box its wrapper holds (nil for P's nil), never a box around the
     // wrapper: Go's unpackEFace(P(p)).data == unsafe.Pointer(p). view and over name the reading view in a refusal.
     // A Data box that is a copy of the value travels as an InterfaceWordCopy, so the word's factory can give it the number
@@ -74,7 +74,7 @@ public static class InterfaceHeaders
         if (dynamicValue is null)
             return (DescriptorOf(value), null);
 
-        if (IsGoPointer(dynamicValue.GetType()))
+        if (IsGoPointer(dynamicValue.GetType()) || IsUnsafePointer(dynamicValue.GetType()))
             return (DescriptorOf(value), dynamicValue);
 
         if (GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _))
@@ -109,6 +109,9 @@ public static class InterfaceHeaders
     // A Go pointer type: a ж<X> box, which an unsafe.Pointer carries as itself.
     internal static bool IsGoPointer(Type type) =>
         type.IsClass && typeof(IGoReflectBox).IsAssignableFrom(type) && !typeof(IUnsafePointer).IsAssignableFrom(type);
+
+    // unsafe.Pointer itself, which golib cannot name. Its value IS one pointer word.
+    internal static bool IsUnsafePointer(Type type) => type.IsClass && typeof(IUnsafePointer).IsAssignableFrom(type);
 
     [DynamicDependency(DynamicallyAccessedMemberTypes.NonPublicFields | DynamicallyAccessedMemberTypes.PublicFields, "go.internal.abi_package", "go.internal.abi")]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "abi_package is kept by the DynamicDependency above.")]

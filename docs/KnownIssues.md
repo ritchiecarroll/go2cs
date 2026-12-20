@@ -57,8 +57,8 @@ Go, as protobuf and reflect2 use it. Four things differ:
   header. The next access through that pointer panics by name ("interface header written through a
   reinterpretation"), and if nothing touches it again the write is lost. Write the header whole:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
-- **A value's Data word is new on each read.** For any dynamic type other than a pointer, map, chan or func, Data
-  points to a fresh copy of the value, so two reads of one interface give two different words, where Go gives one.
+- **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
+  chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where Go gives one.
 - **A map, chan, func or one-pointer struct reads as a pointer to a copy.** In Go such a value is its own Data word.
   The word of a map, chan or func compares as Go's does: it equals the word loaded from the variable, and a nil one is
   nil. But code that reads the word as the value itself, rather than handing it back through the header, reads a

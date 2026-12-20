@@ -201,6 +201,28 @@ public class InterfaceWordNumberTests
     }
 
     [TestMethod]
+    public void AnUnsafePointerIsItsOwnDataWord()
+    {
+        heap(new Holder { S = "s" }, out ж<Holder> box);
+        @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(box);
+
+        Assert.IsTrue(Header(p).data.Equals(p), "==");
+        Assert.AreEqual(Number(p), Number(Header(p).data), "uintptr");
+        Assert.AreEqual(Number(p), Number(Words(p)[1]), "word 1 of [2]unsafe.Pointer");
+        Assert.IsTrue(Header(@unsafe.Pointer.Nil).data == nil, "nil");
+
+        foreach (@unsafe.Pointer value in new[] { p, @unsafe.Pointer.Nil })
+        {
+            heap<object?>(value, out ж<object?> source);
+            heap<object?>(null, out ж<object?> target);
+            HeaderStore.Store(target.Reinterpret<object?, Eface>(), source.Reinterpret<object?, Eface>().Value);
+
+            Assert.IsInstanceOfType(target.ValueSlot, typeof(@unsafe.Pointer), "the round trip keeps the type, nil or not");
+            Assert.IsTrue(((@unsafe.Pointer)target.ValueSlot!).Equals(value), "the round trip keeps the pointer");
+        }
+    }
+
+    [TestMethod]
     public void AMapIsStillReadThroughItsDataWord()
     {
         // go2cs's own door, no Go program's: the word also names the box that holds the map (KnownIssues, limit 3).

@@ -602,16 +602,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return new Pointer((uintptr)face.TransientSlotAddress(), box);
     }
 
-    // A word of an interface value, read through a header struct or as [2]unsafe.Pointer (golib's InterfaceHeaderBox and
-    // InterfaceWordsBox; InterfaceHeaders.WordSourcesOf names its source). A program may keep the number alone: reflect2 and
-    // go-json key a cache on uintptr(type word), and a type descriptor never moves in Go. So a pointer, the descriptor
-    // included, answers the number `unsafe.Pointer(p)` has (StableAddress), and a map, channel or func the number of the
-    // one word it is. FromBoxObject's transient slot address, which every word had before, changes after a collection; it
-    // is left to the copy of any other value, to which a program can hold no second pointer to compare.
+    // A word of an interface value (golib's InterfaceHeaders.WordSourcesOf names its source). A program may keep the number
+    // alone (reflect2 and go-json key a cache on uintptr(type word)), so a pointer or a type descriptor answers the number
+    // `unsafe.Pointer(p)` has, a map, channel or func the number of its one word, and an unsafe.Pointer is its own word. Only
+    // the copy of any other value keeps FromBoxObject's transient slot address, which changes after a collection.
     public static Pointer FromInterfaceWord(object? source)
     {
         switch (source)
         {
+            case Pointer held:
+                return held;
             case null or INilPointer { IsNilPointer: true }:
                 return new Pointer(nil);
             case InterfaceWordCopy { Number: { } number } word:

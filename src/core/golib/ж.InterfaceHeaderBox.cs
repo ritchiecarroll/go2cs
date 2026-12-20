@@ -278,6 +278,14 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             if (wrapNamedPointer is not null)
                 value = value is INilPointer { IsNilPointer: true } ? GoReflect.CanonicalNilPointer(dynamic) : wrapNamedPointer.Invoke([value]);
         }
+        else if (InterfaceHeaders.IsUnsafePointer(dynamic))
+        {
+            // unsafe.Pointer is one pointer word, so its Data word is the value.
+            if (IsNilWord(dataWord))
+                System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(dynamic.Module.ModuleHandle);
+
+            value = IsNilWord(dataWord) ? TypedNilOfExtensions.UnsafePointerNil : dataWord;
+        }
         else
         {
             if (carried is not IGoReflectPointer pointee)
