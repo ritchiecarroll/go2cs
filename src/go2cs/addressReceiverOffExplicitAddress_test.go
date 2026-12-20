@@ -1078,7 +1078,8 @@ func main() {
 
 	// A type parameter's array: a generic function's header does not end in `(`, so its lines are read off the unit.
 	for _, want := range []string{"tp.at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);", "return tp.at<mid>(1);",
-		"(p?.Box).at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);", "Ꮡa.at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);"} {
+		"(p?.Box).at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);", "Ꮡa.at<mid>(1).Ꮡbase.Ꮡinner.Keep(v);",
+		"ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);"} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("type parameter array: want %q in the unit", want)
 		}

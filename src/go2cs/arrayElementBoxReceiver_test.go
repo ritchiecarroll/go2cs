@@ -198,6 +198,7 @@ func main() {
 		"return p.at<outer>(1);",
 		"(p?.Box).at<outer>(0).Ꮡbase.Ꮡinner.Keep(v);",
 		"return (p?.Box).at<outer>(1).Ꮡbase.Ꮡinner;",
+		"ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);",
 		"Ꮡa.at<outer>(1).Ꮡbase.Ꮡinner.Keep(v);",
 		"defer(p.at<outer>(0).Ꮡbase.Ꮡinner.Set, v,",
 	} {
