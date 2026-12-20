@@ -1,0 +1,186 @@
+namespace go;
+
+using fmt = fmt_package;
+using Δsync = sync_package;
+
+partial class main_package {
+
+partial struct inner {
+    internal nint v;
+}
+
+internal static void Set(this ref inner i, nint v) { i.v = v; }
+
+internal static void Add(this ref inner i, nint n) { i.v += n; }
+
+internal static ж<inner> kept;
+
+internal static void Keep(this ж<inner> Ꮡi, nint v) {
+    ref var i = ref Ꮡi.DerefOrNull();
+
+    i.v = v;
+    kept = Ꮡi;
+}
+
+partial struct @base {
+    /*embed*/ internal inner inner;
+}
+
+public partial struct outer {
+    /*embed*/ internal @base @base;
+}
+
+partial struct deep /*outer*/;
+
+// Go method set entry for 'deep.Add()', which outer promotes from an embedded field; deep is defined over it.
+[global::go.GoPromoted(Depth = 2)] internal static void Add(this ref deep recvᴛ, nint n) => global::System.Runtime.CompilerServices.Unsafe.As<deep, outer>(ref recvᴛ).@base.inner.Add(n);
+
+// Go method set entry for 'deep.Keep()', which outer promotes from an embedded field; deep is defined over it.
+[global::go.GoPromoted(Depth = 2)] internal static void Keep(this ж<deep> Ꮡrecvᴛ, nint v) => Ꮡrecvᴛ.Reinterpret<deep, outer>().of(outer.Ꮡbase).of(@base.Ꮡinner).Keep(v);
+
+// Go method set entry for 'deep.Set()', which outer promotes from an embedded field; deep is defined over it.
+[global::go.GoPromoted(Depth = 2)] internal static void Set(this ref deep recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<deep, outer>(ref recvᴛ).@base.inner.Set(v);
+
+partial struct shard {
+    internal Δsync.Mutex mu;
+}
+
+partial struct wshard {
+    /*embed*/ internal shard shard;
+}
+
+partial struct holder {
+    internal array<outer> arr = new(3, () => new(nil));
+}
+
+partial struct arrs {
+    internal array<wshard> wsh = new(2, () => new(nil));
+    internal array<shard> sh = new(2);
+    internal array<outer> arr = new(2, () => new(nil));
+    internal array<holder> hs = new(2, () => new());
+}
+
+internal static void lockIn(this ref arrs a, nint i) { Ꮡ(a.wsh, i).Ꮡshard.Ꮡmu.Lock(); }
+
+internal static void explicitKeep(ж<arrs> p, nint v) { p.at(arrs.Ꮡarr, 1).Ꮡbase.Ꮡinner.Keep(v); }
+
+internal static void coreKeep<A>(ж<A> p, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{ p.at<outer>(1).Ꮡbase.Ꮡinner.Keep(v); }
+
+internal static ж<outer> coreElem<A>(ж<A> p)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{ return p.at<outer>(1); }
+
+internal static void corePtrKeep<P>(P p, nint v)
+    where P : /* ~*[2]go2cs/ArrayElementBoxReceiverWrites.outer */ ICorePointer<P, array<outer>>
+{ (p?.Box).at<outer>(1).Ꮡbase.Ꮡinner.Keep(v); }
+
+internal static void corePtrTwin<P>(P p, nint v)
+    where P : /* ~*[2]go2cs/ArrayElementBoxReceiverWrites.outer */ ICorePointer<P, array<outer>>
+{ (p?.Box).at<outer>(1).Ꮡbase.Ꮡinner.Keep(v); }
+
+internal static void corePtrAddr<P>(P p, nint v)
+    where P : /* ~*[2]go2cs/ArrayElementBoxReceiverWrites.outer */ ICorePointer<P, array<outer>>
+{
+    var q = (p?.Box).at<outer>(0).Ꮡbase.Ꮡinner;
+    q.v = v;
+}
+
+internal static partial (nint, bool, nint, nint) coreLocal<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    Ꮡa.at<outer>(1).Ꮡbase.Ꮡinner.Keep(v);
+    var k = kept == Ꮡa.at<outer>(1).of(outer.Ꮡinner);
+    var q = Ꮡa.at<outer>(0).Ꮡbase.Ꮡinner;
+    q.v = v + 1;
+    var f = Ꮡa.at<outer>(1).Ꮡbase.Ꮡinner.Set;
+    f(v + 3);
+    return (a[1].v, k, a[0].v, a[1].v);
+}
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
+
+internal static void coreDefer<A>(ж<A> p, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new() { GoFrame ᒐ = default; try
+{
+    defer(p.at<outer>(1).Ꮡbase.Ꮡinner.Set, v, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+/*[2]*/ partial struct NP /*ж<array<outer>>*/;
+
+internal static partial void main() {
+    var ah = Ꮡ(new arrs());
+    ah.at(arrs.Ꮡwsh, 1).Ꮡshard.Ꮡmu.Lock();
+    fmt.Println("lock two down:", !ah.at(arrs.Ꮡwsh, 1).Ꮡshard.Ꮡmu.TryLock());
+    ah.at(arrs.Ꮡarr, 1).Ꮡbase.Ꮡinner.Keep(1);
+    fmt.Println("keep two down:", ah.arr[1].v, kept == ah.at(arrs.Ꮡarr, 1).of(outer.Ꮡinner));
+    ah.at(arrs.Ꮡarr, 1).Ꮡbase.of(@base.Ꮡinner).Keep(2);
+    fmt.Println("promoted keep:", ah.arr[1].v);
+    var f = ah.at(arrs.Ꮡarr, 0).Ꮡbase.Ꮡinner.Keep;
+    f(4);
+    fmt.Println("method value:", ah.arr[0].v);
+    ah.lockIn(0);
+    fmt.Println("lock in method:", !ah.at(arrs.Ꮡwsh, 0).Ꮡshard.Ꮡmu.TryLock());
+    explicitKeep(ah, 7);
+    fmt.Println("explicit keep:", ah.arr[1].v);
+    ah.hs[1].arr[2].@base.inner.Add(15);
+    fmt.Println("two arrays:", ah.hs[1].arr[2].v);
+    var ahp = Ꮡ(new holder[]{}.array(2, () => new()));
+    (ahp.Value)[1].arr[2].inner.Add(15);
+    fmt.Println("pointer to array:", ahp.Value[1].arr[2].v);
+
+    var chp = new channel<ж<outer>>(1);
+    var op = Ꮡ(new outer());
+    chp.ᐸꟷ(op);
+    (ᐸꟷ(chp)).Ꮡbase.Ꮡinner.Add(1);
+    fmt.Println("received pointer:", op.v);
+    chp.ᐸꟷ(op);
+    (ᐸꟷ(chp)).Ꮡbase.Ꮡinner.Keep(8);
+    fmt.Println("received pointer, dereferenced:", op.v, kept == op.of(outer.Ꮡinner));
+    var chd = new channel<ж<deep>>(1);
+    var dp = Ꮡ(new deep(new outer()));
+    chd.ᐸꟷ(dp);
+    (ᐸꟷ(chd)).of(deep.Ꮡbase).Ꮡinner.Keep(26);
+    fmt.Println("received defined:", (~dp).v, kept == dp.of(deep.Ꮡinner));
+    chd.ᐸꟷ(dp);
+    (ᐸꟷ(chd).Value).@base.inner.Add(1);
+    fmt.Println("received defined, dereferenced:", (~dp).v);
+    chd.ᐸꟷ(dp);
+    var q = (ᐸꟷ(chd)).of(deep.Ꮡbase).Ꮡinner;
+    q.Add(5);
+    fmt.Println("received address:", (~dp).v);
+
+    ref var arr = ref heap(new array<outer>(2, () => new(nil)), out var Ꮡarr);
+    coreKeep(Ꮡarr, 5);
+    fmt.Println("core array keep:", arr[1].v, kept == Ꮡarr.at<outer>(1).of(outer.Ꮡinner));
+    coreElem(Ꮡarr).Ꮡbase.Ꮡinner.Add(1);
+    fmt.Println("core array element:", arr[1].v);
+    corePtrKeep(Ꮡarr, 11);
+    fmt.Println("core pointer keep:", arr[1].v, kept == Ꮡarr.at<outer>(1).of(outer.Ꮡinner));
+    NP np = Ꮡarr;
+    corePtrTwin(np, 12);
+    fmt.Println("core pointer twin:", arr[1].v);
+    corePtrAddr(np, 13);
+    fmt.Println("core pointer address:", arr[0].v);
+    var (a1, k, a0, a1b) = coreLocal<array<outer>, ᴀ2>(1);
+    fmt.Println("core local:", a1, k, a0, a1b);
+    coreDefer(Ꮡarr, 14);
+    fmt.Println("core defer:", arr[1].v);
+
+    ah.at(arrs.Ꮡsh, 1).Ꮡmu.Lock();
+    fmt.Println("one field:", !ah.at(arrs.Ꮡsh, 1).Ꮡmu.TryLock());
+    var ah2 = Ꮡ(new arrs());
+    ah2.at(arrs.Ꮡwsh, 0).of(wshard.Ꮡmu).Lock();
+    fmt.Println("promoted:", !ah2.at(arrs.Ꮡwsh, 0).of(wshard.Ꮡmu).TryLock());
+    var sl = slice<outer>([new(), new()]);
+    Ꮡ(sl, 1).Ꮡbase.Ꮡinner.Keep(9);
+    fmt.Println("slice:", sl[1].v, kept == Ꮡ(sl, 1).of(outer.Ꮡinner));
+    ref var la = ref heap(new array<outer>(2, () => new(nil)), out var Ꮡla);
+    Ꮡla.at<outer>(1).Ꮡbase.Ꮡinner.Keep(10);
+    fmt.Println("local:", la[1].v, kept == Ꮡla.at<outer>(1).of(outer.Ꮡinner));
+}
+
+} // end main_package

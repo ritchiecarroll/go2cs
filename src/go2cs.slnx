@@ -283,6 +283,7 @@
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/lib/AliasPromotedCollidingField.lib.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceConversion/AnonInterfaceConversion.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceParamPublic/AnonInterfaceParamPublic.csproj" />
+    <Project Path="tests/Behavioral/ArrayElementBoxReceiverWrites/ArrayElementBoxReceiverWrites.csproj" />
     <Project Path="tests/Behavioral/ArrayNaNEquality/ArrayNaNEquality.csproj" />
     <Project Path="tests/Behavioral/AtomicValueTypedNilFunc/AtomicValueTypedNilFunc.csproj" />
     <Project Path="tests/Behavioral/BehavioralRunner/BehavioralRunner.csproj" />
