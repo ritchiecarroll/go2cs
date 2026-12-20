@@ -39,6 +39,7 @@ func TestMethodReceiverOffExplicitAddressIsTheImplicitForm(t *testing.T) {
 
 import (
 	"bytes"
+	"iter"
 	"sync"
 	"sync/atomic"
 )
@@ -533,6 +534,107 @@ func ctlBoxBufferReset(w *wrap) {
 	(*w).st.buf.Reset()
 }
 
+// A method whose receiver becomes a box only once its range-over-func loop is lowered (the loop body is a function
+// literal that captures the receiver): its class is the lowered program's, so a void call statement on a dereferenced
+// path to it takes the implicit form, and a method that already stores its receiver did so before the lowering.
+var keptInner *inner
+
+func (i *inner) RangeAdd(seq iter.Seq[int]) {
+	for v := range seq {
+		i.v += v
+	}
+}
+
+func (i *inner) RangeSet(seq iter.Seq[int]) {
+	for v := range seq {
+		i.Set(i.v + v)
+	}
+}
+
+func (i *inner) RangeKeep(seq iter.Seq[int]) {
+	keptInner = i
+	for v := range seq {
+		i.v += v
+	}
+}
+
+type ginner[T any] struct{ v T }
+
+func (g *ginner[T]) RangeAdd(seq iter.Seq[T]) {
+	for v := range seq {
+		g.v = v
+	}
+}
+
+type gholder struct{ g ginner[int] }
+
+type gouter struct{ h gholder }
+
+func viaRangeAdd(m *mid, seq iter.Seq[int]) {
+	(*m).base.inner.RangeAdd(seq)
+}
+
+func twinRangeAdd(m *mid, seq iter.Seq[int]) {
+	m.base.inner.RangeAdd(seq)
+}
+
+func viaRangeSet(m *mid, seq iter.Seq[int]) {
+	(*m).base.inner.RangeSet(seq)
+}
+
+func twinRangeSet(m *mid, seq iter.Seq[int]) {
+	m.base.inner.RangeSet(seq)
+}
+
+func viaRangeKeep(m *mid, seq iter.Seq[int]) {
+	(*m).base.inner.RangeKeep(seq)
+}
+
+func twinRangeKeep(m *mid, seq iter.Seq[int]) {
+	m.base.inner.RangeKeep(seq)
+}
+
+func (m *mid) viaRangeInside(seq iter.Seq[int]) {
+	(*m).base.inner.RangeAdd(seq)
+}
+
+func (m *mid) twinRangeInside(seq iter.Seq[int]) {
+	m.base.inner.RangeAdd(seq)
+}
+
+func viaRangeGeneric(o *gouter, seq iter.Seq[int]) {
+	(*o).h.g.RangeAdd(seq)
+}
+
+func twinRangeGeneric(o *gouter, seq iter.Seq[int]) {
+	o.h.g.RangeAdd(seq)
+}
+
+// A box-receiver void statement inside a range-over-func body is rewritten before the lowering moves it.
+func viaRangeBodyBox(w *wrap, seq iter.Seq[int]) {
+	for range seq {
+		(*w).st.mu.Lock()
+	}
+}
+
+func twinRangeBodyBox(w *wrap, seq iter.Seq[int]) {
+	for range seq {
+		w.st.mu.Lock()
+	}
+}
+
+// A method whose only method value on its receiver is the parenthesized callee of a call is a by-reference method once
+// the call is normalized (parenMethodCalls.go), so its void call statement keeps its form.
+func (i *inner) ParenSet(v int) { (i.Set)(v) }
+
+func ctlParenSet(m *mid) {
+	(*m).base.inner.ParenSet(5)
+}
+
+func seq1(yield func(int) bool) {
+	yield(1)
+}
+
 func main() {
 	ctlValueMethod()
 	ctlPointerEmbed()
@@ -622,6 +724,19 @@ func main() {
 	(&wrap{}).viaBoxInside()
 	(&wrap{}).twinBoxInside()
 	ctlBoxBufferReset(w)
+	viaRangeAdd(&mid{}, seq1)
+	twinRangeAdd(&mid{}, seq1)
+	viaRangeSet(&mid{}, seq1)
+	twinRangeSet(&mid{}, seq1)
+	viaRangeKeep(&mid{}, seq1)
+	twinRangeKeep(&mid{}, seq1)
+	(&mid{}).viaRangeInside(seq1)
+	(&mid{}).twinRangeInside(seq1)
+	viaRangeGeneric(&gouter{}, seq1)
+	twinRangeGeneric(&gouter{}, seq1)
+	viaRangeBodyBox(&wrap{}, seq1)
+	twinRangeBodyBox(&wrap{}, seq1)
+	ctlParenSet(&mid{})
 }
 `)
 
@@ -660,7 +775,8 @@ func main() {
 		"DerefValueAssign", "DerefValueField", "DerefParen", "DerefStarAddress", "DerefStarAddressValue",
 		"DerefReceiverValue", "DerefReceiverDefer", "DerefReceiverOneDown", "DerefArrayElem",
 		"GoAddress", "SliceElem", "ForeignEmbed",
-		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside"} {
+		"BoxLock", "BoxUnlock", "BoxOnce", "BoxStore", "BoxNamed", "BoxOneDown", "BoxInside",
+		"RangeAdd", "RangeSet", "RangeKeep", "RangeInside", "RangeGeneric", "RangeBodyBox"} {
 		explicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "via"+shape), "via"+shape, "F")
 		implicit := strings.ReplaceAll(emittedFunctionBody(t, mainCs, "twin"+shape), "twin"+shape, "F")
 
@@ -691,6 +807,7 @@ func main() {
 		{"ctlDerefDouble", []string{"ctlDerefDouble(ref ж<defined> pp)", "(pp.Value).inner.Set(1);"}},
 		{"ctlDerefCall", []string{"(get(p).Value).inner.Set(1);"}},
 		{"ctlBoxBufferReset", []string{"(w).st.buf.Reset();"}},
+		{"ctlParenSet", []string{"(m).@base.inner.ParenSet(5);"}},
 	}
 
 	for _, control := range controls {
