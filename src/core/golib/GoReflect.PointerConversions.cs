@@ -409,6 +409,17 @@ public static partial class GoReflect
         return wrapper is not null;
     }
 
+    /// <summary>A generated wrapper over <c>unsafe.Pointer</c> (<c>type UP unsafe.Pointer</c>): its constructor over the pointer.</summary>
+    internal static bool TryUnsafePointerWrapper(Type type, [NotNullWhen(true)] out ConstructorInfo? constructor)
+    {
+        constructor = type.IsValueType ? wrapperConstructorOf(type) : null;
+
+        if (constructor is not null && !InterfaceHeaders.IsUnsafePointer(constructor.GetParameters()[0].ParameterType))
+            constructor = null;
+
+        return constructor is not null;
+    }
+
     private static readonly ConcurrentDictionary<Type, (Type BoxType, ConstructorInfo Constructor)?> s_namedPointerWrappers = new();
 
     private static (Type BoxType, ConstructorInfo Constructor)? namedPointerWrapperOf(Type type)

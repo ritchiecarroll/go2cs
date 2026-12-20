@@ -984,6 +984,24 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
     }
 
+    bool IUntypedSlotAccess.TryStoreOneWord(object? carried, nuint word)
+    {
+        if (IsNilPointer)
+            return false;
+
+        if (word == 0)
+        {
+            ValueSlot = default!;
+            return true;
+        }
+
+        if (InterfaceHeaders.OneWordValueOf(carried, word) is not { } value || InterfaceHeaders.OneWordValueAs(value, typeof(T)) is not T typed)
+            return false;
+
+        ValueSlot = typed;
+        return true;
+    }
+
     bool IUntypedSlotAccess.TryLoadThrough(out object? value)
     {
         if (IsNilPointer)

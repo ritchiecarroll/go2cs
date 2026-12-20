@@ -36,7 +36,7 @@ namespace go.golib;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class InterfaceHeaders
 {
-    private sealed record Provider_(Func<object, object?> DescriptorOf, Func<object, Type?> SystemTypeOf);
+    private sealed record Provider_(Func<object, object?> DescriptorOf, Func<object, Type?> SystemTypeOf, Func<object, object?> OneWordZeroOf);
 
     private static Provider_? s_provider;
 
@@ -47,17 +47,21 @@ public static class InterfaceHeaders
 
     /// <summary>
     /// Registers internal/abi's canonical descriptor of a value's dynamic type (its <c>abi.TypeOf</c>, the descriptor
-    /// reflect hands out) and the CLR type a descriptor stands for. The FIRST registration wins, so one process has one
+    /// reflect hands out), the CLR type a descriptor stands for, and the zero value of a one-word type. The FIRST registration wins, so one process has one
     /// Type word per type: internal/abi is the one registrant in a converted program, and a test that registers its own
     /// provider keeps it, or finds abi's, whichever came first. Answers whether this registration took.
     /// </summary>
-    public static bool Register(Func<object, object?> descriptorOf, Func<object, Type?> systemTypeOf) =>
-        System.Threading.Interlocked.CompareExchange(ref s_provider, new Provider_(descriptorOf, systemTypeOf), null) is null;
+    public static bool Register(Func<object, object?> descriptorOf, Func<object, Type?> systemTypeOf, Func<object, object?> oneWordZeroOf) =>
+        System.Threading.Interlocked.CompareExchange(ref s_provider, new Provider_(descriptorOf, systemTypeOf, oneWordZeroOf), null) is null;
 
     internal static object DescriptorOf(object value) =>
         Provider().DescriptorOf(value) ?? throw new PanicException($"interface header: internal/abi has no descriptor for {value.GetType().Name}");
 
     internal static Type? SystemTypeOf(object descriptor) => Provider().SystemTypeOf(descriptor);
+
+    // The zero value of a type Go stores directly in an interface, whose Data word is nil; null for any other type. Only the
+    // descriptor knows an array's length.
+    internal static object? OneWordZeroOf(object descriptor) => Provider().OneWordZeroOf(descriptor);
 
     // The objects a non-nil interface value's two words carry, ONE definition for every header view (InterfaceHeaderBox,
     // InterfaceWordsBox): Type is the canonical descriptor; Data is the GO value the interface holds, not a carrier around
@@ -76,6 +80,10 @@ public static class InterfaceHeaders
 
         if (IsGoPointer(dynamicValue.GetType()) || IsUnsafePointer(dynamicValue.GetType()))
             return (DescriptorOf(value), dynamicValue);
+
+        // `type UP unsafe.Pointer` is one pointer word too: its Data is the pointer its wrapper holds.
+        if (GoReflect.TryUnsafePointerWrapper(dynamicValue.GetType(), out _))
+            return (DescriptorOf(value), GoReflect.TryUnwrapWrapperValue(dynamicValue, out object? pointer) ? pointer : null);
 
         if (GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _))
             return (DescriptorOf(value), NamedPointerDataBox(dynamicValue, view, over));
@@ -103,6 +111,30 @@ public static class InterfaceHeaders
         nint[]? dims = kind == GoReflect.Array ? GoReflect.ArrayDimsOfValue(value) : null;
 
         return GoReflect.GoIsDirectIface(type, dims) && GoReflect.GoDirectIfaceWordIsNil(value, type, dims);
+    }
+
+    // The map, chan or func a word IS: the value it carries, the value in the Data box it carries, or for a func the one its
+    // number names. Null when word is the number of none of them, such as a word moved off one.
+    internal static object? OneWordValueOf(object? carried, nuint word)
+    {
+        if (!GoFuncCookie.IsCookie(word) && !ManagedPointerTokens.IsIdentityToken(word))
+            return null;
+
+        object? value = carried is IGoReflectPointer box ? box.ReadReflectSlot() : carried ?? GoFuncCookie.Resolve(word);
+
+        return ManagedPointerTokens.OneWordNumber(value) == word ? value : null;
+    }
+
+    // A map, chan or func as another type over the same underlying type, or null where Go's types differ.
+    internal static object? OneWordValueAs(object value, Type type)
+    {
+        if (type.IsInstanceOfType(value))
+            return value;
+
+        if (value is Delegate fn)
+            return typeof(Delegate).IsAssignableFrom(type) ? GoFuncCookie.ResolveAs(GoFuncCookie.Of(fn), type) : null;
+
+        return value is IMap or IChannel && GoReflect.TryMarshalAssignable(value, type, out object? converted) ? converted : null;
     }
 
     // Whether box is a Data box WordSourcesOf minted as a copy of a slice an interface holds.

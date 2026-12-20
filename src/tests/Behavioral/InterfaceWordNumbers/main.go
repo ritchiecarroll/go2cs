@@ -20,11 +20,26 @@ type record struct {
 
 type namedMap map[string]int
 type namedChan chan int
+type namedFunc func() int
+type namedPointer unsafe.Pointer
+type holder struct{ p *record }
 
 func words(v any) eface { return *(*eface)(unsafe.Pointer(&v)) }
 
 // load reads the one word of the variable p points to, as json-iterator reads a map.
 func load(p unsafe.Pointer) unsafe.Pointer { return *(*unsafe.Pointer)(p) }
+
+// store writes that word, as json-iterator clears a map for a JSON null.
+func store(p, word unsafe.Pointer) { *(*unsafe.Pointer)(p) = word }
+
+// pack builds an interface from two words, as reflect2 and protobuf do.
+func pack(typ, data unsafe.Pointer) (back any) {
+	var h eface
+	h.typ = typ
+	h.data = data
+	*(*eface)(unsafe.Pointer(&back)) = h
+	return back
+}
 
 func collect() {
 	for i := 0; i < 5; i++ {
@@ -94,4 +109,68 @@ func main() {
 	fmt.Println("round trip:", m["b"], len(m))
 	*(*eface)(unsafe.Pointer(&back)) = words(up)
 	fmt.Println("round trip of an unsafe.Pointer:", back.(unsafe.Pointer) == up, (*record)(back.(unsafe.Pointer)).Name)
+
+	packed(p, m, nm, c, f)
+	nilWords(p, m, c, f)
+	stored(m, nm, c, f)
+}
+
+// packed hands a word loaded from a variable back through a header, under the value's own type and under another of the same
+// underlying type.
+func packed(p *record, m map[string]int, nm namedMap, c chan int, f func() int) {
+	pack(words(m).typ, load(unsafe.Pointer(&m))).(map[string]int)["packed"] = 3
+	c <- 5
+	fmt.Println("packed:", m["packed"], pack(words(nm).typ, load(unsafe.Pointer(&nm))).(namedMap)["a"],
+		<-pack(words(c).typ, load(unsafe.Pointer(&c))).(chan int), pack(words(f).typ, load(unsafe.Pointer(&f))).(func() int)())
+	fmt.Println("packed as another type:", pack(words(nm).typ, load(unsafe.Pointer(&m))).(namedMap)["packed"],
+		pack(words(namedFunc(nil)).typ, load(unsafe.Pointer(&f))).(namedFunc)(), pack(words(namedFunc(nil)).typ, words(f).data).(namedFunc)())
+
+	// A type over unsafe.Pointer is that pointer word.
+	up := unsafe.Pointer(p)
+	v := namedPointer(up)
+	fmt.Println("named unsafe.Pointer:", words(v).data == up, words(namedPointer(nil)).data == nil,
+		(*record)(pack(words(v).typ, up).(namedPointer)).Name, unsafe.Pointer(pack(words(v).typ, nil).(namedPointer)) == nil)
+}
+
+// nilWords packs a nil Data word, which is the zero value of every type that is one pointer, whatever value it came from.
+func nilWords(p *record, m map[string]int, c chan int, f func() int) {
+	fmt.Println("nil word:", pack(words(m).typ, nil).(map[string]int) == nil, pack(words(c).typ, nil).(chan int) == nil,
+		pack(words(f).typ, nil).(func() int) == nil, pack(words(holder{p}).typ, nil).(holder).p == nil, pack(words(p).typ, nil).(*record) == nil)
+	array := pack(words([1]*record{p}).typ, nil)
+	fmt.Printf("nil word of an array: %T %d %v\n", array, len(array.([1]*record)), array.([1]*record)[0] == nil)
+	word := words(holder{}).data
+	fmt.Println("another value's nil word:", pack(words(m).typ, word).(map[string]int) == nil, pack(words([1]*record{}).typ, word).([1]*record)[0] == nil,
+		pack(words(&holder{}).typ, word).(*holder) == nil, pack(words(&m).typ, words(map[string]int(nil)).data).(*map[string]int) == nil)
+}
+
+// stored writes nil, another variable's word and a Data word into a variable.
+func stored(m map[string]int, nm namedMap, c chan int, f func() int) {
+	var toMap map[string]int
+	var toNamed namedMap
+	var toChan chan int
+	var toFunc namedFunc
+	store(unsafe.Pointer(&toMap), words(m).data)
+	store(unsafe.Pointer(&toNamed), load(unsafe.Pointer(&m)))
+	store(unsafe.Pointer(&toChan), words(c).data)
+	store(unsafe.Pointer(&toFunc), load(unsafe.Pointer(&f)))
+	toMap["stored"] = 4
+	fmt.Println("stored:", m["stored"], toNamed["stored"], toChan == c, toFunc())
+
+	// One func under two func types is one word, and the second keeps it.
+	number := uintptr(load(unsafe.Pointer(&f)))
+	fmt.Println("one func, two types:", load(unsafe.Pointer(&toFunc)) == words(f).data, words(toFunc).data == words(f).data)
+	f = nil
+	collect()
+	store(unsafe.Pointer(&f), load(unsafe.Pointer(&toFunc)))
+	fmt.Println("after a collection:", f(), uintptr(load(unsafe.Pointer(&f))) == number)
+
+	for _, variable := range []unsafe.Pointer{unsafe.Pointer(&toMap), unsafe.Pointer(&toNamed), unsafe.Pointer(&toChan), unsafe.Pointer(&toFunc)} {
+		store(variable, nil)
+	}
+	fmt.Println("stored nil:", toMap == nil, toNamed == nil, toChan == nil, toFunc == nil, len(m) > 0)
+
+	// reflect puts a map or channel in a variable of its named type.
+	reflect.ValueOf(&toNamed).Elem().Set(reflect.ValueOf(m))
+	named := reflect.ValueOf(c).Convert(reflect.TypeOf(namedChan(nil))).Interface().(namedChan)
+	fmt.Println("reflect:", toNamed["stored"], cap(named) == cap(c))
 }

@@ -1718,16 +1718,17 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
     {
-        if (v is null || v.IsNull)
-        {
-            if (variable.TryStoreThrough(null))
-                return;
-        }
-        else if (v.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
-                 ManagedPointerTokens.ResolveWhere((nuint)BaseOf(v).Value, box => variable.TryStoreThrough(box) ? box : null) is not null)
+        nuint word = v is null || v.IsNull ? 0 : (nuint)BaseOf(v).Value;
+
+        if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
+                          ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))
         {
             return;
         }
+
+        // Nil, the word of a map, chan or func variable of another type, or such a value's Data word.
+        if (variable.TryStoreOneWord(v?.RetainedSource, word))
+            return;
 
         throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
     }

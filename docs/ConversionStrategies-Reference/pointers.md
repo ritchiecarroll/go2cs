@@ -2212,6 +2212,8 @@ their emission. It materializes the header from the live interface on each acces
   cookie, 0 for nil. `*(*unsafe.Pointer)(p)` over the variable answers it too, and so does a map's or chan's
   `reflect.Value.Pointer`. An array or struct that reduces to one nil pointer (`[1]*T`, `struct{ P *T }`) has the nil word
   too. Data of any other value is a copy no program holds a second pointer to: its number is the copy's address today.
+  A func rebound as another func type keeps its word (`GoFuncCookie.ResolveAs`), and a value of a type over
+  `unsafe.Pointer` is its own Data.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
@@ -2219,7 +2221,11 @@ A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: t
 `nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
 for a pointer type (for a named pointer type, the box wrapped into its struct, and the struct's default, its typed nil, for a
 nil Data word), the typed nil for a func type and a nil Data word, otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
-golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
+golib's own assertion. A nil Data word is the zero value of any type Go stores directly, whatever value the word came
+from: a map, a chan, a `[1]*T`, a `struct{ P *T }` (`InterfaceHeaders.OneWordZeroOf`, from the Type's descriptor, which knows
+an array's length). The word of a map, chan or func may come from a variable instead of an interface, and is that value
+under the Type (`InterfaceHeaders.OneWordValueOf`, `OneWordValueAs`). `unsafe.Pointer.StoreWord` into a variable of such a
+type takes the same words: json-iterator writes nil into a map for a JSON `null`. A Type word this runtime did not mint, a Data of another type, and a value that does not
 implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
 
@@ -2231,7 +2237,9 @@ round trips; a pointer pack; against Go). A named pointer type: GolibTests' `Int
 the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
 type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
 The numbers: GolibTests' `InterfaceWordNumberTests` and the behavioral `InterfaceWordNumbers` (a cache keyed on the type
-word across a collection; a map, chan and func loaded, unpacked and reflected; against Go).
+word across a collection; a map, chan and func loaded, unpacked, packed, stored and reflected; nil words; against Go).
+<!-- 2026-12-20, claude/i9-unsafe-word-followups (A's closing reads, COORD's list). Red at aacb204830: 46 of a 61-row probe, and
+     7 of 11 json-iterator `null` rows, "the stored pointer names no live Go object". -->
 <!-- 2026-12-19, claude/i9-type-word (G's design read, COORD ruling: .5). Red at e1e1c70955: 19 of the row's 21 lines,
      the cache missing every type after a collection. Both words came from FromBoxObject, whose number is the box's
      transient slot address; json-iterator stopped escaping HTML once its string encoder was looked up again. -->

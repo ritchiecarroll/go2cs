@@ -96,6 +96,13 @@ namespace go;
         }
     }
 
+    // The word of a delegate rebound over a closure: the closure's own, as Go's one funcval has under every func type. It
+    // keeps the closure alive, whose row the word resolves through, for as long as the rebound delegate lives.
+    private sealed class ReboundWord(nuint word, Delegate minted) : CookieWord(word)
+    {
+        public readonly Delegate Minted = minted;
+    }
+
     /// <summary>The closures and bound method values that have a row, live and not yet finalized alike (a guard's reading).</summary>
     internal static int ClosureRows
     {
@@ -248,6 +255,11 @@ namespace go;
 
                 row.Rebinds.Add(type, rebound);
             }
+        }
+        else
+        {
+            lock (s_gate)
+                s_cookieOf.AddOrUpdate(rebound, new ReboundWord(word, fn));
         }
 
         return rebound;

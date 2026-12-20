@@ -42,7 +42,8 @@ public class InterfaceHeaderBoxTests
     {
         InterfaceHeaders.Register(
             static value => s_descriptors.GetOrAdd(GoReflect.GoDynamicTypeOf(value), static t => new StandardBox<Descriptor>(new Descriptor(t))),
-            static descriptor => (descriptor as ж<Descriptor>)?.Value.Clr);
+            static descriptor => (descriptor as ж<Descriptor>)?.Value.Clr,
+            static descriptor => descriptor is ж<Descriptor> { Value.Clr: { } clr } && GoReflect.GoIsDirectIface(clr) ? GoReflect.ZeroValueOf(clr) : null);
     }
 
     // reflect2's eface: two unsafe.Pointer words.
