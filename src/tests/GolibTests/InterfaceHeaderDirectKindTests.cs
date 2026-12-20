@@ -15,15 +15,15 @@ using Eface = GolibTests.InterfaceHeaderBoxTests.Eface;
 namespace GolibTests;
 
 /// <summary>
-/// The Data word of a kind Go stores directly in an interface (a map, chan, func, <c>[1]*T</c> or one-pointer struct)
-/// points to a COPY of the value here, where Go's word is the value itself. The go2cs fork of reflect2 reads that fact
-/// at run time, <c>unpackEFace(map[int]int(nil)).data == nil</c>, and its <c>LikePtr</c> answers from it: false, so a
-/// caller reads THROUGH the word (COORD ruling 2026-12-19, reflect2 (ii), option (A)).
+/// The Data word of a kind Go stores directly in an interface (a map, chan, func, <c>[1]*T</c> or one-pointer struct).
+/// A nil one's word is nil, as in Go: json-iterator writes <c>null</c> for a nil map only because of it. A live one's word
+/// points to a COPY of the value here, where Go's word is the value itself, so a caller reads THROUGH it.
 /// </summary>
 /// <remarks>
-/// The answer and the word must move together: LikePtr true over these words sends a caller to read the word as the value,
-/// which panics by name. These arms turn red when the words become direct, which is when the KnownIssues limit and the
-/// fork's documented difference go too. The six types are the ones the fork's identity program prints.
+/// The go2cs fork of reflect2 answers LikePtr from the second fact (COORD ruling 2026-12-19, reflect2 (ii), option (A)), and
+/// true over these words would send a caller to read the word as the value, which panics by name. The live arms turn red when
+/// the words become direct, which is when the KnownIssues limit and the fork's documented difference go too. The six live
+/// types are the ones the fork's identity program prints.
 /// </remarks>
 [TestClass]
 public class InterfaceHeaderDirectKindTests
@@ -48,8 +48,68 @@ public class InterfaceHeaderDirectKindTests
         return @unsafe.Pointer.To<T>(word).ValueSlot;
     }
 
+    private struct MapHolder
+    {
+        public map<@string, nint> M;
+    }
+
+    private struct TwoWords
+    {
+        public ж<nint> P;
+        public nint N;
+    }
+
+    // The value a header written whole from value's own two words holds: reflect2's packEFace over unpackEFace.
+    private static object? RoundTrip(object? value)
+    {
+        heap(value, out ж<object?> source);
+        heap<object?>(null, out ж<object?> target);
+        HeaderStore.Store(target.Reinterpret<object?, Eface>(), source.Reinterpret<object?, Eface>().Value);
+        return target.ValueSlot;
+    }
+
     [TestMethod]
     public void ANilMapsDataWordIsNil() => Assert.IsTrue(DataWord(default(map<nint, nint>)) == nil);
+
+    [TestMethod]
+    public void ANilChansDataWordIsNil() => Assert.IsTrue(DataWord(default(channel<nint>)) == nil);
+
+    [TestMethod]
+    public void ANilFuncsDataWordIsNil() => Assert.IsTrue(DataWord(((Action?)null).OrTypedNilFunc()) == nil);
+
+    [TestMethod]
+    public void ANilUnsafePointersDataWordIsNil() => Assert.IsTrue(DataWord(@unsafe.Pointer.OrTypedNil(null!)) == nil);
+
+    [TestMethod]
+    public void AOnePointerArrayOfNilsDataWordIsNil() => Assert.IsTrue(DataWord(array<ж<nint>>([null!])) == nil);
+
+    [TestMethod]
+    public void AOnePointerStructOfNilsDataWordIsNil()
+    {
+        Assert.IsTrue(DataWord(new OnePtr()) == nil, "struct{ P *int }");
+        Assert.IsTrue(DataWord(new MapHolder()) == nil, "struct{ M map[string]int }");
+    }
+
+    [TestMethod]
+    public void AZeroValueGoStoresBehindAPointerKeepsItsDataWord()
+    {
+        // Go's word points at the value for each of these, so it is not nil whatever the value holds.
+        Assert.IsFalse(DataWord(new TwoWords()) == nil, "a struct of a nil pointer and an int");
+        Assert.IsFalse(DataWord(default(slice<nint>)) == nil, "a nil slice");
+        Assert.IsFalse(DataWord(array<ж<nint>>([null!, null!])) == nil, "[2]*int");
+        Assert.IsFalse(DataWord(new map<@string, nint>()) == nil, "an empty map");
+    }
+
+    [TestMethod]
+    public void ANilDirectValueSurvivesTheHeaderRoundTrip()
+    {
+        Assert.IsTrue(RoundTrip(default(map<nint, nint>)) is map<nint, nint> m && m == nil, "map[int]int");
+        Assert.IsTrue(RoundTrip(default(channel<nint>)) is channel<nint> c && c == nil, "chan int");
+        Assert.IsTrue(RoundTrip(new OnePtr()) is OnePtr { P: null }, "struct{ P *int }");
+        Assert.IsTrue(RoundTrip(array<ж<nint>>([null!])) is array<ж<nint>> a && len(a) == 1 && a[0] == nil, "[1]*int");
+        Assert.AreSame(((Action?)null).OrTypedNilFunc(), RoundTrip(((Action?)null).OrTypedNilFunc()), "func()");
+        Assert.IsTrue(DataWord(default(map<nint, nint>)) == DataWord(default(channel<nint>)), "two nil words are one pointer");
+    }
 
     [TestMethod]
     public void AMapIsReadThroughItsDataWord()

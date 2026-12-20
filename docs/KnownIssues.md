@@ -58,19 +58,20 @@ Go, as protobuf and reflect2 use it. Four things differ:
   reinterpretation"), and if nothing touches it again the write is lost. Write the header whole:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
-  chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where Go gives one.
-- **A map, chan, func or one-pointer struct reads as a pointer to a copy.** In Go such a value is its own Data word.
-  The word of a map, chan or func compares as Go's does: it equals the word loaded from the variable, and a nil one is
-  nil. But code that reads the word as the value itself, rather than handing it back through the header, reads a
-  pointer to a box.
+  chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where
+  Go gives one.
+- **A live map, chan, func, one-pointer array or one-pointer struct reads as a pointer to a copy.** In Go such a value
+  is its own Data word. The word of a nil one is nil, as in Go, and the word of a map, chan or func equals the word
+  loaded from the variable. For a live `map[string]int` and its Data word `p`, reading the word as the value,
+  `*(*map[string]int)(unsafe.Pointer(&p))`, panics by name; read through the word instead, `*(*map[string]int)(p)`.
 
   reflect2's `LikePtr` tells its caller which of those two reads to make. reflect2 v1.0.2 decides it from the type
   alone, so for `map[string]int`, `map[int]bool`, `chan int`, `func()`, `[1]*int` and `struct{ P *int }` it answers
   true, as in Go, and a caller that follows the answer reads the word as the value. json-iterator's `Marshal` does:
-  given a `[1]*int` or a `struct{ P *int }` by value it panics ("dereference of a managed pointer with no address"),
-  while a map marshals as in Go. Pass a pointer, `Marshal(&v)`, which gives Go's output, as does such a value inside
-  a slice. The go2cs fork of reflect2, not part of a release yet, answers false for those six types, which is the
-  true answer for these words, and json-iterator over the fork marshals all of these as Go does.
+  given a live `[1]*int` or `struct{ P *int }` by value it panics ("dereference of a managed pointer with no address"),
+  while a nil one, and a map, marshal as in Go. Pass a pointer, `Marshal(&v)`, which gives Go's output, as does such a
+  value inside a slice. The go2cs fork of reflect2, not part of a release yet, answers false for those six types, which
+  is the true answer for these words, and json-iterator over the fork marshals all of these as Go does.
 - **A non-empty interface's itab is not served.** `(*iface)(ptr).itab.rtype` (reflect2's `IFaceToEFace`) has no
   view; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
 
@@ -85,6 +86,8 @@ The rule and its guards are in
      (LikePtr true for all six types) and over the fork at e5d644beca (false for all six, where go run prints true:
      the fork's identity program's six LikePtr lines); the fork with the answer forced to true panics on all four
      Marshal calls. Guard: GolibTests InterfaceHeaderDirectKindTests, red when a Data word becomes direct.
+     2026-12-20, same branch: the word of a nil one-pointer array or struct is nil too, and a nil func's header written back
+     whole keeps its type; the same guard holds both. Measured as above, 122 rows over v1.0.2 and over the fork.
      2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
      GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
 
