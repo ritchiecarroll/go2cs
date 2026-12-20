@@ -951,6 +951,37 @@ Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, me
 name it reports matches Go. Neither route above applies to a Native AOT program, so for Go's lines run the program
 under the JIT with one of them.
 
+## A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
+
+<!-- 2026-12-20, lane G, client-go v0.37.0 converted at 16358a5f47 and run on linux-x64 with the -tests driver's host
+     environment (DOTNET_TieredCompilation=0). transport: 7 TLS-cache tests (TestCacheLeak and kin) fail as built and
+     the package passes whole with its host built GoTestOptimize=true. tools/cache: TestReflectorListExtract waits on
+     a finalizer that never runs in both arms; full dumps and SOS gcroot name the holder, the test function's own frame,
+     and the FullOpts JIT listing names the slots: the hidden return buffers of its two store.GetByKey calls
+     (ValueTuple<object, bool, error>). COORD ruled 2026-12-20: the first case is a go2cs build choice and gets
+     -test-optimize; the second is CLR liveness, disclosed in the object-lifetime class
+     (docs/phase4/DESIGN-object-lifetime-disclosure.md). The helper-function workaround
+     was measured the same day with a three-test probe module run through the driver on linux-x64: Go passes all
+     three; as built the C# host fails all three; with -test-optimize a dropped local and the call moved into a
+     helper pass, and the same call made in the test function still fails. -->
+Go's collector can take an object as soon as the running function stops using it. .NET can keep a reference alive in
+a function's frame until the function returns. A test that drops its last reference to an object, runs `runtime.GC()`
+and then waits for the object's finalizer, or counts what a cache still holds, can then wait until its deadline or
+count one object too many. Two cases are known.
+
+**A converted test function keeps its variables alive.** The test assembly go2cs writes for a package's tests is
+compiled without optimization, so that lines read from test code match Go (see the section above), and a function
+compiled without optimization keeps every variable alive until it returns. If a package's tests check that objects
+are collected, build its test host optimized with [`-test-optimize`](CommandLine.md#option-test-optimize). go2cs
+refuses the option for a package whose tests read caller lines. The standard library's tests that need it are already
+built this way.
+
+**A call with several results keeps them alive in the caller.** Even in optimized code, a call whose results come
+back in a `ValueTuple` too large for registers keeps its pointer results alive in the caller's frame until the
+calling function returns. A Go function such as `func (s *Store) Get(key string) (any, bool, error)` returns this
+way. In Go code you control, move the call into a small helper function that returns only what the caller needs: the
+results then live in the helper's frame, which ends when the helper returns.
+
 ## Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function {#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function}
 <!-- 2026-11-30 (P4): COORD inbox/P4 20261130T081124Z, from P4's pre-freeze inventory (COORD inbox
      20261130T080938Z-P4.md, item 4): the departure was written only in the Reference's Limits paragraph. The row

@@ -9,6 +9,10 @@
 # While the run lasts, free disk under <out-root> is read every ATLAS_DISK_POLL_S seconds (default 15); under
 # ATLAS_DISK_FLOOR_MB (default 3072) the run's whole process group is killed and the row is unfinished(disk) -- a run
 # that dies of a full disk fails builds that would have passed, so what it leaves is never a verdict.
+# A package listed for the module in test-optimize.tsv beside this script gets an optimized test host (-test-optimize):
+# test hosts are built unoptimized so caller lines match Go, and the list names the packages whose tests assert that
+# the collector took an object, which an unoptimized frame can keep alive. go2cs refuses an entry whose package reads
+# caller lines in its tests, or does not have the test the entry names.
 # usage: testrun.sh <module@version> <go2cs> <go2cs-src-root> <out-root> [cap-seconds]
 # writes <out-root>.log; prints the classify row (testclass.py) when the run ends.
 set -u
@@ -18,9 +22,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 dir=$(go mod download -json "$mv" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["Dir"])') || exit 2
 rm -rf "${out:?}"; log=$out.log
 diskout=$out.disk  # written by the watch when it kills the run
+optimize=$(awk -F'\t' -v m="${mv%@*}" '$1 == m { printf "%s%s=%s", n++ ? "," : "", $2, $3 }' "$here/test-optimize.tsv")
+optflag=(); [ -n "$optimize" ] && optflag=(-test-optimize "$optimize")
 run() {  # run <log> [extra converter flags...]; returns the run's exit, or 200 when the disk watch killed it
   local l=$1; shift
-  local cmd=("$conv" -recurse -tests -test-action all "$@" -platforms linux/amd64 -go2cspath "$root" "$dir" "$out")
+  local cmd=("$conv" -recurse -tests -test-action all "${optflag[@]}" "$@" -platforms linux/amd64 -go2cspath "$root" "$dir" "$out")
   rm -f "$diskout"
   # setsid: the run leads its own process group, so the watch kills go2cs, its go and dotnet children and nothing else
   if [ "$(id -u)" = 0 ] && command -v capsh >/dev/null; then  # only root holds the capability to drop

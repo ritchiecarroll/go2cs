@@ -275,6 +275,7 @@ func main() {
 	testOracleGOARCHCmd := commandLine.String("test-oracle-goarch", "", clihelp.Summary("test-oracle-goarch"))
 	testConfigCmd := commandLine.String("test-config", "Release", clihelp.Summary("test-config"))
 	testTieredCmd := commandLine.Bool("test-tiered", false, clihelp.Summary("test-tiered"))
+	testOptimizeCmd := commandLine.String("test-optimize", "", clihelp.Summary("test-optimize"))
 	testBuildMaxCPUCmd := commandLine.Int("test-build-maxcpu", 0, clihelp.Summary("test-build-maxcpu"))
 	testPublishBinlogCmd := commandLine.Bool("test-publish-binlog", false, clihelp.Summary("test-publish-binlog"))
 	testModuleDisclosuresCmd := commandLine.String("module-disclosures", "", clihelp.Summary("module-disclosures"))
@@ -716,6 +717,14 @@ func main() {
 				}
 			}
 		}
+
+		testOptimize, err := parseTestOptimizeList(*testOptimizeCmd)
+
+		if err != nil {
+			log.Fatalf("Invalid -test-optimize %q: %v\n", *testOptimizeCmd, err)
+		}
+
+		options.testOptimize = testOptimize
 	}
 
 	// Load custom .csproj template if specified

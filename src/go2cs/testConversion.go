@@ -308,6 +308,7 @@ const (
 	TestProjectReferencesMarker = ">>MARKER:TEST_PROJECT_REFERENCES<<"
 	TestCpuProfilerMarker       = ">>MARKER:TEST_CPU_PROFILER<<"
 	TestReadyToRunMarker        = ">>MARKER:TEST_READY_TO_RUN<<"
+	TestOptimizeMarker          = ">>MARKER:TEST_OPTIMIZE<<"
 )
 
 // cpuProfilerTestPackages names the packages whose -tests host opts into the CPU sampler
@@ -1124,6 +1125,14 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// them through holds the last converted variant's alone: complete it first (addMissingImportDirs). Placed after the
 	// reference walks, which read the map too, so the reference set they compute is unchanged.
 	addMissingImportDirs([]*packages.Package{production, internal, external})
+
+	// A -test-optimize entry is held to the rule the standard library's list is held to (testOptimize.go), here, where the
+	// package's test files are in hand.
+	if test, listed := options.testOptimize[production.PkgPath]; listed {
+		if err := admitOptimizedTestHost(production.PkgPath, test, []*packages.Package{internal, external}); err != nil {
+			return err
+		}
+	}
 
 	testProjectName := projectFileBaseName(projectName) + ".tests.csproj"
 	if err := writeTestProject(filepath.Join(outputPath, testProjectName), projectName, projectNamespace, production.PkgPath, model, productionFiles, outputFiles, fixtures, referenceImports, options); err != nil {
@@ -5314,6 +5323,7 @@ func writeTestProject(projectFile, projectName, namespace, importPath string, mo
 		TestProjectReferencesMarker, referenceItems.String(),
 		TestCpuProfilerMarker, testCpuProfilerProperty(importPath),
 		TestReadyToRunMarker, testReadyToRunProperty(importPath),
+		TestOptimizeMarker, testOptimizeProperty(importPath, options),
 	).Replace(string(testCsprojTemplate)))
 
 	if needToWriteFile(projectFile, contents) {

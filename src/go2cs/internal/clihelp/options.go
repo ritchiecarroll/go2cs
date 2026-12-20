@@ -386,6 +386,20 @@ var options = []Option{
 			"on: see [Tuning converted code](Tuning.md#net-runtime-settings).",
 	},
 	{
+		Name: "test-optimize", Value: "<list>", Class: Advanced, Group: "Testing",
+		Summary: "With -tests: build the listed packages' test hosts optimized",
+		Details: "" +
+			"With `-tests`: build the test host of each listed package with optimization. A test host is built " +
+			"without it by default, so that lines read from test code match Go. The cost is that a variable of a test " +
+			"function can keep an object alive until the function returns, where Go lets the collector take it, so a test " +
+			"that drops an object, collects and checks that it is gone can fail. The list is comma-separated, and each " +
+			"entry is an import path and the " +
+			"test that needs it, such as `example.com/m/cache=TestEviction`. go2cs refuses an entry whose package does " +
+			"not have that test, or whose tests read caller lines, which an optimized host can report wrongly. An " +
+			"explicit `-p:GoTestOptimize=false` still builds the host without optimization. See " +
+			"[Known issues](KnownIssues.md#converted-tests-that-check-collection).",
+	},
+	{
 		// The flag's usage text before this table (main.go, master cb6def82a2), kept as history:
 		//   Cap the MSBuild nodes of the converted test host's dotnet publish, the only dotnet command a -tests run
 		//   starts, by passing it -m:N. 0 (the default) passes no -m, and MSBuild uses one node per logical processor.
