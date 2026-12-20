@@ -2546,6 +2546,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						}
 
 						callExprContext.suffixArgWith[i] = suffix
+					} else {
+						// A DEFINED source is cast before its re-stamp, so the whole form, marker
+						// inside, rides the replacement channel.
+						replacementArg = narrowSuffix
 					}
 				} else if suffix := v.coreTypeParamArgSuffix(paramType, v.info.TypeOf(callExpr.Args[i])); suffix != "" {
 					// A map-cored type parameter passed where its core map type is expected (see

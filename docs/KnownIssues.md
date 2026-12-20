@@ -1502,6 +1502,23 @@ channel type, `D((chan int)(c))`. Both build and run as in Go.
      cap/len of a C3 CS0315, D(c) CS0030; the emission is `partial struct C3 /*C*/;` and `var d = (D)c;`. The
      workaround (type C3 chan int; D((chan int)(c))) builds and prints go run's "2 0" and "3". -->
 
+## Converting a channel type parameter to a directional channel does not build {#chan-type-parameter-to-directional-channel}
+
+**Symptom.** In a generic function over a channel type, `func f[X ~chan int](c X) any`, a conversion of `c` to a
+channel type, `(<-chan int)(c)` or `(chan int)(c)`, fails the C# build with CS0030 (cannot convert type `X` to
+`channel<nint>`).
+
+**Cause.** A type parameter converts to a C# type parameter constrained to the channel interface, and C# has no
+conversion from a type parameter to the `channel<T>` struct.
+
+**Workaround.** Convert through the interface: `(<-chan int)(any(c).(chan int))`. It builds and the result is a
+`<-chan int`, as in Go. The assertion needs the type argument to be `chan int` itself: a defined channel type passed
+as `X` makes it panic.
+<!-- 2026-12-20 (C2, literals follow-up on claude/c2-chan-direction-literals, COORD 20261220T175215Z NOTE 3: loud,
+     older, a KnownIssues line now and the cure post-.5). Measured on that branch on linux: f and the
+     (chan int)(c) form both CS0030 on `(/*<-*/channel<nint>)(c)` / `(channel<nint>)(c)`; the workaround emits
+     `(((any)c)._<channel<nint>>()).AsRecvOnly()` and prints go run's "<-chan int". -->
+
 ## A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes

@@ -267,8 +267,9 @@ func (v *Visitor) chanDirNilValue(t types.Type) string {
 // the marshalling identity arm sees two bidirectional `channel<int>` values and admits it.
 //
 // dst is the STATIC target type (the declared var type, the parameter type, the result type); src is
-// the expression's own type. A DEFINED channel type on either side (`type closeWaiter chan struct{}`)
-// is a go2cs-gen wrapper with no direction cargo, exactly as chanDirCargoName already refuses.
+// the expression's own type. A DEFINED destination (`type closeWaiter chan struct{}`) is a go2cs-gen
+// wrapper with no direction cargo, exactly as chanDirCargoName already refuses; a DEFINED source is
+// cast to its underlying channel first (below).
 func (v *Visitor) chanDirNarrowedValue(dst, src types.Type, rendered string) string {
 	if dst == nil || src == nil || rendered == "" {
 		return ""
@@ -280,19 +281,20 @@ func (v *Visitor) chanDirNarrowedValue(dst, src types.Type, rendered string) str
 		return ""
 	}
 
-	// The SOURCE must be a bidirectional, undefined channel: a source that already carries the
-	// destination's direction is not a narrowing (it was stamped at birth or narrowed upstream),
-	// and a named/defined source has no direction cargo to re-stamp.
+	// The SOURCE must be a bidirectional channel: a source that already carries the destination's
+	// direction is not a narrowing (it was stamped at birth or narrowed upstream).
 	srcResolved := types.Unalias(src)
-
-	if _, isNamed := srcResolved.(*types.Named); isNamed {
-		return ""
-	}
-
 	srcChan, isChan := srcResolved.Underlying().(*types.Chan)
 
 	if !isChan || srcChan.Dir() != types.SendRecv {
 		return ""
+	}
+
+	// A DEFINED source (`type C chan int`, then `(<-chan int)(dc)` or `var r <-chan int = dc`) is a
+	// go2cs-gen wrapper with no cargo of its own, so it is first cast to its underlying channel<T>,
+	// whose copy then takes the re-stamp: `((channel<nint>)(dc)).AsRecvOnly()`.
+	if _, isNamed := srcResolved.(*types.Named); isNamed {
+		rendered = fmt.Sprintf("((%s)(%s))", v.getCSharpTypeName(srcChan), rendered)
 	}
 
 	// golib's `AsRecvOnly()`/`AsSendOnly()` spell the two narrowings (visual-parity train #27); the bare

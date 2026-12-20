@@ -13,6 +13,10 @@ partial struct hs {
     public channel/*<-*/<nint> S = channel/*<-*/<nint>.SendOnly;
 }
 
+partial struct C /*chan nint*/;
+
+internal static partial @string recvDir(/*<-*/channel<nint> r) { return reflect.TypeOf(r).String(); }
+
 internal static void main() {
     var ch = new channel<nint>(1);
 
@@ -42,6 +46,27 @@ internal static void main() {
         }, ref ᒐ);
         reflect.ValueOf(Ꮡdst).Elem().Set(reflect.ValueOf(vʗ1).Field(0));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+
+    ref var rdst = ref heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡrdst);
+    reflect.ValueOf(Ꮡrdst).Elem().Set(reflect.ValueOf(v.R));
+    fmt.Println("set into directional local:", rdst == v.R, reflect.TypeOf(rdst));
+
+    var dc = (C)ch;
+    /*<-*/channel<nint> dr = ((channel<nint>)(dc)).AsRecvOnly();
+    fmt.Println(reflect.TypeOf(((channel<nint>)(dc)).AsRecvOnly()), reflect.TypeOf(((channel<nint>)(dc)).AsSendOnly()), reflect.TypeOf(dr));
+    fmt.Println(recvDir(((channel<nint>)(dc)).AsRecvOnly()), reflect.TypeOf((any)new h(R: ((channel<nint>)(dc)).AsRecvOnly()).R), reflect.TypeOf(slice</*<-*/channel<nint>>([((channel<nint>)(dc)).AsRecvOnly()])[0]));
+
+    var selᴛ1 = ch.AsSendOnly().ᐸꟷ(6, ꓸꓸꓸ);
+    switch (select(selᴛ1)) {
+    case 0: {
+        break;
+    }}
+    var selᴛ2 = ch.AsRecvOnly();
+    switch (select(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when selᴛ2.ꟷᐳ(out var x): {
+        fmt.Println("select received", x);
+        break;
+    }}
 
     fmt.Println(cap(v.R), cap(got), v.R == got, m["a"] == got);
 }

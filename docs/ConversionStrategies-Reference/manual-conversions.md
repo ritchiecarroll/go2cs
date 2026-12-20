@@ -2605,6 +2605,12 @@ directional channel type) and the operand of a send on a channel whose element t
 slots are recorded once per file (`markChanDirNarrowSlots`) and `convExpr` re-stamps whichever path
 renders the value. Guarded by `ChanDirectionLiterals`.
 
+A value of a DEFINED channel type (`type C chan int`) narrows the same way at every one of these positions, but it is
+a go2cs-gen wrapper with no cargo of its own, so it is first cast to its underlying channel:
+`((channel<nint>)(dc)).AsRecvOnly()`. And the zero value of an address-taken directional local is the directional
+nil, `heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡc)`, as the unboxed local's is, so a reflect `Set` of a value of
+its own direction through `&c` is accepted. Both are guarded by `ChanDirectionLiterals` too.
+
 The remaining boundaries are deliberate, and each is the same shape as one the array dims already draw:
 
 - **A DEFINED channel type is not stamped** (`type closeWaiter chan struct{}`), for the reason a

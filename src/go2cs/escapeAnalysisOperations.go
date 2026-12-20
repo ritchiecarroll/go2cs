@@ -2413,6 +2413,18 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), nilArray, PointerPrefix, csTypeName, AddressPrefix, csIDName)
 	}
 
+	// A box holding the nil DIRECTIONAL channel holds the directional nil factory, as the unboxed local does
+	// (visitValueSpec's chan rung): `heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡc)`. `heap<T>(out …)` boxes the
+	// unstamped default, which reflect reads as bidirectional, so a reflect Set of a `<-chan int` through `&c`
+	// was refused. A channel with arrays on its element chain keeps the dims form below.
+	if nilChan := v.chanDirNilValue(identType); holdsZero && nilChan != "" && len(zeroValueBoxDims(identType)) == 0 {
+		if v.options.preferVarDecl {
+			return fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", varName, v.heapIntrinsicName(), nilChan, AddressPrefix, csIDName)
+		}
+
+		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), nilChan, PointerPrefix, csTypeName, AddressPrefix, csIDName)
+	}
+
 	// A box holding the ZERO of a slice, map or channel with arrays on its element chain carries their
 	// lengths (zeroValueBoxDims): `heap<T>(out var Ꮡx, 4L)` binds golib's `heap<T>(out ж<T>, params
 	// long[])`. Only the zero-holding form: the other is folded into `heap<T>(value, out …)` by
