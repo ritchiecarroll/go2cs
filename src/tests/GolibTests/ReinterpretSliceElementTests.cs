@@ -60,6 +60,33 @@ public class ReinterpretSliceElementTests
         public ж<@string> P;
     }
 
+    // One size and the same two fields in another order. Go reads the bytes: PointerFirst.P as NumberFirst.N. The CLR puts the
+    // reference first in both, so a match of the fields by name would read the wrong one, and no match is Go's.
+    private struct PointerFirst
+    {
+        public ж<nint> P;
+        public long N;
+    }
+
+    private struct NumberFirst
+    {
+        public long N;
+        public ж<nint> P;
+    }
+
+    // No references: the bytes lie where Go has them, so the view reads Go's bytes.
+    private struct HeadA
+    {
+        public int A, B;
+        public long C;
+    }
+
+    private struct HeadB
+    {
+        public long C;
+        public int A, B;
+    }
+
     private struct Wide
     {
         public @string Name;
@@ -123,6 +150,34 @@ public class ReinterpretSliceElementTests
         Assert.AreEqual("x", view.ValueSlot[0].Name.ToString());
         Assert.AreEqual("y", view.ValueSlot[1].Name.ToString());
     }
+
+    [TestMethod]
+    public void ASubSliceOfTheViewSharesTheArray()
+    {
+        EnvA[] backing = Live();
+        slice<EnvB> sub = Ꮡ(new slice<EnvA>(backing, 0, 2)).Reinterpret<slice<EnvA>, slice<EnvB>>().ValueSlot[1..2];
+
+        sub[0].Name = "sub";
+        Assert.AreEqual("sub", backing[1].Name.ToString());
+
+        sub = append(sub, new EnvB { Name = "in capacity" });
+        Assert.AreEqual("in capacity", backing[2].Name.ToString());
+    }
+
+    [TestMethod]
+    public void NumbersAtOtherOffsetsAreReadAsTheirBytes()
+    {
+        HeadA[] backing = [new HeadA { A = 1, B = 2, C = 3 }];
+        slice<HeadB> view = Ꮡ(new slice<HeadA>(backing, 0, 1)).Reinterpret<slice<HeadA>, slice<HeadB>>().ValueSlot;
+
+        Assert.AreEqual((2L << 32) | 1, view[0].C);
+        Assert.AreEqual(3, view[0].A);
+        Assert.AreEqual(0, view[0].B);
+    }
+
+    [TestMethod]
+    public void ReferencesAtOtherOffsetsAreRefused() =>
+        Refused<slice<PointerFirst>, slice<NumberFirst>>(new slice<PointerFirst>([new PointerFirst { P = Ꮡ((nint)1), N = 2 }], 0, 1));
 
     [TestMethod]
     public void ANilSliceStaysNil()

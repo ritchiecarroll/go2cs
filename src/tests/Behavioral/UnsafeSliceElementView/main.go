@@ -35,6 +35,35 @@ type TreeB struct {
 
 type Str string
 
+// One size, other offsets: Go reads the bytes where they lie, whatever the fields are called.
+type HeadA struct {
+	A, B int32
+	C    int64
+}
+type HeadB struct {
+	C    int64
+	A, B int32
+}
+type PadA struct {
+	A int32
+	B int64
+}
+type PadB struct {
+	B int64
+	A int32
+}
+type SwapA struct{ First, Second string }
+type SwapB struct{ Second, First string }
+
+type KeyA struct {
+	K [3]byte
+	N string
+}
+type KeyB struct {
+	K [3]byte
+	N string
+}
+
 type ConfigA struct {
 	Command string
 	Args    []string
@@ -109,6 +138,12 @@ func main() {
 		v = append(v, EnvB{"c", "3"})
 		return fmt.Sprint(s[:3], len(s), v)
 	})
+	try("append within capacity, through the source", func() any {
+		s := live()
+		v := *(*[]EnvB)(unsafe.Pointer(&s))
+		s = append(s, EnvA{"c", "source"})
+		return fmt.Sprint(v[:3], len(v), cap(v))
+	})
 	try("append past capacity", func() any {
 		s := live()
 		v := *(*[]EnvB)(unsafe.Pointer(&s))
@@ -146,6 +181,17 @@ func main() {
 			r += fmt.Sprint(i, e.Name, e.Value)
 		}
 		return r
+	})
+	try("sub-slice shares", func() any {
+		s := live()
+		v := (*(*[]EnvB)(unsafe.Pointer(&s)))[1:2:3]
+		v[0].Name = "sub"
+		first := fmt.Sprint(s)
+		s[1:][0].Value = "source"
+		v = append(v, EnvB{"c", "3"})
+		v = append(v[1:], EnvB{"own", "array"})
+		v[0].Name = "apart"
+		return fmt.Sprint(first, s[:3], v)
 	})
 	try("slices and sort", func() any {
 		s := live()
@@ -191,6 +237,36 @@ func main() {
 		v := *(*[]NumB)(unsafe.Pointer(&s))
 		v[1].N = 9
 		return fmt.Sprint(s, v)
+	})
+	try("other offsets", func() any {
+		s := []HeadA{{1, 2, 3}, {-4, 5, -6}}
+		v := *(*[]HeadB)(unsafe.Pointer(&s))
+		read := fmt.Sprint(v)
+		v[0].C = 7<<32 | 8
+		s[1].C = 9<<32 | 10
+		return fmt.Sprint(read, s, v)
+	})
+	try("other offsets, padded", func() any {
+		s := []PadA{{1, 2}, {-3, 5<<32 | 4}}
+		v := *(*[]PadB)(unsafe.Pointer(&s))
+		read := fmt.Sprint(int32(v[0].B), v[0].A, int32(v[1].B), v[1].A)
+		v[0].A = 6
+		return fmt.Sprint(read, int32(s[0].B))
+	})
+	try("other names", func() any {
+		s := []SwapA{{"1st", "2nd"}}
+		v := *(*[]SwapB)(unsafe.Pointer(&s))
+		v[0].First = "last"
+		return fmt.Sprintf("%+v %+v", s, v)
+	})
+	try("array field", func() any {
+		s := make([]KeyA, 2)
+		v := *(*[]KeyB)(unsafe.Pointer(&s))
+		v[0].K[1] = 7
+		s[1].K[2] = 8
+		e := v[1]
+		e.K[0] = 9
+		return fmt.Sprint(s, v, e)
 	})
 	try("strings", func() any {
 		s := []Str{"a", "b"}

@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADVqgoKCppKUgoKCpoKCgoKUgoKClIKCgpSCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgpSCgoKCgpSCgoKCgpSCgoKClIKCgoKCgoKUgoKCgoKUlIKCgoKSgrSCgoKCggAIBIKCgpSCgoKCgpSCgoKCgoKClIKUgoKCgpSCgoKCgoKUgoKCgpSCgoKClIKCgoKCgg==", "54-58:1;69-73:1;74-78:2;79-83:3;84-91:4;92-98:5;99-105:6;106-111:7;112-118:8;119-125:9;126-131:10;132-140:11;141-149:12;150-157:13;154-154:13.1;158-164:14;165-169:15;170-176:16;177-188:17;189-194:18;195-202:19;203-208:20;209-214:21;215-222:22", "", "", "", "55:39,56:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFWkAYKCgqaSlIKCgqaCgoKClIKCgpSCgoKUgoKCgoKClIKCgoKClIKCgoKClIKCgoKUgoKCgpSCgoKCgpSCgoKCgpSCgoKClIKCgoKCgoKUgoKCgoKUlIKCgoKCgoKCgpSCgoKCkoK0goKCgoIACASCgoKUgoKCgoKUgoKCgoKCgpSClIKCgoKUgoKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgoKUgoKCgpSCgoKClIKCgoKCgg==", "83-87:1;98-102:1;103-107:2;108-112:3;113-120:4;121-127:5;128-134:6;135-140:7;141-146:8;147-153:9;154-160:10;161-166:11;167-175:12;176-184:13;185-195:14;196-203:15;200-200:15.1;204-210:16;211-215:17;216-222:18;223-234:19;235-240:20;241-248:21;249-255:22;256-261:23;262-270:24;271-278:25;279-284:26;285-290:27;291-298:28", "", "", "", "87:39,88:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,9 +73,17 @@ public static partial class main_package
     [GoValueClone("Pair")] public partial struct ConfigB {}
     public partial struct EnvA {}
     public partial struct EnvB {}
+    public partial struct HeadA {}
+    public partial struct HeadB {}
+    [GoValueClone("K")] public partial struct KeyA {}
+    [GoValueClone("K")] public partial struct KeyB {}
     public partial struct NumA {}
     public partial struct NumB {}
+    public partial struct PadA {}
+    public partial struct PadB {}
     public partial struct Str {}
+    public partial struct SwapA {}
+    public partial struct SwapB {}
     public partial struct TreeA {}
     public partial struct TreeB {}
     // </TypeAccessibility>

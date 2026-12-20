@@ -1975,12 +1975,12 @@ The convert-back is not limited to the field's own type. gojq's code tests read 
 
 Kubernetes' conversion-gen converts a slice by its header when the two element types have one layout:
 
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.go:80-81 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.go:109-110 -->
 ```go
 		in := ConfigA{Env: live()}
 		out := *(*[]EnvB)(unsafe.Pointer(&in.Env))
 ```
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:82-83 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:114-115 -->
 ```csharp
         ref var @in = ref heap<ConfigA>(new ConfigA(Env: live()), out var Ꮡin);
         var @out = ~Ꮡin.ᏑEnv.Reinterpret<slice<EnvA>, slice<EnvB>>();
@@ -1991,7 +1991,11 @@ that array, and golib aliases the pair (`ReinterpretAliasing.ElementsCompatible`
 types of one size and either hold no references or have the same fields at the same CLR offsets. The second slice then
 holds an array whose own type is the first element type. That is sound for value types: the CLR checks an array's element
 type only where the element is a reference, and the collector walks the array by the array's own type. A type that holds
-a slice of itself is compared once. Elements that are themselves references, such as a `[]*A` read as a `[]*B`, keep the
+a slice of itself is compared once.
+
+Elements without references are read as their bytes, as in Go, even when the two types place their fields differently: a
+`[]struct{ A int32; B int64 }` read as a `[]struct{ B int64; A int32 }` gives `B` the bytes of the first eight. Elements
+that hold references at different offsets are refused by name, since .NET does not place those fields where Go does. Elements that are themselves references, such as a `[]*A` read as a `[]*B`, keep the
 refusal by name ([Known issues](../KnownIssues.md#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused)).
 
 ## An OPAQUE `*struct{}` conversion mints a recoverable token — `syscall.Pointer(unsafe.Pointer(p))` keeps its referent
