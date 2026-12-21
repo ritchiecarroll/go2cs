@@ -297,7 +297,7 @@ func (v *Visitor) nonSelfConstraintProxyFor(funIdent *ast.Ident, typeParams *typ
 
 	// Proxy name element-simple + ж + interface-simple + ᴾ — MUST match ImplementGenerator.EmitConstraintProxy. The
 	// suffix keeps it distinct from the same-package pointer adapter, element + ж + interface.
-	proxyName := elemNamed.Obj().Name() + PointerPrefix + constraintNamed.Obj().Name() + NonSelfConstraintProxySuffix
+	proxyName := v.proxyElementName(elemNamed) + PointerPrefix + constraintNamed.Obj().Name() + NonSelfConstraintProxySuffix
 
 	elementFullName := v.getFullyQualifiedTypeName(elemNamed, false)
 

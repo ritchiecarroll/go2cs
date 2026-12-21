@@ -1807,6 +1807,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLocalTypeAliasScope() => CheckTarget("LocalTypeAliasScope");
 
     [TestMethod]
+    public void CheckLocalTypeConstraintProxy() => CheckTarget("LocalTypeConstraintProxy");
+
+    [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
 
     [TestMethod]

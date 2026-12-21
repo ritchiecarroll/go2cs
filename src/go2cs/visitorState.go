@@ -179,6 +179,11 @@ type Visitor struct {
 	// render used to be a copy box, the call goes on the plain ref chain, which writes through the hop already.
 	addressPointerHopNode *ast.SelectorExpr
 
+	// routeProbe marks the pre-pass visitor (newGenericRouteVisitor): it asks which route a generic site takes and
+	// must record nothing. Its options are zero and it has no lifted names, so a record or an imported-package cache
+	// it filled would be keyed or answered wrongly for the conversion that follows.
+	routeProbe bool
+
 	fset               *token.FileSet
 	pkg                *types.Package
 	info               *types.Info

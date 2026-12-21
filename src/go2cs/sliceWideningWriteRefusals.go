@@ -1142,7 +1142,7 @@ func funcValueWideningSites(pkg *packages.Package, v *Visitor, analysis *sliceWr
 
 					route, converts := routes[typeParam]
 
-					if !converts || route.kind == funcValueFuncResult || !typeParamIsSliceParameter(origin.Params().At(i).Type(), typeParam) {
+					if !converts || route.kind == funcValueFuncResult || route.kind == funcValueSelfProxy || !typeParamIsSliceParameter(origin.Params().At(i).Type(), typeParam) {
 						continue
 					}
 

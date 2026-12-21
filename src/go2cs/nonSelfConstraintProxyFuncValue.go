@@ -65,6 +65,11 @@ const (
 
 	// funcValueFuncResult: the func-result projection through the pointer adapter.
 	funcValueFuncResult
+
+	// funcValueSelfProxy: the self-referential constraint proxy (constraintProxyFor), at a direct parameter. A call
+	// passes the box, which converts to the proxy, and casts a result back; the value had no wrapper and rendered the
+	// method group over the box (`smaller<ж<ranked>>`, CS8917/CS0311).
+	funcValueSelfProxy
 )
 
 // funcValueRoute is the route at one type parameter position. A widening route carries the constraint it widens to,
@@ -111,6 +116,7 @@ func (v *Visitor) constrainedFuncValue(funIdent *ast.Ident) (*types.Func, types.
 		}
 
 		if _, ok := v.constraintProxyFor(typeParam, instance.TypeArgs.At(i)); ok {
+			routes[typeParam] = funcValueRoute{kind: funcValueSelfProxy}
 			continue
 		}
 
@@ -212,6 +218,16 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 
 			route.typeArg = proxyName
 			routes[typeParam] = route
+		case funcValueSelfProxy:
+			proxyName, ok := v.constraintProxyFor(typeParam, instance.TypeArgs.At(i))
+
+			if !ok || len(typeArgs) != instance.TypeArgs.Len() {
+				return "", false
+			}
+
+			route.typeArg = proxyName
+			routes[typeParam] = route
+			typeArgs[i] = proxyName
 		case funcValueFuncResult, funcValueSliceWidening:
 			route.typeArg = v.getCSharpTypeName(route.constraint)
 			routes[typeParam] = route
@@ -491,7 +507,12 @@ func (v *Visitor) constrainedFuncValueArgument(funIdent *ast.Ident, instance typ
 
 	if typeParam, ok := types.Unalias(originType).(*types.TypeParam); ok && typeParam == reached {
 		// A direct parameter: the box converts to the proxy as an argument. The widening routes never reach one.
-		return name, route.kind == funcValueProxy
+		return name, route.kind == funcValueProxy || route.kind == funcValueSelfProxy
+	}
+
+	// The self-referential proxy is wrapped at a direct parameter only; a slice or callback shape declines.
+	if route.kind == funcValueSelfProxy {
+		return "", false
 	}
 
 	// A []T parameter, the variadic ...T among them: widened element-wise, from the pack's own slice for ...T.
