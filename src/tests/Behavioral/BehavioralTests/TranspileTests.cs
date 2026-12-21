@@ -3784,6 +3784,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTwoLevelPointerEmbedBoxPromotion() => CheckTarget("TwoLevelPointerEmbedBoxPromotion");
 
     [TestMethod]
+    public void CheckTypeArgumentImportPath() => CheckTarget("TypeArgumentImportPath");
+
+    [TestMethod]
     public void CheckTypeAssert() => CheckTarget("TypeAssert");
 
     [TestMethod]

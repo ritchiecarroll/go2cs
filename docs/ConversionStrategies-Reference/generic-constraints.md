@@ -2031,6 +2031,18 @@ assigned, boxed, asserted, `%T` and `reflect.TypeOf` compared, and a reflect-cre
 through `reflect`, output-compared vs Go. Also GenTests `ForeignConstraintProxyTests`, which executes
 separately built assemblies.)
 
+Inside the brackets of an instantiation's name, Go qualifies every defined type by its import path, at
+any depth: `%T` of a `main.Plain[[]lib.Item]` prints `main.Plain[[]example/lib.Item]`, and a map,
+channel, func or nested instantiation argument does the same. Outside the brackets the package name
+stays (`[]lib.Item`). golib's type naming carries the bracket depth across the composite argument, so a
+composite argument names its defined types by path like a named one. An anonymous struct argument is spelled
+as Go spells it, `main.Plain[struct { X example/lib.Item }]`, never by the C# type go2cs declares for it. An
+unnamed array argument prints its length as `?`, a known limit
+([Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)). (Guarded by
+`TypeArgumentImportPath`, output-compared vs Go, and GolibTests `TypeArgumentImportPathTests`.)
+<!-- 2026-12-18, C1 NOTE 3: before this, an unnamed (composite) type argument fell back to GoTypeName,
+     which qualified by package NAME; measured red at 354c485e9d (2 of 4 GolibTests). -->
+
 ### What a proxy forwards, and the instantiations go2cs refuses
 
 A proxy is a separate C# object per pointer, wrapping the element's box. So each forwarder marshals every
