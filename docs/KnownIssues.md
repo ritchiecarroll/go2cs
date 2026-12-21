@@ -302,9 +302,10 @@ by name in three cases. Go returns a slice that shares the memory.
 - The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
   are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
   field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: when
-  either element type is itself a pointer, func, map, chan or interface, or is an array (a `[]PT` with `type PT *int`
-  read as `*int` elements, a `[]*int` read as `struct{ P *int }` elements), or when the two do not hold the same fields
-  in the same places (a `[]string` read as `struct{ p unsafe.Pointer; n int }`).
+  either element type is itself a pointer or a func (a `[]PT` with `type PT *int` read as `*int` elements, a `[]*int`
+  read as `struct{ P *int }` elements), when the view's element type is an array, when one named interface type is read
+  as another, or when the two do not hold the same fields in the same places (a `[]string` read as
+  `struct{ p unsafe.Pointer; n int }`, or a struct that nests another read as the flat struct with the same fields).
 - The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
   `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
   its length).
@@ -318,6 +319,9 @@ that holds none: `unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1
 `&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
 values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
 `(*int)(s[i])`.
+
+One such read is silent. Elements that are arrays, read as a type that holds no pointer (`unsafe.Slice` over a
+`[][8]byte` read as `uint64` elements), give the right values, but a write through the view is lost.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
      single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
      no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
@@ -344,6 +348,11 @@ values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert 
      types are value types (ReinterpretWindow), so `[]Named` over `[]string` stopped panicking and the "elements of
      another type" line narrowed to the pairs still refused. PT read as `**int` keeps the refusal, because a
      value-type array cannot be read as a reference-typed one; PointerWordViewTests still pins it. -->
+<!-- 2026-12-21, the A-reviewer's close-check of claude/i9-unsafe-slice-alias-followups at 80c5848b5c, each shape against
+     go run (go1.26.12) three times: `[]MM` read as map[string]int, `[]MC` as chan int and `[]any` as `[]ME`, each both
+     ways, run as in Go, so maps, channels and `any` left the refused list. Pointers and funcs both ways, an array as the
+     view's element type, one named interface read as another, and `[]Wrap` (Wrap{Inner Pair}) read as Twin panic by name.
+     The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
