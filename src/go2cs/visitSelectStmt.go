@@ -384,7 +384,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 									target := valueAssignTarget(lhs, lhsType, v.convExpr(lhs, []ExprContext{starContext}))
 
 									v.outputBuilder.WriteString("var " + temp)
-									commBoxDecls = append(commBoxDecls, fmt.Sprintf("%s.%s(%s);", target, valueAssignMethod(lhsType), temp))
+									commBoxDecls = append(commBoxDecls, valueAssignCall(valueAssignMethod(lhsType), target, temp)+";")
 								} else {
 									boundName, boxDecl = v.selectCommBinding(lhs, assignStmt.Tok == token.DEFINE, selectReceivedType(v.getType(unaryExpr.X, false)))
 									v.outputBuilder.WriteString(boundName)

@@ -16,6 +16,11 @@ import (
 
 type user struct{}
 
+// MID and MIntID are defined in this package over a foreign generic defined type.
+type MID[T any] gdlib.ID[T]
+
+type MIntID gdlib.ID[int]
+
 func main() {
 	id := gdlib.First[user]()
 	fmt.Println(id, id.Next(), int(id.Next().Next()))
@@ -46,4 +51,15 @@ func main() {
 	w := gdlib.NewW(7)
 	var wn gdlib.Namer = w
 	fmt.Println(wn.Name(), w.Name(), w.Namer.Name())
+
+	u := gdlib.UID[user](4)
+	fmt.Println(u, u.Int(), int(u)+1, gdlib.ID[user](u).Next(), u+2)
+	uk := gdlib.UKey[int, string]("k")
+	fmt.Println(string(uk)+"!", len(uk), gdlib.Key[int, string](uk).String())
+	ii := gdlib.IntID(9)
+	fmt.Println(ii, int(ii), gdlib.ID[int](ii).Next())
+	m := MID[user](id)
+	fmt.Println(m, int(m)*3, m < MID[user](7))
+	mi := MIntID(gdlib.First[int]())
+	fmt.Println(mi+1, int(mi))
 }

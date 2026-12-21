@@ -403,6 +403,68 @@ converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, and the ref
      at 087662ad9f); every literal now lifts. A literal naming a type parameter, which the D tip lifted non-generic
      (CS0246 'T'), is left to the refusal again, as at 6d105ec583. -->
 
+## An anonymous struct under a func type, or in an uncalled instantiation, lifts too
+The descent above walks a type's *composition*: pointer, slice, array, map, channel and generic instantiation. It
+never entered a **func type**. A func declaration or func literal lifts its own parameter and result structs, but a
+struct one func type further down was lifted by no site. The declaration rendered the raw Go `struct{…}` text and
+the converter refused the run by name ("unresolved dynamic type"). Every declared position had this gap: a struct
+field, an alias, a package var, a local var, a parameter or result that is itself a func type, and a func type that
+is a call's type operand (`make(chan func(struct{…}) int, 1)`). A generic function instantiated and **not called**
+(`two[int, []*struct{…}]` stored as a value) had the same gap for its written type arguments. The call path lifted
+those; the value path did not.
+
+Each of those sites now also walks the func types its type contains, at any depth, and lifts every non-empty
+anonymous struct it finds in their parameters and results. The name follows the site's existing convention
+(`<struct>_<field>`, the alias or var name, `<func>_<param>`, `<func>_R<n>` for an unnamed result, `type` for a
+type operand). Each lift is published to the package registry, so a later occurrence of the same shape resolves to
+the same name:
+
+<!-- source: src/tests/Behavioral/NestedAnonStructLift/NestedAnonStructLift.go:17-19, 68-71, 76 -->
+```go
+type holder struct {
+	f func(struct{ A int }) int
+}
+…
+	var lc func(*struct{ G int }, map[string]struct{ H int }) int
+	lc = func(p *struct{ G int }, m map[string]struct{ H int }) int { return p.G + m["k"].H }
+	fmt.Println("a7 composed:", lc(&struct{ G int }{7}, map[string]struct{ H int }{"k": {70}}))
+	ch := make(chan func(struct{ I int }) int, 1)
+…
+	fv := two[int, []*struct{ B string }]
+```
+<!-- source: src/tests/Behavioral/NestedAnonStructLift/NestedAnonStructLift.cs.target:9-15, 112-115, 119 -->
+```csharp
+partial struct holder_f /*dyn*/ {
+    public nint A;
+}
+
+partial struct holder {
+    internal Func<holder_f, nint> f;
+}
+…
+    Func<ж<main_lc>, map<@string, main_lcᴛ1>, nint> lc = default;
+    lc = [GoFunc("main.func6")] (ж<main_lc> pΔ1, map<@string, main_lcᴛ1> m) => (~pΔ1).G + m["k"].H;
+    fmt.Println("a7 composed:", lc(Ꮡ(new main_lc(7)), new map<@string, main_lcᴛ1>{["k"] = new(70)}));
+    var ch = new channel<Func<main_type, nint>>(1);
+…
+    var fv = two<nint, slice<ж<main_typeᴛ1>>>;
+```
+
+A multi-name spec (`var lf, lg func(struct{ D int }) int`) has each name's signature walked in step with the
+spec's, the same per-name aliasing the composed shapes already had. This only widens what lifts: a struct that
+lifted before keeps its name. The guard's two controls show this: a func literal's own struct parameter stays
+`main_func_s` and a composite type argument stays `main_p`.
+
+Guarded by: the `NestedAnonStructLift` behavioral test, which covers each shape above plus an alias, a global, a
+two-name local, a declared parameter and result, and an uncalled instantiation assigned to a declared func var. Every
+value is passed through its declared type, and the output is compared against Go. <!-- Measured 2026-12-19, lane C1,
+branch claude/c1-nested-lift at base 2fee9c02ae. The base converter refused ten structs in the guard. A go/parser
+census over GOROOT/src at go1.26.12 (6,510 files) found 9 FuncType-nested structs, all a FuncDecl's or FuncLit's own
+signature (which already lifted), and no uncalled instantiation with a struct type argument. Over the behavioral tree
+(1,795 files) it found 7 index hits, all in type positions that already lifted. Corpus population 0; the five-target
+two-seeded std footprint and CNR are recorded in the seat post. Red-first: with the walker returning nil, the guard's
+conversion refuses again, naming struct{B int}, struct{A int} and struct{C int} first. -->
+
 ## A global addressed only by the package's own `_test.go` is still heap-boxed
 A Go pointer to a package-level var aliases that var's real storage, which in C# means the global
 must be backed by a heap box (see [Pointers](pointers.md#pointers)); `packageAddressedGlobals` decides that by
@@ -1335,6 +1397,9 @@ between two delegate types, so the value is copied into a new delegate of the ta
 copy `(x is {} fnᴛ1 ? new T(fnᴛ1) : null)`. It evaluates `x` once, returns null for a nil value as Go's assignment
 does, and otherwise builds a delegate over the same function (`fnᴛ1` is the pattern variable, a temporary named per
 function; see [A wrapped func value is nil-safe](#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)).
+Reflection reads the copy as that same function, as Go does: `reflect.ValueOf(F(f)).Pointer()` equals `f`'s and no
+other function's, because reflect's token reads the delegate the copy stands for (golib's one unwrap rule,
+`GoFuncPair.Underlying`); guarded by the `FuncConversionIdentity` behavioral test.
 Every assignment site takes it: an
 assignment (`a = plain`), a declaration with a type (`var a F = plain`), a result (`return plain`), a call
 argument, a struct-literal field (an elided element's too, `f: plain` in `[]S{{f: plain}}`), a slice or array
@@ -2093,7 +2158,7 @@ One small generic trampoline per family arity — eighteen, the closed set golib
 declares — is closed over the delegate's own parameter types by `MakeGenericMethod` and cached as
 an ordinary delegate, the `MakeGenericMethod` + `CreateDelegate` idiom GoReflect.FieldAccess.cs already uses:
 
-<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2366-2367 -->
+<!-- source: src/core/golib/GoReflect.TypeLayout.cs:2400-2401 -->
 ```csharp
 private static object? callVariadicFunc1<T1, TArg, TResult>(Delegate d, object?[] a, object? t)
 { return ((Funcꓸꓸꓸ<T1, TArg, TResult>)d)((T1)a[0]!, variadicTail<TArg>(t)); }
@@ -2104,8 +2169,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2326-2334#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2234#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2360-2368#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2268#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.

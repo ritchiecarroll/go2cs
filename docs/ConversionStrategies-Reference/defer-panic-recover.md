@@ -1346,7 +1346,8 @@ parenthesized calls go through a pointer, a pointer embed past another package's
 deferred pointer-receiver method on a local, a local `strings.Builder`, func-typed fields one and two hops deep,
 a qualified function, a local func and a deferred func-typed field, output compared with Go. The unit test's
 `parenGeneric` twin holds one- and two-argument instantiations, an index callee, deferred and spawned, and three
-conversions; `ifaceSize` pins the echoed `(any)(nil)`.)
+conversions; `parenBuiltin` holds sixteen builtins, `(panic)(err)` deferred and terminating, `(recover)()`,
+`(len)(s)` and `(unsafe.Sizeof)(err)` among them; `ifaceSize` pins the echoed `(any)(nil)`.)
 
 ## Defer/go EAGER arguments follow the enclosing closure's capture renames
 Go evaluates a deferred (or spawned) call's function value and arguments **at statement time, in the

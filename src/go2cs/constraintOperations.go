@@ -2384,7 +2384,9 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 
 	// The nominal-constraint gate shares this exact (type parameter, type argument) core: every
 	// instantiation form routes through here, so recording it here covers both.
-	v.recordNominalProductionConstraint(typeParam, typeArg)
+	if !v.routeProbe {
+		v.recordNominalProductionConstraint(typeParam, typeArg)
+	}
 
 	// The argument must be a pointer to a named type — a value type arg satisfies its constraint
 	// nominally (or widens), only the boxed pointer needs the proxy. The one case where a VALUE
@@ -2394,7 +2396,10 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 	ptr, ok := types.Unalias(typeArg).(*types.Pointer)
 
 	if !ok {
-		v.recordClosedConstraintImplementation(typeParam, typeArg)
+		if !v.routeProbe {
+			v.recordClosedConstraintImplementation(typeParam, typeArg)
+		}
+
 		return "", false
 	}
 
@@ -2434,11 +2439,18 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 		return "", false
 	}
 
+	// The pre-pass asks only whether the self-referential route applies. Naming the proxy needs the lifted element
+	// name, and the foreign branch reads and caches the interface package's published records, neither of which a
+	// probe has (a probe with zero options cached an empty record set, and walked a nil package set to a panic).
+	if v.routeProbe {
+		return "", true
+	}
+
 	interfaceOrigin := constraintNamed.Origin()
 
 	// Proxy name element-simple + PointerPrefix + interface-simple — MUST match
 	// ImplementGenerator's `elementType.Name + PointerPrefix + interfaceDef.Name`.
-	proxyName := elemNamed.Obj().Name() + PointerPrefix + interfaceOrigin.Obj().Name()
+	proxyName := v.proxyElementName(elemNamed) + PointerPrefix + interfaceOrigin.Obj().Name()
 
 	// A FOREIGN constraint interface: the package that declares it OWNS the proxy (foreignConstraintProxy: its concrete
 	// proxy when it published one for this element, else its generic proxy, which this package binds). A concrete one is
@@ -2947,6 +2959,50 @@ func (v *Visitor) funcResultProjectionArgChecked(funIdent *ast.Ident, typeArgs *
 	}
 
 	return nil, nil, nil, false
+}
+
+// funcResultWidening is the argument a func-typed parameter `i` takes where its result projects through the pointer
+// adapter (funcResultProjectionArgChecked): `source`, the caller's delegate, widened per invocation. paramType is the
+// parameter's type, source the argument's rendering. A call passes its argument marker; a func value
+// (nonSelfConstraintProxyFuncValue.go) passes its lambda parameter, so the two make the same conversion.
+func (v *Visitor) funcResultWidening(funIdent *ast.Ident, typeArgs *types.TypeList, i int, paramType types.Type, source string) (string, bool) {
+	ptr, constraint, checkConstraint, ok := v.funcResultProjectionArgChecked(funIdent, typeArgs, i)
+
+	if !ok {
+		return "", false
+	}
+
+	elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, i)
+	wrapped := v.convertToProjectedInterfaceType(constraint, checkConstraint, ptr, elemVar)
+
+	if !isAdapterWrap(wrapped, elemVar) {
+		return "", false
+	}
+
+	// The Go CONSTRUCTOR idiom — `func(A) (T, error)` — takes golib's three-argument widen, so the first result is
+	// projected and the error passes through untouched. The niladic `Func<T>` overload cannot express that delegate
+	// position, and emitting it anyway is what produced crypto/mlkem's CS1526: the lambda matched no overload and the
+	// `new` expression was left without an argument list.
+	paramSig, isFunc := paramType.Underlying().(*types.Signature)
+
+	if isFunc && paramSig.Params().Len() == 1 && paramSig.Results().Len() == 2 {
+		return fmt.Sprintf("builtin.widen<%s, %s, %s>(%s, %s => %s)",
+			v.getCSharpTypeName(paramSig.Params().At(0).Type()),
+			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint),
+			source, elemVar, wrapped), true
+	}
+
+	if isFunc && paramSig.Params().Len() == 0 && paramSig.Results().Len() == 2 {
+		// The NILADIC constructor: `func() (T, error)`. It takes its own helper rather than an overload of `widen`,
+		// because `Func<T>` with `T=(X, error)` and `Func<(T, error)>` with `T=X` are the same closed type — mlkem
+		// reaches this position through `generateKey func() (D, error)` and it was CS0407 ×8 while only the
+		// one-argument form existed.
+		return fmt.Sprintf("builtin.widenResult<%s, %s>(%s, %s => %s)",
+			v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
+	}
+
+	return fmt.Sprintf("builtin.widen<%s, %s>(%s, %s => %s)",
+		v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), source, elemVar, wrapped), true
 }
 
 // funcResultProjection is funcResultProjectionChecked with the CHECKED constraint dropped — the form
@@ -3602,6 +3658,99 @@ func typeParamCorePointer(tp *types.TypeParam) (*types.Pointer, bool) {
 	}
 
 	return core, true
+}
+
+// arrayCore answers a type's array: its underlying array, or the core array of a type parameter, `A` with `[A ~[2]T]`.
+func arrayCore(t types.Type) (*types.Array, bool) {
+	if t == nil {
+		return nil, false
+	}
+
+	return pointerArrayCore(types.NewPointer(t))
+}
+
+// isTypeParamArray reports whether t is a type parameter whose core type is an array, `A` with `[A ~[2]T]`. Such a
+// value is inherently heap-allocated to the escape analysis (its underlying type is the constraint interface), yet an
+// element's address, `&a[i]` or a field chain under one, points INTO the value's own storage exactly as it does for a
+// concrete array, so the value needs its box for that address as a concrete array does.
+func isTypeParamArray(t types.Type) bool {
+	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
+		return false
+	}
+
+	_, ok := arrayCore(t)
+	return ok
+}
+
+// pointerArrayCore answers the array a pointer points to: its element's underlying array, or the core array of a type
+// parameter element, `*A` with `[A ~[2]T]`, which Go indexes and addresses through the pointer as it does `*[2]T`.
+func pointerArrayCore(pointer *types.Pointer) (*types.Array, bool) {
+	if typeParam, ok := types.Unalias(pointer.Elem()).(*types.TypeParam); ok {
+		iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+
+		if !ok {
+			return nil, false
+		}
+
+		var core types.Type
+
+		if !interfaceCoreTerms(iface, 0, &core, func(t types.Type) bool { _, ok := t.(*types.Array); return ok }) || core == nil {
+			return nil, false
+		}
+
+		return core.(*types.Array), true
+	}
+
+	array, ok := pointer.Elem().Underlying().(*types.Array)
+
+	return array, ok
+}
+
+// interfaceCoreTerms is pointerArrayCore's walk, typeParamCorePointer's for any kind: every term of every embedded
+// element has an underlying type of the kind, identical to the first one found.
+func interfaceCoreTerms(iface *types.Interface, depth int, core *types.Type, kind func(types.Type) bool) bool {
+	if depth > 8 || iface.NumEmbeddeds() == 0 {
+		return false
+	}
+
+	same := func(t types.Type) bool {
+		underlying := t.Underlying()
+
+		if !kind(underlying) {
+			return false
+		}
+
+		if *core == nil {
+			*core = underlying
+		}
+
+		return types.Identical(*core, underlying)
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		if embeddedAddsNoTerm(iface.EmbeddedType(i), 0) {
+			continue
+		}
+
+		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
+		case *types.Union:
+			for j := range embedded.Len() {
+				if !same(embedded.Term(j).Type()) {
+					return false
+				}
+			}
+		default:
+			if nested, ok := embedded.Underlying().(*types.Interface); ok {
+				if !interfaceCoreTerms(nested, depth+1, core, kind) {
+					return false
+				}
+			} else if !same(embedded) {
+				return false
+			}
+		}
+	}
+
+	return true
 }
 
 // interfaceCorePointerTerms is typeParamCorePointer's walk: every term of every embedded element, a nested interface's

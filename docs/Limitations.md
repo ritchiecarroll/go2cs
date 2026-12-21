@@ -390,13 +390,19 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     (`n := uintptr(unsafe.Pointer(p))`, then `(*T)(unsafe.Pointer(n))`) can name memory that has since moved, and
     the number does not keep the value alive. Go calls this invalid too, but it often works there. Do the
     arithmetic and the conversion in one expression, or use `unsafe.Add`.
+  * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
+    `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
+    moves the heap, so there they are equal. A pointer you keep does not change its number.
   * A pointer to a field made by arithmetic does not compare equal to the field's own address:
     `(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y` is false where Go says true.
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
-       review's SHOULD of that date; the second is shape 9 of its section 1.1, measured false at master 314e1d8b60
+       review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again
        on 2026-11-14 at master c2919b8b16 with the named-array floor, before this landed: for a local and for a
-       heap value Go prints `true`, the conversion `false`, and both read the field's value. -->
+       heap value Go prints `true`, the conversion `false`, and both read the field's value.
+       2026-12-19, claude/i9-type-word (COORD ruling): the second item. Measured at e1e1c70955 and at that branch: of
+       34 kinds of pointer read twice across five runtime.GC() calls, Go changed none; &s[0] and &s[3] of an []int,
+       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not. -->
   <!-- 2026-11-15 (P4, docs audit before 1.26.11.1): the bullet "A type switch's `case int:` also catches an
        `int32` or `rune`..." was removed: fixed in 1.26.10.2 (NEWS.md, November 2026 entry; converter
        visitTypeSwitchStmt.go, "an int32 (or rune) must NOT take the int arm"; Behavioral TypeSwitchIntWidthCases). -->
@@ -433,6 +439,22 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        the same shape at `real(m) + ratio*imag(m)`. -->
   * In a cgo package, a pointer into Go memory rebuilt from a number can reach C unchecked in three narrow
     cases ([cgo](#cgo)).
+* **A system call that passes a pointer needs a statement before it.** go2cs keeps the memory a pointer argument
+  names alive across the call with a temporary declared in the statement before the call. A package-level
+  initializer has none, so a call there that passes a pointer (`var n = first(syscall.SyscallN(p.Addr(),
+  uintptr(unsafe.Pointer(&b))))`, or `var r, _, _ = syscall.Syscall(...)`) stops the conversion with an error that
+  names the call; make the call from a function, `init` included, as Go programs usually do. Inside a function, a
+  case label, the operand of an increment statement (`a[first(syscall.SyscallN(...))]++`) and any other position
+  with no statement before it stop the same way; assign the call's results first with `:=` or `=`. A `var`
+  declaration of several names inside a function converts. The temporary reads the pointer where Go reads it, at
+  the argument: in the statement before the call when the call is the first thing its statement evaluates, and at
+  the argument itself anywhere else (after `&&` or `||`, after an earlier operand, in a `for` condition that does
+  not move into the loop body), so an operand that changes the pointer before the call is seen and a loop condition
+  reads it every iteration. Inside the call's own argument list the order is the specification's to leave open: at
+  the argument, an earlier argument that changes the pointer (`first(syscall.SyscallN(p.Addr(), set(&b),
+  uintptr(unsafe.Pointer(b))))` after an operand) runs before the pointer is read, where gc 1.26.12 reads the pointer
+  first; assign the pointer before the call when the order matters. Unrelated to pointers, a call whose results go straight into a call that is itself an
+  argument (`var r, n = two(first(three()))`) does not compile (CS7036); assign the inner results first.
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
   process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
   `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
@@ -494,17 +516,18 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
     package-level initializer, in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
     or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
-    increment statement (`a[first(syscall.SyscallN(...))]++`). Assign its results first with `:=` or `=`, as Go
-    programs usually do.
+    increment statement (`a[first(syscall.SyscallN(...))]++`), or after an operand its statement evaluates first
+    (`r := nextFd() + first(syscall.SyscallN(...))`), where the `OVERLAPPED` is read at the argument and the door
+    would read it before. Assign its results first with `:=` or `=`, as Go programs usually do.
   * A `CloseHandle`, `CreateIoCompletionPort` or `SetFileCompletionNotificationModes` call that is itself deferred
     or started with `go` stops the conversion with an error that names the call, since the bookkeeping after it
     would run before the call. So does any call go2cs routes this way in a package-level initializer, whose
     bookkeeping has no statement to follow, unless its results are passed straight to another call
     (`var n = first(syscall.SyscallN(...))`) in an initializer go2cs moves into an init method, as it does one
-    that reads a variable declared in another file, and it passes no pointer: the bookkeeping then runs between
-    the two calls. Call it from
-    a function, as Go programs usually do. One that is an argument of a deferred call runs at the `defer`
-    statement, and is converted.
+    that reads a variable declared in another file, and it passes no pointer (one that passes a pointer stops, as
+    every system call in a package-level initializer that passes one does): the bookkeeping then runs between the
+    two calls. Call it from a function, as Go programs usually do. One that is an argument of a deferred call runs
+    at the `defer` statement, and is converted.
   * While an operation is in flight, reading `ov.Internal` or `ov.InternalHigh` sees the value from before the call.
     The kernel's status reaches the Go value when the call returns, when the packet is dequeued, or when
     `GetOverlappedResult` reports the operation complete.
@@ -979,8 +1002,8 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4448 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
-       Example- and Benchmark-only test files are left out of the compile set, :874
+  <!-- src/go2cs/testConversion.go:4473 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+       Example- and Benchmark-only test files are left out of the compile set, :877
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
 * **Disclosed differences are real differences.** Where a Go test asserts something a managed runtime

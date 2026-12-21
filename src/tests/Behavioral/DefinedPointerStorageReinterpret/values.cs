@@ -238,6 +238,15 @@ partial struct withIP {
     internal nint b;
 }
 
+partial struct pairInts {
+    internal nint a, b;
+}
+
+partial struct holdsInt {
+    internal ж<nint> p;
+    internal nint k;
+}
+
 internal static @string /*out*/ honestB(Func<nint> read) { @string @out = default; GoFrame ᒐ = default; try {
     defer([GoFunc("honestB.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -286,6 +295,33 @@ internal static void layoutArm() {
         var s = @unsafe.Slice(Ꮡx, 0);
         return fmt.Sprint(len(s), cap(s), s == nil);
     });
+    arm("slice of a field", [GoFunc("layoutArm.func7")] () => {
+        ref var st = ref heap<pairInts>(new pairInts(1, 2), out var Ꮡst);
+        var s = @unsafe.Slice(Ꮡst.Ꮡb, 1);
+        s[0] = 9;
+        nint r = st.b;
+        st.b = 4;
+        var evalᴛ1 = Ꮡ(s, 0) == Ꮡst.Ꮡb;
+        var evalᴛ2 = @unsafe.SliceData(s);
+        return fmt.Sprint(r, " ", s[0], " ", st.a, " ", evalᴛ1, " ", evalᴛ2 == Ꮡst.Ꮡb);
+    });
+    arm("slice of a variable, its pointer", [GoFunc("layoutArm.func8")] () => {
+        ref var k = ref heap<nint>(7, out var Ꮡk);
+        var s = @unsafe.Slice(Ꮡk, 1);
+        return fmt.Sprint(Ꮡ(s, 0) == Ꮡk, " ", @unsafe.SliceData(s) == Ꮡk);
+    });
+    arm("slice of a field beside a pointer", [GoFunc("layoutArm.func9")] () => honestB([GoFunc("layoutArm.func9.1")] () => {
+            ref var h = ref heap<holdsInt>(new holdsInt(Ꮡn, 1), out var Ꮡh);
+            var s = @unsafe.Slice(Ꮡh.Ꮡk, 1);
+            s[0] = 5;
+            return h.k;
+        }));
+    arm("slice of an array variable", [GoFunc("layoutArm.func10")] () => honestB([GoFunc("layoutArm.func10.1")] () => {
+            ref var a = ref heap(new array<nint>(2), out var Ꮡa);
+            var s = @unsafe.Slice(Ꮡa, 1);
+            s[0][1] = 5;
+            return a[1];
+        }));
 }
 
 } // end main_package
