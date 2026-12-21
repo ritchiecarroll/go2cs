@@ -18,16 +18,16 @@ internal static void main() {
     var f = @new<frame>();
     var bp = (uintptr)f;
 
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Pgno = 7;
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Read += 3;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Pgno = 7;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Read += 3;
     (@unsafe.Pointer.To<frame>(ptr(bp))).bump();
     var evalᴛ1 = ptr(bp);
-    fmt.Println(f.Pgno, f.Read, (@unsafe.Pointer.To<frame>(evalᴛ1)).Value.Pgno);
+    fmt.Println(f.Pgno, f.Read, (@unsafe.Pointer.To<frame>(evalᴛ1)).Pgno);
 
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Pgno = 9;
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Read += 10;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Pgno = 9;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Read += 10;
     var evalᴛ2 = ptr(bp);
-    fmt.Println(f.Pgno, f.Read, (@unsafe.Pointer.To<frame>(evalᴛ2)).Value.Read);
+    fmt.Println(f.Pgno, f.Read, (@unsafe.Pointer.To<frame>(evalᴛ2)).Read);
 
     var arr = Ꮡ(new array<int32>(4));
     var ap = (uintptr)arr;
