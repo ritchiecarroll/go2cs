@@ -5,8 +5,10 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using static go.builtin;
@@ -110,5 +112,180 @@ public class ManagedPointerTokenRunningCountTests
             "the overwritten address must resolve to the box that last registered it");
 
         GC.KeepAlive(buffer);
+    }
+
+    // ONE ADDRESS PINNED AGAIN AND AGAIN. gorilla/websocket's maskBytes takes `&b[0]` once per word, so each turn pins a
+    // fresh box at one address, and every earlier box that is still alive is kept beside the latest. The k-th pin used to
+    // look through all of them, so masking n words cost n*n. The boxes are held here, so no collection shortens the list.
+    [TestMethod]
+    public void PinningOneAddressCostsTheSameHoweverManyBoxesItHas()
+    {
+        slice<byte> buffer = new(16);
+        List<ж<byte>> held = new(Live + 5 * Batch);
+
+        void pin(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                ж<byte> box = Ꮡ(buffer, 0);
+                held.Add(box);
+                s_sink = box;
+            }
+        }
+
+        pin(Live);
+        double best = double.MaxValue;
+
+        for (int round = 0; round < 5; round++)
+        {
+            Stopwatch clock = Stopwatch.StartNew();
+            pin(Batch);
+            clock.Stop();
+            best = Math.Min(best, clock.Elapsed.TotalMilliseconds * 1_000_000 / Batch);
+        }
+
+        Console.WriteLine($"READING PinningOneAddress: best {best:F0} ns per pin with {Live} boxes pinned there (bound {BoundNs} ns)");
+        Assert.IsTrue(best < BoundNs, $"a pin of an address {Live} live boxes are pinned at costs {best:F0} ns (bound {BoundNs} ns)");
+
+        // Each of them still answers for the address.
+        foreach (int i in new[] { 0, 1, Live / 2, Live, held.Count - 1 })
+            Assert.AreSame(held[i], ManagedPointerTokens.ResolveWhere((nuint)s_sink, box => ReferenceEquals(box, held[i]) ? box : null));
+
+        GC.KeepAlive(held);
+        GC.KeepAlive(buffer);
+    }
+
+    // Two boxes that take turns at one address: each turn displaces a live box through a new weak reference, so a list
+    // that only appends would grow by one per turn with nothing for a collection to free.
+    [TestMethod]
+    public void TwoBoxesTakingTurnsAtOneAddressKeepAShortList()
+    {
+        slice<byte> buffer = new(16);
+        ж<byte> first = Ꮡ(buffer, 0), second = Ꮡ(buffer, 0);
+        uintptr address = first;
+        Assert.AreEqual(address, (uintptr)second);
+
+        for (int i = 0; i < Batch; i++)
+            ManagedPointerTokens.RegisterPinned((nuint)address, i % 2 == 0 ? first : second);
+
+        int kept = keptBeside((nuint)address);
+        Assert.IsTrue(kept is > 0 and <= 8, $"{kept} entries are kept for two boxes after {Batch} turns");
+
+        foreach (ж<byte> one in new[] { first, second })
+            Assert.AreSame(one, ManagedPointerTokens.ResolveWhere((nuint)address, box => ReferenceEquals(box, one) ? box : null));
+
+        GC.KeepAlive(buffer);
+    }
+
+    // Compacting the list changes no reader's answer. Boxes pinned at one address, some pinned again and some left to
+    // die across a collection, are offered to every ResolveWhere caller in one order: each live box at its newest
+    // registration, newest first. That order is read before the list fills and again after a compaction it forces;
+    // the second must be the boxes pinned meanwhile (newest first) and then the first, unchanged. The number reader,
+    // (ж<byte>)address, answers the latest box both times, and every live box still answers for the address.
+    [TestMethod]
+    public void CompactingTheListChangesNoReadersAnswer()
+    {
+        slice<byte> buffer = new(16);
+        List<ж<byte>?> boxes = pinBoxes(buffer, 64);
+        uintptr address = boxes[0]!;
+        Console.WriteLine($"READING Compacting: pinned {boxes.Count}, offered {offered((nuint)address).Count}, kept {keptBeside((nuint)address)}");
+
+        // Some are pinned again, so the list holds a box twice; every third dies.
+        foreach (int i in new[] { 5, 17, 40, 5, 63, 2 })
+            ManagedPointerTokens.RegisterPinned((nuint)address, boxes[i]!);
+
+        Console.WriteLine($"READING Compacting: re-pinned, offered {offered((nuint)address).Count}, kept {keptBeside((nuint)address)}");
+
+        for (int i = 0; i < boxes.Count; i += 3)
+            boxes[i] = null;
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        List<object> before = offered((nuint)address);
+        Console.WriteLine($"READING Compacting: after the collection, offered {before.Count}, kept {keptBeside((nuint)address)}, latest pinned there {((INilPointer)ManagedPointerTokens.Resolve((nuint)address)!).IsPinnedAt((nuint)address)}");
+        Assert.IsTrue(before.Count >= 40, $"{before.Count} live boxes offered");
+        Assert.AreSame(before[0], (ж<byte>)address, "the number reader answers the latest box");
+
+        // Pin new boxes, as the conversion to a number does, until a compaction is seen: the list's count falls.
+        List<ж<byte>> added = [];
+        int seen = keptBeside((nuint)address);
+        bool compacted = false;
+
+        for (int i = 0; i < 4096 && !compacted; i++)
+        {
+            ж<byte> box = Ꮡ(buffer, 0);
+            added.Add(box);
+            Assert.AreEqual(address, (uintptr)box, "a pin of the element reports its address");
+            int now = keptBeside((nuint)address);
+            compacted = now < seen;
+            seen = now;
+        }
+
+        Assert.IsTrue(compacted, "no compaction was seen");
+
+        List<object> after = offered((nuint)address);
+        List<object> expected = [];
+
+        for (int i = added.Count - 1; i >= 0; i--)
+            expected.Add(added[i]);
+
+        expected.AddRange(before);
+        // By reference: two pointer boxes at one address are Equal, as Go's pointers are.
+        Assert.AreEqual(expected.Count, after.Count, "a compaction changed how many live boxes a reader is offered");
+
+        for (int i = 0; i < expected.Count; i++)
+            Assert.AreSame(expected[i], after[i], $"a compaction changed the box a reader is offered at place {i}");
+        Assert.AreSame(after[0], (ж<byte>)address, "the number reader answers the latest box after a compaction");
+
+        foreach (object one in after)
+            Assert.AreSame(one, ManagedPointerTokens.ResolveWhere((nuint)address, box => ReferenceEquals(box, one) ? box : null));
+
+        GC.KeepAlive(boxes);
+        GC.KeepAlive(buffer);
+    }
+
+    // In its own frame, so the boxes a caller drops are not kept alive by this one.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static List<ж<byte>?> pinBoxes(slice<byte> buffer, int count)
+    {
+        List<ж<byte>?> boxes = new(count);
+
+        for (int i = 0; i < count; i++)
+        {
+            ж<byte> box = Ꮡ(buffer, 0);
+            ManagedPointerTokens.RegisterPinned((nuint)(uintptr)box, box);
+            boxes.Add(box);
+        }
+
+        return boxes;
+    }
+
+    // Every live box ResolveWhere offers for the number, in its order, each once: the answer any caller's accept picks
+    // from. A box offered twice gives the same answer both times, so its first place is the one that counts. Kept by
+    // reference, since boxes at one address are Equal.
+    private static List<object> offered(nuint address)
+    {
+        List<object> order = [];
+
+        ManagedPointerTokens.ResolveWhere(address, box =>
+        {
+            if (!order.Exists(one => ReferenceEquals(one, box)))
+                order.Add(box);
+
+            return null;
+        });
+
+        return order;
+    }
+
+    private static int keptBeside(nuint address)
+    {
+        const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+        IDictionary displaced = (IDictionary)typeof(ManagedPointerTokens).GetField("s_displaced", Any)!.GetValue(null)!;
+        object list = displaced[address]!;
+
+        return (int)list.GetType().GetField("Count", Any)!.GetValue(list)!;
     }
 }
