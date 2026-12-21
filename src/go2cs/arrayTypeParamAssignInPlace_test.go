@@ -184,6 +184,18 @@ func faHolder[B ~[3]int](h, k holder[B], v int) int {
 	return h.row[2]
 }
 
+func faHolderSwap[B ~[3]int](h, k holder[B]) (holder[B], holder[B]) {
+	h, k = k, h
+	return h, k
+}
+
+type box[T any] struct{ v T }
+
+func faBoxSwap[T any](a, b box[T]) (box[T], box[T]) {
+	a, b = b, a
+	return a, b
+}
+
 func faHolderInst(v int) int {
 	h, k := holder[[3]int]{n: 1}, holder[[3]int]{n: 5}
 	s := h.row[:]
@@ -207,6 +219,8 @@ func main() {
 	_ = faSelect(ch)
 	_ = faHolder(holder[[3]int]{n: 1}, holder[[3]int]{n: 5}, 6)
 	_ = faHolderInst(6)
+	_, _ = faHolderSwap(holder[[3]int]{n: 1}, holder[[3]int]{n: 5})
+	_, _ = faBoxSwap(box[[2]int]{}, box[[2]int]{})
 	_ = pair(z)
 }
 `)
@@ -241,6 +255,10 @@ func main() {
 		// AssignFrom (which copies the array field in place) as an instantiated one already does.
 		{"faHolder", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
 		{"faHolderInst", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
+		// A swap of such structs copies its operands, as faSwap's does: the first in-place copy would otherwise overwrite
+		// the storage the second one reads. A field of an unconstrained type parameter may hold an array too.
+		{"faHolderSwap", []string{"= (k.ΔClone(), h.ΔClone());"}, []string{"= (k, h);"}},
+		{"faBoxSwap", []string{"= (b.ΔClone(), a.ΔClone());"}, []string{"= (b, a);"}},
 	}
 
 	for _, arm := range arms {
