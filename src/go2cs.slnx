@@ -810,6 +810,8 @@
     <Project Path="tests/Behavioral/ForeignEmbedSealedMarker/pb/ForeignEmbedSealedMarker.pb.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericClosedAdapterPairs/ForeignGenericClosedAdapterPairs.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericClosedAdapterPairs/lib/ForeignGenericClosedAdapterPairs.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericEmbedField/ForeignGenericEmbedField.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericEmbedField/boxlib/ForeignGenericEmbedField.boxlib.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/ForeignGenericOpenInterfaceCast.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/cache/ForeignGenericOpenInterfaceCast.cache.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/lib/ForeignGenericOpenInterfaceCast.lib.csproj" />
@@ -841,6 +843,7 @@
     <Project Path="tests/Behavioral/ForeignPairNumericConv/ForeignPairNumericConv.csproj" />
     <Project Path="tests/Behavioral/ForeignPairNumericConv/convlib/ForeignPairNumericConv.convlib.csproj" />
     <Project Path="tests/Behavioral/ForeignPtrEmbedIfaceLib/ForeignPtrEmbedIfaceLib.csproj" />
+    <Project Path="tests/Behavioral/ForeignPtrEmbedIfaceStd/ForeignPtrEmbedIfaceStd.csproj" />
     <Project Path="tests/Behavioral/ForeignPtrEmbedIfaceUser/ForeignPtrEmbedIfaceUser.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/ForeignPointerImplementSuppression.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/shade/ForeignPointerImplementSuppression.shade.csproj" />
