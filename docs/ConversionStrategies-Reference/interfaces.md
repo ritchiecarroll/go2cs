@@ -2596,10 +2596,27 @@ internal partial interface newDNS_R0 /*dyn*/ {
 }
 ```
 
-One direction is NOT covered: assigning the generic field back to the concrete lift (`var q
-interface{ query(string) (string, bool) } = c.permitted`) is a base-to-derived conversion C# does not
-make implicitly. crypto/x509 never does it. It closes when a Go type identity becomes ONE C# type (the
-generic lift as the dyn name for every structurally identical shape), which retires these partial parts.
+Every other value takes the route a declared generic interface's conversions take. A conversion reads the slot's
+type where the type arguments are already substituted (`held[int]{src: c}` converts `c` to `interface{ Get() int }`),
+so the converter finds the declaration by its method's position, reads the arguments from the method signatures, and
+names the lift at them: `new intsжheld_src(Ꮡ(new ints(8)))` with its record `GoImplement<ints, held_src<nint>>`, and
+inside generic code the open pair, `GoImplement(typeof(counter<>), typeof(held_src<>), Pointer = true)`:
+
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.go:95 -->
+```go
+func (c *counter[T]) hold() held[T]  { return held[T]{src: c} }
+```
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.cs.target:104 -->
+```csharp
+internal static held<T> hold<T>(this ж<counter<T>> Ꮡc) { return new held<T>(src: new counterжheld_src<T>(Ꮡc)); }
+```
+The generic field's value read back into the closed shape (`var q interface{ Get() int } = h.src`), or passed to
+another declaration's parameter, takes the interface-to-interface adapter (`held_srcᴠread_s<nint>.ᐧFrom(h.src)`).
+An interface another package writes in place over its type parameters publishes no name for its lift, so a conversion
+to it stops with the unresolved-type message. (Guarded by `GenericInPlaceInterface`, output-compared to Go, and by
+`TestInPlaceInterfaceReadsItsArguments`.)<!-- 2026-12-21, P1 pair E item 5: the slot's instantiated type carried no
+name, so each such conversion wrote the Go text and the run was refused; the read back into the closed shape was
+CS0266 and stood here as not covered. -->
 (Guarded by `GenericLiftedInterfaceField`: two instantiations, value and pointer receivers, a value
 called through both its concrete interface and the generic field, and Go's structural assertion on the
 field, output-compared to Go; and by `TestLiftedInterfaceFieldOfAGenericStructCarriesItsTypeParameters`.)

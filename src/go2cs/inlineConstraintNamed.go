@@ -477,7 +477,7 @@ func resetInlineConstraintState() {
 	inlineConstraintLiftsLock.Unlock()
 
 	declaredCapturedInterfacesLock.Lock()
-	declaredCapturedInterfaces = map[*types.Info]map[token.Pos]*types.Interface{}
+	declaredCapturedInterfaces = map[*types.Info]map[token.Pos]capturedInterface{}
 	declaredCapturedInterfacesLock.Unlock()
 
 	deferredConstraintRecordsLock.Lock()

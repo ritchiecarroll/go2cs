@@ -177,6 +177,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 	// An interface written in place over a type parameter is the generic interface it lifts to, at this site's
 	// arguments (`held_s<nint>`).
+	if v.liftDerivesFieldInterface(interfaceType, targetType) {
+		return exprResult
+	}
+
 	interfaceType, targetType = v.anonymousInterfaceNamed(interfaceType), v.anonymousInterfaceNamed(targetType)
 
 	interfaceTypeName := v.interfaceSlotTypeName(interfaceType)
@@ -2591,6 +2595,11 @@ func (v *Visitor) interfaceElementTakesAdapter(declared, actual types.Type) bool
 	}
 
 	interfaceType, targetType := interfaceAliasTarget(types.Unalias(declared)), types.Unalias(actual)
+
+	if v.liftDerivesFieldInterface(interfaceType, targetType) {
+		return false
+	}
+
 	interfaceType, targetType = v.anonymousInterfaceNamed(interfaceType), v.anonymousInterfaceNamed(targetType)
 	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
 

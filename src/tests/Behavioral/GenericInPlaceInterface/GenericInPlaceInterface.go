@@ -10,6 +10,7 @@ func main() {
 	fields()
 	parameters()
 	between()
+	back()
 	pairs()
 }
 
@@ -48,7 +49,34 @@ func between() {
 	fmt.Println(h.src.Get(), h.src == g)
 	var a any = h.src
 	fmt.Println(a.(getter[int]).Get())
+	o := held[int]{src: h.src}
+	fmt.Println(o.src == h.src)
+	q := made()
+	h.src = q
+	fmt.Println(h.src.Get(), h.src == q, read[int](q))
 }
+
+// made's result is the same Go type as held[int]'s field, written with no type parameter.
+func made() interface{ Get() int } { return &ints{14} }
+
+// The generic field's value moves back into slots of the closed shape, and of another generic declaration's.
+func back() {
+	h := held[int]{src: &ints{15}}
+	var q interface{ Get() int } = h.src
+	b := box{src: h.src}
+	fmt.Println(q.Get(), b.src.Get(), q == h.src, take(h.src), again(h).Get())
+	list := []interface{ Get() int }{h.src, q}
+	named := map[string]interface{ Get() int }{"a": h.src}
+	fmt.Println(list[0] == list[1], named["a"].Get())
+	several := []held[int]{{src: q}, {q}, {&ints{16}}}
+	fmt.Println(several[0].src.Get(), several[1].src == q, several[2].src.Get())
+}
+
+type box struct{ src interface{ Get() int } }
+
+func take(x interface{ Get() int }) int { return x.Get() }
+
+func again[T any](h held[T]) interface{ Get() T } { return h.src }
 
 func pairs() {
 	p := pair[string, int]{conv: table{"a": 1, "b": 2}}

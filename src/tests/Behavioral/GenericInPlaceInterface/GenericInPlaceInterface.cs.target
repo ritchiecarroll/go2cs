@@ -8,6 +8,7 @@ internal static void main() {
     fields();
     parameters();
     between();
+    back();
     pairs();
 }
 
@@ -45,7 +46,43 @@ internal static partial void between() {
     fmt.Println(h.src.Get(), AreEqual(h.src, g));
     any a = h.src;
     fmt.Println(a._<getter<nint>>().Get());
+    var o = new held<nint>(src: h.src);
+    fmt.Println(AreEqual(o.src, h.src));
+    var q = made();
+    h.src = q;
+    fmt.Println(h.src.Get(), AreEqual(h.src, q), read<nint>(made_R0ᴠread_s.ᐧFrom(q)));
 }
+
+internal partial interface made_R0 /*dyn*/ {
+    new nint Get();
+}
+
+internal static made_R0 made() { return new intsжmade_R0(Ꮡ(new ints(14))); }
+
+internal static partial void back() {
+    var h = new held<nint>(src: new intsжheld_src(Ꮡ(new ints(15))));
+    made_R0 q = held_srcᴠmade_R0.ᐧFrom(h.src);
+    var b = new box(src: held_srcᴠmade_R0.ᐧFrom(h.src));
+    fmt.Println(q.Get(), b.src.Get(), AreEqual(q, h.src), take(held_srcᴠmade_R0.ᐧFrom(h.src)), again(h).Get());
+    var list = slice<made_R0>([held_srcᴠmade_R0.ᐧFrom(h.src), q]);
+    var named = new map<@string, made_R0>{["a"] = held_srcᴠmade_R0.ᐧFrom(h.src)};
+    fmt.Println(AreEqual(list[0], list[1]), named["a"].Get());
+    var several = slice<held<nint>>([new(src: q), new(q), new(new intsжheld_src(Ꮡ(new ints(16))))]);
+    fmt.Println(several[0].src.Get(), AreEqual(several[1].src, q), several[2].src.Get());
+}
+
+
+partial struct box {
+    internal made_R0 src;
+}
+
+internal static partial nint take(made_R0 x) { return x.Get(); }
+
+internal partial interface again_R0<T> /*dyn*/ {
+    T Get();
+}
+
+internal static again_R0<T> again<T>(held<T> h) { return held_srcᴠagain_R0<T>.ᐧFrom(h.src); }
 
 internal static partial void pairs() {
     var p = new pair<@string, nint>(conv: new table(new map<@string, nint>{["a"] = 1, ["b"] = 2}));
@@ -93,7 +130,7 @@ partial interface getter<T> {
 partial interface held_src<T> /*dyn*/ {
     T Get();
 }
-
+partial interface made_R0 : held_src<nint> {}
 
 
 partial struct held<T> {

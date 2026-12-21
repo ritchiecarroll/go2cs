@@ -28,11 +28,18 @@ import (
 // declaredCapturedInterfaces indexes, for one package's type information, the interfaces written in place over type
 // parameters by the position of their first explicit method.
 var (
-	declaredCapturedInterfaces     = map[*types.Info]map[token.Pos]*types.Interface{}
+	declaredCapturedInterfaces     = map[*types.Info]map[token.Pos]capturedInterface{}
 	declaredCapturedInterfacesLock sync.Mutex
 )
 
-func capturedInterfacesOf(info *types.Info) map[token.Pos]*types.Interface {
+// capturedInterface is one such interface; field reports that it is the type of a field of a generic struct, whose
+// closed instantiations the package's concrete lifts of the shape derive (writeLiftedInterfaceBaseMarkers).
+type capturedInterface struct {
+	iface *types.Interface
+	field bool
+}
+
+func capturedInterfacesOf(info *types.Info) map[token.Pos]capturedInterface {
 	declaredCapturedInterfacesLock.Lock()
 	defer declaredCapturedInterfacesLock.Unlock()
 
@@ -40,7 +47,7 @@ func capturedInterfacesOf(info *types.Info) map[token.Pos]*types.Interface {
 		return index
 	}
 
-	index := map[token.Pos]*types.Interface{}
+	index := map[token.Pos]capturedInterface{}
 
 	for expr, value := range info.Types {
 		if _, written := expr.(*ast.InterfaceType); !written {
@@ -48,7 +55,38 @@ func capturedInterfacesOf(info *types.Info) map[token.Pos]*types.Interface {
 		}
 
 		if iface, ok := value.Type.(*types.Interface); ok && iface.NumExplicitMethods() > 0 && len(liftCapturedTypeParams(iface)) > 0 {
-			index[iface.ExplicitMethod(0).Pos()] = iface
+			index[iface.ExplicitMethod(0).Pos()] = capturedInterface{iface: iface}
+		}
+	}
+
+	for _, obj := range info.Defs {
+		typeName, ok := obj.(*types.TypeName)
+
+		if !ok || typeName.IsAlias() {
+			continue
+		}
+
+		named, ok := typeName.Type().(*types.Named)
+
+		if !ok || named.TypeParams().Len() == 0 {
+			continue
+		}
+
+		structType, ok := named.Underlying().(*types.Struct)
+
+		if !ok {
+			continue
+		}
+
+		for i := range structType.NumFields() {
+			if iface, ok := structType.Field(i).Type().(*types.Interface); ok && iface.NumExplicitMethods() > 0 {
+				position := iface.ExplicitMethod(0).Pos()
+
+				if declared, ok := index[position]; ok && declared.iface == iface {
+					declared.field = true
+					index[position] = declared
+				}
+			}
 		}
 	}
 
@@ -72,10 +110,10 @@ func (v *Visitor) anonymousInterfaceNamed(t types.Type) types.Type {
 		return t
 	}
 
-	captured := liftCapturedTypeParams(declared)
+	captured := liftCapturedTypeParams(declared.iface)
 	bound := make(map[*types.TypeParam]types.Type, len(captured))
 
-	if !bindTypeParams(declared, iface, bound) {
+	if !bindTypeParams(declared.iface, iface, bound) {
 		return t
 	}
 
@@ -91,13 +129,35 @@ func (v *Visitor) anonymousInterfaceNamed(t types.Type) types.Type {
 		args[i] = arg
 	}
 
-	origin, _ := v.inlineConstraintOrigin(declared, captured, "")
+	origin, _ := v.inlineConstraintOrigin(declared.iface, captured, "")
 
 	if instance, err := types.Instantiate(nil, origin, args, false); err == nil {
 		return instance
 	}
 
 	return t
+}
+
+// liftDerivesFieldInterface reports whether a value of the anonymous interface type source stands in the slot as it is:
+// both are one Go type, the slot is a field of a generic struct, and source is written in this package with no type
+// parameter, so its own lift derives the field's at this instantiation (writeLiftedInterfaceBaseMarkers).
+func (v *Visitor) liftDerivesFieldInterface(slot, source types.Type) bool {
+	slotIface, ok := slot.(*types.Interface)
+
+	if !ok || slotIface.NumExplicitMethods() == 0 || v.info == nil || !types.Identical(slot, source) {
+		return false
+	}
+
+	sourceIface, ok := source.(*types.Interface)
+
+	if !ok || sourceIface.ExplicitMethod(0).Pkg() != v.pkg {
+		return false
+	}
+
+	declared := capturedInterfacesOf(v.info)
+	_, sourceCaptured := declared[sourceIface.ExplicitMethod(0).Pos()]
+
+	return declared[slotIface.ExplicitMethod(0).Pos()].field && !sourceCaptured
 }
 
 // bindTypeParams reads declared against actual, an instantiation of it, and adds each type parameter's argument to

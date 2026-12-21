@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b476574282920696e747d", "made_R0")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -38,15 +39,19 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(counter<>), typeof(held_src<>), Pointer = true)]
 [assembly: GoImplement(typeof(getter<>), typeof(held_src<>))]
+[assembly: GoImplement(typeof(held_src<>), typeof(again_R0<>))]
 [assembly: GoImplement(typeof(held_src<>), typeof(getter<>))]
 [assembly: GoImplement(typeof(held_src<>), typeof(read_s<>))]
 [assembly: GoImplement(typeof(inverse<,>), typeof(pair_conv<,>), Pointer = true, InterfaceArguments = new[] { 1, 0 })]
 [assembly: GoImplement(typeof(value<>), typeof(held_src<>))]
 [assembly: GoImplement<counter<@string>, read_s<@string>>(Pointer = true)]
 [assembly: GoImplement<counter<nint>, held_src<nint>>(Pointer = true)]
+[assembly: GoImplement<held_src<nint>, made_R0>]
 [assembly: GoImplement<ints, held_src<nint>>(Pointer = true)]
+[assembly: GoImplement<ints, made_R0>(Pointer = true)]
 [assembly: GoImplement<ints, readAll_s<nint>>(Pointer = true)]
 [assembly: GoImplement<ints, read_s<nint>>(Pointer = true)]
+[assembly: GoImplement<made_R0, read_s<nint>>]
 [assembly: GoImplement<table, pair_conv<@string, nint>>]
 [assembly: GoImplement<value<@string>, read_s<@string>>]
 // </InterfaceImplementations>
@@ -66,7 +71,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericInPlaceInterface.go", "GenericInPlaceInterface.cs", "AAYSgoKCgqaCgoKCgoKCgoKCgoKCgoKCgqaCgqiCgoKCgoKCgqaCgoKCgoKC+pSSoOiU2AATENQADBKAgOiigoKm")]
+[assembly: GoPositionMap("GenericInPlaceInterface.go", "GenericInPlaceInterface.cs", "AAYSgoKCgoKmgoKCgoKCgoKCgoKCgoKCgoKmgoKogoKCgoKCgoKCgoKCguiWgoKCgoKCgoKC+tSUgoKCgoKCgvqUkqDolNgAExDUAAwSgIDoooKCpg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,11 +87,14 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface again_R0<T> {}
     internal partial interface getter<T> {}
     internal partial interface held_src<T> {}
+    internal partial interface made_R0 {}
     internal partial interface pair_conv<K, V> {}
     internal partial interface readAll_s<T> {}
     internal partial interface read_s<T> {}
+    internal partial struct box {}
     [GoValueClone("v")] internal partial struct counter<T> {}
     internal partial struct held<T> {}
     internal partial struct ints {}
