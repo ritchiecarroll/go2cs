@@ -1392,3 +1392,71 @@ func TestShapeWitnessMethodUsingsSitInsideTheNamespace(t *testing.T) {
 		t.Errorf("a whole-package write with no pair left kept the using, want the file as it was:\n%s", join(rebuilt))
 	}
 }
+
+// TestShapeWitnessMethodUsingsKeepTheFilesNamesBound: the usings sit inside the package's namespace, where they are read
+// before the enclosing ones. A go/* package in the import closure makes `go` the namespace go.go there, so the using is
+// rooted (CS0234 before). A root-level class the body names bare is rooted when an imported host namespace holds a class
+// of its name (`typeof(flag_package)` bound to that one, silently), and only then: a name the file's namespace declares,
+// one no host shares, a qualified one and an [assembly:] record above the namespace stay as written.
+func TestShapeWitnessMethodUsingsKeepTheFilesNamesBound(t *testing.T) {
+	previousQualified, previousChildren, previousNamespace := packageQualifiedNamespaces, packageChildNamespaces, packageNamespace
+
+	t.Cleanup(func() {
+		packageQualifiedNamespaces, packageChildNamespaces, packageNamespace = previousQualified, previousChildren, previousNamespace
+		resetShapeWitnessState()
+	})
+
+	join := func(lines []string) string { return strings.Join(lines, "\n") }
+
+	packageNamespace = "go.app.client"
+	packageChildNamespaces = map[string]bool{"go.app": true, "go.app.meta": true, "go.app.client": true}
+	packageQualifiedNamespaces = map[string]bool{
+		"go.flag_package": true, "go.app.meta.flag_package": true,
+		"go.io_package": true, "go.app.meta.io_package": true, "go.app.client.io_package": true,
+		"go.strings_package": true, "go.app.meta.v1_package": true,
+	}
+
+	file := func(using, flag string) []string {
+		return []string{
+			"[assembly: GoImplement<named, flag_package.Value>]",
+			"namespace go.app.client;",
+			"",
+			using,
+			"",
+			"// flag_package in a comment",
+			"    [GoInit] internal static void a() => builtin.initPackage(typeof(" + flag + "));",
+			"    pair(" + flag + "," + flag + ".Value, io_package.Reader, strings_package.Builder, app.meta.flag_package.F)",
+		}
+	}
+
+	written := func(lines []string) []string { return append(append([]string(nil), lines[:3]...), lines[5:]...) }
+
+	shapeWitnessMethodNamespaces["go.app.meta"] = true
+
+	want := file("using go.app.meta;", "global::go.flag_package")
+
+	if got := applyShapeWitnessMethodUsings(written(file("", "flag_package")), nil); join(got) != join(want) {
+		t.Errorf("written as:\n%s\nwant:\n%s", join(got), join(want))
+	}
+
+	packageChildNamespaces["go.go"] = true
+
+	want = file("using global::go.app.meta;", "global::go.flag_package")
+	shadowed := applyShapeWitnessMethodUsings(written(file("", "flag_package")), nil)
+
+	if join(shadowed) != join(want) {
+		t.Errorf("beside a go/* package, written as:\n%s\nwant:\n%s", join(shadowed), join(want))
+	}
+
+	if again := applyShapeWitnessMethodUsings(append([]string(nil), shadowed...), nil); join(again) != join(want) {
+		t.Errorf("a second write moved the file:\n%s", join(again))
+	}
+
+	// A merging write with no pair of its own reads the host namespaces from the usings it keeps.
+	prior := shapeWitnessMethodUsingLines(shadowed)
+	resetShapeWitnessState()
+
+	if merged := applyShapeWitnessMethodUsings(written(file("", "flag_package")), prior); join(merged) != join(want) {
+		t.Errorf("a merging write left a captured name bare (%v):\n%s", prior, join(merged))
+	}
+}

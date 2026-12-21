@@ -881,14 +881,23 @@ using go.WitnessForeignMethodHost.apimachinery.meta;
 
 The `using` sits inside the namespace rather than with the compilation-unit directives, because the file's
 `[assembly:]` records name package classes bare: there, a package in an imported namespace named like a standard
-one (a local `fmt`) made those names ambiguous (CS0104), while inside the namespace a member of it is found before
-any `using`.
+one (a local `fmt`) made those names ambiguous (CS0104). Inside the namespace the usings are read after its own
+members and before the enclosing namespaces, so the rest of the file may still name a root-level class bare unless an
+imported namespace has a class of that name: there the class is written from the root. A package that imports the
+standard `flag` beside a package `flag` in `metav1`'s namespace is the case. The `using` is rooted too where a
+`go/*` import (`go/token`) puts a namespace `go` inside the root one:
+
+<!-- source: src/tests/Behavioral/WitnessForeignMethodHost/client/tools/events/package_info.cs:85 -->
+```csharp
+    [GoInit] internal static void initᴛᴛimportꓸflag() => builtin.initPackage(typeof(global::go.flag_package));
+```
 
 A namespace that is the package's own or encloses it is already in scope and gets no line. Two imported namespaces
 may each hold a package class of the same name (`v1_package` here): the pair names `E` from the global root, so only
 the extension lookup reads the usings. Guarded by the `WitnessForeignMethodHost` behavioral test (a pair over
 `*metav1.ObjectMeta`, and one over a second package `v1`'s `*Pod` that promotes those methods from an embedded
-`ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061).
+`ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061), whose `events` package has
+the two shadowing imports.
 
 ### Another package's witness declaration takes its pair, or its dynamic witness `IΔshapeDyn`
 

@@ -31,6 +31,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -2916,7 +2917,10 @@ func typeListTypes(list *types.TypeList) []types.Type {
 // inside that namespace only. With the compilation-unit directives it also reached the [assembly:] records, which name
 // package classes bare (`GoImplement<named, fmt_package.Stringer>`): a host namespace that also holds a package of a
 // standard library package's name (`go.app.fmt_package` beside `go.fmt_package`) made the name ambiguous (CS0104).
-// Inside the namespace, a member of it is found before any using, so `fmt_package` there stays the standard one.
+// Inside the namespace the usings are searched after its own members and BEFORE the enclosing namespaces, so in a
+// package outside the root namespace a bare root-level class name of the body (`typeof(flag_package)`) would bind to an
+// imported host namespace's class of the same name; rootCapturedPackageClasses roots those names. The usings themselves
+// are rooted when a go/* package shadows the root (globalQualifyRooted): inside the namespace `go` is `go.go` then.
 //
 // The lines it owns are the plain namespace usings below the declaration (`using go.app;`, never `using static` or an
 // alias, which the forwarder pass writes there). It writes this run's with prior, the ones a merging write read before
@@ -2947,7 +2951,7 @@ func applyShapeWitnessMethodUsings(packageInfoLines []string, prior []string) []
 	}
 
 	for namespace := range shapeWitnessMethodNamespaces {
-		usings[fmt.Sprintf("using %s;", namespace)] = true
+		usings[fmt.Sprintf("using %s;", globalQualifyRooted(namespace))] = true
 	}
 
 	if !removed && len(usings) == 0 {
@@ -2978,6 +2982,8 @@ func applyShapeWitnessMethodUsings(packageInfoLines []string, prior []string) []
 		return kept
 	}
 
+	rootCapturedPackageClasses(kept[insertIndex:], sorted)
+
 	block := sorted
 
 	if insertIndex >= len(kept) || !strings.HasPrefix(strings.TrimSpace(kept[insertIndex]), "using ") {
@@ -2985,6 +2991,63 @@ func applyShapeWitnessMethodUsings(packageInfoLines []string, prior []string) []
 	}
 
 	return append(kept[:insertIndex:insertIndex], append(block, kept[insertIndex:]...)...)
+}
+
+// packageInfoBareClass matches a package class named without a qualifier: no `.`, `::` or letter comes before it.
+var packageInfoBareClass = regexp.MustCompile(`(^|[^\p{L}\p{N}_.:@])(@?[\p{L}_][\p{L}\p{N}_]*` + PackageSuffix + `)([^\p{L}\p{N}_]|$)`)
+
+// rootCapturedPackageClasses writes each bare package class name in the body of a package_info.cs that one of the method
+// usings would capture as its rooted name, `flag_package` as `global::go.flag_package`. A name is captured when an
+// imported host namespace holds a class of that name beside the root's own and the file's namespace does not: a member of
+// the file's namespace is found before any using. Every other name keeps its bare spelling. Comment and using lines are
+// left alone.
+func rootCapturedPackageClasses(body []string, usingLines []string) {
+	if packageNamespace == RootNamespace {
+		return
+	}
+
+	captured := func(class string) bool {
+		if packageQualifiedNamespaces[packageNamespace+"."+class] || !packageQualifiedNamespaces[RootNamespace+"."+class] {
+			return false
+		}
+
+		for _, line := range usingLines {
+			host := strings.TrimPrefix(strings.TrimSuffix(strings.TrimPrefix(line, "using "), ";"), "global::")
+
+			if packageQualifiedNamespaces[host+"."+class] {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	for i, line := range body {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "//") || strings.HasPrefix(trimmed, "using ") {
+			continue
+		}
+
+		// Two adjacent names share the separator the pattern consumes, so it runs until nothing changes.
+		for {
+			rooted := packageInfoBareClass.ReplaceAllStringFunc(line, func(match string) string {
+				parts := packageInfoBareClass.FindStringSubmatch(match)
+
+				if !captured(parts[2]) {
+					return match
+				}
+
+				return parts[1] + "global::" + RootNamespace + "." + parts[2] + parts[3]
+			})
+
+			if rooted == line {
+				break
+			}
+
+			line = rooted
+		}
+
+		body[i] = line
+	}
 }
 
 // shapeWitnessMethodUsingLines answers the method-host usings below package_info.cs's namespace declaration
