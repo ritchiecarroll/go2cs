@@ -429,6 +429,38 @@ public class ManagedPointerTokenRunningCountTests
         GC.KeepAlive(whole);
     }
 
+    // Two boxes of ONE class at one number that a walk tells apart, so ResolveWhere's one-type shortcut is not for a walk.
+    // An array<T> has no length in its type: Go's (*[4]int)(z) and (*[1]int)(z) are both a box of array<nint> at z's first
+    // element, and the interior walk reads the length from the box's value. The [1] box, pinned last, refuses element 1
+    // ("past the array"); the [4] box, the list's only entry, has it. The last assertion is the control: told that this
+    // accept answers by the type alone, ResolveWhere skips the list and answers nothing. ([0] in place of [1] does not
+    // show it: a zero-length array's box does not answer for its pin, so the [4] box is promoted to the latest.)
+    [TestMethod]
+    public void AWalkIsOfferedAnArrayBoxOfTheLatestsTypeWithAnotherLength()
+    {
+        slice<nint> z = new(new nint[] { 1, 2, 3, 4 });
+        ж<array<nint>> four = go.array<nint>.AliasPointer(z, 4);
+        ж<array<nint>> one = go.array<nint>.AliasPointer(z, 1);
+        nuint number = (nuint)(uintptr)four;
+
+        Assert.AreEqual(number, (nuint)(uintptr)one, "premise: both arrays start at z's first element");
+        Assert.AreSame(four.GetType(), one.GetType(), "premise: the length is not in the box's type");
+        Assert.AreSame(one, ManagedPointerTokens.Resolve(number), "premise: the [1] box is the latest");
+
+        Func<object, object?> second = static box => GoReflect.ResolveInteriorAlias(box, (nuint)IntPtr.Size, typeof(nint), out _);
+        Assert.IsNull(second(one), "premise: a [1]int has no element 1");
+
+        ж<nint>? element = ManagedPointerTokens.ResolveWhere(number, second) as ж<nint>;
+
+        Assert.IsNotNull(element, "the [4] box's element 1 answers the walk");
+        element.Value = 9;
+        Assert.AreEqual((nint)9, z[1], "and it is z's own element");
+        Assert.IsNull(ManagedPointerTokens.ResolveWhere(number, one, second, acceptByTypeAlone: true), "control: the shortcut would lose it");
+
+        GC.KeepAlive(four);
+        GC.KeepAlive(one);
+    }
+
     // Drops the newest `count` boxes and answers their address, read from the latest: converting a box to a number pins it
     // again and makes it the latest. In its own frame, so a Debug build's temporaries keep none of them alive.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
