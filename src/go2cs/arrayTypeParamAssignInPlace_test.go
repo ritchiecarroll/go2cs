@@ -184,6 +184,18 @@ func faHolder[B ~[3]int](h, k holder[B], v int) int {
 	return h.row[2]
 }
 
+func faHolderSwap[B ~[3]int](h, k holder[B]) (holder[B], holder[B]) {
+	h, k = k, h
+	return h, k
+}
+
+type box[T any] struct{ v T }
+
+func faBoxSwap[T any](a, b box[T]) (box[T], box[T]) {
+	a, b = b, a
+	return a, b
+}
+
 func faHolderInst(v int) int {
 	h, k := holder[[3]int]{n: 1}, holder[[3]int]{n: 5}
 	s := h.row[:]
@@ -207,6 +219,8 @@ func main() {
 	_ = faSelect(ch)
 	_ = faHolder(holder[[3]int]{n: 1}, holder[[3]int]{n: 5}, 6)
 	_ = faHolderInst(6)
+	_, _ = faHolderSwap(holder[[3]int]{n: 1}, holder[[3]int]{n: 5})
+	_, _ = faBoxSwap(box[[2]int]{}, box[[2]int]{})
 	_ = pair(z)
 }
 `)
@@ -241,6 +255,10 @@ func main() {
 		// AssignFrom (which copies the array field in place) as an instantiated one already does.
 		{"faHolder", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
 		{"faHolderInst", []string{"h.AssignFrom(k);"}, []string{"h = k"}},
+		// A swap of such structs copies its operands, as faSwap's does: the first in-place copy would otherwise overwrite
+		// the storage the second one reads. A field of an unconstrained type parameter may hold an array too.
+		{"faHolderSwap", []string{"= (k.ΔClone(), h.ΔClone());"}, []string{"= (k, h);"}},
+		{"faBoxSwap", []string{"= (b.ΔClone(), a.ΔClone());"}, []string{"= (b, a);"}},
 	}
 
 	for _, arm := range arms {
@@ -293,6 +311,19 @@ func adSliceElem[B ~[3]int](ss []B, v int) int {
 	return ss[1][2]
 }
 
+type elem struct{ v int }
+
+func (e *elem) set(v int) { e.v = v }
+
+type owner[A ~[2]elem] struct{ arr A }
+
+func (o *owner[A]) adRecvLeaf(i, v int) {
+	q := &o.arr[i].v
+	*q = v
+}
+
+func (o *owner[A]) adRecvValue(i int) func(int) { return o.arr[i].set }
+
 func adLocal[A ~[2]B, B ~[3]int](a A, v int) int {
 	q := &a[1][2]
 	*q = v
@@ -305,6 +336,9 @@ func main() {
 	_ = adNested(nest[[3]int]{}, 7)
 	_ = adSliceElem([][3]int{{}, {}}, 6)
 	_ = adLocal([2][3]int{}, 5)
+	o := &owner[[2]elem]{}
+	o.adRecvLeaf(0, 4)
+	o.adRecvValue(1)(3)
 }
 `)
 
@@ -321,6 +355,10 @@ func main() {
 		{"adNested", []string{"var q = Ꮡx.Ꮡh.Ꮡrow.at<nint>(2);"}, []string{"Ꮡ(x.h.row[2])"}},
 		// A slice element: through the element's box, as a concrete one is (`Ꮡ(ss, 1).at<nint>(2)`).
 		{"adSliceElem", []string{"Ꮡ(ss, 1).at<nint>(2);"}, []string{"Ꮡ(ss[1][2])"}},
+		// Under a pointer receiver the field's box is the receiver's, so the method takes the box as its receiver. A
+		// `this ref` receiver has none, and the address named a box nothing declared (CS0103).
+		{"adRecvLeaf", []string{"this ж<owner<A>> Ꮡo", "Ꮡo.Ꮡarr.at<elem>(i)"}, []string{"this ref owner<A> o"}},
+		{"adRecvValue", []string{"this ж<owner<A>> Ꮡo", "Ꮡo.Ꮡarr.at<elem>(i).set"}, []string{"this ref owner<A> o"}},
 		// A local's element already took its box; its spelling does not move.
 		{"adLocal", []string{"Ꮡa.at<B>(1).at<nint>(2);"}, nil},
 	}
