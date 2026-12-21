@@ -418,6 +418,7 @@
     <None Include="$(MSBuildThisFileDirectory)genericInterfaceRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericLiftKnownIssuesPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericLiftedInterfaceField_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericNamedBasicBase_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericSourceAdapter_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericTypeAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)globalAddressOperations.go" />

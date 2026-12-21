@@ -471,9 +471,14 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// the basic underlying (`/*@string*/`, `/*num:int64*/`), and none of the base's methods, as Go
 		// has it. Wrapping the named base left it neither string- nor number-like: string(x), len(x),
 		// int64(x) and x+1 did not compile, and fmt printed it as a struct ("{sha256:abc}").
-		if selector, ok := typeSpecType.(*ast.SelectorExpr); ok {
+		//
+		// Over an INSTANTIATED generic named basic type, `type UID[T any] ID[T]` with `type ID[T any] int`, or
+		// `type M lib.Key[int, string]`, the defined type takes that same form: the instantiation is a basic
+		// type's name like any other, and a wrapper of it (`/*ID<T>*/`) converted neither to nor from the
+		// number, so int(u) and ID[T](u) did not compile (CS0030).
+		if baseIdent := typeSpecBaseIdent(typeSpecType); baseIdent != nil {
 			if named, ok := types.Unalias(v.info.TypeOf(typeSpecType)).(*types.Named); ok && flattensToBasicUnderlying(named) {
-				v.visitIdent(selector.Sel, identType, name, v.inFunction)
+				v.visitIdent(baseIdent, identType, name, v.inFunction)
 				break
 			}
 		}
@@ -1146,6 +1151,27 @@ var golibAliasSafeNames = map[string]string{
 // type-syntax delimiter (`<`, `(`, `,`, space) - deliberately NOT after `.`, so a package-
 // qualified user type that happens to share a builtin name is left untouched.
 var golibAliasNameExpr = regexp.MustCompile(`(^|[<(, ])(uint8|uint16|uint32|uint64|int8|int16|int32|int64|float32|float64|complex128|rune|any|GoBigConst)\b`)
+
+// typeSpecBaseIdent returns the identifier naming the named type a defined type is written over, through an
+// instantiation's type arguments: `Sel` of `lib.T`, `ID` of `ID[T]`, `Sel` of `lib.Key[K, V]`. It is nil for
+// any other right-hand side.
+func typeSpecBaseIdent(rhs ast.Expr) *ast.Ident {
+	switch expr := rhs.(type) {
+	case *ast.IndexExpr:
+		rhs = expr.X
+	case *ast.IndexListExpr:
+		rhs = expr.X
+	}
+
+	switch expr := rhs.(type) {
+	case *ast.Ident:
+		return expr
+	case *ast.SelectorExpr:
+		return expr.Sel
+	}
+
+	return nil
+}
 
 // getUsingAliasSafeTypeName rewrites golib csproj-alias type names inside a rendered C# type
 // name into forms that resolve in a `using` alias RHS. Applied ONLY when emitting
