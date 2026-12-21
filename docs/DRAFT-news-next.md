@@ -389,5 +389,6 @@
   methods to an interface.** With `type IB = impl.Box[int]`, `struct{ *IB }` assigned to an interface of Box's
   pointer methods did not build (CS1929), nor did `struct{ IP }` with `type IP = impl.Plain` for a value method.
   Both now build and call Box's and Plain's methods, as `struct{ *impl.Box[int] }` and `struct{ impl.Plain }` do.
+  An alias from a third package, `struct{ *mid.IP }`, works the same way.
   <!-- go2cs-gen GetPointerEmbeds SpellsPointerTo and ImplementGenerator soleValueHopForeign; behavioral row
        ForeignAliasPointerEmbed; GenTests ForeignAliasPointerEmbedTests; the A-reviewer's N2, COORD 190127Z. -->
