@@ -3713,11 +3713,25 @@ against its untouched `0xdd` fill).
 (golib's `ElementWindow.TryGet`): the referent is reduced to the same canonical (storage, absolute
 index) pair pointer equality uses — so a pointer taken through a re-sliced view addresses the same absolute element Go's
 would — and the result is a `slice<T>` over that backing with `len == cap == n`, exactly Go's shape.
-A heap box, a struct-field ref, or a REINTERPRETING pointer (a `(*U)(unsafe.Pointer(&b[0]))` over a
-differently-typed array) has no such storage and keeps the snapshot; a `T[]` view over another
-element type does not exist in the managed model.
+A REINTERPRETING pointer to such an element (`(*U)(unsafe.Pointer(&s[i]))`, U another element type)
+aliases too. Where U is the element's size and the layout rule the cast itself is made under admits the
+pair (every pair of reference-free elements, and a one-field wrapper over the element type), golib's
+`ReinterpretWindow.TryGet` reads the element's own array as a `U[]` at the same index, as
+`slice.AliasOfElement` does, so `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` writes through to
+`b` and sees writes to it. Where U is another size the cast takes the pinned-address route, which already
+shared the bytes. A heap box or a struct-field ref has no element storage and keeps the snapshot, and a
+pair of reference-bearing elements the rule does not admit is refused by name. Guarded by GolibTests'
+`UnsafeSliceReinterpretAliasTests`, each case written through the view and read through the source, and the
+reverse, with the values `go run` prints.
+<!-- 2026-12-21, i9 Note A seat (claude/i9-unsafe-slice-alias), ruled by COORD 2026-12-20 ("alias, not refuse").
+     Before it the same-size cast was a FieldRefBox view of one element, which ElementWindow does not take, so
+     unsafe.Slice copied: a probe of eight shapes printed `1 2 8 8` for Go's `255 -56 8 8` (byte read as int8),
+     `3 2` for `30 20` (struct P read as Q), `2 18446744073709551615` for `-9223372036854775808 5` (int64 as
+     uint64) and `0 0` for `65535 9` (array elements), and equals Go on all eight with the window. The guard reads
+     7 of 9 red with ReinterpretWindow neutered and 9 of 9 green with it. The emission does not change. -->
 
-That last exclusion is why `crypto/internal/fips140/subtle/xor_generic.cs` is **hand-owned**
+The snapshot this arm once took for every reinterpreting pointer is why
+`crypto/internal/fips140/subtle/xor_generic.cs` is **hand-owned**
 (`[module: GoManualConversion]`). Its word-at-a-time loop reinterprets the byte slices as
 `[]uintptr` —
 
@@ -3727,7 +3741,7 @@ func words(x []byte) []uintptr {
 }
 ```
 
-— which the converted form can only snapshot, so for every length that is a multiple of 8 the XOR
+— which the converted form then snapshotted, so for every length that is a multiple of 8 the XOR
 went to a detached buffer and `dst` stayed untouched, while other lengths landed only their trailing
 `n % 8` bytes. The hand-owned file does the same reinterpret the managed way,
 `MemoryMarshal.Cast<byte, ulong>` over the slices' own spans — a genuine aliasing view, so the word

@@ -590,3 +590,39 @@ internal static class ElementWindow
         return true;
     }
 }
+
+/// <summary>
+/// The window of <c>unsafe.Slice((*B)(unsafe.Pointer(&amp;s[i]), n)</c>, B another element type of the same size: in Go the
+/// result shares s's array. The cast is a reinterpret view of the element (PointerExtensions.Reinterpret's alias arm), and
+/// <see cref="ElementWindow"/> takes only an element box of T itself, so unsafe.Slice read the n elements into a fresh array:
+/// reads were exact, and a write through either side was not seen through the other. Here the view's chain ROOT is an element
+/// of a real managed array of A, and where the layout rule lets an A be read as a T (ReinterpretAliasing, the rule the view
+/// itself was made under) and the two are ONE size, the array is read as a T[] at the root's index, as slice.AliasOfElement
+/// reads one. A pair the rule refuses, or a root that is not an element, keeps unsafe.Slice's routes after this one. A
+/// generic method on a non-generic class for the reason ElementWindow is one.
+/// </summary>
+internal static class ReinterpretWindow
+{
+    internal static bool TryGet<T>(ж<T> ptr, int length, out slice<T> window)
+    {
+        window = default;
+
+        if (length < 0 || ptr is not IReinterpretView { ReinterpretRoot: not null })
+            return false;
+
+        if (ReinterpretAliasing.UltimateRoot(ptr) is not IReinterpretSource root || root.PointeeSize != Unsafe.SizeOf<T>() ||
+            !ReinterpretAliasing.HoldsForRoot(root, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) ||
+            !root.TryGetElementArray(out Array? backing, out nint absoluteIndex))
+        {
+            return false;
+        }
+
+        if (absoluteIndex < 0 || absoluteIndex + length > backing.Length)
+            return false;
+
+        T[] typed = Unsafe.As<T[]>(backing);
+        window = new slice<T>(typed, absoluteIndex, absoluteIndex + length, absoluteIndex + length);
+
+        return true;
+    }
+}

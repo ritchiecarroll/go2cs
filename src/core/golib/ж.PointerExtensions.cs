@@ -1036,6 +1036,10 @@ internal interface IReinterpretSource
 
     /// <summary>The pointee's storage as bytes, recomputed from the live box on each access (GC-safe, as ValueSlot is).</summary>
     ref byte RawSlot { get; }
+
+    /// <summary>The real managed element array behind the box and the pointee's index in it, as the box's own
+    /// TryGetElementStorage answers it; false for every box that is not an element of one (ReinterpretWindow).</summary>
+    bool TryGetElementArray([NotNullWhen(true)] out Array? backing, out nint index);
 }
 
 public abstract partial class ж<T> : IReinterpretSource
@@ -1047,6 +1051,13 @@ public abstract partial class ж<T> : IReinterpretSource
     bool IReinterpretSource.PointeeContainsReferences => RuntimeHelpers.IsReferenceOrContainsReferences<T>();
 
     ref byte IReinterpretSource.RawSlot => ref Unsafe.As<T, byte>(ref ValueSlot);
+
+    bool IReinterpretSource.TryGetElementArray([NotNullWhen(true)] out Array? backing, out nint index)
+    {
+        bool found = TryGetElementStorage(out T[]? typed, out index);
+        backing = typed;
+        return found;
+    }
 
     // The accessor of a reinterpret view over a chain's ROOT (PointerExtensions.Reinterpret): the root's own storage read as T,
     // through IReinterpretSource, so it needs no type argument for the root's pointee. Static, so two such views of one root
