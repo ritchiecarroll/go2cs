@@ -3391,6 +3391,16 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// excluded — convCallExpr's own type-arg mechanism (the 66be4f914 site) handles a generic call.
 	if !context.isCallExpr && !context.suppressGenericTypeArgs {
 		if _, isFunc := v.info.Uses[selectorExpr.Sel].(*types.Func); isFunc {
+			// A type argument taking the non-self constraint proxy renders the value as a lambda making the proxied call
+			// (nonSelfConstraintProxyFuncValue.go).
+			if _, _, _, proxied := v.constrainedFuncValue(selectorExpr.Sel); proxied {
+				callee := v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, xContexts), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+
+				if wrapper, ok := v.constrainedFuncValueWrapper(selectorExpr, selectorExpr.Sel, callee); ok {
+					return wrapper
+				}
+			}
+
 			if inst, ok := v.info.Instances[selectorExpr.Sel]; ok && inst.TypeArgs != nil && inst.TypeArgs.Len() > 0 {
 				// Erased (pointer-core) callee positions leave the emitted list (see
 				// renderedTypeArgs); a list that erases to empty falls through to the bare form.

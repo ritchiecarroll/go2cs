@@ -1753,6 +1753,46 @@ value stored by value and by pointer, and a type assertion back, output-compared
 <!-- 2026-11-30, P2 hunt 3c shape B: the value partial forwarded to a Get the struct did not declare (CS1929),
 and the converter warned that the promotion could not be recorded. -->
 
+A generic function used as a VALUE has no call site to convert at, so it is written as the call. Where a pointer
+type argument would take the constraint proxy, the element-wise widening or the func-result projection at a call,
+`lib.One[*item]` (or an inferred `var f func(*item) string = lib.One`, or `apply(lib.One, x)`) is a lambda with Go's
+parameter types whose body makes the call the converter makes for `lib.One(x)`:
+
+<!-- source: src/tests/Behavioral/ConstraintFuncValue/main.cs.target:43-48 -->
+```csharp
+    var one = global::go.golib.GoFuncValue.Of<Func<ж<item>, @string>>("ConstraintFuncValue/lib.One[*ConstraintFuncValue.item]", [GoWrapper("One[...]", "ConstraintFuncValue/lib")] (ж<item> ᴛ0) => lib.One<itemжNamerᴾ>(ᴛ0));
+    var pick = global::go.golib.GoFuncValue.Of<Func<ж<item>, ж<item>, ж<item>>>("ConstraintFuncValue/lib.Pick[*ConstraintFuncValue.item]", [GoWrapper("Pick[...]", "ConstraintFuncValue/lib")] (ж<item> ᴛ0, ж<item> ᴛ1) => ((ж<item>)(lib.Pick<itemжNamerᴾ>(ᴛ0, ᴛ1))));
+    Funcꓸꓸꓸ<ж<item>, @string> names = global::go.golib.GoFuncValue.Of<Funcꓸꓸꓸ<ж<item>, @string>>("ConstraintFuncValue/lib.Names[*ConstraintFuncValue.item]", [GoWrapper("Names[...]", "ConstraintFuncValue/lib")] (variadic<ж<item>> ᴛ0) => lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(ᴛ0.slice(), elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
+    Funcꓸꓸꓸ<ж<item>, ж<item>, @string> mix = global::go.golib.GoFuncValue.Of<Funcꓸꓸꓸ<ж<item>, ж<item>, @string>>("ConstraintFuncValue/lib.Mix[*ConstraintFuncValue.item]", [GoWrapper("Mix[...]", "ConstraintFuncValue/lib")] (ж<item> ᴛ0, variadic<ж<item>> ᴛ1) => lib.Mix<itemжNamerᴾ>(ᴛ0, builtin.widen<ж<item>, itemжNamerᴾ>(ᴛ1.slice(), elemᴛ1 => new itemжNamerᴾ(elemᴛ1)).ꓸꓸꓸ));
+    var walk = global::go.golib.GoFuncValue.Of<Func<slice<ж<item>>, @string>>("ConstraintFuncValue/lib.Walk[*ConstraintFuncValue.item]", [GoWrapper("Walk[...]", "ConstraintFuncValue/lib")] (slice<ж<item>> ᴛ0) => lib.Walk<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(ᴛ0, elemᴛ0 => new itemжNamer(elemᴛ0))));
+    var mk = global::go.golib.GoFuncValue.Of<Func<Func<ж<item>>, @string>>("ConstraintFuncValue/lib.Make[*ConstraintFuncValue.item]", [GoWrapper("Make[...]", "ConstraintFuncValue/lib")] (Func<ж<item>> ᴛ0) => lib.Make<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(ᴛ0, elemᴛ0 => new itemжNamer(elemᴛ0))));
+```
+
+The written instantiation, `lib.One<ж<item>>`, fails the constraint (CS0311), and the proxied one's method group does
+not convert to the delegate (CS0123). The parameters are typed so the lambda is valid where nothing gives it a target
+type (`var`). A `...T` parameter widens the pack's own slice (`variadic<T>.slice()`): the caller's slice for a spread,
+nil for no arguments, as at a call. Every widening is a copy, so `GO2CS2006` examines the callee of a func value as it
+does for a call (`reverse used as a func value receives its ns argument as []N at every call through it; …`).
+(Guarded by `ConstraintFuncValue`, two packages, output-compared against `go run`, and
+`TestSliceWideningFuncValueWriteRefused`.)
+<!-- 2026-12-18, C1 NOTE 2 (COORD 20261216T183809Z, ordered 20261218T011919Z): the row failed 11 times at 354c485e9d
+     (CS0311, CS0123, CS8917) with no GO2CS diagnostic. -->
+
+A lambda is a method per site, and a func value's identity is its method, where Go has one function per
+instantiation: `reflect.ValueOf(f).Pointer()` is equal for two sites and for two packages that take `lib.One[*item]`,
+and different for `lib.One[*twin]`. So each lambda is handed to golib's `GoFuncValue.Of` with the instantiation's Go
+name, every package spelled by import path, and the first lambda registered under that name (and that delegate type)
+is the delegate every site gets. A type declared inside a function spells alike in two functions, so a name that
+mentions one also carries its C# name. The lambda carries Go's name for the function, `[GoWrapper("One[...]",
+"ConstraintFuncValue/lib")]`, so `runtime.FuncForPC` reads `ConstraintFuncValue/lib.One[...]` as Go does, and its
+frame is left out of a traceback, as Go leaves out its instantiation wrapper. (Guarded by the same row: equality
+across sites, inferred and explicit, a second instantiation, a second package, the names, and a lookup by `Pointer()`
+in a slice of funcs; and by `TestFuncValueKeySpellsFunctionLocalTypes`.)
+<!-- 2026-12-18, C1 NOTE 2 fold (COORD 20261218T034933Z, the A-reviewer's SHOULD-FIX 1): at ea67a343c7 the row printed
+     `false false false true`, `main.main.func0 main.main.func4 main.main.func17`, `false` and `-1` where Go prints
+     `true true false true`, `ConstraintFuncValue/lib.One[...] ConstraintFuncValue/lib.Walk[...] main.own[...]`, `true`
+     and `1`. -->
+
 A constraint with type TERMS beside its methods (`interface{ ~int; String() string }`) takes its
 implementer as a type argument instead: see
 [A constraint with a type term and methods takes its implementer as a type argument](#a-constraint-with-a-type-term-and-methods-takes-its-implementer-as-a-type-argument).

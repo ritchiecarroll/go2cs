@@ -106,6 +106,9 @@ func resetLoadScopedCaches() {
 
 	packageClassMethodTypes.Clear()
 
+	// A site warned GO2CS2028 is named by its position, which one load's conversion never meets twice across roots.
+	funcValueIdentityWarned.Clear()
+
 	// A foreign package's witness record (its selection, interfaces and pairs) is read from that package's syntax in
 	// THIS load, and its objects mean nothing against another load's.
 	shapeWitnessForeign = map[string]*shapeWitnessForeignPackage{}

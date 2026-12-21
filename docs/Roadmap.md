@@ -240,7 +240,9 @@ converted TypeScript compiler (written in Go) emits what the Go build emits. It 
 linux-arm64 packages.
 
 **Not on the main line yet:** converting the `net` resolver with cgo is planned for a release after 1.26.12.1
-([cgo](#cgo)).
+([cgo](#cgo)). Also planned for a release after that: one C# type for an anonymous struct that several packages spell, so
+a generic function value over one is one function in every package, as in Go
+([Known issues](KnownIssues.md#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages)).
 
 ## Phase 4: validation against Go's own tests
 

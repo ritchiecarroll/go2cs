@@ -253,6 +253,12 @@ const (
 	// through a pointer embed past another package's UNEXPORTED embed. Go binds a copy of the value the method is declared
 	// on, and the converted code cannot name the unexported embed to take it (methodValuePastPointerRefusal.go).
 	diagnosticMethodValuePastPointerRefused = "GO2CS2026"
+
+	// diagnosticFuncValueIdentityAnonymousStruct: a WARNING. A generic function taken as a value, through golib's
+	// GoFuncValue or as a plain instantiation, with a type argument that mentions an anonymous struct. Each
+	// package lifts the struct to its own C# type, so the value taken in two packages is two functions to reflection,
+	// where Go reads one (nonSelfConstraintProxyFuncValue.go, reportFuncValueAnonymousStructTypeArgs).
+	diagnosticFuncValueIdentityAnonymousStruct = "GO2CS2028"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

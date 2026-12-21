@@ -400,3 +400,60 @@ items[0].Name; for _, f = range fs { f() }`) stayed in the element-method set, b
 read `RangeStmt`. The predicate now asks the method object for its declaring receiver (one check that also covers a
 call on an interface value directly), and a range clause's key and value count as non-element assignments. Rows
 `promoted`, `promotedPtr` and `elemMethodRange` hold them; a plant per arm reds exactly its rows.
+
+## 14. A function value (2026-12-18)
+
+COORD 20261216T183809Z, NOTE 2: a function value of an instantiation (`f := lib.Names[*item]`, `g := lib.Mix[*item]`)
+failed CS0311 with no GO2CS diagnostic. The call routes of this design live at the call site, and a function value has
+none. Probing found the same defect on every route, not only the proxy: `lib.Walk[*item]` (the `[]N` widening to the
+constraint) and `lib.Make[*item]` (the func-result projection) emitted the box too, and an INFERRED value (`var f
+func(*item) string = lib.One`, `apply(lib.One, x)`) took the proxy and failed CS0123/CS8917, since the proxy's method
+group does not convert to a delegate over the box.
+
+**The cure** (`nonSelfConstraintProxyFuncValue.go`): the value is a lambda with Go's parameter types whose body is the
+call the converter makes, position by position: a direct `T` passes the box (it converts to the proxy); a `[]T` or
+`...T` widens element-wise (from `ᴛi.slice()` for `...T`); a func-result parameter widens through
+`funcResultWidening`, which the call site now shares instead of carrying its own copy; a result of a proxied `T` casts
+back. A position no call converts declines, leaving the emission as it was.
+
+**GO2CS2006.** Each widening in the lambda is a copy made at every call through the value, so `funcValueWideningSites`
+examines the callee as a call does (`sliceArgWrite`, `callbackBeforeRead`). The defer/go statement checks do not
+apply: the copy is made when the call through the value runs, not when a statement is evaluated. The non-self route's
+refusals by name (`refuseNonSelfConstraintProxies`) already read every instantiation, values included.
+
+Pins, red at `354c485e9d` and green at the cut: the behavioral row `ConstraintFuncValue` (11 compile errors at the base;
+explicit and inferred values, own-package generic, `T` result, variadic with listed, spread, empty and nil arguments,
+`Walk`, `Make`, and the direct calls beside them), and `TestSliceWideningFuncValueWriteRefused` /
+`TestSliceWideningFuncValueReadOnlyConverts`. Not probed: a function value under a SELF-referential proxy.
+
+**Identity (fold, 2026-12-18, COORD 20261218T034933Z).** The A-reviewer's SHOULD-FIX 1: a lambda at every site is a
+method per site, and golib's synthetic PC is keyed on the method, so two sites taking `lib.One[*item]` answered two
+PCs, `runtime.FuncForPC` named the C# lambda (`main.main.func0`), and a lookup by `Pointer()` missed. Go, measured on
+go1.26.12: one PC per instantiation, equal across sites and across two packages, different for `lib.One[*twin]`, named
+`example/lib.One[...]`. The ruling's own example, a static field in a generated holder, gives one delegate per
+ASSEMBLY, and two packages that take the same instantiation would still answer two PCs. So the registry is in golib:
+`GoFuncValue.Of<TFunc>(goName, lambda)` keeps the first lambda registered under the instantiation's Go name (every
+package spelled by import path, `funcValueKey`) per delegate type, and every site and package gets that delegate. A
+type declared in a function spells alike in two functions, so the key then also carries the type's C# name
+(`TestFuncValueKeySpellsFunctionLocalTypes`). The lambda is `[GoWrapper("One[...]", "<path>")]`: FuncForPC reads Go's
+name, and runtime.Callers skips the frame, as Go's traceback skips its instantiation wrapper. Not honoured: an
+ANONYMOUS struct type argument taken in two packages (go2cs lifts it into each package, two C# types, two delegate
+caches); Go would answer one PC. Ruled LOUD (COORD 20261218T045300Z): the conversion warns `GO2CS2028` at such a
+site, once, and at a plain generic func value too, which has the same limit (COORD 20261218T070506Z; one per-file
+pass, `reportFuncValueAnonymousStructTypeArgs`); the cure, one lifted type shared across packages, is queued
+after .5. Correction (2026-12-18, COORD 20261218T085852Z, SHOULD-FIX A): the lift is per FUNCTION, not per
+package, so two functions of ONE package taking the same instantiation also answer two PCs (`anonA`/`anonB` in
+the warning's pin); the warning, KnownIssues and DiagnosticCodes say "within one function". Correction (2026-12-18, C1, found by a full GolibTests run on N1): the registry was a public `go.GoFuncValue` with a per-delegate-type static table, which golib's public-surface, namespace-list and per-type-table guards refuse; it is `go.golib.GoFuncValue` with one table keyed by (delegate type, name), emitted as `global::go.golib.GoFuncValue.Of<…>`, the GoTwin spelling, which no local name can shadow. Census before the warning: 0 sites in std on 5 targets, client-go and behavioral. The same pin found a
+wrapper defect: an anonymous struct written in the instantiation was rendered raw (`struct{A int}`, the converter's
+unresolved-dynamic-type gate failed the run), since the wrapper never converted the written type arguments; it now
+converts them first, as the plain instantiation does, so the struct lifts. Not cured here, and older than this seat:
+an anonymous struct NESTED in a written type argument (`two[int, []*struct{ B string }]`) is not lifted on the plain
+path either, nor one inside a func type in a declaration (`var f func(struct{ D int })`); the gate fails each run by
+name.
+
+The same fold takes two call forms that failed at the base with the same callee path (COORD's NOTES 3 and 4): a
+parenthesized generic callee `(lib.One[*item])(y)` now renders bare (it emitted `(lib.One<ж<item>>)<itemжNamerᴾ>(y)`,
+CS0119), and an untyped `nil` passed to a proxied parameter is cast to the box, `lib.One<itemжNamerᴾ>((ж<item>)(nil))`
+(the proxy converts from the box, and C# chains no second conversion from golib's `nil`: CS1503). The callee guard
+(`instantiation == v.calleeExpr`) is pinned by an explicit-instantiation call in the row: with it off, the call renders
+as the shared lambda followed by type arguments.

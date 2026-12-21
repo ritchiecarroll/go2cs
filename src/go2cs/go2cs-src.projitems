@@ -766,6 +766,8 @@
     <None Include="$(MSBuildThisFileDirectory)noInliningPartialUsing_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nonAsciiPtrCastSlice_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nonSelfConstraintProxy.go" />
+    <None Include="$(MSBuildThisFileDirectory)nonSelfConstraintProxyFuncValue.go" />
+    <None Include="$(MSBuildThisFileDirectory)nonSelfConstraintProxyFuncValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nonSelfConstraintProxyRefusals.go" />
     <None Include="$(MSBuildThisFileDirectory)nonSelfConstraintProxyRefusals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetFeed.go" />

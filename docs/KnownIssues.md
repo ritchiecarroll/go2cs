@@ -3244,6 +3244,30 @@ explicitly before the call, so that in Go too the write does not reach what the 
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
      seat. -->
 
+## A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
+
+**Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
+struct, such as `lib.Pick[*item, struct{ A int }]`, taken in two functions, in one package or two, is two
+functions in the converted program where Go has one: `reflect.ValueOf(f).Pointer()` differs between the two
+functions, and a map keyed by that pointer holds two entries. Within one function every value of it is one
+function, as in Go, and calling it gives Go's result everywhere.
+
+**Cause.** go2cs declares an anonymous struct as a C# type in each function that spells it, so the two functions
+instantiate the function with two different C# types. On the master branch the conversion warns at each such
+function value (`GO2CS2028`), written (`id[struct{ C int }]`) or inferred (`apply(id, struct{ D int }{})`); a call
+is not warned.
+
+**Workaround.** Give the struct a name (`type pair struct{ A int }`) and use the name in both packages.
+<!-- 2026-12-18 (C1, NOTE 2 identity fold, COORD 20261218T045300Z): Go 1.26.12 reads lib.One[T] taken in two
+     packages as one PC, measured in row ConstraintFuncValue for a named argument. The warning is
+     warnFuncValueIdentityAcrossPackages (nonSelfConstraintProxyFuncValue.go), pinned by
+     TestFuncValueWarnsAnAnonymousStructTypeArgument (made red once by removing the call). COORD
+     20261218T070506Z: the plain path (`id<use_type>`, a per-package lift, read from the emission, not measured)
+     warns too, from one per-file pass (reportFuncValueAnonymousStructTypeArgs); red once with the pass off. Census before the
+     warning: std on 5 targets 2 generic func values, 0 with an anonymous struct; client-go 63, 0; behavioral
+     1429 in 1420 modules, 0. The cure, one lifted type shared across packages, is queued for the release after
+     .5 (Roadmap). -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.

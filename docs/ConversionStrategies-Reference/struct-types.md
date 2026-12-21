@@ -1397,6 +1397,9 @@ between two delegate types, so the value is copied into a new delegate of the ta
 copy `(x is {} fnᴛ1 ? new T(fnᴛ1) : null)`. It evaluates `x` once, returns null for a nil value as Go's assignment
 does, and otherwise builds a delegate over the same function (`fnᴛ1` is the pattern variable, a temporary named per
 function; see [A wrapped func value is nil-safe](#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)).
+Reflection reads the copy as that same function, as Go does: `reflect.ValueOf(F(f)).Pointer()` equals `f`'s and no
+other function's, because reflect's token reads the delegate the copy stands for (golib's one unwrap rule,
+`GoFuncPair.Underlying`); guarded by the `FuncConversionIdentity` behavioral test.
 Every assignment site takes it: an
 assignment (`a = plain`), a declaration with a type (`var a F = plain`), a result (`return plain`), a call
 argument, a struct-literal field (an elided element's too, `f: plain` in `[]S{{f: plain}}`), a slice or array

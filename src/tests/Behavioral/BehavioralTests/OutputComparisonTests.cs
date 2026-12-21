@@ -524,6 +524,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstraintAliases() => CheckTarget("ConstraintAliases");
 
     [TestMethod]
+    public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
+
+    [TestMethod]
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
 
     [TestMethod]
@@ -1098,6 +1101,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
+
+    [TestMethod]
+    public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
 
     [TestMethod]
     public void CheckFuncFieldNestedTupleParam() => CheckTarget("FuncFieldNestedTupleParam");

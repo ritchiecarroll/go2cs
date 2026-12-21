@@ -222,6 +222,12 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			return render
 		}
 
+		// A generic function instantiated as a VALUE with a type argument taking the non-self constraint proxy is a
+		// lambda making the proxied call (nonSelfConstraintProxyFuncValue.go).
+		if wrapper, ok := v.constrainedFuncValueInstantiation(indexExpr, indexExpr.X); ok {
+			return wrapper
+		}
+
 		context := DefaultIdentContext()
 		context.isType = true
 
