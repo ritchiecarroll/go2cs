@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using gdlib = go.GenericDefinedForeignShapes.gdlib_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -43,6 +44,12 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<MD<user>, gdlib.ID<user>>(Inverted = false, ValueType = "nint")]
+[assembly: GoImplicitConv<MID<user>, gdlib.UID<user>>(Inverted = false, ValueType = "nint")]
+[assembly: GoImplicitConv<MP, gdlib.ID<user>>(Inverted = false, ValueType = "nint")]
+[assembly: GoImplicitConv<MU<T>, gdlib.ID<T>>(Inverted = true, ValueType = "nint")]
+[assembly: GoImplicitConv<MU<user>, gdlib.ID<user>>(Inverted = true, ValueType = "nint")]
+[assembly: GoImplicitConv<Top<@string>, gdlib.ID<@string>>(Inverted = false, ValueType = "nint")]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
@@ -57,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8wgoKUgoKCgpSCgoKUkoKSgpSCgoKClIKClIKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABhQlIKClIKCgoKUgoKClJKCkoKUgoKCgpSCgpSCgoKCgoKCgoKCgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,8 +81,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct user {}
+    public partial struct MD<T> {}
     public partial struct MID<T> {}
     public partial struct MIntID {}
+    public partial struct MP {}
+    public partial struct MU<T> {}
+    public partial struct Top<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -86,6 +97,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸGenericDefinedForeignShapesꓸgdlib() => builtin.initPackage(typeof(GenericDefinedForeignShapes.gdlib_package));
+    [GoInit] internal static void initᴛᴛimportꓸGenericDefinedForeignShapesꓸgdmid() => builtin.initPackage(typeof(GenericDefinedForeignShapes.gdmid_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
 }

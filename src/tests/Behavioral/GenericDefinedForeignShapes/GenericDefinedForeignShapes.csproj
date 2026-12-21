@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="gdlib/GenericDefinedForeignShapes.gdlib.csproj" />
+    <ProjectReference Include="gdmid/GenericDefinedForeignShapes.gdmid.csproj" />
   </ItemGroup>
 
   <ItemGroup>

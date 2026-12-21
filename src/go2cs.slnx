@@ -847,6 +847,7 @@
     <Project Path="tests/Behavioral/GenericConstraintRecord/GenericConstraintRecord.csproj" />
     <Project Path="tests/Behavioral/GenericDefinedForeignShapes/GenericDefinedForeignShapes.csproj" />
     <Project Path="tests/Behavioral/GenericDefinedForeignShapes/gdlib/GenericDefinedForeignShapes.gdlib.csproj" />
+    <Project Path="tests/Behavioral/GenericDefinedForeignShapes/gdmid/GenericDefinedForeignShapes.gdmid.csproj" />
     <Project Path="tests/Behavioral/GenericDefinedMapChan/GenericDefinedMapChan.csproj" />
     <Project Path="tests/Behavioral/GenericDelegateAdapter/GenericDelegateAdapter.csproj" />
     <Project Path="tests/Behavioral/GenericDelegateAdapter/fnlib/GenericDelegateAdapter.fnlib.csproj" />
