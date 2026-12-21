@@ -74,6 +74,29 @@ internal class PinnedBuffer : IArray<byte>, IDisposable
     /// <summary>Pins <paramref name="src"/>, as <see cref="Of(byte[])"/> does.</summary>
     internal static PinnedBuffer Of(object? src, nint len) => Of(src, (int)len);
 
+    /// <summary>
+    /// Pins <paramref name="backing"/> for a Go array that is the <paramref name="length"/> elements of it from
+    /// <paramref name="low"/>: <see cref="WindowPointer"/> is the address of element <paramref name="low"/>.
+    /// </summary>
+    /// <remarks>
+    /// Only a window that starts past element 0 (array&lt;T&gt;.Alias over a re-sliced slice) is a kind of its own. Every
+    /// other array takes the plain buffer, whose size R6 holds.
+    /// </remarks>
+    internal static PinnedBuffer OfWindow(Array backing, nint low, nint length) =>
+        low == 0 ? Of(backing, length) :
+        PinExtents.Current is null ? new WindowPinnedBuffer(backing, (int)low, (int)length) : new IndexedWindowPinnedBuffer(backing, (int)low, (int)length);
+
+    /// <summary>The index in the pinned array of the first element this pin was taken for.</summary>
+    internal virtual int WindowLow => 0;
+
+    /// <summary>
+    /// The address the pin was taken for: the pinned object's first byte, or element <see cref="WindowLow"/> of a pinned
+    /// array. <see cref="Pointer"/> stays the pinned object's first byte, which is what an offset INTO that object is
+    /// measured from.
+    /// </summary>
+    internal unsafe byte* WindowPointer =>
+        WindowLow is var low and not 0 && PinnedTarget is Array backing ? (byte*)Marshal.UnsafeAddrOfPinnedArrayElement(backing, low) : Pointer;
+
     ~PinnedBuffer()
     {
         Dispose(false);
@@ -303,7 +326,7 @@ internal class PinnedBuffer : IArray<byte>, IDisposable
 /// without a lookup. Only <see cref="PinnedBuffer.Of(byte[])"/> makes one, so a process that never switches the index on
 /// never allocates the extra field.
 /// </summary>
-internal sealed class IndexedPinnedBuffer : PinnedBuffer
+internal class IndexedPinnedBuffer : PinnedBuffer
 {
     // The entry, or s_none when the pin holds no bytes or has left.
     private object? m_extent;
@@ -333,4 +356,16 @@ internal sealed class IndexedPinnedBuffer : PinnedBuffer
         if (extent is not null && extent != s_none)
             PinExtents.Current?.Remove(extent);
     }
+}
+
+/// <summary>The pin of an array window that starts past its backing's first element (<see cref="PinnedBuffer.OfWindow"/>).</summary>
+internal sealed class WindowPinnedBuffer(Array backing, int low, int length) : PinnedBuffer(backing, length)
+{
+    internal override int WindowLow => low;
+}
+
+/// <summary><see cref="WindowPinnedBuffer"/> where the pin-extent index is on. The entry is the whole pinned object.</summary>
+internal sealed class IndexedWindowPinnedBuffer(Array backing, int low, int length) : IndexedPinnedBuffer(backing, length)
+{
+    internal override int WindowLow => low;
 }

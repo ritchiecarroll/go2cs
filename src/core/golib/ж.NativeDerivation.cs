@@ -35,8 +35,10 @@ internal interface IHeldStorage
 
     // TryHeldExtent's storage together with the OBJECT that holds it: the pinned array, which does not move while the pin
     // is held. The key of the unsafe.Pointer word table (GoPointerWords): two views of one Go word reach one object and
-    // one byte offset from its start, whichever box each was derived from.
-    bool TryHeldTarget(out object target, out nuint start, out nuint end);
+    // one byte offset from its first byte, whichever box each was derived from. `origin` is that first byte. It is not
+    // `start` for an array window (`(*[N]T)(s[1:])`), whose storage begins inside the object: an offset into the object is
+    // measured from `origin`, a bounds check from `start`.
+    bool TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end);
 
     // Whether `address` is inside the storage this box holds still (TryHeldExtent).
     bool HeldBytesFromExtent(nuint address) => TryHeldExtent(out nuint start, out nuint end) && address >= start && address < end;

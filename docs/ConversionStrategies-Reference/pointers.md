@@ -3698,6 +3698,12 @@ Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, 
      1150 and 768 defined-type declarations, 4 of 4 found in a repro). Found by the protobuf scope: impl's
      MessageStateOf reads ms.atomicMessageInfo through (*messageState)(p), type messageState MessageState. -->
 
+## The address of an array window is its own element 0
+`p := (*[N]T)(s[k:])` is a window on the slice's whole backing, and `uintptr(unsafe.Pointer(p))` is the address of
+`s[k]`: the pin holds the backing, and the number is the window's element 0 in it (`PinnedBuffer.WindowPointer`). An
+offset into the pinned object is measured from its first byte, `PinnedBuffer.Pointer`, never from the window. A defined
+array type answers the same through its span (`IArray.WindowLow`). Guarded by `ArrayWindowAddress`.
+
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
 `unsafe.Slice`'s last-resort arm *snapshots* the pointee — a `fixed` read copied into a fresh slice

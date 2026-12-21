@@ -116,12 +116,12 @@ public static class GoPointerWords
         nuint address = slot.NativeAddress;
 
         if (NativeDerivation.HeldSource(slot.RetainedSource) is not { } held ||
-            !held.TryHeldTarget(out object target, out nuint start, out nuint end) ||
+            !held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end) ||
             address < start || address + (nuint)IntPtr.Size > end)
             return false;
 
         storage = target;
-        offset = address - start;
+        offset = address - origin;
         return true;
     }
 
@@ -320,7 +320,7 @@ public static class GoPointerWords
         if (NativeDerivation.HeldSource(carried) is not { } held)
             return false;
 
-        if (!held.TryHeldTarget(out object target, out nuint start, out nuint end))
+        if (!held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end))
         {
             // The destination of a copy that carries entries is pinned whether or not it has a table yet.
             if (!ReferenceEquals(held, carried) || held is not INilPointer { PinnableStorage: { } candidate } ||
@@ -329,7 +329,7 @@ public static class GoPointerWords
 
             address = box.NativeArgumentAddress();
 
-            if (!held.TryHeldTarget(out target, out start, out end))
+            if (!held.TryHeldTarget(out target, out origin, out start, out end))
                 return false;
         }
         else if ((address < start || address >= end) && ReferenceEquals(held, carried) && held is IGoReflectBox box &&
@@ -343,7 +343,7 @@ public static class GoPointerWords
             return false;
 
         storage = target;
-        offset = address - start;
+        offset = address - origin;
         return true;
     }
 
