@@ -22,6 +22,22 @@ partial class DP /*ж<global::go.io.fs_package.FileMode>*/;
 
 An alias declared in another package has no syntax in this conversion, so the definition is built from the alias's target type instead. A slice, array, map or channel target emits the same declaration as above, and a pointer target the same pointer class, which a defined type over any named pointer type declares from its target. An interface target becomes a `global using` to the interface, and the empty interface becomes `object`, as any defined type over a named interface does. A func or struct target is refused by name with `GO2CS2023`, because nothing yet builds a delegate or a struct body from a type with no syntax; see [Known Issues](../KnownIssues.md#a-defined-type-over-another-packages-func-or-struct-alias-is-refused). (Guarded by the `DefinedTypeOverLiteralAlias` behavioral test: a defined type over a same-package alias of each of the eight kinds, an alias of an alias and a constant-length array, each beside its literal twin, plus defined types over another package's slice, array, map, channel, pointer and interface aliases with methods on them, and a second file that binds `fs` to another package and declares defined types over the first file's pointer alias and an alias of an interface embedding `fs.DirEntry`; output-compared vs Go.)
 
+**A parenthesized right-hand side declares what the unparenthesized one declares.** Go reads the parentheses in `type PX (lib.ID[int])` as grouping alone, so it is `type PX lib.ID[int]`, and go/types records one type for both spellings. Before anything reads a declaration, the converter removes those parentheses from every type declaration of the load, on the syntax (`normalizeParenTypeSpecsInLoad`, `parenTypeSpec.go`, beside the dereference-operand and range-over-func rewrites), so the declaration takes its unparenthesized twin's form whatever the base is: a named basic type, an instantiation, a struct, a slice, or a function-local type.
+
+<!-- source: src/tests/Behavioral/GenericDefinedForeignShapes/main.cs.target:27-33 -->
+```csharp
+partial struct PID /*num:nint*/;
+
+partial struct PG<T> /*num:nint*/;
+
+partial struct PL /*num:nint*/;
+
+internal partial struct main_PF /*num:float64*/;
+```
+
+Every declaration emitter dispatches on the right-hand side's syntax and none took a parenthesized one: the declaration was the base's type text alone, `(gdlib.ID<nint>)`, an expression at class scope (CS8124), and no wrapper was declared. (Guarded by `GenericDefinedForeignShapes`: `type PID (gdlib.ID[int])`, a generic `type PG[T any] (gdlib.ID[T])`, `type PL (int)` and a function-local `type PF (float64)`, output vs Go; with `parenTypeSpecBase_test.go` over named basic, doubly parenthesized, struct and slice bases.)
+<!-- 2026-12-21, P5, claude/p5-paren-base-decl: NOTE 2 of COORD's 105107Z reading of the UID seat. -->
+
 ## Type Alias Declarations
 For a Go "type alias declaration" the alias matches C# aliasing implemented with the `using` keyword. Since the alias may be exported and referenced across files, the converter emits a **global** `using` (C# 10's [Global Using Directive](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/GlobalUsingDirective.md)) into the package's generated aliases. For example:
 
