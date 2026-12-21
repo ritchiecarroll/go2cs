@@ -9,11 +9,18 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 const inPlaceInterfaceSource = `package p
@@ -55,7 +62,7 @@ func TestInPlaceInterfaceReadsItsArguments(t *testing.T) {
 	resetInlineConstraintState()
 	t.Cleanup(resetInlineConstraintState)
 
-	v := &Visitor{info: info, pkg: pkg, liftedTypeMap: map[types.Type]string{}}
+	v := &Visitor{fset: fileSet, info: info, pkg: pkg, liftedTypeMap: map[types.Type]string{}}
 
 	for _, expected := range []struct {
 		variable string
@@ -85,5 +92,73 @@ func TestInPlaceInterfaceReadsItsArguments(t *testing.T) {
 		if !types.Identical(named.Underlying(), slot) {
 			t.Errorf("%s: the view's method set is %s, want the slot's %s", expected.variable, named.Underlying(), slot)
 		}
+	}
+}
+
+// TestInPlaceInterfaceReachesTheTestVariants: a package's own tests convert values to the interfaces its production
+// files and its internal test files write in place. The lift belongs to the class of the file that writes it, so each
+// record names that class. Without the production records the run was refused: neither variant declares the lift.
+func TestInPlaceInterfaceReachesTheTestVariants(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	drainLiftGates(t)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":              "module example/slottests\n\ngo 1.23\n",
+		"slots/slots.go":      "package slots\n\ntype Held[T any] struct {\n\tSrc interface{ Get() T }\n}\n\ntype small[T any] struct {\n\tsrc interface{ Get() T }\n}\n\nvar _ small[int]\n",
+		"slots/slots_test.go": "package slots\n\nimport \"testing\"\n\ntype ints struct{ n int }\n\nfunc (i *ints) Get() int { return i.n }\n\ntype Own[T any] struct {\n\tSrc interface{ Get() T }\n}\n\nfunc TestIn(t *testing.T) {\n\tif (Held[int]{Src: &ints{1}}).Src.Get()+(small[int]{src: &ints{2}}).src.Get()+(Own[int]{Src: &ints{3}}).Src.Get() != 6 {\n\t\tt.Fail()\n\t}\n}\n",
+		"slots/ext_test.go":   "package slots_test\n\nimport (\n\t\"testing\"\n\n\t\"example/slottests/slots\"\n)\n\ntype words struct{ s string }\n\nfunc (w words) Get() string { return w.s }\n\nfunc TestOut(t *testing.T) {\n\tif (slots.Held[string]{Src: words{\"a\"}}).Src.Get()+(slots.Own[string]{Src: words{\"b\"}}).Src.Get() != \"ab\" {\n\t\tt.Fail()\n\t}\n}\n",
+	})
+
+	inputPath := filepath.Join(dir, "slots")
+	outputPath := t.TempDir()
+
+	// The records the production conversion publishes for its two lifts.
+	production := "// <ExportedTypeAliases>\n"
+
+	for place, lift := range map[string]string{"4:17": "Held_Src", "8:17": "small_src"} {
+		production += fmt.Sprintf("[assembly: GoDynamicTypeLift(\"%x\", %q)]\n", "generic interface at slots.go:"+place, lift)
+	}
+
+	production += "// </ExportedTypeAliases>\n"
+
+	if err := os.WriteFile(filepath.Join(outputPath, PackageInfoFileName), []byte(production), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	options := Options{
+		goRoot:              runtime.GOROOT(),
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+	}
+
+	if err := processTestConversion(inputPath, outputPath, options); err != nil {
+		t.Fatalf("processTestConversion: %v", err)
+	}
+
+	internal := readGenerated(t, filepath.Join(outputPath, "package_info_internal_test.cs"))
+	external := readGenerated(t, filepath.Join(outputPath, testPackageInfoFileName))
+
+	for _, want := range []string{"slots_package.Held_Src<nint>>(Pointer = true)", "slots_package.small_src<nint>>(Pointer = true)", "GoImplement<ints, Own_Src<nint>>(Pointer = true)"} {
+		if !strings.Contains(internal, want) {
+			t.Errorf("the internal variant's records lack %q:\n%s", want, internal)
+		}
+	}
+
+	for _, want := range []string{"slots_package.Held_Src<@string>>", "slots_internal_test_package.Own_Src<@string>>"} {
+		if !strings.Contains(external, want) {
+			t.Errorf("the external variant's records lack %q:\n%s", want, external)
+		}
+	}
+
+	if err := unresolvedDynamicTypeError(); err != nil {
+		t.Errorf("a site was left as raw Go text: %v", err)
 	}
 }

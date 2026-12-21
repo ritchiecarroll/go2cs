@@ -271,7 +271,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			capturedKey = capturedLiftKey(capturedTypeParams, v.getType(interfaceType, false))
 
 			if existing, ok := v.capturedLiftNames[capturedKey]; ok {
-				registerCapturedInterfaceLift(v.getType(interfaceType, false), existing)
+				v.registerCapturedInterfaceLift(v.getType(interfaceType, false), existing, access)
 				reference := existing + liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
 				v.liftedTypeMap[identType] = reference
 				v.liftedTypeMap[v.getType(interfaceType, false)] = reference
@@ -297,7 +297,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 		if len(capturedTypeParams) > 0 {
 			liftedReference += liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
-			registerCapturedInterfaceLift(v.getType(interfaceType, false), interfaceTypeName)
+			v.registerCapturedInterfaceLift(v.getType(interfaceType, false), interfaceTypeName, access)
 		}
 
 		v.liftedTypeMap[identType] = liftedReference

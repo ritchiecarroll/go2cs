@@ -279,7 +279,14 @@ func (v *Visitor) inlineConstraintOrigin(iface *types.Interface, captured []*typ
 		mapping[param] = fresh[i]
 	}
 
-	origin = types.NewNamed(types.NewTypeName(token.NoPos, pkg, name, nil), nil, nil)
+	// The lift stands where the interface is written: a test variant names the class that declares it by its place.
+	position := token.NoPos
+
+	if iface.NumExplicitMethods() > 0 {
+		position = iface.ExplicitMethod(0).Pos()
+	}
+
+	origin = types.NewNamed(types.NewTypeName(position, pkg, name, nil), nil, nil)
 	origin.SetTypeParams(fresh)
 
 	underlying, _ := substituteTypeParams(iface, mapping).(*types.Interface)

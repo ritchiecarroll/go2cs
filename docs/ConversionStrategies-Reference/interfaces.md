@@ -2612,9 +2612,23 @@ internal static held<T> hold<T>(this ж<counter<T>> Ꮡc) { return new held<T>(s
 ```
 The generic field's value read back into the closed shape (`var q interface{ Get() int } = h.src`), or passed to
 another declaration's parameter, takes the interface-to-interface adapter (`held_srcᴠread_s<nint>.ᐧFrom(h.src)`).
-An interface another package writes in place over its type parameters publishes no name for its lift, so a conversion
-to it stops with the unresolved-type message. (Guarded by `GenericInPlaceInterface`, output-compared to Go, and by
-`TestInPlaceInterfaceReadsItsArguments`.)<!-- 2026-12-21, P1 pair E item 5: the slot's instantiated type carried no
+
+Another package converts to the lift by the same route. The package that writes the interface records the lift's name
+under the place of the interface's first method, `GoDynamicTypeLift(hex("generic interface at slots.go:5:17"), "Held_Src")`,
+since the type parameter in the interface's Go text means something else in every declaration. The importer reads
+the record and names the lift at its own arguments:
+
+<!-- source: src/tests/Behavioral/GenericInPlaceInterfaceCrossPackage/main.go:39 -->
+```go
+	h := slots.Held[int]{Src: &ints{1}}
+```
+<!-- source: src/tests/Behavioral/GenericInPlaceInterfaceCrossPackage/main.cs.target:53 -->
+```csharp
+    var h = new slots.Held<nint>(Src: new intsжHeld_Src(Ꮡ(new ints(1))));
+```
+A package converted before these records existed has none, and a conversion to its lift stops with the
+unresolved-type message. (Guarded by `GenericInPlaceInterface` and `GenericInPlaceInterfaceCrossPackage`,
+output-compared to Go, and by `TestInPlaceInterfaceReadsItsArguments`.)<!-- 2026-12-21, P1 pair E item 5: the slot's instantiated type carried no
 name, so each such conversion wrote the Go text and the run was refused; the read back into the closed shape was
 CS0266 and stood here as not covered. -->
 (Guarded by `GenericLiftedInterfaceField`: two instantiations, value and pointer receivers, a value
