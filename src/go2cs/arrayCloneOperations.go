@@ -274,6 +274,12 @@ func valueAssignMethod(t types.Type) string {
 		return ""
 	}
 
+	// A type parameter whose core type is an array is a location known only as a type argument: golib's CopyInto copies
+	// into it in place, through the array's own IGoValueAssign, as a concrete array's Assign does (typeParamValueAssign).
+	if isTypeParamArray(t) {
+		return typeParamValueAssign
+	}
+
 	if typeIsArrayValue(t) {
 		if declaresGoMethod(t, "Assign") {
 			return "ΔAssign"
@@ -291,6 +297,28 @@ func valueAssignMethod(t types.Type) string {
 	}
 
 	return ""
+}
+
+// typeParamValueAssign is golib's in-place copy for a location known only as a type argument, the member
+// valueAssignMethod answers for a type parameter whose core type is an array. A type argument declares no member to call
+// on the location, so the copy is a static call that takes the location by ref, `CopyInto(ref a[1], z)`, where a concrete
+// array takes `a[1].Assign(z)`. The swap it replaces, `a[1] = z.ΔCopy();`, gave the row a new storage and left a pointer
+// or a slice taken from it beforehand on the old one.
+const typeParamValueAssign = "global::go.golib.GoValueAssign.CopyInto"
+
+// valueAssignOpen renders an in-place copy into target up to its source operand: `target.Assign(`, or
+// `GoValueAssign.CopyInto(ref target, ` for a type parameter's array. The caller writes the source and the `)`.
+func valueAssignOpen(method, target string) string {
+	if method == typeParamValueAssign {
+		return method + "(ref " + target + ", "
+	}
+
+	return target + "." + method + "("
+}
+
+// valueAssignCall renders the whole in-place copy of source into target (valueAssignOpen).
+func valueAssignCall(method, target, source string) string {
+	return valueAssignOpen(method, target) + source + ")"
 }
 
 // valueAssignTarget is the rendered location an in-place copy is called on. `*p = R` for a pointer to an UNNAMED array

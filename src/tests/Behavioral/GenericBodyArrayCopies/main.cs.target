@@ -452,7 +452,7 @@ internal static T clausePrev<T, Tᴀ>(T start)
 
     T prev = GoArrayZero.Of<T, Tᴀ>();
     for (var b = start.ΔCopy(); b[0] < 3; b[0]++) {
-        prev = b.ΔCopy();
+        global::go.golib.GoValueAssign.CopyInto(ref prev, b);
     }
     return prev;
 }

@@ -1244,7 +1244,7 @@ func isYieldFunc(t types.Type) int {
 // sees each element, as in Go; any other variable is stored, with the clone suffix the caller computed.
 func (v *Visitor) rangeAssignVar(goExpr ast.Expr, rendered, temp, cloneSuffix string) string {
 	if method := valueAssignMethod(v.info.TypeOf(goExpr)); method != "" {
-		return fmt.Sprintf("%s%s%s.%s(%s);", v.newline, v.indent(v.indentLevel+1), valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), method, temp)
+		return fmt.Sprintf("%s%s%s;", v.newline, v.indent(v.indentLevel+1), valueAssignCall(method, valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), temp))
 	}
 
 	return fmt.Sprintf("%s%s%s = %s%s;", v.newline, v.indent(v.indentLevel+1), rendered, temp, cloneSuffix)
