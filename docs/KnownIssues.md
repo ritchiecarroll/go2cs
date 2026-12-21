@@ -2001,7 +2001,7 @@ and nowhere else:
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either.
 
 These forms are not covered yet and build a length-0 array silently: a channel receive from a closed channel, a failed
-type assertion, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
+type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
 parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), the elements of
 `make([]T, n)`, and the elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
@@ -2036,6 +2036,33 @@ that is never shown, as in the stack and the cache above, ran there and panics n
      COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
+
+## Some assertions to a type that holds an array ignore its length {#some-assertions-to-a-type-that-holds-an-array-ignore-its-length}
+
+**Symptom.** An assertion or a type-switch case succeeds for an array of another length, where Go's fails. **Nothing
+reports it**: the program takes the wrong branch. The usual forms are right: `v.([4]int)`, `v.([][2]int)`,
+`v.(*[2]int)`, `v.(map[string][2]int)` and their type-switch cases refuse another length. These do not:
+
+- An assertion to a type parameter, `v.(T)` or `case T:`, in a method of a generic type or in an exported generic
+  function, when T is an unnamed array type or holds one. `lib.As[[4]int](v)` accepts a `[3]int`. In an unexported
+  generic function it is right.
+- An empty or nil slice or map, a nil pointer, or a channel, when go2cs did not record the array length where the
+  value was made. It has no element to read the length from. An empty slice inside another is one: the value
+  `[][][3]int{nil}` passes for a `[][][2]int`.
+- The key of a map that is itself inside a map's value, such as `map[string]map[[2]int]bool` against
+  `map[string]map[[3]int]bool`.
+- A func type whose signature holds an array, when the value is a typed nil func or a func made without the lengths.
+- Two struct literal types that differ only inside a struct literal type nested in them.
+
+**Cause.** C# spells every Go `[N]E` as the one `array<E>`. The length is in the array value, or in a record go2cs
+keeps beside a container of arrays. Where a value has neither, the assertion cannot see a difference, and it accepts:
+refusing would fail assertions that Go accepts.
+
+**Workaround.** Give the array type a name (`type Key [4]int`) and use the name on both sides. A named array type has a
+C# type of its own, so every one of these forms is exact.
+<!-- 2026-12-21, P5 (claude/p5-assert-exact-types; COORD 20261221T221627Z: "cure what the value can prove, and put the
+     rest in Known issues, plainly marked silent"). The cured forms are in the AssertExactType row. The workaround
+     relies on the named array wrapper being its own C# type, which the row's quad lines pin. -->
 
 ## A composite literal with elements, of a type parameter whose core type is an array, does not build {#a-composite-literal-of-a-type-parameter-array-does-not-build}
 
@@ -3684,6 +3711,33 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.12.1 or earlier, a type assertion accepts an array of another length, or a related func type {#with-go2cs-126121-or-earlier-a-type-assertion-accepts-an-array-of-another-length}
+
+**Symptom.** The program runs and takes a wrong branch, with no message:
+
+- `v.([4]int)` succeeds when `v` holds a `[3]int`, and the result has length 3. So does the same assertion through a
+  type parameter (`v.(T)`), or inside another type: `v.([][2]int)` of a `[][3]int`, and pointers, maps, channels, arrays of
+  arrays and struct literal types the same way. In a type switch, `case [][2]int:` takes a `[][3]int`.
+- `v.(func() any)` succeeds when `v` holds a `func() error`, and `v.(func(error))` when it holds a `func(any)`.
+- After an assertion to an array type does fail, the zero value it returns has length 0.
+
+A type switch with two cases that differ only in such a length (`case [][2]int:` and `case [][3]int:`) does not
+build: CS8120. `case [2]int:` beside `case [3]int:` builds and is right.
+
+**Cause.** C# spells every Go `[N]E` as the one `array<E>`, and the assertion tested the C# type alone. .NET also lets
+a delegate stand in for one of a related signature, which Go does not.
+
+**Fix.** Move to a release after 1.26.12.1. The assertion states the lengths and compares them with the value's, and a
+func type must be the same type. A few forms still ignore the length: see
+[the open entry](#some-assertions-to-a-type-that-holds-an-array-ignore-its-length).
+
+**Workaround on 1.26.12.1.** Give each array or func type a name (`type ID [16]byte`, `type Handler func() error`) and
+use the name both where the value is stored and in the assertion. Or test the length after the assertion:
+`if a, ok := v.([4]int); ok && len(a) == 4`.
+<!-- 2026-12-21, P5 (claude/p5-assert-exact-types; COORD 20261221T221627Z). Found while writing the
+     GenericDefinedForeignShapes seat's rows. The func-type half is
+     .NET delegate variance on Func and Action. Guarded by the AssertExactType behavioral row and TestAssertedArrayDims. -->
 
 ## With go2cs 1.26.12.1 or earlier, two conversions of another package's generic type to one of its interfaces, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
 
