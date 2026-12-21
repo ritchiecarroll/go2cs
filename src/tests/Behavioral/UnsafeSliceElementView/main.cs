@@ -76,6 +76,19 @@ partial struct Key4 {
     public array<byte> K = new(4);
 }
 
+partial struct Grid23 {
+    public array<array<byte>> K = new(2, () => new(3));
+}
+partial struct Grid24 {
+    public array<array<byte>> K = new(2, () => new(4));
+}
+partial struct Grid32 {
+    public array<array<byte>> K = new(3, () => new(2));
+}
+partial struct Grid42 {
+    public array<array<byte>> K = new(4, () => new(2));
+}
+
 partial struct ConfigA {
     public @string Command;
     public slice<@string> Args;
@@ -101,19 +114,22 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     fmt.Println(name, evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static @string /*s*/ fourOrRefused(Func<nint> f) { @string s = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("fourOrRefused.func1")] () => {
+internal static @string fourOrRefused(Func<nint> f) { return wantOrRefused(4, f); }
+
+internal static @string /*s*/ wantOrRefused(nint want, Func<nint> f) { @string s = default; GoFrame ᒐ = default; try {
+    @string same = fmt.Sprintf("%d or refused"u8, want);
+    defer([GoFunc("wantOrRefused.func1")] () => {
         var r = recover(); if (r != nil) {
-            s = "4 or refused";
+            s = same;
             if (strings.Contains(fmt.Sprint(r), "index out of range")) {
                 s = "index out of range";
             }
         }
     }, ref ᒐ);
-    nint n = f(); if (n != 4) {
+    nint n = f(); if (n != want) {
         s = fmt.Sprint(n); goto ᒐdone;
     }
-    s = "4 or refused";
+    s = same;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return s; }
 
 internal static slice<EnvA> live() {
@@ -362,6 +378,21 @@ internal static void main() {
                 _ = vʗ5.of(Key4.ᏑK).ElementRef(i);
                 return 4;
             }));
+    });
+    @try("many dimensions, another length", [GoFunc("main.func30")] () => {
+        ref var g = ref heap<Grid23>(new Grid23(K: new array<byte>[]{array<byte>([1, 2, 3]), array<byte>([5, 6, 7])}.array()), out var Ꮡg);
+        var v = Ꮡg.Reinterpret<Grid23, Grid24>();
+        ref var h = ref heap<Grid32>(new Grid32(K: new array<byte>[]{array<byte>([1, 2]), array<byte>([3, 4]), array<byte>([5, 6])}.array()), out var Ꮡh);
+        var w = Ꮡh.Reinterpret<Grid32, Grid42>();
+            var vʗ6 = v;
+
+            var vʗ7 = v;
+
+            var wʗ1 = w;
+        return fmt.Sprintf("%s, %s, %s"u8,
+            fourOrRefused([GoFunc("main.func30.1")] () => len(vʗ6.of(Grid24.ᏑK).ElementRef(0)[..])),
+            wantOrRefused(6, [GoFunc("main.func30.2")] () => (nint)vʗ7.of(Grid24.ᏑK).ElementRef(1)[0]),
+            fourOrRefused([GoFunc("main.func30.3")] () => len(GoReflect.WithElemDims(wʗ1.of(Grid42.ᏑK).slice(), 2))));
     });
 }
 

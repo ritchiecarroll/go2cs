@@ -71,6 +71,13 @@ type KeyB struct {
 type Key3 struct{ K [3]byte }
 type Key4 struct{ K [4]byte }
 
+// The same with an array of arrays, where the inner length or the outer one differs. Row 1 of a [2][4]byte starts
+// at byte 4 of the [2][3]byte's six, so Go reads its first element as the source's 6.
+type Grid23 struct{ K [2][3]byte }
+type Grid24 struct{ K [2][4]byte }
+type Grid32 struct{ K [3][2]byte }
+type Grid42 struct{ K [4][2]byte }
+
 type ConfigA struct {
 	Command string
 	Args    []string
@@ -95,19 +102,23 @@ func try(name string, f func() any) {
 	fmt.Println(name, f())
 }
 
-func fourOrRefused(f func() int) (s string) {
+func fourOrRefused(f func() int) string { return wantOrRefused(4, f) }
+
+// wantOrRefused prints "<want> or refused" for Go's answer and for a refusal by name, and any other answer as itself.
+func wantOrRefused(want int, f func() int) (s string) {
+	same := fmt.Sprintf("%d or refused", want)
 	defer func() {
 		if r := recover(); r != nil {
-			s = "4 or refused"
+			s = same
 			if strings.Contains(fmt.Sprint(r), "index out of range") {
 				s = "index out of range"
 			}
 		}
 	}()
-	if n := f(); n != 4 {
+	if n := f(); n != want {
 		return fmt.Sprint(n)
 	}
-	return "4 or refused"
+	return same
 }
 
 func live() []EnvA {
@@ -332,6 +343,17 @@ func main() {
 			}),
 			fourOrRefused(func() int { a := v.K; return len(a[:]) }),
 			fourOrRefused(func() int { i := 3; _ = v.K[i]; return 4 }),
+		)
+	})
+	try("many dimensions, another length", func() any {
+		g := Grid23{K: [2][3]byte{{1, 2, 3}, {5, 6, 7}}}
+		v := (*Grid24)(unsafe.Pointer(&g))
+		h := Grid32{K: [3][2]byte{{1, 2}, {3, 4}, {5, 6}}}
+		w := (*Grid42)(unsafe.Pointer(&h))
+		return fmt.Sprintf("%s, %s, %s",
+			fourOrRefused(func() int { return len(v.K[0][:]) }),
+			wantOrRefused(6, func() int { return int(v.K[1][0]) }),
+			fourOrRefused(func() int { return len(w.K[:]) }),
 		)
 	})
 }
