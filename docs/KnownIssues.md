@@ -134,6 +134,8 @@ layouts disagree where Go's agree, and storage that holds a pointer has no addre
 `[2]PT` read as `[2]*int` is refused the same way. A view whose fields sit at the same place on both sides works as in
 Go: two `PT` fields read as two `*int` fields, or a lone `PT` read as a `*int`. Workaround: name the view and read its
 scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
+The named view's scalars read as Go's only in selectors written where it is in scope, `v.b`. Handed on, to a method
+with a pointer receiver or to a `func(*withIP)`, the view panics with the same text.
 <!-- 2026-12-18, claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 4 and NIT 3a; the A-reviewer's RD7, RD8 and RD6s
      struct views): the fold's ReinterpretAliasing.LayoutCompatible requires equal CLR field offsets, so the view is a
      native box over the source's order token; before it, the view aliased and read the box's reference as b (the seat
@@ -146,20 +148,26 @@ scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
-## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
+## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
-`unsafe.Slice(p, n)` with `n` above zero, where the element type holds a pointer (a pointer, a string, a struct with
-a pointer field) and `p` does not point into a slice or array of that element type, panics with `elements that hold
-references are viewed only in a Go slice or array of T here, and ptr points into none`. Go returns a slice that
-shares the memory. Two shapes reach it:
-- a variable or a field: `x := &n; s := unsafe.Slice(&x, 1)`, `unsafe.Slice(&st.p, 1)`, a `string` variable, a
-  struct variable that holds a pointer;
-- elements of another type: for `type PT *int` and `s` a `[]PT`, `unsafe.Slice((**int)(unsafe.Pointer(&s[0])),
-  len(s))`.
+`unsafe.Slice(p, n)` with `n` above zero, where `p` does not point into a slice or array of the element type, panics
+by name in three cases. Go returns a slice that shares the memory.
+- The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
+  are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
+  field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: for
+  `type PT *int` and `s` a `[]PT`, `unsafe.Slice((**int)(unsafe.Pointer(&s[0])), len(s))`.
+- The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
+  `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
+  its length).
+- `p` is a field of a struct that holds a pointer, even a field that holds none: for `h := holds{&n, 1}`,
+  `unsafe.Slice(&h.k, 1)` panics with `ptr points into a struct that holds references, whose fields no slice can
+  share here`.
 A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
-elements. So does one variable of a type that holds no pointer, `unsafe.Slice(&k, 1)` for an `int k`, and any
-`unsafe.Slice(p, 0)`, which is Go's empty slice. Workaround: keep such values in a slice, `xs := []*int{&n}` and
-`unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time, `(*int)(s[i])`.
+elements. So does one variable or one field of a type that holds no pointer, in a struct that holds none:
+`unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and `&s[0]` and
+`unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
+values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
+`(*int)(s[i])`.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
      single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
      no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
@@ -169,7 +177,18 @@ elements. So does one variable of a type that holds no pointer, `unsafe.Slice(&k
      makes n == 0 Go's empty slice for every element type, and aliases one variable of a reference-free type through its
      box's pinnable one-element slot, which had read a snapshot (`unsafe.Slice(&k, 1)`; s[0] = 9 left k at 7). Pinned by
      PointerWordViewTests .AnUnsafeSliceOverReferenceElementsOfAnotherTypeIsRefusedByName and the row's "slice of a
-     variable" and "slice of a pointer, n 0" arms, each red with its code removed. -->
+     variable" and "slice of a pointer, n 0" arms, each red with its code removed.
+     2026-12-18, claude/r-unsafe-slice-field (COORD 063714Z, the A-reviewer's close-check SF1, NOTE 4 and NIT 2): one
+     field of a reference-free struct still read a snapshot (st := pair{1, 2}; s := unsafe.Slice(&st.b, 1); s[0] = 9 left
+     st.b at 2), a field of a struct that holds a pointer read one too (h.k stayed 1), and the variable's slice element was
+     a pointer of its own, so &s[0] == &k and unsafe.SliceData(s) == &k read false. One element of a reference-free type
+     whose storage can be held still is now viewed where it lies (the uintptr conversion's pin), the slice keeps its pointer
+     as its root, and the element mint answers that pointer at its address (NativeSliceAnchors.SourceAt); a field of a
+     struct that holds references, whose storage cannot be held still, is refused by name. An array element was refused
+     with the "hold references" text; it now says arrays (a go2cs array is a value over storage of its own, so a slice
+     beside the variable would share its elements and not the variable). The heading was renamed with the entry; no link
+     named the old anchor. Pinned by GolibTests UnsafeSliceOneElementTests (all four red at 99cfd8774c) and the row's
+     "slice of a field" arms. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
