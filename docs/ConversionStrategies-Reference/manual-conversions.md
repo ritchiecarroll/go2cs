@@ -2589,6 +2589,14 @@ return the converter re-stamps the copy — `ch.AsSendOnly()` (or `ch.AsRecvOnly
 `TestMakeFuncInvalidReturnAssignments` measured one (Go refuses to widen a narrowed `<-chan int` back
 into a `chan int` result), and the `ReflectChanNarrowing` behavioral test guards all four positions.
 
+The EXPLICIT spelling of that narrowing, a conversion `(<-chan int)(c)` or `(chan<- int)(c)` of a live
+bidirectional channel, takes the same re-stamp: it emits `c.AsRecvOnly()` / `c.AsSendOnly()` where it
+used to emit a bare cast `(/*<-*/channel<nint>)(c)` that kept no direction, so `%T`, `ChanDir`,
+`AssignableTo`, a reflect `Set` and `Convert` all answered as for `chan int`. The conversion arm
+declines the pair (a directional and a bidirectional channel do not share an underlying type), so
+the narrowing is claimed ahead of it in `convCallExpr`. An untyped `nil` is not a channel and keeps
+the directional nil factory. Guarded by `ChanDirectionLiveConversion`.
+
 The remaining boundaries are deliberate, and each is the same shape as one the array dims already draw:
 
 - **A DEFINED channel type is not stamped** (`type closeWaiter chan struct{}`), for the reason a
