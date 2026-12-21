@@ -90,7 +90,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("internal/runtime/gc/internal/gen/gp.go", "gp.cs", "AAsWlKKCpoKmgoKC")]
 [assembly: GoPositionMap("internal/runtime/gc/internal/gen/regalloc.go", "regalloc.cs", "AB9EgpSkpKSUpoKmggAIEoKClIKUgpSmgqaCgpQACBIADCCC3KKClIKClIKUgpSmgoKUgoKUgpSClKa0poKCAAgSgoKUgpTKgoKUgoKU7oKCgsqCgriClKaUgtKCgpSUgqa4goKkgpS0gpSCgoKCgpS0gpSUkoKUtIK0gujagoKmlKaCgoLKgqaUgriCuIKCgriClLSCxoLGgraCpg==", "215-227:1")]
 [assembly: GoPositionMap("internal/runtime/gc/internal/gen/simd.go", "simd.cs", "AAsWlLKCpoKmgoKCpqKCpqLclILKgoKmooKCpqKCgq7kgoKmtIKCprSCgu6UxIKmooKmooKmgqaCgoKmooKmtIKmooKmtIKmooKmtILulKKCgoKmgqaCgoKmooKmooKmooKUlO6UooKCgqaCpoKCgqaigqaigqaigpSUpqKClJQ=")]
-[assembly: GoPositionMap("internal/runtime/gc/internal/gen/val.go", "val.cs", "ACpMlAAIDpSkooKCgoKClKaigoKmwoKCgpSCprKCgoKCpoIACA7mgqakku7cooKUgpSmgoKCyoI=")]
+[assembly: GoPositionMap("internal/runtime/gc/internal/gen/val.go", "val.cs", "AClMlAAIDpSkooKCgoKClKaigoKmwoKCgpSCprKCgoKCpoIACA7mgqakku7cooKUgpSmgoKCyoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.runtime.gc.@internal;
@@ -166,7 +166,7 @@ public static partial class gen_package
     public readonly partial struct ValueΔshapeDyn<T> : ValueΔshape<T> { static global::System.Func<T, ж<op>> ᴛgetOp; public static ж<op> getOp(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛgetOp, typeof(T), "getOp")(self); static global::System.Func<T, ж<kind>> ᴛkind; public static ж<kind> kind(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛkind, typeof(T), "kind")(self); }
     public readonly partial struct ValueΔshapeOf<T> : ValueΔshape<T> where T : Value { public static ж<op> getOp(T self) => self.getOp(); public static ж<kind> kind(T self) => self.kind(); }
     public readonly partial struct wrapΔshapeDyn<TΔself, T> : wrapΔshape<TΔself, T> { static global::System.Func<TΔself, ж<op>> ᴛgetOp; public static ж<op> getOp(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛgetOp, typeof(TΔself), "getOp")(self); static global::System.Func<TΔself, ж<kind>> ᴛkind; public static ж<kind> kind(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛkind, typeof(TΔself), "kind")(self); static global::System.Func<TΔself, ж<op>, T> ᴛwrap; public static T wrap(TΔself self, ж<op> x) => global::go.golib.GoShapeWitness.Bind(ref ᴛwrap, typeof(TΔself), "wrap")(self, x); }
-    public readonly partial struct wrapΔshapeOf<TΔself, T> : wrapΔshape<TΔself, T> where TΔself : wrap<T> where T : Value { public static ж<op> getOp(TΔself self) => self.getOp(); public static ж<kind> kind(TΔself self) => self.kind(); public static T wrap(TΔself self, ж<op> x) => self.wrap(x); }
+    public readonly partial struct wrapΔshapeOf<TΔself, T> : wrapΔshape<TΔself, T> where TΔself : wrap<T> { public static ж<op> getOp(TΔself self) => self.getOp(); public static ж<kind> kind(TΔself self) => self.kind(); public static T wrap(TΔself self, ж<op> x) => self.wrap(x); }
     // </ShapeWitnesses>
 }
 

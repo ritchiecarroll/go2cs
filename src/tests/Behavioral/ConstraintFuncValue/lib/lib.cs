@@ -6,11 +6,11 @@ partial interface Namer {
     @string Name();
 }
 
-public static @string One<T>(T x)
+public static partial @string One<T>(T x)
     where T : Namer
 { return x.Name(); }
 
-public static T Pick<T>(T a, T b)
+public static partial T Pick<T>(T a, T b)
     where T : Namer
 {
     a = a.ΔCopy();
@@ -56,7 +56,7 @@ public static @string Walk<N>(slice<N> ns)
     return s;
 }
 
-public static @string Make<H>(Func<H> mk)
+public static partial @string Make<H>(Func<H> mk)
     where H : Namer
 { return mk().Name(); }
 
