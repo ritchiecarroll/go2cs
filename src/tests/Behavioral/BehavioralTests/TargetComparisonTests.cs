@@ -235,6 +235,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayCopyGenericSites() => CheckTarget("ArrayCopyGenericSites");
 
     [TestMethod]
+    public void CheckArrayElementBoxReceiverWrites() => CheckTarget("ArrayElementBoxReceiverWrites");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]
