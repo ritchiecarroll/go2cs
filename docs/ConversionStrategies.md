@@ -11855,12 +11855,42 @@ it with a header box over the slice variable. For a struct of that shape, go2cs-
 [source generators](#source-generators), gives each field a get/set property instead of a `ref` one, and the
 setter commits the header to the variable after each store. So once `hdr.Data`, `hdr.Cap` and `hdr.Len` are
 stored, `alias` is the slice they describe and shares its storage, as in Go. A string header, an
-`unsafe.Pointer` and one `int`, is served by its own box in the same way.
+`unsafe.Pointer` and one `int`, is served by its own box in the same way, and so are `reflect.SliceHeader` and
+`reflect.StringHeader`, whose `Data` is a `uintptr`.
+
+A store of the whole header goes through golib, which commits it the same way. In Go:
+
+```go
+func unsafeSet(ptr, val unsafe.Pointer) { *(*sliceHeader)(ptr) = *(*sliceHeader)(val) }
+
+func (h *sliceHeader) trim(n int) { h.Len = n }
+```
+
+In C#:
+
+<!-- source: src/tests/Behavioral/HeaderStoreCommits/main.cs.target:78 -->
+```csharp
+internal static void unsafeSet(@unsafe.Pointer ptr, @unsafe.Pointer val) { global::go.golib.HeaderStore.Copy(@unsafe.Pointer.To<sliceHeader>(ptr), @unsafe.Pointer.To<sliceHeader>(val)); }
+```
+
+<!-- source: src/tests/Behavioral/HeaderStoreCommits/main.cs.target:149-153 -->
+```csharp
+internal static void trim(this ж<sliceHeader> hʗp, nint n) {
+    ref var h = ref heap(hʗp, out var Ꮡh);
+
+    h.Len = n;
+}
+```
+
+`HeaderStore.Copy` is golib's assignment of one header to another, and `HeaderStore.Store` is its assignment of a
+header value. In a function that stores through a header pointer it was passed, such as `trim`, `h` is the pointer
+itself, not a C# `ref` to the struct as in [other functions](#implicit-pointer-dereferencing), so its stores reach
+the property too.
 
 The commit has three limits, each stated by golib rather than hidden:
 
-- A store that bypasses the setter, such as one through `&hdr.Len`, commits nothing, and the next access
-  panics naming it. A `ref` to such a field does not compile.
+- A store through the address of a field, such as `p := &hdr.Len; *p = n`, commits nothing, and the next access
+  of the header panics naming it. A `ref` to such a field does not compile.
 - A header that does not yet describe a valid slice, such as `Len` above `Cap`, is held, and the variable
   keeps its last valid value until a later store makes the header valid.
 - A `Data` that names neither an element of the slice's own element type nor native memory is refused by

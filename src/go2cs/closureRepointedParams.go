@@ -184,6 +184,9 @@ func isPlainPointerType(t types.Type) bool {
 // var p = ref heap(pʗp, out var Ꮡp)`), so `&p` is the box `Ꮡp` and every other use renders as it would for a
 // local pointer whose address is taken. An address that is only converted to unsafe.Pointer or printed does not count.
 //
+// It also returns the parameters a slice's or string's header is stored through (headerStoredThroughParam), which need
+// the same form for another reason.
+//
 // isPointer classifies a parameter's type: the declaration's own classification (paramPointerType) counts an ERASED
 // type parameter (`p P` under `[P *cell]`, declared `ж<cell> Ꮡp`), whose `&p` is the same address of the variable.
 // Classified by its Go type alone it was missed, so both forms were declared, the deref alias and the entry box, and
@@ -272,6 +275,16 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPoint
 
 		return true
 	})
+
+	for obj := range candidates {
+		if headerStoredThroughParam(funcDecl.Body, obj, info) {
+			if result == nil {
+				result = map[types.Object]bool{}
+			}
+
+			result[obj] = true
+		}
+	}
 
 	return result
 }

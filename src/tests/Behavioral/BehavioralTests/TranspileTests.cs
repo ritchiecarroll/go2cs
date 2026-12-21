@@ -1525,6 +1525,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
 
     [TestMethod]
+    public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
+
+    [TestMethod]
     public void CheckHeapFoldShapes() => CheckTarget("HeapFoldShapes");
 
     [TestMethod]

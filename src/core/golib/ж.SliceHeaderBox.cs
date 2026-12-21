@@ -71,7 +71,8 @@ namespace go;
 /// <list type="bullet">
 /// <item>(L1) A store that bypasses the setter, through <c>&amp;hdr.Len</c> or a <c>ref</c> to the field, commits
 /// nothing. The box compares each fresh materialization against what it last handed out and panics naming the class on
-/// its NEXT access, as it did before the seat.</item>
+/// its NEXT access; a box never accessed again says nothing. A WHOLE store (<c>*hdr = h</c>) reaches the box as a
+/// <c>ref</c> too, so the converter emits <see cref="HeaderStore"/> for it, which commits as the setter does.</item>
 /// <item>(L2) An INCONSISTENT header (a nil Data with a non-zero Cap, Len above Cap, a Cap past the backing) is HELD:
 /// the header reads back its own words, and the variable keeps its last consistent slice until a later store makes the
 /// header consistent. Go shows the broken words in the variable too; a read of the variable in between differs from
@@ -444,7 +445,9 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     private TDst m_handedOut = default!; // what that header held when it was handed out
     private bool m_materialized;
     private object? m_pointer;          // the cached pointer object, minted for (m_pointerBacking, m_pointerLow, cap == 0); for the number shape, the element-0 box itself
-    private nuint m_number;              // the number shape's Data word for m_pointer: the element box's pinned, registered address
+    private nuint m_number;              // the number shape's Data word now
+    private nuint m_mintNumber;          // the number m_pointer (an element box) was minted for, or 0
+    private bool m_wordFromStore;        // m_number is a word the program STORED (kept while the slice's window is unchanged)
     private object? m_pointerBacking;
     private nint m_pointerLow = -1;
     private bool m_pointerZeroCapacity;  // a cap-0 slice names the zerobase, so cap 0 is part of the key
@@ -518,7 +521,9 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         }
 
         nuint number = ((uintptr)data).Value;
-        carried = number != 0 && number == m_number ? m_pointer : null;
+
+        // The kept box carries an exact word, and a word inside the run it pins.
+        carried = number != 0 && m_pointer is not null && (number == m_mintNumber || HeaderData.TryInterior(m_pointer, m_mintNumber, number, out _, out _)) ? m_pointer : null;
         return number;
     }
 
@@ -554,7 +559,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
         // A number Data resolves through the registry, or through the element box this header minted it from.
         nuint word = s_dataIsNumber ? ((uintptr)data!).Value : 0;
-        object? carried = s_dataIsNumber && word != 0 && word == m_number ? m_pointer : null;
+        object? carried = s_dataIsNumber && word != 0 && m_pointer is not null && word == m_mintNumber ? m_pointer : null;
         Array? backing;
         nint index;
         nuint address;
@@ -564,10 +569,16 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         object? owner = carried;
         bool misaligned = false;
 
+        // What the number shape keeps once the word commits, and the number that box was minted for.
+        object? keep = carried;
+        nuint keepMint = carried is null ? 0 : m_mintNumber;
+
         // Fix 1: a word inside the run this header minted from is that backing's element, managed and shared.
-        if (s_dataIsNumber && carried is null && HeaderData.TryInterior(m_pointer, m_number, word, out backing, out index, out misaligned))
+        if (s_dataIsNumber && carried is null && HeaderData.TryInterior(m_pointer, m_mintNumber, word, out backing, out index, out misaligned))
         {
             kind = HeaderData.Kind.Run;
+            keep = m_pointer;
+            keepMint = m_mintNumber;
         }
         else if (s_dataIsNumber)
         {
@@ -579,6 +590,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             // Item b: the box the registry answered with owns the memory, and a native rebuild keeps it.
             kind = HeaderData.ResolveNumber(word, carried, out backing, out index, out address, out object? referent);
             owner = carried ?? referent;
+            keep = owner;
+            keepMint = owner is null ? 0 : word;
         }
         else
         {
@@ -632,8 +645,21 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         // access reuses it rather than minting another.
         (object? newBacking, nint newLow, _, nint newCap) = ((IGoReflectSlice)rebuilt).ReflectDescribe();
 
-        // The number shape stores no pointer object: the next access mints the element box for the new words.
-        m_pointer = s_dataIsNumber ? null : data;
+        // The number shape keeps the stored word, as Go's header does, with the box behind it: a header built Data first
+        // (`h.Data = p; h.Len = n; h.Cap = n`) has Cap 0 after its first store, and the slice committed then has no element
+        // to read the number from again.
+        if (s_dataIsNumber)
+        {
+            m_number = word;
+            m_pointer = keep;
+            m_mintNumber = keepMint;
+            m_wordFromStore = true;
+        }
+        else
+        {
+            m_pointer = data;
+        }
+
         m_pointerBacking = newBacking;
         m_pointerLow = newLow;
         m_pointerZeroCapacity = newCap == 0;
@@ -667,7 +693,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             m_held = false;
         }
 
-        if (m_pointer is null || !ReferenceEquals(backing, m_pointerBacking) || low != m_pointerLow || (cap == 0) != m_pointerZeroCapacity)
+        if (m_pointer is null && !m_wordFromStore || !ReferenceEquals(backing, m_pointerBacking) || low != m_pointerLow || (cap == 0) != m_pointerZeroCapacity)
         {
             object? elementZero = backing is null ? null : slice.ReflectElementZero();
 
@@ -677,6 +703,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
                 // box is kept, so the pin lives while this header does, and FromHeaderData can carry it.
                 m_pointer = elementZero;
                 m_number = elementZero is null ? 0 : ((INilPointer)elementZero).StableAddress();
+                m_mintNumber = m_number;
+                m_wordFromStore = false;
             }
             else
             {

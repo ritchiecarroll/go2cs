@@ -3609,15 +3609,29 @@ collision-named field.
   pointer type (its wrapper declares `of`, not the property) and the field an element address fuses with,
   `&p.arr[i]` as `p.at(T.Ꮡarr, i)`.
 - **A header-shaped struct** gets GET/SET properties instead of `ref` ones. Such a struct is an `unsafe.Pointer`
-  field followed by one or two `int` fields: internal/unsafeheader's `Slice` and `String`, and runtime's `slice`
-  and `stringStruct`. The setter is
+  or `uintptr` field followed by one or two `int` fields: internal/unsafeheader's `Slice` and `String`, runtime's
+  `slice` and `stringStruct`, and reflect's `SliceHeader` and `StringHeader`. The setter is
   `set { ʗp.field(T.ᏑLen) = value; ʗp.OnHeaderStore(); }`. golib views a slice or string variable as such a
   header (`(*unsafeheader.Slice)(unsafe.Pointer(&s))`), and the setter is the only point at which golib can commit
   each store to the variable. A `ref` cannot be intercepted, and the last store of a field-by-field build is
   followed by no access of the box. Reads, stores and compound assignments bind the property as before; a `ref`
-  to such a field does not compile. The commit and its three limits belong to golib: the header boxes in
-  `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by GenTests' two header arms and GolibTests'
-  `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  to such a field does not compile. The converter decides by the pointee's shape, however the pointer was reached,
+  since the header box may be made in another function (`headerStore.go`):
+  - a field store through a pointer (`h.Len = n`, `(*h).Len`, a tuple target, `+=`, `++`) names the property;
+  - a whole store, `*h = o`, emits `HeaderStore.Store(h, o)`, and `*h = *g` emits `HeaderStore.Copy(h, g)`, which
+    keeps `g`'s box alive across the store: a header whose `Data` is a number names memory only while the box it was
+    read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
+    through the pointer read before it;
+  - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing.
+
+  A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
+  golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after
+  the pointer it was read through is gone (`h := *(*reflect.StringHeader)(unsafe.Pointer(&s))`), does not keep the
+  memory it names in place: a garbage collection can move it. Go's rules for `unsafe.Pointer` forbid such values for the
+  same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
+  `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
+  `TestSliceAndStringHeaderStoresCommit`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
   A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
   offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into
