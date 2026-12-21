@@ -1,0 +1,80 @@
+// DerivedPlaces.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace go.golib;
+
+// A POINTER MOVED WITH unsafe.Add IS A POINTER INTO THE GO VALUE IT WAS MOVED IN.
+//
+// `(*int)(unsafe.Add(unsafe.Pointer(&t[1]), -8))` is &t[0]. Its box is a native one, an address that keeps the box it was
+// derived from (NativeDerivation), and `&t[0]`'s names the slice and an index, so the two were unequal and a map keyed by
+// one missed the other. The derived pointer's place in its Go value is known: the value is held still, so the distance from
+// its number is the distance in Go's layout. As a token, that place is the one a managed pointer to it answers, which decides
+// equality; and the hash is the one the managed kinds take, by the element of the backing or by the variable's box.
+//
+// Asked only where a native pointer meets a managed one, or is hashed. A pointer to C memory was derived from nothing, and
+// one read of its source says so. Two native pointers compare by address, as before.
+internal static class DerivedPlaces
+{
+    // The Go value a native box was derived from, and that value's own number, or false for C memory.
+    private static bool TrySource(object native, out IHeldStorage held, out INilPointer source, out nuint number)
+    {
+        number = 0;
+        source = null!;
+        held = NativeDerivation.HeldSource(native)!;
+
+        if (held is not IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } box || held is not INilPointer pointer)
+            return false;
+
+        source = pointer;
+        number = box.NativeArgumentAddress();
+        return number != 0 && !ManagedPointerTokens.IsTaggedToken(number);
+    }
+
+    /// <summary>Whether <paramref name="native"/>, at <paramref name="address"/>, names the place <paramref name="managed"/> does.</summary>
+    internal static bool IsPlaceOf(object native, nuint address, INilPointer managed) =>
+        !managed.IsNilPointer && managed is not IGoReflectBox { NamesZeroBase: true } &&
+        TrySource(native, out _, out INilPointer source, out nuint number) &&
+        unchecked((source is IArrayPointer { ArrayToken: var start and not 0 } ? start : source.PointerOrderToken) + (address - number)) ==
+        (managed is IArrayPointer { ArrayToken: var array and not 0 } ? array : managed.PointerOrderToken);
+
+    /// <summary>
+    /// The order token of the place a native pointer names, for <c>unsafe.Pointer</c>'s identity, which has one number for a
+    /// struct and its first field: a pointer into an array field counts from the field, as the field's own token does.
+    /// </summary>
+    internal static bool TryToken(object native, nuint address, out nuint token)
+    {
+        token = 0;
+
+        if (!TrySource(native, out _, out INilPointer source, out nuint number))
+            return false;
+
+        token = unchecked(source.PointerOrderToken + (address - number));
+        return true;
+    }
+
+    /// <summary>The hash of the pointer <paramref name="native"/> at <paramref name="address"/>: its managed equal's, or its address's.</summary>
+    internal static int HashOf(object native, nuint address)
+    {
+        if (!TrySource(native, out IHeldStorage held, out INilPointer source, out _) || !held.TryHeldTarget(out object target, out nuint origin, out _, out _) ||
+            target is not Array { Length: > 0 } storage || address < origin)
+            return address.GetHashCode();
+
+        // A variable's own box: every pointer into the variable hashes as the box does (FieldRefBox.SourceIdentityHash). A
+        // pointer to an array is into the array's backing, wherever the array is.
+        if (source is not IArrayPointer { ArrayToken: not 0 } && source.ReferentObject is IPlainHeapRoot root)
+            return root.GetHashCode();
+
+        // A slice's or an array's backing: the element the address is in (ElemRefBox.GetHashCode).
+        nuint stride = (nuint)(Marshal.UnsafeAddrOfPinnedArrayElement(storage, 1) - Marshal.UnsafeAddrOfPinnedArrayElement(storage, 0));
+        nuint element = (address - origin) / stride;
+
+        return element < (nuint)storage.Length ? System.HashCode.Combine(RuntimeHelpers.GetHashCode(storage), (nint)element) : address.GetHashCode();
+    }
+}

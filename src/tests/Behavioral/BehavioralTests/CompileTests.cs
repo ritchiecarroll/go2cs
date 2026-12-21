@@ -295,6 +295,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayWideIndexAddress() => CheckTarget("ArrayWideIndexAddress");
 
     [TestMethod]
+    public void CheckArrayPointerIdentity() => CheckTarget("ArrayPointerIdentity");
+
+    [TestMethod]
     public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
 
     [TestMethod]

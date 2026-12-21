@@ -462,6 +462,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return referent switch
         {
             INativeRooted { NativeRootAddress: not 0 } derived => NativeDerivation.Token(derived),
+            INativeIdentity { NativeIdentityOrZero: var at and not 0 } when DerivedPlaces.TryToken(referent, at, out nuint place) => place,
             INilPointer box => box.PointerOrderToken,
             IChannel channel => channel.PointerOrderToken,
             _ => ManagedPointerTokens.IdentityToken(referent)

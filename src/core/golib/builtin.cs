@@ -4560,7 +4560,7 @@ public static partial class builtin
         Type leftType = equalityDynamicType(left);
 
         if (leftType != equalityDynamicType(right))
-            return false;
+            return PointerBoxes.OnePointer(left, right); // one Go pointer type is held by boxes of several classes
 
         // Go's `==` on two interface values PANICS when their shared dynamic type has no equal
         // algorithm — "runtime error: comparing uncomparable type map[string]int" — and the C#

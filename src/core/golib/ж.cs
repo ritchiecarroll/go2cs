@@ -975,7 +975,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         switch (value)
         {
             case T typed:
-                ValueSlot = typed;
+                // An array is stored INTO, as Go's whole assignment is: its backing is its identity (ж.ArrayIdentity.cs).
+                ValueSlot = s_assignsInPlace ? ((IGoValueAssign<T>)ValueSlot!).AssignedFrom(typed) : typed;
                 return true;
 
             // Storing the nil pointer form: a reference-typed slot (a *T location holding a
@@ -1727,7 +1728,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     {
         nuint address = NativeIdentity;
         nuint otherAddress = other.NativeIdentity;
-        equal = address == otherAddress;
+        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
         return address != 0 || otherAddress != 0;
     }
 }

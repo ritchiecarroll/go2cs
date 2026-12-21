@@ -479,13 +479,11 @@ public class FieldArrayViewOverGoStructTests
     }
 
     /// <summary>
-    /// PIN, disclosed (docs/KnownIssues.md, "A same-type array view of a struct field ..."): in Go
-    /// <c>&amp;ar[1] == &amp;p.B</c> is true. Here the element's box and the field's box alias the same word, so a write
-    /// through either reads back through the other, and they compare unequal. When the two compare equal, this arm
-    /// fails and the disclosure retires with it.
+    /// Go's <c>&amp;ar[1] == &amp;p.B</c> is true: the element's box and the field's name one word of p. They compared
+    /// unequal, a disclosed limit, until a pointer derived from a Go value was compared by its place in it (DerivedPlaces).
     /// </summary>
     [TestMethod]
-    public void PinAnElementOfTheViewIsNotTheFieldsPointer()
+    public void AnElementOfTheViewIsTheFieldsPointer()
     {
         ж<Pair> pair = new StandardBox<Pair>(new Pair { A = 1, B = 2 });
         ж<array<nint>> ar = @unsafe.ArrayPointer<nint>.Of(pair.of(Pair.ᏑA), 2);
@@ -495,7 +493,10 @@ public class FieldArrayViewOverGoStructTests
         element.Value = 7;
 
         Assert.AreEqual((nint)7, field.Value, "the element and the field are one word");
-        Assert.IsFalse(element == field, "disclosed: the two pointers compare unequal where Go's compare equal");
+        Assert.IsTrue(element == field && field == element, "&ar[1] == &p.B");
+        Assert.AreEqual(field.GetHashCode(), element.GetHashCode(), "one pointer hashes alike");
+        Assert.IsTrue(@unsafe.Pointer.FromPinnedBox(element) == @unsafe.Pointer.FromPinnedBox(field), "as unsafe.Pointer");
+        Assert.IsFalse(ar.at<nint>(0) == field, "&ar[0] is &p.A");
     }
 
     /// <summary>
