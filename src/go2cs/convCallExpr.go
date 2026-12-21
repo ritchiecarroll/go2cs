@@ -5029,7 +5029,18 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 				// wrapper) admitted a record whose other side is `_C_int = int`, and the generated
 				// operator dereferenced `.Value` on a BCL primitive (`new addrinfoErrno((nint)
 				// src.Value)` over `@int`, CS0246 — net's darwin leaf, second darwin census).
+				//
+				// A GENERIC operand is excluded too, closed (`lib.ID[user](mu)` over `type MU[T any] lib.UID[T]`)
+				// or written in a type parameter (`lib.ID[T](m)` inside a generic function). No form of the
+				// operator compiles: a closed host, `partial struct MU<user>`, is a second declaration of MU<T>
+				// (CS0264) whose operator converts neither from nor to MU<T> (CS0556); an open record names a T
+				// the assembly attribute cannot bind (CS0246); and a type argument less accessible than the
+				// operator, `lib.ID<user>` in the public `MP`, is CS0056/CS0057. Nothing is lost by declining:
+				// the conversion site of a named numeric operand hops through the underlying basic
+				// (argIsDistinctNamedNumeric in convCallExpr), `(lib.ID<user>)(nint)mu`, and binds no operator
+				// this record would add.
 				if targetTypeName != argTypeName && !typeIsPrimitiveAlias(argType) && !typeIsPrimitiveAlias(funcType) &&
+					!isGenericNamedInstance(argType) && !isGenericNamedInstance(funcType) &&
 					v.conversionRecordHasLocalOperand(funcType, argType, false) && !v.cgoTypeWithForeignOperand(funcType, argType) {
 					// The recorded conversion type names use cross-package import aliases (e.g.
 					// `driver.IsolationLevel`); register them so package_info.cs emits a resolving
@@ -7167,6 +7178,13 @@ func (v *Visitor) addImplicitSubStructConversions(sourceType types.Type, targetT
 			packageLock.Unlock()
 		}
 	}
+}
+
+// isGenericNamedInstance reports whether t names an instantiation of a generic defined type, `ID[user]` or `ID[T]`.
+func isGenericNamedInstance(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+
+	return ok && named.TypeArgs().Len() > 0
 }
 
 // typeContainsTypeParams reports whether t contains any unbound type parameter, walking
