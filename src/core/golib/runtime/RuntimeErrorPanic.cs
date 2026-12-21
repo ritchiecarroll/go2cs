@@ -24,6 +24,7 @@
 // - the other runtime error factories: original go2cs code.
 
 using System;
+using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace go.golib;
@@ -789,6 +790,15 @@ namespace go.golib;
     public static Func<Type?, Type?, Type, string, object>? TypeAssertionErrorValue { get; set; }
 
     /// <summary>
+    /// <see cref="TypeAssertionErrorValue"/> with the array lengths a C# type does not carry, asked first: the static
+    /// interface type, the dynamic VALUE (null for a nil interface), whose descriptor knows its own lengths, the asserted
+    /// type, the missing method, and the asserted type's array lengths, map key lengths and func signature lengths (each
+    /// null where it has none). Registered by the runtime package.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static Func<Type?, object?, Type, string, nint[]?, nint[]?, GoSigDims?, object>? SizedTypeAssertionErrorValue { get; set; }
+
+    /// <summary>
     /// A failed type assertion of <paramref name="target"/>, held as <paramref name="source"/>, to <paramref name="asserted"/>.
     /// </summary>
     /// <param name="source">The static interface type the assertion started from: <c>object</c> for an empty interface.</param>
@@ -798,7 +808,13 @@ namespace go.golib;
     /// An assertion to an interface carries no source type, as getitab's does not: the text names the dynamic type and
     /// the first method of the interface it lacks, and a nil source prints the bare word "interface".
     /// </remarks>
-    public static PanicException TypeAssertion(Type source, object? target, Type asserted)
+    public static PanicException TypeAssertion(Type source, object? target, Type asserted) =>
+        TypeAssertion(source, target, asserted, null, null, null);
+
+    /// <summary>
+    /// <see cref="TypeAssertion(Type, object, Type)"/> for an asserted type with array lengths: the text names them.
+    /// </summary>
+    internal static PanicException TypeAssertion(Type source, object? target, Type asserted, nint[]? dims, nint[]? keyDims, GoSigDims? sig = null)
     {
         // The dynamic type is what the adapters stand in for, as builtin.GetGoTypeName reads it. A typed nil func
         // (the carrier, or a shell or adapter over a null func) has a dynamic type and no value to read it from:
@@ -816,13 +832,14 @@ namespace go.golib;
         }
 
         Type? concrete = target is NilFuncValue nilFunc ? nilFunc.Type : target?.GetType();
-        string assertedName = GoReflect.GoTypeName(asserted);
+        string assertedName = GoReflect.GoTypeName(asserted, dims);
 
         if (asserted.IsInterface || asserted == typeof(object))
         {
             string missing = concrete is null || asserted == typeof(object) ? "" : concrete.FirstMissingMethod(asserted);
 
             return new PanicException(
+                SizedTypeAssertionErrorValue?.Invoke(null, target, asserted, missing, null, null, null) ??
                 TypeAssertionErrorValue?.Invoke(null, concrete, asserted, missing) ??
                 (concrete is null ? $"interface conversion: interface is nil, not {assertedName}" :
                     missing.Length > 0 ? $"interface conversion: {GoReflect.GoTypeName(concrete)} is not {assertedName}: missing method {missing}" :
@@ -832,6 +849,7 @@ namespace go.golib;
         string sourceName = source == typeof(object) ? "interface {}" : GoReflect.GoTypeName(source);
 
         return new PanicException(
+            SizedTypeAssertionErrorValue?.Invoke(source, target, asserted, "", dims, keyDims, sig) ??
             TypeAssertionErrorValue?.Invoke(source, concrete, asserted, "") ??
             $"interface conversion: {sourceName} is {builtin.GetGoTypeName(target)}, not {assertedName}");
     }

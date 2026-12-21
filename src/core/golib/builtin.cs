@@ -3595,6 +3595,13 @@ public static partial class builtin
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static T AssertedCopy<T>(T value) => global::go.golib.GoValueAssign.Copy(value);
 
+    // A Go func type matches no other func type, and a C# delegate converts to one of a wider result or a narrower
+    // parameter: `any(func() error {...})` asserted to a type parameter instantiated as `func() any` was a Func<error>
+    // that `is` a Func<any>. Only a delegate pays the comparison. An assertion that names its func type is `_ᶠ`.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsExactFunc<T>(T typed) =>
+        typed is not Delegate || typeof(T) == typeof(object) || typed.GetType() == typeof(T);
+
     // The head of every `x.(T)`: a HIT it can prove cheaply, or false to send the assertion to TryTypeAssert's body. It
     // inlines into the four _<T> entry points. The two returning T do NOT inline into their callers: for a reference T
     // (every pointer and every interface) such an entry runs as ONE shared body, where `is T`, typeof(T) and each per-T
@@ -3615,7 +3622,7 @@ public static partial class builtin
     {
         if (!typeof(T).IsInterface)
         {
-            if (typeof(T) != typeof(object) && target is T typed)
+            if (typeof(T) != typeof(object) && target is T typed && IsExactFunc(typed))
             {
                 value = AssertedCopy(typed);
                 return true;
@@ -3690,7 +3697,7 @@ public static partial class builtin
             return true;
         }
 
-        if (target is T typedTarget)
+        if (target is T typedTarget && IsExactFunc(typedTarget))
         {
             value = AssertedCopy(typedTarget);
             return true;
@@ -3749,7 +3756,7 @@ public static partial class builtin
         // wrapping a copy; a type assert back to the struct type (`s.(T)`) unwraps to that copy,
         // which is the interface value's Go dynamic value. Same placement and reasoning as the
         // pointer tier above.
-        if (isAdapter && target is IValueAdapter { Value: T wrapped })
+        if (isAdapter && target is IValueAdapter { Value: T wrapped } && IsExactFunc(wrapped))
         {
             value = AssertedCopy(wrapped);
             return true;
@@ -3851,8 +3858,8 @@ public static partial class builtin
             {
                 ImmutableHashSet<string> typeOfTFieldNames = typeOfT.GetStructFieldNames();
 
-                // Check if target type has the same fields as the asserted type
-                if (targetType.GetStructFieldNames().Except(typeOfTFieldNames).Count == 0)
+                // Two spellings of one Go struct type, each lifted to a C# type of its own
+                if (GoReflect.IdenticalDynamicStructs(targetType, typeOfT))
                 {
                     // Create a new instance of the asserted type — held BOXED for the copy:
                     // FieldInfo.SetValue on an unboxed struct mutates a fresh transient box per
