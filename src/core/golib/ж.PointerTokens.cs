@@ -515,7 +515,7 @@ namespace go;
             }
 
             if (current.TryGetTarget(out object? held) && !ReferenceEquals(held, box) && keeps(held, key, box))
-                KeepDisplaced(key, current);
+                KeepDisplaced(key, current, held.GetType());
 
             if (s_table.TryUpdate(key, registrant, current))
                 return false;
@@ -825,19 +825,34 @@ namespace go;
         internal int Count;
         internal int PrunedAtCollection = -1;
 
+        // The one box type every entry has, or null once two types were kept (or the list is empty). Set at each append,
+        // recomputed from the live entries at each Prune and Compact; Promote's removal leaves it, since a removal never
+        // adds a type. ResolveWhere reads it: a list of the latest registrant's own type has nothing else to offer.
+        internal Type? OnlyType;
+
+        internal void Kept(Type type) =>
+            OnlyType = Count == 0 || OnlyType == type ? type : null;
+
         // Drops the registrants whose box is dead. Under the list's lock.
         internal void Prune()
         {
             int kept = 0;
+            Type? only = null;
+            bool mixed = false;
 
             for (int i = 0; i < Count; i++)
             {
-                if (Items[i].TryGetTarget(out _))
+                if (Items[i].TryGetTarget(out object? box))
+                {
                     Items[kept++] = Items[i];
+                    mixed |= only is not null && only != box.GetType();
+                    only ??= box.GetType();
+                }
             }
 
             Array.Clear(Items, kept, Count - kept);
             Count = kept;
+            OnlyType = mixed ? null : only;
         }
 
         // Drops the dead and all but the newest entry of each BOX. A number whose latest registrant alternates between a
@@ -847,21 +862,28 @@ namespace go;
         {
             System.Collections.Generic.HashSet<object> seen = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
             int kept = Items.Length;
+            Type? only = null;
+            bool mixed = false;
 
             for (int i = Count - 1; i >= 0; i--)
             {
                 if (Items[i].TryGetTarget(out object? box) && seen.Add(box))
+                {
                     Items[--kept] = Items[i];
+                    mixed |= only is not null && only != box.GetType();
+                    only ??= box.GetType();
+                }
             }
 
             int live = Items.Length - kept;
             Array.Copy(Items, kept, Items, 0, live);
             Array.Clear(Items, live, Items.Length - live);
             Count = live;
+            OnlyType = mixed ? null : only;
         }
     }
 
-    private static void KeepDisplaced(nuint address, WeakReference<object> registrant)
+    private static void KeepDisplaced(nuint address, WeakReference<object> registrant, Type type)
     {
         while (true)
         {
@@ -874,13 +896,13 @@ namespace go;
                     Interlocked.Increment(ref s_displacedCount);
             }
 
-            if (KeepIn(list, address, registrant))
+            if (KeepIn(list, address, registrant, type))
                 return;
         }
     }
 
     // False when the list was emptied and removed before its lock was taken: the caller takes the address's list again.
-    private static bool KeepIn(Registrants list, nuint address, WeakReference<object> registrant)
+    private static bool KeepIn(Registrants list, nuint address, WeakReference<object> registrant, Type type)
     {
         lock (list)
         {
@@ -906,6 +928,7 @@ namespace go;
                     Array.Resize(ref list.Items, list.Items.Length * 2);
             }
 
+            list.Kept(type);
             list.Items[list.Count++] = registrant;
             return true;
         }
@@ -929,8 +952,10 @@ namespace go;
     /// <see cref="ResolveWhere(nuint, Func{object, object?})"/> for a caller that already holds <see cref="Resolve"/>'s
     /// answer for <paramref name="number"/> as <paramref name="latest"/>, so the number is not resolved twice (a
     /// resolve evicts a dead entry, and the number conversion's census counts what one resolve saw).
+    /// <paramref name="acceptByTypeAlone"/> says <paramref name="accept"/>'s answer depends on nothing but the box's
+    /// type (a type test), so a registrant of a type it has already refused need not be offered.
     /// </summary>
-    internal static object? ResolveWhere(nuint number, object? latest, Func<object, object?> accept)
+    internal static object? ResolveWhere(nuint number, object? latest, Func<object, object?> accept, bool acceptByTypeAlone = false)
     {
 
         if (latest is not null && accept(latest) is { } taken)
@@ -944,6 +969,16 @@ namespace go;
 
         lock (list)
         {
+            // Nothing to offer, for an accept that answers by the box's type alone, when every kept registrant is of
+            // the latest's own box type: accept refused the latest, so it refuses each of them. This is the steady
+            // state of a loop that takes one address again and again (gorilla/websocket's maskBytes converts &b[0] to
+            // a number once per word, and each number back to a pointer): the list then holds every box pinned there
+            // since the last collection, and walking it at each read made a frame's cost grow with the frames before
+            // it. An accept that tells boxes of one type apart (by identity, or by the storage each reaches) is offered
+            // every live registrant, as before.
+            if (acceptByTypeAlone && latest is not null && list.OnlyType == latest.GetType())
+                return null;
+
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 if (list.Items[i].TryGetTarget(out object? box) && !ReferenceEquals(box, latest) && answersFor(box, number))

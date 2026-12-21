@@ -1213,7 +1213,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // registered there last may be the inner value's: `(*S)(p)` after a reflect-minted `&s.A` resolves the field
         // box. A live registrant that the number still names and whose pointee type IS T is the alias, as above.
         if (resolved is not null &&
-            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>) is ж<T> shared)
+            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>, acceptByTypeAlone: true) is ж<T> shared)
         {
             if (Q44RegistryCensus.Enabled)
                 Q44RegistryCensus.Arm1();

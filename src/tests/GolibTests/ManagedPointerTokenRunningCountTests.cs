@@ -295,6 +295,102 @@ public class ManagedPointerTokenRunningCountTests
         GC.KeepAlive(buffer);
     }
 
+    // ONE ADDRESS READ BACK AGAIN AND AGAIN. maskBytes converts each word's number back to a pointer: at the buffer's own
+    // address that read finds the latest box pinned there, of another pointee type, and asks the boxes kept beside it for
+    // one of its own type. Every one of them is of the latest's box type, so none can be; the read walked them all, and a
+    // frame's cost grew with the frames before it. The bar is a ratio, as above: the read where Live boxes are pinned
+    // against the read where at most Short are, each the best of five rounds.
+    [TestMethod]
+    public void ReadingAPinnedAddressBackCostsTheSameHoweverManyBoxesItHas()
+    {
+        const int Short = 200;
+        const double BoundRatio = 10;
+        slice<byte> crowdedBuffer = new(16), aloneBuffer = new(16);
+        List<ж<byte>> held = new(Live + Short);
+
+        uintptr pinAll(slice<byte> at, int count)
+        {
+            uintptr address = default;
+
+            for (int i = 0; i < count; i++)
+            {
+                ж<byte> box = Ꮡ(at, 0);
+                held.Add(box);
+                address = box;
+            }
+
+            return address;
+        }
+
+        double bestOf(uintptr address)
+        {
+            double best = double.MaxValue;
+
+            for (int round = 0; round < 5; round++)
+            {
+                Stopwatch clock = Stopwatch.StartNew();
+
+                for (int i = 0; i < Batch; i++)
+                    s_wordSink = (ж<ulong>)address;
+
+                clock.Stop();
+                best = Math.Min(best, clock.Elapsed.TotalMilliseconds * 1_000_000 / Batch);
+            }
+
+            return best;
+        }
+
+        uintptr alone = pinAll(aloneBuffer, Short), crowded = pinAll(crowdedBuffer, Live);
+        double aloneNs = bestOf(alone), crowdedNs = bestOf(crowded), ratio = crowdedNs / aloneNs;
+
+        Console.WriteLine($"READING ReadingAPinnedAddressBack: best {crowdedNs:F0} ns per read with {Live} boxes pinned there, {aloneNs:F0} ns with {Short}; ratio {ratio:F1} (bound {BoundRatio})");
+        Assert.IsTrue(ratio < BoundRatio, $"reading back an address {Live} live boxes are pinned at costs {crowdedNs:F0} ns, {ratio:F1} times one with {Short} ({aloneNs:F0} ns; bound {BoundRatio}x)");
+
+        // Every box is still offered to a reader that tells them apart.
+        foreach (int i in new[] { Short, Short + Live / 2, held.Count - 1 })
+            Assert.AreSame(held[i], ManagedPointerTokens.ResolveWhere((nuint)crowded, box => ReferenceEquals(box, held[i]) ? box : null));
+
+        GC.KeepAlive(held);
+        GC.KeepAlive(crowdedBuffer);
+        GC.KeepAlive(aloneBuffer);
+    }
+
+    private static ж<ulong>? s_wordSink;
+
+    // A READER OF ANOTHER TYPE AMONG MANY OF THE LATEST'S. A pointer to a Go array and pointers to its first element share
+    // one pinned address. With the array's box kept first and many element boxes pinned after it, through the list's
+    // compactions and a collection, a read of the number as the array's pointer still answers the array's own box: the
+    // element boxes are of the latest's type and are passed by, but the array's box is not.
+    [TestMethod]
+    public void AReaderOfAnotherTypeIsStillOfferedItsBoxAmongManyOfTheLatestsType()
+    {
+        array<byte> backing = new(16);
+        ж<array<byte>> whole = Ꮡ(backing);
+        uintptr address = whole;
+        slice<byte> elements = backing[..];
+        List<ж<byte>> held = [];
+
+        for (int i = 0; i < 100; i++)
+        {
+            ж<byte> box = Ꮡ(elements, 0);
+            held.Add(box);
+            Assert.AreEqual(address, (uintptr)box, "the array's pointer and its first element's share the address");
+
+            if (i == 50)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            }
+        }
+
+        Assert.AreSame(held[^1], ManagedPointerTokens.Resolve((nuint)address), "the latest is the last element box");
+        Assert.AreSame(whole, (ж<array<byte>>)address, "a read as the array's pointer answers the array's own box");
+
+        GC.KeepAlive(held);
+        GC.KeepAlive(whole);
+    }
+
     // Drops the newest `count` boxes and answers their address, read from the latest: converting a box to a number pins it
     // again and makes it the latest. In its own frame, so a Debug build's temporaries keep none of them alive.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
