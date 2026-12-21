@@ -4633,8 +4633,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	if addrExpr, storeVal, isLoad, ok := v.managedAtomicPointerIdiom(callExpr); ok {
 		box := v.convExpr(addrExpr, nil)
 
+		// Under `defer` or `go` the operands fill the statement's eager-argument slots (slotCallEmission).
+		var slotElem types.Type
+
+		if slotPtr, isPtr := v.info.TypeOf(addrExpr).Underlying().(*types.Pointer); isPtr {
+			slotElem = slotPtr.Elem()
+		}
+
 		if isLoad {
-			return fmt.Sprintf("%s(%s)", funcName, box)
+			return v.slotCallEmission(funcName, callExpr, []string{box}, slotElem, context)
 		}
 
 		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, and so is
@@ -4645,16 +4652,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			identContext := DefaultIdentContext()
 			identContext.isPointer = true
 
-			return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(unparened, []ExprContext{identContext}))
+			return v.slotCallEmission(funcName, callExpr, []string{box, v.convExpr(unparened, []ExprContext{identContext})}, slotElem, context)
 		}
 
-		return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, nil))
+		return v.slotCallEmission(funcName, callExpr, []string{box, v.convExpr(storeVal, nil)}, slotElem, context)
 	}
 
 	// An atomic WRITE through `(*unsafe.Pointer)(unsafe.Pointer(p))` over a typed pointer slot that the idiom above does
 	// not take (SwapPointer, CompareAndSwapPointer, or p not spelled `&x.field`): rendered on p's box, the slot itself,
 	// where the conversion's carrying form would write a box over a copy (unsafeSlotWrite.go).
-	if emission, ok := v.atomicSlotWriteEmission(callExpr, funcName); ok {
+	if emission, ok := v.atomicSlotWriteEmission(callExpr, funcName, context); ok {
 		return emission
 	}
 

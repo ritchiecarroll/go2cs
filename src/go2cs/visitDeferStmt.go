@@ -137,6 +137,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		if paramCount > 0 && v.goDeferValueToInterfaceArg(deferStmt.Call) {
 			renderLambdaParams = true
 		}
+
+		// A sync/atomic call on a pointer slot's box renders its own operands, which fill the eager-argument slots in
+		// the temp-param form (slotCallEmission).
+		if paramCount > 0 && v.slotDeferredCall(deferStmt.Call) {
+			renderLambdaParams = true
+		}
 	}
 
 	// A VALUE-receiver method callee has no C# method group to pass: every Go named type emits a C#

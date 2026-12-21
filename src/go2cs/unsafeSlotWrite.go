@@ -27,6 +27,11 @@
 // written: another slot kind (a struct, a uintptr, a named pointer type), another value shape, a plain store in a
 // tuple or operator assignment. The refusal and the emitter read one predicate, foldedSlotSource, and one route each.
 //
+// A cured call under `defer` or `go` takes the statement's temp-parameter form: its operands fill the eager-argument
+// slots, evaluated at the statement as Go evaluates them, and the thunk calls the overload on its parameters
+// (slotCallEmission). managedAtomicPointerIdiom's calls take the same form. A cured plain store is a statement like any
+// other assignment, so a for loop's post statement carries it without the statement's semicolon.
+//
 // A READ keeps its emission: LoadPointer through `&x.field` keeps managedAtomicPointerIdiom's overload, and through
 // any other spelling keeps the carrying form, which reads the word Go reads. A write through the conversion held in a
 // variable first, or handed to a function, is outside this gate (docs/KnownIssues.md#unsafe-pointer-slot-write).
@@ -97,6 +102,13 @@ func (v *Visitor) slotWriteValue(value ast.Expr, elem *types.Pointer) (ast.Expr,
 	}
 
 	inner := v.unwrapUnsafePointerConversion(value)
+
+	// `unsafe.Pointer(nil)` is the nil literal, converted.
+	if inner != nil {
+		if tv, has := v.info.Types[ast.Unparen(inner)]; has && tv.IsNil() {
+			return ast.Unparen(inner), true
+		}
+	}
 
 	if inner == nil || !types.Identical(v.info.TypeOf(inner), elem) {
 		return nil, false
@@ -198,7 +210,7 @@ func (v *Visitor) slotValueOperand(value ast.Expr) string {
 }
 
 // atomicSlotWriteEmission renders a cured atomic write on the slot's box, funcName being the call's rendered name.
-func (v *Visitor) atomicSlotWriteEmission(callExpr *ast.CallExpr, funcName string) (string, bool) {
+func (v *Visitor) atomicSlotWriteEmission(callExpr *ast.CallExpr, funcName string, context LambdaContext) (string, bool) {
 	src, values, _, cured := v.atomicSlotWrite(callExpr)
 
 	if !cured {
@@ -211,7 +223,57 @@ func (v *Visitor) atomicSlotWriteEmission(callExpr *ast.CallExpr, funcName strin
 		operands = append(operands, v.slotValueOperand(value))
 	}
 
-	return fmt.Sprintf("%s(%s)", funcName, strings.Join(operands, ", ")), true
+	return v.slotCallEmission(funcName, callExpr, operands, v.slotWriteElem(src), context), true
+}
+
+// slotDeferredCall reports whether call, the call of a `defer` or `go` statement, renders its own operands on a pointer
+// slot's box: a cured write, or managedAtomicPointerIdiom's load or store. Its statement takes the temp-parameter
+// form, so the operands fill the eager-argument slots (slotCallEmission).
+func (v *Visitor) slotDeferredCall(call *ast.CallExpr) bool {
+	if _, _, _, ok := v.managedAtomicPointerIdiom(call); ok {
+		return true
+	}
+
+	_, _, _, cured := v.atomicSlotWrite(call)
+
+	return cured
+}
+
+// slotCallEmission renders the sync/atomic call funcName on operands, the slot's box and its values, one per argument
+// of callExpr. Under `defer` or `go` (callArgs non-nil) each operand fills its eager-argument slot, evaluated at the
+// statement as Go evaluates the arguments, and the call takes the thunk's parameters instead (goDeferEagerTemp); an
+// argument the statement inlines as a constant keeps its operand in the call. A nil value has no type to infer a slot
+// from, so its slot carries the slot's own pointer type, elem, as `default(ж<T>)`.
+func (v *Visitor) slotCallEmission(funcName string, callExpr *ast.CallExpr, operands []string, elem types.Type, context LambdaContext) string {
+	if context.callArgs == nil || len(context.callArgs) != len(operands) || len(callExpr.Args) != len(operands) {
+		return fmt.Sprintf("%s(%s)", funcName, strings.Join(operands, ", "))
+	}
+
+	body := make([]string, len(operands))
+
+	for i, operand := range operands {
+		if i < len(context.inlineConstArgs) && context.inlineConstArgs[i] {
+			body[i] = operand
+			continue
+		}
+
+		if tv, has := v.info.Types[ast.Unparen(callExpr.Args[i])]; has && tv.IsNil() && elem != nil {
+			operand = fmt.Sprintf("default(%s)", v.getCSharpTypeName(elem))
+		} else if inner := v.unwrapUnsafePointerConversion(callExpr.Args[i]); inner != nil && elem != nil {
+			if tv, has := v.info.Types[ast.Unparen(inner)]; has && tv.IsNil() {
+				operand = fmt.Sprintf("default(%s)", v.getCSharpTypeName(elem))
+			}
+		}
+
+		context.callArgs[i] = operand
+		body[i] = goDeferEagerTemp(context.inlineConstArgs, i)
+	}
+
+	if !context.renderParams {
+		return funcName
+	}
+
+	return fmt.Sprintf("%s(%s)", funcName, strings.Join(body, ", "))
 }
 
 // plainSlotStore reports whether lhs is `*(*unsafe.Pointer)(unsafe.Pointer(p))` over a folded slot (isWrite), and,
@@ -244,9 +306,10 @@ func (v *Visitor) plainSlotStore(lhs ast.Expr, rhs ast.Expr) (src ast.Expr, valu
 	return src, value, true, true
 }
 
-// unsafeSlotPlainStore renders a cured plain store as a store into the slot's box, `p.ValueSlot = v;`: Go's `*p = v`
+// unsafeSlotPlainStore renders a cured plain store as a store into the slot's box, `p.ValueSlot = v`: Go's `*p = v`
 // with a pointer result, as convStarExpr writes it. A heap box's Value peeks at the value it holds and panics when that
-// is nil, the slot's ordinary state before the first store.
+// is nil, the slot's ordinary state before the first store. The caller adds the statement's semicolon, which a for
+// loop's post statement does not take.
 func (v *Visitor) unsafeSlotPlainStore(lhs ast.Expr, rhs ast.Expr) (string, bool) {
 	src, value, _, cured := v.plainSlotStore(lhs, rhs)
 
@@ -254,7 +317,7 @@ func (v *Visitor) unsafeSlotPlainStore(lhs ast.Expr, rhs ast.Expr) (string, bool
 		return "", false
 	}
 
-	return fmt.Sprintf("%s.%s = %s;", v.slotBox(src), v.pointerWrapperMember(v.info.TypeOf(src), "ValueSlot"), v.slotValueOperand(value)), true
+	return fmt.Sprintf("%s.%s = %s", v.slotBox(src), v.pointerWrapperMember(v.info.TypeOf(src), "ValueSlot"), v.slotValueOperand(value)), true
 }
 
 // unsafeSlotWriteSite is one refused write.
