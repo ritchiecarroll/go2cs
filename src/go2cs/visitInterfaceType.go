@@ -133,7 +133,13 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// A FUNCTION-LOCAL named interface (`type getter interface{ Get() T }` in a generic function) closes over the
 		// enclosing function's parameters as an anonymous one does (`localIface_getter<T>`), and so does one that
 		// reaches them only through the local interfaces it embeds: the walk goes through local named types.
-		capturedTypeParams = liftCapturedTypeParams(identType)
+		// An interface written in place where no name declares it (`a.(interface{ Get() T })`) has no identType: its own
+		// type is what the walk reads.
+		if identType != nil {
+			capturedTypeParams = liftCapturedTypeParams(identType)
+		} else {
+			capturedTypeParams = liftCapturedTypeParams(v.getType(interfaceType, false))
+		}
 
 		// Structurally IDENTICAL anonymous interfaces are ONE Go type — the interface twin of
 		// visitStructType's dedup (that function's own anonLiftKey/lookupDynamicTypeName block),

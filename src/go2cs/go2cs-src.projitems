@@ -912,6 +912,7 @@
     <None Include="$(MSBuildThisFileDirectory)readmePackageDoc_test.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeValidationBadge.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeValidationBadge_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)receiverPointerValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)reconvertDeletionsSkipList_test.go" />
     <None Include="$(MSBuildThisFileDirectory)recoverForms.go" />
     <None Include="$(MSBuildThisFileDirectory)recurseDefaultTags_test.go" />

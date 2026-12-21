@@ -1019,6 +1019,9 @@ func (v *Visitor) recordFieldAccessType(pointee types.Type) {
 	// an instantiation's arguments may be type parameters no record can name.
 	if named, ok := types.Unalias(pointee).(*types.Named); ok && named.TypeArgs().Len() > 0 {
 		typeName = openGenericTypeName(typeName, named.TypeArgs().Len()+shapeWitnessArityDelta(named.Origin().Obj()))
+	} else if captured := v.localTypeArgs(pointee); len(captured) > 0 {
+		// A local type of a generic function has the function's parameters as its C# arguments: `through_outer<K>`.
+		typeName = openGenericTypeName(typeName, len(captured))
 	}
 
 	packageLock.Lock()

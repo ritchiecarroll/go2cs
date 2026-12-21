@@ -33,5 +33,12 @@ func (v *Visitor) convInterfaceType(interfaceType *ast.InterfaceType, context Id
 		identType = v.getIdentType(context.ident)
 	}
 
-	return v.visitInterfaceType(interfaceType, identType, name, nil, true, nil)
+	name = v.visitInterfaceType(interfaceType, identType, name, nil, true, nil)
+
+	// The declaration's name is bare; a use of a lift that closes over type parameters names them (`embedLocal_type<T>`).
+	if liftedName, ok := v.liftedNameFor(t); ok {
+		return liftedName
+	}
+
+	return name
 }
