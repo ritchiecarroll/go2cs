@@ -508,6 +508,39 @@ func fuImplicitRange[A ~[2]outer](v int) int {
 	return a[0].v
 }
 
+// A pointer method PROMOTED to the element through two embedded value structs: with no address-of it keeps the plain
+// local, and only the box predicate keeps it from naming a box the declaration never made (A's H3 plant).
+type pinner struct{ v int }
+
+func (i *pinner) Add(n int) { i.v += n }
+
+type pbase struct{ pinner }
+
+type pouter struct{ pbase }
+
+func fuPromotedLocal[A ~[2]pouter](v int) int {
+	var a A
+	a[0].Add(v)
+	a[1].pbase.pinner.Add(v + 1)
+	return a[0].v*100 + a[1].v
+}
+
+func fuPromotedRange[A ~[2]pouter](v int) int {
+	var a A
+	for i := range a {
+		a[i].Add(v + i)
+	}
+	return a[0].v*100 + a[1].v
+}
+
+func fuPromotedClosure[A ~[2]pouter](v int) int {
+	var a A
+	f := func() { a[0].Add(v) }
+	f()
+	f()
+	return a[0].v
+}
+
 type arr [2]outer
 
 type arr2 [2][3]int
@@ -524,6 +557,7 @@ func main() {
 	_, _ = fuTwo[arr2, [3]int](8), fuDeferLocal[arr](9)
 	_ = fuDeferNamed[arr](10)
 	_, _ = fuImplicit[arr](11), fuImplicitRange[arr](12)
+	_, _, _ = fuPromotedLocal[[2]pouter](1), fuPromotedRange[[2]pouter](5), fuPromotedClosure[[2]pouter](6)
 }
 `)
 
@@ -576,6 +610,11 @@ func main() {
 		{"fuDeferNamed", []string{"defer(Ꮡa.at<outer>(0).Add, v, ref ᒐ);"}, []string{"aʗ1"}},
 		{"fuImplicit", []string{"a[0].Add(v);"}, []string{"Ꮡa"}},
 		{"fuImplicitRange", []string{"a[i].Add(v);"}, []string{"Ꮡa"}},
+		{"fuPromotedLocal", []string{"A a = GoArrayZero.Of<A, Aᴀ>();", "a[0].pbase.pinner.Add(v);"}, []string{"Ꮡa"}},
+		{"fuPromotedRange", []string{"a[i].pbase.pinner.Add(v + i);"}, []string{"Ꮡa"}},
+		// A func literal that calls the promoted method shares the array's box (item 3), never a snapshot.
+		{"fuPromotedClosure", []string{"ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);",
+			"Ꮡa.at<pouter>(0).of(pouter.Ꮡpinner).Add(v);"}, []string{"aʗ1"}},
 	}
 
 	for _, arm := range arms {
