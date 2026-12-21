@@ -48410,4 +48410,47 @@ success only on 997) reds 4 cells, exactly the queued ones.
 
 — R (2026-12-17)
 
+## 2026-12-21 — G (client-go run, COORD ruling 2026-12-21): util/workqueue's TestDeduping and TestAddTwoFireEarly are timing-flaky fake-clock tests whose race is in upstream's test — DISCLOSED, claude/g-clientgo-fakeclock-disclosure
+
+**What the run shows.** In the converted client-go test run, `util/workqueue` sometimes hangs in TestDeduping until
+the package deadline, and sometimes fails TestAddTwoFireEarly at its ten-second wait. Each happens in a small share
+of whole-package runs, has not happened with TestDeduping run alone, and has never happened in Go's own runs at any
+`-cpu` setting. No other workqueue test is affected, and every other result in the package matches Go.
+
+**The window.** The delaying queue's `waitingLoop` reads `clock.Now()`, then arms
+`clock.NewTimer(entry.readyAt.Sub(now))`. Both tests drive a fake clock: they wait until the loop has taken the
+entry off `waitingForAddCh`, then call `fakeClock.Step`. A Step that lands between the loop's `Now()` and its
+`NewTimer` arms the timer from the stepped clock, so its target lies past every Step the test makes. The item never
+reaches the queue: TestDeduping blocks for good in `q.Get()`, and TestAddTwoFireEarly fails `waitForAdded`. The
+queue's heartbeat ticks on the same fake clock, so nothing rescues the loop. The window exists in Go too; Go's
+scheduler just almost never puts the Step inside it.
+
+**Go repro.** In a writable copy of the module, a 2 ms sleep between `Now()` and `NewTimer` makes Go's own
+TestDeduping hang at the same `q.Get()` on every run. The same sleep placed before `Now()` passes on every run, as
+does the unmodified copy.
+
+**Converted instrument.** The emitted `waitingLoop` was patched to flag an arm whose clock moved after `Now()`, and
+to report, for an iteration still waiting after three seconds, the timer channel's length, the fake clock's time
+and the timer's own armed target. Its positive control (a sleep after `Now()`) shows the late arm and the stall.
+In every natural hang and fail it caught, the entry was already due on the fake clock, the timer's target was one
+full delay past the stepped time, and the timer channel was empty: the Step came before the arm. No stalled
+iteration in any queue held a value its `select` had missed, so this is not a lost wakeup.
+
+**Class.** A race in upstream's test, exposed by the converted program's timing. Not a converter row and not a
+runtime limit, so no Known issues entry (COORD). A comparison of this package's results against Go should read a
+hang in TestDeduping or a timeout in TestAddTwoFireEarly as this flake, not as a divergence.
+
+<!-- 2026-12-21, G (COORD's TestDeduping confirmation order and ruling): client-go v0.37.0, converted at 16358a5f47
+     (golib e1e1c70955), linux/amd64 under WSL, the driver's publish and host environment. Go: TestDeduping x3000 at
+     -cpu 1, 2 and 8, 0 hangs in 9000 (2026-12-20). Converted, uninstrumented: 1 hang in 20 whole-package runs, plus
+     the census run's. Go repro, 3 runs per arm at -timeout 40s: window 3/3 hang at delaying_queue_test.go:95,
+     control 3/3 pass, unmodified 3/3 pass. Instrumented whole-package runs: 5 TestDeduping hangs and 1
+     TestAddTwoFireEarly fail (delaying_queue_test.go:149) in 31 runs; the late-arm flag on 2 of the 6; the target
+     read, added for the last 20 runs, on 3 of the 6, each target the fake time plus 50 ms with readyAt 10 ms behind
+     it, 2 of those 3 without the flag (a Step inside NewTimer). Timer channels with a value at a stall: 0.
+     TestDeduping alone, instrumented: 0 hangs in 60. The instrument adds a clock read and a Task per iteration, so
+     its rate need not equal the plain one; why the window is wider in C# is not measured. -->
+
+— G (2026-12-21)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
