@@ -185,7 +185,9 @@ different places in the two types. A struct holding a Go array read as one holdi
 too, read as a value, as a slice element or through a pointer: for `type K3 struct{ K [3]byte }` and
 `type K4 struct{ K [4]byte }`, `v := (*K4)(unsafe.Pointer(&k3))` refuses `len(v.K[:])`, a range over it and `v.K[i]`.
 An array of arrays is refused the same way when a length differs at any level: `[2][3]byte` read as `[2][4]byte`, and
-`[3][2]byte` read as `[4][2]byte`.
+`[3][2]byte` read as `[4][2]byte`. It is refused too when the lengths agree but the inner elements are of another type,
+even of one size: `[2][3]int8` read as `[2][3]uint8`, or the other way. An array field of one level whose elements are
+of another sign, `[3]int8` read as `[3]uint8`, works as in Go.
 A slice of structs, strings or numbers read as a slice of another type works as in Go, sharing one array, when the two
 element types have one size and the same fields at the same places. Some shapes of the same layout are still refused:
 - a reference field (a map, func, interface, channel or pointer) beside a number field of another type:
@@ -198,6 +200,13 @@ element types have one size and the same fields at the same places. Some shapes 
   array type keeps its array in a separate object.
 
 Workaround: build the other slice or map in a loop, converting each element.
+<!-- 2026-12-21, measured on Windows only (A's note on claude/i9-slice-elem-view-followups2, COORD ruling (a)): a probe
+     against the golib at 169f678095, Release. For struct{ K [2][3]int8 } read through (*struct{ K [2][3]uint8 }), Go
+     prints 251 3 for v.K[1][0] and len(v.K[0][:]), and -56 for m.K[0][1] after v.K[0][1] = 200; the reverse
+     ([2][3]uint8 read as int8) prints -5. Here all three panic with "dereference of a managed pointer with no address":
+     the field read's interior walk (ж<T>.TokenField) matches the inner array by its CLR element type. One level,
+     struct{ K [3]int8 } read as struct{ K [3]uint8 }, prints 255 3 as Go does; so does a bare *[3]int8 read as
+     *[3]uint8 (255), and the same-element control through another struct type (-1 9). -->
 
 ## A generic struct read as another instantiation with an array of another length reads the wrong length {#a-generic-struct-read-as-another-instantiation-with-an-array-of-another-length-reads-the-wrong-length}
 
