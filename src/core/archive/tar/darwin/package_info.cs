@@ -144,8 +144,8 @@ public static partial class tar_package
     public partial interface FileInfoNames {}
     public partial struct Format {}
     public partial struct Header {}
-    [GoValueClone("blk")] public partial struct Reader {}
-    [GoValueClone("blk")] public partial struct Writer {}
+    [GoBoxViews] [GoValueClone("blk")] public partial struct Reader {}
+    [GoBoxViews] [GoValueClone("blk")] public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

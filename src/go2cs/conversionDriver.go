@@ -290,6 +290,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	for _, pkg := range pkgs {
 		reportRangeFuncKept(pkg.PkgPath, rangeFuncLoad[pkg])
 
+		// One form for a parenthesized method call, `(o.Read)()`, before any pass reads the syntax (parenMethodCalls.go).
+		normalizeParenMethodCalls(pkg)
+
 		// Keep production reference spelling stable between ordinary and -tests conversion:
 		// go/packages omits `_test.go` from this production package, so cheaply scan the
 		// build-selected in-package test files for declarator names before collision analysis.
@@ -498,6 +501,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticFuncTypeParamRefused, refusal)
 		}
 
+		// ...and a method value of a value method promoted through a pointer past another package's unexported embed, whose
+		// binding walk would name that embed (methodValuePastPointerRefusal.go).
+		if refusal := refuseMethodValuesPastPointer(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticMethodValuePastPointerRefused, refusal)
+		}
+
 		// Which structs hold their arrays inline (inlineArrayAdmission.go): decided once, from the package's non-test
 		// files, before any file emits. A reinterpret chain whose sides disagree keeps its admitted side out under the
 		// automatic rule (GO2CS2009) and refuses the package when forced (GO2CS2010).
@@ -564,7 +574,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// L3 package lives in the per-GOOS folder its emission does, so asking flat would
 				// miss the marker and convert over it.
 				outputFileName := platformLayoutPath(packageOutputPath, options.targetPlatform,
-					strings.TrimSuffix(filepath.Base(path), ".go")+".cs")
+					goFileOutputStem(path)+".cs")
 
 				if pair.output != "" {
 					outputFileName = platformLayoutPath(packageOutputPath, options.targetPlatform, pair.output+".cs")
@@ -624,6 +634,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				collectHandOwnedDecls(files, packageTypes, info, options.targetPlatform)
 				collectMovedInitVars(fset, packageTypes, info, pkg.Syntax)
 				collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
+				collectPendingPackageAnonStructLifts(files, info)
+				collectConversionOnlyInterfaceLiterals(files, info)
 				collectPublicizedTypes(packageTypes, fset)
 
 				// ж-box A1: the ref-lowering classification runs in the hand-owned-sibling driver
@@ -707,7 +719,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// Package-wide, computed once and shared by every file's Visitor — see
 		// callerInliningAnalysis.go. Must run after `files` is fully populated (it walks every
 		// file's declarations) but has no other ordering dependency on the analyses above/below it.
-		needsNoInlining := computeNoInliningClosure(files, packageTypes, info, fixedSkipClosureApplies(packageInputPath, options.goRoot))
+		needsNoInlining := computeNoInliningClosure(files, packageTypes, info, fixedSkipClosureApplies(packageInputPath, options.goRoot), pkg)
 
 		// Go's direct-call rule for recover: which recover() calls take the deferred-call mark and which defers
 		// set it (recoverForms.go). Package-wide, before any file is visited.
@@ -767,6 +779,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// Find unexported types used as exported struct fields so they can be emitted as public
 		// (an exported field's type must be at least as accessible — CS0051/CS0052).
 		collectPackageLevelLiteralStructFieldTypes(files, packageTypes, info)
+		collectPendingPackageAnonStructLifts(files, info)
+		collectConversionOnlyInterfaceLiterals(files, info)
 		collectPublicizedTypes(packageTypes, fset)
 
 		// Find this package's definition-side one-arg //go:linkname handles (Go 1.23's opt-in that
@@ -841,7 +855,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				visitor.visitFile(fileEntry.file)
 
 				var outputFileName string
-				baseName := strings.TrimSuffix(filepath.Base(fileEntry.filePath), ".go")
+				baseName := goFileOutputStem(fileEntry.filePath)
 
 				if fileEntry.outputBase != "" {
 					baseName = fileEntry.outputBase
@@ -891,6 +905,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 					visitor.outputBuilder.WriteString(completed)
 				} else {
 					outputFileName = platformLayoutPath(packageOutputPath, options.targetPlatform, baseName+".cs")
+				}
+
+				// The own types this compiled file takes field views of get [GoBoxViews] on their stubs
+				// (boxViewsStamp.go). A `.cs.auto` sibling never compiles, and a test file's views never
+				// reach a production box.
+				if !fileEntry.manualConversion && !strings.HasSuffix(fileEntry.filePath, "_test.go") {
+					recordBoxViewSites(visitor.outputBuilder.String(), packageNamespace, getSanitizedImport(packageName+PackageSuffix))
 				}
 
 				if fileEntry.manualConversion {

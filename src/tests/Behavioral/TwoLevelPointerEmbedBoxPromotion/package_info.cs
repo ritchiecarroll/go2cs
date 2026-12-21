@@ -84,7 +84,7 @@ public static partial class main_package
     internal partial struct handle {}
     internal partial struct msgPipe {}
     internal partial struct pipe {}
-    internal partial struct rawFile {}
+    [GoBoxViews] internal partial struct rawFile {}
     public partial interface PipeConn {}
     // </TypeAccessibility>
 

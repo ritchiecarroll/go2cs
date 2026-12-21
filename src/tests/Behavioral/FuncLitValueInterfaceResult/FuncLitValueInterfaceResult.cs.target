@@ -13,7 +13,7 @@ partial struct canonical {
     internal @string host;
 }
 
-internal static @string Serve(this canonical c) {
+internal static partial @string Serve(this canonical c) {
     if (c.next == nil) {
         return "canonical "u8 + c.host;
     }

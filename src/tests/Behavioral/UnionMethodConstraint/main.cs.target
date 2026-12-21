@@ -79,7 +79,7 @@ partial struct Box {
 
 public static @string Name(this Box b) { return fmt.Sprint("box", b.n); }
 
-internal static @string describe<T>(T v)
+internal static partial @string describe<T>(T v)
     where T : named<T>, new()
 { return "<"u8 + v.Name() + ">"u8; }
 
@@ -98,7 +98,7 @@ internal partial interface same_T<T> /*dyn*/ {
     bool Same(T _);
 }
 
-internal static bool same<T>(T a, T b)
+internal static partial bool same<T>(T a, T b)
     where T : same_T<T>, new()
 {
     return a.Same(b);
@@ -110,7 +110,7 @@ internal partial interface twins_T<T> /*dyn*/ {
     bool Same(T _);
 }
 
-internal static bool twins<T>(T v)
+internal static partial bool twins<T>(T v)
     where T : twins_T<T>, IArray<nint>, new()
 {
     v = v.ΔCopy();
@@ -140,7 +140,7 @@ internal partial interface keyOf_T<K> /*dyn*/ {
     K Key();
 }
 
-internal static K keyOf<K, T>(T v)
+internal static partial K keyOf<K, T>(T v)
     where T : keyOf_T<K>, new()
 {
     return v.Key();
@@ -152,7 +152,7 @@ internal partial interface with_T<K, T> /*dyn*/ {
     T With(K _);
 }
 
-internal static T with<K, T>(T v, K k)
+internal static partial T with<K, T>(T v, K k)
     where T : with_T<K, T>, new()
 {
     return v.With(k);
@@ -164,7 +164,7 @@ internal partial interface keyOne_T<K> /*dyn*/ {
     K Key();
 }
 
-internal static (K, nint) keyOne<K, T>(T v)
+internal static partial (K, nint) keyOne<K, T>(T v)
     where T : keyOne_T<K>, IArray<nint>, new()
 {
     v = v.ΔCopy();
@@ -184,7 +184,7 @@ partial struct holder<K, T>
     internal T v;
 }
 
-internal static K key<K, T>(this holder<K, T> h)
+internal static partial K key<K, T>(this holder<K, T> h)
     where T : holder_T<K>, IArray<nint>, new()
 { return h.v.Key(); }
 

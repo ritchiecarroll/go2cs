@@ -24,7 +24,7 @@ internal static entry Process(this impl _, entry e) {
     return e;
 }
 
-public static entry Run(deps d) {
+public static partial entry Run(deps d) {
     return d.Process(new entry(ID: 1, Name: "seed"));
 }
 

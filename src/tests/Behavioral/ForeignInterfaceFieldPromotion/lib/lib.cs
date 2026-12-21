@@ -16,7 +16,7 @@ internal static @string Name⁔(/*this*/ T t) { return t.name; }
 
 public static I New(@string name) { return new T(name: name); }
 
-public static @string CallM(I i) { return i.m(); }
+public static partial @string CallM(I i) { return i.m(); }
 
 partial interface Sentinel {
     void sentinel();

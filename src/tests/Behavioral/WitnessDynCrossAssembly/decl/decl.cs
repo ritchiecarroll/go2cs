@@ -12,7 +12,7 @@ partial struct Applier<C, CΔnamed>
     internal C last;
 }
 
-internal static @string Apply⁔<C, CΔnamed>(/*this*/ ref Applier<C, CΔnamed> a, C c)
+internal static partial @string Apply⁔<C, CΔnamed>(/*this*/ ref Applier<C, CΔnamed> a, C c)
     where CΔnamed : struct, namedΔshape<C>
 {
     c = c.ΔCopy();

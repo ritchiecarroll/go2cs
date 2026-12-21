@@ -85,10 +85,10 @@ public static partial class debug_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct BuildInfo {}
+    [GoBoxViews] public partial struct BuildInfo {}
     public partial struct BuildSetting {}
     public partial struct CrashOptions {}
-    public partial struct GCStats {}
+    [GoBoxViews] public partial struct GCStats {}
     public partial struct Module {}
     // </TypeAccessibility>
 

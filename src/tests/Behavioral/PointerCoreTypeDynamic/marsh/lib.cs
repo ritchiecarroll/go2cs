@@ -10,7 +10,7 @@ partial struct Encoder {
     internal slice<@string> @out;
 }
 
-internal static error AppendObject⁔(/*this*/ ж<Encoder> Ꮡe, Marshaler m) { return m.Marshal(Ꮡe); }
+internal static partial error AppendObject⁔(/*this*/ ж<Encoder> Ꮡe, Marshaler m) { return m.Marshal(Ꮡe); }
 
 internal static void Add⁔(/*this*/ ref Encoder e, @string s) { e.@out = append(e.@out, s); }
 

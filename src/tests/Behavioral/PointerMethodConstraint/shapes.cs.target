@@ -6,7 +6,7 @@ using Δsync = sync_package;
 
 partial class main_package {
 
-public static ж<T> Make<T, PTΔSetter>(@string s)
+public static partial ж<T> Make<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -15,7 +15,7 @@ public static ж<T> Make<T, PTΔSetter>(@string s)
     return p;
 }
 
-public static (bool, T) ZeroThenSet<T, PTΔSetter>(@string s)
+public static partial (bool, T) ZeroThenSet<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -26,7 +26,7 @@ public static (bool, T) ZeroThenSet<T, PTΔSetter>(@string s)
     return (wasNil, p.ValueSlot.ΔCopy());
 }
 
-public static (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
+public static partial (T, T) Swap<T, PTΔSetter>(T vʗp, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -55,7 +55,7 @@ public static T Later<T, PTΔSetter>(@string s)
     return v.ΔCopy();
 }
 
-public static T Boxed<T, PTΔSetter>(@string s)
+public static partial T Boxed<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -65,7 +65,7 @@ public static T Boxed<T, PTΔSetter>(@string s)
     return a._<ж<T>>().ValueSlot.ΔCopy();
 }
 
-internal static void setOne<T, PTΔSetter>(ж<T> p, @string s)
+internal static partial void setOne<T, PTΔSetter>(ж<T> p, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 { PTΔSetter.Set(p, s); }
@@ -94,7 +94,7 @@ partial struct Holder<T, PTΔSetter>
     internal ж<T> p;
 }
 
-public static ж<T> Load<T, PTΔSetter>(this ref Holder<T, PTΔSetter> h, @string s)
+public static partial ж<T> Load<T, PTΔSetter>(this ref Holder<T, PTΔSetter> h, @string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
     where PTΔSetter : struct, SetterΔshape<ж<T>, T>
 {
@@ -104,6 +104,11 @@ public static ж<T> Load<T, PTΔSetter>(this ref Holder<T, PTΔSetter> h, @strin
     PTΔSetter.Set(h.p, s);
     return h.p;
 }
+
+public static ж<A> Peek<A, BΔSetter>(this ref Holder<A, BΔSetter> h)
+    /* where B : Setter[A] (erased: B renders as ж<A>) */
+    where BΔSetter : struct, SetterΔshape<ж<A>, A>
+{ return h.p; }
 
 public static T /*v*/ Deferred<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
@@ -144,7 +149,7 @@ public partial interface Describe_PT<T> /*dyn*/ :
     void Set(@string _);
 }
 
-public static @string Describe<T, PTΔDescribe_PT>(@string s)
+public static partial @string Describe<T, PTΔDescribe_PT>(@string s)
     /* where PT : Describe_PT<T> (erased: PT renders as ж<T>) */
     where PTΔDescribe_PT : struct, Describe_PTΔshape<ж<T>, T>
 {
@@ -161,6 +166,26 @@ public static void Set(this ref Num n, @string s) {
     n = (Num)x;
 }
 
+public partial interface Tagged_PT<T> /*dyn*/ {
+    //  Type constraints: *T
+    // Derived operators: none
+    void Set(@string _);
+}
+
+partial struct Tagged<T>
+    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+{
+    internal T v;
+}
+
+internal static nint Size⁔<T>(/*this*/ Tagged<T> t)
+    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+{ return 1; }
+
+internal static ж<T> Ptr⁔<T>(/*this*/ ж<Tagged<T>> Ꮡt)
+    /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */
+{ return Ꮡt.Ꮡv; }
+
 internal static void shapes() {
     var evalᴛ1 = Make<Ref, RefжSetterΔshape>("abcd");
     var evalᴛ2 = Make<Label, LabelжSetterΔshape>("m");
@@ -174,9 +199,13 @@ internal static void shapes() {
     Holder<Label, LabelжSetterΔshape> h = default;
     h.Load("a");
     fmt.Println(h.Load("g").Value);
+    fmt.Println(h.Peek().Value);
     fmt.Println(Deferred<Label, LabelжSetterΔshape>("d"), InGoroutine<Ref, RefжSetterΔshape>("goes"));
     fmt.Println(Describe<Named, NamedжDescribe_PTΔshape>("i"));
     fmt.Println(New<Num, NumжSetterΔshape>("42"), New<Ref, RefжSetterΔshape>("both"));
+    ref var tg = ref heap<Tagged<Label>>(new Tagged<Label>(v: new Label(L: "k")), out var Ꮡtg);
+    Ꮡtg.Ptr().Set("tagged");
+    fmt.Println(tg.Size(), tg.v);
 }
 
 } // end main_package

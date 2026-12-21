@@ -211,9 +211,12 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// the whole array, a slice (arrayPointerElementDoor.go).
 	rangeExpr, rangeWindowElem, isRangeWindow := v.arrayPointerRangeWindow(rangeStmt)
 
-	// A field view ranged for its values ranges its own window (nativeFieldArrayView.go).
+	// A field view ranged for its values ranges its own window (nativeFieldArrayView.go), and a parameter a view may
+	// reach ranges its elements, an enumeration foreach takes without golib's range (arrayViewParams.go).
+	rangeWindowIsElements := false
+
 	if !isRangeWindow {
-		rangeExpr, rangeWindowElem, isRangeWindow = v.nativeFieldArrayViewRangeWindow(rangeStmt)
+		rangeExpr, rangeWindowElem, isRangeWindow, rangeWindowIsElements = v.nativeFieldArrayViewRangeWindow(rangeStmt)
 	}
 
 	if !isRangeWindow {
@@ -554,7 +557,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	// ranges take the snapshot above, whose own range overload allocates nothing.
 	pairExpr := rangeExpr + ptrDeref
 
-	if isSlice || isArray {
+	if (isSlice || isArray) && !rangeWindowIsElements {
 		var typeArg string
 
 		if sliceType, ok := rangeType.(*types.Slice); ok && rangeIsNamedType && !snapshotted {

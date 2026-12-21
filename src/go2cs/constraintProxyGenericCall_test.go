@@ -111,6 +111,24 @@ func widenCall() string { return widenToNamed(newP224()) }
 func widenFactoryCall() string { return widenFactory(newP224) }
 
 func keepNamedCall() *p224 { return keepNamed(newP224()) }
+
+// widenVariadic reaches N only in its variadic ...N, a direct parameter at a call that lists its arguments.
+func widenVariadic[N named](ns ...N) string {
+	s := ""
+	for _, n := range ns {
+		s += n.label()
+	}
+	return s
+}
+
+// keepVariadic never uses N as the interface, so its clause is elided and the box binds.
+func keepVariadic[N named](ns ...N) int { return len(ns) }
+
+func variadicListedCall() string { return widenVariadic(newP224(), newP224()) }
+
+func variadicSpreadCall(ps []*p224) string { return widenVariadic(ps...) }
+
+func keepVariadicSpreadCall(ps []*p224) int { return keepVariadic(ps...) }
 `
 
 // proxyFixture loads the fixture once and exposes each driver call by the name of the FUNCTION that
@@ -292,6 +310,56 @@ func TestGenericCallNonSelfProxyAtADirectPosition(t *testing.T) {
 
 	if !fixture.visitor.callNeedsConstraintProxy(namedIdent, namedArgs) {
 		t.Fatal("the non-self proxy call was not flagged as needing an EXPLICIT type-argument list; C# would infer the box (CS0311)")
+	}
+}
+
+// TestGenericCallNonSelfProxyAtAVariadicPosition: a variadic ...N under a non-self-referential constraint takes the
+// non-self proxy whether the call lists its arguments or spreads a slice. Listed, each box converts to the proxy and no
+// argument is widened; spread, the slice widens element-wise to the proxy. Where the clause is elided the box binds and
+// the spread slice is passed as it is, shared as in Go.
+func TestGenericCallNonSelfProxyAtAVariadicPosition(t *testing.T) {
+	fixture := loadProxyFixture(t)
+	want := "p224" + PointerPrefix + "named" + NonSelfConstraintProxySuffix
+
+	for _, call := range []string{"variadicListedCall", "variadicSpreadCall"} {
+		ident, args := fixture.instance(t, call)
+
+		if proxyName, ok := fixture.visitor.constraintProxySigArg(ident, args, 0); !ok || proxyName != want {
+			t.Errorf("%s resolved proxy %q (ok=%v), want %q", call, proxyName, ok, want)
+		}
+
+		if !fixture.visitor.callNeedsConstraintProxy(ident, args) {
+			t.Errorf("%s was not flagged as needing an EXPLICIT type-argument list; C# would infer the box (CS0311)", call)
+		}
+	}
+
+	if tp, _ := fixture.visitor.elementWiseSliceWidening(fixture.calls["variadicListedCall"], 0); tp != nil {
+		t.Error("variadicListedCall: a listed argument took the element-wise slice widening; each box converts to the proxy")
+	}
+
+	spread := fixture.calls["variadicSpreadCall"]
+	tp, _ := fixture.visitor.elementWiseSliceWidening(spread, 0)
+
+	if tp == nil {
+		t.Fatal("variadicSpreadCall: the spread slice did not take the element-wise widening")
+	}
+
+	if route := fixture.visitor.sliceWideningRoute(spread, tp); route != wideningToProxy {
+		t.Errorf("variadicSpreadCall: the spread slice widens by route %d, want wideningToProxy (%d)", route, wideningToProxy)
+	}
+
+	keepIdent, keepArgs := fixture.instance(t, "keepVariadicSpreadCall")
+
+	if proxyName, ok := fixture.visitor.constraintProxySigArg(keepIdent, keepArgs, 0); ok {
+		t.Errorf("keepVariadicSpreadCall: an elided clause resolved proxy %q; the box binds", proxyName)
+	}
+
+	keep := fixture.calls["keepVariadicSpreadCall"]
+
+	if keepTP, _ := fixture.visitor.elementWiseSliceWidening(keep, 0); keepTP == nil {
+		t.Error("keepVariadicSpreadCall: the spread slice did not reach the widening route")
+	} else if route := fixture.visitor.sliceWideningRoute(keep, keepTP); route != wideningNone {
+		t.Errorf("keepVariadicSpreadCall: route %d, want wideningNone (%d): the caller's slice binds as it is", route, wideningNone)
 	}
 }
 

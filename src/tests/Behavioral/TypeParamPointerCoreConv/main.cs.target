@@ -344,11 +344,11 @@ internal static (nint, nint) sizeExact(ж<array<nint>> p)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 { return (3, 3); }
 
-internal static nint sizeCall<P>(Func<P> f)
+internal static partial nint sizeCall<P>(Func<P> f)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 { return len(f(), 3) + cap(f(), 3); }
 
-internal static nint sizeExactCall(Func<ж<array<nint>>> f)
+internal static partial nint sizeExactCall(Func<ж<array<nint>>> f)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
 { return len(f(), 3) + cap(f(), 3); }
 
@@ -576,6 +576,8 @@ internal static void main() {
     var evalᴛ27 = elemIndexAddrExact(Ꮡka, 2);
     var evalᴛ28 = elemFieldAddrExact(Ꮡkc);
     fmt.Println(evalᴛ25, ja.Clone(), evalᴛ26, jc.Clone(), evalᴛ27, ka.Clone(), evalᴛ28, kc.Clone());
+    nestedIndex();
+    slicedConv();
 }
 
 } // end main_package

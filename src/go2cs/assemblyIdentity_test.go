@@ -9,8 +9,14 @@
 package main
 
 import (
+	"go/build"
+	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // TestStdLibAssemblyNamesAreTheirPackageIds: a standard-library assembly is go.<dotted path>, its test assembly follows
@@ -44,5 +50,112 @@ func TestStdLibAssemblyNamesAreTheirPackageIds(t *testing.T) {
 
 	if got := linknameAssemblyName("example.com/notstd"); got != "example.com.notstd" {
 		t.Errorf("linknameAssemblyName(example.com/notstd) = %q, want example.com.notstd", got)
+	}
+}
+
+// TestProgramTestAssemblyFollowsTheExecutableName: x/sys v0.47.0's unix/internal/mkmerge is a package main whose
+// internal tests reach its unexported codeSet. Its executable is named mkmerge, as `go build` names it, and grants
+// InternalsVisibleTo mkmerge.tests; the test project was named example.com.mkmerge.tests, outside the grant, and its
+// metadata failed CS0122 on `main_package.codeSet`. The test assembly must be the production assembly's name plus
+// ".tests" for a program as for a library.
+func TestProgramTestAssemblyFollowsTheExecutableName(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example.com/mkmerge\n\ngo 1.23\n",
+		"main.go": "package main\n\ntype codeSet struct{ set map[string]bool }\n\n" +
+			"func newCodeSet() *codeSet { return &codeSet{map[string]bool{}} }\n\n" +
+			"func main() { println(len(newCodeSet().set)) }\n",
+		"main_test.go": "package main\n\nimport \"testing\"\n\n" +
+			"func TestCodeSet(t *testing.T) {\n" +
+			"\tc := newCodeSet()\n" +
+			"\tif c.set == nil {\n" +
+			"\t\tt.Fatal(\"nil set\")\n" +
+			"\t}\n" +
+			"}\n",
+	})
+
+	outputPath := t.TempDir()
+
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	goRoot := build.Default.GOROOT
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+	}
+
+	// The production project, from the writer the production half of a conversion uses (conversionDriver.go).
+	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: dir}, ".")
+	if err != nil || len(loaded) != 1 || loaded[0].Types == nil {
+		t.Fatalf("fixture did not load: %v", err)
+	}
+
+	projectName, namespace := getProjectName(dir, options)
+
+	// The driver sets this for a package with internal test files, as main_test.go is (conversionDriver.go).
+	saved := hasSiblingInternalTestFiles
+	hasSiblingInternalTestFiles = true
+	t.Cleanup(func() { hasSiblingInternalTestFiles = saved })
+
+	projectFileName, projectFileContents, err := prepareProjectFiles(projectName, namespace, outputPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := writeProjectFile(projectFileName, projectFileContents, outputPath, loaded[0].Types, options); err != nil {
+		t.Fatal(err)
+	}
+
+	productionBody, err := os.ReadFile(projectFileName)
+	if err != nil {
+		t.Fatalf("the production project %s was not written: %v", filepath.Base(projectFileName), err)
+	}
+
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	if err := processTestConversion(dir, outputPath, options); err != nil {
+		t.Fatalf("processTestConversion: %v", err)
+	}
+
+	tests, err := filepath.Glob(filepath.Join(outputPath, "*.tests.csproj"))
+	if err != nil || len(tests) != 1 {
+		t.Fatalf("want one test project in the output, got %v (%v)", tests, err)
+	}
+
+	testBody, err := os.ReadFile(tests[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Vacuity: the production project is an executable named after the last segment, and grants its test assembly.
+	if !strings.Contains(string(productionBody), "<OutputType>Exe</OutputType>") {
+		t.Fatalf("fixture's production project must build an executable:\n%s", productionBody)
+	}
+
+	if !strings.Contains(string(productionBody), `<InternalsVisibleTo Include="$(AssemblyName).tests" />`) {
+		t.Fatalf("fixture's production project must grant $(AssemblyName).tests:\n%s", productionBody)
+	}
+
+	productionName := declaredAssemblyName(string(productionBody))
+	if productionName != "mkmerge" {
+		t.Fatalf("the production executable is %q, want mkmerge (go build's name)", productionName)
+	}
+
+	if got, want := declaredAssemblyName(string(testBody)), productionName+".tests"; got != want {
+		t.Errorf("the test assembly is %q, want %q: the production project grants InternalsVisibleTo %s only, so the "+
+			"test project cannot reach the program's unexported types (CS0122)", got, want, want)
 	}
 }

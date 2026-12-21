@@ -34,6 +34,13 @@ public static class Common
     // AllowMultiple, so a partial TYPE carries it from exactly one generator; elsewhere it marks members.
     public const string NonUserCodeAttribute = "global::System.Diagnostics.DebuggerNonUserCode";
 
+    // An interface member a struct implements by FORWARDING to its own Go method (or to a promoted one) is a frame Go
+    // does not have: Go reaches the method through the itab's wrapper, which its tracebacks and runtime.Callers elide.
+    // StackTraceHidden is the mark golib's frame walk already skips (runtime's isGoSourceFrame), so a runtime.Caller on
+    // the far side counts Go's frames: logr's LogSink.Info implemented by a VALUE receiver named this forwarder one frame
+    // too low (behavioral CallerViaInterface; P4's class A seat, COORD ruling 2026-12-15).
+    public const string ForwarderAttributes = NonUserCodeAttribute + ", global::System.Diagnostics.StackTraceHidden";
+
     // Generated PLUMBING: names converted code needs and a C# consumer never writes (docs/PublicSurface.md, tier 2), kept
     // out of IntelliSense. On a plumbing type, or on a generated member no Go declaration names (a canonical delegate
     // field, a named pointer's DerefOrNull); never on a Go-declared member or a contract member such as a box overload
@@ -844,6 +851,30 @@ public static class Common
         string simpleName = angle < 0 ? typeName : typeName.Substring(0, angle);
 
         if (SyntaxFacts.GetKeywordKind(simpleName) == SyntaxKind.None && SyntaxFacts.GetContextualKeywordKind(simpleName) == SyntaxKind.None)
+            return typeName;
+
+        return $"@{typeName}";
+    }
+
+    // The contextual keywords C# REFUSES as a type name (`file` CS9056, `required` CS9029, `scoped` CS9062, `extension`
+    // CS9306 at C# 14), the converter's own measured table (csBannedTypeAndAliasNames_test.go). GenTests'
+    // ContextualKeywordTypeNameTests proves it equal to the set the running compiler refuses.
+    public static readonly ImmutableHashSet<string> RefusedContextualTypeNames = ImmutableHashSet.Create("file", "required", "scoped", "extension");
+
+    // A type name the generator reads back from a SYMBOL, which carries the bare name, written where C# needs a legal type
+    // name: a reserved word, and a contextual keyword C# refuses as a type name, take the `@`. Every other contextual
+    // keyword stays bare, as it was before the refused ones were escaped, so the generated text moves only where it did
+    // not compile (`partial struct scoped`). EscapeCsTypeName above escapes every contextual keyword, for a member-start
+    // position. A generic name keeps its type ARGUMENTS unescaped (`@required<T>`).
+    public static string EscapeCsRefusedTypeName(string typeName)
+    {
+        if (string.IsNullOrWhiteSpace(typeName) || typeName.StartsWith("@"))
+            return typeName;
+
+        int angle = typeName.IndexOf('<');
+        string simpleName = angle < 0 ? typeName : typeName.Substring(0, angle);
+
+        if (SyntaxFacts.GetKeywordKind(simpleName) == SyntaxKind.None && !RefusedContextualTypeNames.Contains(simpleName))
             return typeName;
 
         return $"@{typeName}";

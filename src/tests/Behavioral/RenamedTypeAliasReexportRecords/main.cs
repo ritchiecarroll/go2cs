@@ -20,9 +20,9 @@ partial interface raiser {
     @string Label();
 }
 
-internal static @string describe(toner t) { return fmt.Sprintf("%s -> %d"u8, t.String(), t.Tone()); }
+internal static partial @string describe(toner t) { return fmt.Sprintf("%s -> %d"u8, t.String(), t.Tone()); }
 
-internal static void main() {
+internal static partial void main() {
     toner t = new tone_Toneᴠtoner(((tone.Tone)3));
     fmt.Println(describe(t));
     fmt.Println(describe(new tone_Toneᴠtoner(((tone.Tone)4))));

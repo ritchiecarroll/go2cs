@@ -35,7 +35,7 @@ public static void Store<T>(this ж<Atomic<T>> Ꮡx, Value<T> valʗp) {
     Ꮡx.Ꮡvalue.Store(Ꮡval);
 }
 
-public static (T, @string, error) Get<T>(this ж<Atomic<T>> Ꮡx) { return (Ꮡx.Ꮡvalue.Load().ValueSlot).Get(); }
+public static partial (T, @string, error) Get<T>(this ж<Atomic<T>> Ꮡx) { return (Ꮡx.Ꮡvalue.Load().ValueSlot).Get(); }
 
 partial struct LastSuccess<T> {
     /*embed*/ public Atomic<T> Atomic;
@@ -58,7 +58,7 @@ partial struct pinned {
 
 internal static Replaceable<slice<byte>> _ᴛ3ʗ = new pinnedжReplaceable(Ꮡ(new pinned()));
 
-internal static void show(@string name, Replaceable<slice<byte>> r) {
+internal static partial void show(@string name, Replaceable<slice<byte>> r) {
     r.Store(new bytesValue(b: slice<byte>(name), etag: "e-"u8 + name));
     var (v, e, err) = r.Get();
     fmt.Println(name, (@string)v, e, err);

@@ -72,7 +72,7 @@ public static partial class main_package
     [GoValueClone("pad")] internal partial struct large {}
     internal partial struct outer {}
     internal partial struct pair {}
-    public partial struct T {}
+    [GoBoxViews] public partial struct T {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

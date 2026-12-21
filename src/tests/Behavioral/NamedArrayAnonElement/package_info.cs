@@ -67,7 +67,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct semTable {}
-    [GoValueClone("pad")] internal partial struct semTableᴛ1 {}
+    [GoBoxViews] [GoValueClone("pad")] internal partial struct semTableᴛ1 {}
     internal partial struct semaRoot {}
     // </TypeAccessibility>
 

@@ -2278,6 +2278,11 @@ on a span view, on a `FromRef` operand (4.6) and on an element that holds a refe
 An index through any other pointer to such a box (a parameter, a field, a re-pointed local) still reads `.Value[i]` and
 refuses by name: loud, not wrong.
 
+> Amended 2026-12-16 (section 24): a PARAMETER a view reaches through its own package's direct calls is read through
+> the element door (`a.ElementRef(i)`, with `*a` through `ArrayPointer<E>.Load` and `Store`), and its caller keeps the
+> box. A field, a re-pointed local, and a parameter reached only from another package or through an indirect call
+> keep the bound above.
+
 **golib.** `@unsafe.Pointer.ToArray<E>(p, n)` is `To<array<E>>(p)` with a length. It runs the same preamble (nil, and a
 pointer whose source is itself the array pointer) and then `ж<array<E>>.FromNumber`'s own arm order, through a new
 overload that takes the length and an opener; the old two-argument form forwards with none, so every other caller is
@@ -2809,3 +2814,142 @@ findings 3 to 5). Through the doors over C memory:
   struct with a pointer field read by value over foreign bytes.
 - Each refusal's Go answer is noted beside its arm: where Go itself accepts the shape, the arm records the refusal as
   a narrowing, with its BOARD row.
+
+## 24. Amendment 2026-12-16 (P6): a view passed to a `*[N]E` parameter (20.1's bound, option 1)
+
+> Amends 20.1's last sentence for one of its three pointers: a PARAMETER a view reaches is read through the element
+> door. A field and a re-pointed local of another function keep 20.1's bound.
+
+golang.org/x/crypto/sha3's legacy hash keeps a pointer that is either a fresh array or a view of its state's bytes, and
+hands it to a function that indexes it (legacy_hash.go:110-117, legacy_keccakf.go:43):
+
+    var a *[25]uint64
+    if cpu.IsBigEndian { a = new([25]uint64); … } else { a = (*[25]uint64)(unsafe.Pointer(&d.a)) }
+    keccakF1600(a)          // a[0] … a[24], read and written in place
+
+The view is the field view of section 18 (`@unsafe.ArrayPointer<uint64>.Of`). Its box has no `array<E>`, so `Value`
+refuses by name, and the parameter dereferenced the pointer once wherever the caller's pointer came from:
+`keccakF1600` is unexported and ref-lowered, so the call was `keccakF1600(ref (a).DerefOrNull())`; a boxed callee
+opened with the entry alias `ref var a = ref Ꮡa.DerefOrNull();`. Five of sha3's tests panicked at that call, C# only.
+
+<!-- Provenance. COORD ruling 20261216T082307Z ("option 1 is RULED ... veto ref-lowering at that argument position, and
+     index through the element door in the callee ... scoped by provenance ... amend the design doc's 20.1 bound in the
+     same seat"); P6 FINDING 075848Z; P5 DESIGN READ 20261216T083100Z (GO, two cuts and three limits, all taken below).
+     Tree claude/p6-sha3-native-array off master 2fee9c02ae. -->
+
+### 24.1 The change
+
+**Analysis** (`arrayViewParams.go`, run inside `analyzeRefLowering`, so all three drivers compute it). Per package:
+
+- a VIEW is `(*[N]E)(p)`, p an `unsafe.Pointer`, of an unnamed array whose element holds no reference in go2cs's
+  model (the element test of door C, `goImageReferenceBearing`). Which door renders the conversion does not matter:
+  each may answer a box with no `array<E>`;
+- a CARRIER is a variable an assignment or a declaration gives a view;
+- a parameter of a `*[N]E` type is REACHED when a call to a function or method this package declares passes a view, a
+  carrier or a reached parameter at its position. The walk repeats until nothing is added (`twice(a)` passes on).
+
+**Call site.** A carrier or a reached parameter passed at a ref-lowering position is a veto (`array-view`), like the
+conversion chain the direct form already was: the position keeps the box.
+
+**Callee.** A reached parameter takes no entry alias: it is read through its box, the mechanism a parameter a func
+literal repoints already uses (`closureRepointedParams`), so the box is the variable, Go-named. Each form a view
+answers renders through the box:
+
+| Go, `a *[N]E` reached | C# |
+|:--|:--|
+| `a[i]`, `(*a)[i]`, read or written | `a.ElementRef(i)` |
+| `v := *a`, `return *a` | `@unsafe.ArrayPointer<E>.Load(a)` |
+| `*a = v` | `@unsafe.ArrayPointer<E>.Store(a, v);` |
+| `for i, x := range a` | `foreach (var (i, x) in @unsafe.ArrayPointer<E>.Elements(a, N))` |
+| `for i, x := range *a` | `foreach (var (i, x) in range(@unsafe.ArrayPointer<E>.Load(a)))` |
+| `for i := range a`, `len(a)` | `range(N)`, `N`: Go reads no memory |
+| `a[lo:hi]`, `(*a)[lo:hi]` | `a.slice(lo, hi)` |
+| `&a[i]` | `a.at<E>(i)` |
+| `f(a)`, `a == nil` | `f(a)`, `a == nil` |
+
+The two ranges follow Go's own split (P5's first cut): a range over the dereference copies the array once, and a range
+over the pointer reads each element when its round comes. `Elements` is new in the unsafe package beside `Load` and
+`Store`: an enumerator over `ElementRef`, N from the converter, so it answers every box kind. It is a struct with no
+allocation of its own; a nil pointer panics at the first round, as Go's does.
+
+Every box kind answers these forms (P5's read of golib, 083100Z):
+
+| Kind | Index, `Load`, `Store`, `Elements` | `slice`, `at` |
+|:--|:--|:--|
+| a managed box (`StandardBox` and kin) | through `Value`, Go's index and nil panics | through `Value` |
+| `NativeArrayBox` (the field view over a root with an address, door C) | in place | the native window |
+| `ShadowArrayBox` | through its managed store, the kind's own rule | through its managed store |
+| `ReinterpretedArrayBox` (a field's bytes over a root with no address, section 19) | the field's live bytes | refused by name: no storage a slice or a pointer can name |
+
+So the callee is right whatever a caller passes, and the two refusals are the ones section 19 already states for that
+kind. A use the forms do not cover renders as a value read through the box (`a.DerefOrNull()`), which a view refuses by
+name: loud, as before.
+
+### 24.2 What stays out (the limits P5 named, each stated in the Known issues entry)
+
+1. **Another package's caller.** The fixed point reads one package's calls. An EXPORTED `*[N]E` parameter whose only
+   view callers are in another package is not reached and keeps its entry alias, which refuses by name at entry.
+2. **An indirect call.** A function value, a method value and an interface method are not followed, so their callee
+   keeps the entry alias. The same holds for a view that reaches a parameter through a struct field or a variable a
+   closure captures and assigns.
+3. **A named array type.** `type T [N]E` and `func (t *T) m()` or `func f(t *T)`: `(*T)(unsafe.Pointer(&x.f))` is
+   refused by name at the conversion (the same-type view entry), so no view of a named array reaches a receiver or a
+   parameter, and a receiver is never reached by the fixed point.
+4. **A view the walk does not carry.** A view a function returns (`mix(d.words())`), a copy the callee makes of a
+   reached parameter (`c := a; c[1] = 7`) and `&(*a)[i]` in a reached callee each render a value read and refuse by
+   name. The walk carries a view through a conversion, a carrier (an assignment, `:=` or `var`, a package variable
+   included) and a reached parameter passed on; a call at a defer or go statement, a call with explicit type
+   arguments, a method expression and a method of a generic type (its declared parameters) are followed.
+
+### 24.3 Red first, and the readings
+
+**Red at master.** The behavioral row `ArrayViewParameter` converts and builds clean at master 2fee9c02ae and panics
+at its first view call, C# only: `native-backed array … has no array<T> to dereference`. The cut's emission builds
+and prints the eleven lines `go run` prints, byte for byte (linux, base and cut converted from the same tree). The row
+covers each form of the table in 24.1, a view passed on (`twice(a)`), a nil check, a `[200]byte` field beside a
+string (`rstate`: the field is an array with storage of its own, so its view is a `NativeArrayBox` like `state`'s),
+and an ordinary array passed to a reached parameter as its managed control.
+
+**Amendment 2026-12-16 (P3 seat read 88, CHANGES).** Three fixes and the arms they owed:
+
+- MUST-FIX 1: `classifyArgShape` returned at a defer or go site and at a package variable before the view veto, so
+  such a position stayed ref-lowered while the callee read through the box (`ref array<uint64> a` with
+  `Ꮡa.ElementRef(0)`, CS0103). Both now ask the view first, through the one predicate the fixed point uses
+  (`arrayViewParamSets.passesView`). Row arms: `sites` passes a view and an ordinary array at a go site, at two defer
+  sites (a carrier and the conversion written in the call) and through the package variable `shared`.
+- SHOULD-FIX 2: the `ReinterpretedArrayBox` arm is `rs`, whose field `w words` is a struct of four words beside a
+  string, so the field's bytes are inside the struct. `probe4` indexes, ranges both ways, loads, stores and reads past
+  the end under recover (Go's index panic). A scratch copy of the emission that printed the box's type read
+  `ReinterpretedArrayBox` for both calls, and printed go run's lines with that line removed (linux, Release).
+- SHOULD-FIX 3: the row pins `(*a)[i]` (`deref`), the copy `c2 := c` and `var c3 = c2`, and a call with explicit type
+  arguments; the unit guard pins each of the new shapes as well.
+- From the NOTES: `staticPackageCallee` now reads `f[T, U](…)`, pairs a method expression's arguments one position
+  on, and answers the declared method of a generic type (`Origin`), so `pair[int, string](view, …)`,
+  `(*state).two(d, view, …)` and `(&box[int]{}).third(view)` are followed. The three shapes it still does not carry
+  are limit 4 of 24.2.
+
+Red first: the row converted by d2c1d72ab7's converter fails CS0103 five times (`deferred`, `spawned`, `global`);
+with the fold it builds and prints the nineteen lines `go run` prints. The unit guard's new arms are red at
+d2c1d72ab7's two analysis files (six arms) and each plant of `(*a)[i]` and the `var` carrier names its arm.
+
+**Guard.** `TestArrayViewParameterReadsThroughItsBox` (`arrayViewParams_test.go`) pins each callee form and the call
+site, beside a ref-lowered control that no view reaches. Made to fail: with the `array-view` veto removed it went
+red with 8 errors, and the restore was byte-identical.
+
+**Census** (a view, or a variable that holds one, passed to a declared function's `*[N]E` parameter; std and the
+atlas modules, three GOOS): one live site, `sha3/legacy_hash.go:117` in x/crypto. In std the predicate names
+`internal/chacha8rand` (hand-owned) and `runtime/signal_amd64.go` (a name collision, no view), so std is 0. The
+direct form `f((*[N]E)(p))` appears only in x/sys `unix` and std `syscall`, where it was already a veto.
+
+**Cost.** A JIT Release build of one local probe (not committed: a 25-word mixing loop, 2,000,000 calls, three
+repetitions, linux, an idle box). The same function body, called three ways:
+
+| Callee and argument | Go ns/op | C# ns/op |
+|:--|--:|--:|
+| ref-lowered, ordinary array (no view reaches it) | 68-73 | 93-115 |
+| reached, ordinary array | 66-70 | 161-174 |
+| reached, the field view | 65-88 | 146-155 |
+
+A reached parameter costs about 1.7x the ref-lowered form in C#, because each element goes through the box's
+`ElementRef` rather than a `ref` local. Only a parameter a view reaches pays it, and such a parameter could not run
+at all before the cut. Go and C# print the same final state.

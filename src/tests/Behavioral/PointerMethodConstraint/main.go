@@ -116,4 +116,6 @@ func main() {
 	shapes()
 	helpers()
 	ifaces()
+	forwards()
+	typeNames()
 }

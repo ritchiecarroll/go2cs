@@ -40,7 +40,7 @@ partial struct age /*num:nint*/;
 
 internal static bool Less(this age a, age b) { return a < b; }
 
-public static T Min<T>(T a, T b)
+public static partial T Min<T>(T a, T b)
     where T : Ordered<T>
 {
     a = a.ΔCopy();

@@ -104,7 +104,7 @@ internal static void twoHops() {
     fmt.Println("two hops:", arr[0].n);
 }
 
-internal static void methodValue() {
+internal static partial void methodValue() {
     ref var arr = ref heap(new array<mid>(2, () => new(nil)), out var Ꮡarr);
     var f = Ꮡarr.at<mid>(1).inc;
     f();

@@ -103,14 +103,14 @@ public static partial class flate_package
     internal partial struct byLiteral {}
     internal partial struct compressionLevel {}
     [GoValueClone("hashHead", "hashPrev", "hashMatch")] internal partial struct compressor {}
-    [GoValueClone("h1", "h2", "buf")] internal partial struct decompressor {}
+    [GoBoxViews] [GoValueClone("h1", "h2", "buf")] internal partial struct decompressor {}
     [GoValueClone("table")] internal partial struct deflateFast {}
     internal partial struct dictDecoder {}
     internal partial struct dictWriter {}
     internal partial struct hcode {}
     [GoValueClone("bytes", "codegenFreq")] internal partial struct huffmanBitWriter {}
     [GoValueClone("chunks")] internal partial struct huffmanDecoder {}
-    [GoValueClone("bitCount")] internal partial struct huffmanEncoder {}
+    [GoBoxViews] [GoValueClone("bitCount")] internal partial struct huffmanEncoder {}
     internal partial struct levelInfo {}
     internal partial struct literalNode {}
     internal partial struct tableEntry {}
@@ -121,7 +121,7 @@ public static partial class flate_package
     public partial struct InternalError {}
     public partial struct ReadError {}
     public partial struct WriteError {}
-    [GoValueClone("d")] public partial struct Writer {}
+    [GoBoxViews] [GoValueClone("d")] public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

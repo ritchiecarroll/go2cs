@@ -61,7 +61,7 @@ internal static slice<rune> mapRunes(Func<rune, rune> f, slice<rune> rs) {
 
 internal delegate nint reader();
 
-internal static nint sum(this reader f, nint extra) { return f() + extra; }
+internal static partial nint sum(this reader f, nint extra) { return f() + extra; }
 
 partial struct dispatcher {
     internal Func<nint, nint> compute;

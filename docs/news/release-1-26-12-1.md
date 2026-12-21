@@ -432,6 +432,24 @@
        (docs/phase4/data/test-refs-ext/footprint-1120/). The sqlite reading is linux/amd64 from the module probe;
        the full sqlite conversion with this seat is P5's rerun, not measured by C1. -->
   <!-- 2026-11-23 (P1): landed by train 1, merge 19fd193789 (claude/c1-test-refs-ext a750c69c8c). -->
+- **A module's converted tests build in two more cases.** The tests of a `package main` now reach the
+  program's unexported types: the test project took the program's full import path as its name, while the program
+  is named after the path's last element, as `go build` names it, and grants access only to that name's test
+  project. And a test of another package that reads an array that package holds inline
+  (golang.org/x/sys/windows's `GUID.Data4`) now compiles: the test copies, compares and slices the array as the
+  package holds it, and its project references the assembly that holds such arrays. An array literal compared with
+  such an array, with `==`, with `!=` or as a case of a `switch` on it, compiles too; a comparison with
+  any other array value still does not
+  ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile)).
+  No standard-library test project changes.
+  <!-- 2026-12-15 (P1): claude/p1-xsys-test-classes off 2fee9c02ae. The atlas test arm's x/sys v0.47.0 classes:
+       unix/internal/mkmerge CS0122 x1 (package_test_info.cs, main_package.codeSet) and windows CS0012 x5 (array8<>
+       in go.arrays) + CS1061 x2 (GUID.ΔClone; behind them CS1503 x4 + CS0019 x1, the external variant reading no
+       foreign inline record, and then CS0019 x1, `guid.Data4 == [8]byte{}`, a literal compared with an inline
+       array). Guards: TestProgramTestAssemblyFollowsTheExecutableName (assemblyIdentity_test.go),
+       TestTestProjectReferencesTheInlineArrayFamily, TestExternalTestCopiesAForeignInlineStructWhole and
+       TestForeignInlineArrayComparesWithALiteral (moduleTestsDriver_test.go), each red at its base; the last one and the
+       InlineArrayFields row also hold a switch on an inline array with literal cases (P3 SF1). -->
 - **Test comparison: the Go side builds a module that reaches
   `math/big` through a linkname.** The `go test` run that a converted test suite is compared against now drops the
   `math_big_pure_go` tag everywhere except on `math/big`'s own row, so a module that pulls `math/big` by linkname
@@ -664,6 +682,34 @@
   capture them; `m[tmpstring(b)]` called the program's own `tmpstring`. Converted output changes where it calls them.
   <!-- 2026-12-04 (G): train 12, merge 8d1c616466 (claude/p1-r2-golibcall c28714081e: 838d211907, the red row
        GolibIntrinsicShadow d773fbc266). -->
+- **An exported generic under a named pointer-method constraint takes a witness type parameter.** A generic function
+  whose type parameter is constrained by a named generic interface holding a pointer to another of its type parameters
+  beside methods, as zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` is, converts with a shape-witness type
+  parameter in that parameter's place, whether or not its own package instantiates it:
+  `ObjectValues<T, PΔObjectMarshalerPtr>`. A generic type under such a constraint drops the parameter, and takes the
+  witness in its place where its methods call the parameter's methods. A program that instantiates one at a pointer
+  now converts and passes the dynamic witness (`zap.ObjectMarshalerPtrΔshapeDyn<ж<T>, T>`), where the conversion
+  stopped with `GO2CS2005`, and the package's tests are no longer refused with `GO2CS2013`. A generic interface under
+  such a constraint is not witnessed: a generic that hands it the witnessed parameter is refused with `GO2CS2013`
+  there, where its conversion did not compile. C# source written by hand that calls such a generic adds the witness
+  argument. No package of the converted standard library declares one.
+  <!-- 2026-12-15 (P1): COORD GO 083802Z (inbox/P1), branch claude/p1-zap-pointer-method-tests; the guard row
+       WitnessNamedPointerMethod and the shapeWitness_test.go tests (with P3's SF1 and NOTE1 folds). The std census
+       of affected declarations, over go1.26.12 for windows, linux and darwin: 0. The rule:
+       docs/ConversionStrategies-Reference (generic-constraints.md, the shape witness sections). -->
+- **A generic that keeps or writes a `[]T` parameter shares the caller's slice.** A generic function whose type
+  parameter is constrained by a named interface it needs, and whose body may write a `[]T` parameter or keep it, as
+  zap's `Objects[T zapcore.ObjectMarshaler](key string, values []T)` keeps it in the field it returns, converts with a
+  shape-witness type parameter, `Objects<T, TΔObjectMarshaler>`, and a call passes the caller's slice as it is. A
+  later write the caller makes to the slice is then seen where Go sees it. Such a call with a slice of pointers
+  stopped with `GO2CS2006`, since the slice was copied element by element to reach the constraint. A call with a
+  value type of another package, as zap's `ExampleObjects` makes with a `[]addr`, takes a dynamic witness over that
+  type, where it was refused with `GO2CS2013`. A generic whose body only reads the slice is unchanged. C# source
+  written by hand that calls such a generic adds the witness argument. No package of the converted standard library
+  declares one.
+  <!-- 2026-12-15 (P1): COORD GO 131518Z (inbox/P1), branch claude/p1-zap-slice-widening; the guard row
+       WitnessRetainedSlice and TestShapeWitnessSelection (Reversed) and TestShapeWitnessForeignInstantiations (the
+       value arms). The std census of affected declarations, over go1.26.12 for windows, linux and darwin: 0. -->
 - **An unnamed array literal now reads `array<nint>([1, 2, 3])`.**
   On every converted platform, a Go array literal of an unnamed array type converts to a call of golib's
   `array<T>(…)` over a C# collection expression, where it was `new nint[]{1, 2, 3}.array()`. C# source written by
@@ -875,6 +921,20 @@
        generator wrote exactly those 91 (45 types, 25 files) and found T33's 12 already held, and the tree then
        carries 57 adapter types in 27 packages. The run-time exception for an INTERNAL adapter was not measured,
        so only the gone case is named. -->
+- **A promoted method that Go hides behind a field is no longer generated.** Go selects the shallowest occurrence
+  of a name, a field counting like a method, and promotes neither of two at one depth. go2cs-gen wrote a promoted
+  method where a field of that name sits as shallow or shallower, so the type had a method Go says it does not have,
+  and a type assertion to an interface succeeded where Go's fails. Those methods are gone. The measured case is
+  `internal/abi`: `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose the `Elem`, `Len` and `Key`
+  that their embedded `Type` promoted past their own fields of those names. Converted Go never called them, since
+  Go selects the field; hand-written C# built against 1.26.11.1 that called one fails when it is rebuilt, and must
+  call through the embed instead (`x.Type.Elem()`).
+  <!-- 2026-12-17 (G): SF1-NOTE1 fold 2 (claude/g-sf1-note1-defgen fe70820564) removed them; GDF2's aot-smoke
+       binary-compat guard named the CP0002 removals against 1.26.11.1; fold 3 (e0ee0d1969) ranks fields at every
+       depth and adds no removal; the suppression entries were generated over its pack-only rehearsal, 42 in
+       src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them.
+       Fold 4 (the account-A reviewer's NIT 3 on fold 3): the caller's remedy is the embed, not a rebuild, and the
+       Breaks table carries the row. -->
 - **A named pointer type is a struct.** A Go defined pointer type, `type P *T`, converts to a C# struct over its
   `ж<T>` box, where it was a class. Its zero value is therefore `P`'s typed nil, never a C# `null`, and converted code
   tests it with `== nil`, as before. In the standard library the one public such type is `syscall.Pointer` on
@@ -1060,5 +1120,6 @@ changes the announcement names.
 | d62a18c559 | A defined func type is a delegate of its own. |
 | beec1e9f99 | A major-version package keeps its version in its namespace: `math/rand/v2` is `rand_package` in `go.math.rand.v2`. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
+| *SF1-NOTE1 (claude/g-sf1-note1-defgen)* | A promoted method Go hides behind a field of the same name is no longer generated: `internal/abi`'s `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose `Elem`, `Len` and `Key`. Call through the embed (`x.Type.Elem()`). |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |

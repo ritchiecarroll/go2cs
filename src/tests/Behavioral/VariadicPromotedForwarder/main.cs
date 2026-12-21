@@ -18,7 +18,7 @@ partial struct cached {
 // interface field in *cached's method set; see the pointer-only satisfaction record.
 internal static @string Trace(this cached recvᴛ, @string format, params ꓸꓸꓸany argsʗp) => recvᴛ.Host.Trace(format, argsʗp);
 
-internal static @string Name(this ref cached c) {
+internal static partial @string Name(this ref cached c) {
     c.hits++;
     var evalᴛ1 = c.Host.Name();
     return fmt.Sprintf("cached(%d):%s"u8, c.hits, evalᴛ1);

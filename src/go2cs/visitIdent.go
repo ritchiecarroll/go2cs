@@ -117,12 +117,14 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		// `type IpMaskString IpAddressString` wraps a `[16]byte`, and `IpAddrString`'s own clone
 		// needs a strongly-typed `Clone()` on it. The stamp rides the accessibility record where one
 		// is written, so the declaration here reads as the bare `[GoType]` wrapper it is.
-		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord+wrapperValueCloneAttr(identType))
+		//
+		// A GENERIC defined type (`type ID[T any] int`) declares its type parameters and constraints, as
+		// the array and map shells do; without them the declaration is a non-generic struct over the uses'
+		// `ID<T>` (CS0308).
+		typeParams, constraints := v.getGenericDefinition(identType)
+		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType))
 
-		// The type-parameter list rides the DECLARATION only: the recorded name stays the bare
-		// identifier so the accessibility record, the lifted-type map and every use site keep
-		// their existing spelling (uses render the parameters through their own type resolution).
-		v.writeString(target, "%s%spartial struct %s%s;", inlineAttrs, access, getSanitizedIdentifier(name), goTypeComment)
+		v.writeString(target, "%s%spartial struct %s%s%s%s;", inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	}
 
 	v.writePendingTypeComment(target, identType)
@@ -183,6 +185,14 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 		switch shape := current.(type) {
 		case *types.TypeParam:
+			// An ERASED parameter is not in the emitted generic parameter list: it renders as its pointer type, so a
+			// local type over it binds what that pointer type mentions (`struct{ p P }` under `[P *T, T any]` binds
+			// T, under `[P *cell]` nothing).
+			if pointer, erased := v.typeParamErased(shape); erased {
+				walk(pointer, depth+1)
+				return
+			}
+
 			used[shape.Obj().Name()] = true
 		case *types.Struct:
 			for i := 0; i < shape.NumFields(); i++ {
@@ -245,6 +255,18 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 // the AST's own type-parameter list, a method had none, so a local type or anonymous struct over the receiver's
 // parameters was lifted binding nothing (`Count_entry`, CS0246 on its `K`).
 func (v *Visitor) enclosingFuncTypeParamNames() []string {
+	typeParams := v.enclosingFuncTypeParams()
+	names := make([]string, 0, len(typeParams))
+
+	for _, typeParam := range typeParams {
+		names = append(names, typeParam.Obj().Name())
+	}
+
+	return names
+}
+
+// enclosingFuncTypeParams is enclosingFuncTypeParamNames as the parameters themselves.
+func (v *Visitor) enclosingFuncTypeParams() []*types.TypeParam {
 	if v.currentFuncDecl == nil || v.currentFuncDecl.Name == nil {
 		return nil
 	}
@@ -267,13 +289,13 @@ func (v *Visitor) enclosingFuncTypeParamNames() []string {
 		typeParams = signature.RecvTypeParams()
 	}
 
-	names := make([]string, 0, typeParams.Len())
+	params := make([]*types.TypeParam, 0, typeParams.Len())
 
 	for i := range typeParams.Len() {
-		names = append(names, typeParams.At(i).Obj().Name())
+		params = append(params, typeParams.At(i))
 	}
 
-	return names
+	return params
 }
 
 // liftedTypeParamList renders a lifted local type's type-parameter list, or the empty string when

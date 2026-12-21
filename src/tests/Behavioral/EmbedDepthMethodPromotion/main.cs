@@ -256,10 +256,10 @@ public partial struct gNode {
 }
 
 public static ж<gNode> AsNode(this ж<gNode> Ꮡn) { return Ꮡn; }
-public static ж<gNode> VisitEachChild(this ref gNode n, ж<gVisitor> v) { return n.data.VisitEachChild(v); }
-public static ж<gFlowBase> FlowNodeData(this ref gNode n) { return n.data.FlowNodeData(); }
-public static nint Modifiers(this ref gNode n) { return n.data.Modifiers(); }
-internal static gFacts propagateSubtreeFacts(this ref gNode n) { return n.data.propagateSubtreeFacts(); }
+public static partial ж<gNode> VisitEachChild(this ref gNode n, ж<gVisitor> v) { return n.data.VisitEachChild(v); }
+public static partial ж<gFlowBase> FlowNodeData(this ref gNode n) { return n.data.FlowNodeData(); }
+public static partial nint Modifiers(this ref gNode n) { return n.data.Modifiers(); }
+internal static partial gFacts propagateSubtreeFacts(this ref gNode n) { return n.data.propagateSubtreeFacts(); }
 
 partial struct gDefault {
     /*embed*/ internal gNode gNode;
@@ -276,10 +276,10 @@ internal static ж<gFlowBase> FlowNodeData(this ref gDefault node) { return defa
 internal static nint Modifiers(this ref gDefault node) { return 0; }
 internal static void setModifiers(this ref gDefault node, nint m) { }
 internal static gFacts computeSubtreeFacts(this ref gDefault node) { return 1; }
-internal static gFacts subtreeFactsWorker(this ref gDefault node, gData self) {
+internal static partial gFacts subtreeFactsWorker(this ref gDefault node, gData self) {
     return self.computeSubtreeFacts() + 10;
 }
-internal static gFacts propagateSubtreeFacts(this ref gDefault node) {
+internal static partial gFacts propagateSubtreeFacts(this ref gDefault node) {
     return node.data.subtreeFactsWorker(node.data) + 100;
 }
 
@@ -346,14 +346,14 @@ partial struct gToken {
     /*embed*/ internal gBase gBase;
 }
 
-internal static ж<gNode> newNode(nint kind, gData data) {
+internal static partial ж<gNode> newNode(nint kind, gData data) {
     var n = data.AsNode();
     n.Kind = kind;
     n.data = data;
     return n;
 }
 
-internal static void main() {
+internal static partial void main() {
     var @as = Ꮡ(new aStmt());
     (@as.k, @as.f) = (2, 7);
     var ai = Ꮡ(new aIf());

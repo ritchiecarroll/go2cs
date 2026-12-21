@@ -38,15 +38,15 @@ internal static @string Tag<Point>(this ref curve<Point> c)
     where Point : point<Point>
 { return c.name; }
 
-internal static @string SeedLabel<Point>(this ref curve<Point> c)
+internal static partial @string SeedLabel<Point>(this ref curve<Point> c)
     where Point : point<Point>
 { return c.seed.label(); }
 
-internal static @string LabelOf<Point>(this ref curve<Point> c, Point p)
+internal static partial @string LabelOf<Point>(this ref curve<Point> c, Point p)
     where Point : point<Point>
 { return p.label(); }
 
-internal static @string Fresh<Point>(this ref curve<Point> c)
+internal static partial @string Fresh<Point>(this ref curve<Point> c)
     where Point : point<Point>
 {
     var p = c.newPoint();
@@ -64,7 +64,7 @@ partial struct p224Curve {
     /*embed*/ internal curve<p224жpoint> curve;
 }
 
-internal static void main() {
+internal static partial void main() {
     var pc = Ꮡ(new p224Curve(new curve<p224жpoint>(name: "p224c", newPoint: () => newP224(), seed: Ꮡ(new p224(v: 3)))));
 
     fmt.Println(pc.name);

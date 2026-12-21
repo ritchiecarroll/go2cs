@@ -29,7 +29,7 @@ internal static nint Count⁔(/*this*/ ref Box b) {
 
 internal static Kind Kind⁔(/*this*/ Box b) { return (Kind)b.n; }
 
-internal static nint Scale⁔(/*this*/ Box b) {
+internal static partial nint Scale⁔(/*this*/ Box b) {
     var f = Scale;
     return Scale(b.n) + f(1);
 }
@@ -83,7 +83,7 @@ internal static nint Limit⁔(/*this*/ Shelf s) { return s.Box.Limit() + s.extra
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object textˢ = (@string)"text"u8;
 
-internal static void main() {
+internal static partial void main() {
     ref var b = ref heap<Box>(new Box(n: 1), out var Ꮡb);
     fmt.Println("const", b.Limit(), (nint)(Limit));
     fmt.Println("var", b.Count(), Count);

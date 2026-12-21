@@ -13,7 +13,7 @@ public delegate void ErrorReporter(ж<Message> m, params ꓸꓸꓸany argsʗp);
 
 public delegate @string Handler(nint n);
 
-public static @string Serve(this Handler h, nint n) { return "served "u8 + h(n); }
+public static partial @string Serve(this Handler h, nint n) { return "served "u8 + h(n); }
 
 public static T IfElse<T>(bool b, T whenTrue, T whenFalse) {
     whenTrue = whenTrue.ΔCopy();
@@ -37,7 +37,7 @@ internal static void reportError(this ref relater r, ж<Message> Ꮡm, params �
     fmt.Println("report", m.text, len(args));
 }
 
-internal static void check(@string label, ErrorReporter report) {
+internal static partial void check(@string label, ErrorReporter report) {
     if (report == nil) {
         fmt.Println(label, "nil reporter");
         return;
@@ -53,7 +53,7 @@ internal static void serve(@string label, Handler h) {
     fmt.Println(label, h.Serve(7));
 }
 
-internal static void plain(@string label, Func<nint, @string> f) {
+internal static partial void plain(@string label, Func<nint, @string> f) {
     if (f == nil) {
         fmt.Println(label, "nil func");
         return;

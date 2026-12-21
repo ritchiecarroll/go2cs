@@ -50,6 +50,13 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 		}
 	}
 
+	// A parameter a view may reach slices through its box, the window of the array it names, never through its
+	// value (arrayViewParams.go). A view of a field's bytes over a root with no address has no window, and refuses
+	// by name there.
+	if v.isArrayViewParam(sliceExpr.X) {
+		return v.anonymousArrayBoxSlice(v.arrayViewParamBox(sliceExpr.X), sliceExpr)
+	}
+
 	// A slice of a pointer-to-array CONVERSION, `(*[N]T)(p)[lo:hi]`, reads the memory p names, and it is
 	// recognized by its AST and type, not by the emitted text. The forms that wrap the conversion — extra
 	// parentheses, `((*[N]T)(p))[lo:hi]`, and an explicit dereference, `(*(*[N]T)(p))[lo:hi]` (slicing the
@@ -203,6 +210,21 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 
 					if _, isNamed := ptr.Elem().(*types.Named); isNamed || isNamedPointer {
 						ident = v.sliceReceiver(ident, sliceExpr) + "." + v.pointerWrapperMember(xType, "Value")
+					} else {
+						return v.anonymousArrayBoxSlice(ident, sliceExpr)
+					}
+				}
+			}
+		} else if ptr, erased := v.paramPointerType(xType); erased {
+			// An ERASED type parameter (`[P *[3]int]`) is its pointer's box, ж<[N]E>, so reached other than by the
+			// parameter's own name, `ps[0][:]`, `(*pp)[1:]`, a call, a local `q := p`, it is sliced as a pointer-to-
+			// array box is above, as an index of it is (convIndexExpr). The own name is the deref alias, the array
+			// itself, and is sliced directly. The bare `ps[0][..]` sliced the box (CS0021).
+			if _, isArr := ptr.Elem().Underlying().(*types.Array); isArr {
+				if name, isBare := ast.Unparen(sliceExpr.X).(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(name) {
+					// A NAMED array's wrapper carries the slice members, reached as the box's Value.
+					if _, isNamed := ptr.Elem().(*types.Named); isNamed {
+						ident = v.sliceReceiver(ident, sliceExpr) + ".Value"
 					} else {
 						return v.anonymousArrayBoxSlice(ident, sliceExpr)
 					}

@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct C {}
+    [GoBoxViews] public partial struct C {}
     public partial struct S {}
     // </TypeAccessibility>
 

@@ -198,7 +198,7 @@ its limits and its guards are in [A slice taken through `(*[N]T)(p)` ALIASES the
 
 An **untyped (type-inferred) composite literal** — the inner `{…}` of a `[][]rank{ key: {…} }`, which has no explicit type node — is emitted as a target-typed `new(…)` when its inferred type is a struct (the struct constructor takes the field values). When the inferred type is a **slice or array**, that form is wrong (`slice<rank>`/`array<rank>` have no element-list constructor → CS1729); the converter emits the [slice-literal form](#a-slice-literal-is-a-collection-expression-where-c-knows-its-target) for a slice — `{rA, rB}` (inferred `[]rank`) → `slice<rank>([rA, rB])` — and the element-array projection for an array — an inferred `[2]int` → `new nint[]{…}.array()`. When the inferred type is a **pointer-to-struct** — the `[]*T{ {…} }` shorthand for `&T{…}` — it is emitted as the boxed struct constructor `Ꮡ(new T(field: val, …))` (a bare `new(…)` would target the box `ж<T>`, whose constructor lacks the struct's fields → CS1739). When such an untyped slice/array literal is **keyed** (`{joiningL: stateBefore, …}` — the inner `{…}` of x/net/idna's `joinStates = [][numJoinTypes]joinState{stateStart: {…}, …}`), the element-array projection above cannot take Go's `key: value` syntax — `new joinState[]{ joiningL: stateBefore }` is a C# array initializer, which has no keyed element form (CS1003 ×62). The keyed case is routed to a golib `golib.SparseArray<T>` collection initializer instead — `new golib.SparseArray<joinState>{ [joiningL] = stateBefore, … }.array()` (`.slice()` for a slice element) — the same form the *typed* keyed slice/array path emits (see below); the `.array()`/`.slice()` `IEnumerable<T>` extension materializes the dense backing, and a defined-integer key takes the `[(int)key]` cast exactly as in the typed path. (Guarded by `UntypedNestedSliceComposite`; runtime/lockrank.go's `lockPartialOrder` is a `[][]lockRank` and runtime1.go's `dbgvars` is a `[]*dbgVar` of the positional forms, and x/net/idna's `joinStates` is the keyed form.)
 
-An **indexed (keyed) slice/array literal** — `[]string{lockRankSysmon: "sysmon", …}` — is emitted as a golib `golib.SparseArray<T>` collection initializer (`[index] = value`). Its indexer takes a Go `int`. When an index key's Go type is a **defined integer type** whose underlying type does not implicitly widen to C# `int` (i.e. `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr`, as opposed to `int8`/`uint8`/`int16`/`uint16`/`int32`), the key is cast to `int` so it satisfies the indexer (CS1503 otherwise): `[lockRankSysmon]` (a `type lockRank int`) → `[(int)lockRankSysmon]`. A key that already widens (e.g. a `uint8`-backed `Kind`) is left uncast.
+An **indexed (keyed) slice/array literal** — `[]string{lockRankSysmon: "sysmon", …}` — is emitted as a golib `golib.SparseArray<T>` collection initializer (`[index] = value`). Its indexer takes a Go `int`. When an index key's Go type is a **defined integer type** whose underlying type does not implicitly widen to C# `int` (i.e. `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr`, as opposed to `int8`/`uint8`/`int16`/`uint16`/`int32`), the key is cast to `int` so it satisfies the indexer (CS1503 otherwise): `[lockRankSysmon]` (a `type lockRank int`) → `[(int)lockRankSysmon]`. A key that already widens (e.g. a `uint8`-backed `Kind`) is left uncast. A key of Go's own `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr` type takes the same cast when its value is TYPED — it reads a constant declared with that type (`const infoLog int = iota`, grpc grpclog's severity names, emitted `const nint`) or it is built by a call: `[infoLog]` → `[(int)infoLog]`, and a composite key is parenthesized whole, `[(int)(errorLog + 1)]`. An untyped key renders as an int literal or an `UntypedInt`, which the indexer takes, and is left as written. (Guarded by `SparseArrayNamedIntKey`'s `typedkeys.go`.)
 
 A keyed slice/array literal whose element type is a **non-empty INTERFACE** routes its elements
 through the interface-cast element loop (each value wraps via `convertToInterfaceType`) instead of
@@ -213,6 +213,63 @@ keyed MAP literal with an interface element type reaching the same loop takes th
 indexer form. (Guarded by the `SparseArrayIfaceElem` behavioral test — a function-body sparse
 literal with untyped named-const keys immediately indexed, the package-level form, and a
 named-`uint`-keyed form, elements read back and output-compared vs Go.)
+
+A **pointer** going into such an interface element is the pointer itself, keyed or positional, a map value, and the
+element of an elided inner literal alike: a `*ctr` parameter `p` the function also dereferences wraps its box `Ꮡp`,
+never the dereferenced local `p`, so a pointer method called through the element (`g[0][1].Inc()`) writes the value
+`p` points to and not a copy:
+
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldlocals.go:14-17 -->
+```go
+func keyedInnerElems(p *ctr) int {
+	g := [][]incr{{1: p}}
+	g[0][1].Inc()
+	m := map[string][]incr{"k": {0: p}}
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldlocals.cs.target:17-22 -->
+```csharp
+internal static partial nint keyedInnerElems(ж<ctr> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var g = slice<slice<incr>>([new golib.SparseArray<incr>{[1] = new ctrжincr(Ꮡp)}.slice()]);
+    g[0][1].Inc();
+    var m = new map<@string, slice<incr>>{["k"] = new golib.SparseArray<incr>{[0] = new ctrжincr(Ꮡp)}.slice()};
+```
+(Guarded by `PointerCoreConstraints`, output-compared against `go run`, and by the converter tests
+`TestPointerParamIntoInterfaceElementIsTheBox` and `TestErasedAndLocalShapesBindAsTheirOuterForms`.)<!-- 2026-12-17,
+P1 pair A fold (the reviewer's SF1 on 1a2ef8c37c): the keyed arm of an elided inner literal asked whether its element
+type was a pointer, which an interface is not, so it wrapped the dereferenced local, `new ctrжincr(p)`, which the
+adapter does not take (CS1503), where the outer literal's element already wrapped `Ꮡp`. -->
+
+A **pointer receiver** stored whole is the pointer in the same way, so a method that puts its receiver into an
+interface or `any` element, a map key or value, a `var` declaration or an `any` field takes the box as its receiver,
+and the stored value is that box:
+
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldrecv.go:12-16 -->
+```go
+func (r *rctr) elems() int {
+	g := []incr{1: r}
+	g[1].Inc()
+	h := [][]incr{{r}}
+	h[0][0].Inc()
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/foldrecv.cs.target:13-19 -->
+```csharp
+internal static partial nint elems(this ж<rctr> Ꮡr) {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    var g = new slice<incr>(2){[1] = new rctrжincr(Ꮡr)};
+    g[1].Inc();
+    var h = slice<slice<incr>>([[new rctrжincr(Ꮡr)]]);
+    h[0][0].Inc();
+```
+(Guarded by `PointerCoreConstraints`, output-compared against `go run`, and by
+`TestLocalTypesAndHeldReceiversBindTheirOpenForms`.)<!-- 2026-12-17, P1 pair A fold 2 (the A-reviewer's item 2 on
+dcc22668f3): bodyUsesReceiverAsPointerValue promoted a receiver stored as a POINTER element only, so a receiver
+method kept `this ref rctr r` and each held form wrapped or stored the dereferenced value (CS1503, CS0029, CS0411; 12
+errors in foldrecv.cs at that tip). A var declaration, an interface or any element of a slice, array or map, a map
+key and an any struct field now promote it. A pointer key beside a non-empty interface value took no key conversion
+on convCompositeLit's interface-element route; mapSourceKey gives it convKeyValueExpr's. -->
 
 A keyed (sparse, constant-index) literal of a **named array-wrapper** type — internal/trace's
 `timedEventArgs{1: uint64(ev.StkID)}` (`tracev1.go`) <!-- `oldtrace.go` before Go 1.26 --> where `type timedEventArgs [4]uint64`
@@ -1033,7 +1090,7 @@ func Bytes(m *Mreqn) []byte {
     [FieldOffset(8)] public int32 Ifindex;
 }
 ```
-<!-- source: src/tests/Behavioral/InlineArrayFields/main.go:108-114 -->
+<!-- source: src/tests/Behavioral/InlineArrayFields/main.go:111-117 -->
 ```go
 	var mq mreqn.Mreqn
 	grp := []byte{224, 0, 0, 1}
@@ -1053,6 +1110,17 @@ func Bytes(m *Mreqn) []byte {
     var mb = mreqn.Bytes(Ꮡmq);
     fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb));
 ```
+
+A literal compared with an inline array is the member's constructor too: `g.Data4 == [8]byte{}` is
+`g.Data4 == new array8<byte>()`, compared by the member's own `==`, and two inline arrays compare the same way. A
+switch on an inline array compares each case with its tag, so an array literal case is the member's constructor as
+well: `case [4]byte{224, 0, 0, 1}:` under `switch mq.Multiaddr` is `case var ᴛ when ᴛ == new array4<byte>(224, 0, 0, 1)`.
+Comparing an inline array with any other array value (a variable, a call result) has no spelling, as a store of one
+has not (below). Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted
+struct's field and switches on it, and by `InlineArrayFields`, whose `main` compares `mreqn`'s fields with literals in
+both operand orders and switches on one, output-compared vs `go run`.
+<!-- x/sys v0.47.0's windows tests, TestGUID: CS0019 x1 with the literal spelled as array<T> (P1, 2026-12-15). The
+     switch form: P3 SF1 on 150919a2f0; at that tip the row's two literal cases read `ᴛ == array<byte>([…])`, CS0019 x2. -->
 
 A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
 error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),

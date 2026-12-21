@@ -16,7 +16,7 @@ partial struct holder {
 
 partial struct sink /*chan @string*/;
 
-internal static void describe(@string label, reflect.Type t) {
+internal static partial void describe(@string label, reflect.Type t) {
     fmt.Printf("%s: %v | dir=%v | kind=%v\n"u8, label, t, t.ChanDir(), t.Kind());
 }
 

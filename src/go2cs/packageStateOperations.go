@@ -59,6 +59,7 @@ func resetPackageState(pkg *packages.Package) {
 	cgoCheckClosures = nil
 	currentPackagePath = pkg.PkgPath
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
+	packageSystemCollidingTypeNames = declaredSystemCollidingTypeNames(pkg.Types)
 	currentPackageGorootVendored = false
 	currentPackageOutsideGoroot = pkg.Dir != "" && !isPathUnder(pkg.Dir, filepath.Join(build.Default.GOROOT, "src"))
 	packageHoistsLiterals = false
@@ -115,6 +116,9 @@ func resetPackageState(pkg *packages.Package) {
 	cgoPseudoPackageTypeAccess = hashset.HashSet[string]{}
 	globalTempVarCount = make(map[string]int)
 	packageDynamicTypeNames = make(map[string]string)
+	packagePendingAnonStructLifts = make(map[string]*ast.StructType)
+	packageDeclaredAnonStructLiftNames = make(map[string]string)
+	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
 	packagePublicLiftNames = make(map[string]bool)
 	importedDynamicTypeNames = make(map[string]map[string]string)
 	importedPublicLiftNames = make(map[string]map[string]bool)
@@ -158,6 +162,7 @@ func resetPackageState(pkg *packages.Package) {
 	packagePublicizedTypes = make(map[types.Object]bool)
 	packagePublicizedLiftedTypes = make(map[types.Type]bool)
 	packageEmittedTypeAccess = hashset.HashSet[string]{}
+	packageBoxViewTypes = map[string]bool{}
 	packageBridgeTypeAccess = make(map[string]hashset.HashSet[string])
 	packageCaptureModeMethods = make(map[*types.Func]bool)
 	packageCaptureModeBoxIdents = make(map[types.Object]bool)

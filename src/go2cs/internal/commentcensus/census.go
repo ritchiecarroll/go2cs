@@ -27,6 +27,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"go2cs/internal/outputnames"
 )
 
 // layoutUniverse is the (GOOS, GOARCH) pairs the corpus is laid out for, the converter's platformUniverse
@@ -101,7 +103,9 @@ func findPairs(core, goroot string) []pair {
 			return nil
 		}
 		base := strings.TrimSuffix(name, ".cs")
-		gofile := filepath.Join(goroot, "src", filepath.FromSlash(dir), base+".go")
+		// The converter escapes a Go file name landing in go2cs-gen's non-converted name space
+		// (z_impl.go -> z_Δimpl.cs), so the Go source is read back through its inverse.
+		gofile := filepath.Join(goroot, "src", filepath.FromSlash(dir), outputnames.GoSourceFileName(name))
 		if _, err := os.Stat(gofile); err != nil {
 			return nil
 		}

@@ -95,7 +95,7 @@ public static partial class rand_package
     internal partial struct runtimeSource {}
     public partial interface Source {}
     public partial interface Source64 {}
-    public partial struct Rand {}
+    [GoBoxViews] public partial struct Rand {}
     public partial struct Zipf {}
     // </TypeAccessibility>
 

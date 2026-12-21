@@ -87,7 +87,7 @@ public static partial class registry_package
 
     // <TypeAccessibility>
     public partial struct Key {}
-    public partial struct KeyInfo {}
+    [GoBoxViews] public partial struct KeyInfo {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

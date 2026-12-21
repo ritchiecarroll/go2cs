@@ -254,7 +254,7 @@ internal static void main() {
         return (len(Ꮡvw.ValueSlot._<slice<nint>>()), (nint)1);
     });
 
-    pin("sliceHeader over the interface variable itself", "cannot read native memory as main.sliceHeader", [GoFunc("main.func23")] () => {
+    pin("sliceHeader over the interface variable itself", "dereference of a managed pointer with no address (*main.sliceHeader", [GoFunc("main.func23")] () => {
         var h = Ꮡvw.Reinterpret<any, sliceHeader>();
         return (h.Data == (Ꮡvw.Reinterpret<any, eface>()).Value.rtype, true);
     });

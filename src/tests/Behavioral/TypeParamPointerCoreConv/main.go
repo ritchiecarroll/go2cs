@@ -421,4 +421,6 @@ func main() {
 	fmt.Println(indexP(&ia), ia, indexElemP(&ic), ic, elemAddrP(&ah), ah, nestedElemAddrP(&ao), ao)
 	ja, jc, ka, kc := [3]int{1, 2, 3}, [2]cell{{1}, {2}}, [3]int{1, 2, 3}, [2]cell{{1}, {2}}
 	fmt.Println(elemIndexAddrP(&ja, 2), ja, elemFieldAddrP(&jc), jc, elemIndexAddrExact(&ka, 2), ka, elemFieldAddrExact(&kc), kc)
+	nestedIndex()
+	slicedConv()
 }

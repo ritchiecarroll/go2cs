@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct commonBase {}
-    internal partial struct ledger {}
+    [GoBoxViews] internal partial struct ledger {}
     public partial struct Employee {}
     public partial struct Person {}
     public partial struct Record {}

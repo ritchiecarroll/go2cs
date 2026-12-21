@@ -86,10 +86,10 @@ public static partial class jsonrpc_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("req")] internal partial struct clientCodec {}
+    [GoBoxViews] [GoValueClone("req")] internal partial struct clientCodec {}
     [GoValueClone("Params")] internal partial struct clientRequest {}
     internal partial struct clientResponse {}
-    internal partial struct serverCodec {}
+    [GoBoxViews] internal partial struct serverCodec {}
     internal partial struct serverRequest {}
     internal partial struct serverResponse {}
     // </TypeAccessibility>

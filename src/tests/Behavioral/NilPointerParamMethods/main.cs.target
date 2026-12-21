@@ -24,7 +24,7 @@ internal static ж<node> store(ж<node> p) {
     return Ꮡ(new node(name: "holder", next: p));
 }
 
-internal static @string guarded(ж<node> Ꮡp) {
+internal static partial @string guarded(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var err = checkArg(Ꮡp, "guarded"); if (err != nil) {

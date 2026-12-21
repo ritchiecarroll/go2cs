@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Holder {}
+    [GoBoxViews] public partial struct Holder {}
     public partial struct Int128 {}
     public partial struct Stack {}
     public partial struct Tally {}

@@ -123,7 +123,7 @@ internal static void writes() {
     fmt.Println("grown:", empty == nil, len(empty), empty[0].Name);
 }
 
-internal static void reflection() {
+internal static partial void reflection() {
     var t = reflect.TypeOf(new Nodes(new Node[]{}.slice()));
     fmt.Println("reflect type:", t.Name(), t.Kind(), t.Elem().Name(), t.Elem().NumField(), t.Elem().Field(1).Type);
     var v = reflect.ValueOf(tree());
@@ -179,7 +179,7 @@ internal static void channels() {
     fmt.Println("chan range:", ids, reflect.TypeOf(j.next).Kind(), reflect.TypeOf(j.next).Elem().Name());
 }
 
-internal static void generics() {
+internal static partial void generics() {
     ref var g = ref heap<GA<nint>>(new GA<nint>(v: 1), out var Ꮡg);
     g.b.list = append(g.b.list, new GA<nint>(v: 2), new GA<nint>(v: 3));
     var pg = Ꮡg;
@@ -195,7 +195,7 @@ internal static void generics() {
     fmt.Printf("generic print: %v\n"u8, g);
 }
 
-internal static void genericWrappers() {
+internal static partial void genericWrappers() {
     ref var t = ref heap<Tree<@string>>(new Tree<@string>(v: "root"), out var Ꮡt);
     t.kids.Plant((@string)"a");
     t.kids.Plant((@string)"b");
@@ -237,7 +237,7 @@ internal static void anonymous() {
     fmt.Printf("anonymous print: %+v\n"u8, a);
 }
 
-internal static void arrays() {
+internal static partial void arrays() {
     ref var a = ref heap<ArrA>(new ArrA(tag: 1), out var Ꮡa);
     a.b[1] = append(a.b[1], new ArrA(tag: 2), new ArrA(tag: 3));
     var pa = Ꮡa;

@@ -74,7 +74,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct anonymousNil_a {}
     internal partial struct anonymous_a {}
-    [GoLocalName("pair")] internal partial struct fieldAddress_pair {}
+    [GoBoxViews] [GoLocalName("pair")] internal partial struct fieldAddress_pair {}
     public partial struct Employee {}
     public partial struct Person {}
     public partial struct Staff {}

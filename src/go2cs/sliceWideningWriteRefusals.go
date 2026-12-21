@@ -36,8 +36,9 @@ import (
 
 // elementWiseSliceWidening reports whether argument i of callExpr takes convCallExpr's element-wise []N widening: the
 // callee's declared parameter is a slice of a type parameter whose constraint is a method-set interface with methods,
-// and the parameter is instantiated here with a slice of a pointer type that implements it. It returns the type
-// parameter and the instantiated pointer element, or nil, nil.
+// and the parameter is instantiated here with a slice of a pointer type that implements it. A slice spread into a
+// variadic ...N (`names(items...)`) is such an argument too: it binds the whole []N. It returns the type parameter and
+// the instantiated pointer element, or nil, nil.
 func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*types.TypeParam, *types.Pointer) {
 	if i >= len(callExpr.Args) {
 		return nil, nil
@@ -49,9 +50,10 @@ func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*type
 		return nil, nil
 	}
 
-	paramType, ok := getParameterType(funcSignature, i)
+	spread := callExpr.Ellipsis.IsValid()
+	paramType := argumentParameterType(funcSignature, i, spread)
 
-	if !ok {
+	if paramType == nil {
 		return nil, nil
 	}
 
@@ -73,7 +75,15 @@ func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*type
 		return nil, nil
 	}
 
-	instParam := v.instantiatedParamType(callExpr, i)
+	var instParam types.Type
+
+	if spread {
+		if instSig, ok := v.info.TypeOf(callExpr.Fun).(*types.Signature); ok {
+			instParam = argumentParameterType(instSig, i, true)
+		}
+	} else {
+		instParam = v.instantiatedParamType(callExpr, i)
+	}
 
 	if instParam == nil {
 		return nil, nil
@@ -108,7 +118,7 @@ type sliceWideningRefusal struct {
 }
 
 func (refusal *sliceWideningRefusal) Error() string {
-	return fmt.Sprintf("package %s passes a slice through the element-wise []N widening to a callee that may write it (%d site(s)); see the %s diagnostics",
+	return fmt.Sprintf("package %s passes a slice through the element-wise []N widening where the copy may not stay the caller's slice (%d site(s)); see the %s diagnostics",
 		refusal.pkgPath, len(refusal.sites), diagnosticSliceWideningRefused)
 }
 
@@ -119,7 +129,8 @@ func (refusal *sliceWideningRefusal) report() {
 	}
 }
 
-// refuseSliceWideningWrites finds every widened argument whose callee may write it. It returns nil when there is none.
+// refuseSliceWideningWrites finds every widened argument whose callee may write it or keep it past the call, and every
+// widened call a defer or go statement runs later. It returns nil when there is none.
 func refuseSliceWideningWrites(pkg *packages.Package) *sliceWideningRefusal {
 	var refused []sliceWideningSite
 
@@ -149,8 +160,19 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 
 	var sites []sliceWideningSite
 
+	// A call a defer or go statement runs: its arguments, the widened copy among them, are evaluated when the statement
+	// runs and the call reads them later, after writes of the caller's that the copy does not see.
+	later := map[*ast.CallExpr]string{}
+
 	for _, file := range pkg.Syntax {
 		ast.Inspect(file, func(node ast.Node) bool {
+			switch stmt := node.(type) {
+			case *ast.DeferStmt:
+				later[stmt.Call] = "defer"
+			case *ast.GoStmt:
+				later[stmt.Call] = "go"
+			}
+
 			callExpr, ok := node.(*ast.CallExpr)
 
 			if !ok {
@@ -169,6 +191,20 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 
 				var write string
 
+				if keyword, ok := later[callExpr]; ok {
+					name := types.ExprString(callExpr.Fun)
+
+					if callee != nil {
+						name = analysis.funcName(callee)
+					}
+
+					site.text = fmt.Sprintf("%s(...) receives %s as []%s in a %s statement: the widened copy is made when the statement runs, and the call reads it later, after writes to %s that the copy does not see",
+						name, site.arg, tp.Obj().Name(), keyword, site.arg)
+
+					sites = append(sites, site)
+					continue
+				}
+
 				if callee == nil {
 					write = "it is not a declared function, so its use of the slice is not known"
 				} else {
@@ -177,8 +213,12 @@ func sliceWideningSites(pkg *packages.Package) []sliceWideningSite {
 
 				if write != "" {
 					name := analysis.funcName(callee)
-					site.text = fmt.Sprintf("%s(...) receives %s as []%s; %s may write it: %s",
+					site.text = fmt.Sprintf("%s(...) receives %s as []%s; %s may write it or keep it past the call: %s",
 						name, site.arg, tp.Obj().Name(), name, write)
+				} else if callback := analysis.callbackBeforeRead(callee.Origin(), i); callback != "" {
+					name := analysis.funcName(callee)
+					site.text = fmt.Sprintf("%s(...) receives %s as []%s; %s runs code its caller supplies and then reads the copy, which a write that code makes to %s does not reach: %s",
+						name, site.arg, tp.Obj().Name(), name, site.arg, callback)
 				}
 
 				sites = append(sites, site)
@@ -331,6 +371,12 @@ func (analysis *sliceWriteAnalysis) classify(fn *types.Func, index int) (string,
 
 		if ident, ok := node.(*ast.Ident); ok && info.Uses[ident] == param {
 			useWrite, useLow := analysis.useWrite(info, stack)
+
+			// A write is named before a read that is kept past the call: both refuse, and the write is the sharper reason.
+			if useWrite == "" {
+				useWrite = analysis.keptPastCall(stack)
+			}
+
 			write = useWrite
 			low = min(low, useLow)
 		}
@@ -414,6 +460,28 @@ func loadedPackageInGraph(root *packages.Package, target *types.Package) *packag
 	}
 
 	return nil
+}
+
+// keptPastCall is "" when the use of the parameter at the top of stack runs during the call, else how it may run after
+// the call returns: inside a go statement, or inside a closure that is not called where it is written. A use that runs
+// later reads the widened copy after the caller's writes that the copy does not see (Go's closure reads them).
+func (analysis *sliceWriteAnalysis) keptPastCall(stack []ast.Node) string {
+	for k := len(stack) - 2; k >= 0; k-- {
+		switch node := stack[k].(type) {
+		case *ast.GoStmt:
+			return "it is used in a go statement at " + analysis.at(node)
+		case *ast.FuncLit:
+			if k > 0 {
+				if call, ok := stack[k-1].(*ast.CallExpr); ok && call.Fun == node {
+					continue
+				}
+			}
+
+			return "it is captured by a closure at " + analysis.at(node) + " that may run after the call returns"
+		}
+	}
+
+	return ""
 }
 
 // useWrite is "" when the use of the parameter at the top of stack is proven a read, else what it is, with the cycle
@@ -566,7 +634,7 @@ func (analysis *sliceWriteAnalysis) callArgWrite(info *types.Info, call *ast.Cal
 		write, low := analysis.classify(origin, argIndex)
 
 		if write != "" {
-			return fmt.Sprintf("it is passed to %s at %s, which may write it: %s", analysis.funcName(origin), analysis.at(call), write), noCycleDepth
+			return fmt.Sprintf("it is passed to %s at %s, which may write it or keep it past the call: %s", analysis.funcName(origin), analysis.at(call), write), noCycleDepth
 		}
 
 		return "", low
@@ -585,4 +653,443 @@ func isNilOperand(info *types.Info, expr ast.Expr) bool {
 func isZeroLiteral(expr ast.Expr) bool {
 	literal, ok := expr.(*ast.BasicLit)
 	return ok && literal.Kind == token.INT && literal.Value == "0"
+}
+
+// callbackBeforeRead is "" when fn reads its parameter index without first making a call that can run code its
+// caller supplies, else the first such call with the read it may precede. A call that can run caller code is any call
+// that is not a call to a declared function or to a method of a concrete type: a func value of any provenance (a
+// parameter, a local, a field, a map element, a parenthesized or instantiated func-typed expression), a method of an
+// interface or a type parameter, or an interface method expression. The call may precede a read that is later in the
+// source, or in a loop that holds both. During that call the caller's code can write the caller's slice, and the
+// widened copy would not see it, so the callee's read after it can differ from Go's.
+//
+// The predicate over-approximates on purpose, and refuses loudly: a call that writes nothing, or a deferred call that
+// runs after every read, is refused all the same. These are exempt, because no caller code runs in them or because
+// the copy cannot differ there:
+//   - the element type's own methods, called on an element or through a local that only ever holds one of them
+//     (elementMethodLocals): they are the elements' methods, not code the caller hands in;
+//   - a closure bound to a local whose only uses are blank assignments, so it is never called and never escapes;
+//   - a read of only the slice's length or capacity (len, cap, or a range with no element variable), which the copy
+//     shares with the caller's slice;
+//   - a read in the call's own arguments, which is evaluated before the call runs.
+//
+// A function literal that reads the slice and is not called where it is written is refused already, as kept past
+// the call (keptPastCall). A callback that a declared function fn calls reaches the caller's slice without passing
+// this predicate, and is disclosed instead (docs/KnownIssues.md).
+func (analysis *sliceWriteAnalysis) callbackBeforeRead(fn *types.Func, index int) string {
+	decl, info := analysis.source(fn)
+
+	if decl == nil || decl.Body == nil || info == nil {
+		return ""
+	}
+
+	params := fn.Type().(*types.Signature).Params()
+
+	if index >= params.Len() {
+		return ""
+	}
+
+	slice := params.At(index)
+	sliceType, ok := slice.Type().Underlying().(*types.Slice)
+
+	if !ok {
+		return ""
+	}
+
+	elem := sliceType.Elem()
+	methods := elementMethodLocals(info, decl.Body, elem)
+
+	type callback struct {
+		call    *ast.CallExpr
+		keyword string
+		loops   []ast.Node
+	}
+
+	// A read records the function literals that enclose it: a read inside the call's own extent is an argument,
+	// evaluated before the call runs, unless a literal inside the call holds it, when it runs during the call.
+	type read struct {
+		ident    *ast.Ident
+		literals []ast.Node
+	}
+
+	var callbacks []callback
+	var reads []read
+	var stack []ast.Node
+
+	ast.Inspect(decl.Body, func(node ast.Node) bool {
+		if node == nil {
+			stack = stack[:len(stack)-1]
+			return false
+		}
+
+		if literal, ok := node.(*ast.FuncLit); ok && unusedLocalClosure(info, decl.Body, literal, stack) {
+			return false
+		}
+
+		stack = append(stack, node)
+
+		if ident, ok := node.(*ast.Ident); ok && info.Uses[ident] == slice && !lengthOnlyRead(info, ident, stack) {
+			var literals []ast.Node
+
+			for _, enclosing := range stack {
+				if _, ok := enclosing.(*ast.FuncLit); ok {
+					literals = append(literals, enclosing)
+				}
+			}
+
+			reads = append(reads, read{ident, literals})
+		}
+
+		if call, ok := node.(*ast.CallExpr); ok && callsCallerCode(info, call, elem, methods) {
+			var loops []ast.Node
+			keyword := ""
+
+			for k, enclosing := range stack {
+				switch enclosing := enclosing.(type) {
+				case *ast.ForStmt, *ast.RangeStmt:
+					loops = append(loops, enclosing)
+				case *ast.DeferStmt:
+					if k == len(stack)-2 && enclosing.Call == call {
+						keyword = "defer"
+					}
+				case *ast.GoStmt:
+					if k == len(stack)-2 && enclosing.Call == call {
+						keyword = "go"
+					}
+				}
+			}
+
+			callbacks = append(callbacks, callback{call, keyword, loops})
+		}
+
+		return true
+	})
+
+	for _, cb := range callbacks {
+		callee := types.ExprString(cb.call.Fun)
+
+		for _, r := range reads {
+			after := r.ident.Pos() >= cb.call.End()
+
+			if !after && r.ident.Pos() > cb.call.Pos() {
+				for _, literal := range r.literals {
+					if literal.Pos() > cb.call.Pos() && literal.End() <= cb.call.End() {
+						after = true
+					}
+				}
+			}
+
+			inLoop := false
+
+			for _, loop := range cb.loops {
+				if r.ident.Pos() >= loop.Pos() && r.ident.End() <= loop.End() {
+					inLoop = true
+				}
+			}
+
+			if !after && !inLoop {
+				continue
+			}
+
+			switch {
+			case cb.keyword == "defer":
+				return fmt.Sprintf("it defers a call to %s at %s and reads the slice at %s; the order the two run in is not checked", callee, analysis.at(cb.call), analysis.at(r.ident))
+			case cb.keyword == "go":
+				return fmt.Sprintf("it starts %s in a go statement at %s, which can run while it reads the slice at %s", callee, analysis.at(cb.call), analysis.at(r.ident))
+			case after:
+				return fmt.Sprintf("it calls %s at %s before it reads the slice at %s", callee, analysis.at(cb.call), analysis.at(r.ident))
+			default:
+				return fmt.Sprintf("it calls %s at %s in a loop that reads the slice at %s", callee, analysis.at(cb.call), analysis.at(r.ident))
+			}
+		}
+	}
+
+	return ""
+}
+
+// callsCallerCode reports whether call can run code the enclosing function's caller supplies: every call except a
+// conversion, a builtin, a function literal, a declared function (generic or not), a method of a concrete type, a
+// method of elem, the widened slice's element type, or a local in methods (elementMethodLocals), which only ever holds
+// one of elem's methods.
+func callsCallerCode(info *types.Info, call *ast.CallExpr, elem types.Type, methods map[types.Object]bool) bool {
+	fun := ast.Unparen(call.Fun)
+
+	if tv, ok := info.Types[fun]; ok && tv.IsType() {
+		return false
+	}
+
+	switch fun := fun.(type) {
+	case *ast.FuncLit:
+		return false
+	case *ast.Ident:
+		return !staticCallee(info.Uses[fun]) && !methods[info.Uses[fun]]
+	case *ast.SelectorExpr:
+		selection, ok := info.Selections[fun]
+
+		if !ok {
+			return !staticCallee(info.Uses[fun.Sel])
+		}
+
+		if selection.Kind() == types.FieldVal {
+			return true
+		}
+
+		recv := types.Unalias(selection.Recv())
+
+		if pointer, ok := recv.(*types.Pointer); ok {
+			recv = types.Unalias(pointer.Elem())
+		}
+
+		if selection.Kind() == types.MethodVal && types.Identical(recv, elem) {
+			return false
+		}
+
+		if _, ok := recv.(*types.TypeParam); ok {
+			return true
+		}
+
+		// The method's own receiver decides, not the value it is selected through: an interface's method dispatches
+		// to whatever the caller stored, including when it is promoted through a concrete struct that embeds the
+		// interface (type Wrap struct{ Visitor }; w.Visit()).
+		return interfaceMethod(selection.Obj())
+	case *ast.IndexExpr:
+		return !staticInstance(info, fun.X)
+	case *ast.IndexListExpr:
+		return !staticInstance(info, fun.X)
+	}
+
+	return true
+}
+
+// elementMethodLocals is the set of locals declared in body (never a parameter, whose first value is the caller's)
+// whose every assignment is one of elem's own methods, as a method expression (T.M) or a method value (x.M with x of
+// type elem), and whose address is never taken: calling one runs an element's method, not code the caller supplies.
+func elementMethodLocals(info *types.Info, body *ast.BlockStmt, elem types.Type) map[types.Object]bool {
+	verdict := map[types.Object]bool{}
+	declared := map[types.Object]bool{}
+
+	assign := func(name ast.Expr, value ast.Expr) {
+		ident, ok := name.(*ast.Ident)
+
+		if !ok {
+			return
+		}
+
+		obj := info.Defs[ident]
+
+		if obj != nil {
+			declared[obj] = true
+		} else {
+			obj = info.Uses[ident]
+		}
+
+		if obj == nil {
+			return
+		}
+
+		if ok, seen := verdict[obj]; seen && !ok {
+			return
+		}
+
+		verdict[obj] = value != nil && isElementMethod(info, value, elem)
+	}
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.AssignStmt:
+			for k, name := range node.Lhs {
+				if len(node.Lhs) == len(node.Rhs) {
+					assign(name, node.Rhs[k])
+				} else {
+					assign(name, nil)
+				}
+			}
+		case *ast.RangeStmt:
+			// A range clause assigns its key and value from the ranged collection, never an element method.
+			if node.Key != nil {
+				assign(node.Key, nil)
+			}
+
+			if node.Value != nil {
+				assign(node.Value, nil)
+			}
+		case *ast.ValueSpec:
+			for k, name := range node.Names {
+				if len(node.Names) == len(node.Values) {
+					assign(name, node.Values[k])
+				} else {
+					assign(name, nil)
+				}
+			}
+		case *ast.UnaryExpr:
+			if ident, ok := ast.Unparen(node.X).(*ast.Ident); ok && node.Op == token.AND {
+				if obj := info.Uses[ident]; obj != nil {
+					verdict[obj] = false
+				}
+			}
+		}
+
+		return true
+	})
+
+	methods := map[types.Object]bool{}
+
+	for obj, ok := range verdict {
+		if _, isVar := obj.(*types.Var); ok && isVar && declared[obj] {
+			methods[obj] = true
+		}
+	}
+
+	return methods
+}
+
+// isElementMethod reports whether value is one of elem's own methods: a method expression T.M or a method value x.M.
+func isElementMethod(info *types.Info, value ast.Expr, elem types.Type) bool {
+	selector, ok := ast.Unparen(value).(*ast.SelectorExpr)
+
+	if !ok {
+		return false
+	}
+
+	selection, ok := info.Selections[selector]
+
+	if !ok || selection.Kind() == types.FieldVal {
+		return false
+	}
+
+	recv := types.Unalias(selection.Recv())
+
+	if pointer, ok := recv.(*types.Pointer); ok {
+		recv = types.Unalias(pointer.Elem())
+	}
+
+	return types.Identical(recv, elem)
+}
+
+// interfaceMethod reports whether obj is a method declared by an interface, whatever value it is selected through.
+func interfaceMethod(obj types.Object) bool {
+	method, ok := obj.(*types.Func)
+
+	if !ok {
+		return false
+	}
+
+	signature, ok := method.Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	declared := types.Unalias(signature.Recv().Type())
+
+	if pointer, ok := declared.(*types.Pointer); ok {
+		declared = types.Unalias(pointer.Elem())
+	}
+
+	_, isInterface := declared.Underlying().(*types.Interface)
+	return isInterface
+}
+
+// staticCallee reports whether a call through obj runs a known body: a declared function or a builtin.
+func staticCallee(obj types.Object) bool {
+	switch obj.(type) {
+	case *types.Func, *types.Builtin:
+		return true
+	}
+
+	return false
+}
+
+// staticInstance reports whether x, the operand of an instantiation, names a declared generic function.
+func staticInstance(info *types.Info, x ast.Expr) bool {
+	switch x := ast.Unparen(x).(type) {
+	case *ast.Ident:
+		return staticCallee(info.Uses[x])
+	case *ast.SelectorExpr:
+		if _, ok := info.Selections[x]; !ok {
+			return staticCallee(info.Uses[x.Sel])
+		}
+	}
+
+	return false
+}
+
+// unusedLocalClosure reports whether literal, about to be pushed onto stack, is the sole value bound to a local whose
+// only uses in body are blank assignments (`_ = h`, which Go requires of a local never otherwise used): it is never
+// called and never escapes, so no code in it runs.
+func unusedLocalClosure(info *types.Info, body *ast.BlockStmt, literal *ast.FuncLit, stack []ast.Node) bool {
+	if len(stack) == 0 {
+		return false
+	}
+
+	var name *ast.Ident
+
+	switch parent := stack[len(stack)-1].(type) {
+	case *ast.AssignStmt:
+		if parent.Tok == token.DEFINE && len(parent.Lhs) == 1 && len(parent.Rhs) == 1 && parent.Rhs[0] == literal {
+			name, _ = parent.Lhs[0].(*ast.Ident)
+		}
+	case *ast.ValueSpec:
+		if len(parent.Names) == 1 && len(parent.Values) == 1 && parent.Values[0] == literal {
+			name = parent.Names[0]
+		}
+	}
+
+	if name == nil || name.Name == "_" {
+		return false
+	}
+
+	obj := info.Defs[name]
+
+	if obj == nil {
+		return false
+	}
+
+	blank := map[*ast.Ident]bool{}
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		if assign, ok := node.(*ast.AssignStmt); ok && assign.Tok == token.ASSIGN && len(assign.Lhs) == 1 && len(assign.Rhs) == 1 && isBlank(assign.Lhs[0]) {
+			if ident, ok := assign.Rhs[0].(*ast.Ident); ok {
+				blank[ident] = true
+			}
+		}
+
+		return true
+	})
+
+	for ident, used := range info.Uses {
+		if used == obj && !blank[ident] {
+			return false
+		}
+	}
+
+	return true
+}
+
+// lengthOnlyRead reports whether ident, the top of stack, reads only its slice's length or capacity: the operand of
+// len or cap, or the operand of a range with no element variable. The widened copy has the caller's length and
+// capacity whatever the caller writes, so such a read cannot differ from Go's.
+func lengthOnlyRead(info *types.Info, ident *ast.Ident, stack []ast.Node) bool {
+	if len(stack) < 2 {
+		return false
+	}
+
+	switch parent := stack[len(stack)-2].(type) {
+	case *ast.CallExpr:
+		if len(parent.Args) == 1 && parent.Args[0] == ident {
+			if builtin, ok := info.Uses[calleeIdent(parent.Fun)].(*types.Builtin); ok {
+				return builtin.Name() == "len" || builtin.Name() == "cap"
+			}
+		}
+	case *ast.RangeStmt:
+		return parent.X == ident && (parent.Value == nil || isBlank(parent.Value))
+	}
+
+	return false
+}
+
+// isBlank reports whether expr is the blank identifier.
+func isBlank(expr ast.Expr) bool {
+	ident, ok := expr.(*ast.Ident)
+	return ok && ident.Name == "_"
 }

@@ -245,7 +245,7 @@ internal static @string anyAppend<T>(ж<T> p)
     /* where P : *T (erased: P renders as ж<T>) */
 { return typeOf(append(slice<any>([]), (any)(p.OrTypedNil()))[0]); }
 
-internal static void main() {
+internal static partial void main() {
     ref var t1 = ref heap<thing>(new thing(n: 1, s: "one"), out var Ꮡt1);
     var p1 = clone<thing>(Ꮡt1);
     t1.n = 42;
@@ -293,6 +293,11 @@ internal static void main() {
     fmt.Println(pn1.s, pn2.s);
 
     erasedValues();
+    erasedTypeArgs();
+    erasedLiterals();
+    erasedLocals();
+    foldLocals();
+    foldRecv();
 
     var v = Ꮡ(new ev(n: 1));
     fmt.Println("erased into interface", anyType<ev>(v), anyTypeBare<ev>(v), anySame<ev>(v, (any)v.OrTypedNil()), viaVariadic<ev>(v));

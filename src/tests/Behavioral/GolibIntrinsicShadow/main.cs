@@ -50,7 +50,7 @@ internal static @string poll(channel<nint> c) {
     }}
 }
 
-internal static void main() {
+internal static partial void main() {
     trySelect();
     wrapperRecv();
 

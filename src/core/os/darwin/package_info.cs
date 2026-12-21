@@ -161,18 +161,18 @@ public static partial class os_package
 
     // <TypeAccessibility>
     internal partial interface timeout {}
-    internal partial struct @file {}
+    [GoBoxViews] internal partial struct @file {}
     internal partial struct dirFS {}
     internal partial struct dirInfo {}
     internal partial struct errSymlink {}
-    [GoValueClone("sys")] internal partial struct fileStat {}
+    [GoBoxViews] [GoValueClone("sys")] internal partial struct fileStat {}
     internal partial struct fileWithoutReadFrom {}
     internal partial struct fileWithoutWriteTo {}
-    internal partial struct getwdCacheᴛ1 {}
+    [GoBoxViews] internal partial struct getwdCacheᴛ1 {}
     internal partial struct newFileKind {}
     internal partial struct noReadFrom {}
     internal partial struct noWriteTo {}
-    internal partial struct processHandle {}
+    [GoBoxViews] internal partial struct processHandle {}
     internal partial struct processStatus {}
     internal partial struct rawConn {}
     internal partial struct readdirMode {}
@@ -180,10 +180,10 @@ public static partial class os_package
     internal partial struct rootFS {}
     internal partial struct unixDirent {}
     public partial interface Signal {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct File {}
     public partial struct LinkError {}
     public partial struct ProcAttr {}
-    public partial struct Process {}
+    [GoBoxViews] public partial struct Process {}
     public partial struct ProcessState {}
     public partial struct Root {}
     public partial struct SyscallError {}

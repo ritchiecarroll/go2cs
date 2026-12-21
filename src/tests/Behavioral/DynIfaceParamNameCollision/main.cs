@@ -26,7 +26,7 @@ internal partial interface serve_type /*dyn*/ {
     @string Label();
 }
 
-internal static void serve(any v) {
+internal static partial void serve(any v) {
     var (p, ok) = v._<serve_type>(ᐧ); if (ok) {
         fmt.Println("err:", p.Push("/style.css", 7), p.Label());
     } else {
@@ -38,7 +38,7 @@ internal partial interface apply_type /*dyn*/ {
     void Set(@string value);
 }
 
-internal static void apply(any v) {
+internal static partial void apply(any v) {
     var (s, ok) = v._<apply_type>(ᐧ); if (ok) {
         s.Set("blue");
     } else {

@@ -159,6 +159,6 @@ internal static T ident<T>(T v) {
     return v;
 }
 
-internal static T apply<T>(Func<T> f) { return f(); }
+internal static partial T apply<T>(Func<T> f) { return f(); }
 
 } // end main_package

@@ -185,6 +185,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 		}
 	}
 
+	if tag != nil {
+		v.markInlineArrayCaseLiterals(tag, caseClauses)
+	}
+
 	allConst := true
 	namedTypes := false
 	hasFallthroughs := false

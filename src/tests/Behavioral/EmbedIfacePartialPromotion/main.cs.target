@@ -75,7 +75,7 @@ internal static nint Area(this shadowPtr recvᴛ) => recvᴛ.Shape.Area();
 // interface field in *shadowPtr's method set; see the pointer-only satisfaction record.
 internal static Shape Scale(this shadowPtr recvᴛ, nint k) => recvᴛ.Shape.Scale(k);
 
-internal static @string Name(this ref shadowPtr s) { return "ptr-"u8 + s.Shape.Name(); }
+internal static partial @string Name(this ref shadowPtr s) { return "ptr-"u8 + s.Shape.Name(); }
 
 partial struct plain {
     /*embed*/ public Shape Shape;

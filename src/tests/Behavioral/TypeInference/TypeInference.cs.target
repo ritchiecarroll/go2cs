@@ -6,7 +6,7 @@ partial class main_package {
 
 partial struct main_MyBool /*bool*/;
 
-public static void ShowValue(fmt.Stringer val) {
+public static partial void ShowValue(fmt.Stringer val) {
     fmt.Println(val.String());
 }
 

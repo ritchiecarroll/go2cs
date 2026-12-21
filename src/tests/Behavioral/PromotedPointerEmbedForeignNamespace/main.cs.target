@@ -61,7 +61,7 @@ partial struct reader {
     /*embed*/ public ж<bufio_package.Reader> Reader;
 }
 
-internal static void main() {
+internal static partial void main() {
     var s = Ꮡ(new single(ptrembedns.NewCounter("one"), "s"));
     tally t = new singleжtally(s);
     t.Bump(3);

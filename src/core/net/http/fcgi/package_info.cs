@@ -97,13 +97,13 @@ public static partial class fcgi_package
     [GoValueClone("reserved")] internal partial struct beginRequest {}
     internal partial struct bufWriter {}
     internal partial struct child {}
-    internal partial struct conn {}
+    [GoBoxViews] internal partial struct conn {}
     internal partial struct envVarsContextKey {}
     internal partial struct header {}
     [GoValueClone("buf")] internal partial struct request {}
     internal partial struct response {}
     internal partial struct streamWriter {}
-    [GoValueClone("buf")] internal partial struct Δrecord {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct Δrecord {}
     public partial struct recType {}
     // </TypeAccessibility>
 

@@ -73,7 +73,7 @@ public static partial class main_package
     internal partial struct @params {}
     internal partial struct @string {}
     internal partial struct mid {}
-    public partial struct Lexer {}
+    [GoBoxViews] public partial struct Lexer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

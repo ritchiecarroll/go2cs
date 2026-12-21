@@ -299,7 +299,9 @@ func TestGoFrameLayoutOpensOnTheSignatureAndClosesOnOneLine(t *testing.T) {
     ` + tail("", "", " ᒐdone1: return n;") + `
     total = f();
 ` + tail("", "", " return total;"),
-		"argument": `internal static void argument() {
+		// argument forwards to run, which calls its func parameter, so both take the NoInlining partial
+		// (callerInliningAnalysis.go, THE DYNAMIC-CALL FORWARDER): the frame layout is unchanged.
+		"argument": `internal static partial void argument() {
     run([GoFunc("argument.func1")] () => { GoFrame ᒐ = default; try {
         defer(() => fmt.Println("argument"), ref ᒐ);
         fmt.Println("body");

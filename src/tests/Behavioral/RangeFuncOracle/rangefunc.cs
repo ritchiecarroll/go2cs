@@ -171,7 +171,7 @@ internal static Seq2<nint, nint> iterZero⁔(/*this*/ ж<TrickyIterator> Ꮡti, 
     };
 }
 
-internal static void fail⁔(/*this*/ ref TrickyIterator ti) {
+internal static partial void fail⁔(/*this*/ ref TrickyIterator ti) {
     if (ti.yield != nil) {
         ti.yield(1, 1);
     }
@@ -235,7 +235,7 @@ public static Seq<U> Check<U>(Seq<U> forall) {
     };
 }
 
-internal static bool matchError(any r, @string x) {
+internal static partial bool matchError(any r, @string x) {
     if (r == nil) {
         return false;
     }

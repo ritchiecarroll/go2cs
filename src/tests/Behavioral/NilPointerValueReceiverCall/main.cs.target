@@ -1,6 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
+using runtime = runtime_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -19,6 +21,16 @@ partial interface Helloer {
 }
 
 internal static @string direct(ж<T> p) { return p.Hello(); }
+
+internal static partial @string viaInterface(Helloer h) { return h.Hello(); }
+
+internal static @string /*s*/ isRuntimeError(Func<@string> f) { @string s = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("isRuntimeError.func1")] () => {
+        var (_, ok) = recover()._<runtime.Error>(ᐧ);
+        s = fmt.Sprint("panicked with a runtime.Error: ", ok);
+    }, ref ᒐ);
+    s = f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
@@ -49,14 +61,19 @@ internal static void main() {
         return "bound "u8 + f();
     });
     var pʗ7 = p;
-    @try("through an interface", [GoFunc("main.func6")] () => {
-        Helloer h = new TжHelloer(pʗ7);
-        return h.Hello();
+    @try("through an interface", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => viaInterface(new TжHelloer(pʗ7)));
+    var pʗ8 = p;
+    @try("through an interface, devirtualized", [GoFunc("main.func7")] () => {
+        var pʗ9 = pʗ8;
+        return isRuntimeError([GoFunc("main.func7.1")] () => {
+            Helloer h = new TжHelloer(pʗ9);
+            return h.Hello();
+        });
     });
 
     var q = Ꮡ(new T(n: 7));
     var qʗ1 = q;
-    @try("value receiver via non-nil pointer", [GoFunc("main.func7")] () => fmt.Sprint(qʗ1.Hello(), " ", qʗ1.N()));
+    @try("value receiver via non-nil pointer", [GoFunc("main.func8")] () => fmt.Sprint(qʗ1.Hello(), " ", qʗ1.N()));
 }
 
 } // end main_package

@@ -843,6 +843,9 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// test-only package never writes. One `production`, one predicate, one reading.
 	options.testProductionAbsent = !productionClassEmitted(production)
 
+	// The test assembly is named after the production one (testAssemblyName), and a program's is its last segment.
+	options.testProductionExe = getAssemblyOutputType(production.Types) == "Exe"
+
 	internal, external := findTestVariants(loaded, production)
 	if internal == nil && external == nil {
 		return writeNoTestsManifest(production, inputPath, outputPath, targetParts, options)
@@ -1633,6 +1636,20 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 		variantOutputs, imports, err := convertTestVariant(variant, emitEntries, outputPath, projectNamespace, seed, variantOptions)
 		if err != nil {
 			return result, err
+		}
+
+		// An EXTERNAL variant whose every file is left out of the compile set (an Example-only
+		// `package <name>_test`, the Phase-4D exclusion) converts nothing: convertTestVariant has
+		// already reset the package state and returns before it computes this variant's import
+		// closure. Its metadata merge below would then rewrite the anchor files from that empty
+		// state, and the merging writer re-derives what it does not carry forward: the bridge
+		// unit's in-namespace `using static` copies (insertForwarderAliasDirectives) were rooted for
+		// the internal variant's closure and lost `global::` against the empty one. spf13/viper
+		// v1.21.0 (finder_example_test.go is its only external file; go.yaml.in puts `go.go` in the
+		// closure): CS0234 x3 in package_info_internal_test.cs. A variant that converted nothing
+		// contributes no metadata.
+		if variant == external && len(variantOutputs) == 0 {
+			continue
 		}
 
 		// A FUNCTION-LOCAL type declared by an internal _test.go emits under its LIFTED
@@ -3313,7 +3330,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 			continue
 		}
 
-		outputFile := filepath.Join(outputPath, strings.TrimSuffix(filepath.Base(entry.filePath), ".go")+".cs")
+		outputFile := filepath.Join(outputPath, goFileOutputStem(entry.filePath)+".cs")
 		manual, err := containsManualConversionMarker(outputFile)
 		if err != nil {
 			return nil, nil, err
@@ -3367,7 +3384,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Over allEntries, not prodEntries: a _test.go file can call runtime.Caller/Callers directly
 	// (io/multi_test.go's flatten-depth assertions are the measured case) and needs the same
 	// protection production code does — see callerInliningAnalysis.go.
-	needsNoInlining := computeNoInliningClosure(allEntries, pkg.Types, pkg.TypesInfo, fixedSkipClosureApplies(pkg.Dir, options.goRoot))
+	needsNoInlining := computeNoInliningClosure(allEntries, pkg.Types, pkg.TypesInfo, fixedSkipClosureApplies(pkg.Dir, options.goRoot), pkg)
 
 	// Go's direct-call rule for recover, over the test files as well (recoverForms.go).
 	collectRecoverForms(allEntries, pkg.Types, pkg.TypesInfo)
@@ -3386,7 +3403,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		}
 
 		prodEntry := entry
-		prodOutput := filepath.Join(outputPath, strings.TrimSuffix(filepath.Base(entry.filePath), ".go")+".cs")
+		prodOutput := filepath.Join(outputPath, goFileOutputStem(entry.filePath)+".cs")
 
 		if manual, err := containsManualConversionMarker(prodOutput); err == nil {
 			prodEntry.manualConversion = manual
@@ -3398,8 +3415,13 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// Inline arrays (inlineArrayStamp.go): the INTERNAL variant recompiles the production files, so it holds their
 	// structs exactly as the production conversion recorded, applying the recorded rule to the production files and
 	// refusing a record they do not reproduce. Its own -inline-arrays value and its _test.go files never decide. The
-	// EXTERNAL variant declares no production struct and admits nothing.
-	if len(prodEntries) > 0 {
+	// EXTERNAL variant declares no production struct and admits nothing, but it holds another package's admitted structs
+	// as that package does, so it takes an admission that admits nothing and reads their records (inlineArrayHeld). With
+	// none, x/sys's windows tests cloned, compared and sliced windows.GUID's Data4 as an array<byte> it is not (CS1061,
+	// CS0019, CS1503). A standard-library variant still takes none: std holds no array inline (inlineArraysExcluded).
+	if len(prodEntries) == 0 {
+		packageInlineAdmission = computeInlineArrayAdmission(nil, pkg.Fset, pkg.Types, pkg.TypesInfo, pkg.Dir, options)
+	} else {
 		recorded, ok := readInlineArrayStamp(platformPackageInfoPath(outputPath, options.targetPlatform))
 		stamp, err := inlineArrayTestsStamp(recorded, ok, pkg.PkgPath, options)
 
@@ -3450,6 +3472,10 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	computeImportAliasRenames(allEntries, pkg.Types, packageNamespace, options.go2csPath, goosOfTarget(options.targetPlatform), true)
 	computeSelfAlias(pkg.Types, packageNamespace)
 	collectPackageLevelLiteralStructFieldTypes(allEntries, pkg.Types, pkg.TypesInfo)
+	// The visits below convert only the selected test files; production's lifts arrive through the
+	// seeded production registry, so only those files' declarations are pending.
+	collectPendingPackageAnonStructLifts(selected, pkg.TypesInfo)
+	collectConversionOnlyInterfaceLiterals(selected, pkg.TypesInfo)
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
 
 	// Bind the //go:cgo_import_dynamic pragmas here too, and not only because the sequence is
@@ -3512,7 +3538,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 		visitor := newFileVisitor(pkg.Fset, pkg.Types, pkg.TypesInfo, options, globalIdentNames, globalScope, needsNoInlining, entry)
 		visitor.visitFile(entry.file)
 
-		baseName := strings.TrimSuffix(filepath.Base(entry.filePath), ".go")
+		baseName := goFileOutputStem(entry.filePath)
 
 		if entry.manualConversion {
 			// Hand-owned destination: the visit above already fed this file's package-wide state;
@@ -4172,6 +4198,21 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		exportedTypeAliases = map[string]string{}
 		packageEmittedTypeAccess = bridgeAccess
 
+		// Import force hooks belong to the emission unit that DECIDED them: each forcing target is
+		// spelled against that unit's own scope (rootQualifyIfAmbiguous, forcingTargetShadowed). The
+		// external variant's hooks are written into package_test_info.cs below, so it contributes none
+		// to the bridge unit. Before this, the external write merged its hooks into this file, where a
+		// merge keeps the FRESH entry, and replaced the bridge's own decision for every import both
+		// variants share. gorilla/websocket: the bridge rooted `go.net.http_package` because its
+		// `using net = go.net_package;` alias shadows the leading segment; the external package does
+		// not import `net`, so it spelled `net.http_package`, and that spelling landed under the alias
+		// (CS0426).
+		savedImportInits := packageImportInits
+
+		if !bridgeVariant {
+			packageImportInits = map[string]string{}
+		}
+
 		bridgeAnchored.install()
 		metadataAnchorClassPrefix = internalAnchor
 		packageMethodHolders = bridgeHolders
@@ -4182,6 +4223,7 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		cgoPseudoPackageStampElsewhere = true
 		err = writePackageInfoFile(unitPath, true)
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
+		packageImportInits = savedImportInits
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
@@ -4196,7 +4238,17 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 	testAnchored.install()
 	metadataAnchorClassPrefix = testAnchor
 	packageMethodHolders = testHolders
+
+	// The same rule in the other direction: the bridge variant's hooks were written into the bridge
+	// unit above, spelled for that unit's scope, so it contributes none to package_test_info.cs.
+	savedImportInits := packageImportInits
+
+	if bridgeVariant {
+		packageImportInits = map[string]string{}
+	}
+
 	err := writePackageInfoFile(testInfoPath, true)
+	packageImportInits = savedImportInits
 	packageMethodHolders = variantHolders
 
 	return unitName, err
@@ -5142,6 +5194,15 @@ func writeTestProject(projectFile, projectName, namespace, importPath string, mo
 				references.Add(reference)
 			}
 		}
+	}
+
+	// A test that reads a field held inline binds the go.arrays member that holds it (array8<byte>), so it needs the
+	// family's assembly. The package that declares the field references it (writeProjectFile), and
+	// DisableTransitiveProjectReferences keeps that from reaching here: x/sys's windows tests read GUID.Data4 and
+	// failed CS0012 x5. So the test project references the family whenever a project it compiles against does; the
+	// colocated production project is read under every model, since a recompile compiles its sources here.
+	if testProjectNeedsInlineArrayFamily(projectFile, projectName, references.Keys(), options) {
+		references.Add(inlineArrayFamilyProject)
 	}
 
 	// The template's last-resort go2csPath fallback must be a COMPLETE property value: an
@@ -8594,6 +8655,38 @@ func testHostLaunchDir(inputPath, outputPath string) string {
 	}
 
 	return outputPath
+}
+
+// testProjectNeedsInlineArrayFamily reports whether a project the test project compiles against references the go.arrays
+// family: one of references, or the colocated production project. The standard library and golib, everything under
+// $(go2csPath)core, never hold an array inline (inlineArraysExcluded), so none of them is read. Under -recurse=nuget the
+// go.lib package carries the family, as it does for the production project.
+func testProjectNeedsInlineArrayFamily(projectFile, projectName string, references []string, options Options) bool {
+	if options.nugetRefs && !options.convertStdLib {
+		return false
+	}
+
+	family := `<ProjectReference Include="` + inlineArrayFamilyProject + `" />`
+	projects := append([]string{projectFileBaseName(projectName) + ".csproj"}, references...)
+
+	for _, reference := range projects {
+		if strings.HasPrefix(reference, "$(go2csPath)core/") {
+			continue
+		}
+
+		path := strings.TrimPrefix(reference, "$(go2csPath)")
+		if path != reference {
+			path = filepath.Join(options.go2csPath, filepath.FromSlash(path))
+		} else if !filepath.IsAbs(path) {
+			path = filepath.Join(filepath.Dir(projectFile), filepath.FromSlash(path))
+		}
+
+		if contents, err := os.ReadFile(path); err == nil && strings.Contains(string(contents), family) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // testAssemblyFileName is the name the test project's build gives its assembly and its published host: the project's

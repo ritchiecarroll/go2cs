@@ -214,7 +214,7 @@ func cgoTreeRoles(pkg *packages.Package) (sources []syntaxSourceFile, typesFile 
 			}
 
 			mapped[filepath.Clean(source)] = true
-			sources = append(sources, syntaxSourceFile{file: file, path: generated, output: strings.TrimSuffix(filepath.Base(source), ".go")})
+			sources = append(sources, syntaxSourceFile{file: file, path: generated, output: goFileOutputStem(source)})
 		case fromCmdCgo:
 			refuse(fmt.Sprintf("%s: cmd/cgo output not recognized", filepath.Base(generated)))
 		default:

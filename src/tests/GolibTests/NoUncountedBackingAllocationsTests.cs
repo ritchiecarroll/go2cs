@@ -89,6 +89,7 @@ public class NoUncountedBackingAllocationsTests
         ("AdapterBinder.cs|variadic ??= new Func<object, Delegate>?[methodNames.Length];", "adapter binder plumbing: the per-binding table of variadic-member binders, built once per (type, interface)"),
         ("AdapterBinder.cs|Delegate?[] delegates = new Delegate?[m_variadic.Length];", "adapter binder plumbing: an object shell's bound delegates for its variadic members, held by the shell, no Go backing"),
         ("AdapterBinder.cs|bool[] dereference = new bool[methodNames.Length];", "adapter binder plumbing: per-binding invoker tables and the reflection-invoke argument array of its fallback path"),
+        ("AdapterBinder.cs|MethodInfo?[] valueMethods = new MethodInfo?[methodNames.Length];", "adapter binder plumbing: per-binding table of the value-receiver methods a pointer shell dereferences for, read only to word a nil receiver's panic, built once per (type, interface)"),
         ("AdapterBinder.cs|object?[] arguments = new object?[args.Length + 1];", "adapter binder plumbing: per-binding invoker tables and the reflection-invoke argument array of its fallback path"),
         ("GoReflect.FieldAccess.cs|GoFieldInfo[] ordered = new GoFieldInfo[count];", "reflection metadata: the cached, ordered Go field table of a struct type"),
         ("GoReflect.FieldAccess.cs|return result.ToArray();", "reflection metadata: the cached, ordered Go field table of a struct type"),

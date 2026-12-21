@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct parser {}
+    [GoBoxViews] internal partial struct parser {}
     internal partial struct tracker {}
     // </TypeAccessibility>
 

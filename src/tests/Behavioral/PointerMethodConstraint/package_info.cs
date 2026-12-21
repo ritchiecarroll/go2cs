@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -29,7 +32,10 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("Describe", 1, "Describe_PT")]
 [assembly: GoInlineConstraintLift("FromStrings", 1, "FromStrings_PT")]
+[assembly: GoInlineConstraintLift("InlineForward", 1, "InlineForward_PT")]
+[assembly: GoInlineConstraintLift("Tagged", 1, "Tagged_PT")]
 [assembly: GoInlineConstraintLift("ViaInlineAlias", 1, "ViaInlineAlias_PT")]
+[assembly: GoInlineConstraintLift("inlineSet", 1, "inlineSet_PT")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -40,10 +46,15 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Count, Resetter>(Pointer = true)]
+[assembly: GoImplement<Tag, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Tagged<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -53,13 +64,17 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("forwards.go", "forwards.cs", "AAwQuAAIBriCgqqygoLqgICAogAOGtKCptKCgqaCgoI=")]
 [assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiyggAIBrimgoKCgoKCgpKSooKC", "73-73:1", "", "", "41:15")]
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKC")]
-[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqNKClrKCgoKCgoKCguyCAAkEuoKCgs6AgKSCopKSgoKCgoKCgg==", "43-43:1;95-98:1", "", "", "114:17")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:17")]
+[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqrKCggAsNAAJDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
@@ -72,26 +87,48 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface inlineSet_PT<T> {}
+    internal partial struct pod {}
     public partial interface Adder<T> {}
+    public partial interface Agent {}
     public partial interface AliasSetter<T> {}
     public partial interface Describe_PT<T> {}
     public partial interface FromStrings_PT<T> {}
+    public partial interface InlineForward_PT<T> {}
     public partial interface IntSetter<T> {}
+    public partial interface Keeper<T> {}
     public partial interface ResetPtr<T> {}
     public partial interface Resetter {}
     public partial interface SetGetter<T> {}
     public partial interface Setter<T> {}
+    public partial interface Stamper<T> {}
+    public partial interface Tagged_PT<T> {}
     public partial interface ViaInlineAlias_PT<T> {}
-    public partial struct Box<T, PTΔSetter> {}
+    [GoTypeArgs("T", "*T")] public partial struct ArrayOf<T> {}
+    [GoTypeArgs("U", "T", "*T")] [GoValueClone("u", "v")] public partial struct Beside<U, T> {}
+    [GoTypeArgs("T", "*T")] public partial struct Box<T, PTΔSetter> {}
     public partial struct Cell {}
+    [GoTypeArgs("T", "*T")] public partial struct ChanOf<T> {}
     public partial struct Count {}
-    public partial struct Holder<T, PTΔSetter> {}
+    [GoTypeArgs("T")] [GoValueClone("v")] public partial struct Funcs<T, TΔAgent> {}
+    [GoTypeArgs("T", "*T")] public partial struct Holder<T, PTΔSetter> {}
     public partial struct Label {}
+    [GoTypeArgs("T", "*T")] public partial struct MapOf<T> {}
+    [GoTypeArgs("T", "*T", "U")] [GoValueClone("v", "u")] public partial struct Mixed<T, U> {}
     public partial struct Named {}
     public partial struct Num {}
+    [GoTypeArgs("T", "*T")] public partial struct OverBox<T, PTΔSetter> {}
+    [GoTypeArgs("T", "*T")] public partial struct OverTagged<T> {}
+    [GoTypeArgs("Δrecord", "*Δrecord")] [GoValueClone("v")] public partial struct Rec<Δrecord> {}
     public partial struct Ref {}
     public partial struct Signal {}
+    [GoTypeArgs("T", "*T")] public partial struct SliceOf<T> {}
+    public partial struct Stamp {}
+    public partial struct Tag {}
+    [GoBoxViews] [GoTypeArgs("T", "*T")] [GoValueClone("v")] public partial struct Tagged<T> {}
     public partial struct Tally {}
+    [GoTypeArgs("A", "*A", "B", "*B")] [GoValueClone("a", "b")] public partial struct Two<A, B> {}
+    [GoTypeArgs("Δunion", "*Δunion")] [GoValueClone("v")] public partial struct Uni<Δunion> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -113,25 +150,38 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    internal interface inlineSet_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    internal readonly partial struct inlineSet_PTΔshapeOf<TΔself, T> : inlineSet_PTΔshape<TΔself, T> where TΔself : inlineSet_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    internal readonly partial struct inlineSet_PTΔshapeViaInlineForward_PT<TΔself, T, W> : inlineSet_PTΔshape<TΔself, T> where W : struct, InlineForward_PTΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
+    internal readonly partial struct podжAgentΔshape : AgentΔshape<ж<pod>> { public static @string ID(ж<pod> self) => self.ID(); }
     public interface AdderΔshape<TΔself, T> { static abstract void Add(TΔself self, nint p0); static abstract nint Get(TΔself self); }
+    public interface AgentΔshape<T> { static abstract @string ID(T self); }
     public interface AliasSetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface Describe_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); static abstract @string String(TΔself self); }
     public interface FromStrings_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    public interface InlineForward_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public interface IntSetterΔshape<TΔself, T> { static abstract void Set(TΔself self, nint p0); }
+    public interface KeeperΔshape<TΔself, T> { static abstract T Keep(TΔself self, T p0); }
     public interface ResetPtrΔshape<TΔself, T> : ResetterΔshape<TΔself> {  }
     public interface ResetterΔshape<T> { static abstract void Reset(T self); }
     public interface SetGetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    public interface StamperΔshape<TΔself, T> { static abstract T Keep(TΔself self, T p0); static abstract void Set(TΔself self, @string p0); }
     public interface ViaInlineAlias_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public readonly partial struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
+    public readonly partial struct AgentΔshapeOf<T> : AgentΔshape<T> where T : Agent { public static @string ID(T self) => self.ID(); }
     public readonly partial struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly partial struct CellжIntSetterΔshape : IntSetterΔshape<ж<Cell>, Cell> { public static void Set(ж<Cell> self, nint p0) => self.Set(p0); }
     public readonly partial struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
     public readonly partial struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
     public readonly partial struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
     public readonly partial struct FromStrings_PTΔshapeOf<TΔself, T> : FromStrings_PTΔshape<TΔself, T> where TΔself : FromStrings_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct InlineForward_PTΔshapeOf<TΔself, T> : InlineForward_PTΔshape<TΔself, T> where TΔself : InlineForward_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly partial struct IntSetterΔshapeOf<TΔself, T> : IntSetterΔshape<TΔself, T> where TΔself : IntSetter<T> { public static void Set(TΔself self, nint p0) => self.Set(p0); }
+    public readonly partial struct KeeperΔshapeOf<TΔself, T> : KeeperΔshape<TΔself, T> where TΔself : Keeper<T> { public static T Keep(TΔself self, T p0) => self.Keep(p0); }
+    public readonly partial struct KeeperΔshapeViaStamper<TΔself, T, W> : KeeperΔshape<TΔself, T> where W : struct, StamperΔshape<TΔself, T> { public static T Keep(TΔself self, T p0) => W.Keep(self, p0); }
     public readonly partial struct LabelжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
+    public readonly partial struct LabelжInlineForward_PTΔshape : InlineForward_PTΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
     public readonly partial struct LabelжSetterΔshape : SetterΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
     public readonly partial struct NamedжDescribe_PTΔshape : Describe_PTΔshape<ж<Named>, Named> { public static void Set(ж<Named> self, @string p0) => self.Set(p0); public static @string String(ж<Named> self) => self.String(); }
     public readonly partial struct NumжSetterΔshape : SetterΔshape<ж<Num>, Num> { public static void Set(ж<Num> self, @string p0) => self.Set(p0); }
@@ -141,10 +191,34 @@ public static partial class main_package
     public readonly partial struct ResetterΔshapeOf<T> : ResetterΔshape<T> where T : Resetter { public static void Reset(T self) => self.Reset(); }
     public readonly partial struct SetGetterΔshapeOf<TΔself, T> : SetGetterΔshape<TΔself, T> where TΔself : SetGetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
     public readonly partial struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
     public readonly partial struct SignalжSetGetterΔshape : SetGetterΔshape<ж<Signal>, Signal> { public static @string Get(ж<Signal> self) => self.Get(); public static void Set(ж<Signal> self, @string p0) => self.Set(p0); }
+    public readonly partial struct StamperΔshapeOf<TΔself, T> : StamperΔshape<TΔself, T> where TΔself : Stamper<T> { public static T Keep(TΔself self, T p0) => self.Keep(p0); public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct StampжStamperΔshape : StamperΔshape<ж<Stamp>, Stamp> { public static Stamp Keep(ж<Stamp> self, Stamp p0) => self.Keep(p0); public static void Set(ж<Stamp> self, @string p0) => self.Set(p0); }
     public readonly partial struct TallyжAliasSetterΔshape : AliasSetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     public readonly partial struct TallyжSetGetterΔshape : SetGetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     public readonly partial struct TallyжViaInlineAlias_PTΔshape : ViaInlineAlias_PTΔshape<ж<Tally>, Tally> { public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
     public readonly partial struct ViaInlineAlias_PTΔshapeOf<TΔself, T> : ViaInlineAlias_PTΔshape<TΔself, T> where TΔself : ViaInlineAlias_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     // </ShapeWitnesses>
 }
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(main_package.Tagged<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛTagged;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛTagged {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size<T>(this Tagged<T> t) /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */ => main_package.Size⁔<T>(t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<T> Ptr<T>(this ж<Tagged<T>> Ꮡt) /* where PT : Tagged_PT<T> (erased: PT renders as ж<T>) */ => main_package.Ptr⁔<T>(Ꮡt);
+}
+// </MethodForwarders>

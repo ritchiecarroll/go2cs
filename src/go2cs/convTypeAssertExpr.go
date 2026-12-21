@@ -18,6 +18,10 @@ import (
 )
 
 func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string {
+	// The asserted operand may be an interface-literal conversion, whose cast must then be wrapped
+	// (interfaceLiteralPostfix.go), a type switch's `.(type)` included.
+	v.markInterfaceLiteralPostfixOperand(typeAssertExpr.X)
+
 	if typeAssertExpr.Type == nil {
 		return fmt.Sprintf("%s.type()", v.convExpr(typeAssertExpr.X, nil))
 	}

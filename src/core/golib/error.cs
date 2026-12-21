@@ -107,6 +107,7 @@ internal interface IErrorTarget
 
     private static readonly ErrorByPtr? s_ErrorByPtr;
     private static readonly ErrorByVal? s_ErrorByVal;
+    private static readonly MethodInfo? s_ErrorByValMethod;
 
     // The overload is chosen BEFORE the pointee is read, and the order is load-bearing rather than
     // a tidy-up: a NIL pointer receiver is legal in Go — a method set belongs to the TYPE, so
@@ -121,20 +122,20 @@ internal interface IErrorTarget
     // consumer (exec_test's "(*W)(nil).Error()" row).
     //
     // Dereferencing on the BY-VALUE path is kept, because there Go dereferences too: reaching a
-    // value-receiver method through a pointer is a real nil-pointer panic in Go when the pointer is
-    // nil, and that panic must still happen.
+    // value-receiver method through a pointer panics in Go when the pointer is nil, and that panic
+    // must still happen. Its text is the (*T).Error wrapper's, read through GoReflect's rule: a
+    // declared Error says "value method T.Error called using nil *T pointer" (runtime.panicwrap) and
+    // a promoted one faults as a nil dereference, as the object shell and the generated shells say.
     [DebuggerNonUserCode, MethodImpl(MethodImplOptions.AggressiveInlining)]
     public @string Error()
     {
         if (s_ErrorByPtr is not null && m_target_is_ptr)
             return s_ErrorByPtr(m_target_ptr!);
 
-        T target = m_target;
+        if (m_target_is_ptr)
+            return s_ErrorByVal!(GoReflect.ValueMethodPointee(m_target_ptr, s_ErrorByValMethod!));
 
-        if (m_target_is_ptr && m_target_ptr is not null)
-            target = m_target_ptr.Value;
-
-        return s_ErrorByVal!(target);
+        return s_ErrorByVal!(m_target);
     }
 
     public string ToString(string? format, IFormatProvider? _)
@@ -177,7 +178,10 @@ internal interface IErrorTarget
         extensionMethod = closed(targetType.GetExtensionMethod("Error"), pointer: false);
 
         if (extensionMethod is not null)
+        {
             s_ErrorByVal = extensionMethod.CreateStaticDelegate(typeof(ErrorByVal)) as ErrorByVal;
+            s_ErrorByValMethod = extensionMethod;
+        }
 
         if (s_ErrorByPtr is null && s_ErrorByVal is null)
             throw new NotImplementedException($"{targetType.FullName} does not implement error.Error method", new Exception("Error"));

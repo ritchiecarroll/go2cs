@@ -89,7 +89,7 @@ public static partial class lazytemplate_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Template {}
+    [GoBoxViews] public partial struct Template {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

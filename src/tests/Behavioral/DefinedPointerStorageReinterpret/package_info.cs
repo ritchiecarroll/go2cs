@@ -82,9 +82,9 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct holder {}
     internal partial struct holder2 {}
-    internal partial struct holdsInt {}
-    internal partial struct pairInts {}
-    internal partial struct withIP {}
+    [GoBoxViews] internal partial struct holdsInt {}
+    [GoBoxViews] internal partial struct pairInts {}
+    [GoBoxViews] internal partial struct withIP {}
     internal partial struct withPT {}
     public partial struct PB {}
     public partial struct PT {}

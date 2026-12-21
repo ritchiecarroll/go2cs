@@ -304,6 +304,13 @@ this section. Each change below is described in full on the
 - **Behavior a C# caller can see:** `@new<T>()` of a struct written in C# holds its `default`; golib's `GoFrame` is a
   plain struct whose rules `GO2CS0016` checks; a package built by an older go2cs needs a rebuild to convert into a
   named number through a type parameter.
+- **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
+  `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
+  (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. A generic interface
+  under such a constraint is not witnessed, and `GO2CS2013` refuses a generic that hands it `P`. An exported generic
+  under a named constraint whose body writes or keeps a `[]T` parameter, such as zap's `Objects`, takes one too
+  (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No package of the standard
+  library has either.
 - **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
   `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns
   where a type parameter's zero value is an unnamed array, which now panics by name; `GO2CS0022` warns when C# names a
@@ -1487,7 +1494,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:3261-3265#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:3783-3787#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

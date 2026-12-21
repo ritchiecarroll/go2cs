@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // convExprInLambdaContext renders expr with conversionInLambda forced on, so a deref-aliased
@@ -140,7 +141,9 @@ func fieldCollidesWithOwnerType(fieldName string, xType types.Type) bool {
 		return true
 	}
 
-	named, ok := xType.(*types.Named)
+	// An alias owner (zaptest's `type Buffer = ztest.Buffer`) answers for the type it denotes: the field was
+	// renamed against THAT declaration, and the access must spell the same name (CS0117 otherwise).
+	named, ok := types.Unalias(xType).(*types.Named)
 
 	if !ok {
 		return false
@@ -505,7 +508,13 @@ func interfaceMethodDeclarers(owner types.Type, iface *types.Interface, name str
 // or an unrelated same-named extension (CS1929; golang-jwt's NumericDate, which embeds time.Time and calls Truncate and
 // Add). The explicit walk, `x.Time.M()`, is itself legal Go and equivalent. A path of same-package hops keeps its
 // generated forwarder, and a pointer-receiver or interface method keeps its own arm.
-func crossPackageValuePromotion(sel *types.Selection) []*types.Var {
+//
+// The walk ends before the first hop the selecting package `from` cannot name: an UNEXPORTED embed of another package
+// (`counter` in `type h struct{ *lib.Plain }` over `type Plain struct{ counter }`). C# keeps that field `internal`
+// (CS0122 on `p.Plain.Value.counter.Read()`), and Go lets the selection through only because the method is promoted;
+// the struct holding that field is declared in the field's own package, which forwards the method on it, so the call
+// binds there: `p.Plain.Value.Read()`. A path ended before it crosses no package is that forwarder's alone (nil).
+func crossPackageValuePromotion(sel *types.Selection, from *types.Package) []*types.Var {
 	if sel == nil || (sel.Kind() != types.MethodVal && sel.Kind() != types.MethodExpr) || len(sel.Index()) < 2 {
 		return nil
 	}
@@ -543,6 +552,10 @@ func crossPackageValuePromotion(sel *types.Selection) []*types.Var {
 
 		if !field.Embedded() || fieldNamed == nil {
 			return nil
+		}
+
+		if !field.Exported() && field.Pkg() != nil && field.Pkg() != from {
+			break
 		}
 
 		// A hop crosses where the struct DECLARING the field and the embedded type are in different packages. That is
@@ -800,15 +813,33 @@ func (v *Visitor) crossPackagePointerPromotionHop(base string, baseIsBox bool, b
 	return expr
 }
 
+// methodExpressionLambdaParams names a method expression's lambda parameters and the arguments it forwards: the receiver
+// is p0, and the method's own parameters p1..pn are passed through in order.
+func methodExpressionLambdaParams(sig *types.Signature) (params, args []string) {
+	params = []string{"p0"}
+	args = make([]string, 0, sig.Params().Len())
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		name := fmt.Sprintf("p%d", i+1)
+		params = append(params, name)
+		args = append(args, name)
+	}
+
+	return params, args
+}
+
 // crossPackagePromotedReceiver applies crossPackagePromotionHop to a selector's rendered receiver when the selector is a
 // crossPackageValuePromotion; the rendering is returned unchanged otherwise.
 func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, rendered string) string {
-	path := crossPackageValuePromotion(v.info.Selections[selectorExpr])
+	path := crossPackageValuePromotion(v.info.Selections[selectorExpr], v.pkg)
 
 	if path == nil {
 		return rendered
 	}
 
+	// The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the struct
+	// it stops at (hiddenEmbedPromotion.go): `o.Value.Handle.N()`, never into lib's hidden `holder`.
+	path = v.pathBeforeHiddenEmbed(path)
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
@@ -1571,6 +1602,10 @@ func (v *Visitor) selectorBasePackageObj(selectorExpr *ast.SelectorExpr) *types.
 }
 
 func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context LambdaContext) string {
+	// The selected operand may be an interface-literal conversion, whose cast must then be wrapped
+	// (interfaceLiteralPostfix.go).
+	v.markInterfaceLiteralPostfixOperand(selectorExpr.X)
+
 	// A word read back as a func through a one-func-field struct (funcWordOperations.go, r2).
 	if emission, ok := v.funcWordEmission(selectorExpr); ok {
 		return emission
@@ -1631,7 +1666,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// no method across packages and the bare call binds nothing (crossPackageValuePromotion). Every other selector,
 	// same-package paths included, is untouched.
 	if context.isCallExpr {
-		if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal && crossPackageValuePromotion(sel) != nil {
+		if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal && crossPackageValuePromotion(sel, v.pkg) != nil {
 			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
 				v.crossPackagePromotedReceiver(selectorExpr, v.convExpr(selectorExpr.X, nil)), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 		}
@@ -1677,14 +1712,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if _, isInterface := types.Unalias(sel.Recv()).Underlying().(*types.Interface); isInterface {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					// wrapperRecv: a nil receiver faults IN the wrapper, as Go's does, raised as the
 					// wrapper's own panic (the emitter's marker runtime.Callers keeps the frame on).
@@ -1718,23 +1746,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			return expr
 		}
 
-		// A VALUE-receiver method promoted through an embed hop that CROSSES packages (`Stamp.Add`, Stamp embedding
-		// time.Time) has no static form on the receiver type to cast: go2cs-gen promotes no method across packages.
-		// Forward through a lambda that walks the embed path explicitly (crossPackageValuePromotion), before the
-		// qualification below turns the method into a foreign static group: `((Func<Stamp, Duration, Time>)((p0, p1)
-		// => p0.Time.Add(p1)))`. A `(*Stamp).Add` receiver reads through the wrapper's nil fault, as the pointer-type
-		// arm below does.
-		if path := crossPackageValuePromotion(sel); path != nil {
+		// A method an embedded INTERFACE promotes (`S.Name`, `type S struct{ namer }`) has no static form to cast: it is
+		// the interface value's method, and no forwarder or group names it, so the bare group bound an unrelated
+		// extension of the same name (CS0123) and `(*S).Name` handed it the struct (CS1503). Forward through a lambda
+		// that walks the embed path to the interface field and calls the method there, as a call hops through the field
+		// (`(~c).Context.Done()`): `((Func<S, @string>)((p0) => p0.namer.Name()))`. The walk stops at the first
+		// unexported embed of another package and calls the member go2cs-gen gives the struct it stops at
+		// (hiddenEmbedPromotion.go). A `(*S).Name` receiver reads through the wrapper's nil fault.
+		if path := interfacePromotionPath(sel); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
 					recv, mark := "p0", ""
@@ -1744,7 +1766,31 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					}
 
 					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, mark, strings.Join(params, ", "),
-						crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), path), methodName, strings.Join(args, ", "))
+						crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)), methodName, strings.Join(args, ", "))
+				}
+			}
+		}
+
+		// A VALUE-receiver method promoted through an embed hop that CROSSES packages (`Stamp.Add`, Stamp embedding
+		// time.Time) has no static form on the receiver type to cast: go2cs-gen promotes no method across packages.
+		// Forward through a lambda that walks the embed path explicitly (crossPackageValuePromotion), before the
+		// qualification below turns the method into a foreign static group: `((Func<Stamp, Duration, Time>)((p0, p1)
+		// => p0.Time.Add(p1)))`. A `(*Stamp).Add` receiver reads through the wrapper's nil fault, as the pointer-type
+		// arm below does.
+		if path := crossPackageValuePromotion(sel, v.pkg); path != nil {
+			if fn, ok := sel.Obj().(*types.Func); ok {
+				if sig, ok := fn.Type().(*types.Signature); ok {
+					params, args := methodExpressionLambdaParams(sig)
+
+					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
+					recv, mark := "p0", ""
+
+					if recvIsPtr {
+						recv, mark = v.methodExpressionWrapperReceiver(sel), v.methodExpressionWrapperMark(sel, true)
+					}
+
+					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, mark, strings.Join(params, ", "),
+						crossPackagePromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)), methodName, strings.Join(args, ", "))
 				}
 			}
 		}
@@ -1757,14 +1803,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if path := crossPackagePointerPromotion(sel); path != nil {
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				if sig, ok := fn.Type().(*types.Signature); ok {
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					_, recvIsPtr := types.Unalias(sel.Recv()).(*types.Pointer)
 					recv := "p0"
@@ -1773,7 +1812,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						recv = v.methodExpressionWrapperReceiver(sel)
 					}
 
-					if hop := v.crossPackagePointerPromotionHop(recv, recvIsPtr, sel.Recv(), path); hop != "" {
+					if hop := v.crossPackagePointerPromotionHop(recv, recvIsPtr, sel.Recv(), v.pathBeforeHiddenEmbed(path)); hop != "" {
 						v.addMethodPackageNamespaceUsing(fn.Pkg())
 
 						return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, recvIsPtr),
@@ -1810,14 +1849,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						}
 					}
 
-					params := []string{"p0"}
-					args := make([]string, 0, sig.Params().Len())
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
 
 					recv := "p0"
 
@@ -1866,14 +1898,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				_, declRecvIsPointer := types.Unalias(sig.Recv().Type()).(*types.Pointer)
 
 				if exprRecvIsPointer && !declRecvIsPointer && !packageDirectBoxReceiverMethods[fn.Origin()] {
-					params := []string{"p0"}
-					args := []string{v.methodExpressionWrapperReceiver(sel) + ".Value"}
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						name := fmt.Sprintf("p%d", i+1)
-						params = append(params, name)
-						args = append(args, name)
-					}
+					params, args := methodExpressionLambdaParams(sig)
+					args = append([]string{v.methodExpressionWrapperReceiver(sel) + ".Value"}, args...)
 
 					return fmt.Sprintf("((%s)(%s(%s) => %s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, true), strings.Join(params, ", "), methodName, strings.Join(args, ", "))
 				}
@@ -2013,9 +2039,22 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
 		if path := pointerPromotedInterfacePath(v.info.Selections[selectorExpr]); path != nil {
+			// The walk stops short of the first unexported embedded field of another package, and the method group
+			// binds the promoted member of the struct it stops at, over that struct's value (hiddenEmbedPromotion.go).
+			path = v.pathBeforeHiddenEmbed(path)
+
 			if base := v.convExpr(selectorExpr.X, nil); base != "" {
 				return fmt.Sprintf("%s.%s", v.pointerPromotedWalk(selectorExpr, base, path), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 			}
+		}
+	}
+
+	// The same interface-promoted method as a METHOD VALUE, reached past an exported embed of another package that
+	// hides a field below it (`fv := ov.Decode` over lib's `Handle{ holder }`): the method group binds the member
+	// go2cs-gen gives the struct the walk stops at, over that struct's value, once (hiddenInterfaceCutMember).
+	if v.isMethodValue(selectorExpr, context.isCallExpr) {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, false); ok {
+			return member
 		}
 	}
 
@@ -2077,6 +2116,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// declares (CS0103). The lambda, in turn, called the [GoRecv] ж<T>
 							// extension with a struct VALUE receiver (CS1929 / CS1501 — net's
 							// `poll.CloseFunc = sw.Closesocket`, six hook installs).
+							// A method promoted through a pointer EMBED binds past that pointer: Go evaluates the final receiver
+							// here, so `f := o.Show; o.point = other` keeps calling the first point, where a group over `Ꮡ(o)`
+							// would read o.point at each call. The group is over the box of the last pointer on the path
+							// (hoistPointerPromotedReceiver), declared at the statement.
+							if promotedTemp := v.hoistPointerPromotedReceiver(selectorExpr); promotedTemp != "" {
+								return fmt.Sprintf("%s.%s", promotedTemp, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+							}
+
 							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
@@ -2179,39 +2226,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		// for the compile milestone and the simple receivers observed (documented).
 		if funcObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Func); ok {
 			if sig, ok := funcObj.Type().(*types.Signature); ok && sig.Params().Len() > 0 {
-				var paramDecls, paramUses strings.Builder
+				paramDecls, paramUses := v.methodValueLambdaParams(sig)
 
-				for i := 0; i < sig.Params().Len(); i++ {
-					if i > 0 {
-						paramDecls.WriteString(", ")
-						paramUses.WriteString(", ")
-					}
-
-					name := fmt.Sprintf("p%d", i+1)
-
-					// A VARIADIC method's tail carries the `params ꓸꓸꓸT` convention through the
-					// forwarding lambda, exactly as a declared function's does. Rendering it as the
-					// plain `slice<T>` the signature stores froze the value at fixed arity: `errorf
-					// := t.Errorf` emitted `(@string p1, slice<any> p2) => …`, so Go's loose-argument
-					// calls through the value were CS1593 ("does not take 3 arguments") and CS1503
-					// (a bare `n` against `slice<any>`) — slices' TestGrow/TestConcat, and the same
-					// arity-mismatch family the explicit parameters themselves were introduced for.
-					// The receiving `params ꓸꓸꓸany` parameter binds the forwarded Span directly, so
-					// the call inside the lambda is unchanged.
-					if sig.Variadic() && i == sig.Params().Len()-1 {
-						if sliceType, isSlice := sig.Params().At(i).Type().Underlying().(*types.Slice); isSlice {
-							paramDecls.WriteString(fmt.Sprintf("params %s %s", v.variadicParamType(sliceType.Elem()), name))
-							paramUses.WriteString(name)
-							continue
-						}
-					}
-
-					paramDecls.WriteString(fmt.Sprintf("%s %s", convertToCSTypeName(v.getAliasQualifiedTypeName(sig.Params().At(i).Type(), false)), name))
-					paramUses.WriteString(name)
-				}
-
-				return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), boundRecv,
-					v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses.String())
+				return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls, boundRecv,
+					v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses)
 			}
 		}
 
@@ -2233,6 +2251,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); isPtrRecv {
 					if recvType := v.getType(selectorExpr.X, false); recvType != nil {
 						if _, alreadyPtr := types.Unalias(recvType).(*types.Pointer); !alreadyPtr {
+							// A method promoted through a pointer EMBED binds past that pointer: Go evaluates the final receiver
+							// here, so `f := o.Show; o.point = other` keeps calling the first point, where a group over `Ꮡ(o)`
+							// would read o.point at each call. The group is over the box of the last pointer on the path
+							// (hoistPointerPromotedReceiver), declared at the statement.
+							if promotedTemp := v.hoistPointerPromotedReceiver(selectorExpr); promotedTemp != "" {
+								return fmt.Sprintf("%s.%s", promotedTemp, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+							}
+
 							boundRecv := v.methodValueReceiverAddress(selectorExpr)
 							return fmt.Sprintf("%s.%s", boundRecv, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
@@ -2699,6 +2725,17 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
+	// A CALL of a method promoted from an interface whose own embedded field is hidden from here, reached past an
+	// EXPORTED embed of another package that hides a field below it: `type Outer struct{ lib.Handle }` over lib's
+	// `Handle{ holder }`, `holder{ decoderI }`. The walk stops at the struct above the first hidden field and calls the
+	// member go2cs-gen gives it there, `o.Value.Handle.Decode()` (hiddenEmbedPromotion.go). The arm below takes the
+	// path whose FIRST hop is hidden.
+	if context.isCallExpr {
+		if member, ok := v.hiddenInterfaceCutMember(selectorExpr, true); ok {
+			return member
+		}
+	}
+
 	// A method promoted through an embedded INTERFACE field — signalCtx embeds
 	// context.Context, and `c.Done()` is the interface VALUE's method (no signalCtx
 	// extension exists), so the bare call bound an unrelated same-package extension by
@@ -2706,7 +2743,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// `(~c).Context.Done()` — deref a pointer local; a deref-aliased param/receiver
 	// already renders as the value alias.
 	if context.isCallExpr {
-		if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) == 2 {
+		if sel := v.info.Selections[selectorExpr]; sel != nil && sel.Kind() == types.MethodVal && len(sel.Index()) >= 2 {
 			recvType := v.info.TypeOf(selectorExpr.X)
 
 			if ptr, ok := recvType.Underlying().(*types.Pointer); ok {
@@ -2717,7 +2754,12 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				embedField := structType.Field(sel.Index()[0])
 
 				if embedField.Embedded() {
-					if _, isIface := embedField.Type().Underlying().(*types.Interface); isIface {
+					// A deeper path qualifies only when it starts at a hidden foreign embed and ends at an interface embed
+					// hidden as well: `Handle{decHolder{decoderI}}`, where the call names Handle's own promoted member below.
+					_, isIface := embedField.Type().Underlying().(*types.Interface)
+					isIface = isIface && len(sel.Index()) == 2 || v.embedFieldHiddenFromHere(embedField) && v.selectionEndsInHiddenInterface(sel)
+
+					if isIface {
 						xExpr := v.convExpr(selectorExpr.X, nil)
 
 						if _, exprIsPtr := types.Unalias(v.getExprType(selectorExpr.X)).(*types.Pointer); exprIsPtr {
@@ -2739,6 +2781,12 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							if needsDeref {
 								xExpr = fmt.Sprintf("(%s%s)", PointerDerefOp, xExpr)
 							}
+						}
+
+						// An unexported embedded field of another package does not bind from here: the call names the
+						// struct's own promoted member instead (hiddenEmbedPromotion.go).
+						if v.embedFieldHiddenFromHere(embedField) {
+							return fmt.Sprintf("%s.%s", xExpr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 						}
 
 						// The hop names the FIELD as DECLARED: an interface embedded in a struct of its own simple name
@@ -2872,6 +2920,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							tailStruct, tailOK := ptr.Elem().Underlying().(*types.Struct)
 							tailFields := make([]*types.Var, 0, len(sel.Index())-2)
 							allValueTail := true
+							foreignUnexportedTail := false
 
 							for _, idx := range sel.Index()[1 : len(sel.Index())-1] {
 								if !tailOK {
@@ -2891,6 +2940,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									break
 								}
 
+								if !hop.Exported() && hop.Pkg() != nil && hop.Pkg() != v.pkg {
+									foreignUnexportedTail = true
+								}
+
 								tailFields = append(tailFields, hop)
 								tailStruct, tailOK = hop.Type().Underlying().(*types.Struct)
 							}
@@ -2906,6 +2959,18 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 
 								hopExpr := fmt.Sprintf("%s.%s", xExpr, v.structFieldMemberName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X))
+
+								// Through an UNEXPORTED value embed of a FOREIGN package the tail's `.of(<Owner>.Ꮡ<field>)` view
+								// names that package's `internal` field reference, invisible from this assembly (CS0117:
+								// client-go's typed/core/v1 `e.List(…)`, events embedding *gentype.ClientWithListAndApply
+								// whose alsoLister holds List). The pointer embed's value already IS the box of its type, and
+								// that type's package generates the public `M(this ж<Owner>)` descent shim at whatever depth
+								// the method is declared (IsValueEmbedBoxRecv), so the call binds on the box itself, as the
+								// all-value arm below and the hand-owned arm above do: `e.ClientWithListAndApply.List(…)`.
+								if foreignUnexportedTail {
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", hopExpr, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								}
+
 								owner := ptr.Elem()
 
 								for _, hop := range tailFields {
@@ -3431,10 +3496,22 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 	// A box-ref local is not either, but the box-ref arm above has already copied it. A LOCAL whose value Go copies by
 	// a clone (an array, or a struct holding one) takes the temp whatever its capture: the capture's snapshot is a C#
 	// struct copy that shares the arrays, so a later write to the local reached the call (methodValueReceiverCopy).
-	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.methodValueReceiverCopyType(selectorExpr) == nil {
+	// A parameter, receiver or named result the function re-points is read by the wrapper when called as well
+	// (liveReceiverRootChanges): `f := p.Get; p = other` called Get on other. It takes the temp.
+	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.methodValueReceiverCopyType(selectorExpr) == nil && !v.liveReceiverRootChanges(ident) {
 		if varObj, ok := v.info.ObjectOf(ident).(*types.Var); !ok || !v.identReadLiveInLambda(ident) || v.isLambdaBoxRefVar(varObj) {
 			return rendered
 		}
+	}
+
+	// A re-pointed POINTER variable that renders as its pointee (a pointer parameter's deref alias) is bound by its box,
+	// as Go binds the pointer: the pointee's copy would take the method's writes.
+	if ident, isIdent := selectorExpr.X.(*ast.Ident); isIdent && v.exprIsDerefAliasedPointer(ident) && v.liveReceiverRootChanges(ident) {
+		v.lambdaCapture.detectingCaptures = false
+		tempName := v.getCapturedVarName(receiverTempPrefix)
+		v.declareReceiverCopy(tempName, v.pointerIdentBox(ident), nil)
+
+		return tempName
 	}
 
 	if tempName := v.hoistReceiverTemp(selectorExpr.X, false, selectorExpr); tempName != "" {
@@ -3442,6 +3519,14 @@ func (v *Visitor) hoistReceiverEvaluation(selectorExpr *ast.SelectorExpr, render
 	}
 
 	return rendered
+}
+
+// pointerIdentBox renders a pointer variable as its box (`Ꮡp`), not as the deref alias a pointer parameter reads as.
+func (v *Visitor) pointerIdentBox(ident *ast.Ident) string {
+	ptrContext := DefaultIdentContext()
+	ptrContext.isPointer = true
+
+	return v.convIdent(ident, ptrContext)
 }
 
 // receiverExprIsAutoDerefdPointee reports whether a method value's receiver EXPRESSION is
@@ -3634,6 +3719,73 @@ func pointerPromotedValuePath(sel *types.Selection) []*types.Var {
 	return promotedPathCrossingPointer(sel)
 }
 
+// pointerPromotedBoxPath returns the embedded fields a POINTER-receiver method promoted through an embedded pointer walks,
+// when the last of them is that pointer, the receiver the method is called on: `o.Move` over `type outer struct{ *point }`
+// with `Move` on `*point`. Go evaluates that pointer where the method value, or the deferred or spawned call, is bound.
+// Nil for any other selection: a method on a value embed reached through a pointer takes that embed's address instead.
+func pointerPromotedBoxPath(sel *types.Selection) []*types.Var {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return nil
+	}
+
+	recvPtr, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer)
+
+	if !isPtrRecv {
+		return nil
+	}
+
+	path := promotedPathCrossingPointer(sel)
+
+	if len(path) == 0 {
+		return nil
+	}
+
+	lastPtr, isPtr := types.Unalias(path[len(path)-1].Type()).(*types.Pointer)
+
+	if !isPtr || !types.Identical(lastPtr.Elem(), recvPtr.Elem()) {
+		return nil
+	}
+
+	return path
+}
+
+// pointerMethodBelowPointerEmbed reports a POINTER-receiver method promoted onto a VALUE embed that lies below an embed
+// of pointer type: `op.Show` over `type ptrThenValue struct{ *midv }`, `type midv struct{ point }`, with `Show` on
+// `*point`. Go takes the value's address through that pointer where the method value, or the deferred or spawned call,
+// is bound, so a later write of the pointer embed does not move it. A path whose only pointer is the receiver
+// expression itself is not here: the capture copy of the expression already holds that pointer.
+func pointerMethodBelowPointerEmbed(sel *types.Selection) bool {
+	sig := methodValueSignature(sel)
+
+	if sig == nil || types.IsInterface(sig.Recv().Type()) {
+		return false
+	}
+
+	if _, isPtrRecv := types.Unalias(sig.Recv().Type()).(*types.Pointer); !isPtrRecv {
+		return false
+	}
+
+	path := promotedPathCrossingPointer(sel)
+
+	if len(path) < 2 {
+		return false
+	}
+
+	if _, lastIsPtr := types.Unalias(path[len(path)-1].Type()).(*types.Pointer); lastIsPtr {
+		return false
+	}
+
+	for _, field := range path[:len(path)-1] {
+		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
+			return true
+		}
+	}
+
+	return false
+}
+
 // valuePromotedValuePath reports a value method promoted through value embeds only (selection depth 2 or more, no
 // pointer on the path or in the receiver expression). A copy of the outer receiver copies the embed the method is
 // declared on, so the receiver temp that serves a direct method serves this one unchanged.
@@ -3755,7 +3907,11 @@ func promotedPathCrossingPointer(sel *types.Selection) []*types.Var {
 func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) string {
 	path := pointerPromotedValuePath(v.info.Selections[selectorExpr])
 
-	if path == nil || !v.receiverCopySinkExists() {
+	if path == nil {
+		return v.hoistPointerMethodFinalBox(selectorExpr)
+	}
+
+	if !v.receiverCopySinkExists() {
 		return ""
 	}
 
@@ -3766,7 +3922,7 @@ func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) s
 			return ""
 		}
 
-		return v.declarePackageReceiverCopy(promotionDeref(path[len(path)-1].Type()), v.promotedReceiverCopy(selectorExpr, v.pointerPromotedWalk(selectorExpr, base, path)))
+		return v.declarePackageReceiverCopy(v.promotedReceiverCopyType(selectorExpr, path), v.promotedReceiverCopy(selectorExpr, path, v.pointerPromotedWalk(selectorExpr, base, path)))
 	}
 
 	var tempName, base string
@@ -3787,15 +3943,70 @@ func (v *Visitor) hoistPointerPromotedReceiver(selectorExpr *ast.SelectorExpr) s
 		return ""
 	}
 
-	v.declareReceiverCopy(tempName, v.promotedReceiverCopy(selectorExpr, v.pointerPromotedWalk(selectorExpr, base, path)), nil)
+	v.declareReceiverCopy(tempName, v.promotedReceiverCopy(selectorExpr, path, v.pointerPromotedWalk(selectorExpr, base, path)), nil)
+
+	return tempName
+}
+
+// hoistPointerMethodFinalBox declares the box a POINTER method value promoted through a pointer is bound to, its final
+// receiver walked from the receiver expression (pointerMethodFinalBox): `var recvʗ1 = op.point;` for `f := op.Get` over
+// `type outer struct{ *point }`, which the wrapper calls the method on, so a later `op.point = other` does not reach the
+// func value, as in Go. Returns the temp's name; "" when the selection is not one, or the box has nowhere to be declared.
+func (v *Visitor) hoistPointerMethodFinalBox(selectorExpr *ast.SelectorExpr) string {
+	sel := v.info.Selections[selectorExpr]
+	sig := methodValueSignature(sel)
+
+	if sig == nil || !v.receiverCopySinkExists() || v.pointerMethodFinalBox(selectorExpr, true) == "" {
+		return ""
+	}
+
+	// A path whose only pointer is the receiver expression itself binds the same box while that expression does: only a
+	// receiver variable a later write can re-point needs it read here (`f := t.Errorf` on a parameter t that is never
+	// written keeps its wrapper).
+	if promotedPointerEmbedCount(promotedPathCrossingPointer(sel)) == 0 {
+		if ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident); !isIdent || !v.liveReceiverRootChanges(ident) {
+			return ""
+		}
+	}
+
+	if v.packageReceiverCopySink() {
+		return v.declarePackageReceiverCopy(pointerMethodFinalBoxType(sel, v.info.TypeOf(selectorExpr.X)), v.pointerMethodFinalBox(selectorExpr, true))
+	}
+
+	var tempName, base string
+
+	switch {
+	case v.lambdaCapture != nil:
+		v.lambdaCapture.detectingCaptures = false
+		tempName = v.getCapturedVarName(receiverTempPrefix)
+		base = v.convExprAtHoistSite(selectorExpr.X)
+	case v.shortCircuitPrefix != nil && !v.inFunction:
+		tempName = v.shortCircuitTempName(receiverTempPrefix)
+		base = v.convExpr(selectorExpr.X, nil)
+	default:
+		return ""
+	}
+
+	box := v.pointerMethodFinalBoxFrom(selectorExpr, base, true)
+
+	if box == "" {
+		return ""
+	}
+
+	v.declareReceiverCopy(tempName, box, nil)
 
 	return tempName
 }
 
 // promotedReceiverCopy appends Go's receiver copy to the walk to a promoted method's embedded value. The copy is the
 // embed the method is declared on, not the outer value methodValueReceiverCopy reads, so the clone is decided by the
-// method's own value receiver type: `f := w.Get` through `W{*C}`, where C holds an array, copies C's array.
-func (v *Visitor) promotedReceiverCopy(selectorExpr *ast.SelectorExpr, walk string) string {
+// method's own value receiver type: `f := w.Get` through `W{*C}`, where C holds an array, copies C's array. A walk that
+// nameablePromotionPath ended early copies the struct it ended at, so the clone is that struct's.
+func (v *Visitor) promotedReceiverCopy(selectorExpr *ast.SelectorExpr, path []*types.Var, walk string) string {
+	if walked := v.nameablePromotionPath(v.info.TypeOf(selectorExpr.X), path); len(walked) == 0 || walked[len(walked)-1] != path[len(path)-1] {
+		return appendValueClone(walk, v.promotedReceiverCopyType(selectorExpr, path))
+	}
+
 	if sel := v.info.Selections[selectorExpr]; sel != nil {
 		if method, ok := sel.Obj().(*types.Func); ok {
 			if recv := method.Type().(*types.Signature).Recv(); recv != nil && typeNeedsValueClone(recv.Type()) {
@@ -3813,14 +4024,110 @@ func (v *Visitor) pointerPromotedWalk(selectorExpr *ast.SelectorExpr, base strin
 	xType := v.info.TypeOf(selectorExpr.X)
 	_, xIsPtr := types.Unalias(xType).Underlying().(*types.Pointer)
 
-	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, path)
+	return crossPackagePromotionHop(base, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, v.nameablePromotionPath(xType, path))
+}
+
+// nameablePromotionPath ends a promotion walk before its first hop this package cannot name: an UNEXPORTED embed of
+// another package, which C# keeps `internal` (CS0122 on `var recvʗ1 = p.Plain.Value.counter;` for `read := p.Read` over
+// `type h struct{ *lib.Plain }`, `type Plain struct{ counter }`). The struct holding that field is declared in the field's
+// own package, which forwards the method on it, so the walk stops there and the method is called on that struct. Only
+// where every hop from there on is a VALUE embed: a copy of that struct then copies the embed the method is declared on,
+// as Go's binding does, where through a pointer it would share it. The full path otherwise, as before.
+//
+// A hop past the unexported one that is itself EXPORTED is a field Go promotes onto that struct, and go2cs-gen forwards
+// it there, so the walk names it from the struct and skips the hop it cannot name: `ch.Chain.Value.Tally.Value` for
+// `total := ch.Total` over `type Chain struct{ link }`, `type link struct{ *Tally }`. Only where Go's own lookup of the
+// name on that struct finds the same field through that hop, so a field the struct declares itself is never named in
+// its place, and only on a struct that is not generic.
+func (v *Visitor) nameablePromotionPath(xType types.Type, path []*types.Var) []*types.Var {
+	return nameablePromotionPath(v.pkg, xType, path)
+}
+
+// nameablePromotionPath is the Visitor method's answer for the package from, the package the walk is written in.
+func nameablePromotionPath(from *types.Package, xType types.Type, path []*types.Var) []*types.Var {
+	var walked []*types.Var
+	owner := xType
+
+	for i := 0; i < len(path); i++ {
+		field := path[i]
+
+		if field.Exported() || field.Pkg() == nil || field.Pkg() == from {
+			walked = append(walked, field)
+			owner = field.Type()
+			continue
+		}
+
+		if i+1 < len(path) && promotedThroughHop(owner, field, path[i+1]) {
+			walked = append(walked, path[i+1])
+			owner = path[i+1].Type()
+			i++
+			continue
+		}
+
+		for _, rest := range path[i:] {
+			if _, isPtr := types.Unalias(rest.Type()).(*types.Pointer); isPtr {
+				return path
+			}
+		}
+
+		return walked
+	}
+
+	return walked
+}
+
+// promotedThroughHop reports whether next, the exported field one hop past the embed hop, is the field Go promotes
+// onto owner, the non-generic named struct declaring hop, under next's own name.
+func promotedThroughHop(owner types.Type, hop, next *types.Var) bool {
+	named := promotionNamed(owner)
+
+	if named == nil || named.TypeArgs().Len() > 0 || !next.Exported() || !hop.Embedded() {
+		return false
+	}
+
+	structType, ok := named.Underlying().(*types.Struct)
+
+	if !ok {
+		return false
+	}
+
+	hopIndex := -1
+
+	for i := 0; i < structType.NumFields(); i++ {
+		if structType.Field(i) == hop {
+			hopIndex = i
+			break
+		}
+	}
+
+	if hopIndex < 0 {
+		return false
+	}
+
+	obj, index, _ := types.LookupFieldOrMethod(named, false, named.Obj().Pkg(), next.Name())
+
+	return obj == next && len(index) == 2 && index[0] == hopIndex
+}
+
+// promotedReceiverCopyType is the Go type of the value a pointerPromotedValuePath method value copies: the embed the
+// method is declared on, or the struct nameablePromotionPath ended the walk at.
+func (v *Visitor) promotedReceiverCopyType(selectorExpr *ast.SelectorExpr, path []*types.Var) types.Type {
+	walked := v.nameablePromotionPath(v.info.TypeOf(selectorExpr.X), path)
+
+	if len(walked) == 0 {
+		return promotionDeref(v.info.TypeOf(selectorExpr.X))
+	}
+
+	return promotionDeref(walked[len(walked)-1].Type())
 }
 
 // deferGoPointerPromotedReceiver renders, at the go or defer statement, the embedded value a deferred or spawned call
 // of a pointerPromotedValuePath method is made on, with the receiver's clone (promotedReceiverCopy): the `ᴛ0` snapshot
 // copies it there, as Go does. The receiver text the
-// call renders is the outer value, whose copy reads the embed through the same pointer when the call runs. "" for any
-// other call.
+// call renders is the outer value, whose copy reads the embed through the same pointer when the call runs. For a
+// pointerPromotedBoxPath method it renders the embedded pointer itself (pointerPromotedBox): `defer op.Get()` is
+// `defer(ᴛ0 => ᴛ0.Get(), Ꮡop.Value.point, …)`, where `() => Ꮡop.Value.Get()` read the embed when the call ran, and a nil
+// `op` faults at the statement, as in Go. "" for any other call.
 func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 	selectorExpr, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 
@@ -3831,6 +4138,24 @@ func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 	path := pointerPromotedValuePath(v.info.Selections[selectorExpr])
 
 	if path == nil {
+		// A pointer method promoted through a pointer is called on its final receiver, the box at the end of the path
+		// (pointerMethodFinalBox), walked from the receiver variable itself when a later write can re-point it.
+		ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident)
+		liveRoot := isIdent && v.liveReceiverRootChanges(ident)
+
+		if box := v.pointerMethodFinalBox(selectorExpr, liveRoot); box != "" || !liveRoot {
+			return box
+		}
+
+		// A pointer method called directly on a re-pointed pointer variable snapshots the pointer, its box: the call's
+		// own receiver text is the pointee a pointer parameter's deref alias reads as (`Ꮡp.Value`), whose copy would
+		// take the method's writes.
+		if sel := v.info.Selections[selectorExpr]; sel != nil && len(sel.Index()) == 1 && v.exprIsDerefAliasedPointer(ident) {
+			if sig, isSig := sel.Obj().Type().(*types.Signature); isSig && sig.Recv() != nil && recvIsPointerOrInterface(sig, v.info.TypeOf(ident)) && !types.IsInterface(sig.Recv().Type()) {
+				return v.pointerIdentBox(ident)
+			}
+		}
+
 		return ""
 	}
 
@@ -3840,7 +4165,7 @@ func (v *Visitor) deferGoPointerPromotedReceiver(call *ast.CallExpr) string {
 		return ""
 	}
 
-	return v.promotedReceiverCopy(selectorExpr, v.pointerPromotedWalk(selectorExpr, base, path))
+	return v.promotedReceiverCopy(selectorExpr, path, v.pointerPromotedWalk(selectorExpr, base, path))
 }
 
 // receiverCopySinkExists reports whether a method value's receiver copy has somewhere to be declared: the right operand
@@ -4079,35 +4404,17 @@ func isElementAliasBox(addr string) bool {
 }
 
 // skipCSharpLiteral returns the index of the closing quote of the string or character literal that opens at
-// runes[start]: a regular literal ends at its first unescaped quote, a verbatim string (`@"…"`) at a quote that is not
-// doubled, and a raw string (`"""…"""`) at the next run of three quotes. An unterminated literal runs to the end.
+// runes[start], or len(runes) when it does not close. It is csharpLiteralEnd (visitAssignStmt.go), the one reading of
+// the C# literal forms, over runes.
 func skipCSharpLiteral(runes []rune, start int) int {
-	quote := runes[start]
-	verbatim := quote == '"' && start > 0 && runes[start-1] == '@'
+	text := string(runes)
+	end := csharpLiteralEnd(text, len(string(runes[:start])))
 
-	// A verbatim string whose text begins with a quote opens with three (`@"""q"`), so verbatim is decided first.
-	if quote == '"' && !verbatim && start+2 < len(runes) && runes[start+1] == '"' && runes[start+2] == '"' {
-		for i := start + 3; i+2 < len(runes); i++ {
-			if runes[i] == '"' && runes[i+1] == '"' && runes[i+2] == '"' {
-				return i + 2
-			}
-		}
-
+	if end >= len(text) {
 		return len(runes)
 	}
 
-	for i := start + 1; i < len(runes); i++ {
-		switch {
-		case verbatim && runes[i] == '"' && i+1 < len(runes) && runes[i+1] == '"':
-			i++
-		case !verbatim && runes[i] == '\\':
-			i++
-		case runes[i] == quote:
-			return i
-		}
-	}
-
-	return len(runes)
+	return utf8.RuneCountInString(text[:end])
 }
 
 // isGenericNameRune reports whether r can end the name a generic argument list follows (`at<`, `array<`, `ж<`).
@@ -4168,4 +4475,41 @@ func (v *Visitor) valueFieldsDownToIndex(expr ast.Expr) (*ast.IndexExpr, bool) {
 			return nil, false
 		}
 	}
+}
+
+// methodValueLambdaParams renders a forwarding lambda's parameters for a method value of signature sig: the explicitly
+// typed declarations (fresh pN names) and the arguments that pass them on.
+func (v *Visitor) methodValueLambdaParams(sig *types.Signature) (string, string) {
+	var paramDecls, paramUses strings.Builder
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		if i > 0 {
+			paramDecls.WriteString(", ")
+			paramUses.WriteString(", ")
+		}
+
+		name := fmt.Sprintf("p%d", i+1)
+
+		// A VARIADIC method's tail carries the `params ꓸꓸꓸT` convention through the
+		// forwarding lambda, exactly as a declared function's does. Rendering it as the
+		// plain `slice<T>` the signature stores froze the value at fixed arity: `errorf
+		// := t.Errorf` emitted `(@string p1, slice<any> p2) => …`, so Go's loose-argument
+		// calls through the value were CS1593 ("does not take 3 arguments") and CS1503
+		// (a bare `n` against `slice<any>`) — slices' TestGrow/TestConcat, and the same
+		// arity-mismatch family the explicit parameters themselves were introduced for.
+		// The receiving `params ꓸꓸꓸany` parameter binds the forwarded Span directly, so
+		// the call inside the lambda is unchanged.
+		if sig.Variadic() && i == sig.Params().Len()-1 {
+			if sliceType, isSlice := sig.Params().At(i).Type().Underlying().(*types.Slice); isSlice {
+				paramDecls.WriteString(fmt.Sprintf("params %s %s", v.variadicParamType(sliceType.Elem()), name))
+				paramUses.WriteString(name)
+				continue
+			}
+		}
+
+		paramDecls.WriteString(fmt.Sprintf("%s %s", convertToCSTypeName(v.getAliasQualifiedTypeName(sig.Params().At(i).Type(), false)), name))
+		paramUses.WriteString(name)
+	}
+
+	return paramDecls.String(), paramUses.String()
 }

@@ -36,11 +36,11 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Array<,>), typeof(Value))]
 [assembly: GoImplement(typeof(Ptr<>), typeof(Value))]
-[assembly: GoImplement(typeof(go.main_package.Array<,>), typeof(Value))]
+[assembly: GoImplement<Array<u8, ValueΔshapeOf<u8>>, Value>]
 [assembly: GoImplement<Export, Named>(Pointer = true)]
 [assembly: GoImplement<SourceFile, Script>(Pointer = true)]
-[assembly: GoImplement<go.main_package.Array<u8, ValueΔshapeOf<u8>>, Value>]
 [assembly: GoImplement<memFile, Script>]
 [assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<u8, Value>]
@@ -89,9 +89,9 @@ public static partial class main_package
     public partial interface Script {}
     public partial interface Source {}
     public partial interface Value {}
-    public partial struct Array<T, TΔValue> {}
+    [GoTypeArgs("T")] public partial struct Array<T, TΔValue> {}
     public partial struct Export {}
-    public partial struct Index<T, TΔNamed> {}
+    [GoTypeArgs("T")] public partial struct Index<T, TΔNamed> {}
     [GoValueClone("Script")] public partial struct MappedSpan<T> {}
     public partial struct Ptr<T> {}
     public partial struct SourceFile {}

@@ -55,7 +55,10 @@ public class PromotedHostClassTests
 
             public class GoRecvAttribute : System.Attribute { }
 
-            public class GoPromotedAttribute : System.Attribute { }
+            public class GoPromotedAttribute : System.Attribute
+            {
+                public int Depth { get; init; }
+            }
 
             public class GoPromotedHostAttribute : System.Attribute
             {
@@ -129,7 +132,7 @@ public class PromotedHostClassTests
             [global::System.CodeDom.Compiler.GeneratedCode("go2cs-gen", "1.0")]
             public static class forwardersOfMid
             {{
-                [GoPromoted] public static string Name(this global::go.pb_package.Mid target) => "";
+                [GoPromoted(Depth = 1)] public static string Name(this global::go.pb_package.Mid target) => "";
                 public static string Name(this ж<global::go.pb_package.Mid> Ꮡtarget) => "";
             }}
         }}
@@ -222,9 +225,9 @@ public class PromotedHostClassTests
         StringAssert.Contains(generated, "typeof(global::go.paᴛouterᴛpkg)");
 
         // Outside the package class a forwarder names its struct in full.
-        StringAssert.Contains(generated, "[global::go.GoPromoted] internal static int Val(this global::go.pa_package.outer ");
+        StringAssert.Contains(generated, "[global::go.GoPromoted(Depth = 1)] internal static int Val(this global::go.pa_package.outer ");
         StringAssert.Contains(generated, "internal static int Val(this ж<global::go.pa_package.outer> Ꮡ");
-        StringAssert.Contains(generated, "[global::go.GoPromoted] [global::go.GoRecv] internal static void Ptr(this ref global::go.pa_package.outer ");
+        StringAssert.Contains(generated, "[global::go.GoPromoted(Depth = 1)] [global::go.GoRecv] internal static void Ptr(this ref global::go.pa_package.outer ");
         StringAssert.Contains(generated, "internal static void Ptr(this ж<global::go.pa_package.outer> Ꮡ");
     }
 
@@ -307,7 +310,7 @@ public class PromotedHostClassTests
 
         // Outer embeds pb.Mid, whose Name is a forwarder in Mid's own class: read from there, it promotes on.
         StringAssert.Contains(generated, "public static class mainᴛOuterᴛxpkg");
-        StringAssert.Contains(generated, "[global::go.GoPromoted] public static string Name(this global::go.main_package.Outer target) => target.Mid.Name();");
+        StringAssert.Contains(generated, "[global::go.GoPromoted(Depth = 2)] public static string Name(this global::go.main_package.Outer target) => target.Mid.Name();");
     }
 
     // The control: the same class without the attribute is no struct's promoted-method class, whatever its name.
