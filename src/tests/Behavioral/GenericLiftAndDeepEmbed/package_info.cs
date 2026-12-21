@@ -39,6 +39,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both<>), Pointer = true)]
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecondValue_getter<,>), TargetArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
 [assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
@@ -60,7 +61,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("localembed.go", "localembed.cs", "ABQQgo6CggAIDgAOBIKOgoKCAAsKgoyCpoKCgoKCgoKC")]
-[assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEgqaCgoI=")]
+[assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEguaChIKmgoKCgg==")]
 [assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoKC", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
@@ -81,6 +82,7 @@ public static partial class main_package
     [GoLocalName("both")] internal partial interface localEmbeds_both<T> {}
     [GoLocalName("getter")] internal partial interface localEmbeds_getter<T> {}
     [GoLocalName("setter")] internal partial interface localEmbeds_setter<T> {}
+    [GoLocalName("getter")] internal partial interface localIfaceSecondValue_getter<K, V> {}
     [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<K, V> {}
     [GoLocalName("getter")] internal partial interface localIface_getter<T> {}
     [GoLocalName("getter")] internal partial interface localWrapped_getter<T> {}

@@ -573,11 +573,15 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   never renames, so its emission is untouched (`main_recursiveSlice /*[]main_recursiveSlice*/` in
   the `LocalNamedTypeDecls` golden).
 
-**In a generic function the lifted declaration binds the type parameters the local type names.** A lifted
-local type declares no type parameters of its own, so a `type ts []T` written in `func (b *bag[T])` or a
-`type ks map[K]vs` in `func localOneOfTwo[K comparable, V any]` takes the enclosing ones it names, in the
+**In a generic function the lifted declaration binds every enclosing type parameter.** A lifted local
+type declares no type parameters of its own, so a `type ts []T` written in `func (b *bag[T])` or a
+`type vs []V` in `func localOneOfTwo[K comparable, V any]` takes all of the function's parameters, in the
 function's order, exactly as a lifted local struct does, and every use names the constructed type. A local
-type naming one parameter of two binds that one alone, and one naming none lifts as before:
+type binds the parameters it does not name too, because in Go each instantiation of the function declares
+its own local type: `localOneOfTwo[int, string]` and `localOneOfTwo[bool, string]` declare two different
+`vs` types although both are `[]string`, and a lift over `V` alone would merge them into one C# type, so a
+type switch or `reflect` comparison would answer differently from Go. A local type naming no parameter
+binds them all the same way:
 
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.go:14-15, 36-39 -->
 ```go
@@ -595,18 +599,22 @@ internal partial struct size_ts<T> /*[]T*/;
 …
     var s = (size_ts<T>)b.items;
 …
-internal partial struct localOneOfTwo_vs<V> /*[]V*/;
+internal partial struct localOneOfTwo_vs<K, V> /*[]V*/;
 …
-internal partial struct localOneOfTwo_ks<K, V> /*map[K, localOneOfTwo_vs<V>]*/;
+internal partial struct localOneOfTwo_ks<K, V> /*map[K, localOneOfTwo_vs<K, V>]*/;
 …
-    var m = new localOneOfTwo_ks<K, V>(new map<K, localOneOfTwo_vs<V>>{[k.ΔCopy()] = new localOneOfTwo_vs<V>(new V[]{v.ΔCopy(), v.ΔCopy()}.slice())});
+    var m = new localOneOfTwo_ks<K, V>(new map<K, localOneOfTwo_vs<K, V>>{[k.ΔCopy()] = new localOneOfTwo_vs<K, V>(new V[]{v.ΔCopy(), v.ΔCopy()}.slice())});
 ```
 
 The same holds for a local array, channel and func type and a type defined over an instantiation
-(`type ap atomic.Pointer[V]`). An erased pointer-core parameter is not in the emitted list, so a local type over
-it binds what its pointer type names: `type ps []P` under `[P *cell]` is `/*[]ж<cell>*/` with no parameters,
-under `[P *T, T any]` it binds `T`. (Guarded by `GenericLiftAndDeepEmbed` and `PointerCoreConstraints`,
-output-compared against `go run`, and by the converter test `TestLocalNonStructTypeBindsTheTypeParameters`.)
+(`type ap atomic.Pointer[V]`). An erased pointer-core parameter is not in the emitted list, so a local type
+binds the parameters that remain: `type ps []P` under `[P *cell]` is `/*[]ж<cell>*/` with no parameters,
+under `[P *T, T any]` it binds `T`. (Guarded by `GenericLiftAndDeepEmbed`, `LocalTypeFullTypeArgs` and
+`PointerCoreConstraints`, output-compared against `go run`, and by the converter test
+`TestLocalNonStructTypeBindsTheTypeParameters`.)
+<!-- 2026-12-21, P1 pair D (COORD 092238Z ruling, option b): a local type bound only the parameters it named, so
+     two instantiations differing in an unnamed parameter shared one C# type; LocalTypeFullTypeArgs is red at its
+     base on `%T`/type-switch identity. The lift now binds every enclosing parameter. -->
 <!-- 2026-12-17, P1 pair A (COORD post-T38 queue item 1): liftLocalTypeDecl registered the bare name and the
      declaration sites wrote getGenericDefinition's list, empty for a local type, so each such lift named T out
      of scope: CS0246 in its generated part at the red commit (localKinds_arr, localKinds_ap, localBoundTypes_mp).
@@ -633,10 +641,41 @@ internal static partial (bool, T) localIface<T>(T v) {
     localIface_getter<T> g = default;
     var isNil = g == nil;
 ```
-<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:43 -->
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:44 -->
 ```csharp
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
 ```
+
+A local interface binds the parameters its implementer does not, so a pointer to a package-level generic type
+can implement one that has more parameters than the type: `setter` in `localIfaceSecond[K comparable, V any]`
+is `localIfaceSecond_setter<K, V>`, while `&gval[V]{}` is a `ж<gval<V>>`. The implementation record then
+carries `TargetArguments`, the position among the interface's parameters of each of the implementer's own
+(here `V` is the interface's second), and the source generator builds an adapter generic over the
+interface's parameters that holds the implementer constructed from them,
+`gvalжlocalIfaceSecond_setter<K, V>` over a `ж<gval<V>>`:
+
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.go:22-24 -->
+```go
+func localIfaceSecond[K comparable, V any](k K, v V) V {
+	type setter interface{ Set(V) }
+	var s setter = &gval[V]{}
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.cs.target:30-31 -->
+```csharp
+internal static partial V localIfaceSecond<K, V>(K k, V v) {
+    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<K, V>(Ꮡ(new gval<V>()));
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:43 -->
+```csharp
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
+```
+A value converted to such an interface takes the value adapter the same way, `new
+gvalᴠlocalIfaceSecondValue_getter<K, V>(new gval<V>(v.ΔCopy()))` for `var g getter = gval[V]{v}`, since a partial
+of `gval<V>` could not implement an interface over a parameter it does not have; its record is the same without
+`Pointer`, and a type assertion back to `gval[V]` unwraps the copy. (Guarded by `GenericLiftAndDeepEmbed`,
+output-compared against `go run`, by the generator tests in `WiderInterfaceAdapterTests` and by the converter test
+`TestGenericInterfaceRecordNamePositions`.)<!-- 2026-12-21, P1 pair D: the record named the interface by the implementer's
+parameters alone, so a wider local interface had no adapter that could hold ж<gval<V>> (CS0246 at the site). -->
 (Guarded by `GenericLiftAndDeepEmbed`, a value and a pointer implementation, output-compared against `go run`, and
 by `TestErasedAndLocalShapesBindAsTheirOuterForms`.)<!-- 2026-12-17, P1 pair A fold (the reviewer's SF2 on
 1a2ef8c37c): visitInterfaceType lifted a local interface with the parameters its method set captured, none for a
@@ -665,7 +704,7 @@ func localWrapped[T any](v T) (T, T, T, string) {
 	return c.Get(), d.Get(), e.Get(), s.String()
 }
 ```
-<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:44-47 -->
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:45-48 -->
 ```csharp
 [assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]
