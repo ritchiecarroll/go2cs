@@ -157,15 +157,31 @@ holds an `unsafe.Pointer` is refused the same way, and so is a slice of structs 
 different places in the two types. A struct holding a Go array read as one holding an array of another length is refused
 too, read as a value, as a slice element or through a pointer: for `type K3 struct{ K [3]byte }` and
 `type K4 struct{ K [4]byte }`, `v := (*K4)(unsafe.Pointer(&k3))` refuses `len(v.K[:])`, a range over it and `v.K[i]`.
+An array of arrays is refused the same way when a length differs at any level: `[2][3]byte` read as `[2][4]byte`, and
+`[3][2]byte` read as `[4][2]byte`.
 A slice of structs, strings or numbers read as a slice of another type works as in Go, sharing one array, when the two
 element types have one size and the same fields at the same places. Some shapes of the same layout are still refused:
 - a reference field (a map, func, interface, channel or pointer) beside a number field of another type:
   `[]struct{ M map[string]int; N int32 }` read as the same struct with `N uint32`;
 - slices of arrays: `[][4]byte` read as `[]K4`, and `[][2]int32` as `[][2]uint32`;
 - a defined slice type on one side: `[]B` read as `type BS []B`, and `[]string` as `type Strs []Str`;
-- elements of another size: `[]int64` read as `[]int32`.
+- elements of another size: `[]int64` read as `[]int32`;
+- a defined array type on one side: for `type A3 [3]byte`, `struct{ K A3; N string }` read as
+  `struct{ K [3]byte; N string }`, or the other way. Go reads and writes `v.K[0]`; here it panics, because a defined
+  array type keeps its array in a separate object.
 
 Workaround: build the other slice or map in a loop, converting each element.
+
+## A generic struct read as another instantiation with an array of another length reads the wrong length {#a-generic-struct-read-as-another-instantiation-with-an-array-of-another-length-reads-the-wrong-length}
+
+For `type G[T any] struct{ K T; N string }`, `v := (*G[[4]byte])(unsafe.Pointer(&g))` with `g` a `G[[3]byte]` gives
+`len(v.K[:])` as 3, where Go gives 4; a range over `v.K` and an index read the same 3 elements. Nothing is refused: the
+read is silently wrong. The shape is an `unsafe.Pointer` conversion between two instantiations of one generic struct
+that differ only in the length of an array type argument. Both instantiations are one .NET type here, so nothing at run
+time tells the two lengths apart.
+
+Workaround: convert between structs that declare their array lengths, or copy the field into an array of the other
+length.
 
 ## `unsafe.Slice` over pointer-holding elements outside a slice or array of their type is refused {#unsafe-slice-over-pointer-holding-elements-outside-a-slice-or-array-of-their-type-is-refused}
 

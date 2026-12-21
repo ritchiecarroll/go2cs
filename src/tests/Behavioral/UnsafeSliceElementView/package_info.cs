@@ -55,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AF2yAYKCgqaSlIKCgoKCuIKUpoKCgqaCgoKClIKCgpSCgoKUgoKCgoKClIKCgoKClIKCgoKClIKCgoKUgoKCgpSCgoKCgpSCgoKCgpSCgoKClIKCgoKCgoKUgoKCgoKUlIKCgoKCgoKCgpSCgoKCkoK0goKCgoIACASCgoKUgoKCgoKUgoKCgoKCgpSClIKCgoKUgoKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgoKUgoKCgpSCgoKClIKCgoKCgpSCgoKCAAkGgpSkgKKAgA==", "90-94:1;99-106:1;120-124:1;125-129:2;130-134:3;135-142:4;143-149:5;150-156:6;157-162:7;163-168:8;169-175:9;176-182:10;183-188:11;189-197:12;198-206:13;207-217:14;218-225:15;222-222:15.1;226-232:16;233-237:17;238-244:18;245-256:19;257-262:20;263-270:21;271-277:22;278-283:23;284-292:24;293-300:25;301-306:26;307-312:27;313-320:28;321-336:29;326-326:29.1;327-332:29.2;333-333:29.3;334-334:29.4", "", "341=fourOrRefused/1/4/1,fourOrRefused/2/4/2,fourOrRefused/3/4/8,fourOrRefused/4/4/9", "", "95:39,96:9,105:49,106:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AGrAAYKCgqaSlJaCgoKCgoK4gpSmgoKCpoKCgoKUgoKClIKCgpSCgoKCgoKUgoKCgoKUgoKCgoKUgoKCgpSCgoKClIKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgpSUgoKCgoKCgoKClIKCgoKSgrSCgoKCggAIBIKCgpSCgoKCgpSCgoKCgoKClIKUgoKCgpSCgoKCgoKUgoKCgoKUgoKCgpSCgoKCgoKClIKCgoKCgpSCgoKClIKCgoKUgoKCgoKClIKCgoIACQaClKSAooCApoKCgoKC", "97-101:1;110-117:1;131-135:1;136-140:2;141-145:3;146-153:4;154-160:5;161-167:6;168-173:7;174-179:8;180-186:9;187-193:10;194-199:11;200-208:12;209-217:13;218-228:14;229-236:15;233-233:15.1;237-243:16;244-248:17;249-255:18;256-267:19;268-273:20;274-281:21;282-288:22;289-294:23;295-303:24;304-311:25;312-317:26;318-323:27;324-331:28;332-347:29;337-337:29.1;338-343:29.2;344-344:29.3;345-345:29.4;348-358:30;354-354:30.1;355-355:30.2;356-356:30.3", "", "357=fourOrRefused/1/4/1,fourOrRefused/2/4/2,fourOrRefused/3/4/8,fourOrRefused/4/4/9;387=fourOrRefused/1/2/1,wantOrRefused/1/1/2,fourOrRefused/2/2/3", "", "108:39,109:9,121:49,122:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,6 +75,10 @@ public static partial class main_package
     [GoValueClone("Pair")] public partial struct ConfigB {}
     public partial struct EnvA {}
     public partial struct EnvB {}
+    [GoValueClone("K")] public partial struct Grid23 {}
+    [GoBoxViews] [GoValueClone("K")] public partial struct Grid24 {}
+    [GoValueClone("K")] public partial struct Grid32 {}
+    [GoBoxViews] [GoValueClone("K")] public partial struct Grid42 {}
     public partial struct HeadA {}
     public partial struct HeadB {}
     [GoValueClone("K")] public partial struct Key3 {}

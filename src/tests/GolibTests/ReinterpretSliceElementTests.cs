@@ -261,6 +261,57 @@ public class ReinterpretSliceElementTests
     public void ASliceOfElementsOfAnotherSizeIsRefused() =>
         Refused<slice<long>, slice<int>>(new slice<long>([1L, 2L]));
 
+    // Structs whose only field is a Go array: the array holds a reference, so a view of another such struct goes by
+    // the address route, and its field is the named object's own field at that offset. Converter-named accessors.
+    private struct Held3 { public array<byte> K = new(3); public Held3() { } public static ref array<byte> ᏑK(ref Held3 s) => ref s.K; }
+    private struct Held4 { public array<byte> K = new(4); public Held4() { } public static ref array<byte> ᏑK(ref Held4 s) => ref s.K; }
+    private struct Other3 { public array<byte> K = new(3); public Other3() { } public static ref array<byte> ᏑK(ref Other3 s) => ref s.K; }
+    private struct Grid23 { public array<array<byte>> K = new(2, () => new(3)); public Grid23() { } }
+    private struct Grid24 { public array<array<byte>> K = new(2, () => new(4)); public Grid24() { } public static ref array<array<byte>> ᏑK(ref Grid24 s) => ref s.K; }
+    private struct Grid32 { public array<array<byte>> K = new(3, () => new(2)); public Grid32() { } }
+    private struct Grid42 { public array<array<byte>> K = new(4, () => new(2)); public Grid42() { } public static ref array<array<byte>> ᏑK(ref Grid42 s) => ref s.K; }
+
+    // `(*K4)(unsafe.Pointer(&k3)).K`: the [3]byte held there is not the view's [4]byte, so the field refuses by name,
+    // as the whole value `*v` does, rather than reading 3 elements where Go reads 4.
+    [TestMethod]
+    public void AnArrayFieldOfAnotherLengthIsRefusedByName() =>
+        FieldRefused(() => Ꮡ(new Held3()).Reinterpret<Held3, Held4>().of(Held4.ᏑK).ValueSlot.Length);
+
+    // [2][3]byte read as [2][4]byte, and [3][2]byte as [4][2]byte: a length that differs at any level refuses. Read
+    // through the held rows, row 1 began at byte 3 where Go's begins at byte 4, a wrong value.
+    [TestMethod]
+    public void AnArrayFieldOfAnotherInnerOrOuterLengthIsRefusedByName()
+    {
+        FieldRefused(() => Ꮡ(new Grid23()).Reinterpret<Grid23, Grid24>().of(Grid24.ᏑK).ValueSlot[1][0]);
+        FieldRefused(() => Ꮡ(new Grid32()).Reinterpret<Grid32, Grid42>().of(Grid42.ᏑK).ValueSlot.Length);
+    }
+
+    // The control: a field of the same length is still the named object's own, read and written through the view.
+    [TestMethod]
+    public void AnArrayFieldOfTheSameLengthStillAliases()
+    {
+        ж<Held3> source = Ꮡ(new Held3());
+        source.Value.K[2] = 7;
+        ж<array<byte>> field = source.Reinterpret<Held3, Other3>().of(Other3.ᏑK);
+
+        Assert.AreEqual((byte)7, field.Value[2], "the view's field reads the source's");
+        field.Value[0] = 9;
+        Assert.AreEqual((byte)9, source.Value.K[0], "a write through the view's field reaches the source");
+    }
+
+    private static void FieldRefused(Func<object> read)
+    {
+        try
+        {
+            object answer = read();
+            Assert.Fail($"no panic: the field read answered {answer}");
+        }
+        catch (PanicException panic)
+        {
+            StringAssert.Contains(panic.Message ?? "", NoAddress);
+        }
+    }
+
     [TestMethod]
     public void ANilSliceStaysNil()
     {
