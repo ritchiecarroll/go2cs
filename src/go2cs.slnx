@@ -1943,6 +1943,7 @@
     <Project Path="tests/Behavioral/UnsafePointerWordNilSlot/UnsafePointerWordNilSlot.csproj" />
     <Project Path="tests/Behavioral/UnsafeStringEmpty/UnsafeStringEmpty.csproj" />
     <Project Path="tests/Behavioral/UnsafeSliceDataAliasing/UnsafeSliceDataAliasing.csproj" />
+    <Project Path="tests/Behavioral/UnsafeSliceElementView/UnsafeSliceElementView.csproj" />
     <Project Path="tests/Behavioral/UnsignedIndexPastIntRange/UnsignedIndexPastIntRange.csproj" />
     <Project Path="tests/Behavioral/UnsignedNamedNumeric/UnsignedNamedNumeric.csproj" />
     <Project Path="tests/Behavioral/UntypedConstAppendAny/UntypedConstAppendAny.csproj" />

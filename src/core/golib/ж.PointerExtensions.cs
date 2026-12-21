@@ -9,6 +9,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -1105,10 +1106,18 @@ internal static class ReinterpretAliasing
 
     // Layout compatibility, limited to the correspondences the converter actually generates —
     // it is never a general claim about two arbitrary C# structs.
-    private static bool LayoutCompatible(Type src, Type dst)
+    private static bool LayoutCompatible(Type src, Type dst, HashSet<(Type, Type)>? comparedElements = null, bool sameLength = false)
     {
         if (src == dst)
             return true;
+
+        // Two Go fixed arrays, [n]A read as [m]B: the types do not say whether n is m, so only a field pair whose
+        // declared lengths agree (SameArrayLength) brings them here as compatible.
+        if (IsFixedArray(src) && IsFixedArray(dst) && !sameLength)
+            return false;
+
+        if (src.IsSZArray && dst.IsSZArray)
+            return ElementsCompatible(src.GetElementType()!, dst.GetElementType()!, comparedElements ?? []);
 
         // Go's struct-embedding idiom and the generated named-type wrappers: one side is a
         // (possibly nested) single-field wrapper over the other, so the wrapped field starts at
@@ -1139,11 +1148,59 @@ internal static class ReinterpretAliasing
             if (srcOffsets[i] != dstOffsets[i])
                 return false;
 
-            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i]))
+            bool? lengths = GoReflect.KindOf(srcFields[i]) == GoReflect.Array && GoReflect.KindOf(dstFields[i]) == GoReflect.Array
+                ? SameArrayLength(src, dst, i)
+                : null;
+
+            // Asked of two fields of ONE array type as well: a [3]byte and a [4]byte field are both an array<byte>.
+            if (lengths == false)
+                return false;
+
+            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i], comparedElements, sameLength || lengths == true))
                 return false;
         }
 
         return true;
+    }
+
+    private static bool IsFixedArray(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(array<>);
+
+    // Whether the i-th fields (FieldTypes' order) of two structs, both Go arrays, have one length at every level, or null
+    // where a declaration does not say. A defined array type (`type Key [3]byte`) is a wrapper that declares its own.
+    private static bool? SameArrayLength(Type src, Type dst, int i)
+    {
+        nint[]? srcDims = dims(src), dstDims = dims(dst);
+
+        return srcDims is null || dstDims is null ? null : srcDims.AsSpan().SequenceEqual(dstDims);
+
+        [UnconditionalSuppressMessage("Trimming", "IL2070",
+            Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
+        nint[]? dims(Type owner) =>
+            GoReflect.KindOf(owner) == GoReflect.Array
+                ? GoReflect.DeclaredArrayDims(owner)
+                : GoReflect.FieldArrayDims(owner, owner.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)[i]);
+    }
+
+    // Two backing arrays, A[] read as B[]: Go's `*(*[]B)(unsafe.Pointer(&as))`, with A and B two structs of the same fields
+    // (Kubernetes' conversion-gen), or a defined type and its underlying type ([]Str, []string). Go's two slices share one
+    // array, so they share it here. That is sound for VALUE-TYPE elements of one size and one layout: the CLR checks an
+    // array's element type only where the element is a reference, and the collector reads the array's own type, whose
+    // references sit at the same offsets. An element that IS a reference ([]*A as []*B) would be an object of the wrong
+    // type to every reader, so that pair keeps the routes after the alias arm and refuses by name.
+    //
+    // A type that holds a slice of itself (`type A struct{ Kids []A }`) meets its own pair again on the way down. Every
+    // step of the comparison is a conjunction, so a pair already being compared adds nothing and answers true: any
+    // difference there is still found where the pair was first met.
+    private static bool ElementsCompatible(Type src, Type dst, HashSet<(Type, Type)> compared)
+    {
+        if (src == dst || !compared.Add((src, dst)))
+            return true;
+
+        if (!src.IsValueType || !dst.IsValueType || RuntimeHelpers.SizeOf(src.TypeHandle) != RuntimeHelpers.SizeOf(dst.TypeHandle))
+            return false;
+
+        return !NativeStructMarshal.ContainsReferences(src) && !NativeStructMarshal.ContainsReferences(dst) ||
+               LayoutCompatible(src, dst, compared);
     }
 
     private static readonly ConcurrentDictionary<Type, nint[]> s_clrOffsets = new();

@@ -173,6 +173,19 @@ with a pointer receiver or to a `func(*withIP)`, the view panics with the same t
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
+## A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
+
+`*(*[]*B)(unsafe.Pointer(&as))`, where `as` is a `[]*A`, and `*(*map[string]B)(unsafe.Pointer(&am))`, where `am` is a
+`map[string]A`, panic even when `A` and `B` have the same fields, nil or not. The text is `runtime error: dereference of
+a managed pointer with no address (…)`, or `runtime error: unsafe pointer arithmetic on a managed pointer with no
+address (…)` when the value is a struct field. Go reads the same storage under the other type. Here the elements are
+typed .NET references, and a reference of one type cannot be read as another. A `[]*T` read as a slice of a struct that
+holds an `unsafe.Pointer` is refused the same way, and so is a slice of structs whose pointers or strings sit at
+different places in the two types. A struct holding a Go array read as one holding an array of another length is refused
+too. A slice of structs, strings or numbers read as a slice of another
+type of the same layout works as in Go, sharing one array. Workaround: build the other slice or map in a loop, converting
+each element.
+
 ## A channel converted to one direction is still bidirectional to `reflect` {#a-channel-converted-to-one-direction-is-still-bidirectional-to-reflect}
 
 `reflect.TypeOf((<-chan int)(ch))`, where `ch` is a `chan int`, prints `chan int`. Go prints `<-chan int`. `(chan<- int)(ch)`
