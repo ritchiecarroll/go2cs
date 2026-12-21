@@ -29,7 +29,7 @@ internal static void assignDescriber(ref holder h, ж<Setting> s) {
 internal static readonly ж<Setting> ᏑglobalSetting = new StaticBox<Setting>(new Setting(name: "verbosity", value: 3));
 internal static ref Setting globalSetting => ref ((StaticBox<Setting>)ᏑglobalSetting).ValueSlot;
 
-internal static void main() {
+internal static partial void main() {
     var h = Ꮡ(new holder(new SettingжDescriber(ᏑglobalSetting), "positional"));
     var evalᴛ1 = h.d.Describe();
     fmt.Println(h.label, evalᴛ1);

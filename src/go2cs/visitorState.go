@@ -158,6 +158,10 @@ type Visitor struct {
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).
 	deferGoCallSelector *ast.SelectorExpr
 
+	// The callee expression of the call convCallExpr is rendering, unparenthesized, or nil. An explicit instantiation
+	// there is called, not a value, so it takes the call's route rather than a func value's (nonSelfConstraintProxyFuncValue.go).
+	calleeExpr ast.Expr
+
 	// True while an assignment's operand-order plan is computed (visitAssignStmt): a method value written as a whole
 	// right-hand side there renders through the assignment arm, whose receiver copies differ from the value-argument
 	// arm's (methodValueReceiverSources).
@@ -175,6 +179,11 @@ type Visitor struct {
 	// render used to be a copy box, the call goes on the plain ref chain, which writes through the hop already.
 	addressPointerHopNode *ast.SelectorExpr
 
+	// routeProbe marks the pre-pass visitor (newGenericRouteVisitor): it asks which route a generic site takes and
+	// must record nothing. Its options are zero and it has no lifted names, so a record or an imported-package cache
+	// it filled would be keyed or answered wrongly for the conversion that follows.
+	routeProbe bool
+
 	fset               *token.FileSet
 	pkg                *types.Package
 	info               *types.Info
@@ -185,6 +194,8 @@ type Visitor struct {
 	commentGroups      []*ast.CommentGroup // the file's, with or without -comments (goBlankLineBetween)
 	lastDeclShape      declShape           // the shape of the top-level declaration just emitted (topLevelSeparation.go)
 	callParens         [][3]token.Pos      // the `(`, `)` and first argument of each call being converted, innermost last (convExprList)
+	// The interface-literal conversions a type assertion or selector applies to (interfaceLiteralPostfix.go).
+	postfixConversions map[*ast.CallExpr]bool
 	processedComments  hashset.HashSet[token.Pos]
 	multiNameComment   *ast.CommentGroup // a multi-name var spec's trailing comment, whose offset writeCommentString records
 	multiNameCommentAt int               // where multiNameComment was written in the output builder, -1 before (visitValueSpec.go)
@@ -205,6 +216,21 @@ type Visitor struct {
 	// nil once drained; a non-empty leftover at the next statement would misattribute a keepalive
 	// to the wrong call, so every drain site clears it unconditionally.
 	pendingSyscallKeepAlive []string
+
+	// syscallKeepAliveDeclSink is where convSyscallFunnelCall declares a pointer argument's keep-alive temp when the
+	// statement it is in has no hoistedDecls: a var declaration of several names sets it around its initializer and
+	// writes it before the declaration, as a var of one name writes its hoistedDecls. It takes no other hoist.
+	syscallKeepAliveDeclSink *strings.Builder
+
+	// syscallFunnelRootCalls holds the file's calls that are the whole value of their statement, with nothing the
+	// statement evaluates before them (collectSyscallFunnelRoots): there a pointer argument's keep-alive temp may take
+	// the box ahead of the statement, and everywhere else it takes the box at the argument (convSyscallFunnelCall).
+	syscallFunnelRootCalls map[*ast.CallExpr]bool
+
+	// syscallKeepAliveAheadDecls counts the keep-alive temps convSyscallFunnelCall declared with their box read ahead of
+	// the statement, so visitForStmt can tell whether a loop condition that did not spill declared one. A function
+	// literal's body restores it (convFuncLit): its temps live in the literal.
+	syscallKeepAliveAheadDecls int
 
 	// syscallKeepAliveCounter numbers every temp convSyscallFunnelCall ever creates, monotonically,
 	// for this Visitor's whole run — never reset alongside pendingSyscallKeepAlive above. Naming
@@ -483,6 +509,9 @@ type Visitor struct {
 	// (see identAddressTaken); lazily initialized, keyed by the *types.Object so entries
 	// from prior functions are simply never consulted again.
 	identAddressTakenCache map[types.Object]bool
+	// typeParamArrayAddressCache memoizes typeParamArrayElementAddressTaken per object; lazily initialized and never
+	// cleared, on the same per-object reasoning as the cache above.
+	typeParamArrayAddressCache map[types.Object]bool
 	// nativeFieldViewLocalCache memoizes isNativeFieldArrayViewLocal per local (nativeFieldArrayView.go);
 	// lazily initialized and never cleared, on the same per-object reasoning as the cache above.
 	nativeFieldViewLocalCache map[types.Object]bool
@@ -695,6 +724,10 @@ type Visitor struct {
 	// so they run only when the operand does (operandOrder.go, convShortCircuitOperand). nil outside one, and inside
 	// a func literal's body, whose statements have preludes of their own.
 	shortCircuitPrefix *strings.Builder
+	// overlappedDoorSpreadSink is set while a spread's inner call converts into a statement prelude
+	// (convExprList), which writes the user-owned IOCP door's after-call statements right after the spread's
+	// tuple: a package-level initializer relocated into its init method then has a statement for them to follow.
+	overlappedDoorSpreadSink bool
 	// shortCircuitTempCount counts the tuple temps a short-circuit prefix numbered from tupleTempIndex: they live in
 	// the operand, not in a prelude, so a loop condition that took one did not spill (visitForStmt, spilledTupleTemps).
 	shortCircuitTempCount int

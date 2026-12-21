@@ -6,7 +6,7 @@ partial class main_package {
 
 public delegate nint NF();
 
-public static nint Peek(this NF f) { return f() + 100; }
+public static partial nint Peek(this NF f) { return f() + 100; }
 
 partial struct counter {
     internal nint n;
@@ -16,7 +16,7 @@ internal static nint Get(this counter c) { return c.n; }
 
 internal static nint seven() { return 7; }
 
-internal static nint useNF(NF f) { return f.Peek(); }
+internal static partial nint useNF(NF f) { return f.Peek(); }
 
 partial struct lexer {
     internal nint steps;

@@ -64,7 +64,7 @@ internal static error escape() {
     return e;
 }
 
-internal static void main() {
+internal static partial void main() {
     var err = check(true);
     ref var be = ref heap<breakoutError>(out var Ꮡbe);
     fmt.Println(err, errors.As(err, Ꮡbe), be != nil, check(false) == nil);

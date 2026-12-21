@@ -10,7 +10,7 @@ partial struct P {
 
 public static @string Show(this ref P p) { return fmt.Sprint("P", p.n); }
 
-partial class PP /*ж<P>*/;
+partial struct PP /*ж<P>*/;
 
 partial interface Shower {
     @string Show();
@@ -29,7 +29,7 @@ internal static nint bump(ж<P> Ꮡv) {
     return ((any)Ꮡv.OrTypedNil())._<ж<P>>().n;
 }
 
-internal static @string describe<T>(ж<T> v) {
+internal static partial @string describe<T>(ж<T> v) {
     var (s, ok) = ((any)v.OrTypedNil())._<fmt.Stringer>(ᐧ); if (ok) {
         return s.String();
     }
@@ -40,7 +40,7 @@ internal static slice<any> store<T>(ж<T> v) { return [v.OrTypedNil(), (any)v.Or
 
 public static @string String(this P p) { return fmt.Sprint("p", p.n); }
 
-public static @string Ask(this ж<P> Ꮡp) {
+public static partial @string Ask(this ж<P> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     p.n++;
@@ -67,7 +67,7 @@ internal static PP toNamedParen(ж<P> Ꮡv) {
     return new PP(Ꮡv);
 }
 
-internal static void main() {
+internal static partial void main() {
     var p = Ꮡ(new P(3));
     var (q, ok) = toAny(p)._<ж<P>>(ᐧ);
     fmt.Println(ok, q == p);

@@ -44,7 +44,7 @@ public class NamedPointerInboundAddressTests
                     public object next;
                 }
 
-                [GoType("ж<node>")] partial class nodeptr;
+                [GoType("ж<node>")] partial struct nodeptr;
             }
         }
         """;

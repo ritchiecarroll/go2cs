@@ -56,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAqoMig6KDoAAcQgoKCppKUgqaCgoKCgoKCgoKGgoKClIKCkoKCgoKCgoKUgqKCgoKCgoKCgoKkgoKSkoKClIKCgoKCkpKCgpKCgoKCkoKUkoKC", "42-46:1;56-56:1;57-57:2;58-58:3;59-59:4;60-60:5;61-61:6;62-62:7;63-65:8;66-70:9;71-71:10;73-73:11;75-75:12;77-77:13;79-79:14;81-81:15;85-85:16;87-87:17;89-89:18;91-91:19;92-92:20;94-94:21;98-98:22;99-99:23;100-100:24;101-101:25;102-102:26;109-109:27;110-110:28;113-113:29;115-115:30;118-121:31;122-122:32;124-124:33;125-125:34", "", "", "", "54:40,55:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEqoMig6KDoAAcQgoKCppKUgqaCgoKCgoKCgoKGgoKClIKCkoKCgoKCgoKUgqKCgoKCgoKCgoKkgoKSkoKClIKCgoKCkpKCgpKCgoKCkoKUkoKC", "42-46:1;56-56:1;57-57:2;58-58:3;59-59:4;60-60:5;61-61:6;62-62:7;63-65:8;66-70:9;71-71:10;73-73:11;75-75:12;77-77:13;79-79:14;81-81:15;85-85:16;87-87:17;89-89:18;91-91:19;92-92:20;94-94:21;98-98:22;99-99:23;100-100:24;101-101:25;102-102:26;109-109:27;110-110:28;113-113:29;115-115:30;118-121:31;122-122:32;124-124:33;125-125:34", "", "", "", "55:40,56:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,10 +74,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct holder {}
     internal partial struct quad {}
-    public partial class P {}
     public partial interface I {}
     public partial struct Arr4 {}
     public partial struct G<T> {}
+    public partial struct P {}
     [GoValueClone("a")] public partial struct SA {}
     public partial struct SP {}
     // </TypeAccessibility>

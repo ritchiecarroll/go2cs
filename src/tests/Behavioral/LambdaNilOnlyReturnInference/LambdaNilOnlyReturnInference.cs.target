@@ -8,17 +8,17 @@ partial struct Value {
     public nint N;
 }
 
-internal static slice<Value> apply(Func<slice<Value>, slice<Value>> f) { return f(default); }
+internal static partial slice<Value> apply(Func<slice<Value>, slice<Value>> f) { return f(default); }
 
-internal static ж<Value> applyPtr(Func<ж<Value>> f) { return f(); }
+internal static partial ж<Value> applyPtr(Func<ж<Value>> f) { return f(); }
 
-internal static map<@string, nint> applyMap(Func<@string, map<@string, nint>> f) { return f("x"); }
+internal static partial map<@string, nint> applyMap(Func<@string, map<@string, nint>> f) { return f("x"); }
 
-internal static channel<nint> applyChan(Func<channel<nint>> f) { return f(); }
+internal static partial channel<nint> applyChan(Func<channel<nint>> f) { return f(); }
 
-internal static Func<nint, nint> applyFunc(Func<Func<nint, nint>> f) { return f(); }
+internal static partial Func<nint, nint> applyFunc(Func<Func<nint, nint>> f) { return f(); }
 
-internal static error applyErr(Func<nint, error> f) { return f(1); }
+internal static partial error applyErr(Func<nint, error> f) { return f(1); }
 
 internal static void main() {
     var g = [GoFunc("main.func1")] slice<Value> (slice<Value> @in) => default;

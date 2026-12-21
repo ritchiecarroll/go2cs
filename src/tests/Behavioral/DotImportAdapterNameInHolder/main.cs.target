@@ -52,7 +52,7 @@ internal static @string plain() {
     return Ꮡbuf.String();
 }
 
-internal static void main() {
+internal static partial void main() {
     var r = Ꮡ(new report(name: "r"));
     fmt.Println(r.buffer(), r.count(), r.builder(), r.plain(), plain());
 

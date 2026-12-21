@@ -98,6 +98,17 @@ Every one fails §2's *"genuinely unreachable"* clause — the object cannot be 
 frame runs, deterministically. Reclassifying them would trade a mechanism-precise name for a vaguer
 one and lose the A/B evidence each reason carries.
 
+> **Amended 2026-12-20 (lane G, COORD ruling of the same day).** A fourth `codegen-liveness` shape, from a module
+> row: client-go's `tools/cache` `TestReflectorListExtract` waits on a finalizer that never runs, optimized or not.
+> Full dumps and `gcroot` name the test function's own frame as the only holder, and the optimized JIT listing names
+> the slots: the hidden return buffers of two `store.GetByKey` calls (`ValueTuple<object, bool, error>`). The general
+> shape, disclosed in [Known issues](../KnownIssues.md#converted-tests-that-check-collection): a call whose results
+> come back in a `ValueTuple` too large for registers keeps its pointer results alive in the caller's frame until the
+> method returns, even in optimized code; moving the call into a helper function ends that frame, measured with a
+> probe module through the driver. `TestCertCache` above is the same shape at two results. A sibling row in the same
+> module, `transport`'s TLS-cache tests, was NOT this class: its holder was the unoptimized test host, a go2cs build
+> choice, cured by the `-test-optimize` opt-in (the module twin of `GoOptimizedTestHosts`).
+
 ### 3b. Refused by §2 — lifetime-adjacent rows that PASS, listed so the class cannot creep
 
 | Package | What its GC-touching tests do | §2 clause that refuses |

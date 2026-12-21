@@ -23,6 +23,7 @@
     <Compile Include="../../tests/ConverterBuildInputs.cs" Link="ConverterBuildInputs.cs" />
     <Compile Include="../../tests/BehavioralPackages.cs" Link="BehavioralPackages.cs" />
     <Compile Include="../../tests/BestEffortConversion.cs" Link="BestEffortConversion.cs" />
+    <Compile Include="../../tests/ConvertedFileNames.cs" Link="ConvertedFileNames.cs" />
   </ItemGroup>
 
 </Project>

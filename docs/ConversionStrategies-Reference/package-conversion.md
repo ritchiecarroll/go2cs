@@ -133,7 +133,7 @@ fresh output directory, or clear the old one first. <!-- history: until the issu
 the first go-file-free ancestor and named the project after the leaf; the fix renamed 743 of the 1,727
 packages in the reported conversion. -->
 
-A `main.go` stops the walk only when it is a **command's**: the conversion's build must select it and its
+A `main.go` names a project only when it is a **command's**: the conversion's build must select it and its
 package clause must read `package main` (`hasMainPackageFile`, which parses the clause alone). A library may
 keep code in a file named `main.go` — gnostic-models' `compiler` package does — and taking that file as a root
 named the project after its leaf directory: `compiler.csproj` in `namespace go;`, while every importer spelled
@@ -144,6 +144,22 @@ generator script tagged `//go:build ignore` beside a library's files is not sele
 either. Guarded by `TestProjectNameLibraryMainGoIsNoRoot` (both sites, each with a `package main` control, and
 an ignored generator) and the `MainGoLibraryName` behavioral test. <!-- kube-openapi: the last wall behind protobuf
 impl was this shape, three CS0234 in gnostic-models openapiv2. -->
+
+A command's `main.go` **above** the package is a fallback as well, never a stop, for the reason a go-file-free
+ancestor is one. A module keeps importable packages under its commands' directories: client_golang's
+`examples/middleware/httpmiddleware` sits under the command `examples/middleware`, which imports it, and
+`cmd/<tool>/internal/…` is common. Stopping at the command named such a package from the command's directory,
+`mw.sub.csproj` in `namespace go;`, while its importers spelled the import path: the reference named
+`PackageBelowCommand.mw.sub.csproj`, which nothing wrote (MSB4025), and `using sub =
+PackageBelowCommand.mw.sub_package;` named a namespace nothing declared (CS0246; CS0234 under a `github.com`
+path). The walk goes on to the `go.mod` above, so the package is named by its import path, and a `go.mod` between
+the command and the package names it by that module's path. A command tree with no module root above keeps the
+name the stop gave. A command's own project is still named after its directory (`mw.csproj`): nothing imports a
+command. Guarded by `TestProjectNameBelowACommandIsItsImportPath` (one and two levels below a command, a nested
+module, a command with no module root) and the `PackageBelowCommand` behavioral test, output compared with Go.
+<!-- client_golang (atlas #14): the module's 27th project, examples/middleware, failed CS0234 x2 on
+httpmiddleware; COORD 120004Z 12-16. Until this change TestProjectNameLibraryMainGoIsNoRoot pinned cmd/sub as
+cmd.sub in namespace go, as a control. -->
 
 Guarded by `TestProjectNameSurvivesGoFileFreeContainerDir` and
 `TestProjectNameFallsBackWhenNoModuleRoot` (the unit invariant, including the fallback arm) and
@@ -533,6 +549,43 @@ row's standard-library instance, crypto/x509/internal/macos (package macOS), hel
 package macos. --> <!-- The design is [the sibling-package design note](../phase4/DESIGN-sibling-package-name-collision.md) (internal record, unlinked 2026-10-26, OQ-1). -->
 Guarded by `siblingPackageNamespace_test.go` (two siblings sharing a name, two majors of one path in both spellings, the exempt shapes, the convergence) and
 the behavioral `SiblingPackageNames` and `VersionedImportSiblings` tests.
+
+## A directory named like a keyword or a golib name is spelled one way on both sides
+
+**Every import-path element is spelled by one rule on the declaring side and the importing side: a C# keyword takes `@`, a golib-reserved name takes `Δ`.** No Go identifier can be a Go keyword, but a directory can be named `struct` or `case`, and nothing stops one being named `slice` or `array`:
+
+```go
+import (
+	"KeywordDirectorySegment/array/x"         // package x, under a directory named array
+	"KeywordDirectorySegment/case/lib"        // package lib, under a directory named case
+	sl "KeywordDirectorySegment/slice"        // package sl, in a directory named slice
+	structpb "KeywordDirectorySegment/struct" // package structpb, in a directory named struct
+)
+```
+
+<!-- source: src/tests/Behavioral/KeywordDirectorySegment/main.cs.target:4-10 -->
+```csharp
+using x = KeywordDirectorySegment.Δarray.x_package;
+using lib = KeywordDirectorySegment.@case.lib_package;
+using sl = KeywordDirectorySegment.Δslice.sl_package;
+using structpb = KeywordDirectorySegment.@struct.structpb_package;
+using KeywordDirectorySegment.@case;
+using KeywordDirectorySegment.@struct;
+using KeywordDirectorySegment.Δarray;
+```
+
+The package itself declares the same spelling (`namespace go.KeywordDirectorySegment.Δslice;`). The keyword half covers
+the C# keywords that are Go keywords too (`break`, `case`, `continue`, `default`, `else`, `for`, `goto`, `if`,
+`interface`, `return`, `struct`, `switch`), which the identifier escape had left out because no identifier reaches it;
+golang/protobuf's `ptypes/struct` is the real case, and its bare segment was a syntax error at both ends. The reserved
+half is the `Δ` rename `getCoreSanitizedIdentifier` gives a declared namespace element; the import side applies it to
+every namespace element (`importNamespaceElement`), and never to the class element or to an import alias, which keep
+`getSanitizedImport`'s spelling. The contextual keywords `select` and `var` stay bare: both are valid namespace
+segments. <!-- 2026-12-15, atlas class #2 (P6, claude/p6-atlas-naming), with P3's SF1 (the reserved half) folded in.
+Census at go1.26.12: no std or cmd directory is such a segment in a namespace position (cmd/compile/internal/slice
+and builtin are class elements). -->
+Guarded by `TestKeywordDirectorySegmentsAreEscaped`, `TestReservedDirectorySegmentsAgree` and the behavioral
+`KeywordDirectorySegment` test, output-compared vs Go.
 
 ## Generated output path: `$(OutDir)` defers to `$(BaseOutputPath)`
 

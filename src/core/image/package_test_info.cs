@@ -80,7 +80,6 @@ public static partial class image_test_package
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸimage() => builtin.initPackage(typeof(image_package));
     [GoInit] internal static void initᴛᴛimportꓸimageꓸcolor() => builtin.initPackage(typeof(go.image.color_package));
-    [GoInit] internal static void initᴛᴛimportꓸimageꓸcolorꓸpalette() => builtin.initPackage(typeof(global::go.image.color.palette_package));
     [GoInit] internal static void initᴛᴛimportꓸimageꓸgif() => builtin.initPackage(typeof(go.image.gif_package));
     [GoInit] internal static void initᴛᴛimportꓸimageꓸjpeg() => builtin.initPackage(typeof(go.image.jpeg_package));
     [GoInit] internal static void initᴛᴛimportꓸimageꓸpng() => builtin.initPackage(typeof(go.image.png_package));

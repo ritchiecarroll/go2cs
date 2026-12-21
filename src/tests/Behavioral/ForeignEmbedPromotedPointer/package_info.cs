@@ -74,8 +74,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct U {}
-    public partial struct W {}
+    [GoBoxViews] public partial struct U {}
+    [GoBoxViews] public partial struct W {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

@@ -74,7 +74,7 @@ public static partial class meta_package
 
     // <TypeAccessibility>
     public partial struct List {}
-    public partial struct ListMeta {}
+    [GoBoxViews] public partial struct ListMeta {}
     public partial struct TypeMeta {}
     // </TypeAccessibility>
 

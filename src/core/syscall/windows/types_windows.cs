@@ -324,7 +324,7 @@ public static ref slice<byte> OID_SGC_NETSCAPE => ref ((StaticBox<slice<byte>>)�
 // up to the caller to provide a pointer to the appropriate type, cast
 // to Pointer. The caller must obey the unsafe.Pointer rules while
 // doing so.
-partial class Pointer /*ж<EmptyStruct>*/;
+partial struct Pointer /*ж<EmptyStruct>*/;
 
 // Invented values to support what package os expects.
 partial struct Timeval {

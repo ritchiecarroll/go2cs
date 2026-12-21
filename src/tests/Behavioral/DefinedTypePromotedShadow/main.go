@@ -27,4 +27,6 @@ func main() {
 
 	set(&d, 1)
 	fmt.Println(count(&d), d.bits)
+
+	elemShape()
 }

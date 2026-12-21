@@ -10,7 +10,7 @@ partial struct Encoder {
     internal slice<@string> @out;
 }
 
-internal static error AppendObject⁔(/*this*/ ж<Encoder> Ꮡe, Marshaler m) { return m.Marshal(Ꮡe); }
+internal static partial error AppendObject⁔(/*this*/ ж<Encoder> Ꮡe, Marshaler m) { return m.Marshal(Ꮡe); }
 
 internal static void Add⁔(/*this*/ ref Encoder e, @string s) { e.@out = append(e.@out, s); }
 
@@ -90,15 +90,21 @@ public static (Marshaler first, Marshaler last, Marshaler nilM, any anyV) Inspec
     return (os.FirstMarshaler(), os.Last(), os.Nil(), os.Any(0));
 }
 
-partial struct Holder<P, T> {
+partial struct Holder<P, T>
+    where P : /* *T */ ICorePointer<P, T>
+{
     internal P p;
 }
 
-internal static Holder<P, T> Set⁔<P, T>(/*this*/ Holder<P, T> h, ж<T> v) {
-    h.p = (P)(object)(v);
+internal static Holder<P, T> Set⁔<P, T>(/*this*/ Holder<P, T> h, ж<T> v)
+    where P : /* *T */ ICorePointer<P, T>
+{
+    h.p = P.FromBox(v);
     return h;
 }
 
-internal static bool IsNil⁔<P, T>(/*this*/ Holder<P, T> h) { return GoReflect.IsNilGoValue(h.p); }
+internal static bool IsNil⁔<P, T>(/*this*/ Holder<P, T> h)
+    where P : /* *T */ ICorePointer<P, T>
+{ return GoReflect.IsNilGoValue(h.p); }
 
 } // end marsh_package

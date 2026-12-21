@@ -503,3 +503,70 @@ func (v *Visitor) isSameAssemblyPkg(pkg *types.Package) bool {
 
 	return v.options.testPackagePath != "" && pkg != nil && pkg.Path() == v.options.testPackagePath
 }
+
+// literalMentionsTypeParam reports whether an anonymous struct or interface literal's type uses any type parameter:
+// through a field, a method's signature, an embedded type or a type argument, at any depth of composition. A lift is a
+// non-generic C# type, so such a literal is left to the unresolved-dynamic-type refusal rather than lifted over an
+// unbound parameter (CS0246). The `seen` set ends the walk at a type already visited.
+func literalMentionsTypeParam(t types.Type) bool {
+	return mentionsAnyTypeParam(t, map[types.Type]bool{})
+}
+
+func mentionsAnyTypeParam(t types.Type, seen map[types.Type]bool) bool {
+	if t == nil || seen[t] {
+		return false
+	}
+
+	seen[t] = true
+
+	switch typed := types.Unalias(t).(type) {
+	case *types.TypeParam:
+		return true
+	case *types.Pointer:
+		return mentionsAnyTypeParam(typed.Elem(), seen)
+	case *types.Slice:
+		return mentionsAnyTypeParam(typed.Elem(), seen)
+	case *types.Array:
+		return mentionsAnyTypeParam(typed.Elem(), seen)
+	case *types.Chan:
+		return mentionsAnyTypeParam(typed.Elem(), seen)
+	case *types.Map:
+		return mentionsAnyTypeParam(typed.Key(), seen) || mentionsAnyTypeParam(typed.Elem(), seen)
+	case *types.Tuple:
+		for i := range typed.Len() {
+			if mentionsAnyTypeParam(typed.At(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Signature:
+		return mentionsAnyTypeParam(typed.Params(), seen) || mentionsAnyTypeParam(typed.Results(), seen)
+	case *types.Struct:
+		for i := range typed.NumFields() {
+			if mentionsAnyTypeParam(typed.Field(i).Type(), seen) {
+				return true
+			}
+		}
+	case *types.Interface:
+		for i := range typed.NumExplicitMethods() {
+			if mentionsAnyTypeParam(typed.ExplicitMethod(i).Type(), seen) {
+				return true
+			}
+		}
+
+		for i := range typed.NumEmbeddeds() {
+			if mentionsAnyTypeParam(typed.EmbeddedType(i), seen) {
+				return true
+			}
+		}
+	case *types.Named:
+		if args := typed.TypeArgs(); args != nil {
+			for i := range args.Len() {
+				if mentionsAnyTypeParam(args.At(i), seen) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
+}

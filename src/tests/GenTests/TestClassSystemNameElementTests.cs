@@ -169,7 +169,7 @@ public class TestClassSystemNameElementTests
 
                 public partial struct rates /*map[Decimal, Complex]*/;
 
-                public partial class decimalRef /*ж<Decimal>*/;
+                public partial struct decimalRef /*ж<Decimal>*/;
 
                 internal static nint Probe(DecimalSlice s, complexPair p, decimalChan c, rates r, decimalRef d) =>
                     len(s) + s[0].v + len(p) + p[1].re + len(c) + len(r) + d.Value.v;

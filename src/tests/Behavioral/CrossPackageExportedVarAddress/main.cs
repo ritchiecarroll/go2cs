@@ -8,7 +8,7 @@ using xpkgvar = global::go.go.xpkgvar_package;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var p = lib.ᏑN;
     p.Value = 5;
     var evalᴛ1 = lib.ReadN();

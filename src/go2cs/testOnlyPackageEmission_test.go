@@ -692,3 +692,63 @@ func TestMixedSuiteWithProductionBridgeAnchorNamesTheProductionClass(t *testing.
 		t.Fatalf("a mixed suite WITH a production half must still import %q in its bridge anchor:\n%s", production, anchor)
 	}
 }
+
+// An EXTERNAL variant whose only file is Example-only converts nothing (the Phase-4D exclusion drops
+// the file from the compile set), so convertTestVariant resets the package state and returns before
+// it computes the variant's closure. Its metadata merge then rewrote the bridge unit from that empty
+// state, and the in-namespace `using static` copies insertForwarderAliasDirectives writes lost the
+// `global::` the internal variant's closure called for. spf13/viper v1.21.0 at the atlas test leg
+// (finder_example_test.go is its only external file; go.yaml.in puts a `go.go` namespace in the
+// closure):
+//
+//	package_info_internal_test.cs(57,…): CS0234 'github' does not exist in the namespace 'go.go'
+//
+// The fixture's production half imports go/token, which makes `go.go` a namespace of the closure, and
+// its internal half declares a method, so the bridge unit carries forwarders and the in-namespace
+// copies. The control is that the copies exist at all: "every copy is rooted" is true of none.
+func TestEmptyExternalVariantLeavesTheBridgeUnitRooted(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/mixed\n\ngo 1.23\n",
+		testOnlyFixtureDir + "/shape.go": "package " + testOnlyFixturePackage + "\n\n" +
+			"import \"go/token\"\n\n" +
+			"func Area(w, h int) int { return w * h }\n\n" +
+			"func Valid(p token.Pos) bool { return p.IsValid() }\n",
+		testOnlyFixtureDir + "/shape_test.go": "package " + testOnlyFixturePackage + "\n\n" +
+			"import \"testing\"\n\n" +
+			"type stub struct{}\n\n" +
+			"func (s stub) Name() string { return \"stub\" }\n\n" +
+			"func TestArea(t *testing.T) {\n\tif Area(2, 3) != 6 || (stub{}).Name() != \"stub\" {\n\t\tt.Fatal(\"area\")\n\t}\n}\n",
+		testOnlyFixtureDir + "/example_test.go": "package " + testOnlyFixturePackage + "_test\n\n" +
+			"import \"fmt\"\n\n" +
+			"func ExampleArea() {\n\tfmt.Println(6)\n\t// Output: 6\n}\n",
+	})
+
+	anchor := bridgeAnchorOf(t, convertMixedSuiteFixture(t, filepath.Join(dir, testOnlyFixtureDir)))
+
+	namespaceAt := strings.Index(anchor, "\nnamespace ")
+	if namespaceAt < 0 {
+		t.Fatalf("the bridge unit has no namespace declaration:\n%s", anchor)
+	}
+
+	copies := 0
+
+	for _, line := range strings.Split(anchor[namespaceAt:], "\n") {
+		target, ok := strings.CutPrefix(strings.TrimSpace(line), "using static ")
+		if !ok {
+			continue
+		}
+
+		copies++
+
+		if !strings.HasPrefix(target, "global::") {
+			t.Errorf("an in-namespace copy is not rooted, so its leading `go` binds to go.go (CS0234): %s", strings.TrimSpace(line))
+		}
+	}
+
+	if copies == 0 {
+		t.Fatalf("the bridge unit carries no in-namespace `using static` copy, so the arm above is not a reading:\n%s", anchor)
+	}
+}

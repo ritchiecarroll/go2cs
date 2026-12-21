@@ -30,12 +30,12 @@ public static void Sort(sort.Interface data) { sort.Sort(data); }
 
 public static nint Run() { return 4; }
 
-internal static nint measure(nint size) {
+internal static partial nint measure(nint size) {
     var f = ((Func<gauge, words, nint>)(main_package.size));
     return f(new gauge(n: size), new words(new uint64[]{1, 2}.slice()));
 }
 
-internal static void others() {
+internal static partial void others() {
     var w = new words(new uint64[]{3, 1, 2}.slice());
     w.Sort();
 

@@ -69,10 +69,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class timeLocation {}
     internal partial struct holder {}
-    public partial class Features {}
-    public partial class PP {}
+    internal partial struct timeLocation {}
+    public partial struct Features {}
+    public partial struct PP {}
     public partial struct flagSet {}
     public partial struct point {}
     // </TypeAccessibility>

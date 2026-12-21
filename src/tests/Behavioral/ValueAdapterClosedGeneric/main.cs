@@ -15,7 +15,7 @@ partial interface Source<T> {
     T Now();
 }
 
-internal static void main() {
+internal static partial void main() {
     Nower<nint> a = new clock_RealᴠNower(new clock.Real(N: 1));
     fmt.Println("local, int arg:", a.Now());
 

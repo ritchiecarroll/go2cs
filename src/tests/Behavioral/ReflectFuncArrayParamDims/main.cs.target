@@ -106,7 +106,7 @@ internal static void reportMethod() {
     fmt.Println("method sum:", @out[0].Int());
 }
 
-internal static void report(@string name, reflect.Type t) {
+internal static partial void report(@string name, reflect.Type t) {
     var in0 = t.In(0);
     @string line = fmt.Sprintf("%-9s in0=%-10v kind=%-7v len=%d"u8, name, in0, in0.Kind(), lenOf(in0));
 
@@ -117,7 +117,7 @@ internal static void report(@string name, reflect.Type t) {
     fmt.Println(line);
 }
 
-internal static nint lenOf(reflect.Type t) {
+internal static partial nint lenOf(reflect.Type t) {
     if (t.Kind() == reflect.Array) {
         return t.Len();
     }

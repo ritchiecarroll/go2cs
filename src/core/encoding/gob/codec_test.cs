@@ -1097,7 +1097,7 @@ internal static ref readonly @string recursiveˢ => ref recursiveˢᵇ;
 private static readonly @string recursiveˢᵇ = "recursive"u8;
 internal static readonly object expectedRecursiveTypeˢ = (@string)"expected recursive type error; got"u8;
 
-internal partial class TestBadRecursiveType_Rec /*ж<ж<ж<TestBadRecursiveType_Rec>>>*/;
+internal partial struct TestBadRecursiveType_Rec /*ж<ж<ж<TestBadRecursiveType_Rec>>>*/;
 
 public static void TestBadRecursiveType(ж<testing.T> t) {
     ref var rec = ref heap<TestBadRecursiveType_Rec>(out var Ꮡrec);

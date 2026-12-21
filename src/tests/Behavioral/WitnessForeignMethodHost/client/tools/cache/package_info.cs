@@ -81,12 +81,12 @@ public static partial class cache_package
 
     // <TypeAccessibility>
     internal partial struct tombstone {}
-    internal partial struct typedResourceEventHandler<T, TΔObject> {}
+    [GoTypeArgs("T")] internal partial struct typedResourceEventHandler<T, TΔObject> {}
     public partial interface Object {}
     public partial interface ResourceEventHandler {}
     public partial interface TypedResourceEventHandler<T, TΔObject> {}
-    [GoValueClone("OptionalObj")] public partial struct DeletedObject<T, TΔObject> {}
-    public partial struct TypedResourceEventHandlerFuncs<T, TΔObject> {}
+    [GoTypeArgs("T")] [GoValueClone("OptionalObj")] public partial struct DeletedObject<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct TypedResourceEventHandlerFuncs<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -52,7 +52,7 @@ partial class sync_package {
 // It has the added feature that it nils out unused slots to avoid
 // unnecessary retention of objects. This is important for sync.Pool,
 // but not typically a property considered in the literature.
-[GoType] internal partial struct poolDequeue {
+[GoBoxViews] [GoType] internal partial struct poolDequeue {
     // headTail packs together a 32-bit head index and a 32-bit
     // tail index. Both are indexes into vals modulo len(vals)-1.
     //
@@ -98,7 +98,7 @@ internal static readonly UntypedInt dequeueLimit = /* (1 << dequeueBits) / 4 */ 
 // tell apart from an empty slot because an empty slot's TYPE word is nil. Here the empty slot IS
 // null, so the nil-value marker has to be a distinct non-null object of its own; the Go type stays
 // declared because it is part of this package's shape (package_info.cs declares its accessibility).
-[GoType("ж<EmptyStruct>")] partial class dequeueNil;
+[GoType("ж<EmptyStruct>")] partial struct dequeueNil;
 
 internal static readonly any dequeueNilValue = new();
 
@@ -234,7 +234,7 @@ internal static (any, bool) popTail(this ж<poolDequeue> Ꮡd) {
 // dequeue fills up, this allocates a new one and only ever pushes to
 // the latest dequeue. Pops happen from the other end of the list and
 // once a dequeue is exhausted, it gets removed from the list.
-[GoType] internal partial struct poolChain {
+[GoBoxViews] [GoType] internal partial struct poolChain {
     // head is the poolDequeue to push to. This is only accessed
     // by the producer, so doesn't need to be synchronized.
     internal ж<poolChainElt> head;
@@ -243,7 +243,7 @@ internal static (any, bool) popTail(this ж<poolDequeue> Ꮡd) {
     internal atomic.Pointer<poolChainElt> tail;
 }
 
-[GoType] partial struct poolChainElt {
+[GoBoxViews] [GoType] partial struct poolChainElt {
     /*embed*/ internal poolDequeue poolDequeue;
     // next and prev link to the adjacent poolChainElts in this
     // poolChain.

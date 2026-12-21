@@ -157,6 +157,26 @@ public class EmbedDepthMethodPromotionTests
                 /*embed*/ internal gHold gHold;
                 /*embed*/ internal gSide gSide;
             }
+
+            // H: a defined type's Go method set entry, as the converter writes it for `type hD hL` where hL embeds hX:
+            // Go reaches hX's Hit one embed below hD, and the entry's mark says so.
+            partial struct hX { }
+            internal static @string Hit(this ref hX x) => "x";
+            partial struct hD { }
+            [GoPromoted(Depth = 1)] internal static @string Hit(this ref hD d) => "x";
+            partial struct hY { }
+            internal static @string Hit(this ref hY y) => "y";
+            partial struct hYD {
+                /*embed*/ internal hY hY;
+                /*embed*/ internal hD hD;
+            }
+            partial struct hY2 {
+                /*embed*/ internal hY hY;
+            }
+            partial struct hY2D {
+                /*embed*/ internal hY2 hY2;
+                /*embed*/ internal hD hD;
+            }
         }
         """;
 
@@ -327,6 +347,25 @@ public class EmbedDepthMethodPromotionTests
         StringAssert.Contains(generated, "ᏑaNode(ref aIf instance)", "the accessor the shim names must exist:\n" + generated);
         StringAssert.Contains(generated, "Root(this ж<global::go.dtest_package.aIf> Ꮡtarget) => Ꮡtarget.of(global::go.dtest_package.aIf.ᏑaNode).Root();", "aIf's Root must take one view:\n" + generated);
         Assert.IsFalse(generated.Contains("Ꮡtarget.of(global::go.dtest_package.aIf.ᏑaStmt).Root()"), "aIf's Root must not descend level by level:\n" + generated);
+    }
+
+    [TestMethod]
+    public void ADefinedTypesEntryRanksAtTheDepthItsMarkGives()
+    {
+        // In hYD, hY's Hit is at depth 1 and the entry's at depth 2 (hD, then the one embed its mark counts): Go takes
+        // hY's. In hY2D both are at depth 2: Go promotes neither.
+        //
+        // RED at 165c926627 (the entry read as a method hD declares, at depth 1): hYD tied and promoted nothing
+        // (CS1929 at every call), and hY2D forwarded to the entry where Go has no Hit.
+        string yd = GeneratedFor("hYD");
+
+        StringAssert.Contains(yd, "Hit(this ref global::go.dtest_package.hYD target) => target.hY.Hit();", "hYD must take hY's Hit:\n" + yd);
+        StringAssert.Contains(yd, "'hD.Hit' is SHADOWED", "hYD must say why the entry is not promoted:\n" + yd);
+
+        string y2d = GeneratedFor("hY2D");
+
+        Assert.IsFalse(y2d.Contains(" Hit(this "), "a tie at depth 2 promotes nothing:\n" + y2d);
+        StringAssert.Contains(y2d, "promotion is AMBIGUOUS across embeds", "hY2D must say why Hit is not promoted:\n" + y2d);
     }
 
     [TestMethod]

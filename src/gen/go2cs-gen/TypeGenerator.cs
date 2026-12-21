@@ -301,6 +301,31 @@ public class TypeGenerator : ISourceGenerator
 
                         break;
 
+                    // A defined pointer type (`type PT *int`) is a single-field STRUCT over the box, `partial struct PT
+                    // /*ж<nint>*/;`, so its storage is the box's own word: `(**int)(&pt)` aliases pt as Go's does, and
+                    // its zero value, default(PT), is Go's nil pointer (option A, COORD 2026-12-15).
+                    case StructDeclarationSyntax when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
+                        // The pointee may be spelled through the file's alias of its package (log/slog's
+                        // `ж<time.Location>`), which this generated part has no using for.
+                        typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel, targetSyntax);
+
+                        generatedSource = new InheritedTypeTemplate
+                        {
+                            PackageNamespace = packageNamespace,
+                            EmitGoTypeAttribute = emitGoTypeAttribute,
+                            GoTypeDefinition = typeDefinition,
+                            PackageName = packageName,
+                            ObjectName = identifier,
+                            Scope = scope,
+                            TypeName = $"{PointerPrefix}<{typeName}>",
+                            TargetTypeName = typeName,
+                            TypeClass = "Pointer",
+                            UsingStatements = usingStatements
+                        }
+                        .Generate();
+
+                        break;
+
                     case StructDeclarationSyntax when typeDefinition.StartsWith("num:"): // numeric
                         typeName = typeDefinition[4..].Trim();
 
@@ -705,29 +730,6 @@ public class TypeGenerator : ISourceGenerator
 
                         break;
 
-                    case ClassDeclarationSyntax when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
-                        // The pointee may be spelled through the file's alias of its package (log/slog's
-                        // `ж<time.Location>`), which this generated part has no using for.
-                        typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel, targetSyntax);
-                        
-                        generatedSource = new InheritedTypeTemplate
-                        {
-                            PackageNamespace = packageNamespace,
-                            EmitGoTypeAttribute = emitGoTypeAttribute,
-                            GoTypeDefinition = typeDefinition,
-                            PackageName = packageName,
-                            ObjectName = identifier,
-                            ObjectKind = "class",
-                            Scope = scope,
-                            TypeName = $"{PointerPrefix}<{typeName}>",
-                            TargetTypeName = typeName,
-                            TypeClass = "Pointer",
-                            UsingStatements = usingStatements
-                        }
-                        .Generate();
-
-                        break;
-
                     default:
                         // A declaration kind this generator does not generate for costs that type only.
                         // It threw, and a throwing generator contributes nothing: every other type in the
@@ -735,7 +737,7 @@ public class TypeGenerator : ISourceGenerator
                         // missing its generated members (constructors, operators, the forwarders golib
                         // reads a method set from) could otherwise leave a green build wrong at run time.
                         context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UngeneratableRecord, attributeLocation,
-                            $"[{AttributeName}] on {targetSyntax.GetType().Name} \"{identifier}\"", "the TypeGenerator generates for structs, interfaces and pointer classes only"));
+                            $"[{AttributeName}] on {targetSyntax.GetType().Name} \"{identifier}\"", "the TypeGenerator generates for structs and interfaces only; a defined pointer type is a struct"));
                         continue;
                 }
 

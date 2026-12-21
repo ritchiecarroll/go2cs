@@ -115,12 +115,12 @@ public static partial class poll_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct fdMutex {}
+    [GoBoxViews] internal partial struct fdMutex {}
     internal partial struct pollDesc {}
-    internal partial struct splicePipe {}
+    [GoBoxViews] internal partial struct splicePipe {}
     internal partial struct splicePipeFields {}
     public partial struct DeadlineExceededError {}
-    public partial struct FD {}
+    [GoBoxViews] public partial struct FD {}
     public partial struct String {}
     public partial struct SysFile {}
     public partial struct errNetClosing {}

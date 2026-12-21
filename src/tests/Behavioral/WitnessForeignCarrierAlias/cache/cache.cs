@@ -12,7 +12,7 @@ partial struct Item<T, TΔObject>
     public T Obj;
 }
 
-internal static @string Key⁔<T, TΔObject>(/*this*/ Item<T, TΔObject> i)
+internal static partial @string Key⁔<T, TΔObject>(/*this*/ Item<T, TΔObject> i)
     where TΔObject : struct, ObjectΔshape<T>
 { return "key/"u8 + TΔObject.GetName(i.Obj); }
 
@@ -30,7 +30,7 @@ partial struct TypedResourceEventHandlerFuncs<T, TΔObject>
     public Action<T> DeleteFunc;
 }
 
-internal static void OnAdd⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj)
+internal static partial void OnAdd⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     if (r.AddFunc != nil) {
@@ -38,7 +38,7 @@ internal static void OnAdd⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFu
     }
 }
 
-internal static void OnDelete⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj)
+internal static partial void OnDelete⁔<T, TΔObject>(/*this*/ TypedResourceEventHandlerFuncs<T, TΔObject> r, T obj)
     where TΔObject : struct, ObjectΔshape<T>
 {
     if (r.DeleteFunc != nil) {

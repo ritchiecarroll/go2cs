@@ -399,7 +399,8 @@ public static (syscall.Handle handle, error err) CreateIoCompletionPort(syscall.
     syscall.Handle handle = default;
     error err = default;
 
-    var (r0, _, e1) = syscall.SyscallN(procCreateIoCompletionPort.Addr(), (uintptr)filehandle, (uintptr)cphandle, (uintptr)key, (uintptr)threadcnt);
+        var (r0, _, e1) = syscall.SyscallN(procCreateIoCompletionPort.Addr(), (uintptr)filehandle, (uintptr)cphandle, (uintptr)key, (uintptr)threadcnt);
+    global::go.golib.GoOverlappedDoor.NoteAssociated((uintptr)filehandle);
     handle = (syscall.Handle)r0;
     if (handle == 0) {
         err = errnoErr(e1);
@@ -585,8 +586,9 @@ public static error /*err*/ LockFileEx(syscall.Handle @file, uint32 flags, uint3
     error err = default;
 
     var ᴋ50 = overlapped;
-        var (r1, _, e1) = syscall.SyscallN(procLockFileEx.Addr(), (uintptr)@file, (uintptr)flags, (uintptr)reserved, (uintptr)bytesLow, (uintptr)bytesHigh, (uintptr)ᴋ50);
+        var (r1, _, e1) = syscall.SyscallN(procLockFileEx.Addr(), (uintptr)@file, (uintptr)flags, (uintptr)reserved, (uintptr)bytesLow, (uintptr)bytesHigh, global::go.golib.GoOverlappedDoor.Submit(ᴋ50, (uintptr)@file, default));
     System.GC.KeepAlive(ᴋ50);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ50);
     if (r1 == 0) {
         err = errnoErr(e1);
     }
@@ -685,8 +687,9 @@ public static error /*err*/ UnlockFileEx(syscall.Handle @file, uint32 reserved, 
     error err = default;
 
     var ᴋ63 = overlapped;
-        var (r1, _, e1) = syscall.SyscallN(procUnlockFileEx.Addr(), (uintptr)@file, (uintptr)reserved, (uintptr)bytesLow, (uintptr)bytesHigh, (uintptr)ᴋ63);
+        var (r1, _, e1) = syscall.SyscallN(procUnlockFileEx.Addr(), (uintptr)@file, (uintptr)reserved, (uintptr)bytesLow, (uintptr)bytesHigh, global::go.golib.GoOverlappedDoor.Submit(ᴋ63, (uintptr)@file, default));
     System.GC.KeepAlive(ᴋ63);
+    global::go.golib.GoOverlappedDoor.Submitted(ᴋ63);
     if (r1 == 0) {
         err = errnoErr(e1);
     }

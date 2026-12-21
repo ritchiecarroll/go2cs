@@ -242,7 +242,7 @@ internal static void bump(this ref pbox p) {
     fmt.Println("paren field:", p.c.n, p.c.n);
 }
 
-internal static void bumpValue(this ж<pbox> Ꮡp) {
+internal static partial void bumpValue(this ж<pbox> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var g = Ꮡp.Ꮡc.inc;

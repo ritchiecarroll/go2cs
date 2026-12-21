@@ -177,9 +177,11 @@ public class ErrorObjectShellTests
         Assert.AreEqual("<nil>", Format(shell, "v"), "%v of a nil box reads <nil>, as Go's fmt prints it");
     }
 
-    // A nil *T whose Error has only a value receiver panics with Go's nil dereference when Error is called.
+    // A nil *T whose Error has only a value receiver panics with the text of Go's (*T).Error wrapper when Error is
+    // called: "value method T.Error called using nil *T pointer" (runtime.panicwrap), not the nil dereference, and
+    // error<T> says the same, so the JIT's shell and the one Native AOT builds agree.
     [TestMethod]
-    public void ANilBoxWithAValueReceiverErrorPanicsWithANilDereference()
+    public void ANilBoxWithAValueReceiverErrorPanicsWithGosWrapperText()
     {
         ж<objShellVal> nilBox = go.ж<objShellVal>.NilBox;
 
@@ -188,7 +190,8 @@ public class ErrorObjectShellTests
         PanicException thrown = Thrown(() => shell.Error());
 
         Assert.AreEqual(Thrown(() => error.As(nilBox).Error()).Message, thrown.Message);
-        StringAssert.Contains(thrown.Message, "nil pointer dereference");
+        StringAssert.Contains(thrown.Message, "objShellVal.Error called using nil *objShellVal pointer");
+        StringAssert.StartsWith(thrown.Message, "value method ");
         Assert.AreEqual("<nil>", Format(shell, "v"));
     }
 

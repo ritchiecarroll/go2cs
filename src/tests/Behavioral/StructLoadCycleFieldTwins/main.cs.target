@@ -152,7 +152,7 @@ internal static void writes() {
     fmt.Println("copy:", len(root.L1.Messages.List), len(cp.L1.Messages.List), root.L1.Messages.List[0].Name);
 }
 
-internal static void reflection() {
+internal static partial void reflection() {
     var t = reflect.TypeOf(new Messages());
     var f = t.Field(0);
     fmt.Println("reflect field:", t.NumField(), f.Name, f.Type, f.Type.Kind(), f.Type.Elem().Name());
@@ -218,7 +218,7 @@ internal static void arraysAndChans() {
     fmt.Println("chan:", len(c.b.c), cap(c.b.c), got.b.c == nil, (ᐸꟷ(c.b.c)).b.c == c.b.c);
 }
 
-internal static void renamed() {
+internal static partial void renamed() {
     ref var k = ref heap(new RKids(), out var Ꮡk);
     k.ΔRKids = append(k.ΔRKids, new RNode());
     var pk = Ꮡk;
@@ -280,7 +280,7 @@ internal static void mapdims() {
     fmt.Println("plain nested:", m.MapKeys()[0].Type(), m.MapIndex(m.MapKeys()[0]).Type());
 }
 
-internal static void reserved() {
+internal static partial void reserved() {
     ref var s = ref heap<SHolder>(new SHolder(ΔEquals: [new()], Δslice: [new(), new()]), out var Ꮡs);
     var ps = Ꮡs;
     ps.ΔEquals = append(ps.ΔEquals, new SNode(h: new SHolder(Δslice: [new()])));
@@ -290,7 +290,7 @@ internal static void reserved() {
     fmt.Printf("reserved print: %+v\n"u8, new SHolder(ΔEquals: [new()], Δslice: []));
 }
 
-internal static void foreign() {
+internal static partial void foreign() {
     ref var k = ref heap(new twinlib.Kids(), out var Ꮡk);
     var p = Ꮡk;
     p.ΔKids = append(p.ΔKids, new twinlib.Node(Tag: 1));

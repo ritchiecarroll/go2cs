@@ -129,9 +129,9 @@ internal static nint hl() {
     return 3;
 }
 
-internal static nint useL(nint a, Func<nint> f) { return a + f(); }
+internal static partial nint useL(nint a, Func<nint> f) { return a + f(); }
 
-internal static nint twice(Func<nint> f) { return f() + f(); }
+internal static partial nint twice(Func<nint> f) { return f() + f(); }
 
 internal static nint never(Func<nint> f) { return 0; }
 
@@ -139,7 +139,7 @@ internal static Func<nint> kept;
 
 internal static void keep(Func<nint> f) { kept = f; }
 
-internal static N callN(Func<N> f) { return f(); }
+internal static partial N callN(Func<N> f) { return f(); }
 
 partial struct buf /*[]nint*/;
 
@@ -153,7 +153,7 @@ internal static Func<nint> retIndex(slice<node> s) {
     return () => recvʗ1.Val();
 }
 
-internal static bool apply(Func<nint> f, ref node p) {
+internal static partial bool apply(Func<nint> f, ref node p) {
     p.kind--;
     return f() == 7;
 }
@@ -391,7 +391,7 @@ internal static void deferPair() { GoFrame ᒐ = default; try {
     t.kind = 5;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void leftCalls() {
+internal static partial void leftCalls() {
     trace = default;
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
@@ -423,7 +423,7 @@ internal static Func<nint> useLf(nint a, Func<nint> f) {
     };
 }
 
-internal static void leftCalls2() {
+internal static partial void leftCalls2() {
     trace = default;
     var evalᴛ1 = hl();
     var recvʗ1 = mk();
@@ -442,7 +442,7 @@ internal static (nint, Func<nint>) leftReturn() {
     return (evalᴛ1, () => recvʗ1.Val());
 }
 
-internal static nint useP(nint a, Func<nint, nint> f) { return f(a); }
+internal static partial nint useP(nint a, Func<nint, nint> f) { return f(a); }
 
 internal static void leftDefer() { GoFrame ᒐ = default; try {
     var evalᴛ1 = hl();
@@ -511,7 +511,7 @@ internal static nint writeTis() {
     return 0;
 }
 
-internal static void copiedLeft() {
+internal static partial void copiedLeft() {
     CI c = default;
     var evalᴛ1 = c.Inc();
     var cʗ1 = c;
@@ -537,7 +537,7 @@ partial struct VI {
     /*embed*/ public CI CI;
 }
 
-internal static nint use3(nint a, Func<nint> f, nint b) { return a + f() + b; }
+internal static partial nint use3(nint a, Func<nint> f, nint b) { return a + f() + b; }
 
 internal static nint store(Func<nint> f) {
     kept = f;
@@ -660,7 +660,7 @@ internal static void switchCopies() {
     fmt.Println("switch guard right", r1, r2, r3, r4);
 }
 
-internal static void tupleSnapshots() {
+internal static partial void tupleSnapshots() {
     var d = new CI(0);
     var evalᴛ1 = d.Inc();
     

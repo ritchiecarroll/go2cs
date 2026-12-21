@@ -296,3 +296,7 @@ partial class runtime_package
     /// <summary>arena.Clone: a heap copy of an arena value, or the value itself.</summary>
     public static object? GoUserArenaClone(object? value) => arena_heapify(value);
 }
+
+// This file takes field views of userArena and the emission does not, so its stamp is this file's
+// (the converter stamps the types its emission views).
+partial class runtime_package { [GoBoxViews] partial struct userArena {} }

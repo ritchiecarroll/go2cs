@@ -38,6 +38,13 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both<>), Pointer = true)]
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<>), Pointer = true)]
+[assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
+[assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>), Pointer = true)]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(peeker<>))]
 [assembly: GoImplement<Named, Getter<slice<nint>>>]
 // </InterfaceImplementations>
 
@@ -52,7 +59,10 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSC", "76-76:1;117-117:1;143-143:1;147-147:2")]
+[assembly: GoPositionMap("localembed.go", "localembed.cs", "ABQQgo6CggAIDgAOBIKOgoKCAAsKgoyCpoKCgoKCgoKC")]
+[assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEgqaCgoI=")]
+[assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoKC", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,8 +78,29 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("both")] internal partial interface localEmbeds_both<T> {}
+    [GoLocalName("getter")] internal partial interface localEmbeds_getter<T> {}
+    [GoLocalName("setter")] internal partial interface localEmbeds_setter<T> {}
+    [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<V> {}
+    [GoLocalName("getter")] internal partial interface localIface_getter<T> {}
+    [GoLocalName("getter")] internal partial interface localWrapped_getter<T> {}
+    internal partial interface peeker<T> {}
     [GoLocalName("entry")] [GoValueClone("k", "v")] internal partial struct Count_entry<K, V> {}
+    internal partial struct bag<T> {}
     [GoValueClone("ΔK", "ΔV")] internal partial struct entries_R0<K, V> {}
+    [GoLocalName("inner")] [GoValueClone("x")] internal partial struct fieldThroughLocal_inner<K> {}
+    [GoLocalName("outer")] [GoValueClone("@in")] internal partial struct fieldThroughLocal_outer<K> {}
+    [GoValueClone("v")] internal partial struct gval<T> {}
+    internal partial struct label {}
+    [GoLocalName("ap")] internal partial struct localKinds_ap<V> {}
+    [GoLocalName("arr")] internal partial struct localKinds_arr<V> {}
+    [GoLocalName("ch")] internal partial struct localKinds_ch<V> {}
+    [GoLocalName("nest")] internal partial struct localKinds_nest<V> {}
+    [GoLocalName("ks")] internal partial struct localOneOfTwo_ks<K, V> {}
+    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs<V> {}
+    [GoLocalName("tagged")] [GoValueClone("v")] internal partial struct localWrapped_tagged<T> {}
+    [GoLocalName("wrap")] [GoValueClone("gval")] internal partial struct localWrapped_wrap<T> {}
+    [GoLocalName("ts")] internal partial struct size_ts<T> {}
     public partial interface Getter<T> {}
     [GoValueClone("Val")] public partial struct Box<T> {}
     [GoValueClone("k", "v")] public partial struct Entry<Key, Value> {}
@@ -91,5 +122,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }

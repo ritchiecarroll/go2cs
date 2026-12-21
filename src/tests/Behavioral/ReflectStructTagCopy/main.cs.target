@@ -21,7 +21,7 @@ partial struct stringMap /*map[@string, nint]*/;
 
 partial struct intChan /*chan nint*/;
 
-partial class intPtr /*ж<nint>*/;
+partial struct intPtr /*ж<nint>*/;
 
 partial struct counter /*num:nint*/;
 

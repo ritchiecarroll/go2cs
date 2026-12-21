@@ -127,6 +127,48 @@ func (v *Visitor) inlineArrayLiteralStore(assignStmt *ast.AssignStmt, lhs ast.Ex
 	return false
 }
 
+// markInlineArrayLiteralCompared marks, in `x == y` or `x != y`, an array literal compared with an inline array
+// (isInlineArrayExpr) for the member's constructor (inlineArrayLiteral), as inlineArrayLiteralStore does for a store:
+// `g.Data4 == [8]byte{}` is `g.Data4 == new array8<byte>()`, which the member's own == compares. Spelled as golib's
+// array<T> the literal has no == with the member (CS0019, x/sys's windows tests). A non-literal array<T> operand
+// stays unspelled, as a non-literal store does.
+func (v *Visitor) markInlineArrayLiteralCompared(binaryExpr *ast.BinaryExpr) {
+	if binaryExpr.Op != token.EQL && binaryExpr.Op != token.NEQ {
+		return
+	}
+
+	v.markInlineArrayLiteralComparedWith(binaryExpr.X, binaryExpr.Y)
+	v.markInlineArrayLiteralComparedWith(binaryExpr.Y, binaryExpr.X)
+}
+
+// markInlineArrayCaseLiterals marks each array literal case of a switch whose tag is an inline array, since every
+// case compares with the tag: `switch g.Data4 { case [8]byte{1}: }` tests `ᴛ == new array8<byte>(1)`.
+func (v *Visitor) markInlineArrayCaseLiterals(tag ast.Expr, caseClauses []*ast.CaseClause) {
+	for _, caseClause := range caseClauses {
+		for _, expr := range caseClause.List {
+			v.markInlineArrayLiteralComparedWith(tag, expr)
+		}
+	}
+}
+
+// markInlineArrayLiteralComparedWith marks other for the member's constructor when it is an array literal and
+// inline is an inline array (isInlineArrayExpr) it is compared with.
+func (v *Visitor) markInlineArrayLiteralComparedWith(inline, other ast.Expr) {
+	lit, isLit := ast.Unparen(other).(*ast.CompositeLit)
+
+	if !isLit || !v.isInlineArrayExpr(inline) {
+		return
+	}
+
+	if array, isArray := types.Unalias(v.info.TypeOf(inline)).Underlying().(*types.Array); isArray && array.Len() > 0 {
+		if v.inlineArrayLiterals == nil {
+			v.inlineArrayLiterals = map[*ast.CompositeLit]*types.Array{}
+		}
+
+		v.inlineArrayLiterals[lit] = array
+	}
+}
+
 // structLitField maps the i-th element of a struct literal of type st to the field it initializes (keyed by field name
 // or by position) and the value it stores there, or -1 when the element names no field of st. The emitter and the
 // admission's face rule both read a literal through it, so they agree on which field an element initializes.

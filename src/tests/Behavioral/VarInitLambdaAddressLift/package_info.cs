@@ -67,10 +67,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class namedPtr {}
     internal partial struct casesᴛ1 {}
     internal partial struct holder {}
     internal partial struct named {}
+    internal partial struct namedPtr {}
     internal partial struct setter {}
     // </TypeAccessibility>
 

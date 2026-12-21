@@ -65,7 +65,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("c", "d")] internal partial struct counters {}
+    [GoBoxViews] [GoValueClone("c", "d")] internal partial struct counters {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

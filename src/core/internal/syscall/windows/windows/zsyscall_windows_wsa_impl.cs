@@ -50,6 +50,7 @@
 using System;
 
 using GoAsyncIO = go.golib.GoAsyncIO;
+using GoOverlappedDoor = go.golib.GoOverlappedDoor;
 
 // Hand-owned (no zsyscall_windows_wsa_impl.go exists, so a reconvert never regenerates this file).
 // The declaration it replaces is registered in the converter's manualConversionFuncs, which is what
@@ -69,6 +70,25 @@ partial class windows_package
 {
     public static unsafe error /*err*/ WSAGetOverlappedResult(syscall.Handle h, ж<syscall.Overlapped> Ꮡo, ж<uint32> Ꮡbytes, bool wait, ж<uint32> Ꮡflags) {
         if (!GoAsyncIO.TryGetOperationAddress(Ꮡo, out nuint overlapped)) {
+            // A program's own completion port (golib GoOverlappedDoor): a socket operation the program
+            // submitted through a generated wrapper is harvested from the door's copy.
+            if (GoOverlappedDoor.TryLookup(Ꮡo, (uintptr)h, out uintptr doorBlock)) {
+                uint32 doorBytes = 0;
+                uint32 doorFlags = 0;
+                var (rd, _, ed) = syscall.Syscall6(procWSAGetOverlappedResult.Addr(), 5, (uintptr)h, doorBlock, (uintptr)(void*)(&doorBytes), (uintptr)(wait ? 1u : 0u), (uintptr)(void*)(&doorFlags), 0);
+
+                if (Ꮡbytes != nil) {
+                    Ꮡbytes.Value = doorBytes;
+                }
+
+                if (Ꮡflags != nil) {
+                    Ꮡflags.Value = doorFlags;
+                }
+
+                GoOverlappedDoor.HarvestResult(Ꮡo, completed: rd != 0 || ed != ERROR_IO_INCOMPLETE);
+                return rd == 0 ? errnoErr(ed) : default!;
+            }
+
             // Not reachable from converted code: execIO harvests only an operation it submitted
             // through the seam, and the seam creates the record at submit. Loud by name rather than
             // silently answering for an operation nobody owns.
@@ -121,6 +141,17 @@ partial class windows_package
         uint32 _p0 = wait ? 1u : 0u;
 
         if (Ꮡoverlapped == nil || !GoAsyncIO.HasReadiness((nuint)(uintptr)handle) || !GoAsyncIO.TryGetOperationAddress(Ꮡoverlapped, out nuint overlapped)) {
+            // A program's own completion port (golib GoOverlappedDoor): the door's copy is what the
+            // kernel wrote, so the harvest reads it and the door copies the status back. Asked only
+            // after the poller's predicate, which keeps a pooled key from answering with the door.
+            if (GoOverlappedDoor.TryLookup(Ꮡoverlapped, (uintptr)handle, out uintptr doorBlock)) {
+                var ᴋdone = Ꮡdone;
+                var (rd, _, ed) = syscall.SyscallN(procGetOverlappedResult.Addr(), (uintptr)handle, doorBlock, (uintptr)ᴋdone, (uintptr)_p0);
+                System.GC.KeepAlive(ᴋdone);
+                GoOverlappedDoor.HarvestResult(Ꮡoverlapped, completed: rd != 0 || ed != ERROR_IO_INCOMPLETE);
+                return rd == 0 ? errnoErr(ed) : default!;
+            }
+
             // The generated body, unchanged.
             var (r0, _, e0) = syscall.SyscallN(procGetOverlappedResult.Addr(), (uintptr)handle, (uintptr)Ꮡoverlapped, (uintptr)Ꮡdone, (uintptr)_p0);
             System.GC.KeepAlive(Ꮡoverlapped);

@@ -83,7 +83,7 @@ public static partial class main_package
     internal partial struct hello {}
     internal partial struct holder {}
     internal partial struct mixed {}
-    internal partial struct outer {}
+    [GoBoxViews] internal partial struct outer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

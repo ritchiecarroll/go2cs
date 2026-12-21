@@ -55,6 +55,7 @@ internal static void main() {
     uint32 u32 = 1;
     fmt.Println(data[(nint)(cur)], data[u32]);
     fmt.Println(kindNames[((kindT)3)], len(kindNames));
+    typedKeysArm();
 }
 
 [GoLazy] partial class lazyᴛasciiSpace { internal static array<uint8> asciiSpace = new array<uint8>(256){['\t'] = 1, ['\n'] = 1, ['\v'] = 1, ['\f'] = 1, ['\r'] = 1, [' '] = 1}; }

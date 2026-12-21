@@ -29,8 +29,8 @@ partial struct integer /*num:nint*/;
 partial struct MyBytes /*[]byte*/;
 partial struct MyBytesArray0 /*[0]byte*/;
 partial struct MyBytesArray /*[4]byte*/;
-/*[0]*/ partial class MyBytesArrayPtr0 /*ж<array<byte>>*/;
-/*[4]*/ partial class MyBytesArrayPtr /*ж<array<byte>>*/;
+/*[0]*/ partial struct MyBytesArrayPtr0 /*ж<array<byte>>*/;
+/*[4]*/ partial struct MyBytesArrayPtr /*ж<array<byte>>*/;
 partial struct MyBuffer /*global::go.bytes_package.Buffer*/;
 
 internal static void convRow(@string label, any x, any want) { GoFrame ᒐ = default; try {

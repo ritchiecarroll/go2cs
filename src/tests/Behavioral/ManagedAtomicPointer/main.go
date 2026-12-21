@@ -60,10 +60,39 @@ func identity() {
 	fmt.Println(fp == unsafe.Pointer(&l.p), fp == pa)
 }
 
+var global unsafe.Pointer
+var globalProc *proc
+
+// fromNil loads, stores and swaps variables that start nil. Only a nil ADDRESS panics in Go: these read nil and are written.
+func fromNil() {
+	var local unsafe.Pointer
+	for _, p := range []*unsafe.Pointer{&local, &global, new(unsafe.Pointer)} {
+		fmt.Println(atomic.LoadPointer(p) == nil)
+		atomic.StorePointer(p, unsafe.Pointer(&proc{addr: 1}))
+		fmt.Println((*proc)(*p).addr, (*proc)(atomic.LoadPointer(p)).addr)
+		atomic.StorePointer(p, nil)
+		old := atomic.SwapPointer(p, unsafe.Pointer(&proc{addr: 2}))
+		fmt.Println(old == nil, (*proc)(*p).addr)
+		old = atomic.SwapPointer(p, nil)
+		fmt.Println((*proc)(old).addr, *p == nil)
+	}
+
+	var q *proc
+	fmt.Println(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&q))) == nil)
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&q)), unsafe.Pointer(&proc{addr: 3}))
+	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&globalProc)), unsafe.Pointer(&proc{addr: 4}))
+	fmt.Println(q.addr, globalProc.addr)
+
+	defer func() { fmt.Println("nil address:", recover() != nil, local == nil) }()
+	var none *unsafe.Pointer
+	atomic.StorePointer(none, unsafe.Pointer(&proc{addr: 5}))
+}
+
 func main() {
 	var l lazyProc
 	fmt.Println(l.find()) // true — field was nil
 	fmt.Println(l.find()) // false — already set
 	fmt.Println(l.p.addr) // 42 — the stored pointer is usable
 	identity()
+	fromNil()
 }

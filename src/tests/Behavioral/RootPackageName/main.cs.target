@@ -20,11 +20,11 @@ partial struct @event {
     internal nint when;
 }
 
-internal static @string describe(Nower n) {
+internal static partial @string describe(Nower n) {
     return fmt.Sprintf("%d %d"u8, n.Now(), n.Since(2));
 }
 
-internal static void main() {
+internal static partial void main() {
     var c = new clock.RealClock(Base: 42);
 
     Nower n = new clock_RealClockᴠNower(c);

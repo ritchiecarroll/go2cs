@@ -64,7 +64,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial class P {}
+    public partial struct P {}
     public partial struct T {}
     // </TypeAccessibility>
 

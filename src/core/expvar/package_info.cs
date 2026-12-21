@@ -90,11 +90,11 @@ public static partial class expvar_package
     // <TypeAccessibility>
     internal partial interface jsonVar {}
     public partial interface Var {}
-    public partial struct Float {}
-    public partial struct Int {}
+    [GoBoxViews] public partial struct Float {}
+    [GoBoxViews] public partial struct Int {}
     public partial struct KeyValue {}
-    public partial struct Map {}
-    public partial struct String {}
+    [GoBoxViews] public partial struct Map {}
+    [GoBoxViews] public partial struct String {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -1,0 +1,30 @@
+# One line per case: go run's output, then what a Native AOT publish (win-x64) does with that case.
+# The JIT prints go's line for every case. Measured at claude/r-defined-ptr-struct 0b8b1f2541, 2026-12-16,
+# where a defined pointer type is a struct over its box. "exit 2" names the type the NotSupportedException
+# ("is missing native code or metadata") reports, in the golib namespace go.
+# At the seat's base 918ef457b3, where a defined pointer type was a class, the same publish prints go's line
+# for all twelve cases: cases 1-6 and 12 are the seat's regression under Native AOT.
+1 New ArrayOf PT [2]main.PT true true
+  aot: exit 2, array`1[PT]
+2 MakeSlice SliceOf PT []main.PT true
+  aot: exit 2, slice`1[PT]
+3 MakeMap PT->int map[main.PT]int 1 5
+  aot: exit 2, map`2[PT,System.IntPtr]
+4 MakeMap string->PT map[string]main.PT 1
+  aot: exit 2, map`2[string,PT]
+5 MakeChan PT chan main.PT true true
+  aot: exit 2, channel`1[PT]
+6 New ArrayOf PB [2]main.PB true true
+  aot: exit 2, array`1[PB]
+7 control New ArrayOf *int [2]*int true true
+  aot: same line
+8 control MakeMap *int->int map[*int]int 1 5
+  aot: same line
+9 control MakeChan *int chan *int true true
+  aot: same line
+10 workaround MakeMap PW->int map[main.PW]int 1 5 0
+  aot: same line
+11 workaround MakeChan PW chan main.PW true true 1
+  aot: same line
+12 workaround New ArrayOf PW [2]main.PW true true 2
+  aot: exit 2, GoTypeOps`1[array`1[PW]]

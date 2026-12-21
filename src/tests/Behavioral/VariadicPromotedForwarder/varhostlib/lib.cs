@@ -22,7 +22,7 @@ internal static @string Trace⁔(/*this*/ ref Base b, @string format, params ꓸ
     return "trace["u8 + b.Tag + "] "u8 + evalᴛ1;
 }
 
-public static @string Use(Host h) {
+public static partial @string Use(Host h) {
     return h.Name() + " | "u8 + h.Trace("%s=%d", "n", (nint)2) + " | "u8 + h.Trace("plain");
 }
 

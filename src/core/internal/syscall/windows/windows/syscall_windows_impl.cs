@@ -446,3 +446,7 @@ partial class windows_package
         return default!;
     }
 }
+
+// This file takes field views of sendRecvMsgFuncᴛ1 and the emission does not, so its stamp is this file's
+// (the converter stamps the types its emission views).
+partial class windows_package { [GoBoxViews] partial struct sendRecvMsgFuncᴛ1 {} }

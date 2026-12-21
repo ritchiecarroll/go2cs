@@ -46,7 +46,7 @@ partial struct Deleted<T, TΔObject>
     public T Obj;
 }
 
-public static @string Name<T, TΔObject>(this Deleted<T, TΔObject> d)
+public static partial @string Name<T, TΔObject>(this Deleted<T, TΔObject> d)
     where TΔObject : struct, ObjectΔshape<T>
 {
     T @null = builtin.GoZero<T>();

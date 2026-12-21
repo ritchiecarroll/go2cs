@@ -134,20 +134,20 @@ public static partial class gob_package
     internal partial struct eᴛ6 {}
     internal partial struct eᴛ7 {}
     internal partial struct gobError {}
-    internal partial struct typeInfo {}
+    [GoBoxViews] internal partial struct typeInfo {}
     internal partial struct userTypeInfo {}
     internal partial struct wireType {}
     public partial interface GobDecoder {}
     public partial interface GobEncoder {}
     public partial struct CommonType {}
-    public partial struct Decoder {}
-    [GoValueClone("byteBuf")] public partial struct Encoder {}
-    public partial struct arrayType {}
+    [GoBoxViews] public partial struct Decoder {}
+    [GoBoxViews] [GoValueClone("byteBuf")] public partial struct Encoder {}
+    [GoBoxViews] public partial struct arrayType {}
     public partial struct fieldType {}
-    public partial struct gobEncoderType {}
-    public partial struct mapType {}
-    public partial struct sliceType {}
-    public partial struct structType {}
+    [GoBoxViews] public partial struct gobEncoderType {}
+    [GoBoxViews] public partial struct mapType {}
+    [GoBoxViews] public partial struct sliceType {}
+    [GoBoxViews] public partial struct structType {}
     public partial struct typeId {}
     // </TypeAccessibility>
 

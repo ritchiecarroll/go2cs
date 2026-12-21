@@ -417,11 +417,13 @@ public static partial class GoReflect
         // bidirectional, which keeps every un-examined boundary as it was: reflect's
         // TestMakeFuncInvalidReturnAssignments (a `RecvOnly` channel returned into a `chan int` result
         // must panic) still does. A BIDIRECTIONAL source (Unstamped/Both) never trips this and narrows
-        // into a directional slot freely -- the identity arm below admits it.
+        // into a directional slot freely -- the identity arm below admits it. A DEFINED slot type
+        // (`type R <-chan T`) names its own direction, whatever the caller holds.
         if (src is IChannel channelSrc && typeof(IChannel).IsAssignableFrom(dstType))
         {
             GoChanDir srcDir = channelSrc.Direction is GoChanDir.Send or GoChanDir.Recv ? channelSrc.Direction : GoChanDir.Unstamped;
-            GoChanDir slotDir = dstChanDir is GoChanDir.Send or GoChanDir.Recv ? dstChanDir : GoChanDir.Unstamped;
+            GoChanDir namedDir = TypeStampedChanDirChain(dstType) is { Length: > 0 } chain ? chain[0] : dstChanDir;
+            GoChanDir slotDir = namedDir is GoChanDir.Send or GoChanDir.Recv ? namedDir : GoChanDir.Unstamped;
 
             if (srcDir != GoChanDir.Unstamped && srcDir != slotDir)
             {
@@ -1145,6 +1147,9 @@ public static partial class GoReflect
     // Widening cannot make the scan ambiguous: the emitted wrapper set is exactly {make ctor (arity
     // 3, public), underlying ctor (arity 1), NilType ctor (arity 1, excluded)}, so precisely one
     // candidate qualifies whether or not it is public.
+    //
+    // A named map's or channel's wrapper also has the sized constructor its `make` uses, over a bare nint and declared first.
+    // Taken for the underlying one, it made reflect refuse a map[string]int for a `type M map[string]int`.
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     private static ConstructorInfo? wrapperConstructorOf(Type t)
     {
@@ -1153,12 +1158,14 @@ public static partial class GoReflect
             if (goTypeMarkerOf(type) is null)
                 return null;
 
+            bool sized = typeof(IMap).IsAssignableFrom(type) || typeof(IChannel).IsAssignableFrom(type);
+
             foreach (ConstructorInfo ctor in type.GetConstructors(
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
             {
                 ParameterInfo[] parameters = ctor.GetParameters();
 
-                if (parameters.Length == 1 && parameters[0].ParameterType != typeof(NilType))
+                if (parameters.Length == 1 && parameters[0].ParameterType != typeof(NilType) && !(sized && parameters[0].ParameterType == typeof(nint)))
                     return ctor;
             }
 

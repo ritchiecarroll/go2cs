@@ -83,7 +83,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("internal/syscall/windows/syscall_windows.go", "syscall_windows.cs", "ABIqooKUgoKCgpQAxAGmA/4AM9gBgoKClIKClAAnZJIAPpIBsoKCgoKUgpSUrOwAHjSCppSC")]
 [assembly: GoPositionMap("internal/syscall/windows/types_windows.go", "types_windows.cs", "AG7mAZKClIKClIKClII=")]
 [assembly: GoPositionMap("internal/syscall/windows/version_windows.go", "version_windows.cs", "ABxE0oKCgqqiggAMFoKCAAcSgoKUgoKCgpSCgoKUgoKCmKKCqqKCrLKC/IKC3IKmgpSCgoKUgoKm")]
-[assembly: GoPositionMap("internal/syscall/windows/zsyscall_windows.go", "zsyscall_windows.cs", "ABM0opSkyqiCgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCggADIKLCgpSmoqKCpqKigqaiooKmooKClKaigoKUpqKigqaiAAgCgpSmouKClKaywoKClKayooKClKaigoKUooKUpqKigpSmooKClKai4oKUpqKCgoKUpqIACgKClKaiooKUpqKCgpSigpSmouKClKaywoKClKaygoKClKaywoKClKaigoKmosKClKaigoKmsoKCgpSmoqKClKaiooKUprKigoKUprKigoKUprKigoKUAAQesqKCgpSmogAKAoKUpqLCgpSmoqKClAAGJqLCgpSmssKCgpSmsoKCgpSmosKCpqIACgKCpqKigpSmoqKClKaiooKUAAQWosKClKai4oKUpqLCgpQACDaiwoKUpqLCgpQABBCiooKmooKCpqKigpSmooKClKKClKaiooKUpqLCgpSmoqKClAAEHrKigoKU")]
+[assembly: GoPositionMap("internal/syscall/windows/zsyscall_windows.go", "zsyscall_windows.cs", "ABM0opSkyqiCgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCggADIKLCgpSmoqKCpqKigqaiooKmooKClKaigoKUpqKigqaiAAgCgpSmouKClKaywoKClKayooKClKaigoKUooKUpqKigpSmooKClKai4oKUpqKCgoKUpqIACgKClKaiooKUpqKCgpSigpSmouKClKaywoKClKaykoKClKaywoKClKaigoKmosKClKaigoKmsoKCgpSmoqKClKaiooKUprKigoKUprKigoKUprKigoKUAAQesqKCgpSmogAKAoKUpqLCgpSmorKClAAGJqLCgpSmssKCgpSmsoKCgpSmosKCpqIACgKCpqKigpSmorKClKaiooKUAAQWosKClKai4oKUpqLCgpQACDaiwoKUpqLCgpQABBCiooKmooKCpqKigpSmooKClKKClKaiooKUpqLCgpSmoqKClAAEHrKigoKU")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.syscall;
@@ -131,7 +131,7 @@ public static partial class windows_package
     public partial struct IpAdapterUnicastAddress {}
     public partial struct IpAdapterWinsServerAddress {}
     public partial struct LUID {}
-    public partial struct LUID_AND_ATTRIBUTES {}
+    [GoBoxViews] public partial struct LUID_AND_ATTRIBUTES {}
     public partial struct LocalGroupUserInfo0 {}
     [GoValueClone("Module", "ExePath")] public partial struct ModuleEntry32 {}
     [GoValueClone("PathBuffer")] public partial struct MountPointReparseBuffer {}
@@ -156,7 +156,7 @@ public static partial class windows_package
     public partial struct TCP_INITIAL_RTO_PARAMETERS {}
     [GoValueClone("Groups")] public partial struct TOKEN_GROUPS {}
     public partial struct TOKEN_MANDATORY_LABEL {}
-    [GoValueClone("Privileges")] public partial struct TOKEN_PRIVILEGES {}
+    [GoBoxViews] [GoValueClone("Privileges")] public partial struct TOKEN_PRIVILEGES {}
     public partial struct TRUSTEE {}
     public partial struct TokenType {}
     public partial struct UserInfo1 {}

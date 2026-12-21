@@ -9,7 +9,7 @@ using path;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var (path, err) = os.Executable();
     fmt.Println("error is nil:", err == nil);
     if (err != nil) {

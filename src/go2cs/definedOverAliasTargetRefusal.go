@@ -14,7 +14,7 @@
 // alias's spelling instead, each was a wrapper struct that cannot be called or have its fields read (CS0149,
 // CS1061). Rather than convert such a package to C# that does not compile, the conversion refuses it, naming each
 // declaration (GO2CS2023). Slice, array, map and chan targets convert (emitDefinedOverAliasTarget), a pointer target
-// declares the pointer class from its go/types target (visitIdent's definedOverNamedPointer), and an interface target
+// declares the pointer struct from its go/types target (visitIdent's definedOverNamedPointer), and an interface target
 // converts too (a `global using`, visitTypeSpec).
 
 package main

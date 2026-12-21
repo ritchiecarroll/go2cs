@@ -23,7 +23,7 @@ partial struct L3 {
     /*embed*/ public ForeignNamedPointerFieldIface.innerlib_package.Inner Inner;
 }
 
-internal static void write(Δio.Writer w, @string s) { w.Write(slice<byte>(s)); }
+internal static partial void write(Δio.Writer w, @string s) { w.Write(slice<byte>(s)); }
 
 internal static void main() {
     var (p1, in1) = plib.NewP1();

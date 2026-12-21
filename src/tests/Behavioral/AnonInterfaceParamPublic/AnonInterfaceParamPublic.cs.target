@@ -16,7 +16,7 @@ public partial interface Report_r /*dyn*/ {
     @string Label();
 }
 
-public static @string Report(Report_r r) {
+public static partial @string Report(Report_r r) {
     return r.Name() + ","u8 + r.Label();
 }
 
@@ -24,7 +24,7 @@ internal partial interface report_r /*dyn*/ {
     @string Label();
 }
 
-internal static @string report(report_r r) { return r.Label(); }
+internal static partial @string report(report_r r) { return r.Label(); }
 
 internal static void main() {
     fmt.Println(Report(new named("a")));

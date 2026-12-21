@@ -23,7 +23,7 @@ internal static void child() {
     Δos.Stdin.Read(release[..]);
 }
 
-internal static void parent() {
+internal static partial void parent() {
     var cmd = exec.Command(Δos.Args[0]);
     cmd.Env = append(Δos.Environ(), (@string)"EOF_BARRIER_CHILD=1");
     var (stdin, err) = cmd.StdinPipe();

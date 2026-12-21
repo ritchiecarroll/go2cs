@@ -85,7 +85,7 @@ namespace go;
 
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(ж<>.DebugView))]
-public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
+public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
 {
     // The debugger's view (DebuggerTypeProxy): the pointee, or null for the nil pointer -- reading a nil
     // box's Value would be Go's nil dereference, which a debugger must never trigger.
@@ -984,6 +984,24 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         }
     }
 
+    bool IUntypedSlotAccess.TryStoreOneWord(object? carried, nuint word)
+    {
+        if (IsNilPointer)
+            return false;
+
+        if (word == 0)
+        {
+            ValueSlot = default!;
+            return true;
+        }
+
+        if (InterfaceHeaders.OneWordValueOf(carried, word) is not { } value || InterfaceHeaders.OneWordValueAs(value, typeof(T)) is not T typed)
+            return false;
+
+        ValueSlot = typed;
+        return true;
+    }
+
     bool IUntypedSlotAccess.TryLoadThrough(out object? value)
     {
         if (IsNilPointer)
@@ -1116,6 +1134,11 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
     /// </summary>
     public static ж<T> NilBox { get; } = new StandardBox<T>(nil);
 
+    // The box is its own core pointer (ICorePointer): `(*T)(p)` with p a ж<T> is p, and `P(q)` with P = *T is q.
+    ж<T> ICorePointer<ж<T>, T>.Box => this;
+
+    static ж<T> ICorePointer<ж<T>, T>.FromBox(ж<T> box) => box;
+
     public static implicit operator ж<T>(NilType _)
     {
         // The canonical instance, not a fresh box — see NilBox.
@@ -1208,7 +1231,7 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         // registered there last may be the inner value's: `(*S)(p)` after a reflect-minted `&s.A` resolves the field
         // box. A live registrant that the number still names and whose pointee type IS T is the alias, as above.
         if (resolved is not null &&
-            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>) is ж<T> shared)
+            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>, acceptByTypeAlone: true) is ж<T> shared)
         {
             if (Q44RegistryCensus.Enabled)
                 Q44RegistryCensus.Arm1();
@@ -1487,6 +1510,16 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
 
     // The interior-alias step's one call shape, shared by both refusal arms: walk, record the path
     // shape when the census is on, and answer the alias box or null (today's refusal stands).
+    /// <summary>
+    /// The field at Go offset <paramref name="offset"/> of the Go object an ORDER TOKEN names, as a box of
+    /// <typeparamref name="T"/>: the object's own field there, where one of this type sits at that offset (the interior
+    /// walk the token-arithmetic arm of FromNumber takes), else null. A token names no memory, so this is the only answer a
+    /// field of a view over it has (FieldRefBox.NativeFieldAt): `(*withIP)(unsafe.Pointer(&w)).b` over a `withPT` w, whose
+    /// reference field has no address, reads w.b, as Go does (COORD 005734Z NIT 3a, the A-reviewer's RD7).
+    /// </summary>
+    internal static ж<T>? TokenField(nuint token, nuint offset) =>
+        ManagedPointerTokens.ResolveWhere(token, box => resolveInterior(box, offset, fromArm3: false)) as ж<T>;
+
     private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
     {
         object? alias = GoReflect.ResolveInteriorAlias(baseBox, offset, typeof(T), out string shape, out object? scalarTerminal);

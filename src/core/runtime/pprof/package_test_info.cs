@@ -94,10 +94,10 @@ public static partial class pprof_internal_test_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("T")] partial class TestGoroutineProfileConcurrency_T {}
-    [GoLocalName("T")] partial class TestGoroutineProfileIssue74090_T {}
     [GoValueClone("pad")] partial struct Obj32 {}
     [GoLocalName("TestCase")] partial struct TestBlockProfile_TestCase {}
+    [GoLocalName("T")] partial struct TestGoroutineProfileConcurrency_T {}
+    [GoLocalName("T")] partial struct TestGoroutineProfileIssue74090_T {}
     [GoValueClone("x")] partial struct allocateTransient1M_type {}
     [GoLocalName("nkey")] partial struct containsCountsLabels_nkey {}
     [GoValueClone("buf")] partial struct opAlloc {}

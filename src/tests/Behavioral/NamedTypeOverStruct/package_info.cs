@@ -78,13 +78,13 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct @base {}
     internal partial struct @file {}
-    internal partial struct box {}
+    [GoBoxViews] internal partial struct box {}
     internal partial struct ctxt {}
-    internal partial struct derived {}
+    [GoBoxViews] internal partial struct derived {}
     internal partial struct inner {}
     internal partial struct mixed {}
-    internal partial struct shadowed {}
-    internal partial struct wrapper {}
+    [GoBoxViews] internal partial struct shadowed {}
+    [GoBoxViews] internal partial struct wrapper {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

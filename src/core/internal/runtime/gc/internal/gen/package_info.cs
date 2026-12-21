@@ -40,8 +40,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Array<,>), typeof(Value))]
 [assembly: GoImplement(typeof(Ptr<,>), typeof(Value))]
-[assembly: GoImplement(typeof(go.@internal.runtime.gc.@internal.gen_package.Array<,>), typeof(Value))]
 [assembly: GoImplement<@void, Value>]
 [assembly: GoImplement<Mask64, Value>(Pointer = true)]
 [assembly: GoImplement<Mask64, Value>]

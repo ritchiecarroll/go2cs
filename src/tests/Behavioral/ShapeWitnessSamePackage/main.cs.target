@@ -65,7 +65,7 @@ partial struct Index<T, TΔNamed>
     internal slice<T> entries;
 }
 
-internal static @string nameOf<T, TΔNamed>(T x)
+internal static partial @string nameOf<T, TΔNamed>(T x)
     where TΔNamed : struct, NamedΔshape<T>
 { return TΔNamed.Name(x); }
 
@@ -107,7 +107,7 @@ partial struct Ptr<T>
     internal nint off;
 }
 
-internal static @string kind<T>(this Ptr<T> _)
+internal static partial @string kind<T>(this Ptr<T> _)
     where T : Value
 {
     T x = builtin.GoZero<T>();
@@ -120,7 +120,7 @@ partial struct Array<T, TΔValue>
     internal slice<T> vals;
 }
 
-internal static @string kind<T, TΔValue>(this Array<T, TΔValue> _)
+internal static partial @string kind<T, TΔValue>(this Array<T, TΔValue> _)
     where TΔValue : struct, ValueΔshape<T>
 {
     T x = builtin.GoZero<T>();
@@ -244,7 +244,7 @@ internal static void Stamp(this ref memSrc m, params ꓸꓸꓸstring partsʗp) {
 
 internal static void stampFirst(slice<@string> dst, @string v) { dst[0] = v; }
 
-public static slice<T> StampThrough<T, TΔSource>(T s, slice<@string> parts)
+public static partial slice<T> StampThrough<T, TΔSource>(T s, slice<@string> parts)
     where TΔSource : struct, SourceΔshape<T>
 {
     s = s.ΔCopy();

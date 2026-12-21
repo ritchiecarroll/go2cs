@@ -42,78 +42,114 @@ public class NamedPointerAssignabilityTests
     // so the stand-ins reproduce them literally rather than approximating.
 
     [GoType("ж<nint>")]
-    private sealed class ptrAlias : IPointer<nint>, INilPointer
+    private struct ptrAlias : IPointer<nint>, ICorePointer<ptrAlias, nint>, INilPointer, System.IEquatable<ptrAlias>
     {
         private readonly ж<nint> m_value;
-
         public ptrAlias(ж<nint> value) => m_value = value;
-
         public ptrAlias(NilType _) => m_value = default!;
-
-        public ref nint Value => ref m_value.Value;
-
+        internal static ptrAlias NilInstance => default;
+        public bool Equals(ptrAlias other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is ptrAlias other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(ptrAlias left, ptrAlias right) => left.m_value == right.m_value;
+        public static bool operator !=(ptrAlias left, ptrAlias right) => !(left == right);
+        public static bool operator ==(ptrAlias value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(ptrAlias value, NilType _) => !(value == nil);
+        public static implicit operator ptrAlias(ж<nint> value) => new(value);
+        public static implicit operator ж<nint>(ptrAlias value) => value.m_value;
+        public ref nint Value => ref (m_value ?? global::go.ж<nint>.NilBox).Value;
+        public ref nint ValueSlot => ref m_value.ValueSlot;
         public bool IsNull => m_value is null || m_value.IsNull;
-
         public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
-
-        public ж<TElem> of<TElem>(FieldRefFunc<TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-
-        public ж<TElem> of<TElem>(FieldRefFunc<nint, TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-
-        public ж<TElem> at<TElem>(nint index) => m_value.at<TElem>(index);
-
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<nint>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<nint>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<nint>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<nint>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<nint>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<nint>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).WriteReflectSlot(value);
         static nint IPointer<nint>.operator ~(IPointer<nint> value) => value.Value;
+        ж<nint> ICorePointer<ptrAlias, nint>.Box => m_value;
+        static ptrAlias ICorePointer<ptrAlias, nint>.FromBox(ж<nint> box) => new(box);
+        public ж<TElem> of<TElem>(FieldRefFunc<TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
+        public ж<TElem> of<TElem>(FieldRefFunc<nint, TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
+        public ж<TElem> at<TElem>(nint index) => m_value.at<TElem>(index);
     }
 
     // A SECOND named pointer type over the very same underlying — the negative control. Go refuses
     // `otherPtrAlias -> ptrAlias` in both directions (both named), and the bridge must too.
     [GoType("ж<nint>")]
-    private sealed class otherPtrAlias : IPointer<nint>, INilPointer
+    private struct otherPtrAlias : IPointer<nint>, ICorePointer<otherPtrAlias, nint>, INilPointer, System.IEquatable<otherPtrAlias>
     {
         private readonly ж<nint> m_value;
-
         public otherPtrAlias(ж<nint> value) => m_value = value;
-
         public otherPtrAlias(NilType _) => m_value = default!;
-
-        public ref nint Value => ref m_value.Value;
-
+        internal static otherPtrAlias NilInstance => default;
+        public bool Equals(otherPtrAlias other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is otherPtrAlias other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(otherPtrAlias left, otherPtrAlias right) => left.m_value == right.m_value;
+        public static bool operator !=(otherPtrAlias left, otherPtrAlias right) => !(left == right);
+        public static bool operator ==(otherPtrAlias value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(otherPtrAlias value, NilType _) => !(value == nil);
+        public static implicit operator otherPtrAlias(ж<nint> value) => new(value);
+        public static implicit operator ж<nint>(otherPtrAlias value) => value.m_value;
+        public ref nint Value => ref (m_value ?? global::go.ж<nint>.NilBox).Value;
+        public ref nint ValueSlot => ref m_value.ValueSlot;
         public bool IsNull => m_value is null || m_value.IsNull;
-
         public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
-
-        public ж<TElem> of<TElem>(FieldRefFunc<TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-
-        public ж<TElem> of<TElem>(FieldRefFunc<nint, TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-
-        public ж<TElem> at<TElem>(nint index) => m_value.at<TElem>(index);
-
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<nint>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<nint>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<nint>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<nint>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<nint>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<nint>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).WriteReflectSlot(value);
         static nint IPointer<nint>.operator ~(IPointer<nint> value) => value.Value;
+        ж<nint> ICorePointer<otherPtrAlias, nint>.Box => m_value;
+        static otherPtrAlias ICorePointer<otherPtrAlias, nint>.FromBox(ж<nint> box) => new(box);
+        public ж<TElem> of<TElem>(FieldRefFunc<TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
+        public ж<TElem> of<TElem>(FieldRefFunc<nint, TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
+        public ж<TElem> at<TElem>(nint index) => m_value.at<TElem>(index);
     }
 
     // `type P *uintptr`, for the N5 M-guard below.
     [GoType("ж<uintptr>")]
-    private sealed class uintptrPtrAlias : IPointer<uintptr>, INilPointer
+    private struct uintptrPtrAlias : IPointer<uintptr>, ICorePointer<uintptrPtrAlias, uintptr>, INilPointer, System.IEquatable<uintptrPtrAlias>
     {
         private readonly ж<uintptr> m_value;
-
         public uintptrPtrAlias(ж<uintptr> value) => m_value = value;
-
         public uintptrPtrAlias(NilType _) => m_value = default!;
-
-        public ref uintptr Value => ref m_value.Value;
-
+        internal static uintptrPtrAlias NilInstance => default;
+        public bool Equals(uintptrPtrAlias other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is uintptrPtrAlias other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(uintptrPtrAlias left, uintptrPtrAlias right) => left.m_value == right.m_value;
+        public static bool operator !=(uintptrPtrAlias left, uintptrPtrAlias right) => !(left == right);
+        public static bool operator ==(uintptrPtrAlias value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(uintptrPtrAlias value, NilType _) => !(value == nil);
+        public static implicit operator uintptrPtrAlias(ж<uintptr> value) => new(value);
+        public static implicit operator ж<uintptr>(uintptrPtrAlias value) => value.m_value;
+        public ref uintptr Value => ref (m_value ?? global::go.ж<uintptr>.NilBox).Value;
+        public ref uintptr ValueSlot => ref m_value.ValueSlot;
         public bool IsNull => m_value is null || m_value.IsNull;
-
         public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
-
-        public ж<TElem> of<TElem>(FieldRefFunc<TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-
-        public ж<TElem> of<TElem>(FieldRefFunc<uintptr, TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
-
-        public ж<TElem> at<TElem>(nint index) => m_value.at<TElem>(index);
-
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<uintptr>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<uintptr>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<uintptr>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<uintptr>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<uintptr>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<uintptr>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<uintptr>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<uintptr>.NilBox)).WriteReflectSlot(value);
         static uintptr IPointer<uintptr>.operator ~(IPointer<uintptr> value) => value.Value;
+        ж<uintptr> ICorePointer<uintptrPtrAlias, uintptr>.Box => m_value;
+        static uintptrPtrAlias ICorePointer<uintptrPtrAlias, uintptr>.FromBox(ж<uintptr> box) => new(box);
+        public ж<TElem> of<TElem>(FieldRefFunc<TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
+        public ж<TElem> of<TElem>(FieldRefFunc<uintptr, TElem> fieldRefFunc) => m_value.of(fieldRefFunc);
+        public ж<TElem> at<TElem>(nint index) => m_value.at<TElem>(index);
     }
 
     // The shape of core/unsafe's `Pointer` (`public class Pointer : StandardBox<uintptr>,

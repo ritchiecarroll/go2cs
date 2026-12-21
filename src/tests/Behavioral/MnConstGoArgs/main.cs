@@ -8,7 +8,7 @@ partial class main_package {
 
 internal static Func<bool> onScheduler;
 
-internal static bool scheduled() {
+internal static partial bool scheduled() {
     if (onScheduler == nil) {
         return true;
     }

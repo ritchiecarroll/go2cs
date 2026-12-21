@@ -33,7 +33,7 @@ partial interface Bumper<S> :
     void Bump();
 }
 
-public static nint PosTwice<S, NΔBumper>(ж<S> n)
+public static partial nint PosTwice<S, NΔBumper>(ж<S> n)
     /* where N : Bumper[S] (erased: N renders as ж<S>) */
     where NΔBumper : struct, BumperΔshape<ж<S>, S>
 {
@@ -56,7 +56,7 @@ public partial interface Describe_N<S> /*dyn*/ :
     // Derived operators: none
 }
 
-public static @string Describe<S, NΔDescribe_N>(ж<S> n)
+public static partial @string Describe<S, NΔDescribe_N>(ж<S> n)
     /* where N : Describe_N<S> (erased: N renders as ж<S>) */
     where NΔDescribe_N : struct, Describe_NΔshape<ж<S>, S>
 {
@@ -85,7 +85,7 @@ public static any Methodless<S>(ж<S> p)
     /* where P : *S (erased: P renders as ж<S>) */
 { return p.OrTypedNil(); }
 
-internal static void main() {
+internal static partial void main() {
     var l = Ꮡ(new Lit(v: 3));
     fmt.Println("posTwice", PosTwice<Lit, LitжBumperΔshape>(l), l.v);
     fmt.Println("forward", Forward<Lit, LitжBumperΔshape>(l), l.v);

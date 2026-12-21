@@ -26,7 +26,7 @@ partial interface IntGetter {
 
 internal static Nower<T> conv<T>(ifc.Getter<T> b) { return ifc_GetterᴠNower<T>.ᐧFrom(b); }
 
-internal static void main() {
+internal static partial void main() {
     ifc.Getter<nint> b = new clock_RealᴠGetter(new clock.Real(V: 1));
     ifc.Getter<@string> s = new clock_TextᴠGetter(new clock.Text(S: "two"));
     ifc.Getter<clock.ID> d = new clock_StampᴠGetter(new clock.Stamp(V: 3));

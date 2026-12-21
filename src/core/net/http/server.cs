@@ -3594,7 +3594,7 @@ internal static partial error Serve⁔(/*this*/ ж<Server> Ꮡs, net.Listener l�
 
     var origListener = l;
     l = new onceCloseListenerжListener(Ꮡ(new onceCloseListener(Listener: l)));
-    defer(() => Ꮡl.ValueSlot.Close(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡl.ValueSlot, ref ᒐ);
 
     {
         var err = Ꮡs.setupHTTP2_Serve(); if (err != nil) {

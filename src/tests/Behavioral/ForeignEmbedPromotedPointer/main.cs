@@ -17,7 +17,7 @@ partial struct W {
     /*embed*/ public ForeignEmbedPromotedPointer.lib_package.V V;
 }
 
-internal static void main() {
+internal static partial void main() {
     var u = Ꮡ(new U(label: "u"));
 
     lib.Named named = new UжNamed(u);

@@ -13,16 +13,16 @@ internal static @string Run⁔(/*this*/ T _) { return "method"; }
 
 public static @string Run() { return "func"; }
 
-internal static @string use(Func<@string> f) { return f(); }
+internal static partial @string use(Func<@string> f) { return f(); }
 
-internal static @string show(any v) {
+internal static partial @string show(any v) {
     var t = reflect.TypeOf(v);
     return fmt.Sprintf("%s in=%d out=%d"u8, t.Kind(), t.NumIn(), t.NumOut());
 }
 
 internal static any retAny() { return Run; }
 
-internal static void main() {
+internal static partial void main() {
     var a = Run;
     Func<@string> b = Run;
     fmt.Println("same := ", a(), "| var = ", b());

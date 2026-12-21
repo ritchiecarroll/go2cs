@@ -252,7 +252,7 @@ build time. Give it the same version as your other `go.*` packages, for example:
      with every method and two interfaces the consumer declares (Namer, and generic Source[T]). Without go.gen:
      Namer ok=False, Source[int] ok=False, and thing.(Namer) panics "interface conversion"; the build exits 0 with no
      warning. With go.gen (PrivateAssets="all"): all three match Go. The -recurse=nuget emission:
-     src/go2cs/projectFileWriter.go:426 `<PackageReference Include="go.gen" Version="$(GoStdLibVersion)" PrivateAssets="all" />`. -->
+     src/go2cs/projectFileWriter.go:428 `<PackageReference Include="go.gen" Version="$(GoStdLibVersion)" PrivateAssets="all" />`. -->
 
 ## Numbers
 
@@ -328,8 +328,8 @@ shortest exact text.
 `fmt.Sprintf("%v", x)` gives the Go text of any value as an `@string`. Converted Go code's `print` and `println`
 print a named value's underlying value and a pointer's address, as in Go, never its `String()`. That holds for a
 type-parameter value in generic code too.
-<!-- A pointer: src/core/golib/builtin.cs:3506 (`IPrintPointer pointer => pointer.PrintPointer(),`).
-     Every other value: src/core/golib/builtin.cs:3507 (`_ => GoPrintText.Text(arg) ?? arg.ToString()`).
+<!-- A pointer: src/core/golib/builtin.cs:3518 (`IPrintPointer pointer => pointer.PrintPointer(),`).
+     Every other value: src/core/golib/builtin.cs:3519 (`_ => GoPrintText.Text(arg) ?? arg.ToString()`).
      The run-time unwrap of a named basic type:
      src/core/golib/GoPrintText.cs:31 (`GoReflect.TryUnwrapWrapperValue(value, out object? underlying)`).
      Guard:

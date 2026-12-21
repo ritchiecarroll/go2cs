@@ -10,7 +10,7 @@ public partial struct point {
     public @string IsNull;
 }
 
-partial class Value /*ж<point>*/;
+partial struct Value /*ж<point>*/;
 
 internal static void set(Value v, nint n) {
     v.X = n;

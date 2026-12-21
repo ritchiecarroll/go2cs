@@ -6699,8 +6699,10 @@ partial class runtime_package
         while (referent is IInterfaceAdapter { Value: not null } adapter)
             referent = adapter.Value;
 
+        // golib's one unwrap rule (GoFuncPair.Underlying): a defined func type's conversion `Fn(f)` is a delegate over
+        // f's Invoke, and the function it names is f's, as in Go.
         if (referent is Delegate d)
-            return goFrameName(d.Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
+            return goFrameName(global::go.golib.GoFuncPair.Underlying(d).Method, StackFrame.OFFSET_UNKNOWN, out _, unbound: !ManagedPointerTokens.IsMethodValue(d));
 
         // THE FALLBACK, and it is why this increment is two changes rather than one. A delegate's
         // token is now derived from its TARGET METHOD, so two method values of one method share a
@@ -7669,3 +7671,7 @@ partial class runtime_package
     // end of the class, so it moves no cited line above it.
     public static nint SetMaxThreadsManaged(nint @in) => global::go.golib.GoScheduler.SetMaxThreads(@in);
 }
+
+// This file takes field views of metricData and the emission does not, so its stamp is this file's
+// (the converter stamps the types its emission views).
+partial class runtime_package { [GoBoxViews] partial struct metricData {} }

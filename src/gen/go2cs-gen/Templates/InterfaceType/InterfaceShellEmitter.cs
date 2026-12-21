@@ -252,17 +252,20 @@ internal sealed class InterfaceShellEmitter
 
                               private static readonly {{bareName}}ByPtr? s_{{bareName}}ByPtr;
                               private static readonly {{bareName}}ByVal? s_{{bareName}}ByVal;
+                              private static readonly global::System.Reflection.MethodInfo? s_{{bareName}}ByValMethod;
 
                               [global::System.Diagnostics.DebuggerNonUserCode]
                               public {{method.ReturnType}} {{method.GetSignature(false)}}
                               {
                                   // Go's *T method set prefers the pointer-receiver overload and otherwise
                                   // calls the value-receiver method on the CURRENT pointee (Go copies the
-                                  // value at the call, so the deref happens here, not at construction).
+                                  // value at the call, so the deref happens here, not at construction). A nil
+                                  // pointer is Go's panic for a value method called through one: panicwrap
+                                  // for a method the type declares, the nil-pointer fault for a promoted one.
                                   if (m_target{{TempVarMarker}}_is_ptr && s_{{bareName}}ByPtr is not null)
                                       {{returnStatement}}s_{{bareName}}ByPtr(m_target{{TempVarMarker}}_ptr!{{callParameters}});
                                   else
-                                      {{returnStatement}}s_{{bareName}}ByVal!(m_target{{TempVarMarker}}_is_ptr ? m_target{{TempVarMarker}}_ptr!.Value : m_target{{TempVarMarker}}{{callParameters}});
+                                      {{returnStatement}}s_{{bareName}}ByVal!(m_target{{TempVarMarker}}_is_ptr ? global::go.GoReflect.ValueMethodPointee(m_target{{TempVarMarker}}_ptr, s_{{bareName}}ByValMethod!) : m_target{{TempVarMarker}}{{callParameters}});
                               }
                       """);
             }
@@ -304,6 +307,7 @@ internal sealed class InterfaceShellEmitter
                                   global::go.AdapterBinder.ResolveReceiverMethods(typeof({{TypeTTarget}}), "{{bareName}}", out byPtr{{TempVarMarker}}, out byVal{{TempVarMarker}});
                                   s_{{bareName}}ByPtr = byPtr{{TempVarMarker}} is null ? null : byPtr{{TempVarMarker}}.CreateStaticDelegate(typeof({{bareName}}ByPtr)) as {{bareName}}ByPtr;
                                   s_{{bareName}}ByVal = byVal{{TempVarMarker}} is null ? null : byVal{{TempVarMarker}}.CreateStaticDelegate(typeof({{bareName}}ByVal)) as {{bareName}}ByVal;
+                                  s_{{bareName}}ByValMethod = byVal{{TempVarMarker}};
                                   boundByPtr{{TempVarMarker}} &= s_{{bareName}}ByPtr is not null || s_{{bareName}}ByVal is not null;
                                   boundByVal{{TempVarMarker}} &= s_{{bareName}}ByVal is not null;
                       """);

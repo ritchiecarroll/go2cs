@@ -111,7 +111,7 @@ public static partial class asmgen_package
 
     // <TypeAccessibility>
     public partial struct Arch {}
-    public partial struct Asm {}
+    [GoBoxViews] public partial struct Asm {}
     public partial struct Carry {}
     public partial struct Func {}
     public partial struct Hint {}

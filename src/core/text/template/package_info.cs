@@ -116,7 +116,7 @@ public static partial class template_package
     internal partial struct writeError {}
     public partial struct ExecError {}
     public partial struct FuncMap {}
-    public partial struct Template {}
+    [GoBoxViews] public partial struct Template {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

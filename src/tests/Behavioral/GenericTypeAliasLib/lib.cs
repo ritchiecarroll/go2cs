@@ -35,7 +35,7 @@ public static T Sum<T>(slice<T> xs)
     return s;
 }
 
-public static T Twice<T>(Func<T, T> m, T v) { return m(m(v)); }
+public static partial T Twice<T>(Func<T, T> m, T v) { return m(m(v)); }
 
 public static Word Label(Word w) { return "<"u8 + w + ">"u8; }
 

@@ -108,7 +108,7 @@ public static partial class main_package
     public partial interface I {}
     [GoValueClone("arr")] public partial struct AC {}
     public partial struct AD {}
-    [GoValueClone("AC")] public partial struct AE {}
+    [GoBoxViews] [GoValueClone("AC")] public partial struct AE {}
     [GoValueClone("inner")] public partial struct AV {}
     public partial struct AW {}
     public partial struct B {}
@@ -118,8 +118,8 @@ public static partial class main_package
     public partial struct N {}
     public partial struct S {}
     public partial struct SI {}
-    public partial struct V {}
-    public partial struct VI {}
+    [GoBoxViews] public partial struct V {}
+    [GoBoxViews] public partial struct VI {}
     public partial struct VN {}
     public partial struct W {}
     public partial struct WI {}

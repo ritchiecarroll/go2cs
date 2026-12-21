@@ -1381,7 +1381,7 @@ internal static Action fn3 = [GoFunc("init.func1")] () => {
 partial struct self {
 }
 
-partial class Loop /*ж<Loop>*/;
+partial struct Loop /*ж<Loop>*/;
 
 internal static readonly ж<Loop> Ꮡloop1 = new StaticBox<Loop>(default(Loop));
 internal static ref Loop loop1 => ref ((StaticBox<Loop>)Ꮡloop1).ValueSlot;
@@ -4097,7 +4097,7 @@ public static void TestPtrTo(ж<Δtesting.T> t) {
     }
 }
 
-internal partial class TestPtrToGC_T /*ж<uintptr>*/;
+internal partial struct TestPtrToGC_T /*ж<uintptr>*/;
 
 public static void TestPtrToGC(ж<Δtesting.T> t) {
     var xᴷ = new stackAppend<any>(moves: true);
@@ -5504,8 +5504,8 @@ partial struct MyStruct2 {
 }
 partial struct MyString /*@string*/;
 partial struct MyBytes /*[]byte*/;
-/*[0]*/ partial class MyBytesArrayPtr0 /*ж<array<byte>>*/;
-/*[4]*/ partial class MyBytesArrayPtr /*ж<array<byte>>*/;
+/*[0]*/ partial struct MyBytesArrayPtr0 /*ж<array<byte>>*/;
+/*[4]*/ partial struct MyBytesArrayPtr /*ж<array<byte>>*/;
 partial struct MyBytesArray0 /*[0]byte*/;
 partial struct MyBytesArray /*[4]byte*/;
 partial struct MyRunes /*[]int32*/;
@@ -6482,7 +6482,7 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
     checkSameType(t, ArrayOf(5, TypeOf((TestArrayOf_T)1)), new TestArrayOf_T[]{}.array(5));
 }
 
-internal partial class TestArrayOfGC_T /*ж<uintptr>*/;
+internal partial struct TestArrayOfGC_T /*ж<uintptr>*/;
 
 public static void TestArrayOfGC(ж<Δtesting.T> t) {
     var xᴷ = new stackAppend<any>(moves: true);
@@ -6679,7 +6679,7 @@ public static void TestSliceOverflow(ж<Δtesting.T> t) { GoFrame ᒐ = default;
     MakeSlice(st, (nint)l, (nint)l);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal partial class TestSliceOfGC_T /*ж<uintptr>*/;
+internal partial struct TestSliceOfGC_T /*ж<uintptr>*/;
 
 public static void TestSliceOfGC(ж<Δtesting.T> t) {
     var xᴷ = new stackAppend<any>(moves: true);
@@ -7086,7 +7086,7 @@ public static void TestStructOfExportRules(ж<Δtesting.T> t) {
     }
 }
 
-internal partial class TestStructOfGC_T /*ж<uintptr>*/;
+internal partial struct TestStructOfGC_T /*ж<uintptr>*/;
 
 public static void TestStructOfGC(ж<Δtesting.T> t) {
     var xᴷ = new stackAppend<any>(moves: true);
@@ -7764,7 +7764,7 @@ public static void TestChanOfDir(ж<Δtesting.T> t) {
     }
 }
 
-internal partial class TestChanOfGC_T /*ж<uintptr>*/;
+internal partial struct TestChanOfGC_T /*ж<uintptr>*/;
 
 public static void TestChanOfGC(ж<Δtesting.T> t) {
     var xᴷ = new stackAppend<any>(moves: true);
@@ -7835,7 +7835,7 @@ public static void TestMapOf(ж<Δtesting.T> t) {
     });
 }
 
-internal partial class TestMapOfGCKeys_T /*ж<uintptr>*/;
+internal partial struct TestMapOfGCKeys_T /*ж<uintptr>*/;
 
 public static void TestMapOfGCKeys(ж<Δtesting.T> t) {
     var xᴷ = new stackAppend<any>(moves: true);
@@ -7904,7 +7904,7 @@ public static void TestMapOfGCBigKey(ж<Δtesting.T> t) {
     }
 }
 
-internal partial class TestMapOfGCValues_T /*ж<uintptr>*/;
+internal partial struct TestMapOfGCValues_T /*ж<uintptr>*/;
 
 public static void TestMapOfGCValues(ж<Δtesting.T> t) {
     var xᴷ = new stackAppend<any>(moves: true);
@@ -9223,15 +9223,15 @@ internal partial struct TestExported_ΦExported /*dyn*/ {
 internal partial struct TestExported_φUnexported /*dyn*/ {
 }
 
-internal partial class TestExported_BigP /*ж<big>*/;
+internal partial struct TestExported_BigP /*ж<big>*/;
 
 internal partial struct TestExported_P /*num:nint*/;
 
-internal partial class TestExported_p /*ж<TestExported_P>*/;
+internal partial struct TestExported_p /*ж<TestExported_P>*/;
 
-internal partial class TestExported_P2 /*ж<TestExported_P>*/;
+internal partial struct TestExported_P2 /*ж<TestExported_P>*/;
 
-internal partial class TestExported_p3 /*ж<TestExported_P>*/;
+internal partial struct TestExported_p3 /*ж<TestExported_P>*/;
 
 internal partial struct TestExported_exportTest /*dyn*/ {
     internal any v;

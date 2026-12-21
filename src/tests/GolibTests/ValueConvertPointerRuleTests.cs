@@ -36,46 +36,106 @@ public class ValueConvertPointerRuleTests
     }
 
     [GoType("ж<nint>")]
-    private sealed class P : IPointer<nint>, INilPointer
+    private struct P : IPointer<nint>, ICorePointer<P, nint>, INilPointer, System.IEquatable<P>
     {
         private readonly ж<nint> m_value;
         public P(ж<nint> value) => m_value = value;
         public P(NilType _) => m_value = default!;
-        internal static P NilInstance { get; } = new(nil);
-        internal ж<nint> Box => m_value;
-        public ref nint Value => ref m_value.Value;
+        internal static P NilInstance => default;
+        public bool Equals(P other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is P other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(P left, P right) => left.m_value == right.m_value;
+        public static bool operator !=(P left, P right) => !(left == right);
+        public static bool operator ==(P value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(P value, NilType _) => !(value == nil);
+        public static implicit operator P(ж<nint> value) => new(value);
+        public static implicit operator ж<nint>(P value) => value.m_value;
+        public ref nint Value => ref (m_value ?? global::go.ж<nint>.NilBox).Value;
+        public ref nint ValueSlot => ref m_value.ValueSlot;
         public bool IsNull => m_value is null || m_value.IsNull;
         public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<nint>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<nint>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<nint>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<nint>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<nint>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<nint>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).WriteReflectSlot(value);
         static nint IPointer<nint>.operator ~(IPointer<nint> value) => value.Value;
+        ж<nint> ICorePointer<P, nint>.Box => m_value;
+        static P ICorePointer<P, nint>.FromBox(ж<nint> box) => new(box);
+        internal ж<nint> Box => m_value;
     }
 
     [GoType("ж<nint>")]
-    private sealed class Q : IPointer<nint>, INilPointer
+    private struct Q : IPointer<nint>, ICorePointer<Q, nint>, INilPointer, System.IEquatable<Q>
     {
         private readonly ж<nint> m_value;
         public Q(ж<nint> value) => m_value = value;
         public Q(NilType _) => m_value = default!;
-        internal static Q NilInstance { get; } = new(nil);
-        internal ж<nint> Box => m_value;
-        public ref nint Value => ref m_value.Value;
+        internal static Q NilInstance => default;
+        public bool Equals(Q other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is Q other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(Q left, Q right) => left.m_value == right.m_value;
+        public static bool operator !=(Q left, Q right) => !(left == right);
+        public static bool operator ==(Q value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(Q value, NilType _) => !(value == nil);
+        public static implicit operator Q(ж<nint> value) => new(value);
+        public static implicit operator ж<nint>(Q value) => value.m_value;
+        public ref nint Value => ref (m_value ?? global::go.ж<nint>.NilBox).Value;
+        public ref nint ValueSlot => ref m_value.ValueSlot;
         public bool IsNull => m_value is null || m_value.IsNull;
         public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<nint>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<nint>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<nint>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<nint>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<nint>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<nint>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<nint>.NilBox)).WriteReflectSlot(value);
         static nint IPointer<nint>.operator ~(IPointer<nint> value) => value.Value;
+        ж<nint> ICorePointer<Q, nint>.Box => m_value;
+        static Q ICorePointer<Q, nint>.FromBox(ж<nint> box) => new(box);
+        internal ж<nint> Box => m_value;
     }
 
     // reflect's TestPtrToGC family: `type T *uintptr`.
     [GoType("ж<uintptr>")]
-    private sealed class T : IPointer<uintptr>, INilPointer
+    private struct T : IPointer<uintptr>, ICorePointer<T, uintptr>, INilPointer, System.IEquatable<T>
     {
         private readonly ж<uintptr> m_value;
         public T(ж<uintptr> value) => m_value = value;
         public T(NilType _) => m_value = default!;
-        internal static T NilInstance { get; } = new(nil);
-        internal ж<uintptr> Box => m_value;
-        public ref uintptr Value => ref m_value.Value;
+        internal static T NilInstance => default;
+        public bool Equals(T other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is T other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(T left, T right) => left.m_value == right.m_value;
+        public static bool operator !=(T left, T right) => !(left == right);
+        public static bool operator ==(T value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(T value, NilType _) => !(value == nil);
+        public static implicit operator T(ж<uintptr> value) => new(value);
+        public static implicit operator ж<uintptr>(T value) => value.m_value;
+        public ref uintptr Value => ref (m_value ?? global::go.ж<uintptr>.NilBox).Value;
+        public ref uintptr ValueSlot => ref m_value.ValueSlot;
         public bool IsNull => m_value is null || m_value.IsNull;
         public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<uintptr>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<uintptr>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<uintptr>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<uintptr>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<uintptr>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<uintptr>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<uintptr>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<uintptr>.NilBox)).WriteReflectSlot(value);
         static uintptr IPointer<uintptr>.operator ~(IPointer<uintptr> value) => value.Value;
+        ж<uintptr> ICorePointer<T, uintptr>.Box => m_value;
+        static T ICorePointer<T, uintptr>.FromBox(ж<uintptr> box) => new(box);
+        internal ж<uintptr> Box => m_value;
     }
 
     private static reflect.Type PointerToFloat64()
@@ -137,9 +197,10 @@ public class ValueConvertPointerRuleTests
         // Go: type P *int; type Q *int -- identical underlying types, cvtDirect.
         heap((nint)7, out ж<nint> n);
 
-        var q = reflect.ValueOf(new P(n)).Convert(reflect.TypeOf(Q.NilInstance)).Interface() as Q;
+        object? qValue = reflect.ValueOf(new P(n)).Convert(reflect.TypeOf(Q.NilInstance)).Interface();
 
-        Assert.IsNotNull(q, "a Q");
+        Assert.IsInstanceOfType(qValue, typeof(Q), "a Q");
+        var q = (Q)qValue!;
         Assert.AreSame(n, q.Box, "Q over the same box");
     }
 
@@ -149,24 +210,31 @@ public class ValueConvertPointerRuleTests
         // reflect's TestArrayOfGC family: ValueOf(p).Convert(tt) with p a *uintptr and tt `type T *uintptr`.
         heap((uintptr)5, out ж<uintptr> p);
 
-        var t = reflect.ValueOf(p).Convert(reflect.TypeOf(T.NilInstance)).Interface() as T;
+        object? tValue = reflect.ValueOf(p).Convert(reflect.TypeOf(T.NilInstance)).Interface();
 
-        Assert.IsNotNull(t, "a T");
+        Assert.IsInstanceOfType(tValue, typeof(T), "a T");
+        var t = (T)tValue!;
         Assert.AreSame(p, t.Box, "T over the same box");
     }
 
     [TestMethod]
-    public void APointerToAPointerConvertedToAPointerToANamedPointerKeepsItsRecordedRefusal()
+    public void APointerToAPointerConvertsToAPointerToANamedPointerAsGoAllowsIt()
     {
-        // reflect's TestPtrToGC: ValueOf(p).Convert(PointerTo(T)) with p a **uintptr. Go ALLOWS it (both unnamed, *uintptr
-        // and T of identical underlying type); the managed model cannot alias ж<ж<uintptr>> as ж<T> and refuses with Go's
-        // text, the boundary value_impl's pointer arm records. The cure leaves that boundary exactly where it was.
+        // reflect's TestPtrToGC: ValueOf(p).Convert(PointerTo(T)) with p a **uintptr, then Elem() read and Set. Go allows
+        // it (both unnamed, *uintptr and T of identical underlying type). The class wrapper could not alias ж<ж<uintptr>>
+        // as ж<T> and refused with Go's text; the struct over one box can, so *T is p seen as a pointer to a T.
         heap((uintptr)9, out ж<uintptr> inner);
         heap(inner, out ж<ж<uintptr>> p);
 
-        PanicException panic = Assert.ThrowsException<PanicException>(
-            () => reflect.ValueOf(p).Convert(reflect.PointerTo(reflect.TypeOf(T.NilInstance))), "Convert(**uintptr -> *T)");
+        reflect.Value elem = reflect.ValueOf(p).Convert(reflect.PointerTo(reflect.TypeOf(T.NilInstance))).Elem();
 
-        StringAssert.Contains(panic.Message, "cannot be converted", "Go's text");
+        object? read = elem.Interface();
+        Assert.IsInstanceOfType(read, typeof(T), "*(*T)(p) is a T");
+        Assert.AreSame(inner, ((T)read!).Box, "T over p's own pointee box");
+
+        heap((uintptr)11, out ж<uintptr> other);
+        elem.Set(reflect.ValueOf(new T(other)));
+        Assert.AreSame(other, p.Value, "a store through *T reaches p");
+        Assert.AreEqual((uintptr)11, p.Value.Value, "**p after the store");
     }
 }

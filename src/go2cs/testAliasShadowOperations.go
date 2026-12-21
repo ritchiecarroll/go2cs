@@ -761,17 +761,31 @@ func (v *Visitor) whiteboxBridgeNamedType(named *types.Named) (string, bool) {
 		name = getCoreSanitizedIdentifier(name)
 	}
 	if typeArgs := named.TypeArgs(); typeArgs != nil && typeArgs.Len() > 0 {
-		args := make([]string, typeArgs.Len())
-		for i := 0; i < typeArgs.Len(); i++ {
-			if proxyName, ok := v.constraintProxyArg(named, i); ok {
-				args[i] = proxyName
-			} else {
-				args[i] = v.getAliasQualifiedTypeName(typeArgs.At(i), false)
-			}
-		}
-		name += "[" + strings.Join(args, ", ") + "]"
+		name += "[" + strings.Join(v.whiteboxTypeArgs(named), ", ") + "]"
 	}
 	return "global::" + packageNamespace + "." + v.options.testInternalBridgeName + "." + name, true
+}
+
+// whiteboxTypeArgs renders a named type's type arguments for a reference across the white-box variants, as
+// getFullyQualifiedTypeName's own arms do: an erased pointer-method position drops, and a shape-witness carrier's
+// witnesses follow the declared arguments (a test file's values[item, *item] is values<item, itemжMarkerPtrΔshape>).
+func (v *Visitor) whiteboxTypeArgs(named *types.Named) []string {
+	typeArgs := named.TypeArgs()
+	args := make([]string, 0, typeArgs.Len())
+
+	for i := 0; i < typeArgs.Len(); i++ {
+		if shapeWitnessErasedPosition(named.Origin().Obj(), i) {
+			continue
+		}
+
+		if proxyName, ok := v.constraintProxyArg(named, i); ok {
+			args = append(args, proxyName)
+		} else {
+			args = append(args, v.getAliasQualifiedTypeName(typeArgs.At(i), false))
+		}
+	}
+
+	return append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, shapeWitnessGoQualified)...)
 }
 
 // whiteboxProductionObject reports a production declaration while converting the internal
@@ -798,15 +812,7 @@ func (v *Visitor) whiteboxProductionNamedType(named *types.Named) (string, bool)
 
 	name := getSanitizedIdentifier(obj.Name())
 	if typeArgs := named.TypeArgs(); typeArgs != nil && typeArgs.Len() > 0 {
-		args := make([]string, typeArgs.Len())
-		for i := 0; i < typeArgs.Len(); i++ {
-			if proxyName, ok := v.constraintProxyArg(named, i); ok {
-				args[i] = proxyName
-			} else {
-				args[i] = v.getAliasQualifiedTypeName(typeArgs.At(i), false)
-			}
-		}
-		name += "[" + strings.Join(args, ", ") + "]"
+		name += "[" + strings.Join(v.whiteboxTypeArgs(named), ", ") + "]"
 	}
 
 	// A C type cmd/cgo declared is a member of production's C pseudo-package class, not of its package class: the name

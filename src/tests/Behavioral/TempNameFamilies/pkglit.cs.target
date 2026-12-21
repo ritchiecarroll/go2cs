@@ -19,7 +19,7 @@ partial class main_package {
 
 }; }
 
-internal static void third() {
+internal static partial void third() {
     pkgLit((str)(@string)"t");
 }
 

@@ -534,6 +534,67 @@ func (v *Visitor) copyExprFacts(original, rebuilt ast.Expr) {
 	}
 }
 
+// unerasedCorePointerType reports the core pointer type of a type parameter with one core pointer type that is not
+// erased where it is met (typeParamCorePointer): its value is golib's ICorePointer, whose Box is that pointer.
+func (v *Visitor) unerasedCorePointerType(t types.Type) (*types.Pointer, bool) {
+	typeParam, ok := types.Unalias(t).(*types.TypeParam)
+
+	if !ok {
+		return nil, false
+	}
+
+	if _, erased := v.typeParamErased(typeParam); erased {
+		return nil, false
+	}
+
+	return typeParamCorePointer(typeParam)
+}
+
+// typeParamPointerCore reports the pointer a TYPE PARAMETER stands for: erased (paramPointerType) or with one core
+// pointer type (unerasedCorePointerType). A plain pointer is not one.
+func (v *Visitor) typeParamPointerCore(t types.Type) (*types.Pointer, bool) {
+	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
+		return nil, false
+	}
+
+	if pointer, ok := v.paramPointerType(t); ok {
+		return pointer, true
+	}
+
+	return v.unerasedCorePointerType(t)
+}
+
+// typeParamPointerToStruct reports whether expr is a type parameter, erased or with one core pointer type, whose
+// pointer is to a struct: the root of `&(*p).f` and `&(*p).in.f`, which pointerToStruct does not see, since a type
+// parameter's underlying type is its constraint.
+func (v *Visitor) typeParamPointerToStruct(expr ast.Expr) bool {
+	t := v.getType(expr, false)
+
+	pointer, ok := v.paramPointerType(t)
+
+	if _, isPointer := types.Unalias(t).(*types.Pointer); isPointer {
+		return false
+	}
+
+	if !ok {
+		pointer, ok = v.unerasedCorePointerType(t)
+	}
+
+	if !ok {
+		return false
+	}
+
+	_, isStruct := pointer.Elem().Underlying().(*types.Struct)
+
+	return isStruct
+}
+
+// corePointerBox is the box an ICorePointer operand holds, `(p?.Box)`: null-safe, because a zero-valued type parameter
+// is a C# null, and a primary expression a member can be taken on.
+func corePointerBox(rendered string) string {
+	return "(" + rendered + "?.Box)"
+}
+
 // pointerToStruct reports whether t is a pointer -- plain or a named pointer type -- to a struct.
 func pointerToStruct(t types.Type) bool {
 	if t == nil {
@@ -595,6 +656,15 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 			operandType := types.Unalias(v.getType(star.X, false))
 			pointerType, isBox := v.paramPointerType(operandType)
+
+			// A type parameter with one core pointer type that is not erased (`[P ~*T]`) holds its box behind golib's
+			// ICorePointer: `&*p` is that box, `(p?.Box)`, null when p is, so nilcheck panics as Go does.
+			if !isBox {
+				if _, core := v.unerasedCorePointerType(operandType); core {
+					operand := ast.Unparen(star.X)
+					return corePointerBox(memberOperand(operand, v.convExpr(operand, nil))) + ".nilcheck()"
+				}
+			}
 
 			if !isBox {
 				pointerType, _ = operandType.Underlying().(*types.Pointer)
@@ -694,7 +764,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			// `Ꮡ(value).of(…)` boxes a COPY of the struct, and every write through the result was
 			// lost -- for a plain `*T` and a named `type P *T` alike. A dereference that is itself a
 			// pointer (`&(*pprev).alllink` over a `**m`) keeps the deref-base arm below.
-			if star, ok := ast.Unparen(base).(*ast.StarExpr); ok && pointerToStruct(v.getType(star.X, false)) {
+			if star, ok := ast.Unparen(base).(*ast.StarExpr); ok && (pointerToStruct(v.getType(star.X, false)) || v.typeParamPointerToStruct(star.X)) {
 				base = star.X
 			}
 
@@ -740,6 +810,13 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 				}
 
 				_, baseIsStar = unwrapped.(*ast.StarExpr)
+
+				// A RECEIVE of a pointer, `(<-ch).base.inner`, renders as the postfix `ᐸꟷ(ch)`, which IS the box, so it
+				// takes the deref base's form. It fell to the struct arm's `Ꮡ(value)`, a box over a COPY of
+				// `(<-ch).base`, and a box method called through it wrote the copy.
+				if receive, ok := unwrapped.(*ast.UnaryExpr); ok && receive.Op == token.ARROW {
+					baseIsStar = true
+				}
 			}
 
 			if baseIsIdent || baseIsSelector || baseIsCall || baseIsConversion || baseIsIndex || baseIsStar || baseIsTypeAssert {
@@ -747,12 +824,31 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 				// generated wrapper declares the same `of` a ж<T> does, so the field-ref form applies
 				// unchanged. Matching only *types.Pointer sent `&pp.f` to the struct arm, which
 				// rendered a `pp.f` the wrapper does not have.
-				if ptrType, ok := types.Unalias(v.getType(base, false)).Underlying().(*types.Pointer); ok {
+				ptrType, ok := types.Unalias(v.getType(base, false)).Underlying().(*types.Pointer)
+
+				// A type parameter whose only type is a pointer is erased to that pointer (paramPointerType), so it takes
+				// the plain pointer's form; one with a core pointer type that is not erased takes it through its box,
+				// `(p?.Box)`. A type parameter's underlying type is its constraint, so neither is a *types.Pointer above.
+				erasedParam, coreParam := false, false
+
+				if !ok {
+					if pointer, erased := v.paramPointerType(v.getType(base, false)); erased {
+						ptrType, ok, erasedParam = pointer, true, true
+					} else if pointer, core := v.unerasedCorePointerType(v.getType(base, false)); core {
+						ptrType, ok, coreParam = pointer, true, true
+					}
+				}
+
+				if ok {
 					if _, ok := ptrType.Elem().Underlying().(*types.Struct); ok {
 						structExpr := v.convExpr(base, nil)
 
 						if baseIsConversion {
 							structExpr = postfixOperand(structExpr)
+						}
+
+						if coreParam {
+							structExpr = corePointerBox(memberOperand(base, structExpr))
 						}
 
 						// A pointer *parameter* is deref'd to a value alias (`ref var s = ref Ꮡs.Value`),
@@ -765,7 +861,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						// Only a PLAIN `*T` parameter is deref-aliased that way: a named pointer type's
 						// parameter is its generated wrapper, already the box (`P pp`, no `Ꮡpp`).
 						if baseIdent, ok := base.(*ast.Ident); ok && v.identIsParameter(baseIdent) {
-							if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); plain {
+							if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); plain || erasedParam {
 								structExpr = AddressPrefix + v.boxBaseName(baseIdent)
 							}
 						}
@@ -774,7 +870,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						fieldRef := fmt.Sprintf("%s.%s%s", v.boxAccessorType(typeName, structExpr, ptrType.Elem()), AddressPrefix, v.structFieldBoxName(selectorExpr.Sel, selectorExpr.X))
 						// The address property is ж<T>'s: a named pointer type's wrapper declares `of`, not it (Δof when the
 						// type itself is named `of`; pointerWrapperMember).
-						if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); !plain {
+						if _, plain := types.Unalias(v.getType(base, false)).(*types.Pointer); !plain && !erasedParam && !coreParam {
 							return fmt.Sprintf("%s.%s(%s)", structExpr, v.pointerWrapperMember(v.getType(base, false), "of"), fieldRef)
 						}
 
@@ -863,6 +959,19 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 							}
 						}
 
+						baseAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+						return baseAddr + step
+					}
+
+					// When the base is a VALUE-FIELD CHAIN over an element -- `&ah.arr[1].base.inner`, base
+					// `ah.arr[1].base` -- the element arm below sees only a base that IS the index, and the
+					// root arms see only the chain's root: one field past the element converted through the
+					// element's address, `ah.at(arrs.Ꮡsh, 1).Ꮡmu`, but from the second field on the base
+					// matched nothing and the `Ꮡ(value)` fallback boxed a COPY of `ah.arr[1].base`. A box
+					// method's write through it was lost, a lock taken on it was not held, and a method that
+					// stored its receiver kept a pointer to the copy. Recurse for the base's address, which
+					// reaches the element's own aliasing form, and field-ref this level.
+					if v.valueFieldChainRootsAtIndexableElement(selectorExpr.X) {
 						baseAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
 						return baseAddr + step
 					}
@@ -960,6 +1069,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		if indexExpr, ok := unaryExpr.X.(*ast.IndexExpr); ok {
 			exprType := v.getType(indexExpr.X, true)
 			ident := getIdentifier(indexExpr.X)
+			// An element of a TYPE PARAMETER's array is aliased through the array's box, `Ꮡa.at<E>(i)`: see
+			// coreArrayElementBox.
+			if box, elem, ok := v.coreArrayElementBox(indexExpr.X); ok {
+				return fmt.Sprintf("%s.at<%s>(%s)", box, v.getCSharpTypeName(elem), v.convArrayIndex(indexExpr.Index))
+			}
 
 			// `&t[i]` where t is a POINTER to an ARRAY (Go auto-derefs the index — `(*t)[i]`): the
 			// element lives in the pointed-to array on the heap. `t` already IS the `ж<[N]E>` box,
@@ -970,8 +1084,25 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			// slicingMakeTable's `simplePopulateTable(poly, &t[0])` left the CRC tables all-zeros —
 			// TestGolden/TestSlicing). A pointer-to-SLICE cannot reach here (Go does not auto-deref
 			// `*[]E` for indexing; it is written `(*t)[i]`, a StarExpr the slice branch handles).
-			if ptr, isPtr := types.Unalias(exprType).(*types.Pointer); isPtr {
-				if arrayType, isArray := ptr.Elem().Underlying().(*types.Array); isArray {
+			ptr, isPtr := types.Unalias(exprType).(*types.Pointer)
+
+			// A type parameter whose type is a pointer to an array, erased (`[P *[3]int]`, rendered ж<[N]E>) or with one
+			// core pointer type (`[P ~*[3]int]`, an ICorePointer whose Box is the ж<[N]E>), aliases the element through
+			// that box the same way. Its underlying type is its constraint, so the test above does not see it, and the
+			// naive fallback boxed a COPY of the element (`Ꮡ(p[1])`, `Ꮡ(p.Value[1])`): a write through it was lost.
+			corePointerBase := false
+
+			if !isPtr {
+				xType := v.getType(indexExpr.X, false)
+
+				if ptr, isPtr = v.paramPointerType(xType); !isPtr {
+					ptr, isPtr = v.unerasedCorePointerType(xType)
+					corePointerBase = isPtr
+				}
+			}
+
+			if isPtr {
+				if arrayType, isArray := pointerArrayCore(ptr); isArray {
 					// The pointer RECEIVER is the one base with NO box to go through: a Go pointer
 					// receiver renders as `this ref T recv`, so `recv.at<E>(i)` names a member the
 					// value does not have (CS1061). It needs no box — a named fixed-array type is
@@ -1018,6 +1149,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 					// deref value alias `tab` (a bare `[N]E` value has no `at`, CS1061).
 					boxIdentContext := DefaultIdentContext()
 					boxIdentContext.isPointer = true
+
+					// A core pointer type parameter's box is its Box, `(p?.Box).at<E>(i)`.
+					if corePointerBase {
+						return fmt.Sprintf("%s.at<%s>(%s)", corePointerBox(memberOperand(indexExpr.X, v.convExpr(indexExpr.X, nil))), elemCSType, v.convArrayIndex(indexExpr.Index))
+					}
 
 					// A NAMED pointer-to-array type itself named `at` declares the member as Δat (pointerWrapperMember).
 					return fmt.Sprintf("%s.%s<%s>(%s)", v.parenthesizeConversionBase(indexExpr.X, v.convExpr(indexExpr.X, []ExprContext{boxIdentContext})), v.pointerWrapperMember(v.getType(indexExpr.X, false), "at"), elemCSType, v.convArrayIndex(indexExpr.Index))
@@ -1165,6 +1301,15 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 							if rootType := v.info.TypeOf(root); rootType != nil {
 								_, chainRootIsPointer = rootType.Underlying().(*types.Pointer)
+							}
+
+							// A chain rooted at the dereference of a type parameter with a core pointer type,
+							// `&(*p).arr[1]` (Go has no `p.arr` for a type parameter), roots on that pointer's box,
+							// `(p?.Box).at(holder.Ꮡarr, 1)`, as `&(*p).f` does (typeParamPointerToStruct). It fell
+							// to the naive form below, `Ꮡ(p.Value).arr.at<nint>(1)`: the address of a copy's
+							// field, and `at` on an array value (CS1061).
+							if star, ok := ast.Unparen(root).(*ast.StarExpr); ok && !chainRootIsPointer {
+								chainRootIsPointer = v.typeParamPointerToStruct(star.X)
 							}
 						}
 
@@ -1723,6 +1868,16 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 				return false
 			}
 
+			// A type parameter that stands for a pointer to an array, erased (`[P *[2][3]int]`) or with one core pointer
+			// type (`[P ~*[2][3]int]`), is that pointer's box (`Ꮡp.at<array<nint>>(1)`, `(p?.Box).at<array<nint>>(1)`),
+			// as a plain pointer is below. Its underlying type is its constraint, so `&p[1][2]` and `&p[1].in[0]` fell to
+			// the naive prefix (`Ꮡp.Value[1].at<nint>(2)`, CS0103; `p[1].at<nint>(2)`, CS1061).
+			if pointer, ok := v.typeParamPointerCore(baseType); ok {
+				_, pointsAtArray := pointer.Elem().Underlying().(*types.Array)
+
+				return pointsAtArray
+			}
+
 			switch base := baseType.Underlying().(type) {
 			case *types.Slice:
 				return true
@@ -1748,4 +1903,72 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 			return false
 		}
 	}
+}
+
+// coreArrayElementBox answers the box an element of a TYPE PARAMETER's array is aliased through, and the element type,
+// for the two bases that hold such an array: a boxed local, parameter or named result `a A` (the box `Ꮡa`), and the
+// dereference of a pointer to one, `(*p)[i]` with `p *A` (the pointer's box). `[A ~[2]T]` renders as an `IArray<T>`
+// whose box serves `ж<A>.at<T>(i)` over the array's shared backing. The array branch below reads an array from its
+// type's name and the pointer branch from the pointer's element, so neither sees a type parameter, and the naive
+// fallback boxed a COPY of the element (`Ꮡ(a[1])`, `Ꮡ((p)[1])`): a write through the element's address, or through a
+// field under it, was lost. An element that is itself a type parameter's array takes its box from the outer element.
+func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
+	boxIdentContext := DefaultIdentContext()
+	boxIdentContext.isPointer = true
+
+	switch base := ast.Unparen(x).(type) {
+	case *ast.Ident:
+		if _, isTypeParam := types.Unalias(v.getType(base, false)).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := arrayCore(v.getType(base, false))
+
+		// The box is spelled exactly when the declaration created it: the same predicate decides both.
+		if obj := v.info.ObjectOf(base); !ok || obj == nil || !v.identHasHeapBox(obj, v.getType(base, false)) {
+			return "", nil, false
+		}
+
+		return v.convExpr(base, []ExprContext{boxIdentContext}), core.Elem(), true
+	case *ast.StarExpr:
+		pointer, ok := types.Unalias(v.getType(base.X, false)).(*types.Pointer)
+
+		if !ok {
+			return "", nil, false
+		}
+
+		if _, isTypeParam := types.Unalias(pointer.Elem()).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := pointerArrayCore(pointer)
+
+		if !ok {
+			return "", nil, false
+		}
+
+		return v.convExpr(base.X, []ExprContext{boxIdentContext}), core.Elem(), true
+	case *ast.IndexExpr:
+		// An element that is itself a type parameter's array, `a[1]` with `[A ~[2]B, B ~[3]int]`: its box is the outer
+		// element's, `Ꮡa.at<B>(1)`, so `&a[1][2]` is `Ꮡa.at<B>(1).at<nint>(2)` over the same shared backing.
+		if _, isTypeParam := types.Unalias(v.getType(base, false)).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := arrayCore(v.getType(base, false))
+
+		if !ok {
+			return "", nil, false
+		}
+
+		outerBox, outerElem, ok := v.coreArrayElementBox(base.X)
+
+		if !ok {
+			return "", nil, false
+		}
+
+		return fmt.Sprintf("%s.at<%s>(%s)", outerBox, v.getCSharpTypeName(outerElem), v.convArrayIndex(base.Index)), core.Elem(), true
+	}
+
+	return "", nil, false
 }
