@@ -2063,6 +2063,9 @@
     <Project Path="tests/Behavioral/WitnessForeignPointerHome/nest/WitnessForeignPointerHome/deep/WitnessForeignPointerHome.nest.WitnessForeignPointerHome.deep.csproj" />
     <Project Path="tests/Behavioral/WitnessFuncArgPosition/WitnessFuncArgPosition.csproj" />
     <Project Path="tests/Behavioral/WitnessFuncArgPosition/lib/WitnessFuncArgPosition.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessGenericInterface/WitnessGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/WitnessGenericInterface/ctrl/WitnessGenericInterface.ctrl.csproj" />
+    <Project Path="tests/Behavioral/WitnessGenericInterface/lib/WitnessGenericInterface.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/WitnessKeptBody.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/api/WitnessKeptBody.api.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/check/WitnessKeptBody.check.csproj" />

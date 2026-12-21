@@ -4223,6 +4223,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWitnessFuncArgPosition() => CheckTarget("WitnessFuncArgPosition");
 
     [TestMethod]
+    public void CheckWitnessGenericInterface() => CheckTarget("WitnessGenericInterface");
+
+    [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
 
     [TestMethod]
