@@ -148,6 +148,34 @@ func (v *Visitor) liftedNameFor(t types.Type) (string, bool) {
 	return name, ok
 }
 
+// genericDeclarationName is the C# name, without its type arguments, of the generic type this package declares
+// that named instantiates. A generic type declared in a FUNCTION is lifted like every other local type
+// (`main_LS<T>`), and the lift is registered under the declaration: an instantiation is a types.Type of its own,
+// which the map never holds, so the name is looked up through the origin. A lift whose registered name already
+// carries type arguments binds the enclosing generic function's parameters, which the instantiation's own
+// arguments cannot follow; it keeps the declared name.
+func (v *Visitor) genericDeclarationName(named *types.Named) string {
+	if lifted, ok := v.liftedGenericName(named); ok {
+		return lifted
+	}
+
+	return getSanitizedIdentifier(named.Obj().Name())
+}
+
+// liftedGenericName is genericDeclarationName's lift, for t a generic type declared in a function or an
+// instantiation of one.
+func (v *Visitor) liftedGenericName(t types.Type) (string, bool) {
+	named, ok := t.(*types.Named)
+
+	if !ok || named.TypeParams().Len() == 0 {
+		return "", false
+	}
+
+	lifted, ok := v.liftedTypeMap[named.Origin()]
+
+	return lifted, ok && !strings.Contains(lifted, "<")
+}
+
 // claimLiftedTypeName records a lifted type name against this file and — unless the file is
 // hand-owned — against the package (see liftedTypeNameTaken).
 func (v *Visitor) claimLiftedTypeName(name string) {

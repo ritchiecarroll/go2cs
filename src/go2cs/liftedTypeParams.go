@@ -21,6 +21,15 @@ import (
 // `constraints_permitted<T, V>` wherever the generic struct names it. Lifted without them, both names
 // were unbound (CS0246), and crypto/x509 blocked every remaining project of H7 pass 7.
 
+// declaresTypeParams reports whether t is the declaration of a generic type, as opposed to an instantiation of
+// one. Lifted, such a type is declared in a function body (`type LI[T any] interface{ String() T }`), and binds
+// parameters of its own rather than its surroundings'.
+func declaresTypeParams(t types.Type) bool {
+	named, ok := t.(*types.Named)
+
+	return ok && named.Origin() == named && named.TypeParams().Len() > 0
+}
+
 // liftCapturedTypeParams returns the type parameters t mentions, in their declared order.
 func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 	if t == nil {
