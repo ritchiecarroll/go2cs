@@ -312,6 +312,12 @@ var closedCarrierImplementations hashset.HashSet[string]
 // argument names. Its record is written with `InterfaceArguments = new[] { … }`. Guarded by packageLock.
 var genericInterfaceRecordArguments map[string][]int
 
+// genericInterfaceRecordTargetArguments holds, for a recorded "iface|impl" definition pair whose generic interface takes
+// parameters the type does not (genericInterfaceRecordName), the position of the interface argument each of the type's
+// parameters is. Its record is written with `TargetArguments = new[] { … }`, and go2cs-gen's adapter is generic over the
+// interface's parameters. Guarded by packageLock.
+var genericInterfaceRecordTargetArguments map[string][]int
+
 // genericInterfaceRecordChoices is the positions each "iface|impl" definition pair was last recorded with, spelled
 // (`[]` when in order), and genericInterfaceRecordConflicts the pairs recorded with two different ones, which then carry
 // no record at all (recordGenericInterfaceImplementation). Guarded by packageLock.

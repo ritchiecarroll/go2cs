@@ -690,6 +690,16 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 
 						interfaceArguments = ", InterfaceArguments = new[] { " + strings.Join(spelled, ", ") + " }"
 					}
+
+					if positions := genericInterfaceRecordTargetArguments[closedCarrierPairKey(recordedInterfaceName, implementation)]; len(positions) > 0 {
+						spelled := make([]string, len(positions))
+
+						for i, position := range positions {
+							spelled[i] = strconv.Itoa(position)
+						}
+
+						interfaceArguments += ", TargetArguments = new[] { " + strings.Join(spelled, ", ") + " }"
+					}
 				}
 
 				if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok && strings.HasPrefix(inner, openGenericImplementRecordPrefix) {

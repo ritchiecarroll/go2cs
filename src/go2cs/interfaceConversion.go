@@ -665,14 +665,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// adapter at all (CS0029 by value, CS0246 by pointer). An interface argument that is not a bare parameter
 	// (`Value[[]T]`) keeps today's behavior.
 	if targetIsOpenGeneric && (recordableValueLocalFunc || v.recordableLocalGenericValue(recordable, targetType)) && !productionPointerImplemented {
-		if ifaceRecord, positions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName, v.localRecordTypeArgs(targetType), v.localTypeArgs(interfaceType)); ok {
+		if ifaceRecord, positions, targetPositions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName, v.localRecordTypeArgs(targetType), v.localTypeArgs(interfaceType)); ok && (targetPositions == nil || pointerTarget) {
 			if recordName, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
 				if pointerTarget {
 					recordName = PointerPrefix + "<" + recordName + ">"
 				}
 
 				packageLock.Lock()
-				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions)
+				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions, targetPositions)
 				packageLock.Unlock()
 			}
 		}
@@ -718,7 +718,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		if ifaceRecord, positions, ok := foreignGenericInterfaceRecordName(targetType, interfaceType, interfaceTypeName); ok {
 			if recordName, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
 				packageLock.Lock()
-				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions)
+				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions, nil)
 				packageLock.Unlock()
 			}
 		}
@@ -1014,6 +1014,12 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	}
 
 	if pointerTarget && recordable && exprResult != "" {
+		// An interface over parameters the target does not take has its adapter generic over the INTERFACE's
+		// parameters (genericInterfaceRecordName's targetPositions): `new gvalжsetter<K, V>(…)` around a `*gval[V]`.
+		if wider := v.widerInterfaceAdapterArguments(targetType, interfaceType, interfaceTypeName); wider != "" {
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(closedCarrierBareName(targetTypeName)+wider), interfaceTypeName), exprResult)
+		}
+
 		return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(targetTypeName), interfaceTypeName), exprResult)
 	}
 
@@ -1125,7 +1131,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 					if openInterfacePair {
 						if openInterfaceRecordOK {
-							recordGenericInterfaceImplementation(ifaceRecord, PointerPrefix+"<"+openInterfaceRecord+">", positions)
+							recordGenericInterfaceImplementation(ifaceRecord, PointerPrefix+"<"+openInterfaceRecord+">", positions, nil)
 							openForeignGeneric = true
 						}
 					} else if implementations, exists := interfaceImplementations[interfaceTypeName]; exists {
@@ -1900,7 +1906,7 @@ func genericSourceAdapterIsOpen(sourceType, targetType types.Type, targetTypeNam
 //
 // A FUNCTION-LOCAL type takes the parameters its lift declares as its type arguments (localTypeArgs, passed in as
 // targetLocal and ifaceLocal, which a package-level type has none of): `typeof(localWrapped_wrap<>)`.
-func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceTypeName string, targetLocal, ifaceLocal []*types.TypeParam) (string, []int, bool) {
+func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceTypeName string, targetLocal, ifaceLocal []*types.TypeParam) (string, []int, []int, bool) {
 	if ptr, ok := types.Unalias(targetType).(*types.Pointer); ok {
 		targetType = ptr.Elem()
 	}
@@ -1908,13 +1914,13 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 	target, ok := types.Unalias(targetType).(*types.Named)
 
 	if !ok {
-		return "", nil, false
+		return "", nil, nil, false
 	}
 
 	iface, ok := types.Unalias(interfaceType).(*types.Named)
 
 	if !ok || !isInterfaceType(iface) {
-		return "", nil, false
+		return "", nil, nil, false
 	}
 
 	ifaceArgs := make([]types.Type, 0, iface.TypeArgs().Len())
@@ -1954,7 +1960,7 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 	witnessed := shapeWitnessArity(ifaceObj) != 0
 
 	if count == 0 || ifaceCount == 0 || ifaceParamCount != ifaceCount || witnessed && !shapeWitnessSameLayout(targetObj, ifaceObj) {
-		return "", nil, false
+		return "", nil, nil, false
 	}
 
 	parameters := make(map[*types.TypeParam]int, count)
@@ -1963,11 +1969,11 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 		param, isParam := targetArgs[i].(*types.TypeParam)
 
 		if !isParam {
-			return "", nil, false
+			return "", nil, nil, false
 		}
 
 		if _, seen := parameters[param]; seen {
-			return "", nil, false
+			return "", nil, nil, false
 		}
 
 		parameters[param] = i
@@ -1975,18 +1981,20 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 
 	positions := make([]int, ifaceCount)
 	inOrder := ifaceCount == count
+	wider := false
 
 	for i := range ifaceCount {
 		param, isParam := ifaceArgs[i].(*types.TypeParam)
 
 		if !isParam {
-			return "", nil, false
+			return "", nil, nil, false
 		}
 
 		position, found := parameters[param]
 
 		if !found {
-			return "", nil, false
+			wider = true
+			continue
 		}
 
 		positions[i] = position
@@ -1995,13 +2003,52 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 
 	base, _, hasArgs := strings.Cut(interfaceTypeName, "<")
 
-	if !hasArgs || base == "" || witnessed && !inOrder {
-		return "", nil, false
+	if !hasArgs || base == "" || witnessed && (!inOrder || wider) {
+		return "", nil, nil, false
+	}
+
+	record := openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount+shapeWitnessArityDelta(ifaceObj)-1) + ">)"
+
+	// An interface over parameters the target does not take, `setter[K, V]` (a function-local interface binds every
+	// parameter of its function) implemented by `*gval[V]`: the adapter is generic over the INTERFACE's parameters and
+	// wraps the target constructed from them, `gvalжsetter<K, V>` wrapping `gval<V>`. targetPositions names, for each
+	// target parameter in order, the interface argument it is ([1]); each must be a distinct one.
+	if wider {
+		// No row has a wider pair where a side also carries a witness or erases a pointer-method parameter.
+		if shapeWitnessArityDelta(targetObj) != 0 || shapeWitnessArityDelta(ifaceObj) != 0 {
+			return "", nil, nil, false
+		}
+
+		arguments := make(map[*types.TypeParam]int, ifaceCount)
+
+		for i := range ifaceCount {
+			param := ifaceArgs[i].(*types.TypeParam)
+
+			if _, seen := arguments[param]; seen {
+				return "", nil, nil, false
+			}
+
+			arguments[param] = i
+		}
+
+		targetPositions := make([]int, count)
+
+		for i := range count {
+			position, found := arguments[targetArgs[i].(*types.TypeParam)]
+
+			if !found {
+				return "", nil, nil, false
+			}
+
+			targetPositions[i] = position
+		}
+
+		return record, nil, targetPositions, true
 	}
 
 	if !witnessed {
 		if positions, inOrder, ok = csharpRecordPositions(targetObj, ifaceObj, count, positions); !ok {
-			return "", nil, false
+			return "", nil, nil, false
 		}
 	}
 
@@ -2010,7 +2057,7 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 	}
 
 	// A carrier's C# arity counts the witness parameters both definitions place alike.
-	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount+shapeWitnessArityDelta(ifaceObj)-1) + ">)", positions, true
+	return record, positions, nil, true
 }
 
 // csharpRecordPositions rewrites the positions of a record whose interface carries no witness, given over Go's type
@@ -2039,6 +2086,37 @@ func csharpRecordPositions(target, iface types.Object, targetCount int, position
 	return kept, inOrder && len(kept) == targetCount+shapeWitnessArityDelta(target), true
 }
 
+// widerInterfaceAdapterArguments is the C# type-argument list of the pointer adapter for a local generic target
+// converted to a generic interface over parameters the target does not take (genericInterfaceRecordName reports
+// targetPositions): the interface's own arguments, `<K, V>` for `setter[K, V]` over `*gval[V]`. Empty for any other pair.
+func (v *Visitor) widerInterfaceAdapterArguments(targetType, interfaceType types.Type, interfaceTypeName string) string {
+	ifaceLocal := v.localTypeArgs(interfaceType)
+
+	if _, _, targetPositions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName, v.localRecordTypeArgs(targetType), ifaceLocal); !ok || targetPositions == nil {
+		return ""
+	}
+
+	var args []types.Type
+
+	if iface, ok := types.Unalias(interfaceType).(*types.Named); ok && iface.TypeArgs().Len() > 0 {
+		for i := range iface.TypeArgs().Len() {
+			args = append(args, iface.TypeArgs().At(i))
+		}
+	} else {
+		for _, captured := range ifaceLocal {
+			args = append(args, captured)
+		}
+	}
+
+	spelled := make([]string, len(args))
+
+	for i, arg := range args {
+		spelled[i] = v.getCSharpTypeName(arg)
+	}
+
+	return "<" + strings.Join(spelled, ", ") + ">"
+}
+
 // foreignGenericInterfaceRecordName is genericInterfaceRecordName for the FOREIGN open route
 // (foreignGenericInterfaceAdapterIsOpen), which also takes a type argument that is a COMPOSITE of the function's type
 // parameters: `Box[[]U]` as `Getter[[]U]`, `&Box[map[string]U]` as `Getter[map[string]U]`. The generic adapter
@@ -2052,7 +2130,7 @@ func csharpRecordPositions(target, iface types.Object, targetCount int, position
 func foreignGenericInterfaceRecordName(targetType, interfaceType types.Type, interfaceTypeName string) (string, []int, bool) {
 	// A foreign target is never a function-local type, so it passes no lifted parameters (the union of train 38:
 	// this route predates the function-local record arguments and keeps its behavior).
-	if record, positions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName, nil, nil); ok {
+	if record, positions, targetPositions, ok := genericInterfaceRecordName(targetType, interfaceType, interfaceTypeName, nil, nil); ok && targetPositions == nil {
 		return record, positions, true
 	}
 
@@ -2631,9 +2709,9 @@ func (v *Visitor) interfaceSourceTakesAdapter(interfaceType, targetType types.Ty
 // every instantiation, so a pair the package converts with two different choices of parameters (`pair[A, B]` as
 // `Named[A]` in one place and as `Named[B]` in another) can carry neither: it records nothing, and both sites keep the
 // behavior they had before the record existed. Called under packageLock.
-func recordGenericInterfaceImplementation(ifaceRecord, recordName string, positions []int) {
+func recordGenericInterfaceImplementation(ifaceRecord, recordName string, positions, targetPositions []int) {
 	key := closedCarrierPairKey(ifaceRecord, recordName)
-	choice := fmt.Sprint(positions)
+	choice := fmt.Sprint(positions, targetPositions)
 
 	if previous, seen := genericInterfaceRecordChoices[key]; seen && previous != choice {
 		genericInterfaceRecordConflicts.Add(key)
@@ -2647,6 +2725,7 @@ func recordGenericInterfaceImplementation(ifaceRecord, recordName string, positi
 		}
 
 		delete(genericInterfaceRecordArguments, key)
+		delete(genericInterfaceRecordTargetArguments, key)
 		return
 	}
 
@@ -2658,5 +2737,9 @@ func recordGenericInterfaceImplementation(ifaceRecord, recordName string, positi
 
 	if positions != nil {
 		genericInterfaceRecordArguments[key] = positions
+	}
+
+	if targetPositions != nil {
+		genericInterfaceRecordTargetArguments[key] = targetPositions
 	}
 }
