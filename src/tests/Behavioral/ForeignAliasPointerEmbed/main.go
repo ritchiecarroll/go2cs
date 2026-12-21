@@ -68,4 +68,6 @@ func main() {
 	var vpv0 Valer = wpv0
 	spv0.Set(8)
 	fmt.Println(vv0.Val(), wv0.Get(), vpv0.Val(), wpv0.Get())
+
+	reexportArm()
 }

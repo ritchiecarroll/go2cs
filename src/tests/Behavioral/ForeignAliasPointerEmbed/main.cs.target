@@ -84,6 +84,8 @@ internal static partial void main() {
     Valer vpv0 = new WPV0жValer(wpv0);
     spv0.Set(8);
     fmt.Println(vv0.Val(), wv0.of(WV0.ᏑBox).Get(), vpv0.Val(), wpv0.of(WPV0.ᏑPlain).Get());
+
+    reexportArm();
 }
 
 } // end main_package

@@ -175,6 +175,43 @@ public class ForeignAliasPointerEmbedTests
         Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
     }
 
+    // The same embed through an alias ANOTHER package declares: `type IP = atomic.Bool` in mid, and `struct{ *mid.IP }`
+    // here. The converter names the imported alias with its package, `midꓸIP`, and the member after the alias alone.
+    private const string ImportedAliasPackage =
+        """
+        global using midꓸIP = go.sync.atomic_package.Bool;
+
+        using go;
+
+        [assembly: GoImplement<global::go.main_package.flag, global::go.main_package.boolLoader>]
+
+        namespace go;
+
+        [GoPackage("main")]
+        public static partial class main_package
+        {
+            [GoType] internal partial struct flag
+            {
+                /*embed*/ public ж<midꓸIP> IP;
+            }
+
+            [GoType] internal partial interface boolLoader
+            {
+                bool Load();
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void AnEmbedThroughAnotherPackagesAliasForwardsThroughTheBox()
+    {
+        (Dictionary<string, string> parts, string[] errors) = Run(ImportedAliasPackage);
+        string all = string.Join("\n", parts.Values);
+
+        StringAssert.Contains(all, "boolLoader.Load() => this.IP.Load();", "the forwarder binds on the embedded box:\n" + all);
+        Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
+    }
+
     private const string AliasValuePackage =
         """
         global using IB = go.sync.atomic_package.Bool;

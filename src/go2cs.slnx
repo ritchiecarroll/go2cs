@@ -403,6 +403,7 @@
     <Project Path="tests/Behavioral/ForeignAliasFieldAccess/other/aliaslib/ForeignAliasFieldAccess.other.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasPointerEmbed/ForeignAliasPointerEmbed.csproj" />
     <Project Path="tests/Behavioral/ForeignAliasPointerEmbed/impl/ForeignAliasPointerEmbed.impl.csproj" />
+    <Project Path="tests/Behavioral/ForeignAliasPointerEmbed/mid/ForeignAliasPointerEmbed.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/ForeignAndUnnamedStructConversion.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/lib/ForeignAndUnnamedStructConversion.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignAndUnnamedStructConversion/other/ForeignAndUnnamedStructConversion.other.csproj" />

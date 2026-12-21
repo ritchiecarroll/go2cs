@@ -10,6 +10,8 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+global using midꓸIB = go.ForeignAliasPointerEmbed.impl_package.Box<nint>;
+global using midꓸIP = go.ForeignAliasPointerEmbed.impl_package.Plain;
 // </ImportedTypeAliases>
 
 using go;
@@ -27,8 +29,10 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("BB", "go.bytes_package.Buffer")]
 [assembly: GoTypeAlias("IB", "go.ForeignAliasPointerEmbed.impl_package.Box<nint>")]
 [assembly: GoTypeAlias("IP", "go.ForeignAliasPointerEmbed.impl_package.Plain")]
+[assembly: GoTypeAlias("IP2", "go.ForeignAliasPointerEmbed.impl_package.Plain")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -41,6 +45,22 @@ using static go.main_package;
 [assembly: GoImplement<W, Getter>]
 [assembly: GoImplement<W, Setter>]
 [assembly: GoImplement<W, Valer>]
+[assembly: GoImplement<WA, Getter>]
+[assembly: GoImplement<WA, Setter>]
+[assembly: GoImplement<WA, Valer>]
+[assembly: GoImplement<WM, Getter>]
+[assembly: GoImplement<WM, Setter>]
+[assembly: GoImplement<WM, Valer>]
+[assembly: GoImplement<WMB, Getter>]
+[assembly: GoImplement<WMB, Setter>]
+[assembly: GoImplement<WMB, Valer>]
+[assembly: GoImplement<WMV, Getter>(Pointer = true)]
+[assembly: GoImplement<WMV, Setter>(Pointer = true)]
+[assembly: GoImplement<WMV, Valer>(Pointer = true)]
+[assembly: GoImplement<WMV, Valer>]
+[assembly: GoImplement<WN, Getter>]
+[assembly: GoImplement<WN, Setter>]
+[assembly: GoImplement<WN, Valer>]
 [assembly: GoImplement<WP, Getter>]
 [assembly: GoImplement<WP, Setter>]
 [assembly: GoImplement<WP, Valer>]
@@ -49,6 +69,7 @@ using static go.main_package;
 [assembly: GoImplement<WPV0, Setter>(Pointer = true)]
 [assembly: GoImplement<WPV0, Valer>(Pointer = true)]
 [assembly: GoImplement<WPV0, Valer>]
+[assembly: GoImplement<WS, io_package.Writer>]
 [assembly: GoImplement<WV, Getter>(Pointer = true)]
 [assembly: GoImplement<WV, Setter>(Pointer = true)]
 [assembly: GoImplement<WV, Valer>]
@@ -63,9 +84,14 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(IB))]
+[assembly: GoFieldAccess(typeof(IP))]
+[assembly: GoFieldAccess(typeof(IP2))]
+[assembly: GoFieldAccess(typeof(WMV))]
 [assembly: GoFieldAccess(typeof(WPV))]
 [assembly: GoFieldAccess(typeof(WV))]
 [assembly: GoFieldAccess(typeof(go.ForeignAliasPointerEmbed.impl_package.Box<>))]
+[assembly: GoFieldAccess(typeof(midꓸIB))]
+[assembly: GoFieldAccess(typeof(midꓸIP))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -75,7 +101,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AC9IgoKCgoLUgoKCgoKUgoKCgpSCgoKClIKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AC9IgoKCgoLUgoKCgoKUgoKCgpSCgoKClIKCgoKCgoKClA==")]
+[assembly: GoPositionMap("reexport.go", "reexport.cs", "ACdIgoKCgoKClIKCgpSCgoKUgoKClIKCgpSCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -95,9 +122,15 @@ public static partial class main_package
     public partial interface Setter {}
     public partial interface Valer {}
     public partial struct W {}
+    public partial struct WA {}
+    public partial struct WM {}
+    public partial struct WMB {}
+    [GoBoxViews] public partial struct WMV {}
+    public partial struct WN {}
     public partial struct WP {}
     [GoBoxViews] public partial struct WPV {}
     [GoBoxViews] public partial struct WPV0 {}
+    public partial struct WS {}
     [GoBoxViews] public partial struct WV {}
     [GoBoxViews] public partial struct WV0 {}
     // </TypeAccessibility>
@@ -109,6 +142,8 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     // </ImportInitializers>
 }
