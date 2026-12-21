@@ -13,7 +13,7 @@ partial struct node {
 }
 
 internal static void storeP(ж<ж<nint>> p, ж<nint> v) {
-    atomic.StorePointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(~p)), @unsafe.Pointer.FromPinnedBox(v));
+    atomic.StorePointer(p, v);
 }
 
 internal static ж<nint> loadP(ж<ж<nint>> p) {
@@ -21,19 +21,19 @@ internal static ж<nint> loadP(ж<ж<nint>> p) {
 }
 
 internal static ж<nint> swapP(ж<ж<nint>> p, ж<nint> v) {
-    return @unsafe.Pointer.To<nint>(atomic.SwapPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(~p)), @unsafe.Pointer.FromPinnedBox(v)));
+    return @unsafe.Pointer.To<nint>(atomic.SwapPointer(p, v));
 }
 
 internal static bool casP(ж<ж<nint>> p, ж<nint> old, ж<nint> v) {
-    return atomic.CompareAndSwapPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(~p)), @unsafe.Pointer.FromPinnedBox(old), @unsafe.Pointer.FromPinnedBox(v));
+    return atomic.CompareAndSwapPointer(p, old, v);
 }
 
 internal static bool casNilP(ж<ж<nint>> p, ж<nint> v) {
-    return atomic.CompareAndSwapPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(~p)), nil, @unsafe.Pointer.FromPinnedBox(v));
+    return atomic.CompareAndSwapPointer(p, default, v);
 }
 
 internal static void plainP(ж<ж<nint>> p, ж<nint> v) {
-    (Ꮡ(@unsafe.Pointer.FromPinnedBox(~p))).Value = @unsafe.Pointer.FromPinnedBox(v);
+    p.ValueSlot = v;
 }
 
 internal static void main() {
@@ -46,15 +46,15 @@ internal static void main() {
     atomic.StorePointer(n.Ꮡnext, Ꮡx);
     fmt.Println("field StorePointer:", n.next == Ꮡx);
     fmt.Println("field LoadPointer:", @unsafe.Pointer.To<nint>(atomic.LoadPointer(n.Ꮡnext)) == Ꮡx);
-    var old = @unsafe.Pointer.To<nint>(atomic.SwapPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(n.next)), @unsafe.Pointer.FromPinnedBox(Ꮡy)));
+    var old = @unsafe.Pointer.To<nint>(atomic.SwapPointer(n.Ꮡnext, Ꮡy));
     fmt.Println("field SwapPointer:", old == Ꮡx, n.next == Ꮡy);
-    var ok = atomic.CompareAndSwapPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(n.next)), @unsafe.Pointer.FromPinnedBox(Ꮡy), @unsafe.Pointer.FromPinnedBox(Ꮡx));
+    var ok = atomic.CompareAndSwapPointer(n.Ꮡnext, Ꮡy, Ꮡx);
     fmt.Println("field CompareAndSwapPointer:", ok, n.next == Ꮡx);
-    ok = atomic.CompareAndSwapPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox(n.next)), @unsafe.Pointer.FromPinnedBox(Ꮡy), @unsafe.Pointer.FromPinnedBox(Ꮡy));
+    ok = atomic.CompareAndSwapPointer(n.Ꮡnext, Ꮡy, Ꮡy);
     fmt.Println("field CompareAndSwapPointer, stale old:", ok, n.next == Ꮡx);
-    (Ꮡ(@unsafe.Pointer.FromPinnedBox(n.next))).Value = @unsafe.Pointer.FromPinnedBox(Ꮡy);
+    n.Ꮡnext.ValueSlot = Ꮡy;
     fmt.Println("field plain store:", n.next == Ꮡy);
-    (Ꮡ(@unsafe.Pointer.FromPinnedBox(n.next))).Value = default;
+    n.Ꮡnext.ValueSlot = default;
     fmt.Println("field plain store nil:", n.next == nil);
 
     var m = Ꮡ(new node(id: 2));
@@ -73,7 +73,7 @@ internal static void main() {
     fmt.Println("param CompareAndSwapPointer from nil, taken:", casNilP(m.Ꮡnext, Ꮡy), m.next == Ꮡx);
 
     ref var ip = ref heap<ж<nint>>(out var Ꮡip);
-    (Ꮡ(@unsafe.Pointer.FromPinnedBox(ip))).Value = @unsafe.Pointer.FromPinnedBox(Ꮡx);
+    Ꮡip.ValueSlot = Ꮡx;
     fmt.Println("local plain store:", ip == Ꮡx);
 
     ref var lp = ref heap<ж<nint>>(out var Ꮡlp);

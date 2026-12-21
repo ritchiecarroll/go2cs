@@ -253,6 +253,11 @@ const (
 	// through a pointer embed past another package's UNEXPORTED embed. Go binds a copy of the value the method is declared
 	// on, and the converted code cannot name the unexported embed to take it (methodValuePastPointerRefusal.go).
 	diagnosticMethodValuePastPointerRefused = "GO2CS2026"
+
+	// diagnosticUnsafeSlotWriteRefused: a write through `(*unsafe.Pointer)(unsafe.Pointer(p))` whose converted conversion
+	// is a box over a copy of p's pointee, so the write would be lost: a slot other than an unnamed pointer, a value other
+	// than nil or `unsafe.Pointer(e)` of the slot's type, or a store not in a single assignment (unsafeSlotWrite.go).
+	diagnosticUnsafeSlotWriteRefused = "GO2CS2027"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST
