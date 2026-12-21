@@ -1048,6 +1048,13 @@ func main() {
 	// keeps its own earlier return of the same error (conversionDriver.go), which fails before its build step.
 	// An anonymous interface whose lift could not be chosen between two (GO2CS2020) is written as raw Go text too;
 	// checked first, so the summary names the lifts rather than only the raw text they leave behind.
+	//
+	// Ahead of both, a type go/types could not resolve, written as its `invalid type` placeholder (invalidTypeGate.go):
+	// an import that did not load is a cause, and the gates below would only show its effects.
+	if err := invalidTypeError(); err != nil {
+		log.Fatalf("%v\n", err)
+	}
+
 	if err := ambiguousImportedLiftError(); err != nil {
 		log.Fatalf("%v\n", err)
 	}

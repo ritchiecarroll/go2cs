@@ -516,6 +516,8 @@
     <None Include="$(MSBuildThisFileDirectory)inlineConstraintReceiverLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internalTestLocalInterfaceStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)intrinsicPlaceholders_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)invalidTypeGate.go" />
+    <None Include="$(MSBuildThisFileDirectory)invalidTypeGate_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceAdapterNilFrom_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceInheritedMemberDoc_test.go" />
