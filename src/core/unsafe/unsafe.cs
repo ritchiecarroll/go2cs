@@ -2434,9 +2434,14 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     if (ElementWindow.TryGet(ptr, n, out slice<T> window))
         return window;
 
-    // No aliasable managed storage — a heap box, a struct field, or a REINTERPRETING pointer over a
-    // differently-typed array (a T[] view over another element type does not exist in the managed
-    // model). Reading the n elements through the pinned referent is still exact; writes through the
+    // The same pointer read as another element type of one size, `unsafe.Slice((*B)(unsafe.Pointer(&s[i])), n)`: the
+    // window over s's array, read as B where the layout rule lets it be (ReinterpretWindow).
+    if (ReinterpretWindow.TryGet(ptr, n, out window))
+        return window;
+
+    // No aliasable managed storage — a heap box, a struct field, or a REINTERPRETING pointer over an
+    // element the window above does not take (its root is no element, or the layout rule refuses the
+    // pair). Reading the n elements through the pinned referent is still exact; writes through the
     // result do not reach the source.
     //
     // ONE ELEMENT that no slice or array holds, of a type that holds no references: a variable (`unsafe.Slice(&k, 1)`

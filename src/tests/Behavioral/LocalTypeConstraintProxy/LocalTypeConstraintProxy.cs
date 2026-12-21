@@ -14,7 +14,7 @@ partial struct @base {
 
 internal static @string Name(this ref @base b) { return b.n; }
 
-internal static @string one<T>(T x)
+internal static partial @string one<T>(T x)
     where T : Namer
 { return x.Name(); }
 
@@ -26,14 +26,14 @@ partial struct node<T> {
     internal nint rank;
 }
 
-internal static bool Less<T>(this ref node<T> n, ж<T> other) {
+internal static partial bool Less<T>(this ref node<T> n, ж<T> other) {
     var evalᴛ1 = rankOf(other.OrTypedNil());
     return n.rank < evalᴛ1;
 }
 
 internal static Func<any, nint> rankOf;
 
-internal static T smaller<T>(T a, T b)
+internal static partial T smaller<T>(T a, T b)
     where T : Lesser<T>
 {
     a = a.ΔCopy();
@@ -49,7 +49,7 @@ internal partial struct first_item /*dyn*/ {
     /*embed*/ internal ж<@base> @base;
 }
 
-internal static @string first() {
+internal static partial @string first() {
     var f = global::go.golib.GoFuncValue.Of<Func<ж<first_item>, @string>>("go2cs/LocalTypeConstraintProxy.one[*go2cs/LocalTypeConstraintProxy.item] ж<first_item>", [GoWrapper("one[...]")] (ж<first_item> ᴛ0) => one<first_itemжNamerᴾ>(ᴛ0));
     return f(Ꮡ(new first_item(Ꮡ(new @base("first value"))))) + " / "u8 + one<first_itemжNamerᴾ>(Ꮡ(new first_item(Ꮡ(new @base("first call")))));
 }
@@ -58,7 +58,7 @@ internal partial struct second_item /*dyn*/ {
     /*embed*/ internal ж<@base> @base;
 }
 
-internal static @string second() {
+internal static partial @string second() {
     var f = global::go.golib.GoFuncValue.Of<Func<ж<second_item>, @string>>("go2cs/LocalTypeConstraintProxy.one[*go2cs/LocalTypeConstraintProxy.item] ж<second_item>", [GoWrapper("one[...]")] (ж<second_item> ᴛ0) => one<second_itemжNamerᴾ>(ᴛ0));
     return f(Ꮡ(new second_item(Ꮡ(new @base("second value"))))) + " / "u8 + one<second_itemжNamerᴾ>(Ꮡ(new second_item(Ꮡ(new @base("second call")))));
 }
