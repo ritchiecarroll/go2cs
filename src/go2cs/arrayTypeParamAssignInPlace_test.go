@@ -313,11 +313,12 @@ func main() {
 		want     []string
 		refuse   []string
 	}{
-		// A struct field holding the type parameter's array: the element is aliased through the field's box, as the
-		// field of a concrete array is (`Ꮡh.of(cholder.Ꮡrow).at<nint>(2)`), never boxed over a copy of the element.
-		{"adField", []string{".of(holder<B>.Ꮡrow).at<nint>(2);"}, []string{"Ꮡ(h.row[2])"}},
-		{"adFieldPtr", []string{".of(holder<B>.Ꮡrow).at<nint>(2);"}, []string{"Ꮡ(h.row[2])"}},
-		{"adNested", []string{".of(holder<B>.Ꮡrow).at<nint>(2);"}, []string{"Ꮡ(x.h.row[2])"}},
+		// A struct field holding the type parameter's array: the element is aliased through the field's box, the
+		// generated accessor `Ꮡh.Ꮡrow` (`Ꮡh.of(holder<B>.Ꮡrow)`), as the field of a concrete array is, never boxed
+		// over a copy of the element.
+		{"adField", []string{"var q = Ꮡh.Ꮡrow.at<nint>(2);"}, []string{"Ꮡ(h.row[2])"}},
+		{"adFieldPtr", []string{"var q = h.Ꮡrow.at<nint>(2);"}, []string{"Ꮡ(h.row[2])"}},
+		{"adNested", []string{"var q = Ꮡx.Ꮡh.Ꮡrow.at<nint>(2);"}, []string{"Ꮡ(x.h.row[2])"}},
 		// A slice element: through the element's box, as a concrete one is (`Ꮡ(ss, 1).at<nint>(2)`).
 		{"adSliceElem", []string{"Ꮡ(ss, 1).at<nint>(2);"}, []string{"Ꮡ(ss[1][2])"}},
 		// A local's element already took its box; its spelling does not move.

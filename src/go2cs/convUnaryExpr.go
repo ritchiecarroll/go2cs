@@ -1911,7 +1911,9 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 // whose box serves `ж<A>.at<T>(i)` over the array's shared backing. The array branch below reads an array from its
 // type's name and the pointer branch from the pointer's element, so neither sees a type parameter, and the naive
 // fallback boxed a COPY of the element (`Ꮡ(a[1])`, `Ꮡ((p)[1])`): a write through the element's address, or through a
-// field under it, was lost. An element that is itself a type parameter's array takes its box from the outer element.
+// field under it, was lost. An element that is itself a type parameter's array takes its box from the outer
+// element, from a slice element (`Ꮡ(ss, 1)`) or from a struct field (`Ꮡh.Ꮡrow`), each of which the naive fallback
+// also boxed over a copy (`Ꮡ(ss[1][2])`, `Ꮡ(h.row[2])`).
 func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
 	boxIdentContext := DefaultIdentContext()
 	boxIdentContext.isPointer = true
@@ -1963,11 +1965,40 @@ func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
 
 		outerBox, outerElem, ok := v.coreArrayElementBox(base.X)
 
+		if ok {
+			box := fmt.Sprintf("%s.at<%s>(%s)", outerBox, v.getCSharpTypeName(outerElem), v.convArrayIndex(base.Index))
+
+			return box, core.Elem(), true
+		}
+
+		// An element of a SLICE of the type parameter's arrays, `ss[1]` with `ss []B`: the element's own box,
+		// `Ꮡ(ss, 1)`, as a slice of a concrete array gives it, so `&ss[1][2]` is `Ꮡ(ss, 1).at<nint>(2)` over the
+		// slice's backing.
+		if _, isSlice := types.Unalias(v.getType(base.X, false)).Underlying().(*types.Slice); isSlice {
+			return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: base}, DefaultUnaryExprContext()), core.Elem(), true
+		}
+
+		return "", nil, false
+	case *ast.SelectorExpr:
+		// A struct FIELD that holds the type parameter's array, `h.row` with `holder[B]`: the field's own box,
+		// `Ꮡh.Ꮡrow` (go2cs-gen's accessor for `Ꮡh.of(holder<B>.Ꮡrow)`), as a concrete array field gives it, so
+		// `&h.row[2]` is `Ꮡh.Ꮡrow.at<nint>(2)` over the field's storage. The field's address takes the same path as
+		// `&h.row` written in Go.
+		if _, isTypeParam := types.Unalias(v.getType(base, false)).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := arrayCore(v.getType(base, false))
+
 		if !ok {
 			return "", nil, false
 		}
 
-		return fmt.Sprintf("%s.at<%s>(%s)", outerBox, v.getCSharpTypeName(outerElem), v.convArrayIndex(base.Index)), core.Elem(), true
+		if selection := v.info.Selections[base]; selection == nil || selection.Kind() != types.FieldVal {
+			return "", nil, false
+		}
+
+		return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: base}, DefaultUnaryExprContext()), core.Elem(), true
 	}
 
 	return "", nil, false
