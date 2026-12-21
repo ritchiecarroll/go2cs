@@ -154,11 +154,11 @@ references are viewed only in a Go slice or array of T here, and ptr points into
 shares the memory. Two shapes reach it:
 - a variable or a field: `x := &n; s := unsafe.Slice(&x, 1)`, `unsafe.Slice(&st.p, 1)`, a `string` variable, a
   struct variable that holds a pointer;
-- elements of another type that go2cs cannot read as the element type: for `type PT *int` and `s` a `[]PT`,
-  `unsafe.Slice((**int)(unsafe.Pointer(&s[0])), len(s))`, or two struct types of one size whose pointer fields lie
-  in different places.
+- elements of another type, when either element type is itself a pointer, func, map, chan or interface, or is an array
+  (a `[]PT` with `type PT *int` read as `*int` elements, a `[]*int` read as `struct{ P *int }` elements), or when the
+  two do not hold the same fields in the same places (a `[]string` read as `struct{ p unsafe.Pointer; n int }`).
 A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
-elements. So do elements of another struct type of the same size that holds the same fields in the same places, a
+elements. So do elements of another type of the same size outside the cases above, a
 `[]Named` over a `[]string` with `type Named struct{ S string }`; one variable of a type that holds no pointer,
 `unsafe.Slice(&k, 1)` for an `int k`; and any
 `unsafe.Slice(p, 0)`, which is Go's empty slice. Workaround: keep such values in a slice, `xs := []*int{&n}` and
