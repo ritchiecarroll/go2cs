@@ -1541,7 +1541,9 @@ private static uintptr sliceStorageToken(object boxed) {
 // today's behaviour: worse than the collapse but never wrong on its own terms.
 private static uintptr delegateMethodToken(Delegate d) {
     // golib's one unwrap rule: a defined func type's conversion `Fn(f)` is a delegate over f's Invoke, and the function
-    // is f's, as in Go, so the token reads the delegate the value stands for (GoFuncPair.Underlying).
+    // is f's, as in Go, so the token reads the delegate the value stands for (GoFuncPair.Underlying). Keyed on the
+    // conversion's own Method, every such value tokened by the source delegate TYPE's Invoke (client-go rest's
+    // TestConfigSprint, %p of a WrapperFunc field).
     d = global::go.golib.GoFuncPair.Underlying(d);
     System.Reflection.MethodInfo? method = d.Method;
     if (method is null) {
