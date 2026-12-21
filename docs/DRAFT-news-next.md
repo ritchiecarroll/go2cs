@@ -385,3 +385,9 @@
   already did. Each now converts as the explicit literal does.
   <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
        row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
+- SEAT claude/p2-alias-pointer-embed — **A struct from another package embedded through an alias promotes its
+  methods to an interface.** With `type IB = impl.Box[int]`, `struct{ *IB }` assigned to an interface of Box's
+  pointer methods did not build (CS1929), nor did `struct{ IP }` with `type IP = impl.Plain` for a value method.
+  Both now build and call Box's and Plain's methods, as `struct{ *impl.Box[int] }` and `struct{ impl.Plain }` do.
+  <!-- go2cs-gen GetPointerEmbeds SpellsPointerTo and ImplementGenerator soleValueHopForeign; behavioral row
+       ForeignAliasPointerEmbed; GenTests ForeignAliasPointerEmbedTests; the A-reviewer's N2, COORD 190127Z. -->

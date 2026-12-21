@@ -916,6 +916,34 @@ instance in Go's syntax, `G[int]`; C# reads `G[int].ᏑBase` as an element acces
 a package variable, and as near misses a local, a value field, a slice element, the instance's own pointer
 method, a value method and a field address.)
 
+## An embed spelled through an alias is named after the alias
+Go names an embedded field after its type as spelled, so an embed written through an alias takes the alias's
+name, and the C# member keeps it:
+
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/main.go:22 -->
+```go
+type W struct{ *IB }
+```
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/main.cs:25 -->
+```csharp
+    /*embed*/ public ж<IB> IB;
+```
+Here `IB` aliases `impl.Box[int]`, so the member's type resolves to `Box<nint>`, whose name is not the
+member's. go2cs-gen still finds the embed, by reading the member's declared type as written, and the
+interface forwarders it writes for a promoted method bind as they do for `struct{ *impl.Box[int] }`: a pointer
+method on the embedded box, a value method from another package through that package's class.
+
+**Why.** The generator matched an embed by its member name against its type's name, and took a value embed
+for one from another package only when its spelled type had a package qualifier. An alias defeats both: the
+names differ, and the spelling has no qualifier. The forwarders dereferenced the box first, or called the
+other package's method from a namespace that cannot see it (CS1929).
+<!-- 2026-12-21, the A-reviewer's N2 (12-18 read of P2's seat 5), COORD 190127Z. go2cs-gen
+     StructDeclarationSyntaxExtensions.GetPointerEmbeds admits SpellsPointerTo; ImplementGenerator
+     soleValueHopForeign reads the value embed's package class off its symbol. Std census at master: no pointer
+     embed spelled through a renaming alias, and no value one with an Implement record. -->
+(Guarded by the `ForeignAliasPointerEmbed` behavioral output test, generic and non-generic foreign structs by
+pointer and by value with the unaliased spellings as controls, and by `ForeignAliasPointerEmbedTests`.)
+
 ## A promotion forwarder's receiver never shares a name with the method's parameters
 go2cs-gen writes a forwarder for every method promoted through an embedded field, and names its receiver `target` (its box form `Ꮡtarget`). A promoted method can have a parameter of that very name: testify's `suite.Suite` promotes `ErrorAs(err error, target any, ...)` from `assert.Assertions`. Sharing the name declares it twice (CS0100), and inside the forwarder it could bind the parameter where the receiver was meant. The receiver therefore takes the converter's `Δ` prefix whenever a parameter already uses the name:
 <!-- illustration: not converter output -->
