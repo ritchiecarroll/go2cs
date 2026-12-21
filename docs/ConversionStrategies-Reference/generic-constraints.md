@@ -869,14 +869,20 @@ using brings no extension method into scope. So when `E`'s methods are declared 
 encloses the instantiating package's (client-go's tools/cache over `*metav1.ObjectMeta` from k8s.io/apimachinery),
 the pair did not compile (CS1929). `package_info.cs` now imports the
 namespace of `E`'s package and of each package that declares one of the methods the pair calls, a promoted method's
-included, with a file-local `using` in its imported-alias block:
+included, with a `using` directly below its file-scoped namespace declaration:
 
-<!-- source: src/tests/Behavioral/WitnessForeignMethodHost/client/tools/cache/package_info.cs:13-15 -->
+<!-- source: src/tests/Behavioral/WitnessForeignMethodHost/client/tools/cache/package_info.cs:67-70 -->
 ```csharp
-global using v1ꓸLabels = go.map<go.@string, go.@string>;
+namespace go.WitnessForeignMethodHost.client.tools;
+
 using go.WitnessForeignMethodHost.api.core;
 using go.WitnessForeignMethodHost.apimachinery.meta;
 ```
+
+The `using` sits inside the namespace rather than with the compilation-unit directives, because the file's
+`[assembly:]` records name package classes bare: there, a package in an imported namespace named like a standard
+one (a local `fmt`) made those names ambiguous (CS0104), while inside the namespace a member of it is found before
+any `using`.
 
 A namespace that is the package's own or encloses it is already in scope and gets no line. Two imported namespaces
 may each hold a package class of the same name (`v1_package` here): the pair names `E` from the global root, so only
@@ -943,11 +949,8 @@ parameter by aliasing. The shape that needs it appends to a `[]T` it is handed a
 the result back, and a caller with spare capacity sees the first write through its own slice. Without a witness,
 the slice would pass through a widening copy to `[]Keyed` and that write would be lost, so the converter refused it
 (GO2CS2006). Another package's value type takes a value pair the converting package declares
-(`keysꓸKeyᴠkeysꓸKeyedΔshape`), as another package's pointer takes a pointer pair, and `package_info.cs` gains a
-`using` for the element package's parent namespace when the converting package's namespace does not enclose it,
-since the pair calls the element's methods as extensions. The `using` sits inside the file-scoped namespace, so a
-package in that parent namespace named like a standard one (a local `fmt`) cannot make the package names in the
-file's `[assembly:]` records ambiguous:
+(`keysꓸKeyᴠkeysꓸKeyedΔshape`), as another package's pointer takes a pointer pair, and `package_info.cs` imports
+the namespaces hosting the element's methods inside its file-scoped namespace, as for a pointer pair above:
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:19 -->
 ```go

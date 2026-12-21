@@ -49,7 +49,7 @@ internal static slice<keys.Key> names() {
     return merged;
 }
 
-internal static void main() {
+internal static partial void main() {
     var l = links();
     fmt.Println(len(l), l[0].Target, l[1].Target, l[2].Target);
 
