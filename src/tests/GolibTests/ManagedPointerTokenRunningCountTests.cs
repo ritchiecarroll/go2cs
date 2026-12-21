@@ -273,11 +273,9 @@ public class ManagedPointerTokenRunningCountTests
     {
         slice<byte> buffer = new(16);
         List<ж<byte>?> boxes = pinBoxes(buffer, 8);
-        // The address is read from the latest box: converting a box to a number pins it again and makes it the latest.
-        uintptr address = boxes[7]!;
 
         // The latest and the two pinned just before it die; box 4 is then the newest live one.
-        boxes[5] = boxes[6] = boxes[7] = null;
+        uintptr address = dropNewest(boxes, 3);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -295,6 +293,19 @@ public class ManagedPointerTokenRunningCountTests
 
         GC.KeepAlive(boxes);
         GC.KeepAlive(buffer);
+    }
+
+    // Drops the newest `count` boxes and answers their address, read from the latest: converting a box to a number pins it
+    // again and makes it the latest. In its own frame, so a Debug build's temporaries keep none of them alive.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static uintptr dropNewest(List<ж<byte>?> boxes, int count)
+    {
+        uintptr address = boxes[^1]!;
+
+        for (int i = boxes.Count - count; i < boxes.Count; i++)
+            boxes[i] = null;
+
+        return address;
     }
 
     // In its own frame, so the boxes a caller drops are not kept alive by this one.
