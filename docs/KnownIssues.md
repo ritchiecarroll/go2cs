@@ -2900,6 +2900,29 @@ or convert through a type of the converting package that forwards the methods th
      GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
      turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
 
+## Two instantiations of one generic type, converted to one instantiation of a generic interface, do not build {#two-instantiations-of-one-generic-type-converted-to-one-instantiation-of-a-generic-interface-do-not-build}
+
+**Symptom.** A package converts pointers to two instantiations of another package's generic type to one instantiation
+of a generic interface whose methods do not mention its type parameter (`type Tagged[U any] interface{ Name() string }`,
+then `var a lib.Tagged[string] = &lib.TBox[int]{V: 1}` and `var b lib.Tagged[string] = &lib.TBox[bool]{V: true}`), and
+the converted project fails to build with CS0102: the type already contains a definition for `lib_TBoxжTagged`. An
+internal test that converts two instantiations of its own package's generic type this way fails the same way.
+
+**Cause.** When the interface is generic and its type arguments are not the type's own, each conversion is recorded
+by its closed instantiation, and the C# pointer adapter for such a record is named from the type and the interface
+without their type arguments, so both conversions get one adapter name. A non-generic interface every instantiation
+satisfies, or a generic interface over the type's own parameters, is one generic adapter and does not collide.
+
+**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
+interface needs, as for the entries above.
+<!-- 2026-12-21, G g-wbf seat (white-box closed-instance follow-up: SF1 + NOTE 2 cured, COORD order: KnownIssues line
+     plus pin acceptable for NOTE 3 if not curable small). Measured with built probes (windows, -tests -test-action all)
+     at the seat base 16358a5f47 and at the cure: CS0102 on n3two_tboxжTagged (internal test) and n3two_TBoxжTagged
+     (a foreign consumer), with CS0111, CS8646 and CS0579 beside them, identical at both; go test passes both packages.
+     The single-instance case (A's NOTE 3) is cured by the seat: it keeps its closed record and the cast names the
+     closed class bare. Pinned by TestTwoInstancesToOneClosedGenericInterfacePinned (src/go2cs), which asserts both
+     closed records and both casts naming lib_TBoxжTagged; a cure changes the casts and retires this entry. -->
+
 ## A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
 **Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a

@@ -1089,6 +1089,7 @@
     <None Include="$(MSBuildThisFileDirectory)tupleSpreadIface_test.go" />
     <None Include="$(MSBuildThisFileDirectory)twinMapElemStore.go" />
     <None Include="$(MSBuildThisFileDirectory)twinMapElemStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)twoInstancesClosedGenericInterfacePin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeAccessibilityInterface_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeAccessibilityOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)typeAccessibilityProse_test.go" />
@@ -1188,6 +1189,7 @@
     <None Include="$(MSBuildThisFileDirectory)warningEntriesFixedPoint_test.go" />
     <None Include="$(MSBuildThisFileDirectory)warnOption.go" />
     <None Include="$(MSBuildThisFileDirectory)warnOption_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)whiteboxGenericInstance_integration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)writeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)wsaSendtoNoCallers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)xsysDarwinLibc_test.go" />

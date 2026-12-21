@@ -1445,9 +1445,11 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 	}
 
 	// Record the package's OPEN generic pointer pairs (importedOpenPointerImplements), keyed with the interface's
-	// type arguments dropped, as the white-box use side composes its key.
+	// type arguments dropped, as the white-box use side composes its key. A CLOSED record of one of the package's own
+	// generics stands for the same adapter: go2cs-gen keys a local generic's adapter by its open definition whatever
+	// instantiation the record names (parseExportedClosedGenericPointerImplementLines).
 	{
-		pairs := parseExportedOpenPointerImplementLines(lines)
+		pairs := append(parseExportedOpenPointerImplementLines(lines), parseExportedClosedGenericPointerImplementLines(lines)...)
 
 		packageLock.Lock()
 
@@ -1968,6 +1970,36 @@ func parseExportedOpenPointerImplementLines(lines []string) [][2]string {
 		}
 
 		pairs = append(pairs, [2]string{matches[1], stripAdapterInterfaceTypeArgs(matches[2])})
+	}
+
+	return pairs
+}
+
+// closedGenericPointerImplementPattern matches a CLOSED pointer record of the package's OWN generic type over a
+// non-generic interface, `[assembly: GoImplement<box<nint>, Getter>(Pointer = true)]`: production converted one
+// instantiation outside generic code (`var Default Getter = &box[int]{v: 1}`). The STRUCT's name before its argument
+// list must be BARE, as openPointerImplementPattern requires; a generic INTERFACE (`Tagged<@string>`) is not matched,
+// since its adapter is keyed on the closed interface too.
+var closedGenericPointerImplementPattern = regexp.MustCompile(`^\[assembly: GoImplement<([^.()<>,\s]+)<.+>, ([^()<>,\s]+)>\(Pointer = true\)\]$`)
+
+// parseExportedClosedGenericPointerImplementLines parses package-info lines for CLOSED pointer records of the
+// package's own generic types, returning (struct bare name, interface) pairs keyed as the open records are. The
+// declaring assembly's adapter for such a pair is the ONE generic adapter over the definition (go2cs-gen's local
+// generic route keys a closed record on the open definition), so an internal test's cast of ANY instantiation
+// reaches it. Keyed by the closed spelling, an internal test that converted `&box[int]` and `&box[string]` never
+// found it and recorded both instances again, and go2cs-gen gave each record the same closed adapter name
+// (CS0102/CS0111/CS0579/CS8646). See importedOpenPointerImplements.
+func parseExportedClosedGenericPointerImplementLines(lines []string) [][2]string {
+	var pairs [][2]string
+
+	for _, line := range lines {
+		matches := closedGenericPointerImplementPattern.FindStringSubmatch(strings.TrimSpace(line))
+
+		if matches == nil {
+			continue
+		}
+
+		pairs = append(pairs, [2]string{matches[1], matches[2]})
 	}
 
 	return pairs
