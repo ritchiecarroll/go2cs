@@ -233,6 +233,46 @@ public class SliceArrayElementCopyTests
         Assert.AreEqual((nint)2, rows[0].Length, "a cleared element keeps its length");
     }
 
+    // sort.Slice's and reflect.Swapper's swap: Go exchanges the two elements' bytes, so storage taken from one
+    // beforehand names what the swap put there.
+    [TestMethod]
+    public void ReflectSwapExchangesTheElementsInTheirOwnStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> v0 = rows[0][..], v1 = rows[1][..];
+
+        Assert.IsTrue(((IGoReflectSlice)rows).ReflectSwap(0, 1), "the slice swaps its own elements");
+        Assert.AreEqual((nint)3, rows[0][0], "element 0 after the swap");
+        Assert.AreEqual((nint)2, rows[1][1], "element 1 after the swap");
+        Assert.AreEqual((nint)3, v0[0], "a slice of element 0, taken before the swap");
+        Assert.AreEqual((nint)2, v1[1], "a slice of element 1, taken before the swap");
+
+        v0[0] = 9;
+        Assert.AreEqual((nint)9, rows[0][0], "a write through that slice reaches element 0");
+        Assert.AreEqual((nint)1, rows[1][0], "and not element 1");
+
+        Assert.IsTrue(((IGoReflectSlice)rows).ReflectSwap(1, 1));
+        Assert.AreEqual((nint)1, rows[1][0], "an element swapped with itself");
+
+        slice<nint> ints = new nint[] { 1, 2 }.slice();
+        Assert.IsTrue(((IGoReflectSlice)ints).ReflectSwap(0, 1));
+        Assert.AreEqual((nint)2, ints[0], "any other element type exchanges its values");
+    }
+
+    [TestMethod]
+    public void ReflectClearZeroesEachElementInItsOwnStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> v1 = rows[1][..];
+
+        Assert.IsTrue(((IGoReflectSlice)rows).ReflectClear(), "the slice clears its own elements");
+        Assert.AreEqual((nint)2, rows[0].Length, "a cleared element keeps its length");
+
+        v1[0] = 7;
+        Assert.AreEqual((nint)7, rows[1][0], "a write through a slice taken before the clear reaches the element");
+        Assert.AreEqual((nint)0, rows[0][0], "and no other: the elements share no zero value");
+    }
+
     // The cost, stated: a growth copies each moved element that owns an array (one counted malloc each, where Go's
     // memmove has none); copy into existing elements and every other element type cost what they did.
     [TestMethod]

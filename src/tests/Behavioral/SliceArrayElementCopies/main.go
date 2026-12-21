@@ -8,7 +8,11 @@
 
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"reflect"
+	"sort"
+)
 
 type pair struct {
 	a [2]int
@@ -27,6 +31,7 @@ func main() {
 	clearArms()
 	nestedMapArms()
 	handedOutArms()
+	swapArms()
 }
 
 func copyArms() {
@@ -296,4 +301,33 @@ func handedOutArms() {
 	c, d := boxed([2]int{1, 2})
 	c[1] = 9
 	fmt.Println("returned and boxed:", c, d)
+}
+
+// sort.Slice and reflect.Swapper exchange the elements' values, so a slice or a pointer taken from an element names
+// what the swap put there. reflect's Clear zeroes each element where it is.
+func swapArms() {
+	rows := [][2]int{{3, 1}, {1, 2}, {2, 3}}
+	r0, p2 := rows[0][:], &rows[2]
+	sort.Slice(rows, func(i, j int) bool { return rows[i][0] < rows[j][0] })
+	fmt.Println("sort.Slice, read through old views:", rows, r0, *p2)
+	r0[1], p2[1] = 20, 30
+	fmt.Println("...and written through them:", rows, r0, *p2)
+
+	es := []pair{{[2]int{3, 4}, 2}, {[2]int{1, 2}, 1}}
+	f := es[0].a[:]
+	sort.SliceStable(es, func(i, j int) bool { return es[i].n < es[j].n })
+	f[1] = 9
+	fmt.Println("struct elements:", es, f)
+
+	swap := reflect.Swapper(rows)
+	swap(0, 2)
+	swap(1, 1)
+	fmt.Println("reflect.Swapper:", rows, r0, *p2)
+
+	reflect.ValueOf(rows).Clear()
+	fmt.Println("reflect clear:", rows, r0, *p2)
+	r0[0] = 7
+	fmt.Println("...and a write through an old view:", rows, r0, *p2)
+	rows[1][1] = 8
+	fmt.Println("...and one element apart from the rest:", rows)
 }
