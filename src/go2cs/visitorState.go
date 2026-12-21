@@ -509,6 +509,9 @@ type Visitor struct {
 	// (see identAddressTaken); lazily initialized, keyed by the *types.Object so entries
 	// from prior functions are simply never consulted again.
 	identAddressTakenCache map[types.Object]bool
+	// typeParamArrayAddressCache memoizes typeParamArrayElementAddressTaken per object; lazily initialized and never
+	// cleared, on the same per-object reasoning as the cache above.
+	typeParamArrayAddressCache map[types.Object]bool
 	// nativeFieldViewLocalCache memoizes isNativeFieldArrayViewLocal per local (nativeFieldArrayView.go);
 	// lazily initialized and never cleared, on the same per-object reasoning as the cache above.
 	nativeFieldViewLocalCache map[types.Object]bool

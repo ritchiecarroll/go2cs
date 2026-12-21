@@ -233,8 +233,9 @@ func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *to
 // derefArrayIndexBase answers the pointer an index dereferences explicitly, `ap` of `(*ap)[1]`, when it points to an
 // array: Go indexes the pointer itself, `ap[1]`, to the same element. Under a field the explicit form broke the ref
 // chain at the dereference, `Ꮡ((ap.Value)[1].@base).Ꮡinner`, a box over a COPY of the element's field, so a write
-// through the path was lost; `ap[1]` reaches the element in place. A pointer to a slice indexes only through the
-// dereference, and a type parameter's core type is not read, so both keep their form.
+// through the path was lost; `ap[1]` reaches the element in place. The array may be a type parameter's core array, `p *A`
+// with `[A ~[2]T]`, and the pointer a type parameter's core pointer, `[P ~*[2]T]`. A pointer to a slice indexes only
+// through the dereference, and keeps its form.
 func derefArrayIndexBase(index *ast.IndexExpr, info *types.Info) (ast.Expr, bool) {
 	star, ok := ast.Unparen(index.X).(*ast.StarExpr)
 
@@ -252,14 +253,19 @@ func derefArrayIndexBase(index *ast.IndexExpr, info *types.Info) (ast.Expr, bool
 	pointer, ok := pointerType.Underlying().(*types.Pointer)
 
 	if !ok {
-		return nil, false
+		// A type parameter whose core type is a pointer to an array, `[P ~*[2]T]`, indexes as that pointer does.
+		typeParam, isTypeParam := types.Unalias(pointerType).(*types.TypeParam)
+
+		if !isTypeParam {
+			return nil, false
+		}
+
+		if pointer, ok = typeParamCorePointer(typeParam); !ok {
+			return nil, false
+		}
 	}
 
-	if _, isTypeParam := types.Unalias(pointer.Elem()).(*types.TypeParam); isTypeParam {
-		return nil, false
-	}
-
-	if _, isArray := types.Unalias(pointer.Elem()).Underlying().(*types.Array); !isArray {
+	if _, isArray := pointerArrayCore(pointer); !isArray {
 		return nil, false
 	}
 

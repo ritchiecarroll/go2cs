@@ -3660,6 +3660,99 @@ func typeParamCorePointer(tp *types.TypeParam) (*types.Pointer, bool) {
 	return core, true
 }
 
+// arrayCore answers a type's array: its underlying array, or the core array of a type parameter, `A` with `[A ~[2]T]`.
+func arrayCore(t types.Type) (*types.Array, bool) {
+	if t == nil {
+		return nil, false
+	}
+
+	return pointerArrayCore(types.NewPointer(t))
+}
+
+// isTypeParamArray reports whether t is a type parameter whose core type is an array, `A` with `[A ~[2]T]`. Such a
+// value is inherently heap-allocated to the escape analysis (its underlying type is the constraint interface), yet an
+// element's address, `&a[i]` or a field chain under one, points INTO the value's own storage exactly as it does for a
+// concrete array, so the value needs its box for that address as a concrete array does.
+func isTypeParamArray(t types.Type) bool {
+	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
+		return false
+	}
+
+	_, ok := arrayCore(t)
+	return ok
+}
+
+// pointerArrayCore answers the array a pointer points to: its element's underlying array, or the core array of a type
+// parameter element, `*A` with `[A ~[2]T]`, which Go indexes and addresses through the pointer as it does `*[2]T`.
+func pointerArrayCore(pointer *types.Pointer) (*types.Array, bool) {
+	if typeParam, ok := types.Unalias(pointer.Elem()).(*types.TypeParam); ok {
+		iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
+
+		if !ok {
+			return nil, false
+		}
+
+		var core types.Type
+
+		if !interfaceCoreTerms(iface, 0, &core, func(t types.Type) bool { _, ok := t.(*types.Array); return ok }) || core == nil {
+			return nil, false
+		}
+
+		return core.(*types.Array), true
+	}
+
+	array, ok := pointer.Elem().Underlying().(*types.Array)
+
+	return array, ok
+}
+
+// interfaceCoreTerms is pointerArrayCore's walk, typeParamCorePointer's for any kind: every term of every embedded
+// element has an underlying type of the kind, identical to the first one found.
+func interfaceCoreTerms(iface *types.Interface, depth int, core *types.Type, kind func(types.Type) bool) bool {
+	if depth > 8 || iface.NumEmbeddeds() == 0 {
+		return false
+	}
+
+	same := func(t types.Type) bool {
+		underlying := t.Underlying()
+
+		if !kind(underlying) {
+			return false
+		}
+
+		if *core == nil {
+			*core = underlying
+		}
+
+		return types.Identical(*core, underlying)
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		if embeddedAddsNoTerm(iface.EmbeddedType(i), 0) {
+			continue
+		}
+
+		switch embedded := types.Unalias(iface.EmbeddedType(i)).(type) {
+		case *types.Union:
+			for j := range embedded.Len() {
+				if !same(embedded.Term(j).Type()) {
+					return false
+				}
+			}
+		default:
+			if nested, ok := embedded.Underlying().(*types.Interface); ok {
+				if !interfaceCoreTerms(nested, depth+1, core, kind) {
+					return false
+				}
+			} else if !same(embedded) {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
 // interfaceCorePointerTerms is typeParamCorePointer's walk: every term of every embedded element, a nested interface's
 // included, has a pointer underlying type identical to the first one found.
 func interfaceCorePointerTerms(iface *types.Interface, depth int, core **types.Pointer) bool {
