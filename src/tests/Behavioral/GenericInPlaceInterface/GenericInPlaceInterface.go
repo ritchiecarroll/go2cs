@@ -1,0 +1,107 @@
+package main
+
+import "fmt"
+
+// An interface written in place over a type parameter, as a struct field or a parameter, is one Go type for each
+// instantiation of its declaration. Values convert to it above its declaration, inside generic code and at closed
+// arguments, by value and by pointer.
+
+func main() {
+	fields()
+	parameters()
+	between()
+	pairs()
+}
+
+func fields() {
+	h := (&counter[int]{5}).hold()
+	fmt.Println(h.src.Get())
+	(&counter[int]{6}).put(&h)
+	fmt.Println(h.src.Get())
+	h.src = &counter[int]{7}
+	fmt.Println(h.src.Get())
+	k := held[int]{src: &ints{8}}
+	fmt.Println(k.src.Get())
+	k = held[int]{&ints{9}}
+	fmt.Println(k.src.Get(), wrap("w").src.Get(), wrap(2.5).src.Get())
+	var none held[string]
+	fmt.Println(none.src == nil, k.src == nil)
+	k.src.(*ints).n = 10
+	fmt.Println(k.src.Get())
+	_, isValue := wrap("w").src.(value[string])
+	_, isCounter := wrap("w").src.(*counter[string])
+	fmt.Println(isValue, isCounter)
+}
+
+func parameters() {
+	fmt.Println(read[int](&ints{11}), read[string](&counter[string]{"p"}), read[string](value[string]{"q"}))
+	fmt.Println(readAll[int]([]int{1, 2}, &ints{12}))
+}
+
+// One slot's value converts to another slot, and to a declared generic interface.
+func between() {
+	h := held[int]{src: &ints{13}}
+	fmt.Println(read[int](h.src))
+	var g getter[int] = h.src
+	fmt.Println(g.Get())
+	h.src = g
+	fmt.Println(h.src.Get(), h.src == g)
+	var a any = h.src
+	fmt.Println(a.(getter[int]).Get())
+}
+
+func pairs() {
+	p := pair[string, int]{conv: table{"a": 1, "b": 2}}
+	v, ok := p.conv.Lookup("b")
+	fmt.Println(v, ok)
+	v, ok = p.conv.Lookup("c")
+	fmt.Println(v, ok)
+	q := swap(p)
+	fmt.Println(q.conv.Lookup(1))
+}
+
+type counter[T any] struct{ v T }
+
+func (c *counter[T]) Get() T { return c.v }
+
+func (c *counter[T]) hold() held[T]  { return held[T]{src: c} }
+func (c *counter[T]) put(h *held[T]) { h.src = c }
+
+type value[T any] struct{ v T }
+
+func (g value[T]) Get() T { return g.v }
+
+func wrap[U any](u U) held[U] { return held[U]{src: value[U]{u}} }
+
+type ints struct{ n int }
+
+func (i *ints) Get() int { return i.n }
+
+type getter[T any] interface{ Get() T }
+
+type held[T any] struct {
+	src interface{ Get() T }
+}
+
+func read[T any](s interface{ Get() T }) T { return s.Get() }
+
+func readAll[T any](more []T, s interface{ Get() T }) []T { return append(more, s.Get()) }
+
+// The slot's interface names two parameters, in another order than the struct declares them.
+type pair[K comparable, V comparable] struct {
+	conv interface{ Lookup(K) (V, bool) }
+}
+
+type table map[string]int
+
+func (t table) Lookup(k string) (int, bool) { v, ok := t[k]; return v, ok }
+
+type inverse[K, V comparable] struct{ of pair[K, V] }
+
+func (i *inverse[K, V]) Lookup(v V) (K, bool) {
+	var zero K
+	got, ok := i.of.conv.Lookup(zero)
+	return zero, !ok && got != v
+}
+
+func swap[K, V comparable](p pair[K, V]) pair[V, K] { return pair[V, K]{conv: &inverse[K, V]{p}} }

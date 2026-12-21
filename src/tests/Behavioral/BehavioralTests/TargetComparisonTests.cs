@@ -1306,6 +1306,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericImplCarrierShapes() => CheckTarget("GenericImplCarrierShapes");
 
     [TestMethod]
+    public void CheckGenericInPlaceInterface() => CheckTarget("GenericInPlaceInterface");
+
+    [TestMethod]
     public void CheckGenericInstClosedIface() => CheckTarget("GenericInstClosedIface");
 
     [TestMethod]

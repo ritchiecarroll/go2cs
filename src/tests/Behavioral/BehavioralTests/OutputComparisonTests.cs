@@ -1268,6 +1268,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericImplCarrierShapes() => CheckTarget("GenericImplCarrierShapes");
 
     [TestMethod]
+    public void CheckGenericInPlaceInterface() => CheckTarget("GenericInPlaceInterface");
+
+    [TestMethod]
     public void CheckGenericInstClosedIface() => CheckTarget("GenericInstClosedIface");
 
     [TestMethod]

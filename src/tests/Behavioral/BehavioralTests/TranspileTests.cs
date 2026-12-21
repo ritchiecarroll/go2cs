@@ -1303,6 +1303,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericImplCarrierShapes() => CheckTarget("GenericImplCarrierShapes");
 
     [TestMethod]
+    public void CheckGenericInPlaceInterface() => CheckTarget("GenericInPlaceInterface");
+
+    [TestMethod]
     public void CheckGenericInstClosedIface() => CheckTarget("GenericInstClosedIface");
 
     [TestMethod]
